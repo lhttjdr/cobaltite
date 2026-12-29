@@ -20,6 +20,7 @@ batch: 298
 OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32768 (URR002, Upgrading to VC for VS 10.0 p. 113), we stop; the results of HRCDRHCDIR8R with 7.7 + 1 (UAR001: 9 8 / 8 8 / 8 7), refused by default today; DE-EDIT"1" (UDI033, HP system-reference-2-35); 9(13) BINARY(5) (UDT046, a community thread: decide whether it counts as evidence, see evidence.md); USQ089 (BKDBDBESQLS028); UDI077 (sources disagree). Execute what is settled by default, with the page in the test; narrow the text of the others. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
 
 ## Log
+- 2026-12-30 03:02 grammar-engineer: code review 1 and the point of the design corrected in 749849422 (oldcopy298): remedies by what the copybook begins with and by the phrases of the COPY and those around it, rows OLC-099 to 101 (100 and 101 are behind the range of row-ids.md), guide in three languages. Precheck ok.
 - 2026-12-30 02:43 grammar-engineer: slice 1 committed, 39f6cf077 in oldcopy298 (T1163's 2a5dd1862 merged in 0f28c6d80); precheck against main: all 7 steps ok.
 - 2026-12-30 01:43 grammar-engineer: code of slice 1 (OLDCOPY) started from the passed design, on a05e0c86f of T1163.
 - 2026-12-30 internal-designer: design review 2: a COPY not applied is left to T1163, which has to be merged first; for 01 against 77 the reading goes past the end of the copybook; rows OLC-039, 095 to 098.
@@ -57,7 +58,6 @@ Design changed while coding, to be read again (design/mf-oldcopy.md):
 Found beside it, not changed:
 - `check`: `DEPENDING ON N OF G` is told as "G, the number of occurrences, must not be between …" (uncertain), a false finding on valid code, without OLDCOPY too (count_items.rs; named as known in source_cases.rs, OLC-022).
 - `check` reads debugging lines as comments WITH DEBUGGING MODE too, so it says "not defined" of an item in one, exit status 1 (OLC-082).
-- With PREFIXING or SUFFIXING on the COPY itself the remedy of R1, R2, R3 and R5 names the changed name (`==01 ZZOLD==`), and REPLACING cannot stand beside PREFIXING: the text of the design does not cover it.
 
 ## Result of the reading (manual-researcher)
 

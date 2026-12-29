@@ -374,3 +374,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 02:49	T1118	submit	code	ab43c5320f79d2476	09b54e1fb: CALLS-1367 to 1369	
 2026-12-30 02:50	T1118	return	code	a717ebf9fa5ba5399	marks of a MOVE behind the statement: wrong result in Java	
 2026-12-30 02:51	T1166	return	code	a47098ffa51aa5121	UDT076 asks the syntax of the rules, the parser the dialect; constant repeat count	
+2026-12-30 02:57	T1017	submit	code	aa06fdb4a1cbc3f03	patches of 02:57: LKP-199, 200, uses of A in INVOKE A AS C	
+2026-12-30 02:58	T1017	return	code	a84bc5504af56a694	national group: bytes taken for characters; a sentence on DAT014	
+2026-12-30 03:01	T1118	submit	code	ab43c5320f79d2476	4ff0d4790: CALLS-1370	
+2026-12-30 03:01	T1118	return	code	a717ebf9fa5ba5399	place of the EXEC SQL marks taken after the store	
+2026-12-30 03:02	T0964	submit	code	afa22e902d9fa4208	749849422	
