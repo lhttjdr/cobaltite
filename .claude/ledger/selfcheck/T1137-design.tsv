@@ -46,3 +46,5 @@ question	cases.md: a flag from "a copy was made" that hides a stop	the only one 
 question	cases.md: two faults in one statement	p5-*, p8-* in ~/.cobaltite/scratch-moved/T1137/code/trial1.log ; WHN-207b, 236b
 question	cases.md: Java, a lambda around a place in PERFORM VARYING	trials loop and loop-short in ~/.cobaltite/scratch-moved/T1137/code/all3.log : run and Java alike, inside PERFORM VARYING with K and O as subscripts, T in LINKAGE
 cause	two returns of the design before the points existed (2026-12-30 00:47, 00:59): an operand nobody uses stopped programs with a certain result; a step with several receivers taken as one	P1 and its rows WHN-259, 260 in selfcheck/T1137-points.md; design/evaluate-when.md
+cause	return of 05:31: pages and rows which tell the state before were not searched	kind told in selfcheck/T1137-code.tsv
+cause	return of 06:12: a new known limit had no row and no word in the guide	WHN-267 (defect), execution.md, move-subscripts.md in 47770e949
