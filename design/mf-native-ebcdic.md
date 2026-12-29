@@ -10,7 +10,7 @@
 
 | Slice | What it does | Rows |
 | --- | --- | --- |
-| 1 | The order, its point, relations, level 88, `EVALUATE`, `SEARCH ALL`, `SORT`, `MERGE`, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, `ORD`, `CHAR`, `HIGH-VALUE`, `LOW-VALUE` | MDV-025 to 028, 030 to 033, 115, 118 to 132, 168 to 173, 201, 203, 204, 206 to 243, 245 to 253; MDR-028 |
+| 1 | The order, its point, relations, level 88, `EVALUATE`, `SEARCH ALL`, `SORT`, `MERGE`, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, `ORD`, `CHAR`, `HIGH-VALUE`, `LOW-VALUE` | MDV-025 to 028, 030 to 033, 115, 118 to 132, 168 to 173, 201, 203, 204, 206 to 243, 245 to 258; MDR-028 |
 | 2 | `ALPHABET` with literals or `NATIVE`, `CLASS` with `THROUGH` or a number, `SYMBOLIC CHARACTERS`, `CODE-SET` with `NATIVE` | MDV-029, 117, 164 to 167, 202, 205, 244 |
 | 3 | `ALPHABET ... IS EBCDIC` everywhere; `COLLATING SEQUENCE` of `SORT` and `MERGE` moves from code page 37 to this table | MDV-116, 200 |
 
@@ -66,12 +66,12 @@ The 124 characters with a place in the table, in its order; X"FF" comes after th
 | `crates/cobaltite-runtime/src/calls.rs` | `place_of_text`, `Ord` and `Character` |
 | `crates/cobaltite-ir/src/environment.rs` | `program_order`, `alphabet`, `ebcdic_order`, `class_of_program`, `character_of_symbol` |
 | `crates/cobaltite-ir/src/lib.rs` | a leaf `Condition::MayBeBetween { low: Half, high: Option<Half> }`, `Half` being `(Operand, Operand, Option<Mixed>)`: the subject, the bound, and what `MixedTexts` has. Only lowering for the native order makes it |
-| `crates/cobaltite-ir/src/conditions.rs` | a function `range(first, second)` which `named_condition` (level 88 with `THRU`) and `rangeExpression` of `selection_in` (`EVALUATE`) call instead of `and`, see "A range" |
-| `checks.rs` (`of_condition`: the operands of the halves there), `hostfd.rs` (as `Texts`) and `show.rs` of `cobaltite-ir`; `statements.rs`, `nest.rs` and `data.rs` of `cobaltite-java` | the new leaf beside `Texts` in each list of conditions |
+| `crates/cobaltite-ir/src/conditions.rs` | a function `range(first, second)` which `named_condition` (level 88 with `THRU`) and `rangeExpression` of `selection_in` (`EVALUATE`) call instead of `and`, and the order of the values of a level 88, see "A range" |
+| `checks.rs` (`of_condition`: the operands of the halves there), `hostfd.rs` (as `Texts`) and `show.rs` of `cobaltite-ir`; `statements.rs`, `nest.rs` and `data.rs` of `cobaltite-java` | the new leaf beside `Texts` in each list of conditions. The compiler asks for it in all but one: `condition` of `data.rs` ends in `_ => {}`. There the operands of both halves go to `operand`, or Java loses the check for a parameter which was not passed and for a table without a limit (MDV-256); its `_` is replaced by the conditions it stands for |
 | `crates/cobaltite-ir/src/operands.rs` | `literal_text`: with the native order `HIGH-VALUE` and `LOW-VALUE` stay `Figurative::HighValue` and `LowValue`, X"FF" and X"00" |
 | `crates/cobaltite-ir/src/lower.rs` | the arm which refuses `NATIVE"EBCDIC"` goes |
-| `crates/cobaltite-interp/src/lib.rs` | `Condition::Texts` calls `compare_for` with its relation, `MayBeBetween` calls `may_be_between` |
-| `crates/cobaltite-llvm/src/emit.rs`, `crates/cobaltite-native/src/lib.rs` | `cbl_compare` gets the code of the relation as its last argument, as `cbl_compare_mixed` has it, and calls `compare_for`; a new `cbl_may_be_between` takes the operands of the halves as `cbl_compare` takes two; `VERSION` in `crates/cobaltite-native/src/meta.rs` goes up by one |
+| `crates/cobaltite-interp/src/lib.rs` | `Condition::Texts` calls `compare_for` with its relation, `MayBeBetween` prepares both halves as `Texts` does (`settled`, `source`) and calls `may_be_between` |
+| `crates/cobaltite-llvm/src/emit.rs`, `crates/cobaltite-native/src/lib.rs` | `cbl_compare` gets the code of the relation as its last argument, as `cbl_compare_mixed` has it, and calls `compare_for`; a new `cbl_may_be_between`, see "A range"; `VERSION` in `crates/cobaltite-native/src/meta.rs` goes up by one |
 | `crates/cobaltite-java/src/Cobol.java` | `Order` and what uses it, see Java |
 | `crates/cobaltite-java/src/CobolSort.java` | the keys, see Java |
 | `crates/cobaltite-java/src/texts.rs`, `functions.rs`, `sorting.rs`, `data.rs` | what they write for the native order, see Java |
@@ -110,17 +110,29 @@ Each relation which the program writes is asked alone: `A < B OR A > B` stops, a
 
 1. The order of the program is not the native one, or one of the two does not end in `Texts` or `MixedTexts`: `and(first, second)`, as today.
 2. Else both are taken apart into the checks in front (`HOST-NUMCOMPARE`) and the comparison, and joined by `and` in this order: the checks of `first`; `MayBeBetween` with `low` alone; the checks of `second`; `MayBeBetween` with both; the comparison of `first`; that of `second`.
-3. `NOT a THRU b` of `EVALUATE` is `not` of that. Without the native order it stays the `or` of today.
+3. `ZEROLENGTHFALSE` puts a test of the length in front of a half: `not length = 0`, here `n1` and `n2`; a half without it has `true`. In 2 it stands with the checks of its half, `n1` before the first question.
+4. `NOT a THRU b` of `EVALUATE`, with the native order: without `n1` and `n2` it is `not` of 2. With one of them the tests stay outside the `not`, as a comparison with a length of 0 is false whatever its relation is (HRCDRHCDIR7G). `Q1` is `MayBeBetween` with `low` alone, `R` is 2 without `n1` and `n2`, and `O` is the `or` of today, `(n1 and subject < low) or (n2 and subject > high)`:
+
+   `(n1 and not Q1) or (n1 and n2 and not R) or (not (n1 and n2) and O)`
+
+   In the last part one half of `O` is false by its length, so one relation is left and nothing is asked twice. `HOST-NUMCOMPARE` checks only numbers and `n1`, `n2` are only for groups, so no half has both.
+5. Without the native order all stays the `or` of today.
+
+A level 88 with several values: `named_condition` lowers them in the order written, so the errors stay the same. If one of them has a `MayBeBetween`, the values without `THRU` come first in the `or`, then those with `THRU`, each kind in the order written. A value without `THRU` is asked by `=`, which never needs the point, so `VALUE "[" THRU "5" "1"` is true for `"1"` (MDV-242). Only a value whose comparison is a `MixedTexts` stays with the ranges at its place, as its `=` can stop by the rule of `DBSPACE`.
 
 `high` is looked at only if the subject is not below `low` for certain, so a wrong subscript in it is told in the same cases as with `NATIVE"ASCII"`.
 
-`may_be_between` never asks the point. Each half is `compare_and_tell` of the subject and the bound, prepared as `compare` prepares them; a half which `DBSPACE"MIXED"` makes equal counts as equal. In this order:
+`may_be_between` never asks the point. Each half is `compare_and_tell` of the subject and the bound, prepared as `compare` prepares them. A half with `Mixed` which `mixed_equal` makes equal is not certain: it has no pair and is neither less nor greater, so the comparison behind it decides, by its own rule. `X >= SPACES` with two DBCS spaces in X asks the point there, as in MDV-228 (MDV-253). In this order:
 
 1. The subject is less than `low` and there is no undecided pair: no.
 2. There is no `high`: yes.
 3. The subject is greater than `high` and there is no undecided pair: no.
 4. Both halves are undecided, with the pairs (a, b) and (c, d), where a and c are of the subject: no, if (b = d or d is before b) and (a = c or a is before c). Being inside would need b < a and c < d, and that contradicts it.
 5. Else yes: the comparisons behind it are made, and the first undecided one asks the point.
+
+A fault is told as `Texts` tells it today. The leaf meets it first: a number which is not valid is told with the name of its item, by `not_valid` in the interpreter and by the `name` of the half in `cbl_may_be_between` (MDV-257). So `may_be_between` gives back the fault and which half has it.
+
+`cbl_may_be_between` gives a `bool`. Its arguments are `ctx`, `program`, then `low`, then `has_high` (`u32`, 1 or 0), then `high`. Each half is `at, ai, ap, al, bt, bi, bp, bl, name, space`: the first nine as in `cbl_compare`, and `space` the DBCS space as in `cbl_compare_mixed`, 0 if the half has no `Mixed`; no DBCS space is 0. With `has_high` 0 the arguments of `high` are 0 and null and are not read. `defined` is not passed: it is for `=` only.
 
 | Subject, `low`, `high` | Answer |
 | --- | --- |
@@ -161,7 +173,7 @@ A refusal comes after the files of `USING` were read and closed and before those
 - `order_of` writes the second one for a native order, with `new String[] {…}` for the point in the call itself. Not a constant of its own: the field `collation` is initialised before the constants at the end of the class, and would get `null`.
 - `Order.inOrder(a, b)`: `compare`, and asks at the first two characters whose places differ. `compare_texts` writes it for `<`, `<=`, `>` and `>=` with a native order; with another order it writes `compare`, as today.
 - `positions`, `lowest` and `highest` have 256 characters. A character above X"FF" is only the mark of a byte which a description of the input calls unknown (U+E000 to U+F8FF), and the check in front of a comparison refuses it. `position` gives such a character its own code, as today; `inOrder`, `mayBeBetween`, `CobolSort` and `ord` take this place as its range, so it is decided, behind all others, and no `charAt` goes past the end. All ask one private function `range(char)`.
-- `Order.mayBeBetween(subject, low, subject, high)`, with `null` for a `high` which is not there, follows "A range"; `texts.rs` prepares the texts of each half as `compare_texts` does and does not turn them. `leaves` gives false for the new leaf, so a level 88 with `THRU` gets no method of its own with the native order, and its condition is written where it is used.
+- `Order.mayBeBetween(subject, low, space)` for `low` alone and `Order.mayBeBetween(subject, low, space, subject, high, space)` for both follow "A range". `space` is the DBCS space of the half, `null` without `Mixed`. With it the texts are those of `compareMixed`: `null` for `SPACE`, the others with all their characters. Without it `texts.rs` prepares them as for `Texts`, and does not turn them. What Java refuses for `Texts` or `MixedTexts` it refuses for the leaf with the same words. `leaves` gives false for the new leaf, so a level 88 with `THRU` gets no method of its own with the native order, and its condition is written where it is used.
 - `compareMixed`, `placeOfText`, `character` and a new `Order.ord(char)` follow the steps above. `functions.rs` writes `ord` for a native order. The relation of `compareMixed` is there already.
 - `CobolSort`: a key is an object of a small class `Key` with its part of the record, its comparison, its order or none, and whether it descends. `text`, `number` and `floating` give one, `reversed()` turns it, `begin` takes them. So the code which `sorting.rs` writes stays the same. `sort()` does the three steps, and `readAll` asks for each pair. A comparator which throws inside `List.sort` is not used: it would tell another pair.
 - A refusal is an `IllegalStateException` with the text and the refusal in brackets behind it; an accepted one goes to `Cobol.noted`. Both as `digitsOfPicture` does it.
@@ -171,7 +183,7 @@ A refusal comes after the files of `USING` were read and closed and before those
 - **The point is not asked inside `compare`.** `SUPPRESS`, and every `=`, would stop then, though no order is needed.
 - **Ranges, not a list of bytes without a place.** A refusal asks for what is certain: where every reading of the table gives the same order, the program runs.
 - **The keys of indexed files stay in the order of ASCII.** HRCDRHCDIR4I says so without an exception, in 2.1 as in 11.0: "索引ファイルの場合は、キーが常に ASCII 照合順序で並べられています". prnals 7.9.3 of Object COBOL 4.1 names "writing data to indexed files" among the areas which a collating sequence affects. The later manual wins. Both can hold: records which a `SORT` puts in the order of EBCDIC are out of sequence for such a file (MDV-118).
-- **A `THRU` is one question, a list of them is not.** The values of a level 88 and the objects of the `WHEN`s are asked one after the other as they are written, like conditions with `OR`; `VALUE "[" THRU "5" "1"` stops for `"1"`. Remedy: the single value first.
+- **A `THRU` is one question, several of them are not.** The ranges of a level 88, and the objects of the `WHEN`s, single ones too, are asked one after the other as they are written, like conditions with `OR`: `VALUE "[" THRU "5" "1" THRU "3"` stops for `"2"`. One question would need a second leaf, for "certainly between". The message has the way out: the certain one first (MDV-254).
 - **The order of the values of a `THRU`** is not checked here. A check that `low` is less than `high` (HRLHLHPDF40R, ED 2.1 en) has to use the order of the program, and may refuse only a decided pair.
 - **X"01", X"02" and X"03" against a byte without a place are undecided.** That they are the lowest after X"00" would follow only if no two characters share a place, which no page says.
 - **`.` is at X"4B".** The second one, at X"70", stands where the table has a blank in other editions; the character is ours to choose there, and X"4B" lies between the cent sign and `<` in every edition.
@@ -208,7 +220,7 @@ While the program runs, at the statement, by the point `UDI084`; the text of the
 
 | What | Text |
 | --- | --- |
-| a relation, a `THRU`, a sort or merge, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN` | `not supported: the order of {byte} and {other} with NATIVE"EBCDIC", as no page gives {byte} one place (HRLHLHACHA01); {way out}` |
+| a relation, a `THRU`, a sort or merge, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN` | `not supported: the order of {byte} and {other} with NATIVE"EBCDIC", as no page gives {byte} one place (HRLHLHACHA01); {way out}`, and for a relation or a `THRU` behind it `; of several values or THRU with one result, write first the one which is certain` |
 | `ORD` | `not supported: FUNCTION ORD of {byte} with NATIVE"EBCDIC", as no page gives it one place (HRLHLHACHA01); {way out}` |
 | `CHAR` | `not supported: FUNCTION CHAR of {number} with NATIVE"EBCDIC", as no page tells which byte has this place (HRLHLHACHA01); {way out}` |
 
@@ -222,7 +234,7 @@ While the program runs, at the statement, by the point `UDI084`; the text of the
 - `directive_cases.rs` gets a part `--- unspecified <code>=<level>`, given as `--unspecified` to the three commands, for MDV-120, 226 and 250.
 - MDV-227 is a test in `apps/cobaltite-cli/tests/policy_of_file.rs`, MDV-236 in `apps/cobaltite-cli/tests/check_for.rs`, MDV-237 in `crates/cobaltite-interp/tests/sql.rs`.
 - Each refusal before the run has a case for each of its ways out, which compares the whole text (MDV-164, 205, 246 to 249, and 206 with `IN` an alphabet of literals), and the row of the way out runs in the three ways.
-- Unit tests in `moves.rs`: the table of "A range". Characters above X"FF" in Java have no case, as the checks in front keep them from `Order`.
+- Unit tests in `moves.rs`: the table of "A range", and a half with `Mixed`. Characters above X"FF" in Java have no case, as the checks in front keep them from `Order`.
 - Unit tests in `collation.rs`: 256 different places; the list above; the ranges; `Saved` there and back. In `sorting.rs`: for sets of records from a fixed seed, with one and two keys, up and down, the sort asks exactly if some pair is undecided.
 
 ## Documents which change with the code
@@ -230,6 +242,7 @@ While the program runs, at the statement, by the point `UDI084`; the text of the
 - `docs/using/directives.md` (en, zh, ja): a section "The order of characters with NATIVE"EBCDIC"", and a row in "From the message to the remedy". It says: such programs were refused before the run and run now; which order; which bytes stop a comparison or a sort, with the message; what to do: `--unspecified UDI084=unguaranteed`, or `COLLATING SEQUENCE` of an alphabet which is `STANDARD-1` for that `SORT`, or as `PROGRAM COLLATING SEQUENCE`. Its example, a file of names with a kanji one, is run by `apps/cobaltite-cli/tests/guide_directives.rs` with both remedies.
 - The same section says that the two remedies give different results: `STANDARD-1` is the order of ASCII, digits before capitals before small letters, so it is another order than the one of the mainframe, for the characters of the table too; `unguaranteed` keeps the table and puts the open bytes where code page 37 has them, but for X"B0", X"B1" and X"C9".
 - The same section has a table of the refusals before the run, each with its way out as in "Refusals" and an example which `guide_directives.rs` runs: `CLASS` with a literal, `SORT` and the program without `COLLATING SEQUENCE`, the separate program, no `NATIVE` with an alphabet of literals, a symbolic character `IN` a `STANDARD-1` alphabet, no `CODE-SET`.
+- The same section says that of several `THRU` in a level 88 the certain one is written first, with the level 88 of MDV-254 as its example, which `guide_directives.rs` runs both ways.
 - `docs/dialects/compatibility/option-effects.md`, `docs/unspecified-behaviour.md` (en, zh, ja), `docs/unspecified-inventory.tsv`, the version tables of `docs/dialects/compatibility/README.md` where they name `NATIVE`, `Unspecified.java` (written by its test), and "Known limits" of [mf-directives.md](mf-directives.md) and [mf-directive-values.md](mf-directive-values.md).
 
 ## Which programs change
