@@ -21,6 +21,9 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | an item, or its group, after `USING` and after `GIVING` | what the parameter has | what the program gives back |
 | `RETURN-CODE` as an argument | what the parameter has | the `RETURN-CODE` with which the program ends |
 | a parameter which only `EXEC SQL` sets, as by `SELECT INTO` or `FETCH` | the value from before the `CALL` | what the statement gave |
+| `MOVE` of an item to several, `STRING`, or `INSPECT` with `TALLYING`, where a pointer (`SET ADDRESS OF`) puts the target into what the statement uses | what an earlier step of the statement left there, or characters which were there before a `MOVE SPACES` | the result of `cobaltite run` |
+| for Micro Focus, `MOVE` to an item which a pointer puts within the sender, after its start ([example](#move-within-the-sender)) | all characters as they were | with `BYTE-MODE-MOVE` one character after the other; without it the run ends with the message of `cobaltite run` |
+| a number of `USAGE DISPLAY` which gets other characters through its address | a number made of them | the characters |
 | `STOP RUN` in a called program, or `GIVING` of `GOBACK` or `EXIT PROGRAM` | the exit status can be 0 or that of the caller | the exit status of `cobaltite run` |
 
 The last row matters to scripts which look at the exit status: a run which ended with 0 can end with another number now.
@@ -149,3 +152,42 @@ Write this in place of the `CALL`, if the program needs only the value:
 ```
 
 The copy of an index-name is made with `SET CODE-NOW TO IX`.
+
+<a id="move-within-the-sender"></a>
+## A MOVE to an item within the sender
+
+For Micro Focus the result of a `MOVE` to an item which starts within the sender, after its start, depends on the directive `BYTE-MODE-MOVE` (HRCDRHCDIR8G). Java from an earlier version did not see this where a pointer puts the item there. Now it does as `cobaltite run`. Here `B` is at the third character of `LINE-1`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHIFT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 LINE-1.
+          05 HEAD PIC X(2) VALUE "ab".
+          05 TAIL PIC X(6) VALUE "cdefgh".
+       01 COPY-1 PIC X(8).
+       LINKAGE SECTION.
+       01 B PIC X(6).
+       PROCEDURE DIVISION.
+           SET ADDRESS OF B TO ADDRESS OF TAIL
+           MOVE LINE-1 TO B
+           DISPLAY LINE-1
+           STOP RUN.
+```
+
+Without the directive the run ends at the `MOVE`:
+
+`not supported: a MOVE from LINE-1 to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system`
+
+Decide what the program shall do:
+
+| Write | `LINE-1` is then |
+| --- | --- |
+| `$SET BYTE-MODE-MOVE` before the program | `abababab`: the characters are moved one after the other |
+| the `MOVE` through another item, as below | `ababcdef`: all characters as they were |
+
+```
+           MOVE LINE-1 TO COPY-1
+           MOVE COPY-1 TO B
+```

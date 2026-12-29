@@ -212,6 +212,16 @@ impl Translator<'_> {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![item]));
         }
+        // What a pointer reaches gets any characters through another description, so its zoned numbers keep theirs.
+        for record in p.own_items.clone().filter(|&r| p.items[r].parent.is_none() && self.world.is_at_address(self.id, r)) {
+            let mut zoned = HashSet::new();
+            match number_of_item(p, record) {
+                Some(n) if matches!(n.repr, Repr::Zoned(_)) => _ = zoned.insert(record),
+                Some(_) => {}
+                None => self.zoned_below(record, &mut zoned),
+            }
+            self.fields.areas.tested.extend(zoned.into_iter().filter(|i| used.contains(i)));
+        }
         // Numbers whose bytes are not a number until they are set.
         let (unset, by_value) = self.unset_numbers(bases);
         for (item, why) in unset {

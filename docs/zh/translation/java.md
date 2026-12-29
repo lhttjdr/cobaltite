@@ -477,7 +477,13 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 通过 `MOVE`（但不包括把 `ZERO` 传送到区位十进制数）、`ACCEPT`、`STRING`、`UNSTRING` 或 `INSPECT` **得到任意字符的组项中的数字项**，以及程序读取的记录中的数字项，在 `Cobol.Area` 中（`areas.rs` 中的 `items_with_any_characters`），以便像解释器中那样保留这些字符。数字只在被使用时才被检查；区位十进制数按其字符显示和传送（`xxxText()`），组项到数字的 `MOVE` 把字符放到那里（`setXxxText`）。在其他地方，例如嵌套程序读取的记录，这种数字中的空格变成零，其他不是数字的字符结束程序；每处都有一条注释。
 - **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
 - **Micro Focus 的 `USAGE NCHAR` 和 `JAPANESE`** 是保存其字节的字段，与字母数字数据项相同。IR 拒绝单独使用它们的一切，所以只有含它们的组项会用到它们（`data.rs` 中的 `is_text`）。
-- **向多个数据项的 MOVE** 对每个目标重新取被传送的内容。如果设置其中一个可能改变它，则被拒绝（报错）。
+- **向多个数据项的 MOVE** 对每个目标重新取被传送的内容。如果设置其中一个可能改变它，则在第一个目标之前只取一次，放进局部变量（`sent.rs`）：
+  - 发送项的下标、引用修改或函数只求值一次（Enterprise COBOL 6.4 语言参考第 429 页 "MOVE statement"；HRLHLHPDFA02）；
+  - 发送项与某个目标共用存储时（按名字或通过指针），没有手册说明后面的目标得到什么：Java 与解释器相同；
+  - 按 GnuCOBOL 的规则，没有下标和引用修改的数据项会重新读取，这是用 cobc 3.2 测得的。
+- **Micro Focus 中向可能从被传送内容内部开始的数据项 MOVE** 时，在程序运行时求出距离（HRCDRHCDIR8G）。没有 `BYTE-MODE-MOVE` 时结束运行（`Cobol.notWithin`）；有时逐个传送字符（`Cobol.movedOver`），`READ INTO` 也一样：传送的是当时在那里的字符，在同一 `MOVE` 的另一个目标之后也是如此（[示例](../using/java-calls.md#move-within-the-sender)）。
+- **GnuCOBOL 的外部十进制数** 向与其共用字节的数据项 MOVE 时结束运行，与解释器相同（`run.zoned-moves`）。只有指针能说明这一点时，在程序运行时检查（`Cobol.shareBytes`）。
+- **指针能到达的数字** 保留其字符，因为其他描述可以设置它们（`is_at_address`）。
 - **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。以字节存放的组项则直接放进它的区域。其中带 `OCCURS` 或 `REDEFINES` 的组项为此以字节存放（`find_areas`）：IR 给出所有出现的字节，不给重定义其他数据项的数据项。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。IR 按地址把值移到表中数据项的每个出现，只带 `INITIALIZE` 之后那个组项的下标；Java 根据该地址和它的 `Datum` 中的表，把其余下标补成数字（`element_of`；GLOBAL 数据项用拥有它的程序的 `Datum`），找不到时拒绝。这种 `MOVE` 带过去的未定义标记也落到同一个出现上。Micro Focus 的 FASTINIT 下，若表的第一个元素要把 `FILLER` 数据项或指针复制给其他元素，`BY` 之后为数据项时拒绝，因为没有可在其中复制的组项。
 - Micro Focus 的 **FASTINIT**：IR 在 `INITIALIZE` 之前把表的第一个元素中的 `FILLER` 数据项复制到其他元素。这时记录是 `Cobol.Area`，这些复制就是复制它的字符（`fast_copy`）。
 - **`PROGRAM COLLATING SEQUENCE`** 是字段 `collation`，一个 `Cobol.Order`，记着每个字符的位置以及每个位置上的第一个字符。字符的比较用它（`collation.compare(a, b)`），字符的 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` 也用它；`run.ord-and-char` 为 `by-sequence` 时，`ORD` 和 `CHAR` 也用它。`SORT` 或 `MERGE` 的键取语句的顺序，没有则取程序的顺序。
@@ -486,7 +492,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 字符串
 
-- **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。在第一个数据项之后还从其目标中取内容的，被拒绝（报错）。
+- **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。后面的数据项、分隔符或指针项可能在目标中时，`Cobol.Stringing` 像解释器那样逐项放入（`string_by_items`）；没有手册说明此时什么是正确的。下标、长度或函数的参数按名字就在目标中时，被拒绝（报错）。
 - **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字（只允许区位十进制数）的 `REPLACING` 和 `CONVERTING` 改变它的数字并保留符号，即使变成零也一样，与 `Number::put_characters` 相同；放入非数字字符时程序结束。Java 的数字没有负零，所以这个数字保留它的字符：它在 `Cobol.Area` 中（`items_with_any_characters`），由 `Cobol.fieldDigits` 和 `Cobol.putDigits` 读取和设置。
 - **PICTURE 中带 `P` 的数字**：`DISPLAY` 显示它的数字，加上 `P` 代表的零或其前面的小数点，与运行库 `moves.rs` 的 `display` 相同（`Cobol.showScaled`）。把带 `P` 的编辑项 `MOVE` 到数字时，取它显示的数，包括 `P` 代表的零（`Cobol.deEdit`，标度为负）。按 Micro Focus 的规则（`run.display-numbers = "micro-focus"`），`DISPLAY` 只显示存储的数字，不加 `P` 代表的零，也没有小数点：其他数字也同样转换为 USAGE DISPLAY（HRLHLHPDF80D），而 `P` 不是该项的字符（HRLHLHPDF40G）；`moves.rs` 的 `display_as` 也是如此。

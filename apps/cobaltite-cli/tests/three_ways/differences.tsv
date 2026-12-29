@@ -33,8 +33,10 @@ java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_
 java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#c8e3584a	USE FOR DEBUGGING which run refuses
 java status+out+errors	apps/cobaltite-cli/tests/compile/zoned-moves-gc.cbl#ad63fab0	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves#5caa7c70	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
+java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves_refused#702759ba	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves_to_characters#c2654949	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-java/tests/gnucobol.rs::zoned_moves#62001cef	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
+java out	crates/cobaltite-java/tests/gnucobol.rs::a_plain_sender_is_read_again_for_each_item*	MOVE to several items by the rules of GnuCOBOL: run and compiled programs take a plain sender once, cobc 3.2 reads it again, as Java does
 java not made	apps/cobaltite-cli/tests/line_endings.rs::analyze_decides_the_line_endings_usr001#e9497117	a carriage return alone in a line, which Java copies into a comment
 java not made	apps/cobaltite-cli/tests/line_endings.rs::gnucobol_reads_mixed_endings_as_measured#75a55fbd	a carriage return alone in a line, which Java copies into a comment
 java status+out+errors	crates/cobaltite-interp/tests/national.rs::comparisons#7e69cfa9	a comparison of a national item with ZERO or a figurative constant

@@ -546,7 +546,7 @@ move zero to i display "[" j "]"
 --- out
 [12   ][0000]
 === NUM-046 The example of the page: MOVE a(b) TO b, c(b) (HRLHLHPDFA02)
---- run right compiled right java refused
+--- run right compiled right java right
 01 t.
    02 a pic 9 occurs 5.
 01 u.
@@ -571,7 +571,7 @@ display i "/" u
 --- out
 4/40040
 === NUM-048 The reference modifier of what is sent is taken once (HRLHLHPDFA02)
---- run right compiled right java refused
+--- run right compiled right java right
 01 x pic x(5) value "13542".
 01 i pic 9 value 2.
 01 y pic x.
@@ -581,7 +581,7 @@ display i y
 --- out
 33
 === NUM-049 BYTE-MODE-MOVE: overlapping items are moved byte by byte (HRCDRHCDIR8G HRLHLHDPF60RU031)
---- run right compiled right java refused
+--- run right compiled right java right
 $set byte-mode-move
 01 g.
    02 a pic x(5).

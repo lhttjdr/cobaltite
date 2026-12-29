@@ -37,7 +37,16 @@ Cases: [cases/calls.tsv](cases/calls.tsv). The programs are in `apps/cobaltite-c
 
 What a pointer has is not followed. A record which is where a pointer says can be each storage whose address some program takes, and each other such record (`by_pointer` in `sharing.rs`). An argument which can be so is shared where the called program, or one which that calls, uses such a record and one of the two is changed (CALLS-475 to 481, 485 to 496, 498); the subscript of an argument is kept from before the CALL (CALLS-479, CALLS-488). An argument with an address which no pointer reaches there is shared without need, which changes no result (CALLS-493).
 
-The names are not taken as names of one storage inside the called program: MOVE and STRING refuse what can overlap, and would refuse programs whose pointers never say so. DIVIDE only takes another order (CALLS-497).
+The names are not taken as names of one storage inside the called program, as that would refuse programs whose pointers never say so. DIVIDE only takes another order (CALLS-497). MOVE and STRING do this (`can_touch`):
+
+1. MOVE takes the sender once, before the first item, where an item before the last can change it (`sent.rs`; CALLS-560 to 567, 580 to 585, 610 to 612). For GnuCOBOL a plain item is read again (CALLS-603 to 605).
+2. MOVE of Micro Focus asks when the program runs whether the item starts within the sender (HRCDRHCDIR8G; CALLS-568 to 579, 613, 614). An item before that one can have changed what is moved then (CALLS-608).
+3. STRING puts one item after the other into the target, and sets the pointer at the end (`string_by_items`; CALLS-586 to 594). Its subscripts and functions are those of the beginning.
+4. A MOVE which clears the target of a STRING, or the counter of INSPECT, stays (CALLS-595, 596).
+5. A zoned number which a pointer can reach keeps its characters (CALLS-597).
+6. Whether a zoned number of GnuCOBOL shares bytes with the item is asked when the program runs (`Cobol.shareBytes`, CALLS-609).
+
+IBM calls the result unpredictable where a sender and an item share storage, and Micro Focus undefined. Such rows are `unsettled`: the three ways only agree.
 
 A pointer can also be in a table, EXTERNAL, redefined, of ALLOCATE or from `SQLADR` (CALLS-511 to 514, 516). SET ADDRESS OF and ADDRESS OF a GLOBAL record in a contained program are refused (CALLS-483, CALLS-484), and so is passing it to a parameter whose address is used (CALLS-507).
 

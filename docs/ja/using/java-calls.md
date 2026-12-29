@@ -21,6 +21,9 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | `USING` と `GIVING` の両方の後にある項目、またはその集団項目 | パラメータの値 | プログラムが返す値 |
 | 引数としての `RETURN-CODE` | パラメータの値 | プログラムが終わるときの `RETURN-CODE` |
 | `SELECT INTO` や `FETCH` など、`EXEC SQL` だけが設定するパラメータ | `CALL` の前の値 | その文が与えた値 |
+| 複数の項目への `MOVE`、`STRING`、または `TALLYING` の付いた `INSPECT` で、ポインター（`SET ADDRESS OF`）により受け取り側が文の使うものの中にある | 文の前の段階が残したもの、または `MOVE SPACES` の前の文字 | `cobaltite run` の結果 |
+| Micro Focus で、ポインターにより送り出し側の途中から始まる項目への `MOVE`（[例](#move-within-the-sender)） | すべての文字が元のまま | `BYTE-MODE-MOVE` があれば文字を一つずつ転記する。なければ `cobaltite run` のメッセージで実行が終わる |
+| 自分のアドレスを通じて別の文字が入る `USAGE DISPLAY` の数値 | その文字から作った数 | その文字 |
 | 呼ばれたプログラムの `STOP RUN`、または `GOBACK` や `EXIT PROGRAM` の `GIVING` | 終了コードが 0 か呼び出し側の値になることがある | `cobaltite run` の終了コード |
 
 最後の行は、終了コードを調べるスクリプトに関係します。0 で終わっていた実行が、別の数で終わることがあります。
@@ -149,3 +152,42 @@ line 2
 ```
 
 指標名の写しは `SET CODE-NOW TO IX` で作ります。
+
+<a id="move-within-the-sender"></a>
+## 送り出し側の中にある項目への MOVE
+
+Micro Focus では、送り出し側の途中から始まる項目への `MOVE` の結果は、指令 `BYTE-MODE-MOVE` によります（HRCDRHCDIR8G）。以前の版が作った Java は、ポインターによって項目がそこにある場合に気付きませんでした。現在は `cobaltite run` と同じです。ここでは `B` は `LINE-1` の 3 文字目にあります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHIFT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 LINE-1.
+          05 HEAD PIC X(2) VALUE "ab".
+          05 TAIL PIC X(6) VALUE "cdefgh".
+       01 COPY-1 PIC X(8).
+       LINKAGE SECTION.
+       01 B PIC X(6).
+       PROCEDURE DIVISION.
+           SET ADDRESS OF B TO ADDRESS OF TAIL
+           MOVE LINE-1 TO B
+           DISPLAY LINE-1
+           STOP RUN.
+```
+
+指令がなければ、実行はこの `MOVE` で終わります。
+
+`not supported: a MOVE from LINE-1 to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system`
+
+プログラムが何をすべきかを決めてください。
+
+| 書くもの | その後の `LINE-1` |
+| --- | --- |
+| プログラムの前に `$SET BYTE-MODE-MOVE` | `abababab`：文字を一つずつ転記する |
+| 次のように、別の項目を通す `MOVE` | `ababcdef`：すべての文字が元のまま |
+
+```
+           MOVE LINE-1 TO COPY-1
+           MOVE COPY-1 TO B
+```

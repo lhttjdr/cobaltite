@@ -287,6 +287,15 @@ impl World<'_> {
         a != b && (is_pointed(a) && is_there(b) || is_pointed(b) && is_there(a))
     }
 
+    /// Whether a record of a program can be changed through a pointer: it is where one says, or has an address while there
+    /// are such records.
+    pub fn is_at_address(&self, program: usize, record: ItemId) -> bool {
+        let unit = self.sharing.units[program];
+        let first = self.sharing.firsts[unit].get(&record).copied().unwrap_or(record);
+        let storage = Storage::Record(unit, first);
+        self.sharing.pointed.contains(&storage) || !self.sharing.pointed.is_empty() && self.sharing.with_address.contains(&storage)
+    }
+
     /// Whether two places of a program can be the same storage because of a pointer.
     pub fn can_overlap_by_pointer(&self, program: usize, a: &Place, b: &Place) -> bool {
         self.held_by(program, a).iter().any(|(x, _)| self.held_by(program, b).iter().any(|(y, _)| self.by_pointer(x, y)))
