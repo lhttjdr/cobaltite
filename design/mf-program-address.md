@@ -65,8 +65,9 @@ No place warns of a program which is only not given: `missing_routines` (`cobalt
 
 Signatures:
 
-- `outermost_programs<P: Named>(programs: &[P], names: ProgramNames, name: &str, is_dynamic: bool) -> Vec<usize>`: of the programs with `parent()` none and `is_program()`, all whose `name()` is `names.pointed(name, true)`, the name as `SET … TO ENTRY` gives it, not that of a `CALL` (`referenced`). `look` calls it once for each reading. It has no `current`, as the place of the statement does not matter. `outermost_program` with the same parameters gives `Result<Option<usize>, String>` from it: none, the one, or `several_programs(name)`.
-- Wrappers of both in `cobaltite-ir` take the program of the statement for its rules and give nothing where `is_before_programs` says that the library is before the programs, as `programs_named` does.
+- `outermost_programs<P: Named>(programs: &[P], name: &str, reading: Reading) -> Vec<usize>`: of the programs with `parent()` none and `is_program()`, all which have that name by the reading: `name_in_capitals()` for an open program with `InCapitals`, else `name()`. The name is one that `pointed(name, true)` gave, which is how `SET … TO ENTRY` takes it, not `referenced`, that of a `CALL`. It has no `current`, as the place of the statement does not matter. `look` calls it for `By::Address`, once for each reading.
+- `outermost_program` is short for `look` with `By::Address`, and in the run `judge` behind it: none, the one, or `several_programs(name)`. Before the run, `look` alone is asked, and what the halves say is in "Letters of the name".
+- A wrapper in `cobaltite-ir` takes the program of the statement for its rules and gives nothing where `is_before_programs` says that the library is before the programs, as `programs_named` does.
 - Who uses the list, and who the one:
 
 | Function | Asks |
@@ -91,13 +92,14 @@ Signatures:
 
 Which program a name stands for by its letters, and whether a statement may go on where the pages stand against each other (`UCA079`), is the subject of the page `mf-names-of-programs.md`, with the rows from CALLS-1280 on. This form is coded after it, takes its functions and has no rule of its own:
 
-- **`pointed(name, is_outer)`** gives the name, with `is_outer` true.
-- **`look(…, by, …)`** gets a value of `By` for this form, beside `Call`, `Cancel` and `Set`. With it each half has the outermost programs alone: no contained program and no entry point.
-- **`judge(look, by, …)`** treats this `By` as `Set`. It never settles a reading, as only a `CALL` does.
-- **`shared_names`, `missing_routines` and `missing_programs`** follow the section "What asks before the run" of that page: a name which either half finds is there, and where the halves differ `shared_names` says nothing.
-- **`check --for`** warns with `run.program.letters` as it does of a `SET … TO ENTRY`. It takes the addresses of this form from `program_addresses`, so conditions are in it.
+- **`By::Address`** is the value for this form: `pointed` gives the name, and `look` asks `outermost_programs` alone, no contained program and no entry point.
+- **`judge`** gets `goes_on` true, as for `By::Entry`. The form never settles a reading.
+- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows (PGA-106).
+- **`shared_names`, `missing_routines`, `missing_programs`** follow the section "What asks before the run" of that page: a name which either half finds is there, and where the halves differ `shared_names` says nothing.
+- **`check --for`** warns with `run.program.letters` as of a `SET … TO ENTRY`. It takes the addresses of this form from `program_addresses`, so conditions are in it.
+- **NULL by a settled reading.** A literal which only the other half finds had no warning before the run, as it is there by one reading. When the run gives NULL for it, it is told as a name in an item is (R7, PGA-102).
 
-Where this page says "`outermost_program`" in the run, it is `look` and `judge` with this `By`.
+Where this page says "`outermost_program`" in the run, it is `look` and `judge` with `By::Address`.
 
 ## Steps
 
@@ -132,13 +134,13 @@ Where the statement or the condition gets to the operand, and not before: `AND` 
 - **R4.** The description of the input answers the name (`is_described`): `Callable::Described`. Done.
 - **R5.** `lacks_routine(…, "ADDRESS OF PROGRAM")`: the run ends with its text.
 - **R6.** `no_address(name)`: the run ends with its text.
-- **R7.** 0, which is NULL. If the name is in an item, `tell(RUN_NOT_GIVEN, text)`. A literal was told before the run and is not told again.
+- **R7.** 0, which is NULL. `tell(RUN_NOT_GIVEN, text)` if the name is in an item, or if it is a literal which one half of `look` finds. Any other literal was told before the run and is not told again.
 
 The interpreter does this in a function `address_of_outermost` beside `address_of_program`. Compiled programs call a new function of the run-time library, `cbl_outermost_address`, with the parameters of `cbl_program_address` and the same steps; `emit.rs` declares it, and passes for `Outermost` what it passes for `Program`.
 
-### Where the warning of an item is told
+### Where the warning of the run is told
 
-At the end of the run, once for each item and name with the count, after what the program wrote. The points reached in a run are told in the same way, also after a run which failed.
+At the end of the run, once for each text, that is each operand and name, with the count, after what the program wrote. The points reached in a run are told in the same way, also after a run which failed.
 
 | | Without `--json` | With `--json` |
 | --- | --- | --- |
@@ -153,7 +155,7 @@ The warning of a literal has the same kind and ID, with its position, and comes 
 
 `pointer_value` calls a new `outermost_address(name, in_condition)`. All programs translated together are the programs of the run.
 
-- **A text.** R2, R5, R6 and R7 are decided in the translation: `Cobol.Addresses.ofProgram(class)`, or `0L`. Where the run ends (several programs, a routine), a `SET` uses `may_end_here` and `0L`. Where the halves of `look` differ, the statement gets the code which that page has for `SET … TO ENTRY`.
+- **A text.** R2, R5, R6 and R7 are decided in the translation: `Cobol.Addresses.ofProgram(class)`, or `0L`. Where the run ends (several programs, a routine), a `SET` uses `may_end_here` and `0L`. Where the halves of `look` differ, the statement gets the code which that page has for `SET … TO ENTRY` (`Cobol.Letters`), and `Cobol.noted(text)` with `0L` where the settled reading finds nothing.
 - **An item, in `SET`.** A `switch` as in `program_address`, with `as_called` over the outermost programs whose names are not shared, instead of `seen_from`, and with `outermost_shared()`: one `case` for each, `case_of_several` for the shared names, so that no name has two, and in `default` `refuses_routine`, then the routines of the run-time system, then `Cobol.noted(text)` with the text of R7, and `0L`. The names of the latter are written into `CobolLibrary.java` from the Rust list when the source is made, as `library()` does with the routines of the libraries, so that there is one list. No `case` for entry points and contained programs.
 - **In a condition** the lines of a `switch` or `throw` would be executed once before the statement, also where the condition is not reached. So an item, and a text at which the run would end or whose halves of `look` differ, are refused by the translation, not yet. `addresses_test` tells `outermost_address` that it is in a condition.
 - **A contained program hides the name.** `CALL P` in Java finds the program among those which the caller sees by name (`seen_from`), and an outermost program behind a contained one of that name is not there. So the address of such a program is refused: a text by the translation, an item where it is executed (a `throw` in its `case`). The test: `seen_from(self.id)` does not have the program which `outermost_program` found. A name which several outermost programs have ends the run as such, before this is asked.
