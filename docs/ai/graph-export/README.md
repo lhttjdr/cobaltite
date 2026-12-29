@@ -469,7 +469,9 @@ How the edges are made:
   - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
   - with FDCLEAR of Micro Focus, which DIALECT"ENTCOBOL" sets too, a WRITE also writes every 01 record of the file after it
     has read the record, so nothing moved there before reaches a later read (HRCDRHCDIR35); not with SAME RECORD AREA. With SAME
-    AREA alone, of which the page does not speak, the WRITE only may clear: both values reach the read;
+    AREA alone, of which the page does not speak, the WRITE only may clear: both values reach the read.
+    So they do where the program goes on after a WRITE that failed, which leaves the area as it is (HRLHLHPDFC0E): it has INVALID KEY,
+    the file has FILE STATUS, or there is a USE procedure for errors;
   - the pointer of a Micro Focus dereference (`P1::X`, `X AT P1`, `DATA AT P1`) is `read`, also where the storage at its address is
     written (la9sNSuv1cVrJ577_SFSKA);
   - `length`: only the length of the item matters; `any`: its address is used, or a clause of a file names it and the

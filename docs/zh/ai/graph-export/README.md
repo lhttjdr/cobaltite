@@ -318,7 +318,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - READ 和 RETURN 写文件的每个 01 记录，它们共用存储（HRLHLHPDFB02）；
-  - 有 Micro Focus 的 FDCLEAR 时（DIALECT"ENTCOBOL" 也会设置它），WRITE 读完记录后还写文件的每个 01 记录，所以之前移入的内容不到达后面的读（HRCDRHCDIR35）；SAME RECORD AREA 的文件除外。只有 SAME AREA 时，该页面没有说明，所以 WRITE 只是可能清除：两个值都到达后面的读；
+  - 有 Micro Focus 的 FDCLEAR 时（DIALECT"ENTCOBOL" 也会设置它），WRITE 读完记录后还写文件的每个 01 记录，所以之前移入的内容不到达后面的读（HRCDRHCDIR35）；SAME RECORD AREA 的文件除外。只有 SAME AREA 时，该页面没有说明，所以 WRITE 只是可能清除：两个值都到达后面的读。WRITE 失败后程序继续执行时也是如此，因为失败的 WRITE 不改变记录区（HRLHLHPDFC0E）：语句有 INVALID KEY，文件有 FILE STATUS，或者有处理错误的 USE 过程；
   - Micro Focus 指针解引用（`P1::X`、`X AT P1`、`DATA AT P1`）中的指针是 `read`，写它所指的存储时也是（la9sNSuv1cVrJ577_SFSKA）；
   - `length`：只用到项的长度；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键）带 `implicit: true`；

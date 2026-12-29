@@ -1153,3 +1153,8 @@ ok	DFL460	reach 4:RB<1,2,3
 ok	DFL461	unknown 2:option
 ok	DFL461	uses 2=r:RA iw:RA iw:RB
 ok	DFL461	reach 3:RB<1,2
+ok	DFL581	reach 3:RB<1,2
+ok	DFL582	reach 3:RB<1,2
+ok	DFL583	reach DP.1:RB<M1.1,M1.2
+ok	DFL583	reach M1.3:RB<M1.1,M1.2
+ok	DFL584	reach 3:RB<2

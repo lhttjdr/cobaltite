@@ -318,7 +318,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
     - どれも前の書き込みを終わらせない。文が失敗することも、代入まで進まないこともある。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - READ と RETURN は、記憶域を共有するファイルの 01 レコードをすべて書く（HRLHLHPDFB02）。
-  - Micro Focus の FDCLEAR があるとき（DIALECT"ENTCOBOL" も設定する）、WRITE はレコードを読んだ後にファイルの 01 レコードもすべて書くので、それまでに転記した内容は後の読み取りに届かない（HRCDRHCDIR35）。SAME RECORD AREA のファイルは除く。SAME AREA だけのときはページに記述がないので、WRITE は消去するかもしれないだけで、両方の値が後の読み取りに届く。
+  - Micro Focus の FDCLEAR があるとき（DIALECT"ENTCOBOL" も設定する）、WRITE はレコードを読んだ後にファイルの 01 レコードもすべて書くので、それまでに転記した内容は後の読み取りに届かない（HRCDRHCDIR35）。SAME RECORD AREA のファイルは除く。SAME AREA だけのときはページに記述がないので、WRITE は消去するかもしれないだけで、両方の値が後の読み取りに届く。失敗した WRITE の後もプログラムが続くときも同じで、失敗した WRITE はレコード領域を変えない（HRLHLHPDFC0E）。文に INVALID KEY がある、ファイルに FILE STATUS がある、またはエラーの USE 手続きがあるときである。
   - Micro Focus のポインターの参照外し（`P1::X`、`X AT P1`、`DATA AT P1`）のポインターは `read` である。その番地の記憶域に書くときも同じである（la9sNSuv1cVrJ577_SFSKA）。
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルの句がその項目を指すが、文がそれを読むか書くかは分からない。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのレコードとキー）は `implicit: true` を持つ。

@@ -2052,4 +2052,6 @@ Question: does FDCLEAR clear the record area after a REWRITE too? No page says s
 - WRITE, HRLHLHPDFC0E (Enterprise Developer 2.1, English): FDCLEAR "causes the contents of the record area to be predictable after a WRITE statement". It is among the directives which may change that statement.
 - REWRITE, HRLHLHPDFB07 (lhpdfb07 or lrpdfb in the older versions): none of the 48 copies in `reference/micro-focus` names FDCLEAR.
 - Getting Started of Micro Focus COBOL for UNIX 5.0 (HP MPE/iX): the area is cleared "after a WRITE operation".
-- Searched: all HTML pages of `reference/micro-focus` for FDCLEAR. The web was not searched.
+- A WRITE that fails, HRLHLHPDFC0E: at an invalid key, and beyond the boundaries of a sequential file, "the contents of the record area are unaffected".
+- Searched: all HTML pages of `reference/micro-focus` for FDCLEAR.
+- The web, with a browser, FDCLEAR with REWRITE, with WRITE and with INVALID KEY, in English, Japanese and Chinese: Yahoo! JAPAN finds the pages named here, in several versions, and lists of directives ("Clear record buffer after write"), none with REWRITE. Bing finds nothing on the word, DuckDuckGo showed no results, and Google asked for a captcha.
