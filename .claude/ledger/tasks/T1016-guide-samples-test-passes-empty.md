@@ -2,7 +2,7 @@
 id: T1016
 title: The test samples_of_the_guide passes without testing anything when its folder is not set
 short: 指南示例测试空跑也算通过
-state: blocked
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
@@ -11,10 +11,10 @@ worktree: ../koopa-rs-t1016-guide-samples
 branch: t1016-guide-samples
 depends: [T0933]
 claims: [apps/cobaltite-cli/tests/oracle.rs, tools/dev/pool-run.sh, "one check each in apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-interp/tests/markup/cases.rs, crates/cobaltite-semantics/tests/understood.rs, tests/stages.rs of cobaltite-grammars and cobaltite-kg"]
-progress: 70
+progress: 95
 actual_min: 7
 updated: 2026-12-29
-batch: 295
+batch: 296
 ---
 
 ## Brief

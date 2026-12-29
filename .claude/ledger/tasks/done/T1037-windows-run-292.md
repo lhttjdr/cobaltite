@@ -2,7 +2,7 @@
 id: T1037
 title: Windows - 5 tests fail in the GitHub run of batch 292 which batch 293 does not correct
 short: Windows 上另外 5 个测试失败
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 3

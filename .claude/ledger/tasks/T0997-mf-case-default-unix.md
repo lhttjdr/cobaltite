@@ -12,7 +12,7 @@ branch:
 depends: [T0967, T0987]
 claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
 progress: 0
-batch: 295
+batch: 296
 ---
 
 ## Brief

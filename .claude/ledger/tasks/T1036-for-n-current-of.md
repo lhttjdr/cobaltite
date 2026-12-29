@@ -2,7 +2,7 @@
 id: T1036
 title: Pro*COBOL: FOR :n UPDATE or DELETE ... WHERE CURRENT OF
 short: Pro*COBOL：FOR 与 CURRENT OF 并用
-state: blocked
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -12,8 +12,8 @@ branch: join-sql2-294
 depends: [T1028]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
 progress: 95
-batch: 295
-commits: [054755b16]
+batch: 296
+commits: [054755b16, 9e17b6ef0]
 ---
 
 ## Brief
@@ -34,6 +34,8 @@ G = Pro*COBOL Programmer's Guide 10.2. Rows in design/cases/procobol-statements.
 | FOR :n before a LOB statement | refused before the run (G 13-6) | PST-326 |
 
 ## Log
+
+- 2026-12-29 14:52: in 9e17b6ef0 (branch sql-tree-295, the joined SQL tree with main f8c6d4dc7), checked, tested and green: precheck, golden full, Oracle at AL32UTF8 and JA16SJIS, ODBC. Waits for the batch.
 - 2026-12-29 08:58 Table, code, tests and guide written; nothing compiled or run with cargo (javac, rustfmt parse, precheck.py text clean). Waits for the joined tree and a pool machine.
 - 2026-12-29 On join-sql-294 as ~/.cobaltite/patches/batch294/join-sql/09-t1036.patch; worktree koopa-rs-join-sql2-294 (tree 1d1f51ee9), tests in commands2.txt. Nothing compiled or run with cargo.
 - 2026-12-29 10:43 Tests of 08 to 10 (i-00fed5add32d3fd2d, on the tree of join-sql-294): check of the workspace without warnings; description, ir, interp, java, rules and five test files of the cli; Oracle PST2, PST3 and current_of. All green in the end; what was red (RETURNING into a descriptor, PST215) was of 01 to 07 and is corrected there.

@@ -2,7 +2,7 @@
 id: T1073
 title: Micro Focus: COPY ... REPLACING pfx BY #pid is refused
 short: MF：COPY REPLACING 换成 #名字被拒
-state: ready-to-merge
+state: blocked
 priority: high
 size: S
 estimate_h: 1
@@ -12,7 +12,7 @@ branch: t1068-invalid-forms
 depends: [T1057]
 claims: [crates/cobaltite-cobol (COPY, REPLACE)]
 progress: 95
-batch: 295
+batch: 296
 ---
 
 ## Brief

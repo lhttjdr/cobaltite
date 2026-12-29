@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1125-checks
 branch: t1125-checks
 depends: [T1122, T0941, T0942]
 claims: []
-progress: 15
+progress: 40
 batch: 297
 ---
 
@@ -31,7 +31,7 @@ Design: `design/checks-of-operations.md` and `design/cases/checks-of-operations.
 | --- | --- | --- | --- |
 | 1 | Numbers: `Number` for all operations, ends and conditions; Java settles each (`assigned.rs`: held, never) or refuses; the probe of T1117 in `three_ways/generated.rs`; llvm notes and run's record compared for `Number` | the rest of T1117 | 3 |
 | 2 | Undefined and unknown: `checks.rs`; `uses`, `condition_uses`, `end_uses`, `places`, `end_places` are filters; the lines missing in all three (LINAGE, ADVANCING, JSON GENERATE, pointers in conditions); run's record compared with the list (`flow/unlisted.tsv`) | CHK-002 to 005, 011 to 019 | 2.5 |
-| 3 | Java takes `before` from the list at the operations of a statement, so also INTO and FROM of file statements | T0995, T0563 (WRITE FROM, the name in the message), CHK-001 | 2 |
+| 3 | Java takes `before` from the list at the operations of a statement, so also INTO and FROM of file statements; the reads at the end of a statement looked at in all three: the count of a table before a FILE STATUS or RELATIVE KEY, subscripts and lengths of GIVING and RETURNING (roles `after`, `returning` of `flow/unlisted.tsv` go) | T0995, T0563 (WRITE FROM, the name in the message), CHK-001, CHK-026, CHK-027 | 2.5 |
 | 4 | Passed, address and reach (end of the storage) where the bytes are read, conditions one by one; the 12 statements of `missing.rs` go; notes and record compared for them | T1118 u1, u2, u3, u5, u5b, u6, u9; T0778; CHK-006 to 009 | 3 |
 | 5 | Subscript with its `Within` (T1116), count, part in the list; Java settles them; notes and record compared | what is left of T0563; CHK-010 | 2 |
 
@@ -47,16 +47,31 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 - 2026-12-29: design corrected after review 1. Slice 2 written, nothing compiled or run. Found: Java went on without a word after GO TO ... DEPENDING ON with a COMP-5 number which is not known, and named private-use characters for a CALL by a name which is not known; both corrected.
 
+- 2026-12-29 15:30: review 2 answered in ~/.cobaltite/patches/batch296/t1125-review-2.patch (on fc9b49957; nothing compiled or run, only javac and precheck text). (1) LINAGE at OPEN OUTPUT/EXTEND and where a WRITE turns the page, three ways: `turns_page`, `of_page`; CHK-011 goes on, CHK-021 and 022 stop, CTL-274. OPEN INPUT and I-O of a file with LINAGE are refused before the run in every dialect already, so no program shows that part. A WRITE to a file which is not open now has status 48 instead of the message about the number. (2) The recorder notes the role of a read (`after`, `returning`, `storage`), unlisted.tsv excuses by it and never an item without one. Still to prove in the pool: take `l.linage(f)` of Open out once, flow_trace must be red. The tsv lines are by reading and may need correction at the first run. (3) SUPPRESS without WHEN is not checked: CHK-012, 024 go on, 023 (WHEN) stops. Found besides: CALL USING E(N) or E(1)(1:N) with N not known said "a subscript is 0"; now "N is used, but what is in it is not known" (CHK-025).
+
+- 2026-12-29 15:36: slice 1, first part: ~/.cobaltite/patches/batch296/t1125-slice1-numbers-probe.patch (independent of the review patch; not compiled). The probe of T1117 in three_ways/generated.rs: all statements and 45 more, with a zoned or packed number that is unset, or has letters, spaces, LOW-VALUES. The 45 forms were tried with run of the old binary in MF, IBM and GC: all accepted, 65 of 135 stop with letters. Not written: `Number` in checks.rs, the notes of llvm, the settling in Java. Order for these: run the probe (`COBALTITE_THREE_WAYS='generated::*'`), correct what it finds; for run, a number which is read is already compared as a read (`Defined`), so `Number` adds something only for Java and llvm, and what Java would refuse has to be counted first.
+
 ## Time
 
-- 2026-12-29 14:22 → (open) runtime-engineer (slice 2: compile, test)
+- 2026-12-29 15:13 → 2026-12-29 15:36 runtime-engineer (corrections of review 2; slice 1: only the probe)
+
+- 2026-12-29 14:22 → 2026-12-29 15:13 runtime-engineer (slice 2: compile, test)
 
 - 2026-12-29 14:03 → 2026-12-29 14:20 runtime-engineer (slice 2, then 1)
 - 2026-12-29 13:13 → 2026-12-29 13:46 runtime-engineer (design only; most of it went into the correction of T0928)
 
 ## Result
 
-Slice 2: uncommitted in the worktree, never compiled. Next on a machine, in this order: cargo check --tests of ir, interp, llvm, native, java, cli; cobaltite-ir lib; rules design_cases, docs_contents, manual_pages; cli file_cases (all of checks_cases first), data_cases DAT-355, DAT-429, directive_cases MDR-450, MDR-566, arithmetic_cases the_guide_on_other_results, flow_trace (gives unlisted.tsv its lines, each with a reason); java sql, files_and_calls, markup, messages_in_source_encoding, mf_hostfd, mf_record_locks; interp markup, cics, dli, sql, mf_hostfd, mf_record_locks, recording; then three_ways once to count which programs stop now.
+Slice 2: be4b9f58d, 97c0946f4, fc9b49957 (one line of three_ways/differences.tsv) on t1125-checks (base 567e48f39). precheck of 97c0946f4: ok. Beyond it, green on the same code apart from the last clippy correction: DAT-355, DAT-429, MDR-450, MDR-566; interp mf_hostfd, sql, markup, recording, cics, cics_options, dli, objects, mf_record_locks, pointers, communication; java mf_hostfd, files_and_calls, messages_in_source_encoding, descriptions, objects, mf_record_locks, pointers.
+
+Found while testing:
+
+- SUPPRESS: what it leaves out is used too, as the text before any suppression has to fit (LR 6.4 pp. 376, 484). The list said otherwise; CHK-012 corrected.
+- INVOKE: object and method name were in no list for undefined bytes; found by the comparison of run's record with the list. CHK-020 (run; compiled and Java refuse objects of IBM).
+- Count for (f), three_ways over all programs at 97c0946f4 (42008 programs, 384 s): 157 stop in run with "READ left it undefined"; 155 of them stop at the same place with the binary of main of Dec 29 00:53, the other 2 are the MF tests of UFI041 at a DISPLAY, which came into the base later (f97f0d338). So no program of the corpus ran before and stops now. Not in this count: EXEC SQL, CICS, DL/I, NIST, and the case tables.
+- That run was red with 48 findings: 1 of this task (corrected), 39 seen at 567e48f39 too, 8 not compared with the base (2 of UCA053 and UCA057, 6 lines of messages.tsv which nothing needs). 31 of the lines of differences.tsv are still in batch295.
+- Open, for `unlisted.tsv`: the count N of a table before a FILE STATUS or RELATIVE KEY, and subscripts and lengths of GIVING and RETURNING, are read after the statement without a look at undefined bytes, in each way.
+- The markup test of Java did not compile its runtime at 567e48f39 (CobolByteFiles missing); taken over from batch295, the same file.
 
 Design in branch t1125-design (567e48f39, on t0928-on-java with batch295): `design/checks-of-operations.md`, ten cases. No code. design_cases, docs_contents, manual_pages pass.
 
@@ -80,3 +95,13 @@ By reading, plus trials with the old `target/debug` binary (Dec 29 00:53). I com
 - Section 4 has no line for CICS, DL/I, `XmlEvent`, SORT USING/GIVING, `Perform`, `Close`, though the match without `_` needs them all. C3 M4 R3 G4 U4.
 - **Slices** (only in the task file): 1 to 4 are useful alone, 5 closes little. 6, the proof, comes last, so 1 to 5 rest on an unproved list: compare run's recorder and llvm's notes with the list in each slice, for its check. C3 M6 R3 G5 U5.
 - Section 6: a program whose list does not match, or with a check left over in Java, is refused. Count over three_ways which programs run today and would stop, and name them in docs/using. For compiled programs a mismatch is our defect: say "internal error", not "not supported". C5 M3 R4 G3 U4.
+
+## Review 2 (RETURN)
+
+T1125 slice 2 (567e48f39..fc9b49957): **RETURN, for points 1 and 2.** By reading; nothing compiled or run by me, no files written.
+1. checks.rs `linage` (Open and Write), CHK-011: two new stops the page does not support. LR 6.4 p. 190 uses the items at OPEN OUTPUT, then only at ADVANCING PAGE or page overflow. CHK-011's one WRITE stays on its page, yet stops with "N is used". Also `Operation::Open { mode: _ }` checks them for OPEN INPUT, where the clause is not effective ("effective for … OUTPUT or EXTEND"). `open input g` with `linage is n lines` and an undefined N went on before and now stops, by the code; no row and no guide line has it. The cause is `page()` (interp files.rs:462, called at 382 and 659), which reads too early. Look by mode, and at a WRITE only when the page turns; then correct CHK-011, section 9 and the guide. C6 M2 R2 G2 U5
+2. flow/unlisted.tsv excuses too much, so the proof has holes. `both Open N` covers any item named N, also `LINAGE IS N` of CHK-004: drop `l.linage(f)` for Open and that N is still excused. `defined Call I|J|L|N|X` does the same for arguments of these names, and `known Call *` for the called name (CHK-019). Cics, Dli and Markup `*` also hide what checks.rs does list for them (`command_uses`, `counts`, namespace). The reasons are true of the reads meant, not of all these lines cover. Mark late reads in the recorder, or excuse by role and program instead of by name. C4 M5 R3 G4 U4
+3. CHK-012 and guide, `SUPPRESS N`: pp. 376 and 484 only say the receiver must be large enough for the text before suppression, not that the item's content is used. `json generate j from r2 suppress n` is a natural way to leave out the missing item, and now stops. Call it our reading in row and guide, or do not check an item suppressed without WHEN. C4 M2 R2 G1 U3
+Right: ADVANCING, RELATIVE KEY (not for sequential WRITE, REWRITE, DELETE), pointers, INVOKE object and method, names and numbers of CICS and DL/I; I found nothing only written that counts as `Defined`, beyond the UNSTRING targets, which were checked before too. CHK-013 follows p. 471. The six design points are answered.
+Java: takes the same lists, now also for GO TO DEPENDING ON and CALL. Still open and told: READ INTO E(N) (CHK-001), INVOKE (CHK-020).
+Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wide, as section 9 excepts the count before a FILE STATUS and the subscripts of GIVING and RETURNING. C2 M1 R1 G1 U2

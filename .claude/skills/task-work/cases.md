@@ -4,6 +4,11 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- An allow-list for a proof: does a line excuse by name what it means only for one role or program?
+- A stop which older code already had: does the slice send new programs into it, and does a page give a result there?
+- A refusal by the standard: does an older page of the vendor allow the form and give its result?
+- A new refusal from shared code: which valid shapes (two tables, one count inside and one outside) ran before and stop now?
+- A limit on memory or depth counts what is really taken; is there a valid program near the limit which ran before, with several programs in the chain?
 - A default that changes with the platform: list what changes silently for those who have set the platform (arguments by reference, moves to shorter items), not only what is refused for those who have not.
 - A strict check becomes a reaching one: go through every caller of the helper and compare it with the same place in run (RETURNING, ALL, records which are tables themselves).
 - State put aside for a call or a declarative: list every field Java keeps for it (PERFORMs, counts of loops, locals), and try the form where the loop can also come to itself.

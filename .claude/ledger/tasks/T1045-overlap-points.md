@@ -2,7 +2,7 @@
 id: T1045
 title: Overlapping storage in STRING, UNSTRING, INSPECT, INITIALIZE and IBM MOVE: both vendors call the result undefined, run gives one without a word
 short: 重叠存储：结果未定义的语句
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 5
@@ -12,8 +12,8 @@ branch: t0922-t1045-joined
 depends: [T1030, T1046]
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-java, crates/cobaltite-llvm]
 progress: 95
-batch: 295
-commits: [44ca0a65b]
+batch: 296
+commits: [44ca0a65b, 5ae51a8a2, 7b8820c6e]
 ---
 
 ## Brief
@@ -41,6 +41,7 @@ On a machine:
 - 2026-12-29 11:44: review 2 corrected in draft 4 (snapshot f3263017f, same patch file): headline of the guide, web search of URR068 in the evidence, unreachable `return` in native. Second patch `t1045-late-receivers-on-f3263017f.patch` (snapshot f6f7000a2): a receiver which an earlier receiver numbers is asked when its turn comes, in run, compiled and Java; NUM-484, 485, 488 to 491 are `right`, NUM-516 to 523 are new. Values at `unguaranteed` computed by hand, and the same from main's older binary. Not compiled.
 
 - 2026-12-29 13:52: commit 44ca0a65b on f8c6d4dc7, precheck ok (501 s). Results and what was corrected: T1045, "On f8c6d4dc7".
+- 2026-12-29: 7b8820c6e on `t0922-t1045-joined` (review point corrected in 5ae51a8a2, batch295 up to 61de52956 merged). Details: T1045, "With batch295".
 
 ## Time
 
@@ -224,3 +225,10 @@ On a machine, in this order (`tools/dev/pool-run.sh <machine> <worktree> '<comma
 - `check` is silent where literals settle it, as IBM `MOVE X(3:6) TO X(1:6)`, and for `WRITE R FROM R`, which the run refuses. The guide says "where the descriptions of the items alone tell it", so nothing false is told. C 3, M 1, R 4, G 0, U 7.
 - Bit items with a variable subscript can be refused without a common bit; already in found.md. C 4, M 0, R 1, G 0, U 4.
 **Proposed line for cases.md:** "A check built on the list of uses: which uses are operands of the rule, and which are only named (ADVANCING, FILE STATUS, keys, lengths)?"
+
+## With batch295 (7b8820c6e, 2026-12-29)
+
+- **Review point:** `check` compares only the record with FROM or INTO; records of one file are one storage. Test `records_which_share_storage_...` in crates/cobaltite-semantics/tests/uses.rs: five statements, told and not told, with the three programs of the review.
+- **Merge:** no ids to renumber. STF-036 is settled (XXXX, one character after the other); STF-070, 107, 108, 250 have URR061. `--- not yet` words for NUM-529, 580 to 582. One notation of the dialect in arithmetic_cases.txt. tests-for.tsv has a line for crates/cobaltite-ir/src/shared.rs.
+- **Green on the merge of 61de52956:** check without warnings; arithmetic, call, strings, directive, file, control, data and table cases, three_ways; rules (design_cases, docs_contents, manual_pages, unspecified); semantics (uses, names, types); interp (micro_focus, micro_focus_bits); java (unspecified, micro_focus): 608 passed, 0 failed. The other tests of tests-for.py ran green on the merge of 82e4e6451.
+- **Still to run:** `tools/dev/precheck.sh <base>` on the machine after the final commit of 295 is merged; on the merge of 82e4e6451 all its steps but the tests were ok, and those which failed are green now.

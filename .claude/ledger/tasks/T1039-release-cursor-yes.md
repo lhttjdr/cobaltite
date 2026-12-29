@@ -2,7 +2,7 @@
 id: T1039
 title: Pro*COBOL: RELEASE_CURSOR=YES needs a new PREPARE before each EXECUTE, and we ignore it
 short: Pro*COBOL：RELEASE_CURSOR=YES
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -12,7 +12,8 @@ branch: join-sql4-295
 depends: [T1024]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
 progress: 95
-batch: 295
+commits: [9e17b6ef0]
+batch: 296
 ---
 
 ## Brief
@@ -41,6 +42,8 @@ G = Pro*COBOL Programmer's Guide 10.2. Point USQ129 `unspecified.sql.prepared-ex
 | another runtime context | has its own statements | G 12-7 |
 
 ## Log
+
+- 2026-12-29 14:52: in 9e17b6ef0 (branch sql-tree-295, the joined SQL tree with main f8c6d4dc7), checked, tested and green: precheck, golden full, Oracle at AL32UTF8 and JA16SJIS, ODBC. Waits for the batch.
 - 2026-12-29 Search. 9-4 of 8.1.6 to 26 (ja 10.1, 10.2 too): the statement "has to be prepared again before each execution"; 8.0.3, 8.0.5, 8.1.5 and Precompilers 1.8: "parsed just once (unless you specify RELEASE_CURSOR=YES), but it can be executed many times". No guide, sample (sample6 has it only with EXECUTE IMMEDIATE), readme, Pro*C 9.2 options or Error Messages 10.2 and 19 names an error for EXECUTE without it. Pro*C 9.2 has the inline option before CLOSE, Pro*COBOL before OPEN. Web: DuckDuckGo asked for a captcha, so that part of the search is not complete, and the record in docs/evidence/README.md says so.
 - 2026-12-29 Code, point USQ129, tests, rows and docs (en, zh, ja) written on top of T1040 in the worktree of the join. The version decides by `OracleOptions::of_version`, as `release` lacks the third number of 8.1.5.
 - 2026-12-29 10:43 Tested on top of T1040 before the last corrections there: check without warnings, interp and Java sql, input 57 of 57, unspecified_sql, manual_pages; at the database PST-332 to PST-342 in run, compiled and Java. Taken out of batch 294; no new run after it was put on 4ae19bbb7, precheck.py text finds nothing.

@@ -2,16 +2,16 @@
 id: T1123
 title: Root 2: the graph has its own table of reads and writes (access in semantics uses.rs, _ => Any); compare it with ir unknown::places
 short: 根源：流程图自带一份读写表
-state: planned
+state: blocked
 priority: high
 size: M
 estimate_h: 7
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1123-reads
+branch: t1123-reads
 depends: [T1122, T0880, T1059, T1031]
-claims: []
-progress: 0
+claims: [access in semantics uses.rs, cli flow_trace.rs, tests/flow, tests/reads]
+progress: 50
 batch: 296
 ---
 
@@ -23,8 +23,17 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 
 ## Log
 
+- 2026-12-29 14:27 First slice written, never compiled (no machine today), not committed. On 11f3d870c; patch: ~/.cobaltite/patches/batch296/t1123-reads.patch. Waits for a machine.
+- What it is: design/reads.md, design/cases/reads.tsv (RDS-001 to 006). `cobaltite run` with COBALTITE_READS=<file> lowers and writes what each statement uses, without running; tests/reads.rs compares that with the USES of the graph. Lists: tests/reads/any.tsv (parts without an answer in `access`), tests/reads/not-lowered.tsv, and flow/known.tsv, which has a ninth column `reads`.
+- First run: `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast -p cobaltite-cli --test reads --test flow_trace --test graph_cases -- --nocapture`; `-p cobaltite-semantics`; `-p cobaltite-interp --test recording`; precheck. Expected red at first: not-lowered.tsv (taken from an older binary, without the refused programs of tests/compile) and any.tsv (7 lines by reading) need correction, and each difference found becomes a line of known.tsv with its cause.
+- The reads of T0881 and T0924 are lines of flow/known.tsv already; a line with `reads` is added only where the first run finds more.
+
 ## Time
 
+- 2026-12-29 13:36 → 2026-12-29 14:27 runtime-engineer, together with the return of T0987 (about half of it)
+
 ## Result
+
+Not told by the comparison: EXEC SQL (its host variables are not in the lowered program; folders db2, oes, ora left out), the items of screens and of XML and JSON, and a wrong direction where the lowered program has only that an item is used (files, SORT of a table, areas of EXEC CICS and EXEC DLI, arguments).
 
 ## Notes for others

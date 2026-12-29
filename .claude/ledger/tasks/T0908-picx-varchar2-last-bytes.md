@@ -6,12 +6,12 @@ state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-six
-branch: t0907-to-t0665-295
+branch: t0907-to-t0665-296-wip (00f9fc7ac)
 depends: [T0659, T0906]
 claims: []
 size: S
 estimate_h: 1
-actual_min: 23
+actual_min: 24
 progress: 95
 updated: 2026-12-29
 ---
@@ -23,11 +23,13 @@ Open point 1 of T0659 (its Result): PIC X(32767) with PICX=VARCHAR2 and NLS_LANG
 ## Cases
 
 ## Time
+- 2026-12-29 14:52 → 14:55 procobol-engineer (rebase of the six, about 1 min for each)
 - 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 - 2026-12-29 11:14 → 11:42 procobol-engineer (T0907, T0908 and T0937 together)
 
 ## Log
+- 2026-12-29 14:55: rebased on 9e17b6ef0 (sql-tree-295), branch t0907-to-t0665-296-wip, 14 commits, not compiled there; patches and the tests to run: ~/.cobaltite/patches/batch296/t0907-to-t0665 (tests.txt). The tested tree on the old base stays as t0907-to-t0665-295.
 - 2026-12-29 13:18: compiles without warnings, also with the feature oracle; corrections in 40b15461a. Without a database: rules, parser, semantics, golden full, plsql, unspecified, graph and json (names with sql, password), compile (REF DATA) green; interp sql 422/426, java sql 458/462, description 98/99, compile examples_of_openesql red: all of the base, corrected uncommitted in koopa-rs-t0971-check. No Oracle run yet: after the rebase.
 - 2026-12-29 12:42: in one tree with the others, commits 8858d8b2f, 44afccc21 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree.
 - 2026-12-29 11:42 Code, Java, tests, tables, guide and evidence written; not compiled in Rust (javac without errors, precheck text ok): waits for a machine. Patch ~/.cobaltite/patches/batch295/t0937-t0908/0001-*.patch, on 1deb5a6a5.

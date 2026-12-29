@@ -2,7 +2,7 @@
 id: T0970
 title: OpenESQL - SQL TYPE IS CHAR, CHAR-VARYING, LONG-VARCHAR, DATE, TIME, TIMESTAMP and the -RECORD forms are refused
 short: OpenESQL 的 SQL TYPE 各形式
-state: blocked
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
@@ -11,8 +11,9 @@ worktree: /home/demo/Workspaces/koopa-rs-t0970-openesql-forms
 branch: t0970-openesql-forms
 depends: []
 claims: [sql_type in crates/cobaltite-sql or ir]
-progress: 85
-batch: 295
+progress: 95
+commits: [9e17b6ef0]
+batch: 296
 ---
 
 ## Brief
@@ -44,6 +45,8 @@ Pages of Visual COBOL 12.0: szi1742952543271 CHAR, vae1742952543366 CHAR-VARYING
 | 17 | NULL received, indicator | the parts stay, the indicator is -1 |
 
 ## Log
+
+- 2026-12-29 14:52: in 9e17b6ef0 (branch sql-tree-295, the joined SQL tree with main f8c6d4dc7), checked, tested and green: precheck, golden full, Oracle at AL32UTF8 and JA16SJIS, ODBC. Waits for the batch.
 - 2026-12-29 12:03 Code, tests, docs and design written together with T0972, staged in the worktree, not committed. Not compiled and no test run, as there is no machine. precheck text and javac printed nothing.
 
 - 2026-12-29 12:13 Review, two points and OST-025 done (staged, not compiled; precheck text and javac clean): TIMESTAMP without OpenESQL is a PIC X(29) host variable (OST-034); a time with a fraction of zeros goes into a TIME-RECORD, another is refused by a message which names it (OST-035, OST-036); USQ135 through ODBC (OST-025). Points after joining T0970 and T0971: 99, or 100 while USQ132 is still there.

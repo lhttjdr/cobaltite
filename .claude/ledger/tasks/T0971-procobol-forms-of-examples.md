@@ -2,7 +2,7 @@
 id: T0971
 title: Pro*COBOL - forms which the guide shows and we refuse: PREPARE FROM without colon or quotes, GRANT ON DIRECTORY, DESCRIBE BIND lengths
 short: Pro*COBOL 示例写法被拒绝
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
@@ -11,8 +11,9 @@ worktree: /home/demo/Workspaces/koopa-rs-t0971-oracle-sample-forms
 branch: t0971-oracle-sample-forms
 depends: [T0954]
 claims: [PREPARE, DESCRIBE, GRANT in the SQL crates]
-progress: 80
-batch: 295
+progress: 95
+commits: [9e17b6ef0]
+batch: 296
 ---
 
 ## Brief
@@ -42,12 +43,17 @@ NEW-PREPARE-BARE (10.2, 9-14), NEW-PREPARE-UNQUOTED (10.2, E-55), NEW-DESCRIBE-R
 Places: prepareStatement and privileges of SQL.kg; dynamic, hosts and sql_rows of ir/src/sql.rs (sql_rows: `most` 1 as for OPEN); oracle_describe of description/src/sql.rs and oracleDescribe of CobolSql.java.
 
 ## Log
+
+- 2026-12-29 14:52: in 9e17b6ef0 (branch sql-tree-295, the joined SQL tree with main f8c6d4dc7), checked, tested and green: precheck, golden full, Oracle at AL32UTF8 and JA16SJIS, ODBC. Waits for the batch.
+- 2026-12-29 12:34 → 14:52 docs-writer: the joined tree (tests, corrections, commit). Logs: ~/.cobaltite/scratch-moved/sqltree (t3 to t8, pre).
+- Found there and corrected: a VARCHAR2 host variable sent as NULL to a block which only reads it, or to a parameter IN, was filled with blanks (new with T0912): PHV-266, tests/oracle/hostnull-in. Left: an element of a host table which goes as NULL to a parameter IN of a call is still filled with blanks in run, as the mode is not asked for tables.
 - 2026-12-29 The mixed USING is USQ134 (130, 131 OpenESQL, 132 T0912, 133 T1091). Its evidence record is not written yet; a web search in 4 queries (Yahoo! JAPAN, Bing, Google, DuckDuckGo captcha) listed no page that answers it by title; none was opened. PST numbers from PST-362.
 
 - 2026-12-29 11:36 Code, tests, docs (en, zh, ja), design, inventory and evidence written, on f954b0efc and the follow-up of T1091: patch /home/demo/.cobaltite/patches/batch295/t0971/t0971-on-followup.patch, staged and not committed in /home/demo/Workspaces/koopa-rs-t0971-oracle-sample-forms. Evidence of USQ134 complete: E-30 has "must be either all scalars or all arrays" beside 9-11.
 - 2026-12-29 11:45 Review 1 corrected, NOT compiled: 1 the block without quotes (SQL.kg, ir/src/sql.rs, execute_immediate_of_pro_cobol in interp and semantics, PST-370, guide in three languages); 2 expected text ends in END, said in design; 3 message, sql.toml, Unspecified.java, inventory, guide and unspecified-behaviour rest on E-30, the evidence has both readings of 9-11 and says that no real browser was connected (WebSearch is not among the tools of this agent, so it was not used); 4 the block runs once with the first element (execute_using_tables_and_items_usq134_9_11_e_30). Patch: /home/demo/.cobaltite/patches/batch295/t0971/t0971-on-followup-2.patch (whole, replaces t0971-on-followup.patch). precheck text and javac: nothing found. Same test commands, with PST-362 to PST-370.
 - `cargo check --workspace --tests`: 0 errors, 0 warnings (before the last corrections). interp `sql`: 382 of 386; of the 4, two are those of T1091's follow-up, two were wrong expectations of new tests (corrected, NOT rerun). Changed after that run and not compiled: the message "X is not an item" for a missing item without a colon (ir/src/sql.rs, hosts), the internal error of USQ134, assertions of prepare_without_colon_or_quotes_9_14_e_55. Results of java, semantics and parser were lost with the machine.
 - By case: 1 to 7 prepare_without_colon_or_quotes_9_14_e_55, PST-362 to PST-365, graph.rs prepare_without_quotes_and_grant_on_directory_e_55; 8 grant_on_directory_ch_13, PST-366; 9, 10 describe_bind_variables_sets_the_rest_11_11_11_23, PST-367; 11, 12 execute_using_tables_and_items_usq134_9_11_e_30, PST-368, PST-369; 13, 14 arraylen test at EXECUTE ... USING; 15 execute_immediate_of_pro_cobol (as before). Of 13 the run itself (executed once) has no test, only that it is accepted.
+- 2026-12-29 14:59 docs-writer: an element of a host table sent as NULL to a parameter IN: the mode is asked for tables, with cursor variables and at a static block and CALL too (PHV-267, tests/oracle/hostnull-in-tab). Patch on 9e17b6ef0, not compiled in Rust and not run: `~/.cobaltite/patches/batch296/sql-tree/null-in-host-tables.patch`. It has the missing rows "Programs this changes" of T0911 as well.
 
 ## Commands of the run
 

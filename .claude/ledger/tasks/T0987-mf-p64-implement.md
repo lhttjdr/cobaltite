@@ -2,7 +2,7 @@
 id: T0987
 title: Micro Focus: with platform unix P64 is the default (pointers and RETURN-CODE of 8 bytes)
 short: MF：UNIX 上按 64 位处理指针和 RETURN-CODE
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -12,7 +12,7 @@ branch: t0987-p64-unix
 depends: [T0985, T0967, T0968]
 claims: [rules of directives (P64, NOP64, RTNCODE-SIZE), layouts of POINTER and PROCEDURE-POINTER, RETURN-CODE]
 progress: 95
-batch: 295
+batch: 296
 ---
 
 ## Brief
@@ -27,12 +27,17 @@ Evidence and rule proposal: tasks/T0985 and docs/evidence/micro-focus.md#mf-p64-
 - 2026-12-29 11:14 The stack of T0987 and T1029 on ae628e5c8 (worktree ../koopa-rs-t0987-stack) compiles: `cargo check --locked --workspace --tests`, 0 warnings (dump.rs needed the two new settings). No test ran.
 - 2026-12-29 11:22 Return 2 worked in after that check, so not compiled: RETURN-CODE BY CONTENT and BY VALUE refused (MDR-560); the guide names long characters and character functions with a remedy (through PIC S9(18) COMP-5, as S9(9) would cut before the comparison); compile programs return-code-untold-{,function-,set-}mf. Patch new.
 - 2026-12-29 11:41 Line of review 3 done: NOP64 in `code` of java/tests/objects.rs, unused V removed from return-code-untold-set-mf.cbl; patch and stack refreshed, still never compiled. Existing tests searched by script for a pointer in a group, one redefining or redefined, and LENGTH OF one: every place which would now refuse already has NOP64, a rule with 4 bytes or a platform (mf_hostfd runs with platform unix; cics.rs and sql/cases.rs run them with the IBM dialect; statements which only set, compare or INITIALIZE pointers are not refused). To do after the run: MDR-556 names return-code-untold-mf, -function-mf, -set-mf and return_code_of_a_size_not_told_hrcdrhcdir5s, compiled and java `yes`. The common run includes `-p cobaltite-java --test objects`.
+- 2026-12-29 14:27 Return of review 4 worked in: 11f3d870c on dee7a0a71 (branch t0880-tree-295). Guide (en, zh, ja) with both silent changes, old, new, remedy and tested examples; LITVAL-SIZE with its remedy; Java compares each round of PERFORM VARYING RETURN-CODE without a platform; rows MDR-570, 575, 576.
+- Tests which dee7a0a71 itself had left red and which were not run then, corrected in 11f3d870c: flow_trace (known.tsv), three_ways (3 ids changed, 9 programs of java/tests/sql.rs lost), compile `call_convention_1024_refused_when_compiling`.
+- Not run on it: NIST with its flow comparison (the same known.tsv), the whole crates, golden.
 
 ## Time
 
 - 2026-12-29 10:41 → 10:49 runtime-engineer
 - 2026-12-29 10:54 → 11:10 runtime-engineer
 - 2026-12-29 11:11 → 11:23 runtime-engineer
+
+- 2026-12-29 13:50 → 2026-12-29 14:27 runtime-engineer (return 4; shared with T1123)
 
 ## Result
 
@@ -214,3 +219,16 @@ Without `platform`, docs/using/directives.md:733-736 tells who, the message and 
 **Proposed line for cases.md:** "A default that changes with the platform: list what changes silently for those who have set the platform (arguments by reference, moves to shorter items), not only what is refused for those who have not."
 
 No older defects for found.md. I changed no project file.
+
+## Review 5 (PASS)
+
+**11f3d870c (T0987): PASS.** By reading; I compiled and ran nothing. The author names no test counts; his log says NIST with its flow comparison, the whole crates and golden have not run on it.
+
+1. **First review: all four points answered.** The guide (en, zh, ja) has both silent changes with old value, new value and remedy, and `guide_directives.rs` runs each. `LITVAL-SIZE` has its remedy. PERFORM VARYING has its own row (MDR-575), and MDR-570 no longer claims it.
+2. **Java's PERFORM VARYING RETURN-CODE: same as run.** FROM and each step are cut at the point, compared with 4 bytes and stopped with run's text (`statements.rs:2094-2165`). `limit` is off there, so the sum is not taken as an `int` too early. Tests cover both ends (2147483647 BY 1, -2147483648 BY -1), AFTER, TEST AFTER and decimals in FROM. There is no test for decimals in BY; by reading it is right.
+3. **Corrected expectations: none was only made green.**
+   - `call_convention_1024`: NOP64 gives the 4 bytes which the message names (HRCDRHCDIR5S). Without a platform the size is not told.
+   - `known.tsv`: lines only go or get narrower, and the test compares with the run, so a defect still there would fail. `a_lost_read_of_a_count` now takes the read out itself and expects the finding, which is stricter.
+   - `three_ways`: three new ids with the causes unchanged. The nine programs of `sql.rs` come back by a platform setting in the test; their expected results are untouched.
+
+**Before the push:** NIST uses the same `known.tsv`. The removed line `depending-on read SEARCH working-storage|linkage` was for all programs (`*`), so a NIST program could still need it. Read that comparison in the full test.

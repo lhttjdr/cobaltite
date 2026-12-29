@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -12,7 +12,7 @@ branch: t1068-invalid-forms
 depends: [T0895]
 claims: [crates/cobaltite-cobol, crates/cobaltite-semantics]
 progress: 95
-batch: 295
+batch: 296
 ---
 
 ## Brief
@@ -52,6 +52,21 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 13:27 The page MAiFIN4xY6iPJGWv~M5oZA answers 404. The same title and sentence are on tzq1742952433174 (visualcobolvs_ug_120, read at docs-be.rocketsoftware.com): now in `reference/` with README row, sources.tsv and SHA256SUMS, in S3, and cited in place of the other everywhere.
 - 2026-12-29 13:27 dialects.rs and T0691 ask nothing twice. `OperandRules` is a property (`Dialect::operand_rules`). The test `dialect_questions` now finds `match` too; the 10 other places, which stay: main.rs `storage_of` (2) and the rules of `--dialect`, backend session.rs, and texts with pages in ir calls.rs, conditions.rs (3), national.rs, strings.rs.
 - 2026-12-29 14:02 Do not take cc95a50db nor 08e2b16cd: both have red tests which the named runs did not have. (1) The limit of 256 bytes for a line of free format stops programs which compile.rs writes (2 tests; on 08e2b16cd too), as are `diagrams` and `dialects` with the text of $DISPLAY (corrected). (2) By the merge: COMPUTE of a COMP-1/COMP-2 item alone was refused as UAR001, a wrong refusal, as the batch has new nodes for bitwise operators in the tree (`float_alone`); corrected. DAT-195 and DAT-284 run right now. All of -cli, -java, -ir, -lint, -description is running.
+- PM: 295 is frozen without T1068, T1073 and T1096; first into 296. The run on i-0b8a0116242c19232 ends, no other one today; then the final commit of 295 is merged once.
+- 2026-12-29 14:35 Run of -cli, -java, -ir, -lint, -description on cc95a50db with the four corrected files: RED, 2216 passed, 38 failed in 10 test binaries of -cli; nothing committed. Log: ~/.cobaltite/scratch-moved/t1068/run-m7.log. The corrections are in the worktree, not committed. By cause:
+  - 23 (input 22, json 1): "may depend on rules which are only assumed: run.moved-floats". The rule came with 145452925 and is `assumed` for IBM (IBM-run.toml:173); it is told for programs without any floating item. To do: ask for it only where a floating item is moved, or find the page.
+  - 9 (two_runs 7, table_cases, file_cases FILES-197 and maybe 3 other rows): programs of the tests have lines over 256 bytes. In compile.rs corrected (`in_short_lines`), passes now.
+  - 2 (arithmetic_cases): COMPUTE of a COMP-1/COMP-2 item alone still refused as UAR001. A wrong refusal. Adding the bitwise nodes to `float_alone` did not cure it; the cause is open.
+  - 1 data_cases: DAT-284 runs in run and compiled, not in Java and check; row corrected after the run, not tested.
+  - 1 unit_test `every_jvm_is_started_without_a_performance_file`: names arithmetic_cases.rs:335.
+  - 1 format `kept_lines_run_the_same`, case `directives`: $IF in the middle of a statement, nothing kept or said. 1 scan: tests/scan/check.txt has another line 296. Both not looked at.
+- 2026-12-29 14:37 By reading only, nothing compiled or run; patch ~/.cobaltite/patches/batch296/t1068-on-cc95a50db.patch, on cc95a50db, also uncommitted in the worktree:
+  - UAR001: the operand of an expression is now below a node `identifierAtom`, which `float_alone` did not know. 216478e63 has the node in the list, so the batch has not the fault; the same line is taken here.
+  - Line limit, right by HRLHLHINTR01U008: the 4 rows of file_cases (FILES-197, IXF-042, IXF-103, IXF-103b), table-256 to 258 and the programs of two_runs and compile are written in shorter lines (tests/short_lines).
+  - `kept_lines_run_the_same`: `$IF 1 = 2` is refused rightly, HRLHLHCOMP0N has a constant there; the test compares K of $SET CONSTANT.
+  - scan: `check` tells now EXEC SQL in a copybook of COPY (GUID-0499C071), rightly; the error paragraphs of the corpus are members of EXEC SQL INCLUDE. Whether check.txt stays as it is shows the run.
+  - every_jvm: -XX:-UsePerfData in arithmetic_cases.rs, as in the batch.
+  - docs/using/replace.md (en, zh, ja): "Long lines in free format", test a_long_line_of_free_format_is_refused_hrlhlhintr01u008.
 
 ## Time
 
@@ -64,7 +79,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 11:51 to 12:06 (review 2, colon, join)
 - 2026-12-29 12:07 to 12:22 (two points of the last review; part of it reading for T1114)
 - 2026-12-29 12:25 to 13:20 (the common run; about half of it waiting for a place)
-- 2026-12-29 13:21 → (open) grammar-engineer
+- 2026-12-29 13:21 to 14:35 (merge of 4876a5bf6; most of it waiting for runs)
 
 ## Result
 

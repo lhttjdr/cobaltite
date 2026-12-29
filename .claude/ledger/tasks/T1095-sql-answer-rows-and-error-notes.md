@@ -2,7 +2,7 @@
 id: T1095
 title: Description answers with rows and an error: case row, sentence in the guide, statements with INTO a table that are let through
 short: SQL 应答：带错误的多行应答的补充
-state: review
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 0.5
@@ -11,10 +11,10 @@ worktree: ../koopa-rs-join-sql-294-pre
 branch:
 depends: [T0909]
 claims: [design/cases/procobol-runtime.tsv, crates/cobaltite-description]
-progress: 100
+progress: 95
 actual_min: 1
 updated: 2026-12-29
-batch: 295
+batch: 296
 ---
 
 ## Brief

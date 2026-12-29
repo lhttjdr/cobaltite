@@ -3,17 +3,17 @@ id: T0881
 title: Data flow - CICS options and HANDLE CONDITION, Report Writer GENERATE
 short: 数据流：CICS、报表
 after: [T0880]
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: /home/demo/Workspaces/koopa-rs-t0924-graph-registers
+branch: t0881-on-t0924
 depends: [T0878]
 claims: []
 size: M
 estimate_h: 3
 actual_min: 0
-progress: 0
+progress: 70
 updated: 2026-12-29
 ---
 
@@ -32,5 +32,7 @@ Defects 14, 15, 16 of T0871 (`tasks/T0871-audit-dataflow.md`, "## Defects": prog
 design/cases/dataflow.tsv.
 
 ## Log
+
+- 2026-12-29 14:55 Code, rows, design and docs written on top of T0924 (`9e3c53c2c`): commit `102c5b5a8`, never compiled: not for a batch. CICS: `cobaltite-semantics/src/cics_options.tsv` (216 commands) and `cics_access`; also check and lint see it. Reports: `report_groups.rs`, graph only. New rows DFL-710 to 714, 747 to 751, 753, 754, 757, 758; 058 and 651 corrected by the page; states are set to ok ahead of the run. Not followed: USE BEFORE REPORTING (told as `use-reporting`), sum counters (no items). At the first run look at: known.tsv (both lines `exec-cics` removed), warnings of check for programs with EXEC CICS.
 
 ## Result

@@ -2,7 +2,7 @@
 id: T1040
 title: Pro*COBOL: the ROWID for CURRENT OF is not kept per runtime context
 short: Pro*COBOL：多个上下文时的 CURRENT OF
-state: blocked
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -12,8 +12,8 @@ branch: join-sql2-294
 depends: [T1028]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
 progress: 95
-batch: 295
-commits: [4ae19bbb7]
+batch: 296
+commits: [4ae19bbb7, 9e17b6ef0]
 ---
 
 ## Brief
@@ -35,6 +35,8 @@ G = Pro*COBOL Programmer's Guide 10.2, 12-6, 12-7, 5-12. Rows in design/cases/pr
 | a cursor in doubt (`ahead_doubt`) in one context | counts in that context only | (in the swap of the context) |
 
 ## Log
+
+- 2026-12-29 14:52: in 9e17b6ef0 (branch sql-tree-295, the joined SQL tree with main f8c6d4dc7), checked, tested and green: precheck, golden full, Oracle at AL32UTF8 and JA16SJIS, ODBC. Waits for the batch.
 - 2026-12-29 08:58 Table, code, tests and guide written; nothing compiled or run with cargo (javac, rustfmt parse, precheck.py text clean). Waits for the joined tree and a pool machine.
 - 2026-12-29 LOBs by session added (PCR-110, PST-330). The old binary shows the defect: ROLLBACK of the default connection closed the LOB open at DB1 (ISOPEN 0). javac, precheck.py text clean; no cargo.
 - 2026-12-29 On join-sql-294 as ~/.cobaltite/patches/batch294/join-sql/10-t1040.patch; worktree koopa-rs-join-sql2-294 (tree 1d1f51ee9), tests in commands2.txt. Nothing compiled or run with cargo.

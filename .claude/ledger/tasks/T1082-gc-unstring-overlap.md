@@ -2,7 +2,7 @@
 id: T1082
 title: GnuCOBOL: UNSTRING into an item that overlaps the sender (NUM-445)
 short: GC：UNSTRING 源与目标重叠结果错
-state: running
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 1.5
@@ -12,8 +12,8 @@ branch: t0922-t1045-joined
 depends: [T1045]
 claims: [crates/cobaltite-interp]
 progress: 95
-batch: 295
-commits: [44ca0a65b]
+batch: 296
+commits: [44ca0a65b, 5ae51a8a2, 7b8820c6e]
 ---
 
 ## Brief
@@ -26,6 +26,7 @@ Row NUM-445 (measured with cobc 3.2): UNSTRING x DELIMITED BY 'c' INTO b y with 
 - 11:27: review 1 corrected, patch 7013f42ce, not compiled: where each delimiter is is found once, only its characters are read again, in run, compiled and Java (NUM-510; the value is the reviewer's measurement, the cobc here did not start: libxml2.so.2 missing).
 - 2026-12-29 11:44: review 2 corrected in draft 4 (snapshot f3263017f): a function as delimiter is evaluated once, in run and Java (NUM-515). cobc 3.2 measured here: NUM-510 `[ab    /cd;ef /2]`, NUM-515 `[b/cbd /e   ]`. Not compiled.
 - 2026-12-29 13:52: commit 44ca0a65b on f8c6d4dc7, precheck ok (501 s). Results and what was corrected: T1045, "On f8c6d4dc7".
+- 2026-12-29: 7b8820c6e on `t0922-t1045-joined` (review point corrected in 5ae51a8a2, batch295 up to 61de52956 merged). Details: T1045, "With batch295".
 
 ## Time
 

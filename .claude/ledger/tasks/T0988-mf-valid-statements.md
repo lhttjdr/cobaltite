@@ -2,7 +2,7 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: ready-to-merge
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -12,9 +12,9 @@ branch: t0988-t0991-b294
 depends: [T0989, T0965, T0708, T0957, T0984, T0916, T0884]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
 progress: 100
-batch: 295
+batch: 296
 commits: [0d2555c09]
-updated: 2026-12-29 13:52
+updated: 2026-12-29 14:38
 ---
 
 ## Brief
@@ -314,3 +314,4 @@ T0988 and T0991, 0d2555c09: **PASS**, nothing holds up. I read what changed sinc
 - **Note 2:** MFS-119 has `read` for compiled; `NUMVAL-C` is in none of the `currency-*.cbl` programs. Add it to one. C0 M0 R6 G0 U6 = 18.
 - **Not run, by the task file:** NIST and the full three_ways. The grammar changed, so the batch needs golden full.
 - 2026-12-29 13:55 Merge of batch295 (82e4e6451) begun by order of the coordinator, before MFS-148.
+- 2026-12-29 14:38 82e4e6451 merged into t0988-t0991-b294: `e686d1fd6`, not fully tested (check without warnings, golden full, interp, rules and semantics passed; the Java tests which were red have the corrections of batch295b; three_ways and precheck not run). MFS-148 written on branch t0988-mfs148-wip, `1f682e959`, never compiled. By order of the coordinator no machine today; the frozen batch 295b is merged when its final commit id comes.

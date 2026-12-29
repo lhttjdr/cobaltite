@@ -6,11 +6,11 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 0.6
-actual_min: 24
+actual_min: 25
 progress: 95
 state: blocked
 worktree: ../koopa-rs-six
-branch: t0907-to-t0665-295
+branch: t0907-to-t0665-296-wip (00f9fc7ac)
 depends: T0622
 claims: crates/cobaltite-grammars/kg/SQL.kg (insertStatement), crates/cobaltite-parser/tests/sql_insert.rs
 ---
@@ -20,6 +20,7 @@ claims: crates/cobaltite-grammars/kg/SQL.kg (insertStatement), crates/cobaltite-
 Seen in T0622: these forms of INSERT are not in the grammar and were not looked into. Find from which version they exist and whether Pro*COBOL's own manual allows them in static SQL (its precompiler grammar may be older than the server), then add them by version or refuse with the page. Medium: only the newest database has them.
 
 ## Time
+- 2026-12-29 14:52 → 14:55 procobol-engineer (rebase of the six, about 1 min for each)
 - 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 
@@ -39,6 +40,7 @@ Pages: SQL Language Reference 23ai, INSERT, chapter 18, pages 70 (diagrams), 78,
 | strict mode by version; graph (columns written and read); remark lint.sql.values-first-element | check, graph, lint | PST-395, graph.rs |
 
 ## Log
+- 2026-12-29 14:55: rebased on 9e17b6ef0 (sql-tree-295), branch t0907-to-t0665-296-wip, 14 commits, not compiled there; patches and the tests to run: ~/.cobaltite/patches/batch296/t0907-to-t0665 (tests.txt). The tested tree on the old base stays as t0907-to-t0665-295.
 - 2026-12-29 13:18: compiles without warnings, also with the feature oracle; corrections in 40b15461a. Without a database: rules, parser, semantics, golden full, plsql, unspecified, graph and json (names with sql, password), compile (REF DATA) green; interp sql 422/426, java sql 458/462, description 98/99, compile examples_of_openesql red: all of the base, corrected uncommitted in koopa-rs-t0971-check. No Oracle run yet: after the rebase.
 - 2026-12-29 12:42: in one tree with the others, commits 33e215a75, 0b7d5ad63 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree. The message of INSERT without Pro*COBOL is "not supported yet without Pro*COBOL"; GRANT and REVOKE of the SQL Language Reference 26 are read (PST-399).
 

@@ -12,7 +12,7 @@ branch: t1029-count-item
 depends: [T0989]
 claims: [crates/cobaltite-semantics]
 progress: 95
-batch: 295
+batch: 296
 ---
 
 ## Brief

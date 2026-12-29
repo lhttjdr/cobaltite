@@ -7,10 +7,10 @@ priority: high
 owner: procobol-engineer
 size: S
 worktree: ../koopa-rs-six
-branch: t0907-to-t0665-295
+branch: t0907-to-t0665-296-wip (00f9fc7ac)
 estimate_h: 0.4
 depends: [T0513]
-actual_min: 24
+actual_min: 25
 ---
 
 ## Brief
@@ -18,6 +18,7 @@ actual_min: 24
 T0513 masks every CONNECT form in messages, the statement record, JSON, ir, Java comments and the graph export (cobaltite-core). Statements such as CREATE USER, ALTER USER, CREATE DATABASE LINK, SET ROLE ... IDENTIFIED BY are not masked. Go by the SQL Language Reference; the same outputs, the same table test.
 
 ## Time
+- 2026-12-29 14:52 → 14:55 procobol-engineer (rebase of the six, about 1 min for each)
 - 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 
@@ -36,6 +37,7 @@ Pages: SQL Language Reference 26, chapters 10 to 19 (syntax of each statement wi
 | none | value of INSERT, SELECT; MOVE and VALUE of COBOL; statements of SQL Server and Db2 (not yet) | unit tests, guide |
 
 ## Log
+- 2026-12-29 14:55: rebased on 9e17b6ef0 (sql-tree-295), branch t0907-to-t0665-296-wip, 14 commits, not compiled there; patches and the tests to run: ~/.cobaltite/patches/batch296/t0907-to-t0665 (tests.txt). The tested tree on the old base stays as t0907-to-t0665-295.
 - 2026-12-29 13:18: compiles without warnings, also with the feature oracle; corrections in 40b15461a. Without a database: rules, parser, semantics, golden full, plsql, unspecified, graph and json (names with sql, password), compile (REF DATA) green; interp sql 422/426, java sql 458/462, description 98/99, compile examples_of_openesql red: all of the base, corrected uncommitted in koopa-rs-t0971-check. No Oracle run yet: after the rebase.
 - 2026-12-29 12:42: in one tree with the others, commits 2095d5693, 0b7d5ad63 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree. Review: `not_known` and `notKnown` mask the text too (test text_known_in_part). `:P||` and `:P)` without spaces, and a function around the variable (`DBMS_ASSERT.ENQUOTE_NAME(:P)`), showed the value: corrected in Rust and Java. The two cases still shown are in the guide. ADMINISTER KEY MANAGEMENT and the passwords of SQL Server and Db2: found.md.
 

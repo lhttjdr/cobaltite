@@ -2,7 +2,7 @@
 id: T1024
 title: Pro*COBOL: EXECUTE of a prepared INSERT, UPDATE or DELETE at another connection than its PREPARE
 short: Pro*COBOL：换连接执行已准备语句
-state: blocked
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -13,8 +13,8 @@ depends: [T0933]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
 progress: 95
 actual_min: 45
-batch: 295
-commits: [008fba28a]
+batch: 296
+commits: [008fba28a, 9e17b6ef0]
 ---
 
 ## Brief
@@ -75,6 +75,8 @@ Corrected after review 1. Rows PST-280 to PST-316 are in design/cases/procobol-s
 RELEASE_CURSOR=YES is T1039.
 
 ## Log
+
+- 2026-12-29 14:52: in 9e17b6ef0 (branch sql-tree-295, the joined SQL tree with main f8c6d4dc7), checked, tested and green: precheck, golden full, Oracle at AL32UTF8 and JA16SJIS, ODBC. Waits for the batch.
 - 2026-12-29 Search done and written into docs/evidence/README.md of the worktree (unstaged, over T0933's staged patch). Pages found online: ~/.cobaltite/patches/batch294/t1024/pages, for `reference/` with the code. Case table written; waits for its review.
 
 - 2026-12-29 08:39 Eight points corrected, code, tests and docs written. Nothing compiled or run with cargo; the Java runtime compiles with javac. precheck.py text finds nothing. tools/dev/precheck.sh was started by mistake on the devbox, whose step is a cargo check, and was ended by its time limit after under 2 minutes; its target is deleted. Points renumbered to USQ126 and USQ127, as T0934 has USQ124 and USQ125.

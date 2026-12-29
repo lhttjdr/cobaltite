@@ -500,3 +500,12 @@ batch	task	first review	cause of each return
 295	T1116	pass	part 3: no write beyond the record, no other dialect
 295	T1109	pass	rows follow their pages, measured with cobc
 296	T1124	return	table: IBM takes the actual length when an item follows the group; SQL host variables and exact bytes behind the group missing
+296	T1120	return	limit counts the memory of the called program for every open call, so valid programs stop; guide lacks limits of compiled and Java
+296	T1119	pass	guide could name every dialect but MF
+296	T1105	pass	answered
+296	T0987	pass	all four points; NIST flow comparison to be read in the full test
+296	T1129	return	unused resource in try fails -Werror; design holds
+296	T1124	return	A passed; B: valid code with two tables, one count inside, now refused; STRING and lost ON OVERFLOW untold; a false sentence
+296	T1130	return	IBM's OS/VS page 277 allows several DETAILs and gives the result; refused on X3.23 alone
+296	T1124	return	C: KEYFEEDBACK must truncate (IMS 10 p. 353), not stop; short KEYS area is a stop on our own reading
+296	T1125	return	LINAGE items checked at OPEN INPUT and at a WRITE which stays on its page; unlisted.tsv excuses by name; SUPPRESS

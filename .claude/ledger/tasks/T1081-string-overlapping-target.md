@@ -2,7 +2,7 @@
 id: T1081
 title: STRING whose sender overlaps the target takes bytes that were already changed (MF, NUM-422)
 short: MF：STRING 源与目标重叠时结果错
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -12,8 +12,8 @@ branch: t0922-t1045-joined
 depends: [T1045]
 claims: [crates/cobaltite-interp]
 progress: 95
-batch: 295
-commits: [44ca0a65b]
+batch: 296
+commits: [44ca0a65b, 5ae51a8a2, 7b8820c6e]
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ Row NUM-422 of design/cases/rules-to-code.tsv (branch t0997-mf-research), HRLHLH
 
 - 10:52 to 11:12: written with T1045, not compiled; same worktree, patch and commands, see T1045. `Stringing::one_by_one` in run and compiled, `putOneByOne` in Java; case NUM-422.
 - 2026-12-29 13:52: commit 44ca0a65b on f8c6d4dc7, precheck ok (501 s). Results and what was corrected: T1045, "On f8c6d4dc7".
+- 2026-12-29: 7b8820c6e on `t0922-t1045-joined` (review point corrected in 5ae51a8a2, batch295 up to 61de52956 merged). Details: T1045, "With batch295".
 
 ## Time
 

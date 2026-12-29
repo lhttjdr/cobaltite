@@ -2,7 +2,7 @@
 id: T1088
 title: EXECUTE IMMEDIATE of a block with one host table for a parameter IN and one OUT is refused with a false message
 short: Pro*COBOL：数组同时作 IN/OUT 参数被拒绝
-state: blocked
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,10 +11,10 @@ worktree: ../koopa-rs-join-sql-294-pre
 branch:
 depends: [T0934]
 claims: [crates/cobaltite-description/src/sql.rs]
-progress: 90
+progress: 95
 actual_min: 16
 updated: 2026-12-29
-batch: 295
+batch: 296
 ---
 
 ## Brief

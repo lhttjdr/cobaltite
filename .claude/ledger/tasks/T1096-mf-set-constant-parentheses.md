@@ -2,7 +2,7 @@
 id: T1096
 title: $SET CONSTANT(N(3)) is refused though HRCDRHCDIR24 allows name and value in parentheses
 short: MF：$SET CONSTANT 括号写法被拒绝
-state: ready-to-merge
+state: blocked
 priority: high
 size: S
 estimate_h: 0.5
@@ -12,7 +12,7 @@ branch: t1068-invalid-forms
 depends: [T1066]
 claims: [crates/cobaltite-cobol]
 progress: 95
-batch: 295
+batch: 296
 ---
 
 ## Brief

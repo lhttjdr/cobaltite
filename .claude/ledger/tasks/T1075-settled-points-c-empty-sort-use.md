@@ -12,7 +12,7 @@ branch: t1065-t1105-joined
 depends: [T0965]
 claims: [crates/cobaltite-ir, crates/cobaltite-rules (unspecified), crates/cobaltite-java]
 progress: 95
-batch: 295
+batch: 296
 commits: [65bfe80e8]
 ---
 

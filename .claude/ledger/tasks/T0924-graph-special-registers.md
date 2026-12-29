@@ -2,7 +2,7 @@
 id: T0924
 title: Graph - special registers, CD items and parameters nowhere told
 short: 图：特殊寄存器等缺失
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0924-graph-registers
@@ -121,3 +121,4 @@ T0924 case table (DFL-640 to 704), second look: **RETURN, short.** The first rev
 
 **Proposed line for cases.md:** "A statement that sets a field only under a condition (a flag, an error, no data): the earlier write must still reach the read after it."
 - 2026-12-29 12:22 Stopped by the PM's change of order; written work saved, never compiled. Review 2 is worked into the table (647, 661, 664, 667-672, 691, 694, 700, 701; new 705-709, 768-778). Base: `0dac57e2d` (branch t0924-snap, a snapshot of koopa-rs-t0880-tree, not for merge). Work: branch t0924-wip (`89753562d`) and ~/.cobaltite/patches/T0924-wip-code-and-cases.patch, to be applied on the commit of T0880's tree. Written: `cobaltite-semantics/src/registers.rs` (special registers, parameters of sections, only for the graph), its call, `items()` and `stores` in the graph crate. Not written: CD items, ORACA, SQL-CONTEXT, descriptors (`REF`), ALLOCATE/FREE, windows, EXEC DLI in uses.rs/embedded.rs; PROGRAM-STATUS in FUJITSU.toml and the IR; docs/ai in three languages; known.tsv and flow-trace.md; DFL-665 and 695 are to be `reach S1.1:I<M1.2`.
+- 2026-12-29 14:38 Moved onto `dee7a0a71` (T0880, T1059) in the same worktree, branch t0924-on-t0880; rows 768-778 are now DFL-778 to 788. All parts written: `areas.rs` (CD, ORACA, contexts, descriptors), accesses of ALLOCATE, FREE, windows, EXEC DLI, CONTEXT FREE, PROGRAM-STATUS, docs/ai in three languages. States in the tables are set to ok ahead of the run. Commit `9e3c53c2c`, never compiled: not for a batch.
