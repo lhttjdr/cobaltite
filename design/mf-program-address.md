@@ -90,11 +90,11 @@ Signatures:
 
 ## Letters of the name
 
-Which program a name stands for by its letters, and whether a statement may go on where the pages stand against each other (`UCA079`), is the subject of the page `mf-names-of-programs.md`, with the rows from CALLS-1280 on. This form is coded after it, takes its functions and has no rule of its own:
+Which program a name stands for by its letters, and whether a statement may go on where the pages stand against each other (`UCA082`), is the subject of the page `mf-names-of-programs.md`, with the rows from CALLS-1280 on. This form is coded after it, takes its functions and has no rule of its own:
 
 - **`By::Address`** is the value for this form: `pointed` gives the names to compare, and `look` asks `outermost_programs` alone, no contained program and no entry point.
 - **`judge`** gets `goes_on` true, as for `By::Entry`. The form never settles a reading.
-- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows: a name which both ways find, `"sub"` of a program `sub`, gives its address (PGA-106); one which only one of them finds, `"SUB"`, stops the run with `UCA079`, without a warning about NULL (PGA-107); one which neither finds, `"NOWHERE"`, gives NULL with its warning, as without the directive.
+- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows: a name which both ways find, `"sub"` of a program `sub`, gives its address (PGA-106); one which only one of them finds, `"SUB"`, stops the run with `UCA082`, without a warning about NULL (PGA-107); one which neither finds, `"NOWHERE"`, gives NULL with its warning, as without the directive.
 - **`shared_names`, `missing_routines`, `missing_programs`** follow the section "What asks before the run" of that page: a name which either half finds is there, and where the halves differ `shared_names` says nothing.
 - **`check --for`** warns with `run.program.letters` as of a `SET … TO ENTRY`. It takes the addresses of this form from `program_addresses`, so conditions are in it.
 - **NULL by a settled reading.** A literal which only the other half finds had no warning before the run, as it is there by one reading. When the run gives NULL for it, it is told as a name in an item is (R7, PGA-102).
