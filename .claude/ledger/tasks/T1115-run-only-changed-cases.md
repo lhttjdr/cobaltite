@@ -26,11 +26,13 @@ Wanted: 1. COBALTITE_CASES=<ids> in every table test, by one shared helper. 2. C
 - 2026-12-29 12:26 runtime-engineer: flow_trace, format and graph_warnings take COBALTITE_CASES (188701518); t1115-tests-for merged into t1115-case-selection (b15616e2f); `tests-for.py --check` is clean. t1115-three-ways has no commit yet, so it is not joined.
 - 2026-12-29 12:31 ec2-runner: checked on i-0d52693e7ee1cfb95. b65e0a7e2 (12 test binaries) and 188701518 (flow_trace, format, graph_warnings) compile without a warning; unit test, one case of each table, the row checks and the selections which have to fail: as wanted. One changed case in a built tree: 0.6 to 12 s on the machine; from the development machine 65 and 63 s, with `pool-run-known-head.patch` 22 and 19 s. Open: `PST-009` is unknown to procobol_statements (statements/mod.rs:44 takes the hyphen out); `PST001` passes programs_which_are_refused without running a program; `cargo test` waits for a build place also when nothing is to be built. Not run: three_ways, whole tables.
 - 2026-12-29 12:33 runtime-engineer (three_ways): 57af903b9 in t1115-three-ways. COBALTITE_THREE_WAYS=<name>,…: `x.rs`, `x.cbl`, `x_cases.txt`; `x.rs::test`, with `*` for a beginning; `x.rs::test#hash`; `generated::…`; a row id (`NUM-024`, `IXF-011b`); any other text. Forms: design/three-ways.md.
+- 2026-12-29 12:47 ec2-runner: f345ac28e checked on i-0cf62056fb373ce80: PST-009 and PST009 run, PST001 fails on programs_which_are_refused, COBALTITE_THREE_WAYS runs one program and refuses an unknown name, an empty one and a full run. One changed case from the development machine: 8 s (three_ways 15 s). Patch for pool-run.sh (no wait for a build place when nothing is to be built, `any` as machine, exit code 75 when it goes away) and the ec2 skill: ~/.cobaltite/patches/batch295/t1115/pool-run-any-and-places.patch.
 
 ## Time
 - 2026-12-29 12:07 → 2026-12-29 12:10 runtime-engineer (case tables)
 - 2026-12-29 12:02 → 12:05 ec2-runner, 3 min (preparation only)
 - 2026-12-29 12:11 → 12:31 ec2-runner, 20 min (checks on the machine)
+- 2026-12-29 12:31 → 12:47 ec2-runner (pool-run.sh, second check)
 
 ## Result
 

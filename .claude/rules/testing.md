@@ -21,8 +21,9 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 ## Which tests to run
 
 - While working: only the tests related to the change (`-p <crate> --test <file> <name>`, `COBALTITE_NIST=<programs>`). The full suite runs once per merge batch. Say plainly what has not been fully tested.
+- `python3 tools/dev/tests-for.py [<base>]` in the worktree names the test commands which the change needs; run those, not whole crates or suites. One changed case takes about 10 seconds with `tools/dev/pool-run.sh any <worktree> '<command>'`.
 - The scope follows the change (user, 2026-12-29), never more:
-  - a case added or changed: that case only (`COBALTITE_CASES=<ids>`; tables without a selection yet: T1115);
+  - a case added or changed: that case only (`COBALTITE_CASES=<ids>`; `COBALTITE_THREE_WAYS=<program or case>` for three_ways);
   - a source file corrected: the tests and cases named for it, not the whole crate;
   - the joined tree of an area: the whole tables of that area, once;
   - the merged batch: everything, once;
