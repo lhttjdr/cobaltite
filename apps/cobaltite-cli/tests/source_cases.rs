@@ -3,7 +3,7 @@
 //! and of `design/cases/procobol-copybooks.tsv`, `PHC-`, also compiled and in Java; a row with several programs has a letter behind its number for each.
 //!
 //! `source_cases.json` has for each row its files (`a.cbl` is the program), what it shows, or for a program which has to be refused
-//! what is told; both for a message which does not stop it. A row whose state is `wrong` is a known defect, `defect` in the table. It is run too: one which holds fails the
+//! what is told, `told` and further texts in `also`; both for a message which does not stop it. A row whose state is `wrong` is a known defect, `defect` in the table. It is run too: one which holds fails the
 //! test, so who corrects the defect writes `holds` here and `ok` or `refused` there.
 
 use std::collections::BTreeSet;
@@ -29,6 +29,12 @@ fn text<'a>(case: &'a Value, name: &str) -> &'a str {
 /// The lines of a list, with `\n` between them.
 fn lines(list: &Value) -> String {
     list.as_array().unwrap().iter().map(|l| l.as_str().unwrap()).collect::<Vec<_>>().join("\n")
+}
+
+/// Whether all that a case says is told: `told`, and the texts of `also`.
+fn is_told(case: &Value, told: &str) -> bool {
+    let also = case["also"].as_array().into_iter().flatten().map(|a| a.as_str().unwrap());
+    case["told"].as_str().into_iter().chain(also).all(|t| told.contains(t))
 }
 
 /// Whether the row is of a table whose programs also run compiled and in Java, and can have a letter behind the number.
@@ -87,9 +93,9 @@ fn source_cases() {
         let told = String::from_utf8_lossy(&o.stderr);
         let holds = if case["shows"].is_array() {
             // What is told, too, where the row is about a message.
-            o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])) && case["told"].as_str().is_none_or(|t| told.contains(t))
+            o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])) && is_told(case, &told)
         } else {
-            o.status.code().is_some_and(|c| c != 0) && out.is_empty() && told.contains(text(case, "told"))
+            o.status.code().is_some_and(|c| c != 0) && out.is_empty() && case["told"].is_string() && is_told(case, &told)
         };
         match text(case, "state") {
             "holds" if !holds => Some(format!("{id} ({}): {:?}\n{out}{told}", text(case, "page"), o.status.code())),
@@ -128,7 +134,7 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
             let (out, told) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
             let holds = match shows {
                 true => o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])),
-                false => o.status.code() == Some(1) && out.is_empty() && told.contains(text(case, "told")),
+                false => o.status.code() == Some(1) && out.is_empty() && case["told"].is_string() && is_told(case, &told),
             };
             (!holds).then(|| format!("{} {way}: {:?}\n{out}{told}", text(case, "id"), o.status.code()))
         };
@@ -188,7 +194,7 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
             let holds = match case["told"].as_str() {
                 Some(t) if t.starts_with("something is missing here") => told.contains("Missing copybook MISSING"),
                 Some(t) if id.starts_with("OLC-057") => told.contains(t) && told.contains(": warning: not supported: COPY RED with OLDCOPY"),
-                Some(t) => told.contains(t) && (!is_of_stage || told.contains(": warning: not supported: COPY ")),
+                Some(_) => is_told(case, &told) && (!is_of_stage || told.contains(": warning: not supported: COPY ")),
                 None if known.is_some() => told.contains(known.expect("it is some")) && !told.contains("with OLDCOPY"),
                 None => !told.contains(": problem: ") && !told.contains(": uncertain: ") && !told.contains("with OLDCOPY"),
             };
@@ -245,17 +251,21 @@ fn a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071() {
         let folder = work.join(text(case, "id"));
         write(case, &folder);
         fs::create_dir_all(folder.join("java")).unwrap();
+        let has_level = options(case).contains(&"--unspecified");
         let commands: [(&[&str], usize); 6] = [(&["run"], 1), (&["compile", "-o", "made"], 1), (&["java", "-o", "java"], 1), (&["check"], 1), (&["lint"], 1), (&["check", "--json", "--for", "run,compile,java"], 2)];
         let wrong = |(command, wanted): &(&[&str], usize)| {
             let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(*command).args(["a.cbl", "--dialect", "MF", "--preprocess", "-I", "."]).args(options(case)).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
             let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
-            // `:G.P` names two items, and both are told.
+            // A point is one diagnostic there, with its code. `:G.P` names two items, and both are told.
+            let is_point = told.contains("\"id\":\"USQ140\"");
+            let wanted = if is_point { &1 } else { wanted };
             let names = if text(case, "id") == "PHC-011i" { 2 } else { 1 };
             let times = told.matches(text(case, "told")).count();
             let is_of_all = !command.contains(&"--for") || told.contains("\"refused_by\":[\"run\",\"compile\",\"java\"]");
             (times != *wanted * names || !is_of_all).then(|| format!("{} {command:?}: {times} times\n{told}", text(case, "id")))
         };
-        commands.iter().filter_map(wrong).collect()
+        // lint has no --unspecified.
+        commands.iter().filter(|(c, _)| c[0] != "lint" || !has_level).filter_map(wrong).collect()
     });
     let faults: Vec<String> = faults.into_iter().flatten().collect();
     assert!(faults.is_empty(), "{} differ:\n{}", faults.len(), faults.join("\n\n"));
@@ -291,14 +301,14 @@ fn the_guide_of_entries_partly_in_a_copybook_guid_0499c071() {
     for (name, source, runs) in [("refused", program.clone(), false), ("whole", program.replace(partly, entry), true), ("member", program.replace(partly, include), true)] {
         let folder = work.join(name);
         fs::create_dir_all(folder.join("java")).unwrap();
-        for (file, text) in [("CUST.cbl", source.as_str()), ("NAMEPIC.cpy", copybook), ("CUSTNAME.cob", entry), ("in.toml", "format = 1\n[[sql]]\nstatement = \"SELECT NAME ...\"\nrows = [[\"SMITH\"]]\n")] {
+        for (file, text) in [("CUST.cbl", source.as_str()), ("NAMEPIC.cpy", copybook), ("CUSTNAME.cpy", entry), ("in.toml", "format = 1\n[[sql]]\nstatement = \"SELECT NAME ...\"\nrows = [[\"SMITH\"]]\n")] {
             fs::write(folder.join(file), text).unwrap();
         }
         let ask = |command: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["CUST.cbl", "--dialect", "MF", "--preprocess", "-I", ".", "--sql", "oracle"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
         let told = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
-        // The page has the copybook without its folder.
-        let (before, behind) = refused.trim_end().split_once("NAMEPIC").unwrap();
-        let is_told = |o: &Output| told(o).contains(before) && told(o).contains(&format!("NAMEPIC{behind}"));
+        // The page has the files without their folder.
+        let here = format!("{}{}", fs::canonicalize(&folder).unwrap().display(), std::path::MAIN_SEPARATOR);
+        let is_told = |o: &Output| told(o).replace(&here, "").contains(refused.trim_end());
         let mut ways = vec![("run", ask(&["run", "--input", "in.toml"]))];
         if !runs || native.is_ok() {
             let given: Vec<&str> = native.unwrap_or_default().iter().map(String::as_str).collect();
@@ -326,6 +336,27 @@ fn the_guide_of_entries_partly_in_a_copybook_guid_0499c071() {
         for command in ["check", "lint"] {
             let o = ask(&[command]);
             assert_eq!(is_told(&o), !runs, "{name} {command}: {}", told(&o));
+        }
+    }
+    // The point USQ140, by the settings of each page: its `[unspecified]` in a project, and its option.
+    for (n, page) in pages.iter().enumerate() {
+        let page = page.replace('\r', "").replace("\n  ", "\n");
+        let settings = page.split("```toml\n").map(|t| t.split("```").next().unwrap()).find(|t| t.contains("USQ140")).unwrap().to_string();
+        assert!(page.contains("--unspecified USQ140=unguaranteed") && page.contains("`01 P PIC X(5) COPY VAL.`"));
+        let folder = work.join(format!("point-{n}"));
+        fs::create_dir_all(&folder).unwrap();
+        let program = program.replace(partly, "       01 CUST-NAME PIC X(5) COPY VAL.\n");
+        let project = "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"oracle\"\n\n";
+        for (file, text) in [("CUST.cbl", program.as_str()), ("VAL.cpy", "           VALUE \"hello\".\n"), ("in.toml", "format = 1\n[[sql]]\nstatement = \"SELECT NAME ...\"\nrows = [[\"SMITH\"]]\n")] {
+            fs::write(folder.join(file), text).unwrap();
+        }
+        let ask = |more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--input", "in.toml"]).args(more).arg("CUST.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let option = ["--dialect", "MF", "--preprocess", "-I", ".", "--sql", "oracle", "--unspecified", "USQ140=unguaranteed"];
+        for (settings, more, runs) in [(String::new(), &["--project", "."][..], false), (settings, &["--project", "."], true), (String::new(), &option, true)] {
+            fs::write(folder.join("cobaltite.toml"), format!("{project}{settings}")).unwrap();
+            let o = ask(more);
+            let (out, told) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert!(o.status.success() == runs && trimmed(&out) == if runs { "SMITH" } else { "" } && told.contains("USQ140"), "page {n} {settings}: {out}{told}");
         }
     }
     let _ = fs::remove_dir_all(&work);

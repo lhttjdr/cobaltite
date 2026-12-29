@@ -703,6 +703,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1690,6 +1691,14 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - 处理办法：使用集团项表，为每个数据项各设一个指示变量（7-15）。
 - 测试：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules），`one_indicator_table_for_a_table_of_groups_usq139`（sql/cases.rs）。
 - 检索记录见 [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for)。
+
+`USQ140`：Pro\*COBOL 的宿主变量，其级号、名字和描述都在程序中，条目中有一个 `COPY`，而条目只有 `VALUE` 子句、句点或没有任何内容来自该 `COPY`，例如 `01 P PIC X(5) COPY VAL.`。Pro\*COBOL 不解析 `COPY`，`COPY` 的文件“should not contain definitions of Host variables”（26，2.2.8，GUID-0499C071）。没有页面说明定义不在副本文件中时它是否接受该条目。
+
+- 默认情况下，在 SQL 语句使用该项的地方拒绝程序，此前不运行任何内容。
+- `unguaranteed`：该项就是整个条目所描述的宿主变量，并给出该点的警告。
+- 怎么做：把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中（[指南](using/input/procobol-options.md#procobol-host-partly-in-copy)）。
+- 不属于该点：副本文件中有描述的词，如 `PICTURE`。那就是写在那里的定义，在任何级别都被拒绝。
+- 查找记录见 [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy)。
 
 `USQ134`：Pro\*COBOL 的 `EXECUTE` 的 `USING` 中宿主表与单个数据项并列，且没有 `ARRAYLEN ... EXECUTE`。它们 "must be either all scalars or all arrays"（Pro\*COBOL Programmer's Guide 10.2，E-30），没有页面说明两者并列时 `EXECUTE` 做什么。
 

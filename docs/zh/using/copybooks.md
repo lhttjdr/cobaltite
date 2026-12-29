@@ -302,7 +302,7 @@ cobaltite run --dialect MF --preprocess PRODUCT.cbl
 - 在描述项之前写 `$SET OLDCOPY`，或者用 `--directives OLDCOPY`，在项目中用 `directives = ['OLDCOPY']`。它一直有效到 `$SET NOOLDCOPY`。`DIALECT` 会关闭它，所以要写在 `DIALECT` 后面。
 - 先进行 `REPLACING`，这时名字还是副本里的名字。去掉第一个描述项的短语 `REPLACING ==01 OLD== BY == ==` 只用于没有 `OLDCOPY` 的程序。
 - 副本中引用其第一个描述项的名字不会改变。对于 `DEPENDING ON N OF OLD`，请写 `REPLACING OLD BY` 和你的名字。
-- 对 Pro\*COBOL 来说，这样的数据项在副本里，所以不能用作宿主变量（[EXEC SQL 与 COPY](input/procobol-options.md#procobol-exec-sql-in-copy)）。
+- 对 Pro\*COBOL 来说，这样的数据项的描述在副本里，所以不能用作宿主变量（[EXEC SQL 与 COPY](input/procobol-options.md#procobol-exec-sql-in-copy)）。
 
 **谁会受影响。** 没有 `OLDCOPY` 时什么都不变。使用 `OLDCOPY` 且只含这两种形式的程序可以执行。在下列情况中，手册没有说明结果，或者尚未实现，程序会被拒绝，消息以 `not supported: COPY M with OLDCOPY` 开头：
 

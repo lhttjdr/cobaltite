@@ -67,7 +67,7 @@ The first state is `Data`, for a copybook which is read alone. A sentence has a 
 
 ### Host variables of Pro\*COBOL
 
-The entry of `01 P COPY ELEM.` begins in the program, and its description is in the copybook, which Pro\*COBOL does not read. So `:P` is refused as without `OLDCOPY`: [host variables and copybooks](procobol-copybooks.md) has the rule. An item which no `EXEC SQL` uses stays the compiler's.
+The entry of `01 P COPY ELEM.` begins in the program, and its description is in the copybook, which Pro\*COBOL does not read. So `:P` is refused as without `OLDCOPY`: [host variables and copybooks](procobol-copybooks.md) has the rule, also for a second entry named P beside it: `:P` is then ambiguous and refused, as no page tells whether Pro\*COBOL knows P by the entry before `COPY`, and `:G.P` names the other one (PHC-020). An item which no `EXEC SQL` uses stays the compiler's.
 
 ## Decisions
 

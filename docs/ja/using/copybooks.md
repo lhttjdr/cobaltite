@@ -302,7 +302,7 @@ cobaltite run --dialect MF --preprocess PRODUCT.cbl
 - 記述項の前に `$SET OLDCOPY` を書くか、`--directives OLDCOPY` を付けます。プロジェクトでは `directives = ['OLDCOPY']` です。`$SET NOOLDCOPY` まで効きます。`DIALECT` はこれを無効にするので、その後に書いてください。
 - 先に `REPLACING` を行い、そのとき名前はコピーブックのままです。最初の記述項を取り除く句 `REPLACING ==01 OLD== BY == ==` は、`OLDCOPY` のないプログラムのためのものです。
 - コピーブックの中で最初の記述項を参照する名前は変わりません。`DEPENDING ON N OF OLD` には、`REPLACING OLD BY` と自分の名前を書きます。
-- Pro\*COBOL にとって、このような項目はコピーブックの中にあるので、ホスト変数にはできません（[EXEC SQL と COPY](input/procobol-options.md#procobol-exec-sql-in-copy)）。
+- Pro\*COBOL にとって、このような項目の記述はコピーブックの中にあるので、ホスト変数にはできません（[EXEC SQL と COPY](input/procobol-options.md#procobol-exec-sql-in-copy)）。
 
 **影響を受けるプログラム。** `OLDCOPY` がなければ何も変わりません。`OLDCOPY` を使い、この 2 つの形だけを持つプログラムは実行されます。次の場合は、マニュアルが結果を述べていないか、まだ対応していないので、プログラムは拒否され、メッセージは `not supported: COPY M with OLDCOPY` で始まります。
 

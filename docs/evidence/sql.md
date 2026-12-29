@@ -196,13 +196,18 @@ Checked on 2026-12-22 for [input.md](../using/input/procobol-options.md#procobol
 
 ## A host variable whose entry is partly in a copybook of COPY
 
-Question: does Pro\*COBOL take `:P` with `01 P COPY M.`, where the copybook has the rest of the entry?
+Question: does Pro\*COBOL take `:P` with `01 P COPY M.` or `01 P PIC X(5) COPY VAL.`, where the copybook has the rest of the entry?
 
-- Result: no page says so. The guide forbids definitions of host variables in files of `COPY`, as it does not parse `COPY` (9.0 to 26; 26, 2.2.8, GUID-0499C071). The lists of corrected bugs show only that such a declaration is no error of the precompiler:
-  - "Use of a COPY statement in a declaration resulted in spurious errors being reported" (447329) and "not all forms of the REPLACING clause were allowed" (456419): README of 1.8 to 8.0.5;
-  - `01 myvar COPY somefile.cpy`, corrected in 8.1.6 (616243): Japanese README of 10.1 and of 11.1 (E05740-04);
-  - `COPY` in the `OCCURS` clause of a table, PCB-S-400 (9128157), corrected in 12.1, and `COPY` with an identifier behind it (14113014), corrected in 12.2: Japanese release notes of 12.1, 12.2, 18, 19 and 20.
+- Result for a definition in the copybook: refused by the page. Files of `COPY` "should not contain definitions of Host variables", as `COPY` is not parsed (9.0 to 26; 26, 2.2.8, GUID-0499C071).
+- Result for a definition in the program, with only `VALUE`, the period or nothing in the copybook: no page tells it (`USQ140`).
+- What Oracle tells of `COPY` in a declaration:
+  - From 8.1.6 on, code in a COBOL declaration which is an extension or has an error is not flagged as a syntax error unless its variable is used as a host variable (Japanese README of 10.1 and 11.1, section 1.1, E05740-04). It does not say that `COPY` is such code.
+  - `01 myvar COPY somefile.cpy` gave a false error, corrected in 8.1.6 (616243, same README).
+  - "Use of a COPY statement in a declaration resulted in spurious errors being reported" (447329) and "not all forms of the REPLACING clause were allowed" (456419): README of 1.8 to 8.0.5.
+  - `COPY` in the `OCCURS` clause of a table, PCB-S-400 (9128157), corrected in 12.1, and `COPY` with an identifier behind it (14113014), corrected in 12.2: release notes of 12.1, 12.2, 18, 19 and 20.
+  - PCB-00223, "Undeclared variable", is for a variable which "was not declared" (Error Messages 9.2, p. 43-9), without a word on `COPY`.
 - Searched: "COPY" in all Pro\*COBOL guides, Getting Started, supplements, README files and release notes in `reference/oracle`, HTML and PDF, English and Japanese. No example declares a host variable so.
+- The web, by the HTML page of DuckDuckGo without a browser, as none starts on the machine of the search: two queries in Japanese and Chinese gave the README of 11.1, the guides and pages of Db2; three in English gave no result to read. None tells it.
 
 <a id="procobol-areas-tabs-host-whenever"></a>
 
@@ -954,6 +959,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ129`, searched 2026-12-29**: what they give for a statement which was executed with RELEASE_CURSOR=YES, without another `PREPARE`. No page settles it: [record](README.md), "EXECUTE without a new PREPARE, with RELEASE_CURSOR=YES".
 - **`USQ133`, searched 2026-12-29**: what `EXECUTE` and `EXECUTE IMMEDIATE` of a query give. No page settles it: [record](README.md), "EXECUTE and EXECUTE IMMEDIATE of a query".
 - **`USQ137`, `USQ138` and `USQ139`, searched 2026-12-29**: a group outside of `SELECT`, `FETCH` and `INSERT`, the SQLCA after `FOR` of 0, and one table of indicators for a table of groups. No page settles them: [record](#procobol-groups-and-for).
+- **`USQ140`, searched 2026-12-30**: a host variable whose definition is in the program and whose entry goes on in a `COPY` without one. No page settles it: [record](#procobol-entry-partly-in-copy).
 - **`USQ134`, searched 2026-12-29**: what `EXECUTE ... USING` does with host tables beside single items, and which element it takes. No page settles it: [record](README.md), "EXECUTE with tables and single items in USING".
 - **The directions of `EXECSP`, searched 2026-12-26**: whether its `OUT` may stand for an `INOUT` parameter. It may, as that of `CALL`.
   - `dbesql.htm` of Net Express 5.1 and BKDBDBESQL of Enterprise Developer 2.2 Update 2 give the words which "indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" for the parameters of both statements. The page of `EXECSP` (gmc1742952483983) has only `OUT` and `OUTPUT`, and the grammar takes only these.

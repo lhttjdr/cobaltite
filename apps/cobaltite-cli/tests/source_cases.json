@@ -10071,7 +10071,10 @@
     ""
    ]
   },
-  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "OLC-068a",
@@ -10104,7 +10107,10 @@
     ""
    ]
   },
-  "told": "REC.cpy: line 1), which Pro*COBOL does not read"
+  "told": "REC.cpy: line 2), which Pro*COBOL does not read",
+  "also": [
+   "the host variable P, as the entry of F is in a copybook of COPY ("
+  ]
  },
  {
   "id": "OLC-068b",
@@ -10137,7 +10143,10 @@
     ""
    ]
   },
-  "told": "REC.cpy: line 2), which Pro*COBOL does not read"
+  "told": "REC.cpy: line 2), which Pro*COBOL does not read",
+  "also": [
+   "the host variable F, declared in a copybook of COPY ("
+  ]
  },
  {
   "id": "OLC-069",
@@ -10171,7 +10180,11 @@
     ""
    ]
   },
-  "told": "REC.cpy: line 1), which Pro*COBOL does not read"
+  "told": "REC.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the host variable H, as the entry of P has its definition in the program and goes on in the COPY at ",
+   "(USQ140 "
+  ]
  },
  {
   "id": "OLC-070",
@@ -10279,7 +10292,11 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at ",
+   "a.cbl: line 6 ("
+  ]
  },
  {
   "id": "OLC-072b",
@@ -10308,7 +10325,11 @@
     ""
    ]
   },
-  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is written by the COPY at ",
+   "a.cbl: line 6 ("
+  ]
  },
  {
   "id": "OLC-072c",
@@ -10337,7 +10358,11 @@
     ""
    ]
   },
-  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at ",
+   "a.cbl: line 6 ("
+  ]
  },
  {
   "id": "OLC-073",
@@ -10367,7 +10392,10 @@
     ""
    ]
   },
-  "told": "a.cbl: line 6), which Pro*COBOL does not read"
+  "told": "a.cbl: line 6, which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "OLC-074",
@@ -11956,7 +11984,10 @@
     ""
    ]
   },
-  "told": "a.cbl: line 6), which Pro*COBOL does not read"
+  "told": "a.cbl: line 6, which Pro*COBOL does not read",
+  "also": [
+   "entry is written by the COPY at "
+  ]
  },
  {
   "id": "PHC-002",
@@ -11986,7 +12017,10 @@
     ""
    ]
   },
-  "told": "a.cbl: line 6), which Pro*COBOL does not read"
+  "told": "a.cbl: line 6, which Pro*COBOL does not read",
+  "also": [
+   "entry is written by the COPY at "
+  ]
  },
  {
   "id": "PHC-003a",
@@ -12015,7 +12049,12 @@
     ""
    ]
   },
-  "told": "DOT.cpy: line 1), which Pro*COBOL does not read"
+  "told": "DOT.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry has its definition in the program and goes on in the COPY at ",
+   "which Pro*COBOL does not read, and no page tells whether it then takes ",
+   "(USQ140 "
+  ]
  },
  {
   "id": "PHC-003b",
@@ -12044,7 +12083,12 @@
     ""
    ]
   },
-  "told": "LIT.cpy: line 1), which Pro*COBOL does not read"
+  "told": "LIT.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry has its definition in the program and goes on in the COPY at ",
+   "which Pro*COBOL does not read, and no page tells whether it then takes ",
+   "(USQ140 "
+  ]
  },
  {
   "id": "PHC-003c",
@@ -12073,7 +12117,10 @@
     ""
    ]
   },
-  "told": "PICT.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICT.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-004",
@@ -12103,7 +12150,12 @@
     ""
    ]
   },
-  "told": "a.cbl: line 6), which Pro*COBOL does not read"
+  "told": "a.cbl: line 6, which Pro*COBOL does not read",
+  "also": [
+   "entry has its definition in the program and goes on in the COPY at ",
+   "which Pro*COBOL does not read, and no page tells whether it then takes ",
+   "(USQ140 "
+  ]
  },
  {
   "id": "PHC-005",
@@ -12133,7 +12185,10 @@
     ""
    ]
   },
-  "told": "NUM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "NUM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-006",
@@ -12163,7 +12218,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the host variable P, as the entry of F is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-007",
@@ -12193,7 +12251,11 @@
     ""
    ]
   },
-  "told": "DOT.cpy: line 1), which Pro*COBOL does not read"
+  "told": "DOT.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the host variable P, as the entry of G has its definition in the program and goes on in the COPY at ",
+   "(USQ140 "
+  ]
  },
  {
   "id": "PHC-008",
@@ -12226,7 +12288,11 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at ",
+   "MEMB.cob: line 1 ("
+  ]
  },
  {
   "id": "PHC-009a",
@@ -12259,7 +12325,11 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at ",
+   "a.cbl: line 6 ("
+  ]
  },
  {
   "id": "PHC-009b",
@@ -12293,7 +12363,10 @@
     ""
    ]
   },
-  "told": "PICN.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICN.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-010",
@@ -12326,7 +12399,11 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at ",
+   "a.cbl: line 7 ("
+  ]
  },
  {
   "id": "PHC-011a",
@@ -12356,7 +12433,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-011b",
@@ -12385,7 +12465,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-011c",
@@ -12413,7 +12496,10 @@
     ""
    ]
   },
-  "told": "STMT.cpy: line 1), which Pro*COBOL does not read"
+  "told": "STMT.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-011d",
@@ -12441,7 +12527,10 @@
     ""
    ]
   },
-  "told": "STMT.cpy: line 1), which Pro*COBOL does not read"
+  "told": "STMT.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-011e",
@@ -12471,7 +12560,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-011f",
@@ -12500,7 +12592,10 @@
     ""
    ]
   },
-  "told": "NUM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "NUM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-011g",
@@ -12531,7 +12626,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-011h",
@@ -12559,7 +12657,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-011i",
@@ -12589,7 +12690,43 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
+ },
+ {
+  "id": "PHC-011j",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 T. 05 H PIC X(5) OCCURS 3.",
+    "       01 P COPY NUM9.",
+    "           EXEC SQL ARRAYLEN H (P) END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "NUM9.cpy": [
+    "           PIC S9(9) COMP VALUE 3.",
+    ""
+   ]
+  },
+  "told": "NUM9.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "the COPY at "
+  ]
  },
  {
   "id": "PHC-012a",
@@ -12619,7 +12756,10 @@
     ""
    ]
   },
-  "told": "OCC.cpy: line 1), which Pro*COBOL does not read"
+  "told": "OCC.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-012b",
@@ -12649,7 +12789,10 @@
     ""
    ]
   },
-  "told": "CNT.cpy: line 1), which Pro*COBOL does not read"
+  "told": "CNT.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-013",
@@ -12687,7 +12830,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-014a",
@@ -12718,7 +12864,11 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at ",
+   "a.cbl: line 8 ("
+  ]
  },
  {
   "id": "PHC-014b",
@@ -12749,7 +12899,11 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at ",
+   "a.cbl: line 8 ("
+  ]
  },
  {
   "id": "PHC-015a",
@@ -12780,7 +12934,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-015b",
@@ -12811,7 +12968,10 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-016",
@@ -12840,7 +13000,10 @@
     ""
    ]
   },
-  "told": "VAR.cpy: line 1), which Pro*COBOL does not read"
+  "told": "VAR.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-017",
@@ -12870,7 +13033,10 @@
     ""
    ]
   },
-  "told": "a.cbl: line 7), which Pro*COBOL does not read"
+  "told": "a.cbl: line 7, which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-018",
@@ -12899,7 +13065,12 @@
     ""
    ]
   },
-  "told": "VAL.cpy: line 1), which Pro*COBOL does not read"
+  "told": "VAL.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry has its definition in the program and goes on in the COPY at ",
+   "which Pro*COBOL does not read, and no page tells whether it then takes ",
+   "(USQ140 "
+  ]
  },
  {
   "id": "PHC-020a",
@@ -12930,7 +13101,11 @@
     ""
    ]
   },
-  "told": "P is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224"
+  "told": "no page tells whether it then knows P by it",
+  "also": [
+   "the entry of one goes on in the COPY at ",
+   "as :G.P, or"
+  ]
  },
  {
   "id": "PHC-020b",
@@ -12962,7 +13137,11 @@
     ""
    ]
   },
-  "told": "P is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224"
+  "told": "no page tells whether it then knows P by it",
+  "also": [
+   "the entry of one goes on in the COPY at ",
+   "as :G.P, or"
+  ]
  },
  {
   "id": "PHC-020c",
@@ -12993,7 +13172,43 @@
     ""
    ]
   },
-  "told": "P is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224"
+  "told": "no page tells whether it then knows P by it",
+  "also": [
+   "as :G.P, or"
+  ]
+ },
+ {
+  "id": "PHC-020d",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P COPY PICM.",
+    "       01 P PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "no page tells whether it then knows P by it",
+  "also": [
+   "give the other one another name"
+  ]
  },
  {
   "id": "PHC-021",
@@ -13307,6 +13522,73 @@
   },
   "shows": [
    "world"
+  ]
+ },
+ {
+  "id": "PHC-032d",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 Q PIC X(20) VALUE \"SELECT N FROM T\".",
+    "       01 NM PIC X(10).",
+    "           EXEC SQL INCLUDE MEMB END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE LOW-VALUES TO SELDSC.",
+    "           MOVE 1 TO SQLDNUM.",
+    "           CALL \"SQLADR\" USING NM SELDH-VNAME(1).",
+    "           MOVE 10 TO SELDH-MAX-VNAMEL(1).",
+    "           EXEC SQL PREPARE S FROM :Q END-EXEC.",
+    "           EXEC SQL DESCRIBE SELECT LIST FOR S INTO SELDSC",
+    "           END-EXEC.",
+    "           IF SQLDFND = 1 DISPLAY NM.",
+    "           GOBACK.",
+    ""
+   ],
+   "MEMB.cob": [
+    "       01 SELDSC.",
+    "          05 SQLDNUM PIC S9(9) COMP.",
+    "          05 SQLDFND PIC S9(9) COMP.",
+    "          05 SELDVAR OCCURS 3 TIMES.",
+    "             10 SELDV PIC S9(9) COMP.",
+    "             10 SELDFMT PIC S9(9) COMP.",
+    "             10 SELDVLN PIC S9(9) COMP.",
+    "             10 SELDFMTL PIC S9(4) COMP.",
+    "             10 SELDVTYP PIC S9(4) COMP.",
+    "             10 SELDI PIC S9(9) COMP.",
+    "             10 SELDH-VNAME PIC S9(9) COMP.",
+    "             10 SELDH-MAX-VNAMEL PIC S9(4) COMP.",
+    "             10 SELDH-CUR-VNAMEL PIC S9(4) COMP.",
+    "             10 SELDI-VNAME PIC S9(9) COMP.",
+    "             10 SELDI-MAX-VNAMEL PIC S9(4) COMP.",
+    "             10 SELDI-CUR-VNAMEL PIC S9(4) COMP.",
+    "             10 SELDFCLP PIC S9(9) COMP.",
+    "             10 SELDFCRCP PIC S9(9) COMP.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "other-sql = { sqlcode = 0 }",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N FROM T\"",
+    "columns = [{ name = \"N\", oracle-type = 1, oracle-length = 5, nullable = 1 }]",
+    ""
+   ]
+  },
+  "shows": [
+   "N"
   ]
  },
  {
@@ -13800,12 +14082,15 @@
     ""
    ]
   },
-  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "entry is partly in the COPY at "
+  ]
  },
  {
   "id": "PHC-040",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26); Getting Started for Windows 10.2, A96113-04, 2-2",
-  "state": "wrong",
+  "state": "holds",
   "options": [
    "--sql",
    "oracle",
@@ -13870,7 +14155,10 @@
     ""
    ]
   },
-  "told": "REN.cpy: line 1), which Pro*COBOL does not read"
+  "told": "REN.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "declared in a copybook of COPY ("
+  ]
  },
  {
   "id": "PHC-042",
@@ -13903,6 +14191,618 @@
     ""
    ]
   },
-  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read"
+  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "declared in a copybook of COPY ("
+  ]
+ },
+ {
+  "id": "PHC-043a",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USQ140=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) COPY VAL.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "VAL.cpy": [
+    "           VALUE \"hello\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "hello",
+   "world"
+  ],
+  "told": "USQ140"
+ },
+ {
+  "id": "PHC-043b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USQ140=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) COPY DOT.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "DOT.cpy": [
+    "           .",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USQ140"
+ },
+ {
+  "id": "PHC-043c",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USQ140=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P COPY EMPTY.",
+    "           PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "EMPTY.cpy": [
+    "      * No entry.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USQ140"
+ },
+ {
+  "id": "PHC-043d",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USQ140=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G COPY DOT.",
+    "           05 P PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "DOT.cpy": [
+    "           .",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USQ140"
+ },
+ {
+  "id": "PHC-044",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USQ140=measured"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) COPY VAL.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "VAL.cpy": [
+    "           VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "VAL.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "(USQ140 "
+  ]
+ },
+ {
+  "id": "PHC-045a",
+  "page": "Pro*COBOL Programmer's Guide 10.2, 8-12, 8-13",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P COPY PICM.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL WHENEVER SQLERROR DO CALL \"SUB\" USING P",
+    "           END-EXEC.",
+    "           EXEC SQL DELETE FROM T END-EXEC.",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. SUB.",
+    "       DATA DIVISION.",
+    "       LINKAGE SECTION.",
+    "       01 L PIC X(5).",
+    "       PROCEDURE DIVISION USING L.",
+    "           DISPLAY L.",
+    "           EXIT PROGRAM.",
+    "       END PROGRAM SUB.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"DELETE ...\"",
+    "sqlcode = -1",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "PHC-045b",
+  "page": "Pro*COBOL Programmer's Guide 10.2, 8-12, 8-13",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY WH.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL WHENEVER SQLERROR DO CALL \"SUB\" USING P",
+    "           END-EXEC.",
+    "           EXEC SQL DELETE FROM T END-EXEC.",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. SUB.",
+    "       DATA DIVISION.",
+    "       LINKAGE SECTION.",
+    "       01 L PIC X(5).",
+    "       PROCEDURE DIVISION USING L.",
+    "           DISPLAY L.",
+    "           EXIT PROGRAM.",
+    "       END PROGRAM SUB.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "WH.cpy": [
+    "       01 P PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"DELETE ...\"",
+    "sqlcode = -1",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "PHC-045c",
+  "page": "Pro*COBOL Programmer's Guide 10.2, 8-12, 8-13",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "DECLARE_SECTION=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL WHENEVER SQLERROR DO CALL \"SUB\" USING P",
+    "           END-EXEC.",
+    "           EXEC SQL DELETE FROM T END-EXEC.",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. SUB.",
+    "       DATA DIVISION.",
+    "       LINKAGE SECTION.",
+    "       01 L PIC X(5).",
+    "       PROCEDURE DIVISION USING L.",
+    "           DISPLAY L.",
+    "           EXIT PROGRAM.",
+    "       END PROGRAM SUB.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"DELETE ...\"",
+    "sqlcode = -1",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "PHC-045d",
+  "page": "Pro*COBOL Programmer's Guide 10.2, 8-12, 8-13",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY WH.",
+    "       01 G.",
+    "           05 P PIC X(5) VALUE \"inner\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL WHENEVER SQLERROR DO CALL \"SUB\" USING G.P",
+    "           END-EXEC.",
+    "           EXEC SQL DELETE FROM T END-EXEC.",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. SUB.",
+    "       DATA DIVISION.",
+    "       LINKAGE SECTION.",
+    "       01 L PIC X(5).",
+    "       PROCEDURE DIVISION USING L.",
+    "           DISPLAY L.",
+    "           EXIT PROGRAM.",
+    "       END PROGRAM SUB.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "WH.cpy": [
+    "       01 P PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"DELETE ...\"",
+    "sqlcode = -1",
+    ""
+   ]
+  },
+  "shows": [
+   "inner"
+  ]
+ },
+ {
+  "id": "PHC-045e",
+  "page": "Pro*COBOL Programmer's Guide 10.2, 8-12, 8-13",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY WH.",
+    "       01 G.",
+    "           05 P PIC X(5) VALUE \"inner\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL WHENEVER SQLERROR DO CALL \"SUB\" USING P",
+    "           END-EXEC.",
+    "           EXEC SQL DELETE FROM T END-EXEC.",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. SUB.",
+    "       DATA DIVISION.",
+    "       LINKAGE SECTION.",
+    "       01 L PIC X(5).",
+    "       PROCEDURE DIVISION USING L.",
+    "           DISPLAY L.",
+    "           EXIT PROGRAM.",
+    "       END PROGRAM SUB.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "WH.cpy": [
+    "       01 P PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "P is ambiguous: it has 2 definitions"
+ },
+ {
+  "id": "PHC-046",
+  "page": "Pro*COBOL Programmer's Guide 10.2, 8-12, 8-13",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL WHENEVER SQLERROR DO CALL \"SUB\" USING SQLCA",
+    "           END-EXEC.",
+    "           EXEC SQL DELETE FROM T END-EXEC.",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. SUB.",
+    "       DATA DIVISION.",
+    "       LINKAGE SECTION.",
+    "       01 L PIC X(5).",
+    "       PROCEDURE DIVISION USING L.",
+    "           DISPLAY L.",
+    "           EXIT PROGRAM.",
+    "       END PROGRAM SUB.",
+    "       END PROGRAM A.",
+    ""
+   ]
+  },
+  "told": "not supported: the bytes of SQLCA, as no page settles"
+ },
+ {
+  "id": "PHC-047",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 Q PIC X(20) VALUE \"SELECT N FROM T\".",
+    "       01 SELDSC COPY DSC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL PREPARE S FROM :Q END-EXEC.",
+    "           EXEC SQL DESCRIBE SELECT LIST FOR S INTO SELDSC",
+    "           END-EXEC.",
+    "           GOBACK.",
+    ""
+   ],
+   "DSC.cpy": [
+    "           .",
+    "          05 SQLDNUM PIC S9(9) COMP.",
+    "          05 SQLDFND PIC S9(9) COMP.",
+    "          05 SELDVAR OCCURS 3 TIMES.",
+    "             10 SELDV PIC S9(9) COMP.",
+    "             10 SELDFMT PIC S9(9) COMP.",
+    "             10 SELDVLN PIC S9(9) COMP.",
+    "             10 SELDFMTL PIC S9(4) COMP.",
+    "             10 SELDVTYP PIC S9(4) COMP.",
+    "             10 SELDI PIC S9(9) COMP.",
+    "             10 SELDH-VNAME PIC S9(9) COMP.",
+    "             10 SELDH-MAX-VNAMEL PIC S9(4) COMP.",
+    "             10 SELDH-CUR-VNAMEL PIC S9(4) COMP.",
+    "             10 SELDI-VNAME PIC S9(9) COMP.",
+    "             10 SELDI-MAX-VNAMEL PIC S9(4) COMP.",
+    "             10 SELDI-CUR-VNAMEL PIC S9(4) COMP.",
+    "             10 SELDFCLP PIC S9(9) COMP.",
+    "             10 SELDFCRCP PIC S9(9) COMP.",
+    ""
+   ]
+  },
+  "told": "DSC.cpy: line 2), which Pro*COBOL does not read",
+  "also": [
+   "the host variable SELDSC, as the entry of SQLDNUM is in a copybook of COPY ("
+  ]
+ },
+ {
+  "id": "PHC-048",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N COMP COPY P9.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"N COMP-5\".",
+    "           GOBACK.",
+    ""
+   ],
+   "P9.cpy": [
+    "           PIC S9(4).",
+    ""
+   ]
+  },
+  "shows": [
+   "N COMP-5"
+  ]
+ },
+ {
+  "id": "PHC-049",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USQ140=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P COPY PICM.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "PICM.cpy: line 1), which Pro*COBOL does not read"
  }
 ]

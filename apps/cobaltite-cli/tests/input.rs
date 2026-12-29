@@ -2320,7 +2320,7 @@ fn pro_cobol_host_variables_in_a_copybook_of_copy() {
     // A group whose item is in a copybook.
     p.write("SUB.cpy", "           05 G1 PIC X(5).\n");
     program("01 G.\nCOPY SUB.", "    EXEC SQL SELECT A INTO :G FROM T END-EXEC.");
-    refused(&[], "the host variable G, declared in a copybook of COPY (", "SUB.cpy: line 1), which Pro*COBOL does not read");
+    refused(&[], "the host variable G, as the entry of G1 is in a copybook of COPY (", "SUB.cpy: line 1), which Pro*COBOL does not read");
     // In a copybook of COPY of a member of EXEC SQL INCLUDE.
     p.write("M.cob", "      * A MEMBER\n           COPY HV.\n");
     program("    EXEC SQL INCLUDE M END-EXEC.", select);

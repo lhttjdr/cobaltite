@@ -14705,7 +14705,7 @@ fn whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001() {
     assert!(why.contains("M is used, but the program was called without it"), "{why}");
 }
 
-/// The parameters of WHENEVER ... DO CALL are names of host variables (Pro*COBOL Programmer's Guide 10.2, 8-13): one with a subscript is
+/// The parameters of WHENEVER ... DO CALL are names (Pro*COBOL Programmer's Guide 10.2, 8-13): one with a subscript is
 /// refused before the run.
 #[test]
 fn whenever_do_call_with_a_subscript_8_13() {

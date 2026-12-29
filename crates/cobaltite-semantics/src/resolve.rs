@@ -222,7 +222,7 @@ impl Resolver<'_> {
                             let name = n.name.unwrap_or_else(|| name_of(&n.node));
                             // Text in HTML can look like a variable.
                             if !c.is_node_named("execHTMLStatement") || !self.candidates(&name, &[]).is_empty() {
-                                self.in_host_name = c.is_node_named("execSQLStatement");
+                                self.in_host_name = crate::pro_cobol::is_host_variable(&n.node);
                                 self.named(name, &n.node, &n.qualifiers, None);
                                 self.in_host_name = false;
                             }
@@ -1466,6 +1466,21 @@ impl Resolver<'_> {
             .any(|i| self.model.copies.begin(&p.items[i].node))
     }
 
+    /// Of several entries of one name, whether one begins in the program and goes on in a COPY: where, and the nearest group with a
+    /// name which holds another one.
+    fn partly_unread(&self, all: &[Target]) -> Option<(String, Option<String>)> {
+        let unread = |t: &Target| {
+            let entry = &self.model.programs[t.program].items[self.item_of(*t)?].node;
+            self.model.copies.unread(entry).filter(|u| matches!(u.how, crate::pro_cobol::How::Partly | crate::pro_cobol::How::Goes))
+        };
+        let (at, one) = all.iter().find_map(|t| Some((unread(t)?.place(), *t)))?;
+        let group = all.iter().filter(|t| **t != one).find_map(|t| {
+            let items = &self.model.programs[t.program].items;
+            std::iter::successors(items[self.item_of(*t)?].parent, |&i| items[i].parent).find_map(|i| items[i].name.clone())
+        });
+        Some((at, group))
+    }
+
     /// Definitions with this name and these qualifiers; from the innermost
     /// program which has any.
     fn candidates(&self, name: &str, qualifiers: &[String]) -> Vec<Target> {
@@ -1728,6 +1743,20 @@ impl Resolver<'_> {
                  reads and whose name no other definition has",
                 t.len()
             )),
+            // One of them begins in the program and goes on in a COPY.
+            Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name && self.partly_unread(t).is_some() => self.partly_unread(t).map(|(at, group)| {
+                let way = match group {
+                    Some(g) => format!("qualify the other one, as :{g}.{name}, or"),
+                    None => "give the other one another name, or".into(),
+                };
+                format!(
+                    "{full} is ambiguous: it has {} definitions, and the entry of one goes on in {at}, which Pro*COBOL does not read \
+                     (Programmer's Guide 26, 2.2.8, GUID-0499C071). It takes such an entry without an error (README of 11.1, bug 616243), \
+                     and no page tells whether it then knows {name} by it; {way} write the whole of that entry in the program or in a \
+                     member of EXEC SQL INCLUDE and qualify {name} (10.2, 4-18)",
+                    t.len()
+                )
+            }),
             Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name => Some(format!(
                 "{full} is ambiguous: it has {} definitions; Pro*COBOL refuses it with PCB-00224 \"Ambiguously referenced variable\", \
                  and asks to qualify it as GROUP.ITEM (Pro*COBOL Programmer's Guide 10.2, 4-17 and 4-18). It runs if it is \

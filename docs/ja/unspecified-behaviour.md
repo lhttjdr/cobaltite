@@ -703,6 +703,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1691,6 +1692,14 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 対処：項目ごとに標識を持つ集団項目の表を使います（7-15）。
 - テスト：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules）、`one_indicator_table_for_a_table_of_groups_usq139`（sql/cases.rs）。
 - 検索の記録は [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for) にあります。
+
+`USQ140`：レベル番号、名前、記述がプログラムにあり、記述項の中に `COPY` がある Pro\*COBOL のホスト変数で、記述項のうち `VALUE` 句か終止符だけがその `COPY` にあるか、何もないもの。たとえば `01 P PIC X(5) COPY VAL.`。Pro\*COBOL は `COPY` を解析せず、`COPY` のファイルは「should not contain definitions of Host variables」とされています（26、2.2.8、GUID-0499C071）。定義が登録集にない記述項を受け付けるかどうかを述べたページはありません。
+
+- 既定では、SQL 文がその項目を使うところでプログラムを拒否し、その前には何も実行しません。
+- `unguaranteed`：項目は記述項全体が表すホスト変数で、この点の警告が出ます。
+- すること：記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書いてください（[ガイド](using/input/procobol-options.md#procobol-host-partly-in-copy)）。
+- この点ではないもの：`PICTURE` など、記述の語が登録集にある場合。それは登録集にある定義で、どの水準でも拒否します。
+- 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
 
 `USQ134`：Pro\*COBOL の `EXECUTE` の `USING` に、`ARRAYLEN ... EXECUTE` なしでホスト表と単独の項目が並ぶ場合。両者は "must be either all scalars or all arrays" です（Pro\*COBOL Programmer's Guide 10.2、E-30）。両方が並ぶときに `EXECUTE` が何をするかを述べるページはありません。
 
