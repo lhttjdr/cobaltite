@@ -3940,7 +3940,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-PROGRAM-ID. M. is not known in the ENVIRONMENT DIVISION: the grammar skips it; the Identification Division comes before the other divisions (HRLHLHPDF101)
+PROGRAM-ID. M. is not known in the ENVIRONMENT DIVISION: the grammar skips it; the Identification Division comes before the other divisions (HRLHLHPDF101), so put it before the Environment Division
 === STR-214 CLASS-CONTROL before CLASS-ID is refused with the cause (HRLHLHPDF101 (ED 2.1 en); HRLHLHOOXT04 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 CLASS-CONTROL.

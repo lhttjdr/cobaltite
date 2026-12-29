@@ -75,7 +75,7 @@ pub fn translated_into(o: &Options, unit_test: bool, starts: bool, sink: &mut Si
     for (k, (source, file)) in sources.into_iter().zip(&files).enumerate() {
         if crate::run::has_data_of_classes(&trees, &source.tree, file, sink) {
             trees.push(source.tree.clone());
-            analysed.push(Analysed::new(source, file, unit_test && k == 0, k > 0, sink));
+            analysed.push(Analysed::new(source, file, unit_test && k == 0, k > 0));
         } else {
             code = 1;
         }
@@ -100,21 +100,19 @@ pub struct Analysed {
     /// which its lowering accepted, file by file, as `run` tells them.
     noticed: Vec<Notice>,
     lowered: cobaltite_java::Lowering,
-    /// It is not the source which starts, and has no program ([`crate::run::model_of`]).
-    is_left_out: bool,
 }
 
 impl Analysed {
     /// By its own settings of the project, as `run` reads it: its dialect, rules and encoding.
     /// With `has_suite` its first program is a test suite. `is_later`: another source comes before it.
-    pub fn new(s: crate::run::Source, file: &Path, has_suite: bool, is_later: bool, sink: &mut Sink) -> Analysed {
-        let options = || cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() };
-        let model = crate::run::model_of(&s.tree, options, file, is_later, sink);
+    pub fn new(s: crate::run::Source, file: &Path, has_suite: bool, is_later: bool) -> Analysed {
+        let options = cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() };
+        let model = crate::run::model_of(&s.tree, options, is_later);
         let noticed = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n).collect();
-        let lowered = model.as_ref().map_or(Ok(Vec::new()), |m| cobaltite_java::lowered(m, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()), has_suite));
+        let lowered = cobaltite_java::lowered(&model, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()), has_suite);
         // The programs have those which lowering accepted.
         cobaltite_rules::unspecified::take_reached();
-        Analysed { is_left_out: model.is_none(), source: s, model: model.unwrap_or_default(), noticed, lowered }
+        Analysed { source: s, model, noticed, lowered }
     }
 }
 
@@ -125,8 +123,6 @@ fn encoding_of(s: &crate::run::Source) -> cobaltite_java::SourceEncoding {
 
 /// As [`translated_into`], of the files, each read, analysed and lowered.
 pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std::path::PathBuf], all: Vec<Analysed>, sink: &mut Sink) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
-    let (files, all): (Vec<std::path::PathBuf>, Vec<Analysed>) = files.iter().cloned().zip(all).filter(|(_, a)| !a.is_left_out).unzip();
-    let files = files.as_slice();
     let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
     let told = |e: &cobaltite_java::Error, kind: &str| {
         // The name of a source as it was given.
@@ -169,6 +165,8 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
     if made.is_ok() {
         reported.iter().zip(files).for_each(|(errors, file)| crate::run::tell_reported(errors.iter(), file, sink));
         models.iter().zip(files).for_each(|(model, file)| crate::run::warn_as_check(model, file, sink));
+    } else {
+        models.iter().zip(files).for_each(|(model, file)| crate::run::warn_of_text(model, file, sink));
     }
     let classes = match made {
         Ok(classes) => classes,

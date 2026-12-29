@@ -87,16 +87,45 @@ fn the_rows_of_the_table() {
         let (status, out, err) = f.command(&run, &source(&text));
         assert!((status, &*out) == (Some(0), shown) && !err.contains("does nothing"), "{text}: {err}");
     }
-    // Another source of the run: the text there, and one without a program.
-    let main = |call: &str| source(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n{call}DISPLAY \"main\"\nGOBACK.\n"));
-    std::fs::write(f.0.join("LIB.cbl"), source(&format!("ENVIRONMENT DIVISION.\n{next}"))).unwrap();
-    std::fs::write(f.0.join("NONE.cbl"), "").unwrap();
-    for (library, call, expected, words) in [("LIB.cbl", "", (Some(0), "main\n"), "the text before PROGRAM-ID N"), ("LIB.cbl", "CALL \"LIB\" ON EXCEPTION DISPLAY \"not there\" END-CALL\n", (Some(0), "not there\nmain\n"), "the text before PROGRAM-ID N"), ("LIB.cbl", "CALL \"N\"\n", (Some(3), ""), "there is no program \"N\""), ("NONE.cbl", "", (Some(0), "main\n"), "NONE.cbl: warning: there is no program")] {
-        let (status, out, err) = f.command(&["run", "--dialect", "MF", "SHOW.cbl", library], &main(call));
-        assert!((status, &*out) == expected && err.contains(words), "{library} {call}: {status:?} {out} {err}");
+    // The first rows: text before the program in the source which starts, and where it was refused before.
+    let program = |name: &str, header: &str| format!("{header}PROGRAM-ID. {name}.\nPROCEDURE DIVISION.\nDISPLAY \"{name}\"\nGOBACK.\n");
+    let header = "IDENTIFICATION DIVISION.\n";
+    let class_control = "CLASS-CONTROL.\nK IS CLASS \"k\".\n";
+    let names = "SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n";
+    let repository = "REPOSITORY. CLASS K AS \"k\".\n";
+    let first: Vec<String> = ["ENVIRONMENT DIVISION.\n", "DATA DIVISION.\n", header, class_control, names, repository].iter().map(|t| format!("{t}{}", program("N", header))).chain(["ENVIRONMENT DIVISION.\n", "DATA DIVISION.\n"].iter().map(|t| format!("{t}{}", program("N", "")))).collect();
+    let refused: Vec<String> = [class_control, names, repository, "CONFIGURATION SECTION.\n"].iter().map(|t| format!("{t}{}", program("N", ""))).chain([format!("{}END PROGRAM A.\nENVIRONMENT DIVISION.\n{}", program("A", ""), program("N", "")), format!("{class_control}CLASS-ID. C INHERITS FROM K.\nEND CLASS C.\n")]).collect();
+    let main = |call: &str| source(&format!("{header}PROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n{call}DISPLAY \"main\"\nGOBACK.\n"));
+    for (texts, goes_on) in [(&first, true), (&refused, false)] {
+        for text in texts {
+            for dialect in ["MF", "IBM"] {
+                // The other dialects with --rules MF, and without a page.
+                let rules: &[&str] = if dialect == "MF" { &[] } else { &["--rules", "MF"] };
+                let (status, out, err) = f.command(&[&["run", "--dialect", dialect, "SHOW.cbl"], rules].concat(), &source(text));
+                let has_cause = ["the text before ", "the Identification Division comes before the other divisions"].iter().any(|w| err.contains(w));
+                assert!((status, &*out) == (Some(1), "") && has_cause && err.contains("(HRLHLH") == (dialect == "MF"), "{text} {dialect}: {err}");
+                std::fs::write(f.0.join("LIB.cbl"), source(text)).unwrap();
+                let (status, out, err) = f.command(&[&["run", "--dialect", dialect, "SHOW.cbl", "LIB.cbl"], rules].concat(), &main(""));
+                assert_eq!((status, &*out), if goes_on { (Some(0), "main\n") } else { (Some(1), "") }, "{text} {dialect}: {err}");
+                assert!(!goes_on || err.contains("LIB.cbl:1:8: warning: the text before "), "{err}");
+                assert!(["the text before ", "the Identification Division comes before the other divisions"].iter().any(|w| err.contains(w)), "{text} {dialect}: {err}");
+                for command in ["check", "lint"] {
+                    assert_eq!(f.command(&[&[command, "--dialect", dialect, "SHOW.cbl", "LIB.cbl"], rules].concat(), &main("")).0, Some(1), "{text} {command}");
+                }
+            }
+        }
     }
-    let (status, _, _) = f.command(&["check", "--dialect", "MF", "SHOW.cbl", "LIB.cbl"], &main(""));
-    assert_eq!(status, Some(1));
+    // No CALL finds LIB; N only where it has no header.
+    for (header, call, expected) in [
+        ("", "CALL \"LIB\" ON EXCEPTION DISPLAY \"not there\" END-CALL\n", (Some(0), "not there\nmain\n")),
+        ("", "CALL \"LIB\"\n", (Some(3), "")),
+        ("", "CALL \"N\"\n", (Some(0), "N\nmain\n")),
+        (header, "CALL \"N\" ON EXCEPTION DISPLAY \"not there\" END-CALL\n", (Some(0), "not there\nmain\n")),
+    ] {
+        std::fs::write(f.0.join("LIB.cbl"), source(&format!("ENVIRONMENT DIVISION.\n{}", program("N", header)))).unwrap();
+        let (status, out, err) = f.command(&["run", "--dialect", "MF", "SHOW.cbl", "LIB.cbl"], &main(call));
+        assert_eq!((status, &*out), expected, "{header}{call}: {err}");
+    }
     // The program has the division itself: the words of the guide.
     for (text, own, words) in [("SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n", "ENVIRONMENT DIVISION.\n", "put its paragraphs into the Environment Division of …"), ("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n", "DATA DIVISION.\n", "put its entries into the Data Division of …")] {
         assert!(PAGES.iter().all(|p| p.contains(&format!("`{words}`"))), "{words}");

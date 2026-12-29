@@ -4,25 +4,26 @@ What to do when a program of Micro Focus ended with status 0 and showed nothing,
 
 Related: [which program a CALL finds](program-names.md) · [JSON output](json.md) · [the graph export](../ai/graph-export/units.md) · [all docs](../README.md)
 
-**The source which starts a run is refused only if a division, or a part of one, stands before the header of its program or class (Micro Focus).** That text was executed as a program of its own, which did nothing, and the program behind it never started. **All other sources run as before; some have a new warning.**
+**Newly refused is only text before the program: a division, or a part of one, before the header of the program or class with which the run starts.** Micro Focus executed it as a program of its own, which did nothing, and the program behind it never started. **Other sources end as before, except that a `CALL` by the name of a file no longer finds such text; some have a new warning.**
 
 | Your source has | Dialect | Earlier result | Result | What to do |
 | --- | --- | --- | --- | --- |
-| `CLASS-CONTROL`, `SPECIAL-NAMES`, `REPOSITORY`, `ENVIRONMENT DIVISION`, `DATA DIVISION` or a second `IDENTIFICATION DIVISION` before the header, in the source which starts | Micro Focus | status 0, nothing executed | `run`, `compile`, `java`, `check` and `lint` refuse it with status 1 | [Put the text where the message says](#text-before-the-program) |
-| The same in another source of the run, as `LIB.cbl` in `run MAIN.cbl LIB.cbl` | Micro Focus | the run was right; but a `CALL` of the name of the file found the text, did nothing and went on | a warning, and the run goes on. No `CALL` finds the text or a program in it: `ON EXCEPTION` is executed, or the run stops with `there is no program`. `check` reports a problem, status 1 | The same; needed if a program of that source is called |
+| Text before the program: `ENVIRONMENT DIVISION`, `DATA DIVISION` or a second `IDENTIFICATION DIVISION` before the program, or `CLASS-CONTROL`, `SPECIAL-NAMES` or `REPOSITORY` before its `IDENTIFICATION DIVISION`, in the source which starts the run | Micro Focus | status 0, nothing executed | `run`, `compile`, `java`, `check` and `lint` refuse it with status 1 | [Put the text where the message says](#text-before-the-program) |
+| Text between two programs of a source; `CLASS-CONTROL`, `SPECIAL-NAMES`, `REPOSITORY` or `CONFIGURATION SECTION` directly before `PROGRAM-ID`; `CLASS-CONTROL` before the class which needs it | Micro Focus | refused, with a message which did not tell the cause | refused, also in another source of the run; the message tells the cause | [Put the text where the message says](#text-before-the-program) |
+| Text before the program, as in the first row, in another source of the run: `LIB.cbl` in `run MAIN.cbl LIB.cbl` | Micro Focus | the run went on; a `CALL` by the name of the file, `LIB`, found the text and did nothing | the run goes on, with a warning. For a `CALL` there is no program `LIB`: `ON EXCEPTION` is executed, or the run stops there. `check` and `lint` report a problem, status 1 | The same. As before, a `CALL` from another source finds the program behind the text only if that has no header `IDENTIFICATION DIVISION`; with the header it is contained in the text |
+| The same with `--rules MF` | another dialect, as `--dialect IBM` | as with Micro Focus | as with Micro Focus; the messages have no page | The same |
 | A program `SHOW` without a Procedure Division and without `END PROGRAM`, and another one behind it | Micro Focus | status 0, nothing executed | the same, with a warning: `SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | Write `END PROGRAM SHOW.` if it is to do nothing; otherwise its `PROCEDURE DIVISION` |
 | A program `SHOW` without a Procedure Division which contains another one | Micro Focus | status 0, nothing executed | the same, with a warning: `SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | Write its `PROCEDURE DIVISION` before the contained program |
 | An Environment or Data Division alone, or with an `END PROGRAM` of its own | Micro Focus | status 0, nothing executed | the same, with a warning: `a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | Nothing if it is a copybook; otherwise give the program its `PROGRAM-ID` and `PROCEDURE DIVISION` |
 | Statements behind the last `END PROGRAM`, or text of another program without `PROGRAM-ID` | all | `run` refused it; `check` and `lint` said nothing | `check`, `lint` and `analyze` tell it too | Give the program a `PROGRAM-ID`, or remove the text |
 | No program: an empty file, comments, data entries alone | all | `run` refused it; `check`, `lint` and `analyze` said nothing | `check`, `lint` and `analyze` warn: `there is no program; if this is a copybook, …`; the status stays 0 | Nothing for a copybook: name it with an extension of copybooks (`.cpy`), or give its folder with `-I` or in `paths` of `[copybooks]`, and nothing is told. A member of `EXEC SQL INCLUDE` named `.cob` needs that too |
-| The same in another source of the run | all | the run was refused | a warning, and the run goes on | Leave the file out of the command |
 
-A script which ran a source of the first row and saw status 0 now sees 1, and so does one which checks a source of the first two rows. With the second row a run can also stop at a `CALL` which did nothing before, and with the last row a run which was refused now ends with the status of its program. No other row changes the status.
+A script which ran a source of the first row and saw status 0 now sees 1, and so does one which checks or lints a source with text before the program. A run with such a text in another source can stop at a `CALL` which did nothing before. Nothing else changes the status.
 
 <a id="text-before-the-program"></a>
 ## Text before the program
 
-**The divisions of a program have one order: Identification, Environment, Data, Procedure** (HRLHLHPDF101). `CLASS-CONTROL` is a paragraph of the Environment Division (HRLHLHOOXT04). `SHOW.cbl` is refused:
+**The divisions of a program have one order: Identification, Environment, Data, Procedure** (HRLHLHPDF101). `CLASS-CONTROL` is a paragraph of the Environment Division (HRLHLHOOXT04). `SHOW.cbl` is refused, as the run starts with it:
 
 ```cobol
        CLASS-CONTROL.
@@ -57,6 +58,7 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 - **If the program has that division itself**, the message says `put its paragraphs into the Environment Division of …` or `put its entries into the Data Division of …`: each division, and each header in it, is there once. Take the headers of the text away and put the rest under those of the program.
 
 - `DATA DIVISION` goes behind the Environment Division, if there is one. A second header `IDENTIFICATION DIVISION` is left out.
+- The header `ENVIRONMENT DIVISION` can stay away behind the Identification Division too, as in examples of the vendor.
 - Comments, directives (`$SET`, `$IF`) and `REPLACE` may stand before a program.
 - In a copybook, the message names the line of the copybook.
 

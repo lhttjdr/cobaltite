@@ -532,7 +532,7 @@ fn program<'a>(
     // [MF] "The Procedure Division is optional" in a program (HRLHLHPDF601): one without it does nothing.
     let can_be_without = unit.is_none() && p.settings.rules.optional_procedure_division == Some(true);
     if let Some(why) = sem::source_units::sentences_alone(p) {
-        return Err(vec![Error { position: position(&sem::source_units::first_word(p)), text: why.into() }]);
+        return Err(vec![Error { position: position(&sem::source_units::first_word(p)), text: why }]);
     }
     if division.is_none() && !is_data && !can_be_without && !is_abstract() {
         // It can be in a copybook which was not read.
@@ -891,6 +891,9 @@ fn program<'a>(
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
     records.sort_by_key(|r| r.start);
     let written_name = match &unit {
+        // [MF] Text before the program of another source of the run is as no program of that name: no name which a statement gives
+        // begins with a space.
+        Unit::Program if by_file && p.is_text => format!(" {}", p.name),
         Unit::Program if by_file => p.name.clone(),
         Unit::Program => match l.name_with_prefix(&heading).map_err(|e| vec![e])? {
             Some(name) if rules.program_names.has_case() => name,

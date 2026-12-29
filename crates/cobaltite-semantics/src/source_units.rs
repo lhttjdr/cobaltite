@@ -23,7 +23,7 @@ pub const NO_PROGRAM_CHECKED: &str = "there is no program; if this is a copybook
 pub const TOLD: [&str; 3] = [ids::PROGRAM_LOST_TEXT, ids::PROGRAM_NOT_EXECUTED, ids::PROGRAM_DOES_NOTHING];
 
 /// [MF] What is told of a program of sentences alone, which is not executed yet.
-const SENTENCES_ALONE: &str = "not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)";
+const SENTENCES_ALONE: &str = "not supported: a program of sentences alone, without the header of its Procedure Division";
 
 /// Whether a copybook which was not read, or another statement for the preprocessor, stands in it: what it lacks can be there.
 fn is_whole(p: &Program) -> bool {
@@ -40,6 +40,14 @@ pub fn first_word(p: &Program) -> Rc<Tree> {
         })
     }
     find(&p.node).unwrap_or_else(|| p.node.clone())
+}
+
+/// ` (page)` behind a sentence, a page of Micro Focus: only for a source of that dialect, not where its rules are taken for another.
+fn page(p: &Program, page: &str) -> String {
+    match p.settings.rules.read_as {
+        None => format!(" ({page})"),
+        Some(_) => String::new(),
+    }
 }
 
 fn has_name(p: &Program) -> bool {
@@ -94,9 +102,10 @@ fn lost_text(model: &Model, id: ProgramId) -> Option<String> {
     let p = &model.programs[id];
     let next = &model.programs[idle(model, id).filter(|_| needs_no_procedure_division(p) && !has_name(p))?.next?];
     let before = heading(next).unwrap_or_else(|| "the next source unit".into());
-    let class_control = if has(p, "classControlParagraph") { ", and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04)" } else { "" };
+    let class_control = if has(p, "classControlParagraph") { format!(", and CLASS-CONTROL belongs to the Environment Division{}", page(p, "HRLHLHOOXT04")) } else { String::new() };
+    let order = page(p, "HRLHLHPDF101");
     let remedy = remedy(p, next).map(|r| format!("; {r}")).unwrap_or_default();
-    Some(format!("the text before {before} is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101){class_control}{remedy}"))
+    Some(format!("the text before {before} is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division{order}{class_control}{remedy}"))
 }
 
 fn has(p: &Program, node: &str) -> bool {
@@ -134,21 +143,17 @@ fn remedy(lost: &Program, next: &Program) -> Option<String> {
     Some(format!("{places}{}", if has_header { ", without its header IDENTIFICATION DIVISION" } else { "" }))
 }
 
-/// [MF] Takes the text before a source unit, which is refused in the source that starts, out of the tree of another source of the
-/// run, with the programs which it contains: no CALL finds any of them. Gives each text with its first word. The tree has to be
-/// analysed again if there is one.
-pub fn take_lost_text(model: &Model) -> Vec<(Rc<Tree>, String)> {
-    let mut taken = Vec::new();
-    for p in &model.programs {
-        let Some(i) = p.issues.iter().find(|i| i.id == ids::PROGRAM_LOST_TEXT) else { continue };
-        taken.push((i.node.clone(), i.text.clone()));
-        if let Some(parent) = p.node.parent() {
-            if let Some(at) = parent.children().iter().position(|c| Rc::ptr_eq(c, &p.node)) {
-                parent.remove_child(at);
-            }
+/// [MF] In a source which does not start the run, the text before the first source unit is a program which nobody means, and the run
+/// goes on without it: it is told as a warning, and is no program for a CALL. What the lowering refuses for another reason, as such
+/// text behind another program, which has not the name of the file, stays refused.
+pub fn is_not_the_start(model: &mut Model) {
+    // Without the name of the file it is refused by itself.
+    for p in model.programs.iter_mut().filter(|p| !p.name.is_empty()) {
+        for i in p.issues.iter_mut().filter(|i| i.id == ids::PROGRAM_LOST_TEXT) {
+            i.certainty = Certainty::Unsure;
+            p.is_text = true;
         }
     }
-    taken
 }
 
 /// What is told of a program which is valid but does nothing, where a source unit in it or behind it, or the lack of a name, says
@@ -157,12 +162,12 @@ fn does_nothing(model: &Model, id: ProgramId) -> Option<String> {
     let p = &model.programs[id];
     let idle = idle(model, id).filter(|_| needs_no_procedure_division(p))?;
     if !has_name(p) {
-        return Some("a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)".into());
+        return Some(format!("a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing{}", page(p, "HRLHLHPDF601")));
     }
     let next = heading(&model.programs[idle.next?]).unwrap_or_else(|| "the next source unit".into());
     Some(match idle.contains && idle.is_ended {
-        true => format!("{} has no PROCEDURE DIVISION, so it does nothing, and {next} in it is not executed: a program contains others only in its Procedure Division (HRLHLHPDF101)", p.name),
-        false => format!("{} has neither a PROCEDURE DIVISION nor END PROGRAM before {next}, so it does nothing: a source unit before another one has its end marker (HRLHLHPDF102)", p.name),
+        true => format!("{} has no PROCEDURE DIVISION, so it does nothing, and {next} in it is not executed: a program contains others only in its Procedure Division{}", p.name, page(p, "HRLHLHPDF101")),
+        false => format!("{} has neither a PROCEDURE DIVISION nor END PROGRAM before {next}, so it does nothing: a source unit before another one has its end marker{}", p.name, page(p, "HRLHLHPDF102")),
     })
 }
 
@@ -177,11 +182,9 @@ fn is_no_program(model: &Model, id: ProgramId) -> bool {
 /// Why a unit without PROGRAM-ID is no program, where it does not have the name of the file.
 pub fn why_no_program(model: &Model, id: ProgramId) -> String {
     lost_text(model, id).unwrap_or_else(|| {
-        let rules = &model.programs[id].settings.rules;
-        let by_file = match rules.programs_named_by_file == Some(true) && !rules.stand_in() {
-            true => ", and only the first one of a file can have the name of the file (HRLHLHPDFX01)",
-            false => "",
-        };
+        let p = &model.programs[id];
+        let is_by_file = p.settings.rules.programs_named_by_file == Some(true) && !p.settings.rules.stand_in();
+        let by_file = if is_by_file { format!(", and only the first one of a file can have the name of the file{}", page(p, "HRLHLHPDFX01")) } else { String::new() };
         format!("not supported: what starts here is not a program, as it has no PROGRAM-ID{by_file}")
     })
 }
@@ -192,8 +195,8 @@ fn has_sentences_alone(p: &Program) -> bool {
 
 /// [MF] Why a program of sentences alone is not executed: its sentences are in the tree of the program itself, where nothing looks
 /// for them, so without this it would do nothing.
-pub fn sentences_alone(p: &Program) -> Option<&'static str> {
-    (has_sentences_alone(p) && needs_no_procedure_division(p)).then_some(SENTENCES_ALONE)
+pub fn sentences_alone(p: &Program) -> Option<String> {
+    (has_sentences_alone(p) && needs_no_procedure_division(p)).then(|| format!("{SENTENCES_ALONE}{}", page(p, "HRLHLHPDF601")))
 }
 
 pub(crate) fn check(model: &mut Model) {
@@ -208,7 +211,7 @@ pub(crate) fn check(model: &mut Model) {
         } else if is_no_program(model, id) {
             Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, why_no_program(model, id)))
         } else if let Some(text) = sentences_alone(p) {
-            Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text.to_string()))
+            Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text))
         } else {
             does_nothing(model, id).map(|text| (Certainty::Unsure, ids::PROGRAM_DOES_NOTHING, text))
         };
@@ -217,4 +220,11 @@ pub(crate) fn check(model: &mut Model) {
             model.programs[id].issue(certainty, id_of, &node, text);
         }
     }
+}
+
+/// [MF] What a PROGRAM-ID is told which stands behind a paragraph or section of the Environment Division without the header of its own
+/// division, so that the grammar skips it as a part of that division: where it belongs.
+pub(crate) fn skipped_program_id(p: &Program, text: &str) -> Option<String> {
+    let is_heading = text.to_uppercase().starts_with("PROGRAM-ID") && needs_no_procedure_division(p);
+    is_heading.then(|| format!("; the Identification Division comes before the other divisions{}, so put it before the Environment Division", page(p, "HRLHLHPDF101")))
 }

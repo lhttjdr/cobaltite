@@ -2742,3 +2742,9 @@ Can the paragraph, or another part of the Environment or Data Division, stand be
 - HRLHLHPDF102: a source unit which precedes or contains another one has an end marker, so the text before a program is no unit of its own either.
 - All 159 places with the header `CLASS-CONTROL.` in the manuals of `reference/micro-focus` (Object COBOL 4.1 to Enterprise Developer 12.0, HTML and text) and in the class library source of Personal COBOL 1.1 (1996) were read by a script for the header before it: each one with a whole example has PROGRAM-ID or CLASS-ID before it, as `opexcl` (Server Express 2.0) and `dijadt` (Server Express 4.0 SP2) with PROGRAM-ID directly before it, without a header of the Environment Division. The rest are parts of examples without any header.
 - Of the PDFs there, seven name the paragraph; none was found to show it before a program.
+
+Where does the text go, if the header `ENVIRONMENT DIVISION` is left out? Behind PROGRAM-ID, as the vendor does it, though one page says otherwise.
+
+- HRLHLHPDF201 (2.1): "the Environment Division header is optional only if it is the first division in the program", which it is not behind PROGRAM-ID.
+- The examples of the vendor leave it out there, in 57 places which a script found: `SPECIAL-NAMES` directly behind PROGRAM-ID in 49 (`abk1742952287635`, `omh1742952288002` and `qxb1742952242451` of Enterprise Developer 12.0), `CLASS-CONTROL` in 4 (`opexcl` of Server Express 2.0, `dijadt`, `dijafc` and `opmfdi` of Server Express 4.0 SP2), `REPOSITORY` in 3 (`opinte`, `opmeth` there), `INPUT-OUTPUT SECTION` in one of the community pages.
+- So the remedies of the messages leave it out as the text has it, and add no header.

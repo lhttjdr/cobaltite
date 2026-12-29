@@ -983,7 +983,7 @@ Not yet: `ANY LENGTH`, external floating-point items. The message names the clau
 These forms are taken by `check`, `run`, compiled programs and Java:
 
 - The first program of a file without an Identification Division or `PROGRAM-ID`: its name is that of the file (HRLHLHPDFX01). A later one is refused.
-- A program without a Procedure Division, which does nothing (HRLHLHPDF601). One of sentences alone, without the header of its Procedure Division, is not yet executed and is refused. A division before the header of a program or class, which would be such a program without a name, is refused (HRLHLHPDF101, [sources which execute nothing](../../using/source-units.md)).
+- A program without a Procedure Division, which does nothing (HRLHLHPDF601). One of sentences alone, without the header of its Procedure Division, is not yet executed and is refused. A division before the header of a program or class, which would be such a program without a name, is refused in the source which starts the run and told as a warning in another one (HRLHLHPDF101, [sources which execute nothing](../../using/source-units.md)).
 - An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206), from Net Express 3.1 and Server Express 2.0 on. A program which gives one of its own names that of a function of the version set is refused.
 - A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
 

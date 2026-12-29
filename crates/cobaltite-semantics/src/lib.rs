@@ -307,6 +307,9 @@ pub struct Program {
     /// A class, or an object, factory or property in it: its methods, which are
     /// programs as well, see all of its data.
     pub is_object: bool,
+    /// [MF] It is only text before the program of a source which does not start the run, so no CALL finds it: see
+    /// [`source_units::is_not_the_start`].
+    pub is_text: bool,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.
@@ -1128,10 +1131,8 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
         let mut up = Some(s.at.clone());
         while let Some(node) = up {
             if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
-                let mut text = format!("{} is not known in {}: the grammar skips it", s.text, s.place);
-                if s.text.to_uppercase().starts_with("PROGRAM-ID") && source_units::needs_no_procedure_division(p) {
-                    text += "; the Identification Division comes before the other divisions (HRLHLHPDF101)";
-                }
+                let remedy = source_units::skipped_program_id(p, &s.text).unwrap_or_default();
+                let text = format!("{} is not known in {}: the grammar skips it{remedy}", s.text, s.place);
                 p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, text);
                 break;
             }
