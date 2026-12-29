@@ -195,7 +195,7 @@ impl Lowerer<'_> {
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
         let (mut locking, mut is_vsam_sequential, mut assigned_externally, mut device) = (None, false, false, None);
-        let (mut lock_mode, mut sharing) = (None, None);
+        let (mut lock_mode, mut sharing, mut is_told_record) = (None, None, false);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -215,6 +215,11 @@ impl Lowerer<'_> {
                 }
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
                     "SEQUENTIAL" => {}
+                    // [MF] "ORGANIZATION IS RECORD SEQUENTIAL": as SEQUENTIAL, but the directive SEQUENTIAL counts only for "ORGANIZATION
+                    // IS SEQUENTIAL, without the qualifier LINE or RECORD" (fhform of Object COBOL 4.1, fhdfed of Net Express 3.0,
+                    // BKFHFHORGSS004). cobc 3.2 has it too, and BINARY for the same (measured with -std default, mf and ibm).
+                    "RECORD SEQUENTIAL" if self.program.settings.has_record_sequential() => is_told_record = true,
+                    "BINARY SEQUENTIAL" | "RECORD BINARY SEQUENTIAL" if self.rules.has_gnucobol_statuses => {}
                     "LINE SEQUENTIAL" => {
                         self.needs("run.files.line-sequential", &c)?;
                         organization = Organization::Lines;
@@ -279,7 +284,7 @@ impl Lowerer<'_> {
             }
             // Before a name the word "is ignored" (HRLHLHPDF209), so the organization is the one of the other clauses. In some
             // versions another page makes the file line sequential: UFI029, but where it is so in any case.
-            let is_line_sequential = organization == Organization::Lines || self.program.settings.sequential_lines;
+            let is_line_sequential = organization == Organization::Lines || self.program.settings.sequential_lines && !is_told_record;
             if device == Device::Console && !is_line_sequential && self.program.settings.rules.mf_console_devices_disagree() {
                 let place = format!("not supported: ASSIGN TO {what} with the name of a file for {name}, which the language reference of this version ignores (lrpdf2, lhpdf209) and its chapter on devices makes line sequential (prdevc)");
                 self.decide("UFI029", &place).or_else(|why| error(select, why))?;
@@ -290,13 +295,13 @@ impl Lowerer<'_> {
         // SEQUENTIAL"LINE" of Micro Focus, which RM sets: a sequential file, told so or not, is line
         // sequential (HRCDRHCDIR5X).
         let settings = &self.program.settings;
-        if settings.sequential_lines && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+        if settings.sequential_lines && !is_told_record && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
             self.needs("run.files.line-sequential", select)?;
             organization = Organization::Lines;
         }
         // SEQUENTIAL"ADVANCING" of Micro Focus: a sequential file, told so or not, is a line advancing file
         // (HRCDRHCDIR5X), as LINE ADVANCING FILE makes it (HRLHLHPDF209).
-        if settings.sequential_advancing && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+        if settings.sequential_advancing && !is_told_record && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
             organization = Organization::LineAdvancing;
         }
         // [MF] ASSIGN TO PRINTER, with the name of a file too, is "equivalent to specifying LINE ADVANCING" (16.2.1 of prdevc,
@@ -1126,7 +1131,11 @@ impl Lowerer<'_> {
         let clause = self.described(file).1.select.as_ref().and_then(|c| c.child_named("organizationClause"));
         self.files[file].as_ref().is_some_and(|f| match f.organization {
             Organization::Lines => true,
-            Organization::Print => self.program.settings.sequential_lines || clause.is_some_and(|c| has_word(&c, "LINE")),
+            Organization::Print => match &clause {
+                Some(c) if has_word(c, "LINE") => true,
+                Some(c) if has_word(c, "RECORD") => false,
+                _ => self.program.settings.sequential_lines,
+            },
             _ => false,
         })
     }

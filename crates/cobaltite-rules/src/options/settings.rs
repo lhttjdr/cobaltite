@@ -981,6 +981,11 @@ impl Settings {
         matches!(Family::of(&self.rules), Some(Family::MicroFocus | Family::Ibm))
     }
 
+    /// ORGANIZATION RECORD SEQUENTIAL: Micro Focus, in all releases (from 1.2 by its Compatibility Guide), and GnuCOBOL (measured with cobc 3.2).
+    pub fn has_record_sequential(&self) -> bool {
+        matches!(Family::of(&self.rules), Some(Family::MicroFocus | Family::GnuCobol))
+    }
+
     /// How long a line of a report can be: REPORT-LINE of Micro Focus. What Micro Focus does with longer
     /// ones is not told, so that they are refused.
     pub fn longest_report_line(&self) -> Option<usize> {

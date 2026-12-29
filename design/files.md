@@ -25,6 +25,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 ## Data and states
 
 - **Sequential files** are read and written as they go. Records of one length follow each other; records of different lengths have a header for the file and for each record.
+- **`ORGANIZATION RECORD SEQUENTIAL`** is `SEQUENTIAL` in every release (fhform of Object COBOL 4.1, BKFHFHORGSS004), and the directive `SEQUENTIAL` does not change it: that counts "without the qualifier LINE or RECORD" (fhdfed of Net Express 3.0). GnuCOBOL has it, `BINARY SEQUENTIAL` and `RECORD BINARY SEQUENTIAL` as `SEQUENTIAL` (cobc 3.2). `BINARY SEQUENTIAL` of Micro Focus is not executed yet: HRLHLHDRMF01U904 has it as `SEQUENTIAL`, but as `LINE SEQUENTIAL` with `RM"ANSI"`.
 - **Line sequential files** have lines without the spaces at their end. For Micro Focus a character below x"20" has x"00" before it, and the platform of the rules decides how a line ends.
 - **Relative and indexed files** are in memory while open and written when closed. A relative file has, for each number, the length of the record and room for the longest one.
 - **The format of indexed files**, and the record of their keys, are in [indexed-file-format.md](indexed-file-format.md).

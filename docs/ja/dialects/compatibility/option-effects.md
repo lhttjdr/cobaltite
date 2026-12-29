@@ -181,7 +181,7 @@
   - 調べ直しましたが、それ以上は見つかりませんでした：記録は [evidence.md](../../evidence/micro-focus.md#mf-noans85-iso2002) にあります。
 - Micro Focus の `RM`（HRCDRHCDIR5R）は `COMP-6"1"`、`DISPLAY"CRT"`、`SEQUENTIAL"LINE"`、`NOTRUNC`、`OLDINDEX`、`NOOPTIONAL-FILE`、`RETRYLOCK`、`ALIGN"2 FIXED"` を設定し、符号付きの数値項目の符号は末尾で分離します。
   - `RM"ANSI"` は同じものを設定しますが、`SEQUENTIAL"RECORD"` で、`DISPLAY"CRT"` は設定せず、符号は末尾で分離しません。`NORM` はそれ以前の符号に戻します。
-  - `SEQUENTIAL"LINE"` は、編成が順のファイル（明示の有無を問わない）を行順ファイルにします（HRCDRHCDIR5X）。
+  - `SEQUENTIAL"LINE"` は、編成が順のファイル（明示の有無を問わない）を行順ファイルにします（HRCDRHCDIR5X）。`ORGANIZATION RECORD SEQUENTIAL` はレコード順のままです。指令が効くのは "without the qualifier LINE or RECORD" のときだけだからです（Net Express 3.0 の fhdfed）。`SEQUENTIAL"ADVANCING"` でも同じです。
   - `OLDINDEX` では指標と `USAGE INDEX` 項目は 2 バイトで、符号なしの 2 進の添え字で最大 65535 です。それより長い表の指標は拒否します（HRCDRHCDIR4P）。
   - `RETRYLOCK` では、`READ` がロックされたレコードを待ちます。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。
   - `RM` は、ロックの構文がない各ファイルに `LOCK MODE IS AUTOMATIC` を想定します。2 つのファイルが 1 つのパスを開くときに意味を持ちます。[Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。

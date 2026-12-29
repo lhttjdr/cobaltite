@@ -521,7 +521,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `RM"ANSI"` sets the same, but `SEQUENTIAL"RECORD"` and not `DISPLAY"CRT"`, and the sign is trailing and
     not separate. `NORM` gives back the sign there was before.
   - `SEQUENTIAL"LINE"` makes files whose organization is
-    sequential, told or not, line sequential (HRCDRHCDIR5X).
+    sequential, told or not, line sequential (HRCDRHCDIR5X). `ORGANIZATION RECORD SEQUENTIAL` stays record sequential, as the
+    directive counts "without the qualifier LINE or RECORD" (fhdfed of Net Express 3.0); so it does with `SEQUENTIAL"ADVANCING"`.
   - With `OLDINDEX` an index and a `USAGE INDEX` item have
     2 bytes, a binary subscript without a sign up to 65535, and an index of a longer table is refused (HRCDRHCDIR4P).
   - `RETRYLOCK` has a `READ` wait for a locked record, see

@@ -9583,3 +9583,186 @@ close f.
 stop run.
 --- out
     1234.
+=== FILES-360 record-sequential: MF: ORGANIZATION IS RECORD SEQUENTIAL is as SEQUENTIAL (fhform fhorgs BKFHFHORGSS004)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization is record sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "."
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
+=== FILES-361 record-sequential-short: MF: RECORD SEQUENTIAL without ORGANIZATION (fhdfed)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" record sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "."
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
+=== FILES-362 record-sequential-line-directive: $SET SEQUENTIAL"LINE": ORGANIZATION RECORD SEQUENTIAL stays record sequential (fhdfed HRCDRHCDIR5X)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set sequential"line"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization record sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "."
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
+=== FILES-363 record-sequential-advancing-directive: $SET SEQUENTIAL"ADVANCING": ORGANIZATION RECORD SEQUENTIAL stays record sequential (fhdfed HRCDRHCDIR5X)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set sequential"advancing"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization record sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "."
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
+=== FILES-364 record-sequential-rm: $SET RM, which sets SEQUENTIAL"LINE": ORGANIZATION RECORD SEQUENTIAL stays record sequential (fhdfed HRCDRHCDIR5R)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set rm
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization record sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "." upon console
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
+=== FILES-365 record-sequential-gc: GC: ORGANIZATION RECORD SEQUENTIAL is as SEQUENTIAL (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization record sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "."
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
+=== FILES-366 binary-sequential-gc: GC: ORGANIZATION BINARY SEQUENTIAL is as SEQUENTIAL (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization binary sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "."
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
+=== FILES-367 binary-sequential: MF: ORGANIZATION IS BINARY SEQUENTIAL (HRLHLHDRMF01U904)
+--- status 0 dialect MF run no compiled no java no
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization is binary sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "."
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
+=== FILES-368 record-binary-sequential-gc: GC: ORGANIZATION RECORD BINARY SEQUENTIAL is as SEQUENTIAL (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization record binary sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move "ab" to r write r move "c" to r write r close f
+move "zz" to r open input f read f close f display r "."
+goback.
+--- out
+ab  .
+--- file f.dat ab  c   
