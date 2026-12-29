@@ -12123,7 +12123,7 @@
   ]
  },
  {
-  "id": "PHC-004",
+  "id": "PHC-004a",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
   "state": "holds",
   "options": [
@@ -12147,6 +12147,41 @@
    ],
    "EMPTY.cpy": [
     "      * No entry.",
+    ""
+   ]
+  },
+  "told": "a.cbl: line 6, which Pro*COBOL does not read",
+  "also": [
+   "entry has its definition in the program and goes on in the COPY at ",
+   "which Pro*COBOL does not read, and no page tells whether it then takes ",
+   "(USQ140 "
+  ]
+ },
+ {
+  "id": "PHC-004b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P COPY NOTE.",
+    "           PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "NOTE.cpy": [
+    "           *> No entry.",
     ""
    ]
   },
