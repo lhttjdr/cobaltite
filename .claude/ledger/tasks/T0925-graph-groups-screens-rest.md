@@ -2,7 +2,7 @@
 id: T0925
 title: Graph - groups with DEPENDING ON, INVOKE of intrinsic classes, ACCEPT on the screen, SORT and FILE STATUS
 short: 图：剩余数据流差异
-state: planned
+state: dropped
 priority: medium
 owner: runtime-engineer
 worktree: 
@@ -23,6 +23,8 @@ Lines of the corrected defect leave tests/flow/known.tsv and design/flow-trace.m
 ## Time
 
 ## Log
+
+- 2026-12-29 pm: joined to T1123 (same root); its brief, rows and pages count there.
 
 ## Result
 

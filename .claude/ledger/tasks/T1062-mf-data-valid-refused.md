@@ -97,3 +97,50 @@ T1062 (99a19be37): RETURN. Read only; nothing was compiled or run. Two points ho
 - "Older versions of Cobaltite ran them" in the guide is history; the docs rule wants only what holds now.
 
 Proposed line for `cases.md`: "A refusal or rule by a list of names (functions, reserved words): is it the list of this dialect and level, or one joined from all dialects? Test a name that only another dialect has."
+
+## Review 2 (RETURN)
+
+T1062, second round (22171cf94): **RETURN, one point.** Merge bc23307db: **RETURN, two points.** Read only; the new tree was not compiled or run. Where I say "old binary", I ran a small program with the main checkout's build of 00:53, which has neither change.
+
+**T1062, 22171cf94**
+Both points of review 1 are answered. The list is now that of Micro Focus by level, with "not known" for levels 13 to 15. Each kind of name and the contained program has a test.
+
+1. **Confirmed by reading: valid code that runs today is refused, with a false message** (crates/cobaltite-ir/src/functions.rs, `function_without_word`, `is_declared`).
+   - `is_declared` leaves out every `Definition::Other`. A symbolic character is one, so its name is taken as a function. `value` (operands.rs:839) asks for functions before it looks at symbolic characters (operands.rs:922).
+   - Program: `special-names. symbolic characters substitute is 66. repository. function all intrinsic. procedure division. display substitute.`
+   - The old binary shows `A`. The new code says "FUNCTION SUBSTITUTE, which Micro Focus does not have". The guide says `SUBSTITUTE` is free (docs/using/strings-functions.md, zh, ja; HRLHLHPDF206).
+   - To do: leave out only the kinds "intrinsic function" and "function", which the REPOSITORY paragraph itself makes. Test a symbolic character with such a name. The same name as a switch condition is not affected (conditions.rs asks for the switch first).
+   - This was visible in round 1: missed before.
+
+**Merge bc23307db**
+I compared the lines of every file changed on either side, and the `fn` names of the changed Rust and Java files. Nothing is lost without a reason:
+- The only lines missing are those of UDT069, the renamed probe, the counters, and one COMP-6 assertion that 294 had replaced.
+- PROBE67 and PROBE69 are both there with the right programs. Fujitsu 81 and VERSION 46 are right. There are no conflict markers.
+- `slides`, `is_whole` and `has_more_behind` are 294's, unchanged.
+- UDT069 is left only in `[retired]`. DAT-361 has 294's message. DAT-362 (`Z`, `0006`) follows from HRLHLHPDF40F.
+
+1. **Confirmed: the new test will be red** (crates/cobaltite-interp/tests/micro_focus.rs:1516 and 1518).
+   - It parses in fixed format, but these two lines end at columns 98 and 116, so the text after column 72 is cut.
+   - The old binary on the same sources says `LENG is not defined` (1516) and `I is not defined` (1518).
+   - To do: split them with `\n`.
+   - Also, 1518 proves nothing: `OTHER` comes out with 2 occurrences as well as with 5. Choose values that are equal only with all occurrences.
+2. **Confirmed: design/data-descriptions.md:49 says the opposite of the merged rule.** It gives a sending group "the length of the occurrences in use" and says the NOODOSLIDE sentence is only "about the place of the items behind the table". The code, DAT-362 and design/tables-sort.md:54 say all occurrences where something follows in the record. Rewrite it like tables-sort.md:54.
+
+**Do DAT-362, T1106 and T1105 say the same?**
+- **Rule and code: yes.** All occurrences where something follows the table in its *record*, otherwise the count. DAT-362, FILES-873 and T1105's overlap result all follow from it. FILES-874 (ODOSLIDE) and FILES-115 (table at the end) are the other side of it.
+- **Words: not everywhere.**
+  - T1105's json-tables.md:46 (en, zh, ja) still says "a group which ends with the table". That is the open point of its review 1; it must say "record".
+  - design/json-after-odo.md:32 says "The group has all occurrences … in every statement", without "where something follows in the record". Correct it with T1105.
+  - Until T1105 is in, this tree also says that no page settles the unused room (UXJ031): execution.md:671, json-tables.md:46 and JOD-014. T1105 changes these places, so put both in the same batch.
+- T1105 sets VERSION 48 and T1075 part 2 sets 47. Check the number again when they are joined.
+
+**Notes**
+- The merge dropped the evidence section `mf-group-with-items-after-odo`. Its places are not all in `mf-noodoslide-initialize`: language-reference-35 of HP MPE/iX 5.0, the SQLDA examples, and the web search in three languages. Move them there in two lines, as they save a second search.
+- DAT-327 still says `ok` against GUID-C0AA0079, as the task file already says (T1063).
+- Still owed on a machine: `Unspecified.java`, the options dump, the diagram overview, golden full, and the `yes` and `ok` marks of the DAT and STR rows.
+
+**Findings outside:** none new.
+
+**Proposed line for cases.md:** "A test in fixed format: does each line end by column 72? What is behind it is cut, and the test then checks another program."
+
+Programs: /tmp/claude-1000/s/124976812947/scratchpad/mrg/ (sym.cbl, sw.cbl, x0.cbl to x3.cbl)

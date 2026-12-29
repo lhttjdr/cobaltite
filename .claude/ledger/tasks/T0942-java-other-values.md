@@ -2,7 +2,7 @@
 id: T0942
 title: Java gives other values than run: national items, COMPUTE and DIVIDE, INIT-BY-TYPE, record too short, rest of the record area
 short: Java 结果不同
-state: review
+state: blocked
 priority: high
 size: L
 estimate_h: 8
@@ -21,7 +21,7 @@ Defects 4, 5, 6, 8 to 12, 15 of the list "## Defects" in `tasks/T0887-*.md` (pro
 Done: each has a row in the case table of its area (form: design/README.md) with a program run in every way that supports it; the line of T0887's list of known differences is removed with each correction; docs in en, zh and ja where they say otherwise.
 
 ## Time
-- 2026-12-29 12:14 → (open) runtime-engineer (machine: java-values-294, then T0928 on it)
+- 2026-12-29 12:14 → 12:35 runtime-engineer (machine: java-values-294, then T0928 on it)
 - 2026-12-29 11:45 → 12:03 runtime-engineer (T0960, T0941, T0942, T1076 moved onto 569d9b11d)
 - 2026-12-29 11:27 → 11:33 runtime-engineer (corrections after Review 2, joined with T0941 and T1076)
 - 2026-12-29 11:11 → 11:22 runtime-engineer (with T1076)
@@ -44,6 +44,8 @@ Programs in `arithmetic_cases.txt` (NUM) and `file_cases.txt` (FILES), each in r
 
 - 11:33: Review 2 answered on one tree with T0941 and T1076: branch java-values-295 on 06c4c4e13, 8209fb2bb (T0941), b1b4cc1d9 (T0942), 8b440b694 (T1076); patches ~/.cobaltite/patches/batch295/java-295/. **Not compiled and not run since the join.** Rows FILES-456 to 458 (too long), the guide test has TOOLONG and VSC2, the line #438e886c is out, X3.23-1985 (pp. VII-3, VIII-3, IX-3, XVII-90) is in the evidence, calls.md limits "the same reason" with a test. Against batch294 (569d9b11d) T0960 conflicts in 15 files, T0941 in 11 and T0942 in 26, mostly tables and docs.
 - 12:02: moved onto 569d9b11d as branch java-values-294: 5de0ca0ae (T0960), 47fb7e196 (T0941), f0b93ad7a (T0942), 6a0678cee (T1076); patches ~/.cobaltite/patches/batch295/java-294/. **Never compiled**; merges with b294-fix-rest and main without conflicts, no test fn lost. Row ids: CALLS-710 to 734, CTL-270 to 275, FILES-790 to 808, NUM-460 to 476. Changed with batch 294: CobolSort joins its performed declaratives with the MERGE and place checks; 59 lines out of differences.tsv whose cause T0960 corrected; class names of `CobolLibrary` reserved; EXIT PROGRAM in missing.rs by the settings of the statement. java-values-295 is replaced; koopa-rs-t1104-vsc2-remainder still stands on it.
+- 12:35: on i-0d52693e7ee1cfb95, which went away at about 12:33. java-values-294 (6a0678cee): cargo check of the 8 crates touched, 0 errors, 0 warnings. Own tests: 793 passed, 2 failed (cobaltite-java lib and 8 test files 511 of 513, runtime lib 226, interp intermediate_results 1, rules 55). The 2: the order of a list in files.rs; error_positions expected the text of SORT from before batch 294 (USE is performed for Micro Focus now). Both corrected, not run again. No result yet: arithmetic_cases (NUM-460 to 476), file_cases, java_names, compile.
+- 12:35: joined with T0928 in ../koopa-rs-t0928-on-java (branch t0928-on-java on 6a0678cee, staged, not committed; patch ~/.cobaltite/patches/batch295/t0928-on-java.patch, has the two corrections). It compiled without warnings before these two. What is left: `~/.cobaltite/patches/batch295/run-java-294.sh <machine>`, then one green commit.
 
 ## The one common run (T0960, T0941, T0942, T1076; branch java-values-294 on 569d9b11d, never compiled; about 25 minutes on 32 cores with a seed)
 

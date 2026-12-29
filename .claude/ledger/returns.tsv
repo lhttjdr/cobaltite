@@ -454,3 +454,4 @@ batch	task	first review	cause of each return
 295	T0627	pass	passed by reading; needs the Oracle run
 295	T1007	return	Java refuses REF of a parameter of a parameterized section: no test, guide or row
 295	T0665	return	password of the dynamic text comes out in the not-known message
+295	T1062	return	symbolic character with a function's name refused; test lines behind column 72

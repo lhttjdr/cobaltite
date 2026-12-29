@@ -78,3 +78,5 @@ For the run
 - Watch SSC-027 in Java: it is the only case with a held item that has decimals (`R PIC 9V9`).
 
 **Proposed for cases.md:** "A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it."
+
+- 2026-12-29 12:33 pm: takes the rows STF-096, 098, 099, 106 and 251 left by T0892.

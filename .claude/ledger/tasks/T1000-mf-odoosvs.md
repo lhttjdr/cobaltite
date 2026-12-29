@@ -2,7 +2,7 @@
 id: T1000
 title: Micro Focus - ODOOSVS: the length after OCCURS DEPENDING ON is computed when the object changes
 short: MF：ODOOSVS 变长表长度
-state: running
+state: dropped
 priority: high
 size: S
 estimate_h: 5
@@ -20,6 +20,8 @@ batch: 295
 The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf-points), corrected by the review in tasks/T0993. Evidence: docs/evidence/micro-focus.md in 9e6393163. Unknown until the next counted change, UDI014 at the use, not before the run.
 
 ## Log
+
+- 2026-12-29 pm: joined to T1124 (same root); its brief, rows and pages count there.
 - 09:31 manual-researcher: rows classed, 10 rows added (file below). No code.
 
 ## Time

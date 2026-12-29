@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A test in fixed format: does each line end by column 72? What is behind it is cut, and the test then checks another program.
 - A new refusal which no level accepts: does the guide say that the program ran before, and what it gave?
 - A rule for numbers with decimals: also integers whose quotient has decimals (K / 2 * 2), and a value which rounds to an integer only in the message.
 - A rule about something behind the table: behind it in the group, and behind the group in the record. Both in the guide and in a test.
