@@ -873,20 +873,13 @@ impl<'a> Translator<'a> {
     }
 
     /// The place of an operation which finds it once, and which Java writes in so many lines: the first of them can change a subscript, which can
-    /// be in what is set, so each is in a local variable then.
+    /// be in what is set, so each is in a local variable then. GnuCOBOL finds them again for each item (measured with cobc 3.2, WHN-327), and so do
+    /// the lines.
     fn found_once(&mut self, to: &Place, lines: usize) -> Result<Place> {
-        let mut to = to.clone();
-        if lines > 1 {
-            for s in &mut to.subscripts {
-                if crate::places::literal(&s.value).is_none() {
-                    let number = self.integer(&s.value)?.code;
-                    let at = self.method.names.add("at");
-                    self.method.line(format!("int {at} = {number};"));
-                    s.value = self.local_number(at);
-                }
-            }
+        match lines > 1 && self.ir.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol {
+            true => self.held_at(to),
+            false => Ok(to.clone()),
         }
-        Ok(to)
     }
 
     /// INITIALIZE with REPLACING by a literal, or of an edited item: the bytes

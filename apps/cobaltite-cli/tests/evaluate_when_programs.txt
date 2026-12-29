@@ -5302,6 +5302,40 @@ goback.
 end program S.
 --- out
 2x23y45z6
+=== WHN-320d MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+01 k pic 9(10) value 5000000000.
+procedure division.
+display "before"
+initialize v(k) replacing numeric by 2
+display w
+--- told
+a subscript of V is 5000000000
+--- out
+before
+=== WHN-320e MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+01 k pic 9(10) value 0.
+procedure division.
+display "before"
+initialize v(k) replacing numeric by 2
+display w
+--- told
+a subscript of V is 0
+--- out
+before
 === WHN-321a MF IBM ISO:1985 RM
 01 w.
    05 vg occurs 3.
@@ -5414,7 +5448,7 @@ display "[" w "]"
 0003y45z6
 [   3y45z6]
 === WHN-327a GC
---- waits INITIALIZE of GnuCOBOL which finds the subscript again for each item
+--- run defect
 01 w pic x(9) value "1x93y45z6".
 01 tb redefines w.
    05 v occurs 3.
@@ -5428,7 +5462,7 @@ display w
 --- out
 2x93y25z6
 === WHN-327b GC
---- waits INITIALIZE of GnuCOBOL which finds the subscript again for each item
+--- run defect
 01 w value "1x93y45z6".
    05 v occurs 3.
       10 a pic 9.
@@ -5440,6 +5474,20 @@ display w
 --- out
 2x93y25z6
 === WHN-327c GC
+--- run defect
+01 w.
+   05 vg occurs 3.
+      10 v.
+         15 a pic 9 value 1.
+         15 x pic x value "x".
+         15 b pic 9 value 9.
+procedure division.
+move 3 to a(2) move 4 to b(2)
+initialize v(a(1)) replacing numeric by 2
+display a(1) x(1) b(1) a(2) x(2) b(2) a(3) x(3) b(3)
+--- out
+2x93x21x9
+=== WHN-327d GC
 --- waits INITIALIZE of GnuCOBOL which finds the subscript again for each item
 01 w pic x(9) value "1x93y45z6".
 01 tb redefines w.

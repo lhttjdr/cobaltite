@@ -11,7 +11,7 @@
 //!
 //! A case starts with `=== <id> <dialects>`; `WHN-026a` and `WHN-026b` are two programs of one row. Then: `--- java <words>` where the
 //! translation to Java refuses it with these words, `--- java stops <words>` where it stops as `run` does, in its own words, or `--- java
-//! defect` where Java does something else, not yet as `run`, `--- compiled <words>` where compiling refuses it, and `--- waits <for what>` where it cannot run before that is there. Then the program, without its divisions if it has none, and behind
+//! defect` where Java does something else, not yet as `run`, `--- run defect` where `run` and the compiled program do something else and Java is right, `--- compiled <words>` where compiling refuses it, and `--- waits <for what>` where it cannot run before that is there. Then the program, without its divisions if it has none, and behind
 //! it `--- input`, a description of the input, `--- told`, words of the message with which it is refused or stops, `--- out`, what is
 //! shown, and `--- unguaranteed <code>`, what is shown where this point is accepted.
 
@@ -30,6 +30,8 @@ struct Case {
     /// The description of the input.
     input: Option<String>,
     java: Option<String>,
+    /// `run` and the compiled program do something else.
+    is_run_wrong: bool,
     compiled: Option<String>,
     /// What has to be there before it can run.
     waits: Option<String>,
@@ -55,9 +57,11 @@ fn cases() -> Vec<Case> {
         let mut title = title.split(' ').map(String::from);
         let (id, dialects) = (title.next().unwrap(), title.collect());
         let (mut source, mut java, mut compiled, mut waits, mut parts) = (String::new(), None, None, None, Vec::<(&str, String)>::new());
+        let mut is_run_wrong = false;
         for line in rest.lines() {
             match (line.strip_prefix("--- "), parts.last_mut()) {
                 (Some(name), _) if name.starts_with("java ") => java = Some(name["java ".len()..].to_string()),
+                (Some("run defect"), _) => is_run_wrong = true,
                 (Some(name), _) if name.starts_with("compiled ") => compiled = Some(name["compiled ".len()..].to_string()),
                 (Some(name), _) if name.starts_with("waits ") => waits = Some(name["waits ".len()..].to_string()),
                 (Some(name), _) => parts.push((name, String::new())),
@@ -65,7 +69,7 @@ fn cases() -> Vec<Case> {
                 (None, None) => source += &format!("{line}\n"),
             }
         }
-        let mut c = Case { id, dialects, source: whole(&source), input: None, java, compiled, waits, told: None, out: None, unguaranteed: None };
+        let mut c = Case { id, dialects, source: whole(&source), input: None, java, is_run_wrong, compiled, waits, told: None, out: None, unguaranteed: None };
         for (name, text) in parts {
             match name.split_once(' ') {
                 Some(("unguaranteed", code)) => c.unguaranteed = Some((code.into(), text)),
@@ -181,7 +185,7 @@ fn wrong_in(case: &Case, dialect: &str) -> Vec<String> {
             "compiled" => case.compiled.as_deref(),
             _ => None,
         };
-        let is_defect = own == Some("defect");
+        let is_defect = own == Some("defect") || way != "java" && case.is_run_wrong;
         let as_run = case.out.as_deref().unwrap_or("");
         let (told, out) = match own.filter(|_| !is_defect) {
             Some(words) => words.strip_prefix("stops ").map_or((Some(words), ""), |words| (Some(words), as_run)),
