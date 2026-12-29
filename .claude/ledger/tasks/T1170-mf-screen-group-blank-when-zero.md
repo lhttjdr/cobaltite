@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1170-screen-group
 branch: t1170-screen-group
 depends: []
 claims: []
-progress: 0
+progress: 80
 batch: 298
 ---
 
@@ -23,6 +23,7 @@ Corrected by the points of the review (2026-12-30 05:36, selfcheck/T1170-points.
 
 ## Log
 - 2026-12-30 05:31 runtime-engineer: started; read the points, the pages of the Screen Section (ED 2.1 en, HRLHLHPDF501 to 50Y) and the code
+- 2026-12-30 06:11 runtime-engineer: rows DAT-690 to 709, design, code, guide and evidence written; decision on BLANK SCREEN by the page (501, 505); found on the way: HRLHLHPDF506 has the zero shown in the current field, main showed blanks (corrected). Tests of tests-for.py green but for three corrections; results_of_run: 3 programs changed, all meant. Mutants for `control` run now. progress 80 (left: control, last tests, precheck, commit)
 
 ## Time
 - 2026-12-30 05:31 → (open) runtime-engineer
