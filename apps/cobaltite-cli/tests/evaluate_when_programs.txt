@@ -224,11 +224,11 @@ display i x
 === WHN-018 MF IBM
 01 t value "13542".
    02 c pic 9 occurs 5.
+01 d redefines t.
+   02 d1 pic 9 occurs 5.
 01 i pic 9 value 2.
 01 j pic 9 value 1.
 01 k pic 9 value 1.
-01 d redefines t.
-   02 d1 pic 9 occurs 5.
 01 g.
    02 g1 pic x.
 procedure division.
@@ -243,11 +243,11 @@ display i g t
 === WHN-019 MF IBM
 01 t value "13542".
    02 c pic 9 occurs 5.
+01 d redefines t.
+   02 d1 pic 9 occurs 5.
 01 i pic 9 value 2.
 01 j pic 9 value 1.
 01 k pic 9 value 1.
-01 d redefines t.
-   02 d1 pic 9 occurs 5.
 01 g.
    02 g1 pic x.
 procedure division.
@@ -388,11 +388,11 @@ display t
 === WHN-090 ISO:1985
 01 t value "13542".
    02 c pic 9 occurs 5.
+01 d redefines t.
+   02 x pic 9.
 01 i pic 9 value 2.
 01 j pic 9 value 1.
 01 k pic 9 value 1.
-01 d redefines t.
-   02 x pic 9.
 01 g.
    02 g1 pic x.
 procedure division.
@@ -403,11 +403,11 @@ display i g t
 === WHN-091 MF IBM
 01 t value "13542".
    02 c pic 9 occurs 5.
+01 d redefines t.
+   02 x pic 9.
 01 i pic 9 value 2.
 01 j pic 9 value 1.
 01 k pic 9 value 1.
-01 d redefines t.
-   02 x pic 9.
 01 g.
    02 g1 pic x.
 procedure division.
@@ -588,11 +588,11 @@ display w j g
 === WHN-126 MF IBM
 01 t value "13542".
    02 c pic 9 occurs 5.
+01 d redefines t.
+   02 x pic x.
 01 i pic 9 value 2.
 01 j pic 9 value 1.
 01 k pic 9 value 1.
-01 d redefines t.
-   02 x pic x.
 01 g.
    02 g1 pic x.
 procedure division.
