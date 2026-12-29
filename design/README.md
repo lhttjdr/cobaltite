@@ -73,7 +73,12 @@ COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arit
 | `library_routines` | `library_cases` (run and compiled) | |
 | `library_routines_java` | `library_cases_in_java` | |
 | `procobol_statements` | `programs_which_are_refused`, `check_flow_and_uses_take_the_programs_which_run` | `every_row_has_its_program_and_expectation`, always whole |
-| `compile` | `compiled_programs_do_what_run_does`; the id is the name of the program in `tests/compile` without `.cbl` | |
+| `compile` | `compiled_programs_do_what_run_does` | |
+| `flow_trace` | `the_graph_has_what_the_runs_show`, also for `tests/flow/programs` | |
+| `format` | `the_programs_of_the_compile_tests_run_the_same`, each in the style which it has in the full test | |
+| `graph_warnings` | `manifest_tells_what_check_tells_of_every_program`, then without the samples of `testdata/koopa` | |
+
+In the last four the id is the name of the program in `tests/compile` without `.cbl`. What they check of all programs together, such as how many the formatter changes, is left out with a selection.
 
 The other tests with cases, such as those of `cobaltite-interp` and `cobaltite-plsql`, have no selection: name the test function. A new table test takes the helper `apps/cobaltite-cli/tests/selection/mod.rs`.
 
