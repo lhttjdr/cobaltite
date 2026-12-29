@@ -417,4 +417,5 @@ It shows `[  -12]` and `[     ]`.
 - A picture such as `X(3)`, or `VALUE "ABC"` without `PICTURE`: leave the clause out, or write the picture of a number, such as `ZZ9`.
 - GnuCOBOL: a screen item which shows a number with `FROM` or `USING` and has no `PICTURE`: write the picture of the number.
 - `PIC SZZ9` is refused also without the clause: write `-ZZ9` or `+ZZ9`.
+- `ISO:1985`: the message for `S` names [`UDT072`](../unspecified-behaviour.md#registered-points), as the standard of 1985 does not tell whether it is allowed. No level of `--unspecified` accepts it.
 - RM/COBOL: the compile option S, with which the sign is a trailing `+`, is not supported yet; write `9(4)+`.

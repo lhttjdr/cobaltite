@@ -419,4 +419,5 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - `X(3)` 之类的图像，或没有 `PICTURE` 的 `VALUE "ABC"`：请去掉该子句，或写数字的图像，例如 `ZZ9`。
 - GnuCOBOL：用 `FROM` 或 `USING` 显示数字而没有 `PICTURE` 的屏幕项：请写上数字的图像。
 - `PIC SZZ9` 没有该子句也被拒绝：请写 `-ZZ9` 或 `+ZZ9`。
+- `ISO:1985`：关于 `S` 的消息带有 [`UDT072`](../unspecified-behaviour.md#已登记的点)，因为 1985 年的标准没有说明是否允许。`--unspecified` 的任何级别都不接受它。
 - RM/COBOL：编译选项 S（符号成为末尾的 `+`）尚不支持；请写 `9(4)+`。

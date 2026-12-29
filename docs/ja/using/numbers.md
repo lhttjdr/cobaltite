@@ -419,4 +419,5 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - `X(3)` のような PICTURE や、`PICTURE` のない `VALUE "ABC"`：句を取るか、`ZZ9` のような数の PICTURE を書きます。
 - GnuCOBOL：`FROM` や `USING` で数を表示し、`PICTURE` のない画面項目：数の PICTURE を書きます。
 - `PIC SZZ9` は句がなくても拒否されます。`-ZZ9` か `+ZZ9` と書いてください。
+- `ISO:1985`：`S` についてのメッセージは [`UDT072`](../unspecified-behaviour.md#登録済みの点) を挙げます。1985 年の規格が、許されるかどうかを述べていないためです。`--unspecified` のどの段階でも受け入れません。
 - RM/COBOL：符号を末尾の `+` にするコンパイルオプション S は、まだサポートしていません。`9(4)+` と書いてください。
