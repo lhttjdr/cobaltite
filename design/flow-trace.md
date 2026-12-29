@@ -61,22 +61,23 @@ The run and the graph name some things in another way. Each rule below excuses o
 
 **The facts**, which the record has for the rules:
 
-- `by` of a use: the statement which did it itself. It is the statement of the innermost program; for one at an entry of the REPORT SECTION, where no statement stands, the last GENERATE, INITIATE or TERMINATE which this program came to. `Level` in `memory.rs` keeps that one. In most uses it is the statement itself.
-- `own` of a use which is `below`: the item as the statement `by` names it, with its program and area.
-- `by_writer` and `by_reader` of a pair, in the same way. A `Node` keeps its `by`.
+- `by` of a use: the statement itself; for one at an entry of the REPORT SECTION, where no statement stands, the last GENERATE, INITIATE or TERMINATE which this program came to. `Level` in `memory.rs` keeps that one.
+- `path` of a use at a CALL or INVOKE: for each program below it which has not come back, from the uppermost to the innermost, its statement (as in `by`) and the item as that statement names the bytes (`Recorder::named` of its level), if it does. Empty for what a statement does itself.
+- `named_by` of a use, from its `path`: the uppermost statement below the CALL which names the item itself. For a GLOBAL item that is the same item of the same program, for an EXTERNAL one an item in an EXTERNAL area. A program between which gets the item as a parameter and names it only so is passed over. If none names it, there is no `named_by`, and neither `inside` nor `external` holds.
+- `by_writer`, `by_reader`, `writer_path` and `reader_path` of a pair, in the same way. The path of the writer has only its statements, from `Node::above` of its innermost `Node`, which keeps its `by`; what each of them names is a write of this statement in `uses` of the record, of the same item.
 - `passes`: for each CALL, INVOKE, LINK and XCTL the bytes which it passes by reference, and its item of RETURNING or GIVING, from `cobaltite_ir::undefined::called` of the lowered program. A copy for BY CONTENT or BY VALUE is no item. A use is **passed** if one of these of the same statement has a byte of it.
 - `reports` of each program: for each RD the ids of the items in CONTROL (`report_groups`, the same function from which GENERATE takes them), the place of its first group entry, and the places of the entries of its groups of TYPE CONTROL FOOTING and REPORT FOOTING.
 
 | Rule | What the run shows | It is right if | Page or reason |
 | --- | --- | --- | --- |
 | `index-name` | An index-name, by its name | It is compared like an item: the `DataItem` with `usage` `index-name` of the same program and name covers it, for `USES`, `REACHES` and for what ends a write | HRLHLHPDF40F |
-| `inside` | `USES` at a CALL or INVOKE (`global:`, `below:`), not passed, whose `own` is the same item of the same program | the statement `by` has that `USES` | GLOBAL: HRLHLHPDF40A |
-| `external` | `USES` with `below:`, not passed, of an item with `external` in `unknown`, whose `own` is in an EXTERNAL area too | always. Nothing is looked up at the CALL, as the graph tells `external` at the item and not there; what `by` does is compared by itself, with its own item | the called program describes the storage itself |
+| `inside` | `USES` at a CALL or INVOKE (`global:`, `below:`), not passed, which has a `named_by` for the same item of the same program | the statement `named_by` has that `USES`. It can be a CALL which passes the item on | GLOBAL: HRLHLHPDF40A |
+| `external` | `USES` with `below:`, not passed, of an item with `external` in `unknown`, which has a `named_by` in an EXTERNAL area | always. Nothing is looked up at the CALL, as the graph tells `external` at the item and not there; what `named_by` does is compared by itself, with its own item, also if it is a CALL which passes that on | the called program describes the storage itself |
 | `report` | `USES` at an entry of the REPORT SECTION | the statement `by` has that `USES` | HRLHLHRWRI10, HRLHLHRWRI11 |
 | `control` | At the first group entry of a report: a write of an item in its CONTROL; and with `by` a TERMINATE a read of one there or at an entry of a footing | always. Nothing is looked up: the run puts the prior value there for a footing and takes it back, and at the end the footings get what the last GENERATE has saved. That GENERATE is compared with its own read | HRLHLHRWRI11 |
 | `xctl` | A write of an item of WORKING-STORAGE by EXEC CICS XCTL which has `read` of it | always. Nothing is looked up: the program gets a copy, and this one does not go on. Not LINK, and not an item of LINKAGE | SC34-7401-00, p. 308 |
-| `inside`, pairs | `REACHES` whose writer or reader has its `USES` only by `inside` or `report` | there is an edge from exactly `by_writer` to exactly `by_reader` | as for the two rules |
-| `later-call` | `REACHES` which is `later`, of an item of LINKAGE in the area of a parameter | the record has a pair with the same `by_writer` and `by_reader` whose statements are of the program which called. That pair is compared by itself | the graph has it from CALL to CALL |
+| `inside`, pairs | `REACHES` with a side which has its `USES` only by `inside` or `report` | there is an edge from the writer to the reader, where only a side excused by `inside` is replaced by its `named_by`, and one excused by `report` by its `by`. A side with its own `USES` stands for itself: after `CALL "S" USING G`, G GLOBAL, the edge goes from this CALL to the DISPLAY of G in the program which the next CALL calls | as for the two rules |
+| `later-call` | `REACHES` which is `later`, of an item of LINKAGE in the area of a parameter | the record has a pair with the same innermost writer and the same innermost reader (the last of each path, or the statement itself) whose statements are of the program which called. That pair is compared by itself | the graph has it from CALL to CALL |
 | `fields` | A statement for a CD reads and writes the whole area | see below | The Communication Module, as DFL-667 to 672 |
 
 **`fields`.** `tests/flow/cd_fields.tsv` has the table of [dataflow.md](dataflow.md#special-registers-and-cd-areas-dfl-640-to-657-667-to-673-681-to-693-701-to-704-778-to-784-786-788) by hand, not from `areas.rs`: the kind of the CD, the verb, `TERMINAL` or not, the fields which it reads and those which it sets. A second one in the same file has the bytes of each field: INPUT, 87 bytes: four queues of 12, date 6, time 8, source 12, length 4, end key 1, status key 2, count 6. I-O, 33 bytes: date 6, time 8, terminal 12, length 4, end key 1, status key 2. OUTPUT, 10 bytes and 13 for each destination: count 4, length 4, status key 2, then for each an error key 1 and the destination 12. The size of the area tells the kind.
@@ -89,7 +90,7 @@ The run and the graph name some things in another way. Each rule below excuses o
 - A use which is passed is never `inside` or `external`: the CALL has to have it.
 - No rule is for an address, a number of occurrences or an argument of FUNCTION LENGTH. The graph has no item for an address, and what a statement names beside it, as `USING X ADDRESS OF X`, proves nothing for it. The lowered program does not say which read is that of the argument: `MOVE X(1:FUNCTION LENGTH(X)) TO Y` has both. These stay lines of `known.tsv`.
 - `report` is not asked for the lowered program, which has no `by`: these programs stay in the line `reports`.
-- Each rule has a row in which the real loss is still a finding: the same record without one edge (FLT-022 to 039).
+- Each rule has a row in which the real loss is still a finding: the same record without one edge (FLT-022 to 043).
 
 ## Known limits
 
