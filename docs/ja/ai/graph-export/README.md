@@ -465,9 +465,9 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
   - WORKING-STORAGE または FILE SECTION のパラメーターは写しなので（Micro Focus）、BY REFERENCE でも `back: true` の辺はない。
   - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。プログラムが自分の仮引数を自分自身に渡すとき、返りの辺は番号の後に `<` を付ける：`PASSES[<文の ID>#<order><]`。
-  - 名前がどのプログラムを指すかは、`cobaltite run` と同じく名前の有効範囲で決まる（HRLHLHCLANU008、HRLHLHPDF804）：まず呼び出し側に含まれるプログラム、次に内側から外側へ、それを囲む各プログラムに含まれるもの、最後に独立したプログラムである。囲むプログラムに含まれるものは、COMMON があるか、呼び出し側自身であるときだけ対象になる。プログラム自身とその中のプログラムがそのプログラムを見つけるのは再帰的なときだけで、GnuCOBOL では常に見つける（cobc 3.2）。したがって、別のファイルに入れ子になったプログラムは、それを含むプログラムの外からは呼ばれず、同じ名前の独立したプログラムと並んで `ambiguous` になることもない。CICS の LINK と XCTL は独立したプログラムだけに届く。
+  - 名前がどのプログラムを指すかは、`cobaltite run` と同じく名前の有効範囲で決まる（HRLHLHCLANU008、HRLHLHPDF804。Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：まず呼び出し側に含まれるプログラム、次に内側から外側へ、それを囲む各プログラムに含まれるもの、最後に独立したプログラムと ENTRY 名である。Micro Focus では、ENTRY はその名前のプログラムがないときだけ対象になる（HRLHLHPDF902）。囲むプログラムに含まれるものは、COMMON があるか、呼び出し側自身であるときだけ対象になる。Micro Focus では、入れ子のプログラム自身とその中のプログラムがそのプログラムを見つけるのは、それが再帰的なときだけである。GnuCOBOL では常に見つける（cobc 3.2）。Enterprise COBOL は再帰的な入れ子のプログラムを認めない（p. 102）。したがって、別のファイルに入れ子になったプログラムは、それを含むプログラムの外からは呼ばれず、同じ名前の独立したプログラムと並んで `ambiguous` になることもない。CICS の LINK と XCTL は独立したプログラムだけに届く。
   - どの単位にもない呼び先、または呼び出し側がその名前を参照できない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
-  - 同じ有効範囲で複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、または複数のプログラムの同じ ENTRY 名）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
+  - 同じ有効範囲で複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、複数のプログラムの同じ ENTRY 名、または Micro Focus 以外でのプログラムと ENTRY）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
 - **ファイル：**
   - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
   - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
@@ -655,8 +655,9 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | Db2 か OpenESQL の EXEC SQL の SQLDA | `any`、コロンがなければ `USES` なし | DESCRIBE と PREPARE は `update`、OPEN、FETCH、EXECUTE は `read` と `unknown` の `address`。コロンがなくても同じ |
 | INTO の先がロケーターか SQL-ROWID の `SELECT`、`FETCH`、`RETURNING`（Pro\*COBOL） | `write` | `update` |
 | ほかのプログラムの出口プログラムになりうるプログラムの HANDLE ABEND RESET | 何も示さない | `unknown` に `abend-program` |
-| `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | それへの `CALLS` と `PASSES`。独立した INN もあれば `ambiguous` | 独立した INN だけへ。なければ `unknown` に `not-found` と、`found: false` の `Program` INN |
+| `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | 入れ子の INN への `CALLS` と `PASSES`。独立した INN か `ENTRY "INN"` もあれば `ambiguous`。同じ名前のライブラリのルーチンは隠れる | 入れ子のものへは行かない。独立した INN へ、なければ `ENTRY "INN"` を持つプログラムへ、それもなければその名前の `Routine`（`CBL_TOUPPER` など）へ。どれもなければ `unknown` に `not-found` と、`found: false` の `Program` INN |
 | INN を含むプログラムの `CALL "INN"` で、独立した INN か `ENTRY "INN"` がほかにある | それぞれへの `CALLS` と `PASSES`、`ambiguous` | 含まれているものだけへ |
+| `CALL "INN"` で、独立したプログラム INN と、別のプログラムの `ENTRY "INN"` がある（Micro Focus） | 両方への `CALLS` と `PASSES`、`ambiguous` | プログラム INN だけへ |
 
 形式 24 は Oracle の文の中のパスワードを `***` とする（[パスワード](#パスワード)）。ほかに下の 2 つ目の表の違いがある。
 

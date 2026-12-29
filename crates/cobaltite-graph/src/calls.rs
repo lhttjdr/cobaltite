@@ -282,17 +282,20 @@ pub struct Links {
     pub linkage_memory: Vec<String>,
 }
 
-/// Where a CALL can enter a program: the id of the program, the entry of its summary, and whether that is for CICS.
-type Entered<'a> = (String, &'a Value, bool);
+/// Where a CALL can enter a program: the id of the program, the entry of its summary, whether that is for CICS, and whether the name is
+/// that of the program and not of an ENTRY.
+type Entered<'a> = (String, &'a Value, bool, bool);
 
 /// The scope of the names of programs (HRLHLHCLANU008): the programs of the project which are in another one, by their ids, from
-/// `within` of their summaries, with that one, whether they have COMMON, and whether they are found by themselves and by what is in them.
-struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>);
+/// `within` of their summaries, with that one, whether they have COMMON, and whether they are found by themselves and by what is in them;
+/// and [MF] the programs of Micro Focus.
+struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>, BTreeSet<&'a str>);
 
 impl<'a> Scopes<'a> {
     fn new(summaries: &'a [Value]) -> Self {
         let of = |s: &'a Value| Some((s["program"].as_str()?, (s["within"]["program"].as_str()?, s["within"]["common"] == json!(true), s["within"]["seen_inside"] == json!(true))));
-        Scopes(summaries.iter().filter_map(of).collect())
+        let micro_focus = summaries.iter().filter(|s| s["micro_focus"] == json!(true)).filter_map(|s| s["program"].as_str());
+        Scopes(summaries.iter().filter_map(of).collect(), micro_focus.collect())
     }
 
     /// The program which has a program in it.
@@ -302,12 +305,17 @@ impl<'a> Scopes<'a> {
 
     /// Which of the programs with a name, `named`, a CALL in the program `from` gets to: those in `from` itself, else in the next
     /// program around it which has one that can be named there, else those which are in no other one (HRLHLHPDF804). More than one only
-    /// where the same program has them, or none has. A contained program has no entry for CICS, which knows none of them. As
-    /// `programs_named` of `cobaltite_runtime::programs` and `Linker::find` of `cobaltite_semantics::calls`.
+    /// where the same program has them, or none has. [MF] An ENTRY is found only if no program there has the name (HRLHLHPDF902);
+    /// for the other dialects `run` has no ENTRY, and both are told. A contained program has no entry for CICS, which knows none of them. As
+    /// `programs_named` and `find_entry` of `cobaltite_runtime::programs`.
     fn reached<'e>(&self, from: &str, named: Option<&'e Vec<Entered<'a>>>, by_cics: bool) -> Vec<&'e Entered<'a>> {
         let around = std::iter::successors(Some(from), |at| self.around(at));
         let all_in = |scope: Option<&str>| -> Vec<&'e Entered<'a>> {
-            named.into_iter().flatten().filter(|t| t.2 == by_cics && self.around(&t.0) == scope && self.can_name(from, &t.0)).collect()
+            let mut found: Vec<&'e Entered<'a>> = named.into_iter().flatten().filter(|t| t.2 == by_cics && self.around(&t.0) == scope && self.can_name(from, &t.0)).collect();
+            if self.1.contains(from) && found.iter().any(|t| t.3) {
+                found.retain(|t| t.3);
+            }
+            found
         };
         around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default()
     }
@@ -447,7 +455,9 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         }
         for e in s["entries"].as_array().into_iter().flatten() {
             let name = e["name"].as_str().unwrap_or_default().to_string();
-            by_name.entry(name).or_default().push((program.to_string(), e, e["cics"].as_bool().unwrap_or(false)));
+            // The first entry is the program itself, by its name; those of ENTRY follow (`headers` of `cobaltite_semantics::calls`).
+            let is_program = e["name"] == s["entries"][0]["name"];
+            by_name.entry(name).or_default().push((program.to_string(), e, e["cics"].as_bool().unwrap_or(false), is_program));
             copied.extend(e["copied"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string));
         }
     }
@@ -497,7 +507,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                     not_found.insert(statement.to_string());
                 }
                 // More than one program enters by this name in the scope which has it: two programs of one PROGRAM-ID in the
-                // files of the project (`NAME@<unit>`), or an ENTRY name of more than one. Which one a
+                // files of the project (`NAME@<unit>`), or an ENTRY of more than one. Which one a
                 // run unit loads depends on how it is built and loaded, which the source does not
                 // tell, so each is joined, and the edges say that the call is ambiguous.
                 if targets.iter().map(|t| &t.0).collect::<BTreeSet<_>>().len() > 1 {
@@ -505,7 +515,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                         ambiguous.insert((statement.to_string(), program.clone()));
                     }
                 }
-                for (program, entry, _) in targets {
+                for (program, entry, ..) in targets {
                     calls.insert((statement.to_string(), "Program", program.clone(), c["static"].as_bool().unwrap_or(false), c["via"].as_str().unwrap_or_default().to_string()));
                     // [MF] The item of RETURNING in the header has the storage of that of the CALL (HRLHLHDPF602), if both have
                     // one call convention: else no page tells what the program gets (HRLHLHPDF804).

@@ -465,9 +465,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
   - WORKING-STORAGE 或 FILE SECTION 中的参数是一份副本（Micro Focus），所以即使是 BY REFERENCE，也没有带 `back: true` 的边；
   - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；程序把自己的参数传给自己时，返回边在序号后带 `<`：`PASSES[<语句 ID>#<order><]`；
-  - 名字指哪个程序按名字的作用域决定，与 `cobaltite run` 相同（HRLHLHCLANU008、HRLHLHPDF804）：先是调用方所含的程序，再由内向外是外围各程序所含的程序，最后是独立的程序。外围程序所含的程序只有带 COMMON、或就是调用方自身时才算；程序自身及其内部的程序只有在它是递归程序时才能找到它，GnuCOBOL 则总能找到（cobc 3.2）。因此，别的文件里的嵌套程序不会从其容器之外被调用，也不会与同名的独立程序一起成为 `ambiguous`。CICS 的 LINK 和 XCTL 只到独立的程序；
+  - 名字指哪个程序按名字的作用域决定，与 `cobaltite run` 相同（HRLHLHCLANU008、HRLHLHPDF804；Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：先是调用方所含的程序，再由内向外是外围各程序所含的程序，最后是独立的程序和 ENTRY 名；对于 Micro Focus，只有没有程序叫该名字时才算 ENTRY（HRLHLHPDF902）。外围程序所含的程序只有带 COMMON、或就是调用方自身时才算；对于 Micro Focus，嵌套程序自身及其内部的程序只有在它是递归程序时才能找到它；GnuCOBOL 总能找到（cobc 3.2）；Enterprise COBOL 不允许嵌套程序递归（p. 102）。因此，别的文件里的嵌套程序不会从其容器之外被调用，也不会与同名的独立程序一起成为 `ambiguous`。CICS 的 LINK 和 XCTL 只到独立的程序；
   - 所有单元里都没有的、或调用方不能引用其名字的被调程序，是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
-  - 同一作用域中不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
+  - 同一作用域中不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名，或 Micro Focus 以外的一个程序和一个 ENTRY），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
 - **文件：**
   - 每个 `FileDescription` 按外部名 `ASSIGNED_TO` 一个 `File`；
   - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
@@ -655,8 +655,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | Db2 或 OpenESQL 的 EXEC SQL 中的 SQLDA | `any`，不带冒号时没有 `USES` | DESCRIBE 和 PREPARE 为 `update`；OPEN、FETCH 和 EXECUTE 为 `read`，`unknown` 中有 `address`；不带冒号时相同 |
 | 带 INTO 的 `SELECT`、`FETCH` 或 `RETURNING`，目标是定位符或 SQL-ROWID（Pro\*COBOL） | `write` | `update` |
 | 可能是另一程序的退出程序的程序中的 HANDLE ABEND RESET | 不说明 | `unknown` 中有 `abend-program` |
-| `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到它的 `CALLS` 和 `PASSES`；另有独立的 INN 时带 `ambiguous` | 只到独立的 INN；没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |
+| `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |
 | 含有 INN 的程序中的 `CALL "INN"`，别处另有独立的 INN 或 `ENTRY "INN"` | 到每一个都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到所含的那一个 |
+| `CALL "INN"`，有独立的程序 INN，另一程序中又有 `ENTRY "INN"`（Micro Focus） | 到两者都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到程序 INN |
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 

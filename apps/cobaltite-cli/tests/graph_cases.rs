@@ -541,7 +541,7 @@ fn set_of(pairs: &str) -> BTreeSet<String> {
     pairs.split_whitespace().map(str::to_string).collect()
 }
 
-/// GRF-095 to 097 (HRLHLHCLANU008, HRLHLHPDF804): a program in another one is not called from a separate file, with COMMON neither; its container calls
+/// GRF-095 to 097 (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): a program in another one is not called from a separate file, with COMMON neither; its container calls
 /// it, not the separate one of its name. What is not found is a `Program` with `found: false`.
 #[test]
 fn calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804() {
@@ -582,8 +582,9 @@ fn calls_with_programs_of_one_name_hrlhlhclanu008() {
     assert_eq!((graph, run), (set_of("MAIN>OUTER OUTER>OUTER/INN? OUTER>OUTER/INN~2?"), set_of("MAIN>OUTER")));
 }
 
-/// GRF-099 (HRLHLHCLANU008, HRLHLHPDF804): beside INN and below its neighbour it is called only with COMMON; else the separate one is, or none. The one of
-/// the nearest program around the caller is called, also where one further out has COMMON.
+/// GRF-099 (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): beside INN and below its neighbour it is called only with COMMON; else the separate one is, or none. The one of
+/// the nearest program around the caller is called, also where one further out has COMMON; IBM has no two programs of one name in one separate program
+/// (p. 86), and the graph does as `run`.
 #[test]
 fn calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804() {
     let main = named("MAIN", "", &call("\"OUTER\""), "");
@@ -613,7 +614,8 @@ fn calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804() {
 }
 
 /// GRF-100 (HRLHLHCLANU008): INN itself names INN only if it is recursive, and DEEP in it only if INN has COMMON too; else they call the separate one.
-/// [MF] LOCAL-STORAGE makes it recursive. GnuCOBOL finds it always (measured with cobc 3.2), and `run` then ends, as it is not recursive.
+/// [MF] LOCAL-STORAGE makes it recursive. For IBM a contained program cannot be recursive (Enterprise COBOL 6.4 Language Reference, p. 102): with
+/// RECURSIVE the graph does as `run`, and without it p. 86 bars INN and DEEP from the name. GnuCOBOL finds it always (measured with cobc 3.2), and `run` then ends, as it is not recursive.
 #[test]
 fn calls_from_inside_a_contained_program_hrlhlhclanu008() {
     let body = format!("IF C NOT = \"OUTER/INN\" AND C NOT = \"OUTER/INN/DEEP\"\n{}{}END-IF.", call("\"INN\""), call("\"DEEP\""));
@@ -659,7 +661,38 @@ fn cics_does_not_know_contained_programs_hrlhlhclanu008() {
     }
 }
 
-/// GRF-103 (HRLHLHCLANU008): of the two names in an item one cannot be named, the other one is joined; the container reaches both.
+/// GRF-109 (HRLHLHCLANU008): a separate program can be named by what is in it. Enterprise COBOL bars that (6.4 Language Reference, p. 86), and has no
+/// contained programs in a recursive one (p. 102): there the graph does as `run`.
+#[test]
+fn calls_of_the_separate_program_around_hrlhlhclanu008() {
+    for (dialect, clauses, storage) in [("mf", "", "LOCAL-STORAGE SECTION.\n01 LS PIC X.\n"), ("ibm", " IS RECURSIVE", "")] {
+        let body = format!("IF C NOT = \"OUTER/INN\"\n{}END-IF.", call("\"INN\""));
+        let outer = named("OUTER", clauses, &body, &named("OUTER/INN", "", &call("\"OUTER\""), "")).replacen("LINKAGE SECTION.", &format!("{storage}LINKAGE SECTION."), 1);
+        let (graph, run, _) = who_calls("around", dialect, &[named("MAIN", "", &call("\"OUTER\""), ""), outer]);
+        let expected = set_of("MAIN>OUTER OUTER>OUTER/INN OUTER/INN>OUTER");
+        assert_eq!((&graph, &run), (&expected, &expected), "{dialect}");
+    }
+}
+
+/// GRF-110 (HRLHLHPDF902, HRLHLHPDF804): [MF] a separate program is called before an ENTRY of its name in another one, in each order of the files; two
+/// ENTRY of the name beside it do not make it ambiguous. For IBM and GnuCOBOL, whose ENTRY `run` does not have, each is told.
+#[test]
+fn calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804() {
+    let main = named("MAIN", "", &(call("\"SUBP\"") + &call("\"INN\"")), "");
+    let entry = |name: &str| named(name, "", &format!("GOBACK.\nENTRY \"INN\" USING C.\nDISPLAY C \">{name}/ENTRY\"."), "");
+    let inn = || named("INN", "", "", "");
+    let expected = set_of("MAIN>SUBP MAIN>INN");
+    for (n, sources) in [vec![main.clone(), inn(), entry("SUBP")], vec![main.clone(), entry("SUBP"), inn()], vec![main, entry("SUBP"), entry("SUBQ"), inn()]].iter().enumerate() {
+        let (graph, run, _) = who_calls(&format!("before-entry-{n}"), "mf", sources);
+        assert_eq!((&graph, &run), (&expected, &expected), "{n}");
+        for dialect in ["ibm", "gc"] {
+            let of_entries = if n < 2 { "MAIN>SUBP?" } else { "MAIN>SUBP? MAIN>SUBQ?" };
+            assert_eq!(who_calls(&format!("before-entry-{n}"), dialect, sources).0, set_of(&format!("MAIN>SUBP MAIN>INN? {of_entries}")), "{dialect} {n}");
+        }
+    }
+}
+
+/// GRF-103 (HRLHLHCLANU008; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): of the two names in an item one cannot be named, the other one is joined; the container reaches both.
 #[test]
 fn calls_by_an_item_with_two_names_hrlhlhclanu008() {
     let both = "PERFORM 2 TIMES\nCALL PN USING ME ON EXCEPTION DISPLAY ME \">none\" END-CALL\nMOVE \"SUBP\" TO PN\nEND-PERFORM.\n";
