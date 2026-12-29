@@ -2078,6 +2078,163 @@ final class Cobol {
         return moduleName(name);
     }
 
+    /**
+     * [MF] The name `text`, or, with "/" before it, that of the contained program among `inner` which it is but for upper and lower case:
+     * the letters of these never count (HRLHLHPDFX02), and they are found first.
+     */
+    static String containedApart(String text, String... inner) {
+        String name = upperCase(text);
+        for (String i : inner) {
+            if (upperCase(i).equals(name)) {
+                return "/" + i;
+            }
+        }
+        return text;
+    }
+
+    /**
+     * [MF] The two readings of a program name without quotation marks with CASE: the point UCA082, as `cobaltite_runtime::letters` has it. The
+     * texts and what each reading finds come from the translation.
+     */
+    static final class Letters {
+        /** Whether such names are in capitals; null while no CALL has settled it for the run. */
+        static Boolean capitals;
+
+        /** The name of a program is only asked for the point: nothing is settled by it. */
+        private static boolean asks;
+
+        /** The programs without quotation marks which the run has entered, and not cancelled since. */
+        private static final java.util.Set<String> ENTERED = new java.util.HashSet<>();
+
+        private Letters() {
+        }
+
+        /** A run starts, with this program if its name is open. */
+        static void start(String... program) {
+            capitals = null;
+            ENTERED.clear();
+            java.util.Collections.addAll(ENTERED, program);
+        }
+
+        static void enters(String program) {
+            ENTERED.add(program);
+        }
+
+        static void cancelled(String program) {
+            ENTERED.remove(program);
+        }
+
+        /**
+         * What the name `key` finds: of each name in doubt `open` has it, what it finds as it is written and in capitals ("" for nothing), and
+         * the text of the point, where U+0001 is for the name `shown` of the statement, and "answered" if a routine or a class extension answers
+         * the name, so that the run would go on without a program. "!" before a text: the run ends with it and the name.
+         * `goesOn`: the run would go on where nothing is found. Another name is what it finds itself.
+         */
+        static String find(String key, String shown, boolean goesOn, String... open) {
+            return find(key, shown, goesOn, null, open);
+        }
+
+        /** The same for a CANCEL, which does nothing by both readings for a program which was not entered. `classes` has the class of each. */
+        static String cancel(String key, String shown, java.util.Map<String, String> classes, String... open) {
+            return find(key, shown, true, classes, open);
+        }
+
+        private static String find(String key, String shown, boolean goesOn, java.util.Map<String, String> classes, String... open) {
+            for (int i = 0; i < open.length; i += 5) {
+                if (!open[i].equals(key)) {
+                    continue;
+                }
+                String written = open[i + 1];
+                String other = open[i + 2];
+                if (capitals == null && !written.equals(other)) {
+                    boolean isOne = written.isEmpty() || other.isEmpty();
+                    String only = written.isEmpty() ? other : written;
+                    if (isOne && classes != null && classes.containsKey(only) && !ENTERED.contains(classes.get(only))) {
+                        return "";
+                    }
+                    if (goesOn || !isOne || asks || !open[i + 4].isEmpty()) {
+                        throw new IllegalStateException(open[i + 3].replace("\u0001", shown));
+                    }
+                    capitals = written.isEmpty();
+                }
+                String found = capitals != null && capitals ? other : written;
+                if (found.startsWith("!")) {
+                    throw new IllegalStateException(found.substring(1) + shown);
+                }
+                return found;
+            }
+            return key;
+        }
+
+        /**
+         * The name in a SET ... TO ENTRY with NOCASE and FOLD-CALL-NAME"LOWER", unless it finds something in one of two ways alone: as it is
+         * written, or in capitals. `stored`: the names of programs and entry points, each with the reading by which it has it ("w", "c" or "b"
+         * for both), "l" if its file has "LOWER" too, else "o", and ":". A name of a contained program has "/" already.
+         */
+        static String ofSet(String name, String text, String... stored) {
+            if (name.startsWith("/")) {
+                return name;
+            }
+            for (String s : stored) {
+                if (capitals != null && s.charAt(0) == (capitals ? 'w' : 'c')) {
+                    continue;
+                }
+                String own = s.substring(3);
+                String folded = s.charAt(1) == 'l' ? upperCase(own) : own;
+                if (own.equals(name) != folded.equals(upperCase(name))) {
+                    throw new IllegalStateException(text.replace("\u0002", own).replace("\u0001", name));
+                }
+            }
+            return name;
+        }
+
+        /**
+         * Whether the program of this name is executing, for "active" and "finalize" of an entryCallback (clentr01, clentr05), as `is_executing` of
+         * `cobaltite_runtime::letters`: the point where the answer depends on the reading, which it does not settle.
+         */
+        static <T> boolean isExecuting(String method, String name, java.util.function.Function<String, T> programs, java.util.function.Predicate<T> isRunning) {
+            if (capitals != null) {
+                return isRunning.test(programs.apply(name));
+            }
+            Boolean written = isExecuting(name, programs, isRunning, false);
+            Boolean other = isExecuting(name, programs, isRunning, true);
+            if (written != null && written.equals(other)) {
+                return written;
+            }
+            asks = true;
+            try {
+                // Several programs by both readings, or the point.
+                return isRunning.test(programs.apply(name));
+            } catch (IllegalStateException e) {
+                throw new IllegalStateException(e.getMessage().replaceFirst("^CALL of ", "\"" + method + "\" of an entryCallback for "));
+            } finally {
+                asks = false;
+            }
+        }
+
+        /** By one reading; null where several programs have the name. */
+        private static <T> Boolean isExecuting(String name, java.util.function.Function<String, T> programs, java.util.function.Predicate<T> isRunning, boolean reading) {
+            capitals = reading;
+            try {
+                return isRunning.test(programs.apply(name));
+            } catch (IllegalStateException several) {
+                return null;
+            } finally {
+                capitals = null;
+            }
+        }
+
+        /** Before a CALL whose prototype has its name by one reading alone. */
+        static void prototype(boolean counts, String text, String notYet) {
+            if (capitals == null) {
+                throw new IllegalStateException(text);
+            }
+            if (capitals != counts) {
+                throw new IllegalStateException(notYet);
+            }
+        }
+    }
+
     /** The same, with "/" before the name of a module, for when one of those in the program has it as well. */
     static String calledApart(String text, boolean folds, String... inner) {
         String name = text.trim();
@@ -14127,7 +14284,7 @@ final class Cobol {
             running.remove(running.size() - 1);
         }
 
-        /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke" finds them. */
+        /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke", "active" or "finalize" finds them. */
         static java.util.function.Function<String, Entered> entries = name -> null;
 
         /** The byte order of COMP-5 of the program which sends a message to a SortedCollection or with INVOKE ... AS. */
@@ -14459,12 +14616,12 @@ final class Cobol {
             if (name.equalsIgnoreCase("active")) {
                 // "Return true if this bound method is executing in the current call chain" (clentr01).
                 noArguments("active", arguments);
-                return giveBoolean("active", gives, given, isCallbackActive(c), "PIC 99 COMP-5");
+                return giveBoolean("active", gives, given, isCallbackActive("active", c), "PIC 99 COMP-5");
             }
             if (name.equalsIgnoreCase("finalize")) {
                 // (clcalb03, clentr05)
                 noArguments("finalize", arguments);
-                if (!isCallback && isCallbackActive(c)) {
+                if (!isCallback && isCallbackActive("finalize", c)) {
                     throw fail("not supported: \"finalize\" of an entryCallback for " + q(c.message)
                             + ", which is executing, as the page tells only that it destroys one \"if it is not on the stack\" (clentr05)");
                 }
@@ -14474,8 +14631,8 @@ final class Cobol {
             throw fail(callbackRefused(which, name));
         }
 
-        /** [MF] Whether the method of a Callback for its receiver, or the program of an entryCallback, is executing. */
-        private static boolean isCallbackActive(CallbackOf c) {
+        /** [MF] Whether the method of a Callback for its receiver, or the program of an entryCallback, is executing, for this message. */
+        private static boolean isCallbackActive(String method, CallbackOf c) {
             Object m;
             long object = c.receiver;
             if (object != 0 && all.get((int) object - 1).library != null) {
@@ -14485,8 +14642,13 @@ final class Cobol {
                 Instance r = all.get((int) object - 1);
                 m = methodOf(object, r, hierarchy(r.kind), c.message);
             } else {
-                m = entries.apply(c.message);
+                return Letters.isExecuting(method, c.message, entries, e -> isRunning(e, 0));
             }
+            return isRunning(m, object);
+        }
+
+        /** Whether this method of the object, or this program, is executing. */
+        private static boolean isRunning(Object m, long object) {
             if (m == null) {
                 return false;
             }
@@ -14983,7 +15145,7 @@ final class Cobol {
                     throw fail("not supported: the exception " + id + " of " + objectForPeople(target) + ", whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\"");
                 }
             }
-            if (handler == 0 || isDefaultHandler(handler) || isCallbackActive((CallbackOf) libraryOf(handler))) {
+            if (handler == 0 || isDefaultHandler(handler) || isCallbackActive("active", (CallbackOf) libraryOf(handler))) {
                 return defaultHandler(target, id);
             }
             CallbackOf c = (CallbackOf) libraryOf(handler);

@@ -38,16 +38,30 @@ mod classes;
 /// What a CALL takes from the prototype of the name it calls.
 #[derive(Clone, Debug)]
 pub struct Prototyped {
-    /// The name, in upper case.
+    /// The name, in upper case where the letters do not count ([`by_rule`]).
     pub name: String,
     /// Of a CALL of a program prototype with nothing before AS: the name of the program which is called (HRLHLHPDF804).
     pub program: Option<String>,
+    /// The name which it has if names without quotation marks are in capitals with CASE, where that is another one.
+    pub program_in_capitals: Option<String>,
+    /// It has the name of the CALL by one of the readings of UCA082 alone, and the CALL is another one without it.
+    pub letters: Option<OneReading>,
     /// Whether the call convention of the prototype has bit 10, 1024: that of a CALL which names none.
     pub returning_is_first: bool,
     /// For each argument, in order.
     pub arguments: Vec<Derived>,
     /// Of a binary item after RETURNING which is not described as that of the prototype: what that one is.
     pub returning: Option<Binary>,
+}
+
+/// A call prototype whose name is that of the CALL by one reading.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OneReading {
+    /// The name of the prototype, and in capitals.
+    pub name: String,
+    pub capitals: String,
+    /// It is the one in capitals which the CALL has.
+    pub in_capitals: bool,
 }
 
 /// How an argument is passed.
@@ -128,8 +142,10 @@ impl Point {
 /// A call prototype: that of a program, or of one of its ENTRY statements. Also what a program prototype or a program tells
 /// by its header.
 struct Signature {
-    /// In upper case.
+    /// For the system, see [`outside`].
     name: String,
+    /// In capitals, if that is another one and no page settles which it has.
+    in_capitals: Option<String>,
     /// What it is of.
     kind: &'static str,
     parameters: Vec<Parameter>,
@@ -139,6 +155,13 @@ struct Signature {
     convention: Convention,
     /// What it has which is not followed here.
     unknown: Option<String>,
+}
+
+impl Signature {
+    /// Whether it is of this name by each reading: as it is written, and in capitals.
+    fn is_of(&self, name: &str, in_capitals: Option<&str>) -> [bool; 2] {
+        [self.name == name, self.in_capitals.as_deref().unwrap_or(&self.name) == in_capitals.unwrap_or(name)]
+    }
 }
 
 struct Parameter {
@@ -251,7 +274,15 @@ pub fn conventions_of(model: &Model, id: ProgramId) -> Vec<(String, String)> {
     out
 }
 
-/// The name by which a CALL has a program, in upper case: that of PROGRAM-ID, without its quotes if it is a literal.
+/// A name for the system as it is compared with others by the rules of the names of programs of `p`: with CASE as it is written
+/// (HRCDRHCDIR1R), else in capitals.
+fn by_rule(p: &Program, letters: String) -> String {
+    let has_case = p.settings.prototypes_are_no_programs && p.settings.rules.run.program_names.is_some_and(|n| n.has_case());
+    if has_case { letters } else { letters.to_uppercase() }
+}
+
+/// The word by which the source has a program or a prototype (`REPOSITORY`, `CALL pp`, `CALL ... AS pp`), or the name of a contained
+/// program, whose letters never count, in upper case: that of PROGRAM-ID, without its quotes if it is a literal.
 fn called(p: &Program) -> String {
     calls::unquoted(&p.name).unwrap_or_else(|| p.name.to_uppercase())
 }
@@ -273,17 +304,15 @@ fn signature_of_header(model: &Model, id: ProgramId) -> Signature {
     let first = with_header.and_then(|u| signatures_in(model, id, &u).into_iter().next());
     let without = || {
         let convention = Convention::Default(p.settings.default_returning_first.unwrap_or(false));
-        Signature { name: called(p), kind: "", parameters: Vec::new(), repeated: None, returning: None, convention, unknown: None }
+        Signature { name: outside(p), in_capitals: calls::open_capitals(p), kind: "", parameters: Vec::new(), repeated: None, returning: None, convention, unknown: None }
     };
     let kind = if p.is_prototype() { "program prototype" } else { "program" };
-    Signature { kind, ..first.unwrap_or_else(without) }
+    Signature { kind, in_capitals: calls::open_capitals(p), ..first.unwrap_or_else(without) }
 }
 
-/// The name of a program or a program prototype for the system: its literal after AS, or its own (HRLHLHPDFX02).
-fn externalized(p: &Program) -> String {
-    let paragraph = first_below(&p.node, "programPrototypeIdParagraph").filter(|_| p.is_prototype());
-    let literal = paragraph.and_then(|i| i.child_named("literal")).and_then(|l| calls::name_in(p, &text_of(&l)));
-    literal.or_else(|| calls::outside_name(p).map(|n| n.to_uppercase())).unwrap_or_else(|| called(p))
+/// The name of a program or a prototype for the system: its literal after AS, or its own (HRLHLHPDFX02).
+fn outside(p: &Program) -> String {
+    by_rule(p, calls::outside_letters(p))
 }
 
 /// What the header and the ENTRY statements in `definition` tell, that of the header first.
@@ -313,10 +342,11 @@ fn signatures_in(model: &Model, id: ProgramId, definition: &Rc<Tree>) -> Vec<Sig
         if let Some(name) = header.child_named("mnemonicName") {
             convention = named(&name);
         }
-        out.push(of_header(called(p), &header, convention.clone(), &described));
+        out.push(Signature { in_capitals: calls::open_capitals(p), ..of_header(outside(p), &header, convention.clone(), &described) });
     }
     for entry in all_below(definition, "entryStatement") {
-        let Some(name) = entry.child_named("literal").and_then(|l| calls::name_in(p, &text_of(&l))) else { continue };
+        let Some(name) = entry.child_named("literal").and_then(|l| calls::letters_in(p, &text_of(&l))) else { continue };
+        let name = by_rule(p, name);
         let own = entry.child_named("mnemonicName").map_or_else(|| convention.clone(), |n| named(&n));
         out.push(of_entry(name, &entry, own, &described));
     }
@@ -324,7 +354,7 @@ fn signatures_in(model: &Model, id: ProgramId, definition: &Rc<Tree>) -> Vec<Sig
 }
 
 fn of_header(name: String, header: &Rc<Tree>, convention: Convention, described: &dyn Fn(&Rc<Tree>) -> Described) -> Signature {
-    let mut s = Signature { name, kind: "call prototype", parameters: Vec::new(), repeated: None, returning: None, convention, unknown: None };
+    let mut s = Signature { name, in_capitals: None, kind: "call prototype", parameters: Vec::new(), repeated: None, returning: None, convention, unknown: None };
     for c in header.children().iter().filter(|c| c.is_node()) {
         match c.name().unwrap_or_default() {
             "mnemonicName" | "invokedAs" => {}
@@ -380,7 +410,7 @@ fn using_of_header(using: &Rc<Tree>, s: &mut Signature, described: &dyn Fn(&Rc<T
 /// The nodes and words of ENTRY are in one row: `ENTRY mnemonic-name literal USING BY VALUE A B DELIMITED BY SIZE ANY REPEATED
 /// 1 TO 3 RETURNING C` (HRLHLHPDF902).
 fn of_entry(name: String, entry: &Rc<Tree>, convention: Convention, described: &dyn Fn(&Rc<Tree>) -> Described) -> Signature {
-    let mut s = Signature { name, kind: "call prototype", parameters: Vec::new(), repeated: None, returning: None, convention, unknown: None };
+    let mut s = Signature { name, in_capitals: None, kind: "call prototype", parameters: Vec::new(), repeated: None, returning: None, convention, unknown: None };
     let (mut is_using, mut by_value, mut is_repeated, mut is_returning) = (false, false, false, false);
     let mut integers = Vec::new();
     for c in entry.children() {
@@ -465,8 +495,10 @@ pub(crate) fn check(model: &mut Model) {
                 continue;
             }
             let Some(name) = checker.called(&call) else { continue };
-            let found: Vec<&Signature> = all.iter().filter(|s| s.name == name).collect();
-            let Some(&signature) = found.first() else {
+            let found: Vec<&Signature> = all.iter().filter(|s| s.is_of(&name, None).contains(&true)).collect();
+            // One which has the name by both readings before one which has it by one.
+            let certain = found.iter().find(|s| s.is_of(&name, None) == [true, true]);
+            let Some(&signature) = certain.or(found.first()) else {
                 // With INFO and WARNING it is no error, and the CALL is one without a prototype.
                 if is_required && matches!(severity, PrototypeSeverity::Error | PrototypeSeverity::Severe) {
                     let place = format!("CALL of {name}, which has no call prototype in this source, while PROTOTYPE\"REQUIRED\" asks for one (COBCH1956 Prototype not declared, HRCDRHCDIR7K)");
@@ -497,7 +529,12 @@ pub(crate) fn check(model: &mut Model) {
                     continue;
                 }
             }
-            let (prototyped, findings) = checker.compare(&call, signature);
+            let (mut prototyped, findings, is_other) = checker.compare(&call, signature);
+            // Of a prototype with two names the CALL has just one, as they differ.
+            let [_, in_capitals] = signature.is_of(&name, None);
+            if let Some(capitals) = signature.in_capitals.as_ref().filter(|_| is_other) {
+                prototyped.letters = Some(OneReading { name: signature.name.clone(), capitals: capitals.clone(), in_capitals });
+            }
             let mut is_followed = true;
             for f in findings {
                 let Some(code) = f.code else {
@@ -543,13 +580,12 @@ fn places(model: &mut Model) {
 
 /// The names which only program prototypes (IS PROTOTYPE) of the source have, also by AS literal.
 fn program_prototypes(model: &Model) -> Vec<String> {
-    let mut out = Vec::new();
-    for p in model.programs.iter().filter(|p| p.is_prototype() && !p.is_call_prototype()) {
-        out.push(called(p));
-        let id = first_below(&p.node, "programPrototypeIdParagraph");
-        out.extend(id.and_then(|i| i.child_named("literal")).and_then(|l| calls::name_in(p, &text_of(&l))));
-    }
-    out.retain(|name| !model.programs.iter().any(|p| !p.is_prototype() && (called(p) == *name || externalized(p) == *name)));
+    let names = |p: &Program| [Some(by_rule(p, calls::letters_of_name(p))), Some(outside(p)), calls::open_capitals(p)].into_iter().flatten().collect::<Vec<_>>();
+    let prototypes = model.programs.iter().filter(|p| p.is_prototype() && !p.is_call_prototype());
+    let mut out: Vec<String> = prototypes.flat_map(names).collect();
+    // The letters of a contained program never count (HRLHLHPDFX02).
+    let has = |p: &Program, name: &String| if p.parent.is_some() { called(p).eq_ignore_ascii_case(name) } else { names(p).contains(name) };
+    out.retain(|name| !model.programs.iter().any(|p| !p.is_prototype() && has(p, name)));
     out
 }
 
@@ -583,20 +619,21 @@ struct Written {
 }
 
 impl Checker<'_> {
-    /// The name which a CALL gives by a literal, or by a constant of level 78, which stands for one, in upper case. `None`
+    /// The name which a CALL gives by a literal, or by a constant of level 78, which stands for one, as [`by_rule`] has it. `None`
     /// for `CALL ... AS`, which names its prototype itself.
     fn called(&self, call: &Rc<Tree>) -> Option<String> {
         if call.has_child("programPrototypeName") {
             return None;
         }
+        let own = &self.model.programs[self.id];
         let name = call.child_named("programName").filter(|n| !n.has_child("concatenatedLiteral"))?;
         if let Some(literal) = name.child_named("alphanumericLiteral") {
-            return calls::name_in(&self.model.programs[self.id], &text_of(&literal));
+            return calls::letters_in(own, &text_of(&literal)).map(|name| by_rule(own, name));
         }
         match calls::named(&self.targets, &name.child_named("identifier")?)?.1 {
             Target { program, definition: Definition::Constant(i) } => {
                 let owner = &self.model.programs[program];
-                calls::name_in(owner, &owner.constants[i].value)
+                calls::letters_in(owner, &owner.constants[i].value).map(|name| by_rule(own, name))
             }
             _ => None,
         }
@@ -622,8 +659,8 @@ impl Checker<'_> {
         has_same_definition(self.model, a, b, true)
     }
 
-    /// What `call` takes from its prototype, and what does not fit it.
-    fn compare(&self, call: &Rc<Tree>, s: &Signature) -> (Prototyped, Vec<Finding>) {
+    /// What `call` takes from its prototype, what does not fit it, and whether the CALL is another one without the prototype.
+    fn compare(&self, call: &Rc<Tree>, s: &Signature) -> (Prototyped, Vec<Finding>, bool) {
         let mut out = Vec::new();
         let name = &s.name;
         if let Some(what) = &s.unknown {
@@ -640,7 +677,7 @@ impl Checker<'_> {
                         code: None,
                         text: format!("not supported: COPY among the arguments of a CALL of {name}, which has a call prototype, as the copybook was not read"),
                     });
-                    return (Prototyped { name: name.clone(), program: None, returning_is_first, arguments: Vec::new(), returning: None }, out);
+                    return (Prototyped { name: name.clone(), program: None, program_in_capitals: None, letters: None, returning_is_first, arguments: Vec::new(), returning: None }, out, true);
                 }
                 let mut all = written(&using);
                 // "PROTOTYPE"STRICT" does not copy the attributes of the parameters: the CALL is processed by the normal rules".
@@ -665,6 +702,9 @@ impl Checker<'_> {
                 out.push(mismatch(call, name, format!("it has {given} arguments, but its prototype has {wanted}"), Some(message)));
             }
         }
+        // Before the prototype is noted for the CALL, this is the convention which the CALL has without it.
+        let own_convention = call.child_named("mnemonicName").is_some();
+        let mut is_other = !own_convention && self::returning_is_first(self.model, self.id, call) != Some(returning_is_first);
         let mut derived = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let parameter = s.parameters.get(i).or_else(|| s.parameters.last().filter(|_| s.repeated.is_some()));
@@ -672,9 +712,20 @@ impl Checker<'_> {
                 Some(p) => self.argument(a, p, name, &mut out),
                 None => Derived::as_passed(a.phrase.unwrap_or(Passing::Reference)),
             });
+            is_other |= self.without_prototype(a, &derived[i]) != derived[i];
         }
         let returning = if s.unknown.is_none() { self.returning(call, s, &mut out) } else { None };
-        (Prototyped { name: name.clone(), program: None, returning_is_first, arguments: derived, returning }, out)
+        is_other |= returning.is_some();
+        (Prototyped { name: name.clone(), program: None, program_in_capitals: None, letters: None, returning_is_first, arguments: derived, returning }, out, is_other)
+    }
+
+    /// How the argument `a` is passed without a prototype, with which it is passed as `derived` has it: a literal or a length BY VALUE without
+    /// SIZE has the size of LITVAL-SIZE (HRCDRHCDIR47), and else that of the system area (HRLHLHPDF804).
+    fn without_prototype(&self, a: &Written, derived: &Derived) -> Derived {
+        let settings = self.model.programs[self.id].settings_at(&a.node);
+        let of_literal = settings.literal_value_size.filter(|_| !matches!(self.given(&a.node), Given::Length)).map(|bytes| bytes as u64);
+        let size = derived.size.and_then(|_| a.size.or(of_literal).or(settings.rules.storage.address));
+        Derived { size, ..Derived::as_passed(a.by_rule) }
     }
 
     /// "If a call convention is specified in the CALL statement, it must match that specified (implicitly or explicitly) in
@@ -1218,17 +1269,17 @@ fn is_binary_as(a: &DataItem, b: &DataItem) -> bool {
 pub(crate) fn check_definitions(model: &mut Model) {
     let mut all: Vec<Signature> = (0..model.programs.len()).flat_map(|id| signatures(model, id)).collect();
     for (id, p) in model.programs.iter().enumerate().filter(|(_, p)| p.is_prototype() && !p.is_call_prototype()) {
-        all.push(Signature { name: externalized(p), ..signature_of_header(model, id) });
+        all.push(Signature { name: outside(p), ..signature_of_header(model, id) });
     }
     if all.is_empty() {
         return;
     }
-    let is_first = |p: &Program| !p.is_prototype() && p.parent.is_none() && all.iter().any(|s| s.name.eq_ignore_ascii_case(&externalized(p)) && s.convention.number() == Some(1024));
+    let is_first = |p: &Program| !p.is_prototype() && p.parent.is_none() && all.iter().any(|s| s.is_of(&outside(p), calls::open_capitals(p).as_deref()).contains(&true) && s.convention.number() == Some(1024));
     let first: Vec<ProgramId> = (0..model.programs.len()).filter(|&id| is_first(&model.programs[id])).collect();
     let mut refused = Vec::new();
     for (id, p) in model.programs.iter().enumerate().filter(|(_, p)| !p.is_prototype()) {
         for header in calls::headers(p).iter().filter(|h| !h.by_cics) {
-            for s in all.iter().filter(|s| s.name.eq_ignore_ascii_case(&header.name)) {
+            for s in all.iter().filter(|s| has_name_of(p, header, s)) {
                 let Some(how) = differs(model, id, header, s) else { continue };
                 let place = format!("{} is a program of this source and has a {} in it, which describes it otherwise: {how} (HRLHLHDPF602)", s.name, s.kind);
                 if let Err(r) = registry().decide("UCA031", &p.settings.rules.unspecified).noted() {
@@ -1242,6 +1293,19 @@ pub(crate) fn check_definitions(model: &mut Model) {
     }
     for id in first {
         model.programs[id].has_first_prototype = true;
+    }
+}
+
+/// Whether a prototype has the name of this header or ENTRY of the program `p`, by either reading. The letters of a contained program
+/// never count (HRLHLHPDFX02).
+fn has_name_of(p: &Program, header: &calls::Header, s: &Signature) -> bool {
+    match p.parent {
+        Some(_) => s.name.eq_ignore_ascii_case(&header.name),
+        None => {
+            let own = by_rule(p, header.letters.clone());
+            let in_capitals = calls::open_capitals(p).filter(|_| own == outside(p));
+            s.is_of(&own, in_capitals.as_deref()).contains(&true)
+        }
     }
 }
 
@@ -1268,7 +1332,7 @@ fn differs(model: &Model, id: ProgramId, header: &calls::Header, s: &Signature) 
         }
     }
     let division = p.node.child_named("programDefinition").and_then(|d| d.child_named("procedureDivision"));
-    let own = division.and_then(|d| d.child_named("header")).filter(|_| header.name.eq_ignore_ascii_case(&externalized(p)))?;
+    let own = division.and_then(|d| d.child_named("header")).filter(|_| by_rule(p, header.letters.clone()) == outside(p))?;
     if own.has_child("returning") != s.returning.is_some() {
         return Some(format!("only {} has RETURNING", if s.returning.is_some() { "the prototype" } else { "the program" }));
     }

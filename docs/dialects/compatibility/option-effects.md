@@ -1161,7 +1161,12 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `FOLD-CALL-NAME"UPPER"` of Micro Focus (HRCDRHCDIR3F): the names which `CALL` and `CANCEL` use are in upper
   case, as they are without `CASE` anyway. `FOLD-CALL-NAME"LOWER"` puts those of `CALL`, `CANCEL`, `ENTRY` and
   `PROGRAM-ID` in lower case (the rule `run.program-names = "lower-case"`), so a program with it and one without
-  do not find each other by name, as on a system whose file names have case. With `CASE` both are refused.
+  do not find each other by name, as on a system whose file names have case.
+- `CASE` of Micro Focus (HRCDRHCDIR1R): the letters count in the names of programs that are not in others, and of
+  `ENTRY` (`run.program-names = "same-case-outside"`). They never count in the names of contained programs (HRLHLHPDFX02 of Enterprise Developer 2.1).
+  - With `FOLD-CALL-NAME` the names of `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are folded as without `CASE`. The name in
+    `SET … TO ENTRY` stays as it is written (HRCDRHCDIR3F), and is compared with the folded names (`"upper-case-but-set"`, `"lower-case-but-set"`).
+  - The names go by the directives of the file with the statement, those of `ENTRY` too.
 - `MFCOMMENT` and `NOMFCOMMENT` of Micro Focus (HRCDRHCDIR4F) can be given anywhere: a line with `*` in its first column is a comment line, or not, from there on. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`. So is a line with a control character below the space in its first column (the sequence number in HRLHLHINTR01U905 and HRLHLHCPRO01U979 of Visual COBOL 8.0, and in `lrintr` and `lrcpro` of Net Express 3.0 to 4.0 and Server Express 2.0). Other dialects are not changed by this (test `control_characters_by_sequence_numbers`).
   - A tab there is put to its stop first by `SOURCETABSTOP` (HRCDRHCDIRCE), the default, so the line is program text, which starts at that stop; with `NO-SOURCETABSTOP` it stays one character below the space, and the line is a comment line.
   - No page states this order outright. The evidence is indirect: "Building the project" of Upgrading to Visual COBOL for Visual Studio 10.0 (Upgrading_to_VC_for_VS_100.pdf, p. 15; the same text in Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0, pp. 148-149; GUID-66D06BD6 is its HTML page) says that as a COBOL tab is eight characters and the IDE's four, "lines of code might be starting in the sequence number and indicator areas section (columns one to seven) of the program instead of from column eight", and that `SOURCETABSTOP(n)` fixes this, n being "the number of space characters by which to expand tab characters during compilation". So the areas are told after the tabs are expanded.

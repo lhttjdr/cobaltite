@@ -142,7 +142,7 @@ With the call convention 1024 of Micro Focus the item of `RETURNING` or `GIVING`
 
 A source with call prototypes (`PROGRAM-ID. X IS EXTERNAL.`, HRLHLHPDFX02) runs, is compiled and is translated to Java: the prototypes are not executed (HRLHLHPDF601), and the run starts with the first program which is none. A source with nothing but prototypes is refused by `run`.
 
-A prototype describes the program of its `PROGRAM-ID` and that of each of its `ENTRY` statements (HRLHLHPDF902). It counts for a `CALL` with a literal of that name in the same source, not for a `CALL` of a name in an item or of a pointer (HRLHLHPDF804).
+A prototype describes the program of its `PROGRAM-ID` and that of each of its `ENTRY` statements (HRLHLHPDF902). It counts for a `CALL` with a literal of that name in the same source, not for a `CALL` of a name in an item or of a pointer (HRLHLHPDF804). With `CASE` the letters of the two names count ([small letters](../../using/program-names.md#small-letters-with-case)).
 
 What the `CALL` takes from the prototype (HRLHLHDPF602):
 

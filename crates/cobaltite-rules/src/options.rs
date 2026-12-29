@@ -553,7 +553,7 @@ mod tests {
         }
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
-        assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));
+        assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::OuterCase)));
         assert_eq!(s.rules.storage.after_variable_table, Some(AfterTable::Moves));
         assert_eq!(s.rules.storage.signed_binary.as_ref().unwrap().get(1), Some(2));
         assert_eq!(set("CURRENCY-SIGN\"70\"").currency, Some('F'));
@@ -723,14 +723,29 @@ mod tests {
             assert!(all.len() == 1 && all[0].contains(why), "{wrong}: {all:?}");
         }
         assert_eq!(set("DEFAULTBYTE\"64\"").rules.run.first_value, Some(crate::FirstValue::Byte(64)));
-        // FOLD-CALL-NAME"LOWER" with NOCASE, in any order; not with CASE.
+        // FOLD-CALL-NAME"LOWER" with NOCASE, in any order.
         for text in ["FOLDCALLNAME\"LOWER\"", "CASE NOCASE FOLDCALLNAME\"LOWER\"", "NOCASE FOLD-CALL-NAME\"LOWER\""] {
             assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::LowerCase), "{text}");
         }
         for text in ["FOLDCALLNAME\"LOWER\" NOFOLDCALLNAME", "FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\""] {
             assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::AnyCase), "{text}");
         }
-        assert_eq!(refused("FOLDCALLNAME\"LOWER\" CASE"), [format!("not supported: the option CASE, {}", point("UDI005", "as FOLD-CALL-NAME is not known with CASE"))]);
+        // With CASE, in any order too: all names are folded but that of SET ... TO ENTRY (HRCDRHCDIR3F of Visual COBOL 11.0).
+        for (text, names) in [
+            ("CASE", ProgramNames::OuterCase),
+            ("FOLDCALLNAME\"LOWER\" CASE", ProgramNames::LowerCaseButSet),
+            ("CASE FOLDCALLNAME\"LOWER\"", ProgramNames::LowerCaseButSet),
+            ("CASE FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\"", ProgramNames::UpperCaseButSet),
+            ("CASE FOLDCALLNAME\"UPPER\" NOFOLDCALLNAME", ProgramNames::OuterCase),
+            ("CASE FOLDCALLNAME\"LOWER\" NOCASE", ProgramNames::LowerCase),
+            ("CASE FOLDCALLNAME\"UPPER\" NOCASE", ProgramNames::AnyCase),
+            ("FOLDCALLNAME\"LOWER\" CASE NOCASE NOFOLDCALLNAME", ProgramNames::AnyCase),
+            ("FOLDCALLNAME\"LOWER\" CASE NOFOLDCALLNAME", ProgramNames::OuterCase),
+            // DIALECT"ENTCOBOL" sets FOLD-CALL-NAME"UPPER".
+            ("CASE DIALECT\"ENTCOBOL\"", ProgramNames::UpperCaseButSet),
+        ] {
+            assert_eq!(set(text).rules.run.program_names, Some(names), "{text}");
+        }
         assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
@@ -3184,6 +3199,28 @@ mod tests {
         for line in ["FOLD-CALL-NAME\"UPPER\"", "FOLD-CALL-NAME\"LOWER\"", "FOLD-CALL-NAME\"LOWER\" FOLD-CALL-NAME\"UPPER\"", "FOLD-CALL-NAME\"LOWER\" NOFOLD-CALL-NAME"] {
             assert_eq!(applied(line).1, ProgramNames::LowerCase, "{line}");
         }
+        // "same-case" of a file counts as CASE where FOLD-CALL-NAME is given, and holds again without it.
+        let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
+        rules.run.program_names = Some(ProgramNames::SameCase);
+        let mut s = Settings::new(rules.into());
+        for (line, names) in [("TRUNC", ProgramNames::SameCase), ("FOLD-CALL-NAME\"UPPER\"", ProgramNames::UpperCaseButSet), ("NOFOLD-CALL-NAME", ProgramNames::SameCase)] {
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            assert_eq!(s.rules.run.program_names, Some(names), "{line}");
+        }
+        // FOLD-CALL-NAME from outside the source, and CASE and NOCASE in it: what is known of the rule names the directive which gave the value.
+        let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+        for (line, names) in [("FOLD-CALL-NAME\"LOWER\"", ProgramNames::LowerCase), ("CASE", ProgramNames::LowerCaseButSet), ("NOCASE", ProgramNames::LowerCase), ("CASE", ProgramNames::LowerCaseButSet), ("NOFOLD-CALL-NAME", ProgramNames::OuterCase)] {
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            assert_eq!((s.rules.run.program_names, s.rules.known["run.program-names"].file.as_str()), (Some(names), line));
+        }
+        // A folded value of a rule file stays with FOLD-CALL-NAME, and CASE and NOCASE take its place.
+        let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
+        rules.run.program_names = Some(ProgramNames::LowerCase);
+        let mut s = Settings::new(rules.into());
+        for (line, names) in [("FOLD-CALL-NAME\"UPPER\"", ProgramNames::LowerCase), ("CASE", ProgramNames::UpperCaseButSet), ("NOFOLD-CALL-NAME", ProgramNames::OuterCase), ("NOCASE", ProgramNames::AnyCase)] {
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            assert_eq!(s.rules.run.program_names, Some(names), "{line}");
+        }
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
         assert_eq!(s.apply(&Line::Set("FOLD-CALL-NAME\"LOWER\"".into()), Place::BeforeAll), [""; 0]);
         assert_eq!(s.rules.run.program_names, Some(ProgramNames::LowerCase));
@@ -3365,10 +3402,10 @@ mod tests {
         assert!(set("NOMF").no_mf && !set("NOMF MF").no_mf);
         assert!(set("FOLD-CALL-NAME\"UPPER\"").folds_call_names);
         assert!(set("FOLDCALLNAME\"LOWER\"").folds_to_lower && !set("FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\"").folds_to_lower);
-        // With CASE the names keep their case, and how FOLD-CALL-NAME changes that is not known.
-        let both = format!("not supported: the option CASE, {}", point("UDI005", "as FOLD-CALL-NAME is not known with CASE"));
-        assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both.clone()]);
-        assert_eq!(refused("CASE FOLDCALLNAME\"UPPER\""), [both.replace("option CASE", "option FOLDCALLNAME\"UPPER\"")]);
+        // With CASE all names but that of SET ... TO ENTRY are folded, in either order (HRCDRHCDIR3F).
+        for text in ["FOLDCALLNAME\"UPPER\" CASE", "CASE FOLDCALLNAME\"UPPER\""] {
+            assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::UpperCaseButSet), "{text}");
+        }
         // These can be between programs (their pages: "$SET" is "任意").
         let anywhere = refusals(Dialect::MicroFocus, Line::Set("ZERO-LENGTH-FALSE NOMFCOMMENT MFCOMMENT".into()), Place::BetweenPrograms);
         assert_eq!(anywhere, [""; 0]);

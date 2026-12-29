@@ -81,6 +81,7 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
         let count = told.take(found, said, &lowering);
         if let Some(all) = &lowered {
             told.warn(found, shared_names(all, sink()));
+            told.warn(found, open_letters(all, sink()));
         }
         for &command in &lowering {
             match (command, &lowered) {
@@ -334,7 +335,7 @@ fn runs(all: &Lowered, sink: &mut Sink) -> bool {
 /// not make so. Two programs which are not in others cannot have the same name (HRLHLHCLANU008), nor can two contained ones of
 /// one compilation unit (HRLHLHPDFX02); the page on ENTRY (HRLHLHPDF902) does not tell of entry points with the same name.
 fn shared_names(all: &Lowered, mut sink: Sink) -> Sink {
-    for s in cobaltite_ir::shared_names(&all.programs).iter().filter(|s| !s.is_by_as) {
+    for s in cobaltite_ir::shared_names(&all.programs, &cobaltite_interp::can_answer).iter().filter(|s| !s.is_by_as) {
         let file = all.file(s.program);
         let is_micro_focus = all.programs[0].rules.pointers == cobaltite_rules::Pointers::MicroFocus;
         let why = match (s.is_of_entries, is_micro_focus) {
@@ -347,6 +348,18 @@ fn shared_names(all: &Lowered, mut sink: Sink) -> Sink {
         let text = format!("{}, so a run which gets to this statement ends there: {why}", s.text);
         let line = format!("{}: {text}", all.file_of(&s.position, &file));
         sink.warning(&line, "not-executable", ids::RUN_SHARED_NAME, &text, |p| json::ir_position(p, Path::new(&file), &s.position));
+    }
+    sink
+}
+
+/// [MF] The statements whose result depends on whether a name without quotation marks is in capitals with CASE (UCA082), which can end a run
+/// that gets there: a CALL before can have settled it.
+fn open_letters(all: &Lowered, mut sink: Sink) -> Sink {
+    for (program, position, text) in cobaltite_ir::open_letters(&all.programs, &cobaltite_interp::can_answer) {
+        let file = all.file(program);
+        let text = format!("{text}, so a run which gets to this statement can end there");
+        let line = format!("{}: {text}", all.file_of(&position, &file));
+        sink.warning(&line, "not-executable", ids::RUN_NAME_LETTERS, &text, |p| json::ir_position(p, Path::new(&file), &position));
     }
     sink
 }

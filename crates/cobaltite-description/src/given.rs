@@ -382,6 +382,42 @@ pub fn tells_of(d: &Description, name: &str, has_case: bool) -> bool {
     d.calls.iter().any(|c| if has_case { c.program == name } else { c.program.eq_ignore_ascii_case(name) })
 }
 
+/// What a run has beside its programs which can answer a CALL.
+#[derive(Clone, Copy)]
+pub struct Answering<'a> {
+    pub library: Option<cobaltite_rules::libraries::Library>,
+    pub description: Option<&'a Description>,
+    /// Whether the names of programs have upper and lower case.
+    pub has_case: bool,
+    /// The program with the CALL is one of Pro*COBOL.
+    pub is_oracle: bool,
+    pub is_unit_test: bool,
+    pub has_mq: bool,
+}
+
+impl Answering<'_> {
+    /// [MF] Whether something else than a program, an entry point or a class extension answers a CALL of this name: the description of the
+    /// input, or a routine which is executed. One which is known but not executed does not, as the run ends there too.
+    pub fn answers(&self, name: &str) -> bool {
+        let described = self.description;
+        let is_sqllib = || matches!(&*name.to_ascii_uppercase(), "SQLADR" | "SQLROWIDGET" | "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS");
+        described.is_some_and(|d| tells_of(d, name, self.has_case))
+            || cobaltite_rules::libraries::executed(self.library, name).is_some()
+            || self.is_unit_test && cobaltite_runtime::unit_test::routine(name).is_some_and(|r| r.with_length.is_some())
+            || self.is_oracle && is_sqllib()
+            || described.is_some_and(|d| d.ims.is_some()) && crate::dli::exec::is_dli_call(name).is_some()
+            || described.is_some_and(|d| d.opentp1.is_some()) && crate::opentp1::program(name).is_some() && crate::opentp1::refused_program(name).is_none()
+            || self.has_mq && crate::mq::call(name).is_some()
+    }
+}
+
+/// [MF] Whether something else than a program, an entry point or a class extension can answer a CALL of this name in some run of the program
+/// with the CALL: what is known before one, but for `[[calls]]` of a description, which can have any name.
+pub fn can_answer(library: Option<cobaltite_rules::libraries::Library>, is_oracle: bool, name: &str) -> bool {
+    let with_all = Answering { library, description: None, has_case: true, is_oracle, is_unit_test: true, has_mq: true };
+    with_all.answers(name) || crate::dli::exec::is_dli_call(name).is_some() || crate::opentp1::program(name).is_some() && crate::opentp1::refused_program(name).is_none()
+}
+
 /// The calls which a description tells, and how often each happened.
 #[derive(Clone, Debug, Default)]
 pub struct Calls {
@@ -440,6 +476,30 @@ mod tests {
     use super::*;
     use crate::sql::database::Chars;
     use cobaltite_runtime::{Decimal, Number, Signs};
+    /// [MF] What else than a program answers a name, each only under its condition (UCA082, HRCDRHCDIR1R of Visual COBOL 11.0): the description for its
+    /// own letters, a routine which is executed, those of the unit tests while one runs, those of SQLLIB for Pro*COBOL, DL/I, OpenTP1 and MQ where the
+    /// description has them.
+    #[test]
+    fn what_answers_a_name_hrcdrhcdir1r() {
+        use cobaltite_rules::libraries::Library;
+        let read = |text: &str| crate::Description::parse(&format!("format = 1\n{text}"), "given.toml", std::path::Path::new("")).unwrap_or_else(|e| panic!("{e:?}"));
+        let told = read("[[calls]]\nprogram = \"SUB\"\n");
+        let none = Answering { library: Some(Library::MicroFocus), description: None, has_case: true, is_oracle: false, is_unit_test: false, has_mq: false };
+        let with = Answering { description: Some(&told), ..none };
+        assert_eq!([none.answers("SUB"), with.answers("SUB"), with.answers("sub")], [false, true, false]);
+        assert!(Answering { has_case: false, ..with }.answers("sub"));
+        assert_eq!([none.answers("cbl_or"), Answering { library: None, ..none }.answers("cbl_or")], [true, false]);
+        // A routine which is known but not executed ends the run, and so does one of the unit tests which is not run.
+        let unit = Answering { is_unit_test: true, ..none };
+        assert_eq!([none.answers("mfu_assert_fail"), unit.answers("mfu_assert_fail"), unit.answers("mfu_get_file")], [false, true, false]);
+        assert_eq!([none.answers("sqlglm"), Answering { is_oracle: true, ..none }.answers("sqlglm")], [false, true]);
+        assert_eq!([none.answers("mqopen"), Answering { has_mq: true, ..none }.answers("mqopen")], [false, true]);
+        assert_eq!([none.answers("cbltdli"), with.answers("cbltdli"), none.answers("cbldcrpc"), with.answers("cbldcrpc")], [false; 4]);
+        // Before a run each of them can be.
+        let can = |is_oracle, name| can_answer(Some(Library::MicroFocus), is_oracle, name);
+        assert_eq!(["cbl_or", "mfu_assert_fail", "mqopen", "cbltdli", "cbldcrpc", "sub"].map(|n| can(false, n)), [true, true, true, true, true, false]);
+        assert_eq!([can(false, "sqlglm"), can(true, "sqlglm")], [false, true]);
+    }
 
     /// A number which SQL, CICS or a CALL gives to COMP-5 or COMP-X of Micro Focus is stored where the bytes hold it, "to
     /// the largest binary number for which the allocated storage has space" (HRLHLHCLANU943; gor1gbCfj_mv7KpGDb7mTQ), and

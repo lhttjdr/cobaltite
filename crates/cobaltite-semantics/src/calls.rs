@@ -403,6 +403,8 @@ pub(crate) struct Header {
     pub returns_unknown: bool,
     /// An ENTRY which has RETURNING, or whose program has it in the header.
     pub is_unsettled: bool,
+    /// The name with its letters as they are written, see [`outside_letters`].
+    pub letters: String,
 }
 
 #[derive(Clone, Debug)]
@@ -429,7 +431,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let Some(name) = call.child_named("programName") else { continue };
         let literal = name.child_named("alphanumericLiteral").filter(|_| !name.has_child("concatenatedLiteral"));
         // [MF] CALL of a program prototype alone calls the program which that names (HRLHLHPDF804).
-        let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| x.program.clone());
+        let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| x.program.as_ref().map(|name| name.to_uppercase()));
         let to: Vec<String> = literal.and_then(|l| name_in(p, &text_of(&l))).or_else(by_prototype).into_iter().collect();
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
@@ -1224,14 +1226,16 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let name = outside_name(p).map(|n| n.to_uppercase()).or_else(|| unquoted(&p.name)).unwrap_or_else(|| p.name.clone());
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         let parameters = parameters.filter(|_| !by_translator);
-        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false });
+        let letters = outside_letters(p);
+        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false, letters: letters.clone() });
         if let Some(parameters) = by_cics {
-            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false });
+            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false, letters });
         }
     }
     for (step, entry) in entries {
         let Some(entry) = entry else { continue };
-        let Some(name) = entry.child_named("literal").and_then(|l| name_in(p, &text_of(&l))) else { continue };
+        let Some(letters) = entry.child_named("literal").and_then(|l| letters_in(p, &text_of(&l))) else { continue };
+        let name = letters.to_uppercase();
         let names = entry.children_named("dataName");
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
@@ -1248,7 +1252,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
             }
         }
         let is_unsettled = has_returning || result.is_some();
-        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), is_unsettled });
+        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), is_unsettled, letters });
     }
     out
 }
@@ -1315,7 +1319,12 @@ fn hexadecimal(settings: &Settings, text: &str) -> Option<Vec<u8>> {
 /// that `Z"SUB"` is SUB, but `C"SUB\n"` is not. For one byte from X"80" on it is the literal itself, `X"91"`, the number
 /// of a routine of the library. `None` where it is not known.
 pub(crate) fn name_in(p: &Program, literal: &str) -> Option<String> {
-    if let Some(name) = unquoted(literal) {
+    letters_in(p, literal).map(|name| name.to_uppercase())
+}
+
+/// The same with the letters as they are written.
+pub(crate) fn letters_in(p: &Program, literal: &str) -> Option<String> {
+    if let Some(name) = as_written(literal) {
         return Some(name);
     }
     let bytes = hexadecimal(&p.settings, literal).filter(|_| p.library().is_some());
@@ -1323,7 +1332,7 @@ pub(crate) fn name_in(p: &Program, literal: &str) -> Option<String> {
     if let (Some(n @ 0x80..=0xFF), None) = (inside.next(), inside.next()) {
         return Some(format!("X\"{n:02X}\""));
     }
-    name_with_prefix(&p.settings, literal).map(|t| t.to_uppercase())
+    name_with_prefix(&p.settings, literal)
 }
 
 /// The name of a program or an entry point in a literal with a prefix, `Z"Sub"`, `C"Sub"` or `X"537562"`, upper and lower case, and
@@ -2023,6 +2032,36 @@ pub fn outside_name(p: &Program) -> Option<String> {
     let literal = first_below(&definition, "programIdParagraph")?.child_named("literal")?;
     let text = text_of(&literal);
     as_written(&text).or_else(|| name_with_prefix(&p.settings, &text)).or_else(|| name_in(p, &text))
+}
+
+/// The name in the PROGRAM-ID of a program or a prototype with its letters as they are written: the word, or the literal. [MF] That of a
+/// program without the paragraph is the basename of its file (HRLHLHPDFX01), as the file is written.
+pub fn letters_of_name(p: &Program) -> String {
+    let paragraph = ["programIdParagraph", "programPrototypeIdParagraph", "callPrototypeIdParagraph"].iter().find_map(|n| crate::build::part(&p.node, n));
+    let name = paragraph.and_then(|i| i.child_named("programName").or_else(|| i.child_named("name"))).map(|n| text_of(&n));
+    let Some(text) = name else { return crate::build::letters_by_file(p).unwrap_or_else(|| p.name.clone()) };
+    // Of a word IDENTIFIERLEN can have cut the end.
+    letters_in(p, &text).unwrap_or_else(|| text.trim().chars().take(p.name.chars().count()).collect())
+}
+
+/// The name in capitals of a program or a prototype whose name for the system no page settles with CASE, the point UCA082: that of one which
+/// is not in another program, given by a word with a small letter, without AS.
+pub fn open_capitals(p: &Program) -> Option<String> {
+    let has_case = p.settings.rules.run.program_names == Some(cobaltite_rules::ProgramNames::OuterCase);
+    let paragraph = ["programIdParagraph", "programPrototypeIdParagraph", "callPrototypeIdParagraph"].iter().find_map(|n| crate::build::part(&p.node, n));
+    let paragraph = paragraph.filter(|_| has_case && p.parent.is_none())?;
+    let name = paragraph.child_named("programName").or_else(|| paragraph.child_named("name"))?;
+    let is_word = letters_in(p, &text_of(&name)).is_none() && first_below(&name, "alphanumericLiteral").is_none() && !paragraph.has_child("literal");
+    let letters = letters_of_name(p);
+    let capitals = letters.to_ascii_uppercase();
+    (is_word && capitals != letters).then_some(capitals)
+}
+
+/// The name of a program or a prototype for the system (HRLHLHPDFX02), with its letters: the literal after AS, or its own.
+pub fn outside_letters(p: &Program) -> String {
+    let paragraph = crate::build::part(&p.node, "programPrototypeIdParagraph").filter(|_| p.is_prototype());
+    let literal = paragraph.and_then(|i| i.child_named("literal")).and_then(|l| letters_in(p, &text_of(&l)));
+    literal.or_else(|| outside_name(p)).unwrap_or_else(|| letters_of_name(p))
 }
 
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the

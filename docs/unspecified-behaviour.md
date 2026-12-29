@@ -259,6 +259,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -305,7 +306,6 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
 | `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
 | `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
-| `UDI005` | `unspecified.directives.fold-call-name-with-case` | unknown | MF | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
@@ -874,6 +874,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA079`: `CALL` or `CANCEL` of the name of a function (HRLHLHPDF804, HRLHLHPDFX08). A literal is refused before the run, an item at the statement. No level accepts it.
   - `UCA080`: a program and a function of one source with the same name (HRLHLHPDFX08, HRLHLHPDF206). It is refused before the run. No level accepts it.
   - `UCA081`: a look at the returning item of a function to which nothing has given a value in this activation (HRLHLHDPF602, HRLHLHCPRO01U052). `unguaranteed`: zero for a numeric item, spaces for others. Compiled programs do the same; Java does not have functions of the user.
+- `UCA082` (MF): the letters of a program name with `CASE`. What to do: [names with small letters](using/program-names.md#small-letters-with-case). The search is in [evidence](evidence/micro-focus.md#mf-case-default).
+  - Asked at a `CALL`, `CANCEL` or `SET ... TO ENTRY` whose result depends on whether `PROGRAM-ID. sub.` without quotation marks is `sub` (HRCDRHCDIR1R) or `SUB` (HRLHLHCLANU005). A `CALL` without `ON EXCEPTION` which one reading alone lets go on settles the reading for the run, and nothing after it is asked.
+  - Asked too at a `SET ... TO ENTRY` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`: the directive does not affect that name (HRCDRHCDIR3F).
+  - `unguaranteed`: names are as they are written. Java stops at the point and refuses that level.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).

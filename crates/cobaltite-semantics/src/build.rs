@@ -141,9 +141,20 @@ fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
     if rules.programs_named_by_file != Some(true) || !unit.has_child("programDefinition") {
         return None;
     }
+    Some(base_of_file(unit)?.to_uppercase())
+}
+
+/// The basename of the file of a unit, with the letters which the file has.
+fn base_of_file(unit: &Rc<Tree>) -> Option<String> {
     let start = unit.start_position()?;
     let base = std::path::Path::new(start.resource_name()?).file_stem()?;
-    Some(base.to_str()?.to_uppercase())
+    Some(base.to_str()?.to_string())
+}
+
+/// [MF] The name of such a program as the file has it: with CASE names outside are not converted (HRCDRHCDIR1R).
+pub(crate) fn letters_by_file(p: &Program) -> Option<String> {
+    let has_paragraph = part(&p.node, "programIdParagraph").is_some();
+    base_of_file(&p.node).filter(|base| !has_paragraph && base.to_uppercase() == p.name)
 }
 
 /// [MF] The word of PROGRAM-ID as it is written, where IDENTIFIERLEN has cut it (GUID-E0DE015B).

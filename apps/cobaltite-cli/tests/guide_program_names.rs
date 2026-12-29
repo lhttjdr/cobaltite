@@ -238,3 +238,27 @@ fn a_rule_file_without_the_rule_hrlhlhpdfx02() {
     f.shows("cobaltite run --rules without.toml --rules with.toml RULE.cbl", &nested, "found\n");
     f.shows("cobaltite run --rules without.toml RULE.cbl", &changed(NAMES, "CALL \"S2\"", "CALL \"EXTY\""), "found\n");
 }
+
+/// With CASE no page settles the letters of a name without quotation marks (HRCDRHCDIR1R, HRLHLHCLANU005): the point UCA082, and each remedy
+/// of the guide, in run and in Java.
+#[test]
+fn small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
+    let f = Folder::new("letters");
+    let (small, run, message) = (example("$SET CASE"), example("MF SMALL.cbl"), example("CALL of sub, which finds"));
+    f.tells(&run, &small, "", &message);
+    let quoted = changed(&changed(&small, "PROGRAM-ID. sub.", "PROGRAM-ID. \"sub\"."), "END PROGRAM sub.", "END PROGRAM \"sub\".");
+    f.shows(&run, &quoted, "sub\nnone\n");
+    f.shows(&run, &changed(&small, "$SET CASE", "$SET CASE FOLDCALLNAME\"UPPER\""), "sub\nsub\n");
+    f.shows(&run, &changed(&small, "$SET CASE", "$SET NOCASE"), "sub\nsub\n");
+    // A CALL without a phrase settles the name for what comes after it.
+    f.shows(&run, &changed(&small, "CALL \"sub\" ON EXCEPTION DISPLAY \"none\" END-CALL", "CALL \"sub\""), "sub\nnone\n");
+    f.shows("cobaltite run --dialect MF --unspecified UCA082=unguaranteed SMALL.cbl", &small, "sub\nnone\n");
+    f.tells("cobaltite java --dialect MF --unspecified UCA082=unguaranteed -o out SMALL.cbl", &small, "", "UCA082 is accepted, which Java does not follow");
+    assert!(!f.0.join("out").exists() || std::fs::read_dir(f.0.join("out")).unwrap().next().is_none(), "nothing is written");
+    let check = same(|page| page.split('`').filter(|c| c.starts_with("cobaltite check --json --for run,compile")).map(str::to_string).collect()).remove(0);
+    f.write("SMALL.cbl", &small);
+    let (accepted, document, errors) = f.command(&format!("{check} --dialect MF SMALL.cbl"));
+    assert!(accepted, "{errors}");
+    assert_eq!(document.matches("\"run.program.letters\"").count(), 2, "{document}");
+    // The capital letters of a SET ... TO ENTRY with FOLD-CALL-NAME"LOWER" are in `call_cases` (CALLS-1335, 1336).
+}

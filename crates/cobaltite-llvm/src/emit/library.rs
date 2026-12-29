@@ -12,7 +12,7 @@ use super::Gen;
 pub(super) const DECLARATIONS: &str = "\
 %library.argument = type { ptr, i64, i64, i32, i32 }
 declare zeroext i1 @cbl_library_is(ptr, i32, i32, ptr, i64)
-declare zeroext i1 @cbl_calls_routine(ptr, i32, ptr, i64, i1 zeroext, i1 zeroext)
+declare zeroext i1 @cbl_calls_routine(ptr, i32, ptr, i64, i1 zeroext, i1 zeroext, i1 zeroext)
 declare void @cbl_library_call(ptr, i32, i32, ptr, i64, ptr, i64, ptr, i64, i32, i1 zeroext)
 ";
 
@@ -33,9 +33,9 @@ impl Gen<'_> {
     }
 
     /// Whether the CALL of the name at `name` is one of such a routine, asked when the program runs.
-    pub(super) fn calls_routine(&mut self, name: &str, length: &str, is_dynamic: bool) -> String {
+    pub(super) fn calls_routine(&mut self, name: &str, length: &str, is_dynamic: bool, has_phrase: bool) -> String {
         let (caller, is_oracle) = (self.program, self.programs[self.program].oracle.is_some());
-        self.call("i1", "cbl_calls_routine", &format!("ptr %ctx, i32 {caller}, ptr {name}, i64 {length}, i1 zeroext {is_dynamic}, i1 zeroext {is_oracle}"))
+        self.call("i1", "cbl_calls_routine", &format!("ptr %ctx, i32 {caller}, ptr {name}, i64 {length}, i1 zeroext {is_dynamic}, i1 zeroext {is_oracle}, i1 zeroext {has_phrase}"))
     }
 
     /// Before a CALL of a program which is not there: its arguments have to be known, as [`Self::check_known`] has it. A routine which is
@@ -50,7 +50,7 @@ impl Gen<'_> {
         let (look, on) = (self.label(), self.label());
         self.line(format!("br i1 {some}, label %{look}, label %{on}"));
         self.start(&look);
-        let is_routine = (self.can_call_routine(literal) && given.clone().any(|a| !is_value(a))).then(|| self.calls_routine(name, length, true));
+        let is_routine = (self.can_call_routine(literal) && given.clone().any(|a| !is_value(a))).then(|| self.calls_routine(name, length, true, false));
         for a in given {
             let next = is_routine.as_ref().filter(|_| !is_value(a)).map(|is| {
                 let (used, next) = (self.label(), self.label());

@@ -3,14 +3,15 @@
 use std::ops::Range;
 
 use cobaltite_ir::{Argument, BlockId, Convention, Returning, Taken};
+use cobaltite_runtime::programs::By;
 
 use crate::{Machine, Problem, Result1};
 
 impl<'a> Machine<'a> {
     /// The program and the number of the entry point which a CALL of this name finds, if no program has the name.
     /// Only programs which are not in others have them (HRLHLHPDF902).
-    pub(crate) fn entry_number(&self, name: &str, is_dynamic: bool) -> Result1<Option<(usize, usize)>> {
-        cobaltite_ir::programs::find_entry(self.programs, name, is_dynamic).map_err(Problem::Text)
+    pub(crate) fn entry_number(&self, by: By, name: &str, is_dynamic: bool) -> Result1<Option<(usize, usize)>> {
+        cobaltite_ir::programs::find_entry(self.programs, self.current.program, by, name, is_dynamic).map_err(Problem::Text)
     }
 
     /// Whether the program was called, and not cancelled since, so that its entry points can be used.

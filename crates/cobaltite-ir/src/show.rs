@@ -425,7 +425,7 @@ impl Display for End {
             End::XmlEvent(p) => write!(f, "perform {} to the end of #{} for an event, then {}; or go to {}", p.first, p.last, p.ask, p.done),
             End::StopSort { file, implied: false, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
             End::StopSort { file, implied: true, next } => write!(f, "go to {next}, unless the sorting of {file} was stopped there"),
-            End::Call { program, arguments, returning, convention, then, otherwise } => {
+            End::Call { program, arguments, returning, convention, then, otherwise, letters: _ } => {
                 write!(f, "call {program} (")?;
                 for (i, a) in arguments.iter().enumerate() {
                     write!(f, "{}", if i == 0 { "" } else { ", " })?;

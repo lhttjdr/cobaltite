@@ -524,7 +524,7 @@ pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
             }
         }
         End::StopSort { file: _, implied: false, next: _ } => l.sort_return(program),
-        End::Call { program: name, arguments, returning: _, convention: _, then: _, otherwise: _ } => {
+        End::Call { program: name, arguments, returning: _, convention: _, then: _, otherwise: _, letters: _ } => {
             l.0.extend(crate::undefined::call_uses(program, end));
             l.told(name);
             let mut out = Vec::new();

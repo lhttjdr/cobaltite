@@ -76,7 +76,7 @@ How the kinds map to severities:
 | `preprocessing` | `warning` | no | the preprocessor's problems, such as a missing copybook; without `--preprocess`, one for a file with statements which were not read ([copybooks](copybooks.md#a-copy-which-is-not-done-stops-the-program)) |
 | `problem` | `error` | yes | a certain problem |
 | `not-executable` | `error` | yes | what cannot be executed, compiled or translated: from `run`, and from `check` with `--for` |
-| `not-executable` | `warning` | no | what ends a run only if it gets there: from `check` with `--for run` or `compile` (`run.program.shared-name`) |
+| `not-executable` | `warning` | no | what ends a run only if it gets there: from `check` with `--for run` or `compile` (`run.program.shared-name`, `run.program.letters`) |
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
@@ -228,6 +228,7 @@ not by the text.
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
 | `check.sql.sqlca-not-filled` | the SQLCA moved as a whole or passed on, in which fields are not filled or can be not known ([SQL](input/sql.md#the-sqlca-as-a-whole)) |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
+| `run.program.letters` | a CALL, CANCEL or SET ... TO ENTRY which finds a program only by one reading of a name without quotation marks, with CASE |
 | `run.program.shared-name` | a CALL, CANCEL or SET ... TO ENTRY of a name which several programs or entry points have |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
@@ -319,6 +320,7 @@ The parts of the document which matter here, with the texts cut:
 - A point which the policy accepts is a warning, as `run` gives it, and refuses nothing.
 - A `CALL` of a [routine of the compiler's library](library-routines.md) which Cobaltite does not have refuses nothing, as the run ends only where it is reached. With `--for` its remark `CAL003` has the severity of the rule in `[lint]`, by default `warning`, and a warning or an error gives the exit code 1.
 - A `CALL`, `CANCEL` or `SET ... TO ENTRY` with the name of several programs or entry points is a warning too (`run.program.shared-name`), without `refused_by`: the run ends only if it gets there ([program-names.md](program-names.md#as-with-the-name-of-another-program)).
+- A `CALL`, `CANCEL` or `SET ... TO ENTRY` whose result depends on the letters of a program name without quotation marks, with the directive `CASE` of Micro Focus, is a warning (`run.program.letters`), without `refused_by`: a run which gets there can end with `UCA082`, but a `CALL` before it can have settled the name ([program-names.md](program-names.md#small-letters-with-case)). There is none where the policy accepts the point, nor for a name in an item. Without the description of the input `check` does not know which names its `[[calls]]` answers: a `CALL` of such a name can end the run too.
 
 The object `for` has an entry for each command which was named:
 

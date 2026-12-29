@@ -72,7 +72,7 @@
 | `preprocessing` | `warning` | 否 | 预处理的问题，例如找不到 copybook；没有 `--preprocess` 时，每个含有未读取语句的文件报告一条（[副本](copybooks.md#没有完成的-copy-会让程序停下)） |
 | `problem` | `error` | 是 | 确定的问题 |
 | `not-executable` | `error` | 是 | 不能执行、编译或翻译的内容：由 `run` 给出，`check` 在有 `--for` 时也给出 |
-| `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`） |
+| `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`、`run.program.letters`） |
 | `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
@@ -222,6 +222,7 @@
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
+| `run.program.letters` | 使用 CASE 时，只按不带引号的名字的一种读法才能找到程序的 CALL、CANCEL 或 SET ... TO ENTRY |
 | `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL 或 SET ... TO ENTRY |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
@@ -313,6 +314,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
 - `CALL`、`CANCEL` 或 `SET ... TO ENTRY` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- 使用 Micro Focus 的指令 `CASE` 时，如果 `CALL`、`CANCEL` 或 `SET ... TO ENTRY` 的结果取决于不带引号的程序名的大小写，也是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束，但之前的 `CALL` 可能已经确定了名字（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。没有输入描述时，`check` 不知道其中的 `[[calls]]` 应答哪些名字：对这种名字的 `CALL` 也可能使运行结束。
 
 对象 `for` 为每个写出的命令各有一项：
 

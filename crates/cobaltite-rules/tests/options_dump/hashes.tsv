@@ -99,7 +99,7 @@ mf	(none) maps_names	b447d6738631ab38	-	-
 mf	(none) mf_dialect	b3eb7e8dd7e5ee12	-	-
 mf	(none) ms	b447d6738631ab38	-	-
 mf	(none) n_is_dbcs	b2f32228ac65b3f8	-	-
-mf	(none) names_folded_by_directive	b447d6738631ab38	-	-
+mf	(none) names_before_folding	af02599116823642	-	-
 mf	(none) names_printer_files	b447d6738631ab38	-	-
 mf	(none) native_ebcdic	b447d6738631ab38	-	-
 mf	(none) native_floats	b447d6738631ab38	-	-
@@ -1842,9 +1842,9 @@ mf	CANCELLBR	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	CANCELLBR"1"	9025a2084261eae1	5a249acaa8093dd5	2ec0f6460f5ddc25
 mf	CANCELLBR"256"	107928518c79c3cd	dbf35c36b915a7e5	ea2117103dac1725
 mf	CANCELLBR"X"	f9300e06593bf609	8fd0b2745ca11e25	7a35fbb02fbfd325
-mf	CASE	9f85df7391e512a3	d7ae8a6af7d015cd	60ff5e7642eeee35
-mf	CASE FOLDCALLNAME"UPPER"	2e049c6148980ea5	4cb64572041609ff	b6e167edb3440a85
-mf	CASE NOCASE FOLDCALLNAME"LOWER"	dc28ecb71881c7cb	112bdd511e1cba45	671c41c350502845
+mf	CASE	6ca44b3c292371a7	8b3898e8a83394f5	d11da523d6b714bd
+mf	CASE FOLDCALLNAME"UPPER"	65ae0ff6b5faac11	e5280aa4fd6c177d	82b358d94939a1ad
+mf	CASE NOCASE FOLDCALLNAME"LOWER"	6c2c11378a230b3f	0a882491ae285665	ee0c34bc6a9062f5
 mf	CASE"1"	898e0d1069facaf9	71ba000cd2cafc4d	4889242508effca5
 mf	CASE"256"	5ae4a5b3849a584d	d4e20842422b1c6d	3e1fc289480895a5
 mf	CASE"X"	f370cc72d81061c7	51cf9c81a7e2f825	69d47c2172347325
@@ -2593,17 +2593,17 @@ mf	FLAGSTD"M" NOFLAGSTD FLAGAS"S"	89d71a2f557ca9e5	5b05413ddc4b9785	8aebd64a7bdf
 mf	FLAGSTD"R"	a9e2e63d1dccc775	2d5f2aa42a8f6fe5	c3563d6fe672c725
 mf	FLAGSTD"X"	e5c8e64ff60932d9	cb1938532afcf425	b6ca7af591793325
 mf	FOLD-CALL-NAME	71af9c15ade34631	423bf1a0fd593e45	bbd449b86c64d525
-mf	FOLD-CALL-NAME"LOWER"	6c7710410160ffb1	3f19385e9b32b7c5	d9ddbf1ddf92830d
+mf	FOLD-CALL-NAME"LOWER"	c1414e5103575645	9247d09c25274395	4ffa7fd290081a75
 mf	FOLD-CALL-NAME"UPPER"	196b13876e24e205	c838597291f3f20d	83ac3aaf1c9f1fcd
 mf	FOLDCALLNAME	638a622e9f3cb7a5	99d16b5f5d80b745	5704bcb57ff71125
 mf	FOLDCALLNAME"1"	b8866caf2abca973	bd7223e7c8ffc755	98ab10e2831a5025
 mf	FOLDCALLNAME"256"	ad18e2a1af8c6b5f	827ca84e0fe6c825	f40909fc490f7325
-mf	FOLDCALLNAME"LOWER"	d10b37e621a04825	112bdd511e1cba45	59683df30eb2d7c5
-mf	FOLDCALLNAME"LOWER" CASE	66adac066bf7d795	28ec048337131783	a5ea99e3c0375da5
+mf	FOLDCALLNAME"LOWER"	ad57ecb3260514cd	0a882491ae285665	ee0c34bc6a9062f5
+mf	FOLDCALLNAME"LOWER" CASE	42ebe9ff6656e445	03c2a3c80c33eadd	fe0932fe4e5b5bcd
 mf	FOLDCALLNAME"LOWER" FOLDCALLNAME"UPPER"	5ece74fbfd215cc5	5f83be787064b125	0871e586ac60e43d
 mf	FOLDCALLNAME"LOWER" NOFOLDCALLNAME	10140632befc3fe9	4f3979e9b95f28a5	61ba4618c287f2c5
 mf	FOLDCALLNAME"UPPER"	78aae0b1c92c1695	c838597291f3f20d	83ac3aaf1c9f1fcd
-mf	FOLDCALLNAME"UPPER" CASE	7cbed704b0ef9de5	3269886b08ce7287	dca7912dfd6fa845
+mf	FOLDCALLNAME"UPPER" CASE	b73bb1974c35bb55	e2f8312c7ec13815	17aacbaf3ed4c565
 mf	FOLDCALLNAME"X"	eb624dbbc5a9ea6d	de5ee1c407d926ad	5be3d4e8a63d61a5
 mf	FOLDCOPYNAME	2f365a90f54439ad	4dfa17c9f03c5ca5	3855ce87dadbbb25
 mf	FOLDCOPYNAME"1"	123f6aff08217877	f05b9ad5ad9a01e5	af9cf0c78f2eaf25
@@ -3411,7 +3411,7 @@ mf	NOCANCEL	9ed877904f08e33b	dc9fde6cf08d2715	8c64d66530131c25
 mf	NOCANCELLBR	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOCANCELLBR NODETECT-LOCK NOCONVSPACE	7f716bf17f8f0435	04102ae6959b2d3d	e4e94693f426e2a5
 mf	NOCASE	4720a9be4ecb91c1	7f961a2efaddb6a5	a21bbca5c0ae5b25
-mf	NOCASE FOLD-CALL-NAME"LOWER"	c828000cb44dfa4d	3f19385e9b32b7c5	d9ddbf1ddf92830d
+mf	NOCASE FOLD-CALL-NAME"LOWER"	e108ca39f570b195	9247d09c25274395	4ffa7fd290081a75
 mf	NOCHANGEMESSAGE	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOCHARSET	c3ac9e5d462ab465	09d5d7463c91984d	26c069f2d769c8a5
 mf	NOCHECK	9010d36067c53529	34e3411126f9558d	3c8e95c845a80a2b
@@ -5112,7 +5112,7 @@ ibm	(none) maps_names	9f16d48883a23ad5	-	-
 ibm	(none) mf_dialect	621b9f6e7c82bec5	-	-
 ibm	(none) ms	9f16d48883a23ad5	-	-
 ibm	(none) n_is_dbcs	9c4837a4e989bbb5	-	-
-ibm	(none) names_folded_by_directive	9f16d48883a23ad5	-	-
+ibm	(none) names_before_folding	9c4837a4e989bbb5	-	-
 ibm	(none) names_printer_files	9f16d48883a23ad5	-	-
 ibm	(none) native_ebcdic	9f16d48883a23ad5	-	-
 ibm	(none) native_floats	9f16d48883a23ad5	-	-
@@ -7983,7 +7983,7 @@ gc	(none) maps_names	dd9fa6fbe4afc75e	-	-
 gc	(none) mf_dialect	1d7b8d76dde48945	-	-
 gc	(none) ms	dd9fa6fbe4afc75e	-	-
 gc	(none) n_is_dbcs	09c20305f21caadb	-	-
-gc	(none) names_folded_by_directive	dd9fa6fbe4afc75e	-	-
+gc	(none) names_before_folding	09c20305f21caadb	-	-
 gc	(none) names_printer_files	dd9fa6fbe4afc75e	-	-
 gc	(none) native_ebcdic	dd9fa6fbe4afc75e	-	-
 gc	(none) native_floats	dd9fa6fbe4afc75e	-	-
@@ -9782,7 +9782,7 @@ iso	(none) maps_names	7a9f4c0bd82d4bf5	-	-
 iso	(none) mf_dialect	49cc337dd5b03675	-	-
 iso	(none) ms	7a9f4c0bd82d4bf5	-	-
 iso	(none) n_is_dbcs	70a8df3be9975209	-	-
-iso	(none) names_folded_by_directive	7a9f4c0bd82d4bf5	-	-
+iso	(none) names_before_folding	70a8df3be9975209	-	-
 iso	(none) names_printer_files	7a9f4c0bd82d4bf5	-	-
 iso	(none) native_ebcdic	7a9f4c0bd82d4bf5	-	-
 iso	(none) native_floats	7a9f4c0bd82d4bf5	-	-

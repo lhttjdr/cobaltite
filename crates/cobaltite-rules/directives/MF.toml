@@ -669,7 +669,7 @@ set = "any"
 
 [[CASE.form]]
 plain = true
-rules = { "run.program-names" = "same-case" }
+rules = { "run.program-names" = "same-case-outside" }
 
 [[CASE.form]]
 no = true
