@@ -160,7 +160,8 @@ pub(crate) fn has_word(node: &Tree, word: &str) -> bool {
 pub(crate) fn below(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     unit.children().iter().find_map(|c| match c.name()? {
         n if n == name => Some(c.clone()),
-        "sourceUnit" | "factoryDefinition" | "instanceDefinition" | "methodDefinition" => None,
+        "sourceUnit" | "factoryDefinition" | "instanceDefinition" | "methodDefinition" | "propertyDefinition" | "iteratorDefinition"
+        | "operatorDefinition" => None,
         _ => below(c, name),
     })
 }

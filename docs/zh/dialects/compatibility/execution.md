@@ -562,7 +562,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 
 GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`，以及与不带该选项相同的 `default`），就是 3.2 的 `cobc --list-reserved` 在使用它们时给出的单词，不含它所说的上下文相关的单词。不支持自己文件中的列表。`[names.words]` 修改列表中的单词。GnuCOBOL 保留而这些列表不保留的单词，在源程序声明它之处是名称；作为关键字使用时，严格模式会报告它，因为此时 cobc 什么都编译不了。带 `OVERRIDE` 的 `$SET` 所释放的单词在那里不予考虑。`names.reserved-words` 对其他方言会被拒绝，`[names.words]` 则对 GnuCOBOL 和 Micro Focus 以外的方言会被拒绝；Micro Focus 也用指令改变其保留字（参见[源程序中的选项](options.md#源程序中的选项)）。
 
-使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。`check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样。
+使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。`check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样；后者只有 `--dialect MF` 会执行。
 
 不带选项时，cobc 3.2 还会做以下事情，我们在 `--dialect GC` 下也这样做：
 

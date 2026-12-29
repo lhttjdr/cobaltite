@@ -44,7 +44,8 @@
 | `IF N IS HEX`，其中 `HEX` 是 `CLASS` 子句中的名称，`N` 是 `PIC 9(2)` | MF | 检查字符 | 运行之前拒绝（HRLHLHPDF60H） |
 | `IF B NUMERIC`，其中 `B` 是 `COMP`、`COMP-5` 或 `COMP-X` | MF | 拒绝 | 真；如果值超出 `PICTURE` 的范围，在该处停止（`UDT068`） |
 | `WHEN NUMERIC`、`WHEN NOT ALPHABETIC`、`WHEN IS HEX` | MF | 拒绝 | 检查 `EVALUATE` 的主体 |
-| `WHEN KANJI`、`WHEN DBCS` 或 `WHEN JAPANESE`，其中该词是某个项的名称 | MF | 与该项比较 | 运行前拒绝：Micro Focus 保留这些词（HRLHLHARES01U005）。请给该项改名 |
+| `WHEN KANJI` 或 `WHEN DBCS`，其中该词是某个项的名称 | MF, IBM | 与该项比较 | 运行前拒绝：Micro Focus（HRLHLHARES01U005）和 IBM（Enterprise COBOL 6.4 Language Reference，第 765、769 页）保留这些词。请给该项改名 |
+| `WHEN JAPANESE`，其中该词是某个项的名称 | MF | 与该项比较 | 运行前拒绝：Micro Focus 保留该词（HRLHLHARES01U005）。请给该项改名 |
 | `SET YES TO FALSE`，其中 `YES` 是 `VALUE "Y" FALSE "N"` | MF, IBM, RM | 拒绝 | `N` |
 | 在 Java 中：其后还有本节其他内容的 `EXIT SECTION`、不带名称的 `GO TO`、`"MF"` 以外的 `PERFORM-TYPE` | MF | 拒绝 | 与 `run` 相同 |
 

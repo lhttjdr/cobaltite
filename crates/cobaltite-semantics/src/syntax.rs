@@ -99,7 +99,7 @@ pub(crate) fn line_end_literals_past_margin(tokens: &[TokenRef]) -> Vec<TokenRef
 
 /// Whether a node has its own data and procedures, such as a program.
 pub(crate) fn is_unit(node: &Tree) -> bool {
-    const UNITS: [&str; 7] = [
+    const UNITS: [&str; 8] = [
         "sourceUnit",
         "factoryDefinition",
         "classObjectDefinition",
@@ -107,8 +107,19 @@ pub(crate) fn is_unit(node: &Tree) -> bool {
         "methodDefinition",
         "iteratorDefinition",
         "propertyDefinition",
+        "operatorDefinition",
     ];
     UNITS.iter().any(|u| node.is_node_named(u))
+}
+
+/// [MF managed COBOL] The symbol or word after OPERATOR-ID, in capitals and without EXTENSION: `+`, `<>`, `IMPLICIT`
+/// (HRLHLHPDFX11). `None` for a unit which is no operator.
+pub fn operator_symbol(unit: &Rc<Tree>) -> Option<String> {
+    let paragraph = Some(unit).filter(|u| u.is_node_named("operatorDefinition")).and_then(|u| first_below(u, "operatorIdParagraph"))?;
+    let words = paragraph.children().iter().map(|c| c.token().map(|t| t.text().trim().to_uppercase())).collect::<Vec<_>>();
+    let after = words.into_iter().skip_while(|w| w.as_deref() != Some("OPERATOR-ID")).skip(1).filter(|w| w.as_deref() != Some(""));
+    let symbol = after.skip_while(|w| w.as_deref() == Some("."));
+    Some(symbol.map_while(|w| w.filter(|w| !matches!(w.as_str(), "(" | "." | "EXTENSION" | "RETURNING" | "YIELDING" | "IS"))).collect())
 }
 
 /// The number which an octal literal of HP COBOL stands for, in decimal digits: `%377` is

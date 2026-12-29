@@ -296,7 +296,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - UNIX ではシステムが下位 8 ビットだけを残します。300 は 44 になります。
   - 終了コードが 0 でない場合、テストはそれをプログラムの表示の後に書きます（`tests/common/mod.rs` の `with_code`）。そのため、インタプリターとのどの比較も終了コードを比べます。ケースは `design/cases/calls.tsv` にあります。
 - **リテラル付きの STOP** は `Cobol.pause(text)` です。インタプリターと同じく、テキストを表示して標準入力の 1 行を待ちます（IBM SC27-8713-03、457 ページ：リテラルはオペレーターに伝えられ、オペレーターの介入の後に続きます）。入力の記述（`COBALTITE_INPUT`）があるときはすぐに続けます。これはインタプリターで `accept = "standard-input"` のない記述と同じです。`main` はプログラムの開始前に記述を読み、このキーはそこで、何も実行しないうちに拒否します。別に翻訳して、その `main` を通らずに（Java のコードなどから）始めたプログラムは、最初の文の前に記述を読みます（`Cobol.describe`、テスト `stop_with_a_literal`）。画面を使う実行では拒否します。Java には画面がありません。
-- **実行時エラー** はインタプリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。クラスライブラリーが起動したプログラムやメソッドが最初の文の前に失敗したときは、クラスライブラリーを呼び出した文を伝えます。
+- **実行時エラー** はインタプリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。クラスライブラリーが起動したプログラムやメソッドが最初の文の前に失敗したときは、クラスライブラリーを呼び出した文を伝えます。ゼロ除算、表の範囲外の添え字、項目の範囲外の部分参照は、見つけるのが Java のライブラリーでも、文言はインタプリターと同じです：フィールド `COBOL_SUBSCRIPTS` に、各文の添え字付きの項目があります。1 つの文に大きさが同じで添え字の異なる表が複数あるときは、メッセージはそのすべてを挙げます（`a subscript of A or B is 4`）。`int` より桁が多くなりうる添え字、位置、反復回数は、`int` にする前に調べる（`Cobol.occurrence`、`Cobol.position`）ので、4294967297 が 1 とみなされることはありません。位置のメッセージだけは Java 独自の文言です。
   - 文の一部で起きたエラーは、その部分の位置を持ちます。その部分は Java ソースで独立した行になります：`SEARCH` と `EVALUATE` の `WHEN`、`SORT` と `MERGE` のファイルです。
   - プログラムが返したものを `CALL` が受け取れないときは、到達した `GOBACK` または `EXIT PROGRAM` の位置になります。別のソースにあっても同じです。それが起こりうるプログラムだけが、位置をフィールド `leftAt` に持ちます。文の終わりまで進んだプログラムでは、その最後の文字の位置になります。
 
@@ -475,7 +475,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 8 バイトを超える `BINARY (n)`（HRLHLHPDF40Q）は `BigDecimal` です。符号なしの 16 バイトで最上位ビットが 1 の数値は、インタープリターと同じく読み取り時に実行を終わらせます（[意味規則](../execution/semantic-rules.md)を参照）。そのため、このような `COMP-5` の項目は常に領域に置かれ（`find_areas`）、`BINARY` の項目は `CALL` がそのバイトを設定しうる場合に置かれます。`CALL` は文字を渡すだけで、数値としては読み取りません。
   - Micro Focus の 19 から 38 桁の `COMP`、`COMP-5`、`COMP-X` と、`X(9)` から `X(16)` も同じです（HRLHLHCLANU935、HRLHLHCLANU943。テスト `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。
   - `TALLYING` のカウンターに収まらなければ実行が終わります（`counting_range`）。`COMP` と Micro Focus の `COMP-5`（HRLHLHCLANU943）は `PICTURE` まで、IBM と GnuCOBOL の `COMP-5` はバイトまでです。
-  - `POINTER` と `GO TO DEPENDING ON` はこのような項目を受け付けます。`int` でない数値は位置でも手続きの番号でもなく（`Cobol.intOrZero`）、ポインターはそのまま残ります。添字に使うと実行が終わります（`Math.toIntExact`）。`int` より桁の多いほかの `POINTER`（`PIC 9(12)` など）も同じです（`tests/programs.rs` のテスト `pointers_of_twelve_digits`）。
+  - `POINTER` と `GO TO DEPENDING ON` はこのような項目を受け付けます。`int` でない数値は位置でも手続きの番号でもなく（`Cobol.intOrZero`）、ポインターはそのまま残ります。添字に使うと実行が終わります（`Cobol.occurrence`）。`int` より桁の多いほかの `POINTER`（`PIC 9(12)` など）も同じです（`tests/programs.rs` のテスト `pointers_of_twelve_digits`）。
   - `CALL` の `RETURNING` が受け取る数は、インタープリターと同じく `MOVE` として格納するので、大きすぎる数は `PICTURE` で切られます（`calls.rs` の `take_returned`、テスト `filled_in_other_ways_hrcdrhcdir73`）。
   - 別々に翻訳したプログラムは互いを呼び出しません（与えたプログラムにないリテラル名の `CALL` を参照）。そのため、USQ097 のレベルが異なるクラスの間でこのような項目が渡ることはありません。
   - テスト：`tests/filled_binaries.rs`。

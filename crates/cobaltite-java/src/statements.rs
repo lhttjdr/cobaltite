@@ -229,6 +229,10 @@ impl<'a> Translator<'a> {
     pub(crate) fn at_part<T>(&mut self, part: &Rc<Tree>, write: impl FnOnce(&mut Self) -> T) -> T {
         let place = crate::lines::place(&position(part), &self.source);
         let outer = self.method.lines.current.replace(place);
+        // In the order of the interpreter: the sending item of a MOVE comes before the others.
+        for p in self.operations(part).into_iter().flat_map(|o| cobaltite_ir::unknown::places(o, None).unwrap_or_default()) {
+            crate::lines::subscripts(Some(place), p);
+        }
         let out = write(self);
         self.method.lines.current = outer;
         out

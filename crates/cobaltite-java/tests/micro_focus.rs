@@ -1274,7 +1274,7 @@ const FLOATS: &str = "01 F COMP-1.\n01 F2 COMP-1 VALUE 1.1.\n01 D COMP-2.\n01 D2
     01 T.\n 02 TD COMP-2 OCCURS 4 VALUE 0.25.\n 02 TF COMP-1 OCCURS 3 VALUE 0.";
 
 /// COMP-1 and COMP-2 are binary, and DISPLAY shows them with an exponent (HRLHLHPDF402).
-/// How they take part in arithmetic and comparisons is not known, so they are only moved and shown.
+/// How they take part in operations and comparisons is not known, so here they are only moved and shown.
 #[test]
 fn floating_point() {
     let statements = [
@@ -2556,12 +2556,14 @@ fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.unspecified.take("UAR001=unguaranteed").unwrap();
     let data = "01 F COMP-2 VALUE 0.1.\n01 G COMP-1 VALUE 1.5.\n01 D COMP-2.\n01 N PIC 9(3)V9(4).\n01 I PIC 9.";
-    let procedure = "COMPUTE N = G * 3 + 0.25 DISPLAY N. IF G > 1.4 DISPLAY 'GT' END-IF. IF F < 0.1 DISPLAY 'LT' END-IF.
+    // The double nearest to 0.1 is 0.10000000000000000555..., above it; three times that lies below the middle between two
+    // doubles, whose lower one is 0.29999999999999998889...
+    let procedure = "COMPUTE N = G * 3 + 0.25 DISPLAY N. IF G > 1.4 DISPLAY 'GT' END-IF. IF F > 0.1 DISPLAY 'ABOVE' END-IF.
                      ADD 1 TO G DISPLAY G. COMPUTE D = F * 3 DISPLAY D. COMPUTE D = 1 / 4 DISPLAY D. COMPUTE I = G * 3 DISPLAY I.
                      EVALUATE G WHEN 2.5 DISPLAY 'TWO AND A HALF' END-EVALUATE. SUBTRACT G FROM D DISPLAY D. STOP RUN.";
     let program = vec![source("MFUAR001", data, procedure)];
     let shown = common::with_rules(rules.clone(), || common::interpreted_by(&program, Dialect::MicroFocus));
-    assert_eq!(shown, "0047500\nGT\nLT\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n-.225000000000000000E 01\n");
+    assert_eq!(shown, "0047500\nGT\nABOVE\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n-.225000000000000000E 01\n");
     common::with_rules(rules, || check_groups_by("mf-uar001", &[program], &[], Dialect::MicroFocus));
 }
 

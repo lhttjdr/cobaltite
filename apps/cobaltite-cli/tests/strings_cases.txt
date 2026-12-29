@@ -367,6 +367,7 @@ display "taken"
 HRLHLHPDFC07
 === STF-035 STRING of a number with a sign in the last digit: its characters as they are (HRLHLHPDFC07)
 --- run right compiled right java refused
+--- not yet not supported in Java: the characters of the number N
 01 a pic x(4) value "AB".
 01 b pic x(2) value "CD".
 01 r pic x(8) value all "z".
@@ -783,6 +784,7 @@ display a "/" b
   A/CD
 === STF-060 UNSTRING into numbers: the point is behind the last digit, digits are cut on the left (HRLHLHPDFC0B)
 --- run right compiled right java refused
+--- not yet not supported in Java: the characters of the number B
 01 s pic x(8) value "1234,5".
 01 a pic 9(3).
 01 b pic 9(2)v9.
@@ -1378,6 +1380,7 @@ display n s
 01A---AADA
 === STF-096 INSPECT TALLYING of a function (HRLHLHPDF90C HRLHLHPDF71H)
 --- run wrong compiled refused java refused
+--- not yet not supported: function upper-case("abAc")
 01 n pic 9 value 0.
 procedure division.
 inspect function upper-case("abAc") tallying n for all "A"
@@ -1401,6 +1404,7 @@ display c
 20
 === STF-098 INSPECT TALLYING FOR TRAILING (HRLHLHPDF90C)
 --- run wrong compiled refused java refused
+--- not yet not supported: trailing "0"
 01 s pic x(7) value "0A000B0".
 01 n pic 9 value 0.
 01 u pic x(5) value "AB   ".
@@ -1415,6 +1419,7 @@ display n m
 not supported: trailing "0"
 === STF-099 INSPECT REPLACING TRAILING (HRLHLHPDF90C)
 --- run wrong compiled refused java refused
+--- not yet not supported: trailing "0" by "-"
 01 s pic x(6) value "0AB000".
 procedure division.
 inspect s replacing trailing "0" by "-"
@@ -1481,6 +1486,7 @@ inspect q tallying n for all "1"
 Q has to be an integer with USAGE DISPLAY here
 === STF-106 INSPECT TRAILING with two characters is refused (HRLHLHPDF90C)
 --- run wrong compiled refused java refused
+--- not yet not supported: trailing "DA"
 01 s pic x(8) value "AABCAADA".
 01 n pic 99 value 0.
 01 m pic 99 value 0.
@@ -1580,6 +1586,7 @@ if n(1:1) = "1" display "text" end-if
 text
 === STF-116 Reference modification counts a separate sign (HRLHLHCLANU045F005)
 --- run right compiled right java refused
+--- not yet not supported in Java: the characters of the number N
 01 n pic s9(3) sign leading separate value -123.
 procedure division.
 display n(1:2)
@@ -1587,6 +1594,7 @@ display n(1:2)
 -1
 === STF-117 Reference modification of a part of a number as receiver (HRLHLHCLANU045F005)
 --- run right compiled right java refused
+--- not yet not supported in Java: setting some of the digits of N
 01 n pic 9(5) value 12345.
 procedure division.
 move "99" to n(2:2)
@@ -1647,6 +1655,7 @@ not
 eval
 === STF-123 Reference modification in FUNCTION LENGTH and INITIALIZE (HRLHLHCLANU045F005 HRLHLHPDF70O)
 --- run right compiled right java refused
+--- not yet not supported in Java: initialize a(2:2)
 01 a pic x(6) value "ABCDEF".
 01 i pic 9 value 2.
 01 j pic 9 value 3.
@@ -1671,8 +1680,6 @@ display a(i - 2:1)
 before
 --- told
 A(0:1) is not within its 6 characters
---- told java
-(0:1) is not within 6 characters
 === STF-125 Reference modification with a start behind the item: undefined, so the run stops (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -1685,8 +1692,6 @@ display a(i + 5:1)
 before
 --- told
 A(7:1) is not within its 6 characters
---- told java
-(7:1) is not within 6 characters
 === STF-126 Reference modification with a length of 0: undefined, so the run stops (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -1699,8 +1704,6 @@ display a(1:i - 2)
 before
 --- told
 A(1:0) is not within its 6 characters
---- told java
-(1:0) is not within 6 characters
 === STF-127 Reference modification with a part which reaches over the end: undefined, so the run stops (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -1713,8 +1716,6 @@ display a(i + 3:3)
 before
 --- told
 A(5:3) is not within its 6 characters
---- told java
-(5:3) is not within 6 characters
 === STF-128 Reference modification with a literal start behind the item is refused (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -2320,6 +2321,7 @@ display n
 123456789012345678
 === STF-165 TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F: 0, the first wrong place, or the length and 1 (GUID-BDDC067E GUID-3BEA678D GUID-65449310)
 --- run right compiled right java refused
+--- not yet not supported in Java: FUNCTION TEST-NUMVAL
 01 n pic 99.
 procedure division.
 compute n = function test-numval("-1.5") display n
@@ -2474,6 +2476,7 @@ same
 seed
 === STF-175 UUID4: 36 characters of version 4, another one each time (GUID-75552065)
 --- run refused compiled refused java refused
+--- not yet not supported: function uuid4
 01 a pic x(36).
 01 b pic x(36).
 01 n pic 99.
@@ -2486,6 +2489,7 @@ if a not = b and a(15:1) = "4" and a(9:1) = "-" and a(24:1) = "-" display "ok" e
 ok
 === STF-176 ULENGTH, UPOS, UWIDTH, USUBSTR, USUPPLEMENTARY and UVALID of UTF-8 in alphanumeric items (GUID-B1074B5A GUID-4ED395D8 GUID-E7A9FEE0 GUID-BC61942A GUID-AB0600F2 GUID-BA1875E8)
 --- run refused compiled refused java refused
+--- not yet not supported: FUNCTION ULENGTH, a function of UTF-8 text (Micro Focus from level 18, GUID-B1074B5A)
 01 a pic x(8) value x"41C3A4F09F988042".
 01 n pic 99.
 procedure division.
@@ -2576,8 +2580,6 @@ display e
 before
 --- told
 division by zero
---- told java
-/ by zero
 === STF-181 REM(1 0): outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF719)
 --- run right compiled right java right
 01 k pic s9 value -1.
@@ -2591,8 +2593,6 @@ display e
 before
 --- told
 division by zero
---- told java
-/ by zero
 === STF-182 INTEGER-OF-DATE of February 30: outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70L)
 --- run right compiled right java right
 01 k pic s9 value -1.
@@ -2825,6 +2825,7 @@ display function max(a 5)
 the arguments of MAX have to be all numbers or all characters
 === STF-201 National items: LENGTH in characters, LENGTH-AN and BYTE-LENGTH in bytes (HRLHLHPDF70O HRLHLHPDF70P GUID-05E03E06)
 --- run refused compiled refused java refused
+--- not yet not supported: A, and other items with USAGE NATIONAL or DISPLAY-1
 $set nsymbol"national"
 01 a pic n(3) usage national.
 01 n pic 99.
@@ -2838,6 +2839,7 @@ compute n = function byte-length(a) display n
 06
 === STF-202 National items: NATIONAL-OF, DISPLAY-OF and reference modification in characters (HRLHLHPDF70Z HRLHLHPDF70E HRLHLHCLANU045F005)
 --- run refused compiled refused java refused
+--- not yet not supported: FUNCTION NATIONAL-OF, and other functions for national characters
 $set nsymbol"national"
 01 a pic n(3) usage national.
 procedure division.
@@ -2847,6 +2849,7 @@ display function display-of(a) "/" function display-of(a(2:1))
 ABC/B
 === STF-203 UNSTRING and INSPECT of national items (HRLHLHEDBC11 HRLHLHEDBC0X)
 --- run refused compiled refused java refused
+--- not yet not supported: A, and other items with USAGE NATIONAL or DISPLAY-1
 $set nsymbol"national"
 01 a pic n(4) usage national value n"AB,C".
 01 b pic n(2) usage national.
@@ -2861,6 +2864,7 @@ AB
 1
 === STF-204 STRING of national items: the pointer counts characters (HRLHLHEDBC10)
 --- run refused compiled refused java refused
+--- not yet not supported: A, and other items with USAGE NATIONAL or DISPLAY-1
 $set nsymbol"national"
 01 a pic n(2) usage national value n"AB".
 01 b pic n(4) usage national value n"zzzz".
@@ -2881,6 +2885,7 @@ string a delimited by size into b
 are only for IBM
 === STF-206 DBCS items: UNSTRING counts characters, not bytes, and fills with DBCS spaces (HRLHLHDBCS1A)
 --- run right compiled right java refused
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3"
 01 g1.
  02 a pic g(4) display-1.
@@ -2901,6 +2906,7 @@ display function hex-of(g2) "/" function hex-of(g3) "/" k p
 93FA967B8140/8CEA81408140/0205
 === STF-207 DBCS items: STRING, the pointer counts characters (HRLHLHDBCS19)
 --- run right compiled right java refused
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3"
 01 g1.
  02 a pic g(4) display-1.
@@ -2922,6 +2928,7 @@ display function hex-of(g2) "/" p
 81408CEA8140/03
 === STF-208 DBCS items: INSPECT counts and replaces characters, not bytes (HRLHLHDBCS15)
 --- run right compiled right java refused
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3"
 01 g1.
  02 a pic g(4) display-1.
@@ -2942,6 +2949,7 @@ display k function hex-of(g1)
 0293FA93FA93FA93FA
 === STF-209 Reference modification of DBCS items: positions of characters (HRLHLHDBCS01S010)
 --- run right compiled right java refused
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3"
 01 g1.
  02 a pic g(4) display-1.
@@ -3223,6 +3231,7 @@ display s
 2130
 === STF-231 INSPECT REPLACING of a signed number by a letter: undefined, as MOVE of it is not a number (HRLHLHPDF90C)
 --- run right compiled right java refused
+--- not yet not supported in Java: the characters of the number S
 01 s pic s9(3) value 121.
 procedure division.
 inspect s replacing all "1" by "A"
@@ -3241,6 +3250,7 @@ display a
 DEFDEF
 === STF-233 Reference modification of a result which is as long as its argument, in STRING (HRLHLHCLANU045F005 GUID-9DE0BF67)
 --- run right compiled right java refused
+--- not yet not supported in Java: a part of what a function gives, if its length is not known
 01 a pic x(6) value " AB ".
 01 r pic x(4) value "zzzz".
 procedure division.
@@ -3250,6 +3260,7 @@ display r
 BAzz
 === STF-234 Reference modification: a part of a function which reaches over its end (HRLHLHCLANU045F005 GUID-9DE0BF67)
 --- run right compiled right java refused
+--- not yet not supported in Java: a part of what a function gives, if its length is not known
 01 a pic x(6) value "AB".
 procedure division.
 display "before"
@@ -3289,6 +3300,7 @@ compute n = function year-to-yyyy(93 y) display n
 00001993
 === STF-238 NUMVAL and NUMVAL-C with decimals, one of 18 digits: the result is in floating point, whose digits no page tells (HRLHLHPDF710 HRLHLHPDF711)
 --- run right compiled right java refused
+--- not yet not supported in Java: the characters of the number N
 01 n pic 9(9)v9(9).
 procedure division.
 compute n = function numval("123456789.123456789")
@@ -3319,6 +3331,7 @@ compute n = function integer(v(1) / v(2)) display n
 02
 === STF-241 ORD-MAX with the subscript ALL finds the place in the table (HRLHLHPDF713 HRLHLHPDF714 HRLHLHPDF791)
 --- run right compiled right java refused
+--- not yet not supported in Java: the subscript ALL in a function of characters
 01 t value "ADBDA".
  02 v pic x occurs 5.
 01 n pic 99.
@@ -3469,6 +3482,7 @@ display e
 --- unsettled
 === STF-254 LENGTH-AN of items and groups, also with OCCURS DEPENDING ON (HRLHLHPDF70P)
 --- run refused compiled refused java refused
+--- not yet not supported: function length-an(c)
 01 k pic 9 value 2.
 01 c pic 9(9) comp.
 01 g.
@@ -3545,6 +3559,7 @@ CABC
 BAB
 === STF-262 Reference modification of an element with the subscript ALL: of each of them (HRLHLHCLANU045F005)
 --- run right compiled right java refused
+--- not yet not supported in Java: the subscript ALL in a function of characters
 01 g value "a1c3b2".
  02 v pic xx occurs 3.
 procedure division.
@@ -3816,6 +3831,7 @@ display a d k b p n
 ab;02cd0802
 === STF-288 NUMVAL-F with a sign in the exponent, and TEST-NUMVAL-F of one without (GUID-5166B535 GUID-65449310)
 --- run right compiled right java refused
+--- not yet not supported in Java: FUNCTION TEST-NUMVAL-F
 01 e pic -(5)9.99.
 01 n pic 99.
 procedure division.
@@ -3828,6 +3844,7 @@ compute n = function test-numval-f("1.5E3") display n
 05
 === STF-289 NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F with DECIMAL-POINT IS COMMA (GUID-5166B535 GUID-65449310 GUID-3BEA678D)
 --- run right compiled right java refused
+--- not yet not supported in Java: FUNCTION TEST-NUMVAL
 identification division.
 program-id. M.
 environment division.
@@ -3932,6 +3949,7 @@ display r
 HRLHLHPDFC07
 === STF-298 STRING with a COMP pointer of one digit with NOTRUNC, whose byte holds the size and 1 (HRLHLHPDFC07 HRCDRHCDIR73)
 --- run right compiled right java refused
+--- not yet not supported in Java: P by the rule run.binary = "bytes"
 $set notrunc
 01 r pic x(20) value all "z".
 01 p pic 9 comp value 1.
@@ -3983,6 +4001,7 @@ is too small for 13
 there is no room for 13
 === STF-304 STRING with a COMP pointer of one digit with NOTRUNC which gets 13: the byte holds it (HRLHLHPDFC07 HRCDRHCDIR73)
 --- run right compiled right java refused
+--- not yet not supported in Java: P by the rule run.binary = "bytes"
 $set notrunc
 01 r pic x(20) value all "z".
 01 p pic 9 comp value 1.
@@ -4039,6 +4058,7 @@ display a(function numval-f("5") / 2:1) a(function numval-f("2.4E+0"):1)
 CB
 === STF-309 TEST-NUMVAL-F of 16 and of 17 digits before an exponent: the place of the 17th (GUID-65449310 GUID-5166B535)
 --- run right compiled right java refused
+--- not yet not supported in Java: FUNCTION TEST-NUMVAL-F
 01 n pic 99.
 procedure division.
 compute n = function test-numval-f("1234567890123456E+0") display n
@@ -4046,3 +4066,260 @@ compute n = function test-numval-f("12345678901234567E+0") display n
 --- out
 00
 17
+=== STF-377 BOOLEAN-OF-INTEGER(5 8) moved to a bit data item: filled with zeros on the left (HRLHLHPDF910)
+--- run right compiled refused java refused
+--- not yet (compiled) not supported when compiling: B has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: B has USAGE BIT (HRLHLHPDF40Q)
+--- edition ED 2.1 en
+01 b pic 1(8) bit.
+procedure division.
+move function boolean-of-integer(5 8) to b
+display b
+--- out
+00000101
+=== STF-378 BOOLEAN-OF-INTEGER of more bits than positions: cut on the left (HRLHLHPDF910)
+--- run right compiled right java right
+--- edition ED 2.1 en
+procedure division.
+display function boolean-of-integer(300 8)
+display function boolean-of-integer(5 2)
+--- out
+00101100
+01
+=== STF-380 BOOLEAN-OF-INTEGER of an item which is 0: no page tells whether 0 is positive there (HRLHLHPDF910)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 n pic 9(4) value 0.
+procedure division.
+display "A"
+display function boolean-of-integer(n 8)
+--- out
+A
+--- told
+UDT071
+--- unguaranteed UDT071
+A
+00000000
+=== STF-381 BOOLEAN-OF-INTEGER of an item below 0 (HRLHLHPDF910)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 n pic s9(4) value -5.
+procedure division.
+display "A"
+display function boolean-of-integer(n 8)
+--- out
+A
+--- told
+argument-1 of BOOLEAN-OF-INTEGER is -5, and has to be a positive integer (HRLHLHPDF910)
+=== STF-383 BOOLEAN-OF-INTEGER whose argument-2 is an item: of 8 and of 4 positions, moved to 8, with zeros on the right (HRLHLHPDF910 HRLHLHPDFA02)
+--- run right compiled refused java refused
+--- not yet (compiled) not supported when compiling: B has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: B has USAGE BIT (HRLHLHPDF40Q)
+--- edition ED 2.1 en
+01 n pic 9(4) value 8.
+01 b pic 1(8) bit.
+procedure division.
+move function boolean-of-integer(5 n) to b
+display b
+move 4 to n
+move function boolean-of-integer(5 n) to b
+display b
+--- out
+00000101
+01010000
+=== STF-384 INTEGER-OF-BOOLEAN of a literal (HRLHLHPDF911)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"00000101")
+display r
+--- out
+0005
+=== STF-385 INTEGER-OF-BOOLEAN of 63 and of 64 positions: no sign (HRLHLHPDF911 HRLHLHPDF40G)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(20).
+procedure division.
+compute r = function integer-of-boolean(function boolean-of-integer(9223372036854775807 63))
+display r
+compute r = function integer-of-boolean(b"1111111111111111111111111111111111111111111111111111111111111111")
+display r
+--- out
+09223372036854775807
+18446744073709551615
+=== STF-387 INTEGER-OF-BOOLEAN of BOOLEAN-OF-INTEGER, whose argument-2 is a literal (HRLHLHPDF910 HRLHLHPDF911)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(function boolean-of-integer(5 8))
+display r
+--- out
+0005
+=== STF-388 BOOLEAN-OF-INTEGER whose argument-2 is an item with 0 (HRLHLHPDF910)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 n pic 9(4) value 0.
+procedure division.
+display "A"
+display function boolean-of-integer(5 n)
+--- out
+A
+--- told
+argument-2 of BOOLEAN-OF-INTEGER is 0, and has to be a positive nonzero integer (HRLHLHPDF910)
+=== STF-389 BOOLEAN-OF-INTEGER whose argument-2 is an item with 65: a boolean item has 64 positions at most (HRLHLHPDF910 HRLHLHPDF40G)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 n pic 9(4) value 65.
+procedure division.
+display "A"
+display function boolean-of-integer(5 n)
+--- out
+A
+--- told
+argument-2 of BOOLEAN-OF-INTEGER is 65, and a boolean item has 64 positions at most (HRLHLHPDF40G)
+=== STF-390 B-AND, B-OR, B-XOR, B-EXOR and B-NOT of boolean literals, position by position (HRLHLHPDF809 HRLHLHPDF911)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"1100" b-and b"1010")
+display r
+compute r = function integer-of-boolean(b"1100" b-or b"1010")
+display r
+compute r = function integer-of-boolean(b"1100" b-xor b"1010")
+display r
+compute r = function integer-of-boolean(b"1100" b-exor b"1010")
+display r
+compute r = function integer-of-boolean(b-not b"1100")
+display r
+--- out
+0008
+0014
+0006
+0006
+0003
+=== STF-391 The order of the boolean operators: B-NOT, B-AND, B-XOR, B-OR, and parentheses first (HRLHLPDF603U007)
+--- run right compiled right java right
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"1100" b-or b"1010" b-and b"0110")
+display r
+compute r = function integer-of-boolean((b"1100" b-or b"1010") b-and b"0110")
+display r
+compute r = function integer-of-boolean(b"1100" b-or b"1010" b-xor b"1110")
+display r
+compute r = function integer-of-boolean(b"1100" b-xor b"1010" b-and b"0110")
+display r
+compute r = function integer-of-boolean(b-not b"1100" b-and b"1010")
+display r
+compute r = function integer-of-boolean(b-not (b"1100" b-and b"1010"))
+display r
+--- out
+0014
+0006
+0012
+0014
+0002
+0007
+=== STF-392 ALL with a boolean literal and ZERO in an expression: as long as the other operand (HRLHLHPDF809)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"110011" b-and all b"10")
+display r
+compute r = function integer-of-boolean(b"110011" b-or zero)
+display r
+compute r = function integer-of-boolean(b-not zero b-xor b"0101")
+display r
+--- out
+0034
+0051
+0010
+=== STF-393 A boolean expression with operands of different lengths: no page tells it (HRLHLHPDF809)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"11" b-or b"0001")
+display r
+--- told
+UDT070
+--- unguaranteed UDT070
+0013
+=== STF-394 A boolean expression of one position as a condition, and with EVALUATE TRUE (HRLHLHPDF903)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 n pic 9(4) value 1.
+procedure division.
+if function boolean-of-integer(n 1) b-and b"1" display "A" end-if
+if b-not b"1" display "B" else display "C" end-if
+if not b"1" b-xor b"1" and n = 1 display "D" end-if
+evaluate true
+when b"1" b-xor b"1" display "E"
+when function boolean-of-integer(n 1) display "F"
+end-evaluate
+--- out
+A
+C
+D
+F
+=== STF-395 EVALUATE with a bitwise operator of numbers in the subject and in the object (HRLHLHPDF903 HRLHLPDF603S002)
+--- run right compiled right java right
+01 n pic 9(4) comp-5 value 5.
+procedure division.
+evaluate n
+when n b-and 4 display "A"
+when n b-or 1 display "B"
+end-evaluate
+evaluate n b-and 4
+when 4 display "C"
+end-evaluate
+--- out
+B
+C
+=== STF-396 INTEGER-OF-BOOLEAN of a literal of 65 positions: a boolean item has 64 at most (HRLHLHPDF911 HRLHLHPDF40G)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(20).
+procedure division.
+compute r = function integer-of-boolean(b"11111111111111111111111111111111111111111111111111111111111111111")
+display r
+--- told
+has 65 positions, and a boolean item has 64 at most (HRLHLHPDF40G)
+=== STF-310 Reference modification with a start of 4294967297, whose last 32 bits are 1: undefined, so the run stops (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 p pic 9(10) value 4294967297.
+procedure division.
+display "before"
+display a(p:1)
+--- out
+before
+--- told
+A(4294967297:1) is not within its 6 characters
+--- told java
+4294967297 cannot be a position, a length or a number of lines
+=== STF-311 Reference modification with a length of 4294967297, whose last 32 bits are 1: undefined, so the run stops (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 p pic 9(10) value 4294967297.
+procedure division.
+display "before"
+display a(1:p)
+--- out
+before
+--- told
+A(1:4294967297) is not within its 6 characters
+--- told java
+4294967297 cannot be a position, a length or a number of lines

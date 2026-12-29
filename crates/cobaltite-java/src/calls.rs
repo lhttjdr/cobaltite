@@ -20,7 +20,7 @@ use cobaltite_semantics::ItemId;
 use crate::areas::assigned;
 use crate::data::size_of;
 use crate::nest::Program;
-use crate::numbers::{is_scaled, Num, Type, ADDITIVE, PRIMARY, UNARY};
+use crate::numbers::{is_scaled, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, number_of};
 use crate::sharing::{parameter_of, Sharing};
 use crate::statements::{overlaps, Reach};
@@ -1907,25 +1907,30 @@ impl<'a> Translator<'a> {
     fn held_place(&mut self, a: &Place) -> Result<Place> {
         let mut a = a.clone();
         for s in &mut a.subscripts {
-            s.value = self.held_number(&s.value, s.max)?;
+            s.value = self.held_occurrence(s, &a.name)?;
         }
         if let (Some(size), whole) = (a.known_size(), a.size) {
-            if let Some(part) = &mut a.part {
-                part.start = self.held_number(&part.start, ((whole + part.width).saturating_sub(size) / part.width) as u64)?;
+            if let Some(part) = a.part.as_mut().filter(|part| crate::places::literal(&part.start).is_none()) {
+                let start = self.integer(&part.start)?.code;
+                let at = self.method.names.add("at");
+                self.method.line(format!("int {at} = {start};"));
+                let (name, least) = (crate::encoded::quoted_text(&a.name), if part.may_be_empty { 0 } else { 1 });
+                self.method.line(format!("Cobol.checkPartOf({name}, {at}, {}, {least}, {});", size / part.width, whole / part.width));
+                part.start = self.local_number(at);
             }
         }
         Ok(a)
     }
 
-    /// A number from 1 to `max` in a local variable, declared here, or the literal which it is.
-    fn held_number(&mut self, e: &ir::Expression, max: u64) -> Result<ir::Expression> {
-        if crate::places::literal(e).is_some() {
-            return Ok(e.clone());
+    /// A subscript of the item `name` in a local variable, declared here, or the literal which it is.
+    fn held_occurrence(&mut self, s: &ir::Subscript, name: &str) -> Result<ir::Expression> {
+        if crate::places::literal(&s.value).is_some() {
+            return Ok(s.value.clone());
         }
-        let value = self.integer(e)?;
-        let name = self.method.names.add("at");
-        self.method.line(format!("int {name} = Objects.checkIndex({} - 1, {max}) + 1;", value.at(ADDITIVE)));
-        Ok(self.local_number(name))
+        let index = self.checked_occurrence(&s.value, s.max, name)?;
+        let at = self.method.names.add("at");
+        self.method.line(format!("int {at} = {index} + 1;"));
+        Ok(self.local_number(at))
     }
 
     /// The local variable `name`, an `int`, as an expression of the IR.
@@ -1976,7 +1981,7 @@ impl<'a> Translator<'a> {
         let mut a = Place { cut: None, ..a.clone() };
         let (width, whole) = (part.width, a.size / part.width);
         for s in &mut a.subscripts {
-            s.value = self.held_number(&s.value, s.max)?;
+            s.value = self.held_occurrence(s, &a.name)?;
         }
         let (at, length) = self.measured_part(&a.name, part, whole)?;
         let bytes = if width == 1 { length.clone() } else { format!("{length} * {width}") };
@@ -2005,7 +2010,7 @@ impl<'a> Translator<'a> {
     pub(crate) fn held_at(&mut self, p: &Place) -> Result<Place> {
         let mut p = p.clone();
         for s in &mut p.subscripts {
-            s.value = self.held_number(&s.value, s.max)?;
+            s.value = self.held_occurrence(s, &p.name)?;
         }
         if let Some(part) = &mut p.part {
             for (e, name) in std::iter::once((&mut part.start, "start")).chain(part.length.as_mut().map(|e| (e, "length"))) {
@@ -2046,7 +2051,7 @@ impl<'a> Translator<'a> {
                         Operand::Item(from) if from.size == size && (from.kind == a.place.kind || matches!(&*from.kind, Kind::Text)) => self.bytes_of(from)?.full,
                         Operand::Number(n, digits) => {
                             let mut bytes = vec![0; size];
-                            if move_to(&a.place.kind, &mut bytes, Source::Literal(*n, *digits)).is_err() {
+                            if cobaltite_runtime::with_nearest_floats(self.ir.rules.rounds_moved_floats, || move_to(&a.place.kind, &mut bytes, Source::Literal(*n, *digits))).is_err() {
                                 return self.no(format!("CALL with {} for {}", a.place.name, b.name));
                             }
                             crate::texts::quoted(&bytes)
@@ -2191,7 +2196,7 @@ impl<'a> Translator<'a> {
         let code = there.zip(number).and_then(|(there, number)| {
             let Operand::Number(n, digits) = number else { return None };
             let mut bytes = vec![0; a.size];
-            move_to(&a.kind, &mut bytes, Source::Literal(*n, *digits)).ok()?;
+            cobaltite_runtime::with_nearest_floats(self.ir.rules.rounds_moved_floats, || move_to(&a.kind, &mut bytes, Source::Literal(*n, *digits))).ok()?;
             let order = |k: &Kind| if let Kind::Number(n) = k { ir::is_little(n) } else { None };
             if is_value && !self.ir.rules.passes_integers() {
                 let same = *a.kind == there.kind() || order(&a.kind).is_some() && order(&there.kind()).is_some();

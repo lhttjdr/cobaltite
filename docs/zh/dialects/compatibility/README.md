@@ -487,13 +487,16 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
   - `MOVE`，包括 `CORRESPONDING`：在布尔项和字母数字项之间，以及到字母数字编辑项（HRLHLHPDFA02），从第一位开始（HHPTCHPTIP05），并补零（HRLHLHPDFA02），因此补在右边；字母数字项中有 `0` 和 `1` 以外的字符时，程序停止；
   - 关系条件，只有等于和不等于（HHPTCHPTIP05），与另一个位数据项、布尔字面量、`ZERO` 或带布尔字面量的 `ALL` 比较（HRLHLHPDF60A）；
   - `INITIALIZE`，包括 `REPLACING BOOLEAN`（HRLHLHPDF90B）；
-  - `DISPLAY`，每一位显示一个字符 `0` 或 `1`（HRLHLHPDF80D）。
-- 没有页面说明、因此在程序执行之前拒绝的：比较中长度不同的操作数（[UDT055](../../unspecified-behaviour.md#已登记的点)）、位数据项与字母数字组一起使用（[UDT056](../../unspecified-behaviour.md#已登记的点)）以及 `INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#已登记的点)）。
+  - `DISPLAY`，每一位显示一个字符 `0` 或 `1`（HRLHLHPDF80D）；
+  - `COMPUTE`、比较和条件中带 `B-AND`、`B-OR`、`B-XOR`、`B-EXOR` 和 `B-NOT` 的布尔表达式（HRLHLHPDF809、HRLHLPDF603S002、HRLHLPDF603U007）；
+  - 把一位的数据项或表达式作为条件，`1` 为真（HHPTCHPTIP05），以及主体和对象为布尔值的 `EVALUATE`，不带 `THRU`（HRLHLHPDF903）；
+  - 在以上各处的 `BOOLEAN-OF-INTEGER`（HRLHLHPDF910），以及 `INTEGER-OF-BOOLEAN`（HRLHLHPDF911）。
+- 没有页面说明、因此在程序执行之前拒绝的：比较中（[UDT055](../../unspecified-behaviour.md#已登记的点)）和布尔表达式中（[UDT070](../../unspecified-behaviour.md#已登记的点)）长度不同的操作数、0 的 `BOOLEAN-OF-INTEGER`（[UDT071](../../unspecified-behaviour.md#已登记的点)；数据项在其值为 0 时拒绝）、位数据项与字母数字组一起使用（[UDT056](../../unspecified-behaviour.md#已登记的点)）以及 `INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#已登记的点)）。
 - 布尔数据项的已知问题（GUID-653C3E8B）不允许、因此拒绝的：引用修改、`JUSTIFIED` 和 `CHARSET"EBCDIC"`。
 - 只有 `BINLIT` 能使 `b""` 字面量成为布尔值，`PICTURE 1` 的数据项会设置它（GUID-9B910ADC，[选项](options.md)）。
 - 用一个 `MOVE` 把位数据项同时移动到组和其他数据项会被拒绝，因为只有移动到其他数据项时才转换（HRLHLHPDFA02）。
-- 尚不执行、在程序执行之前拒绝的：布尔表达式和 `COMPUTE`、把位数据项作为条件、`EVALUATE`、函数、`CALL` 及其他语句、`USAGE DISPLAY` 的 `PIC 1`，以及各次出现不从字节开始的表。
-- `java` 和 `compile` 拒绝含有这类数据项的程序："… has USAGE BIT (HRLHLHPDF40Q)"。
+- 尚不执行、在程序执行之前拒绝的：其他函数、`CALL` 及其他语句、`USAGE DISPLAY` 的 `PIC 1`，以及各次出现不从字节开始的表。
+- `java` 和 `compile` 拒绝含有这类数据项的程序："… has USAGE BIT (HRLHLHPDF40Q)"。不含这类数据项的布尔表达式和那两个函数在那里也能执行。
 - 测试：`crates/cobaltite-semantics/tests/model.rs` 的 `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` 和 `crates/cobaltite-interp/tests/micro_focus_bits.rs`。依据：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 与方言无关的内容
@@ -699,6 +702,35 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - 页面允许，但 `run`、`compile` 和 `java` 都拒绝：在一个 `WHEN` 中，把不带操作数的类与其他条件组合，如 `WHEN NUMERIC OR = SPACES`（HRLHLHPDF903）；对函数的类条件，如 `IF FUNCTION TRIM(X) NUMERIC`（HRLHLHPDF60H）；以及 `IF` 和 `WHEN` 之后的类 `DBCS`、`KANJI` 和 `JAPANESE`（HRLHLHDBCS0ZU903）。
 - 只有 `java` 拒绝：有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序中 `"MF"` 以外的 `PERFORM-TYPE`，以及使用它时，在包含自己的 `PERFORM` 之后才返回的 `PERFORM`（HRCDRHCDIR53）。
 
+### Micro Focus 的数据描述
+
+`check`、`run`、编译后的程序和 Java 都接受以下写法：
+
+| 写法 | 版本 | 页面 |
+| --- | --- | --- |
+| 78 层中对限定名或表元素（`T(2)`）使用 `LENGTH OF`、`SIZE OF` 和 `START OF` | 有该操作数的版本 | HRLHLHPDF40R |
+| 78 层中对浮点字面量使用 `LENGTH OF` | 从级别 20 起 | HRLHLHPDF40R |
+| 省略 `PICTURE`，`VALUE` 为文本 | 从级别 12 起 | HRLHLHPDF402 |
+| `COMP` 或 `COMP-3` 组中的字母数字或编辑型数据项 | 全部 | HRLHLHPDF40Q |
+| `FLOAT-SHORT` 和 `FLOAT-LONG`，与 `COMP-1` 和 `COMP-2` 相同 | 有这些词的版本 | HRLHLHPDF40Q |
+| `COMP-1` 或 `COMP-2` 数据项的 88 层，使用浮点字面量；对它做测试就是与这种数据项比较，默认拒绝（`UAR001`） | 全部 | HRLHLHPDF40R |
+| 对另一个 66 层使用 `RENAMES` | Server Express 从 2.0 起，以及从级别 12 起的所有版本 | HRLHLHPDF40L |
+| 用 `FROM` 和 `TO` 给表的元素指定 `VALUE` | 从级别 12 起 | HRLHLHPDF40R |
+| 程序中的 `THREAD-LOCAL-STORAGE SECTION`，与 `WORKING-STORAGE` 相同 | 有该节的版本 | HRLHLHPDF304 |
+
+尚不支持：`ANY LENGTH`、外部浮点数据项。消息会指出子句或用法。
+
+### Micro Focus 的程序结构
+
+`check`、`run`、编译后的程序和 Java 都接受以下写法：
+
+- 文件中的第一个程序没有标识部或 `PROGRAM-ID`：程序名就是文件名（HRLHLHPDFX01）。后面的程序这样写会被拒绝。
+- 没有过程部的程序，它什么都不做（HRLHLHPDF601）。只有句子、没有过程部标题的程序还不能执行，会被拒绝。
+- 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206）。程序自己的名称与所设版本的函数同名时会被拒绝。
+- `CURSOR IS` 和 `CRT STATUS IS` 中的限定名（HRLHLHPDF205）。
+
+尚不支持：用户定义的函数、`ADDRESS OF PROGRAM`、带 `CHAINING` 的 `CHAIN`、使用 text-name 的 `EXEC`。
+
 ### Micro Focus 中 77 级的 TYPEDEF
 
 在 Micro Focus 的所有版本中，77 级基本项上的 `TYPEDEF` 与 01 级一样被 `check`、`run` 和 Java 接受；02 至 49 级上的则被拒绝（`check.types.typedef-level`）。
@@ -834,7 +866,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 ## 翻译为 Java
 
-`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者默认都拒绝（点 `UAR001`）；用 `--unspecified UAR001=unguaranteed` 时两者都在 40 位寄存器中计算，并把浮点接收项舍入到最近的数（`crates/cobaltite-java/tests/micro_focus.rs` 的 `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。尚未做到：`java` 不为该点给出警告，因为它在一次调用中翻译所有源文件，而该调用不返回下降时接受的点（`UDI007` 也一样）；`run` 和 `compile` 会给出。有指令 `NCHAR` 时，NCHAR 类数据项（`PIC N`、`USAGE NCHAR` 或 `JAPANESE`）被拒绝，因为 Java 运行时没有 DBCS 数据项；`cobaltite run` 执行它们（HRLHLHEDBC0O、HRLHLHEDBC0Y）。没有该指令时，作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`。由合并测试实测（`tests/nist.rs` 的 `COBALTITE_NIST_JAVA=1`）：COBOL 85 测试套件中 `IBM`、`GC` 和 `ISO:1985` 的 392、403 和 403 个程序里，分别有 384、387 和 386 个能翻译，每个的报告都与 `cobaltite run` 的相同。这些数字还没有测试固定。
+`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；到定点数据项的 `MOVE` 截断精确的二进制值，到 `COMP-1` 或 `COMP-2` 的 `MOVE` 存入最近的数（[floating-moves.md](../../using/floating-moves.md)）；表达式只有一个这种项的 `COMPUTE` 可以执行；用它们作其他计算和比较则两者默认都拒绝（点 `UAR001`）；用 `--unspecified UAR001=unguaranteed` 时两者都在 40 位寄存器中计算，并把浮点接收项舍入到最近的数（`crates/cobaltite-java/tests/micro_focus.rs` 的 `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。尚未做到：`java` 不为该点给出警告，因为它在一次调用中翻译所有源文件，而该调用不返回下降时接受的点（`UDI007` 也一样）；`run` 和 `compile` 会给出。有指令 `NCHAR` 时，NCHAR 类数据项（`PIC N`、`USAGE NCHAR` 或 `JAPANESE`）被拒绝，因为 Java 运行时没有 DBCS 数据项；`cobaltite run` 执行它们（HRLHLHEDBC0O、HRLHLHEDBC0Y）。没有该指令时，作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`。由合并测试实测（`tests/nist.rs` 的 `COBALTITE_NIST_JAVA=1`）：COBOL 85 测试套件中 `IBM`、`GC` 和 `ISO:1985` 的 392、403 和 403 个程序里，分别有 384、387 和 386 个能翻译，每个的报告都与 `cobaltite run` 的相同。这些数字还没有测试固定。
 
 一起翻译的文件可以有不同的方言、规则和编码（项目的 `[[override]]`），与 `cobaltite run` 相同（[做法](../../translation/java.md#程序和调用)）：
 

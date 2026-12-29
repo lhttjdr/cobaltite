@@ -32,6 +32,7 @@ goback.
 00063
 === mdr-003 NOTRUNC: MOVE to COMP keeps what the bytes hold (HRCDRHCDIR73)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -48,6 +49,7 @@ goback.
 00163
 === mdr-004 NOTRUNC: MOVE to COMP is cut to the bytes (HRCDRHCDIR73)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -80,6 +82,7 @@ goback.
 00063
 === mdr-006 RM"ANSI" after TRUNC sets NOTRUNC (HRCDRHCDIR73)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set trunc rm"ansi"
 identification division.
 program-id. M.
@@ -128,6 +131,7 @@ goback.
 00063
 === mdr-009 NOTRUNC: ADD keeps what the bytes hold (HRCDRHCDIR73)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -299,6 +303,7 @@ goback.
 03
 === mdr-018 COMP"UNPACKED": bytes of PIC 9(5) COMP (HRCDRHCDIR1Z)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: COMP"UNPACKED", as Java does not refuse reading a COMP item whose digit or sign byte is not one of those
 $set comp"unpacked"
 identification division.
 program-id. M.
@@ -407,6 +412,7 @@ goback.
 254
 === mdr-025 DEFAULTBYTE after CHARSET"EBCDIC" holds (HRCDRHCDIR2L)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set charset"ebcdic" defaultbyte"65"
 identification division.
 program-id. M.
@@ -423,6 +429,7 @@ goback.
 065
 === mdr-026 CHARSET"EBCDIC" sets DEFAULTBYTE to 0 at once (HRCDRHCDIR2L)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set defaultbyte"65" charset"ebcdic"
 identification division.
 program-id. M.
@@ -477,6 +484,7 @@ goback.
 A HIGH
 === mdr-030 CHARSET"EBCDIC" sets NATIVE"EBCDIC" at the end (HRCDRHCDIR1T)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set charset"ebcdic" native"ascii"
 identification division.
 program-id. M.
@@ -502,6 +510,7 @@ goback.
 >1r<
 === mdr-032 SIGN"EBCDIC": the sign in the digit (HRCDRHCDIR61)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set sign"ebcdic"
 identification division.
 program-id. M.
@@ -530,6 +539,7 @@ goback.
 >q2<
 === mdr-034 SIGN"EBCDIC" and SIGN"LEADING" together (HRCDRHCDIR61)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set sign"ebcdic" sign"leading"
 identification division.
 program-id. M.
@@ -614,6 +624,7 @@ goback.
 >1r<
 === mdr-040 RM sets SIGN trailing separate (HRCDRHCDIR5R)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: DISPLAY on the screen
 $set rm
 identification division.
 program-id. M.
@@ -733,6 +744,8 @@ goback.
 16010101
 === mdr-048 SPZERO: spaces in a number are zeros (HRCDRHCDIR64)
 --- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SPZERO of Micro Focus
+--- not yet (java) not supported in Java: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros
 $set spzero
 identification division.
 program-id. M.
@@ -873,7 +886,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-057 CHECKDIV"ENTCOBOL": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"entcobol"
@@ -890,7 +903,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-058 CHECKDIV"MVS": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"mvs"
@@ -907,7 +920,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-059 CHECKDIV"OS390": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"os390"
@@ -924,7 +937,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-060 CHECKDIV"OSVS": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"osvs"
@@ -941,7 +954,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-061 CHECKDIV"VSC2": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"vsc2"
@@ -958,7 +971,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-062 CHECKDIV"OSVS" with SIZE ERROR has no effect (HRCDRHCDIR1U)
 --- status 0 run yes compiled yes java yes
 $set checkdiv"osvs"
@@ -1183,6 +1196,7 @@ goback.
 007
 === mdr-074 ODOSLIDE: what follows the table moves (HRCDRHCDIR4N)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: Z, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
 $set odoslide
 identification division.
 program-id. M.
@@ -1249,6 +1263,7 @@ c
 e
 === mdr-077 NOZEROLENGTHFALSE: comparisons of length 0 are true (HRCDRHCDIR7G)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: comparing a constant with a text of unknown length
 $set nozerolengthfalse
 identification division.
 program-id. M.
@@ -1271,6 +1286,7 @@ T
 T
 === mdr-078 ZEROLENGTHFALSE: comparisons of length 0 are false (HRCDRHCDIR7G)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: comparing a constant with a text of unknown length
 $set zerolengthfalse
 identification division.
 program-id. M.
@@ -1511,6 +1527,7 @@ C
 BACK
 === mdr-089 NOSTICKY-LINKAGE: the example of the page stops in the second CALL with 203 (HRCDRHCDIR6S)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
 $set nosticky-linkage
 identification division.
 program-id. M.
@@ -1621,6 +1638,8 @@ aa
 3
 === mdr-092 SWITCH-TYPE"1": each program has its switches (HRCDRHCDIR6V)
 --- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the
+--- not yet (java) not supported in Java: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the run has
 $set switch-type"1"
 identification division.
 program-id. M.
@@ -1652,6 +1671,8 @@ A ON
 B OFF
 === mdr-093 SWITCH-TYPE"2": the switches are those of the run unit (HRCDRHCDIR6V)
 --- status stops run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus)
+--- not yet (java) not supported in Java: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus) and the
 $set switch-type"2"
 identification division.
 program-id. M.
@@ -1810,6 +1831,7 @@ end program S.
 IN
 === mdr-100 MAPNAME: 8 characters (HRCDRHCDIR8X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set mapname
 identification division.
 program-id. M.
@@ -1831,6 +1853,7 @@ end program ABCDEFGH.
 IN
 === mdr-101 MAPNAME: digit first and hyphen (HRCDRHCDIR8X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set mapname
 identification division.
 program-id. M.
@@ -1852,6 +1875,7 @@ end program AB0C.
 IN
 === mdr-102 MAPNAME: 0 first is J (HRCDRHCDIR8X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set mapname
 identification division.
 program-id. M.
@@ -1873,6 +1897,7 @@ end program JB.
 IN
 === mdr-103 MAPNAME: CALL identifier is not changed (HRCDRHCDIR8X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set mapname
 identification division.
 program-id. M.
@@ -2198,7 +2223,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-121 SSRANGE"2": a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange"2"
@@ -2218,7 +2242,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-122 SSRANGE"3": a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange"3"
@@ -2238,7 +2261,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-123 SSRANGE: a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange
@@ -2258,7 +2280,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-124 BOUND: a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set bound
@@ -2278,7 +2299,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-125 SSRANGE"1": reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"1"
@@ -2298,7 +2318,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-126 SSRANGE"2": reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"2"
@@ -2318,7 +2337,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-127 SSRANGE: reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange
@@ -2338,7 +2356,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-128 SSRANGE"3": reference modification of length 0 is allowed (HRCDRHCDIR6Q)
 --- status 0 run yes compiled yes java yes
 $set ssrange"3"
@@ -2375,7 +2392,6 @@ goback.
 --- out
 A
 --- told Z(4:1) is not within its 3 characters
---- told-java (4:1) is not within 3 characters
 === mdr-130 SSRANGE"3": reference modification beyond the item (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"3"
@@ -2395,7 +2411,6 @@ goback.
 --- out
 A
 --- told Z(4:1) is not within its 3 characters
---- told-java (4:1) is not within 3 characters
 === mdr-132 SSRANGE after NOBOUND sets BOUND at once (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set nobound ssrange"1"
@@ -2415,7 +2430,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-133 BYTE-MODE-MOVE: an overlapping MOVE byte by byte (HRCDRHCDIR8G)
 --- status 0 run yes compiled yes java yes
 $set byte-mode-move
@@ -4414,6 +4428,7 @@ goback.
 --- wrote o "ABCDEF  "
 === mdr-217 RDW: the length before the record (HRCDRHCDIR95)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: occurrence 0 of T, outside its table, with RDW
 $set rdw recmode"v"
 identification division.
 program-id. M.
@@ -4758,6 +4773,7 @@ goback.
 --- wrote o "12-"
 === mdr-230 RM without a LOCK MODE, NOTRUNC and so on: COMP (HRCDRHCDIR5R)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: R by the rule run.binary = "bytes"
 $set rm sequential"record"
 identification division.
 program-id. M.
@@ -4829,6 +4845,7 @@ goback.
 --- wrote o "X\n"
 === mdr-233 a directive before the first program holds for all of the source (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -4930,6 +4947,7 @@ end program T.
 "
 === mdr-236 two $SET lines: the later one holds (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set trunc
 $set notrunc
 identification division.
@@ -4961,6 +4979,7 @@ goback.
 --- told notrunc
 === mdr-238 --directives alone (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 identification division.
 program-id. M.
 data division.
@@ -4994,6 +5013,7 @@ goback.
 00063
 === mdr-240 cobol.dir (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 identification division.
 program-id. M.
 data division.
@@ -5047,6 +5067,7 @@ NOTRUNC
 00063
 === mdr-243 DIRECTIVES file (HRCDRHCDIR2R)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set directives"my.dir"
 identification division.
 program-id. M.
@@ -5065,6 +5086,7 @@ NOTRUNC
 00163
 === mdr-244 USE file (HRCDRHCDIR74)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set use"my.dir"
 identification division.
 program-id. M.
@@ -5083,6 +5105,7 @@ NOTRUNC
 00163
 === mdr-245 a directive of one file and another file of the run (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -5115,6 +5138,7 @@ end program S.
 00063
 === mdr-246 the other way round (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 identification division.
 program-id. M.
 data division.
@@ -5335,7 +5359,8 @@ goback.
 --- out
 03 03
 === mdr-257 DECLARE of STICKY-PERFORM: buckets (HRCDRHCDIR6T)
---- status 0 run yes compiled yes java yes
+--- status 0 run yes compiled yes java stops
+--- not yet not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than "MF"
 $set perform-type"osvs" sticky-perform
 identification division.
 program-id. M.
@@ -5564,6 +5589,7 @@ A
 --- told A is used, but the program was called without it
 === mdr-268 RECURSECHECK: a second call of a program which is not recursive (HRCDRHCDIR9I)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 $set recursecheck
 identification division.
 program-id. M.
@@ -5600,6 +5626,7 @@ T1
 --- told is called again before it came back, but it is not RECURSIVE
 === mdr-269 CHECK sets RECURSECHECK (HRCDRHCDIR8E)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 $set check
 identification division.
 program-id. M.
@@ -5636,6 +5663,7 @@ T1
 --- told is called again before it came back, but it is not RECURSIVE
 === mdr-270 NORECURSECHECK: a program which is not recursive is called again (HRCDRHCDIR9I HRLHLHPDF306)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 $set norecursecheck
 identification division.
 program-id. M.
@@ -5672,6 +5700,7 @@ T1
 --- told not RECURSIVE
 === mdr-271 without a directive: a program which is not recursive is called again (HRCDRHCDIR9I HRLHLHPDF306)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 identification division.
 program-id. M.
 data division.
@@ -5905,6 +5934,7 @@ goback.
 --- told USAGE NATIONAL
 === mdr-282 NSYMBOL"DBCS": PIC N without USAGE (HRCDRHCDIR8A)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3" nsymbol"dbcs"
 identification division.
 program-id. M.
@@ -5922,6 +5952,7 @@ goback.
 D
 === mdr-283 DBSPACE: SPACE to PIC N is a DBCS space (HRCDRHCDIR2J)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3" dbspace
 identification division.
 program-id. M.
@@ -5938,6 +5969,7 @@ goback.
 D
 === mdr-284 NODBSPACE: SPACE to PIC N is X"2020" (HRCDRHCDIR2J)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3" nodbspace
 identification division.
 program-id. M.
@@ -6004,6 +6036,7 @@ goback.
 1
 === mdr-288 CHARSET"EBCDIC": sign and bytes (HRCDRHCDIR1T)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set charset"ebcdic"
 identification division.
 program-id. M.
@@ -6462,6 +6495,7 @@ goback.
 24
 === mdr-315 ACU sets COMP-5"1" (GUID-338E190E)
 --- status 7 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set acu
 identification division.
 program-id. M.
@@ -6479,6 +6513,7 @@ goback.
 --- out
 === mdr-316 ACU sets SIGN"ACU" (GUID-338E190E)
 --- status 7 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set acu
 identification division.
 program-id. M.
@@ -6613,6 +6648,7 @@ goback.
 --- wrote o "  ABCD\n"
 === mdr-322 COMMAND-LINE-LINKAGE (GUID-5C6BEF2F)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first
 $set COMMAND-LINE-LINKAGE
 identification division.
 program-id. M.
@@ -6708,6 +6744,7 @@ end program S.
 +0001
 === mdr-328 RETURN-CODE by reference: size 2 comp5 as S9(4) COMP-5 (HRCDRHCDIR5S GUID-A34A0AD2)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: RTNCODE-TYPE"COMP5", which Micro Focus has for native COBOL only
 $set rtncode-size"2" rtncode-type"comp5"
 identification division.
 program-id. M.
@@ -6789,6 +6826,7 @@ goback.
 39
 === mdr-331 CHARSET"EBCDIC" and then SIGN"ASCII": SIGN is set at the end (HRCDRHCDIR1T HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set charset"ebcdic" sign"ascii"
 identification division.
 program-id. M.
@@ -6816,7 +6854,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-333 CHECKDIV"ANSI": division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"ansi"
@@ -6833,7 +6871,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-334 CHECKDIV"ISO2002": division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"iso2002"
@@ -6850,7 +6888,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-335 CHECKDIV alone: division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv
@@ -6867,7 +6905,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-336 NOCHECKDIV: division by zero, whose behaviour cannot be foretold (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set nocheckdiv
@@ -6884,7 +6922,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-337 COMP-6"1" with ADDRSV"COMP-6": the bytes are binary (HRCDRHCDIR21)
 --- status 0 run yes compiled yes java yes
 $set comp-6"1" addrsv"comp-6"
@@ -6959,6 +6997,7 @@ goback.
 A HIGH
 === mdr-341 INITPTR is off with a dialect of the mainframe (GUID-71314EC2)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set dialect"entcobol" sourceformat"free" nooutdd
 identification division.
 program-id. M.
@@ -6993,6 +7032,7 @@ goback.
 Q
 === mdr-343 $COBDIR/etc/cobopt (GUID-BC811861)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 identification division.
 program-id. M.
 data division.
@@ -7462,6 +7502,7 @@ goback.
 --- told has no occurrence 0: RDW has the length of a record only before the record area
 === mdr-443 COMP-6"1" from 11 digits on: a null byte before the item, in its group and not in a redefinition of the item alone (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: G is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
 $set comp-6"1" addrsv"comp-6"
 identification division.
 program-id. M.
@@ -7548,6 +7589,8 @@ prt hello
 prt again
 === mdr-446 STICKY-LINKAGE"1": the ENTRY after a call BY CONTENT of the same program (HRCDRHCDIR6S)
 --- status stops run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
 program-id. M.
@@ -7577,6 +7620,8 @@ sub a
 --- told LINK-1 is not passed, and with STICKY-LINKAGE"1"
 === mdr-447 STICKY-LINKAGE"1": a copy which a program in between passes on BY REFERENCE (HRCDRHCDIR6S)
 --- status stops run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
 program-id. M.
@@ -7617,6 +7662,8 @@ sub a
 --- told LINK-1 is used, but its address
 === mdr-448 STICKY-LINKAGE"1": a copy for a program whose name is in an item (HRCDRHCDIR6S)
 --- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
 program-id. M.
@@ -7657,6 +7704,7 @@ ent a
 prt hello
 === mdr-450 RDW with a table of tables: the subscripts are checked together, and reach the length of the record (HRCDRHCDIR95 HRCDRHCDIR1H)
 --- status 0 run yes compiled yes java stops
+--- not yet a subscript of C is 3, and has to be from 1 to 2
 $set rdw recmode"v"
 identification division.
 program-id. M.
@@ -7718,7 +7766,6 @@ goback.
 --- out
 A
 --- told a subscript of C is 3, and has to be from 1 to 2
---- told-java Index 2 out of bounds for length 2
 === mdr-460 COMP-6"1" from 11 digits on: redefinitions which read the same bytes, of the item alone and of its group (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
 --- status 0 run yes compiled yes java yes
 $set comp-6"1" addrsv"comp-6"
@@ -7820,6 +7867,7 @@ goback.
 --- told ends at 18 digits
 === mdr-465 RDW within a program: for the files whose FD is after it (HRCDRHCDIR95 HHBUCHCOMP08)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: occurrence 0 of T, outside its table, with RDW
 $set recmode"v"
 identification division.
 program-id. M.
@@ -8205,6 +8253,8 @@ $set sourceformat"fixed"
 --- told in area A with AREACHECK
 === mdr-486 SWITCH-TYPE"2" within a program, before its first statement: for the whole program (HRCDRHCDIR6V HHBUCHCOMP08)
 --- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus)
+--- not yet (java) not supported in Java: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus) and the
 identification division.
 program-id. M.
 environment division.
@@ -8495,6 +8545,7 @@ goback.
 --- told REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here
 === mdr-503 DISPLAY"CRT" within a program: a DISPLAY after it is for the screen (GUID-4A9B6F3D HHBUCHCOMP08)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: DISPLAY on the screen
 identification division.
 program-id. M.
 procedure division.
@@ -8507,6 +8558,7 @@ A
 --- told screen
 === mdr-504 DEFAULTCALLS"1024" within a program: the call convention of the CALL after it (HRCDRHCDIR2M HHBUCHCOMP08)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: the call convention 1024
 identification division.
 program-id. M.
 data division.
@@ -8554,6 +8606,7 @@ goback.
 --- told has no occurrence 0: RDW has the length of a record only before the record area
 === mdr-506 ZEROLENGTHFALSE changes in the code: a group of varying length and ZEROS (HRCDRHCDIR7G)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: comparing a constant with a text of unknown length
 identification division.
 program-id. M.
 data division.

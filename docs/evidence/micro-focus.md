@@ -1087,7 +1087,7 @@ The default of `DBCS` is unclear in 2.1 to 4.0, at levels 8 to 10, on Windows at
 
 No page tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of `ARITHMETIC"MF"`, nor how a result is stored back into one. This is the registered point `UAR001` ([unspecified-behaviour.md](../unspecified-behaviour.md)): refused by default; `unguaranteed` takes the register the page gives, with the exact binary value of the item, and rounds a floating-point receiver to the nearest number.
 
-One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there. No page shows more than one operand.
+One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there, and a `COMPUTE` of one such item alone is not the point. No page shows more than one operand.
 
 - **What the pages tell:**
   - HRLHLPDF603S005 (Intermediate Results, ED 2.1; the same text in HRLHLPDF603 of ED 2.3 Update 2): with `ARITHMETIC"MF"` each intermediate result is in "an internal floating-point register of 40 decimal digits"; "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree". Among the limits of the OSVS and VSC2 options it says that if an expression "contains any floating-point operands or any operation which causes it to be evaluated in floating point", all truncation of intermediate results ceases.
@@ -1567,6 +1567,23 @@ COBOL and Visual COBOL 2.3, with its updates, have `COMP`, `COMP-5` and `COMP-X`
   - Manipulating Bits: not in the copies of Enterprise Developer 2.1, 2.3 Update 1, 4.0, 6.0 and 11.0 on amc.rocketsoftware.co.jp (404); the three versions above say nothing on the three.
   - The web in English, Japanese and Chinese (Bing, Google, Yahoo! JAPAN), for boolean items with `MOVE`, comparisons of unequal size, `GROUP-USAGE BIT` with groups, and `INIT-BY-TYPE`: of Micro Focus only Manipulating Bits, `GROUP-USAGE` and `lhclan` of REUZE Developer.
   - ISO/IEC 1989, no evidence for Micro Focus: 8.8.4.1.1.7 of the draft of 2009 extends the shorter boolean operand with zeros on the right, which is what `unguaranteed` of UDT055 does.
+
+<a id="mf-boolean-expressions"></a>
+## Micro Focus: boolean expressions, and BOOLEAN-OF-INTEGER of 0
+
+Two questions no page tells: what an operator gives for boolean operands of different lengths (UDT070 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points)), and whether argument-1 of `BOOLEAN-OF-INTEGER` can be 0 (UDT071).
+
+- What the pages tell:
+  - `COMPUTE`, format 2 (HRLHLHPDF809 of 2.1): the value has "the number of boolean positions in the largest boolean item referenced in the expression", and is moved to each receiver by the rules of `MOVE`; an expression is not only `ALL` with a literal.
+  - The operators (HRLHLPDF603S002, HRLHLPDF603U007; xm0i7mmT6SRu4sTHKImiUQ of Visual COBOL 11.0, fjs1742953045712 of 12.0): the result comes from "each positionally-matched pair of bits". What they tell on different sizes is for COMP-5, COMP-X and numeric literals.
+  - `BOOLEAN-OF-INTEGER` (HRLHLHPDF910): argument-1 is "a positive integer", argument-2 "a positive nonzero integer".
+  - argument-2 is a numeric literal "in an expression with B-NOT, or as part of a boolean expression which is used as an argument in INTEGER-OF-BOOLEAN" (GUID-653C3E8B, xyt1742952328168 of Enterprise Developer 11.0). The text of 12.0 (hih1742953050802) has the two without "or"; the reading with it is taken.
+- ISO/IEC 1989, no evidence for Micro Focus:
+  - Operands of different lengths, page 127 of the FCD of 2001: "the shorter operand were extended on the low-order end by a sufficient number of boolean zeros"; page 141 of the FCD of 2010 (N4561): "extended on the right by a sufficient number of boolean zeros". `unguaranteed` of UDT070 does this.
+  - `COMPUTE`, page 438 of the FCD of 2001, has the words of HRLHLHPDF809 on the length of the result. HRLHLHPDF809 does not have the rule on different lengths.
+  - `BOOLEAN-OF-INTEGER`, page 585 of the FCD of 2001 and page 631 of that of 2010, has the words of HRLHLHPDF910. For `RANDOM` the same draft has "zero or a positive integer". Neither draft defines "positive".
+- Examples: none with a result in the books here.
+- The web, in English, Japanese and Chinese (WebSearch, and Bing without a browser; DuckDuckGo asked for a captcha): no page of Micro Focus settles either, and no forum post was found. Not read, as www.microfocus.com answers 403: HHPTCHPTIP05 of Visual COBOL 3.0, whose example by the summaries is a `MOVE` of `BOOLEAN-OF-INTEGER` to a longer item.
 
 <a id="mf-without-level"></a>
 ## Micro Focus: MF, MFLEVEL and LANGLEVEL without a level
@@ -2070,7 +2087,11 @@ The results are worked out from the rules below; no page shows a `MOVE` with its
   - [`FP-ROUNDING`](#mf-fp-rounding) speaks of calculations only, and the page of `MOVE` does not name it among its directives.
 - **The digits:**
   - HRLHLHCLANU941 (all versions): "COMP-1 items are accurate to 7 decimal digits and COMP-2 items to 16 decimal digits"; "Any operations using floating-point items should take the limits of accuracy into account, and should disregard decimal places beyond the limits of accuracy". The example above shows that the run-time system does not.
-  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2; a value which is not exact is "slightly above or slightly below the true value".
+  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2.
+- **Storing into COMP-1 and COMP-2: the nearest binary number.** "Inaccuracies in Floating Point" (prwrit 1.4.4 of Object COBOL 4.1, 1.3.4 of Server Express 2.0):
+  - "a fractional decimal number is represented by adding together the combination of values from the sequence 1/2, 1/4, 1/8, 1/16, 1/32, and so on, that comes closest to the required value"; integers in the same way, with 1, 2, 4, 8, 16, and so on.
+  - Values which are not exact are an approximation, "which might be slightly above or slightly below the true value". So 1.1 in a COMP-2 is 1.100000000000000088…, and not the number below it.
+  - The text is on how numbers are represented, and names no statement: it is taken for `MOVE`, `VALUE` and `INITIALIZE` alike.
 - **DISPLAY** (HRLHLHPDF80D, all versions): COMP-1 as if with the picture `-.9(8)E-99`, COMP-2 `-.9(18)E-99` (`-.9(17)E-99` in HP MPE/iX 5.0). Whether the last digit is cut or rounded is not told; it matters for a COMP-2 with 8.7, whose digits go on after the 18th.
 - **Rounding which is told for other uses**, not for `MOVE`:
   - a floating-point subscript is "rounded to the nearest integer" (HRLHLHCLANU045F002), and so is an integer argument of a function (HRLHLHCLANU045F004);
@@ -2581,6 +2602,15 @@ Question: does `STATIC` on an item of the object storage, the local storage or a
 - Examples read: every data entry with `STATIC` in the text files of `reference/micro-focus`, all versions and languages. Each is directly below `CLASS-ID` (GUID-A1AEE158, GUID-DA75663F, GUID-A682E979, GUID-FFC2F800 and the pages above), none in `OBJECT`, an Object-Storage Section or local storage. Scanned books without text were not read.
 - Web, in English, Japanese and Chinese, with a browser: Yahoo! JAPAN found only pages of these manuals; Google and DuckDuckGo asked for a captcha; Bing gave no readable titles.
 
+<a id="mf-sync-redefined"></a>
+
+## A redefinition of a SYNCHRONIZED item, and the slack bytes before it
+
+Question: does `C REDEFINES B`, where `B` is `SYNCHRONIZED`, begin at the slack bytes before `B`? Conclusion: no, it begins at `B`.
+
+- HRLHLHPDF40N (Enterprise Developer 2.1): the unused positions counted in the size of a redefined item are those between the natural boundaries which delimit the item itself. An item of 4 bytes on a boundary of 4 bytes has none.
+- HRLHLHCLANU936: the slack bytes before the item are a `FILLER` before it, outside those boundaries.
+
 <a id="mf-bitwise-operands"></a>
 ## Micro Focus: operands of B-AND, B-OR, B-XOR and B-NOT
 
@@ -2739,7 +2769,8 @@ The pages settle the values of the indicator, and not what the statement does ar
 - **Where the sentence stands:** in every edition in the syntax rule on items which follow the table, as its exception, with their unchanged place as the purpose. In Net Express 3.0 and 3.1 (`lrpdf4.htm`) the places of the entries behind the table vary "unless the NOODOSLIDE Compiler directive is set. In this case, the containing record is considered as always containing the maximum number".
 - **The rules it would undo for a record which ends with the table:** the general rules on the length of the group as a sender and a receiver, with the count outside and inside it, stand without an exception in the same editions, Net Express 3.0 to Visual COBOL 12.0.
 - **Other pages which use the count, without naming the directive:** HRLHLHPDF70O (FUNCTION LENGTH), HRLHLHCLANU020 (LENGTH OF), HRLHLHPDF40I (the length of a record at output).
-- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table.
+- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table; so do cyadir of Object COBOL 4.1 and Server Express 2.0, urw1742952254369 of Visual COBOL 12.0 and system-reference-2-39 of HP MPE/iX 5.0. Language-reference-35 of HP MPE/iX 5.0 has the sentence for "the containing record".
+- **Searched without a result:** an example with an item behind the table and what it shows: the `SQLDA` of HRDBRHESQL18, fnw1742952544182 and zvh1743377775320 have the table at the end; Yahoo! JAPAN and Bing, in English, Japanese and Chinese, found only these pages.
 - **Programs of Micro Focus with the default:**
   - `personal-cobol-1.1/chararry.cbl` and `picx.cbl`: `instancedata` is a table up to `h"0FFFFFFF"` bytes; only the count can give its length;
   - `cobol-for-unix-hp-mpeix-5.0/user-guide-18.htm`: `cmd-line` with `OCCURS 1 TO 999 DEPENDING` is the sender of `UNSTRING`, and the text asks for DEPENDING so that nothing behind the end is read;

@@ -187,7 +187,7 @@ pub(crate) fn unit_node(node: &Tree) -> Option<&'static str> {
         "factoryDefinition" | "classObjectDefinition" => Some("factory"),
         "instanceDefinition" => Some("object"),
         "methodDefinition" => Some("method"),
-        "valueTypeDefinition" | "interfaceDefinition" | "propertyDefinition" | "iteratorDefinition" => Some("other"),
+        "valueTypeDefinition" | "interfaceDefinition" | "propertyDefinition" | "iteratorDefinition" | "operatorDefinition" => Some("other"),
         _ if node.has_child("valueTypeDefinition") || node.has_child("interfaceDefinition") => Some("other"),
         _ => None,
     }

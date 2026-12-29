@@ -865,6 +865,7 @@ goback.
 --- file f.dat aaaabbbb
 === FILES-033 open-reversed: OPEN INPUT REVERSED: the last record first (HRLHLHPDFA07)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: open input f reversed
 --- in f.dat aaaabbbbcccc
 --- source
 identification division.
@@ -895,6 +896,7 @@ aaaa
 end
 === FILES-034 open-reversed-empty: OPEN INPUT REVERSED of an empty file: at end (HRLHLHPDFA07)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: open input f reversed
 --- in f.dat 
 --- source
 identification division.
@@ -1422,6 +1424,7 @@ bbbb
 end
 === FILES-051 delete-file: DELETE FILE of a closed file removes it (HRLHLHPDF80C)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: delete file f
 --- source
 identification division.
 program-id. M.
@@ -2682,6 +2685,7 @@ aaaa
 bbbb
 === FILES-094 read-previous-sequential: READ PREVIOUS of a record sequential file (HRLHLHPDFB02 has it for relative and indexed files) (HRLHLHPDFB02)
 --- status any dialect MF run no compiled no java no
+--- not yet F is a sequential file, and READ PREVIOUS is only for relative and indexed files (format 3 of HRLHLHPDFB03)
 --- in f.dat aaaabbbbcccc
 --- source
 identification division.
@@ -4542,6 +4546,7 @@ goback.
 ab2222
 === FILES-158 start-size: START WITH SIZE 1: as many characters of the key are used (HRLHLHPDFC05)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: start f key = k with size 1 invalid key display "inv" end-st...
 --- source
 identification division.
 program-id. M.
@@ -4764,6 +4769,7 @@ goback.
 000003
 === FILES-165 split-key: split key: order of its parts, READ KEY and START by it (HRLHLHPDF209 HRLHLHPDFB02)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: sk = p2 p1
 --- source
 identification division.
 program-id. M.
@@ -4800,6 +4806,7 @@ a2xx00
 a2xx
 === FILES-166 sparse-key: SUPPRESS WHEN ALL: the record is not found by the alternate key, but by the prime one (fhmisc fhorgs HRLHLHPDF209)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: alternate record key a with duplicates suppress when all "A"
 --- source
 identification division.
 program-id. M.
@@ -5223,6 +5230,7 @@ out 35
 next
 === FILES-179 use-on-input: USE ON INPUT: runs for the OPEN INPUT which fails (HRLHLHPDFC0C X3.23-1985:VII-51 HRLHLHPDFA07)
 --- status 0 dialect MF run no compiled no java no
+--- not yet it is not known how unix-mf executes this: there is no rule for run.files.declaratives-after-close
 --- source
 identification division.
 program-id. M.
@@ -5255,6 +5263,7 @@ use 35
 next
 === FILES-180 use-on-output: USE ON OUTPUT: does not run for an OPEN INPUT which fails (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
+--- not yet it is not known how unix-mf executes this: there is no rule for run.files.declaratives-after-close
 --- source
 identification division.
 program-id. M.
@@ -5286,6 +5295,7 @@ goback.
 next
 === FILES-181 use-on-i-o: USE ON I-O: REWRITE without READ of a file open I-O (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
+--- not yet it is not known how unix-mf executes this: there is no rule for run.files.declaratives-after-close
 --- in f.dat aaaabbbbcccc
 --- source
 identification division.
@@ -5319,6 +5329,7 @@ use 43
 next
 === FILES-182 use-on-extend: USE ON EXTEND: READ of a file open EXTEND (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
+--- not yet it is not known how unix-mf executes this: there is no rule for run.files.declaratives-after-close
 --- in f.dat aaaabbbbcccc
 --- source
 identification division.
@@ -5352,6 +5363,7 @@ use 47
 next
 === FILES-183 use-on-closed: USE ON INPUT: does not run for a READ of a file which is not open, nor after CLOSE (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
+--- not yet it is not known how unix-mf executes this: there is no rule for run.files.declaratives-after-close
 --- in f.dat aaaabbbbcccc
 --- source
 identification division.
@@ -5385,6 +5397,7 @@ goback.
 47
 === FILES-184 use-on-file-first: USE for the file and USE ON INPUT: only the one for the file runs (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
+--- not yet it is not known how unix-mf executes this: there is no rule for run.files.declaratives-after-close
 --- source
 identification division.
 program-id. M.
@@ -6064,6 +6077,7 @@ goback.
 --- file f.dat ab\nabcdef\n
 === FILES-209 ls-advancing-after: AFTER ADVANCING 2 and 1: no page tells whether the last line gets its line feed (HRLHLHPDFC0E)
 --- status any dialect MF run no compiled no java no
+--- not yet not supported: ADVANCING for a file which is LINE SEQUENTIAL
 --- source
 identification division.
 program-id. M.
@@ -6086,6 +6100,7 @@ goback.
 --- out
 === FILES-210 ls-advancing-before: BEFORE ADVANCING 2 (HRLHLHPDFC0E)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: ADVANCING for a file which is LINE SEQUENTIAL
 --- source
 identification division.
 program-id. M.
@@ -6109,6 +6124,7 @@ goback.
 --- file f.dat ab\n\ncd\n
 === FILES-211 ls-advancing-zero: BEFORE ADVANCING 0: the record can be read back (HRLHLHPDFC0E)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: ADVANCING for a file which is LINE SEQUENTIAL
 --- source
 identification division.
 program-id. M.
@@ -6305,6 +6321,7 @@ goback.
 --- file f.dat ab\n
 === FILES-219 line-advancing-file: ASSIGN TO LINE ADVANCING FILE: x"0D" first, each record AFTER 1 LINE and with x"0D" (HRLHLHPDF209 fhorgs)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: assign to line advancing file "f.dat"
 --- source
 identification division.
 program-id. M.
@@ -6425,6 +6442,7 @@ goback.
 --- file NMFILE aaaa
 === FILES-224 assign-disk: ASSIGN TO DISK: the name of the SELECT (HRLHLHPDF209)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: assign to disk
 --- source
 identification division.
 program-id. M.
@@ -7534,6 +7552,7 @@ goback.
 0123.40
 === FILES-264 return-into-varying: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (HRLHLHPDFB04)
 --- status 0 dialect MF run yes compiled yes java no
+--- not yet not supported in Java: RECORD CONTAINS with more characters than in the records of W
 --- source
 identification division.
 program-id. M.
@@ -8361,6 +8380,7 @@ goback.
 35
 === FILES-293 noans85-missing: NOANS85, the status codes of ANSI'74: OPEN INPUT of a file which is not there: 9/013 (fhfsta HRCDRHCDIR18)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: the option noans85, as the manuals give the file statuses of ANSI'74 for few of the conditions which have others
 --- source
 $set noans85
 identification division.
@@ -8386,6 +8406,7 @@ goback.
 9/013
 === FILES-294 noans85-syntax-missing: ANS85"SYNTAX" has the status codes of ANSI'74 too: 9/013 (fhfsta HRCDRHCDIR18)
 --- status 0 dialect MF run no compiled no java no
+--- not yet not supported: the option ans85"syntax", as the manuals give the file statuses of ANSI'74 for few of the conditions which have
 --- source
 $set ans85"syntax"
 identification division.
@@ -9976,6 +9997,7 @@ goback.
 --- told VALUE OF FILE-ID for F has a nonnumeric literal or a data-name
 === FILES-351 file-id-rm-device: RM: a device alone and VALUE OF FILE-ID: FILE-ID names the file (RM/COBOL Language Reference 12 pp. 79 107)
 --- status 0 dialect RM run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 --- source
 identification division.
 program-id. M.
@@ -10002,6 +10024,7 @@ goback.
 --- file v.dat aaaa
 === FILES-352 file-id-rm-both: RM: names in ASSIGN and in VALUE OF FILE-ID: ASSIGN takes precedence (RM/COBOL Language Reference 12 p. 107)
 --- status 0 dialect RM run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 --- source
 identification division.
 program-id. M.
@@ -10105,6 +10128,7 @@ goback.
 --- told a file assigned to N, which is not alphanumeric
 === FILES-356 file-id-rm-undeclared: RM: VALUE OF FILE-ID with a word which is not declared: an item of PIC X(256) names the file (RM/COBOL Language Reference 12 p. 107)
 --- status 0 dialect RM run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 --- source
 identification division.
 program-id. M.

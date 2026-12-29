@@ -707,6 +707,11 @@ What is still not known for Micro Focus, after all the manuals here were searche
 Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at
 the end is concluded from the separate sign, and so done.
 
+`MOVE` of `COMP-1` and `COMP-2`, and `COMPUTE` of one such item alone, are settled and run ([evidence](../evidence/micro-focus.md#mf-move-floating), [guide](../using/floating-moves.md)):
+
+- To a fixed-point item it cuts the exact binary value and does not round: 8.7 gives 8.6 in `PIC 9V9`. `COMPUTE` with `ROUNDED` gives 8.7.
+- To a `COMP-1` or `COMP-2` item it stores the nearest binary number, so 1.1 comes back as 1.1.
+
 The manuals searched:
 
 - the Japanese Language References of Visual COBOL and Enterprise Developer 3.0 to 11.0;
@@ -754,6 +759,12 @@ These rules have values which are only for Micro Focus:
 - `types.composite-subscripts = true`: the subscripts of an item are checked together, so the place has to be within the table (Micro Focus, HRCDRHCDIR1H). `false`: each has to be from 1 to its number of occurrences (the other dialects).
 - `types.initialize-phrases = true`: `INITIALIZE` takes `WITH FILLER`, `TO VALUE` and `TO DEFAULT` (Micro Focus, HRLHLHPDF90B). `false`: it is refused with them (the other dialects).
 - `types.sort-by-ebcdic-alphabet = true`: `COLLATING SEQUENCE` of `SORT` and `MERGE` takes an alphabet which `IS EBCDIC` (Micro Focus, HRLHLHPDF205). `false`: it is refused (the other dialects).
+- `types.functions-by-repository = true`: an intrinsic function which the `REPOSITORY` paragraph names is taken without the word `FUNCTION`, and no name of the program can be that of one (Micro Focus, HRLHLHPDF206). `false`: the paragraph changes nothing for `run` (the other dialects).
+- `types.optional-procedure-division = true`: a program without a Procedure Division runs and does nothing (Micro Focus, HRLHLHPDF601). `false`: it is refused (the other dialects).
+- `types.programs-named-by-file = true`: the first program of a file has the name of the file if it has no `PROGRAM-ID` (Micro Focus, HRLHLHPDFX01). `false`: it has no name and is refused (the other dialects).
+- `types.table-values = true`: `VALUE` with `FROM` and `TO` gives the elements of a table their first values (Micro Focus from level 12 on, HRLHLHPDF40R). `false`: it is refused (the other dialects).
+- `types.texts-in-binary-groups = true`: an item in a group with `COMP` or `COMP-3` whose picture is no number is `DISPLAY`, and so is an edited one with `COMP-5` (Micro Focus, HRLHLHPDF40Q). `false`: it has the usage of the group, which its picture does not go with (the other dialects).
+- `types.renames-of-renames = true`: a level 66 can rename another one before it (Micro Focus: Server Express from 2.0 on, and all from level 12 on, HRLHLHPDF40L). `false`: the name is not found (the other dialects).
 - `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
   - `"group"`: as a group is moved, without conversion (the standard, X3.23-1985 VII-45; IBM, Enterprise COBOL 4.2 and 6.5).
   - `"group-except-lines"`: the same, but by the rules of `MOVE` for line sequential files, where the clause has no effect
@@ -835,8 +846,8 @@ These rules have values which are only for Micro Focus:
     `--dialect MF:NE-3.0`, `MF:NE-3.1` and `MF:NE-4.0` keep the bytes of `NOTRUNC` binary items (`size-error-bytes =
     "notrunc-cut"`). The page names `NOTRUNC` `COMP` only, and no page of those versions covers `COMP-5` or `COMP-X`
     beyond their bytes, so those stay refused there.
-  - No page gives the value of a floating-point target whose number does not fit; computing with `COMP-1` and
-    `COMP-2` is refused for Micro Focus before that.
+  - No page gives the value of a floating-point target whose number does not fit: the program stops there without
+    `ON SIZE ERROR`.
     With the `COMP` directive, whose overflow is "defined (but nonstandard)" but not described, a number
     which does not fit a binary item is refused when it is stored, before these rules (HRCDRHCDIR1Z).
   - `HOSTARITHMETIC` counts for the whole program wherever its `$SET` is: here for the whole source, the last one

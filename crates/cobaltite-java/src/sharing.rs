@@ -132,9 +132,10 @@ impl Sharing {
 pub(crate) fn extent(items: &[DataItem], p: &Place) -> Place {
     let mut out = Place { subscripts: Vec::new(), ..p.clone() };
     let Some(item) = p.item.filter(|_| !p.subscripts.is_empty()) else { return out };
-    let offsets = p.subscripts.iter().map(|s| Some((literal(&s.value)? - 1) as usize * s.stride));
-    if let Some(offset) = offsets.sum::<Option<usize>>() {
-        out.address += offset;
+    let offsets = p.subscripts.iter().map(|s| isize::try_from(literal(&s.value)? - 1).ok()?.checked_mul(s.stride as isize));
+    if let Some(offset) = offsets.sum::<Option<isize>>() {
+        // [MF] An occurrence 0 is before the table: with RDW, T(0) is the length of the record (HRCDRHCDIR95).
+        out.address = p.address.saturating_add_signed(offset);
         return out;
     }
     let around: Vec<ItemId> = std::iter::successors(Some(item), |&i| items[i].parent).collect();

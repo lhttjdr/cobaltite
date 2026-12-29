@@ -206,7 +206,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
         Kind::Number(n) => {
             n.put(target, source.number()?, false, false);
         }
-        Kind::Floating(f) => f.put(target, &source.number()?.into())?,
+        Kind::Floating(f) => f.put_moved(target, &source.number()?.into())?,
         Kind::Edited(e) if e.is_numeric => target.copy_from_slice(&e.edit_number(source.number()?)),
         Kind::Edited(e) => {
             let text = e.edit_text(&source.characters(target.len())?);

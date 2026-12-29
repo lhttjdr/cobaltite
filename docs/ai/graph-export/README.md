@@ -232,6 +232,10 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
   - An indexer and an iterator of Micro Focus have their parameters in the id as well, `INDEXER(V:BINARY-LONG)`; one
     without parameters has its name alone, `EVENS`. The parameters are BY VALUE without a phrase too, as neither can
     have reference parameters (COBCH1666).
+  - An operator of Micro Focus (`OPERATOR-ID`, HRLHLHPDFX11) is `OPERATOR`, its symbol and its signature,
+    `OPERATOR +(V:TYPE C,V:TYPE C)`; `/` is `%2F`. `IMPLICIT` and `EXPLICIT` have the type they return at the end,
+    `OPERATOR IMPLICIT(V:TYPE C) RETURNING STRING`, as two conversions can differ only in it. Test:
+    `operators_have_their_symbol_and_signature_in_their_ids_hrlhlhpdfx11`.
   - The type parameters of a generic method (`USING T`) are not in the id, as no page tells of two methods which
     differ only in them. If there are two, the second is `~2`.
   - Tests: `overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`,
@@ -946,6 +950,7 @@ What the analysis cannot know is said so, never guessed.
 | an argument in the parentheses after a method, `OB::M(A)` (Micro Focus) | `read` | `update`, unless BY VALUE, BY CONTENT or an expression |
 | `C::N`, `N OF C`, `TYPE C::N`: a `STATIC` item of the class C, in it or elsewhere in its file (Micro Focus) | no `USES` | `USES` and `REACHES` of N; `member` in `unknown` where N is not found, is private or C is in another file |
 | a `VALUETYPE-ID` (Micro Focus) | `program:PROGRAM` | the id has its name |
+| an `OPERATOR-ID` (Micro Focus) | its statements belong to the class | a `Program` of its own, contained in the class, with its statements and data |
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
 | HANDLE CONDITION, AID or ABEND with a label | the way to the label starts at the HANDLE | it starts at each command which can fail so while the HANDLE may be active; `abend`, `abend-program`, `handle-label` or `handle-condition` in `unknown` where a way is not known |
 | XML PARSE with a processing procedure | no way back for the next event | `loop` from its end to the XML PARSE, and the `REACHES` through it |

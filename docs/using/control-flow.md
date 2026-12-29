@@ -42,7 +42,8 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | `IF N IS HEX`, where `HEX` is a name of the `CLASS` clause and `N` is `PIC 9(2)` | MF | tests the characters | refused before it runs (HRLHLHPDF60H) |
 | `IF B NUMERIC`, where `B` is `COMP`, `COMP-5` or `COMP-X` | MF | refused | true; stops there if the value is one which the `PICTURE` cannot have (`UDT068`) |
 | `WHEN NUMERIC`, `WHEN NOT ALPHABETIC`, `WHEN IS HEX` | MF | refused | tests the subject of `EVALUATE` |
-| `WHEN KANJI`, `WHEN DBCS` or `WHEN JAPANESE`, where that is the name of an item | MF | compares with the item | refused before it runs: Micro Focus reserves these words (HRLHLHARES01U005). Give the item another name |
+| `WHEN KANJI` or `WHEN DBCS`, where that is the name of an item | MF, IBM | compares with the item | refused before it runs: Micro Focus (HRLHLHARES01U005) and IBM (Enterprise COBOL 6.4 Language Reference, pp. 765, 769) reserve these words. Give the item another name |
+| `WHEN JAPANESE`, where that is the name of an item | MF | compares with the item | refused before it runs: Micro Focus reserves this word (HRLHLHARES01U005). Give the item another name |
 | `SET YES TO FALSE`, where `YES` is `VALUE "Y" FALSE "N"` | MF, IBM, RM | refused | `N` |
 | In Java: `EXIT SECTION` with more of the section after it, `GO TO` without a name, `PERFORM-TYPE` other than `"MF"` | MF | refused | as in `run` |
 

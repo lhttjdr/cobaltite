@@ -48,6 +48,8 @@ search-varying = "as-index"
 abbreviated-not = "before-any-operator"
 # Measured with cobc 3.2 (PROBE66), the same with all values of -std.
 set-condition = "as-move"
+# Measured with cobc 3.2 (PROBE69) with each value of -std which has COMP-2 in this format, so not cobol85 and gcos.
+moved-floats = "toward-zero"
 # Measured with cobc 3.2, the same with all values of -std but ibm and mvs (see GC+IBM.toml): each one stays active, so that a
 # paragraph can perform itself, and the count of TIMES is one for all executions of the statement. There is room for 253 which
 # have not come back: with more, -debug ends the run, and without it the memory is overwritten.

@@ -577,7 +577,8 @@ impl Translator<'_> {
             };
             let code = match has_hexadecimal_floats(&self.ir.rules) {
                 true => self.moved_hexadecimal(&value, to)?,
-                false => self.floating(&value, to, false)?,
+                // [MF] The nearest number, as `move_to` of cobaltite-runtime.
+                false => self.floating(&value, to, self.ir.rules.rounds_moved_floats)?,
             };
             return Ok(assigned(&target, &code));
         }
@@ -1375,4 +1376,20 @@ pub(crate) fn moves_by_characters(from: &Kind, to: &Kind) -> bool {
             Kind::Edited(e) => !e.is_numeric,
             _ => false,
         }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{quoted, LONGEST_CONSTANT};
+
+    /// javac takes no constant of more than 65535 bytes (JVMS 4.4.7): a long text without a period is joined of parts.
+    #[test]
+    fn long_texts_without_a_period() {
+        let digits: Vec<u8> = (0..20_000).flat_map(|n| format!("{n:05}").into_bytes()).collect();
+        let code = quoted(&digits);
+        let parts: Vec<&str> = code.strip_prefix("String.join(\"\", \"").unwrap().strip_suffix("\")").unwrap().split("\", \"").collect();
+        assert!(parts.len() > 1 && parts.iter().all(|p| p.len() <= LONGEST_CONSTANT));
+        assert_eq!(parts.concat().into_bytes(), digits);
+        assert_eq!(quoted(&digits[..LONGEST_CONSTANT]).len(), LONGEST_CONSTANT + 2);
+    }
 }

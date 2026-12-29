@@ -162,6 +162,7 @@
 | `check.layout.boolean` | 使用 ODOSLIDE 时同一记录中的布尔数据项和可变长表 |
 | `check.value.not-a-number` | 数值项的 VALUE 不是数 |
 | `check.value.unsigned` | 无符号项的负 VALUE |
+| `check.value.no-literal` | 条件名的 VALUE 既不是字面量也不是常量 |
 | `check.value.edited` | 数值编辑项的 VALUE 是数 |
 | `check.value.alphabetic` | 字母项的 VALUE 是 ZERO |
 | `check.moves.kinds` | 不能互相传送的两种数据项之间的传送 |

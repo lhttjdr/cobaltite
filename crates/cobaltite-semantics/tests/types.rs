@@ -419,6 +419,14 @@ fn constants_as_values_of_a_condition_name_hrlhlhclanu014f005() {
     check_item("78 K VALUE -1.\n01 A PIC ZZ9-.\n 88 C VALUE K 1.", &[signed]);
     check_item("78 K VALUE 'X'.\n01 A PIC 9.\n 88 C VALUE K.", &["A is numeric, but 'X', a value of C, is not a number"]);
     check_item("78 K VALUE 5.\n78 L VALUE K + 5.\n01 A PIC 9.\n 88 C VALUE K L.", &["~A cannot have the value 10 of C"]);
+    // A data item is none, in every dialect.
+    let item = "N is no literal nor constant, which a VALUE clause needs";
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol, Dialect::Iso1985] {
+        for values in ["N", "N THRU 'Z'", "'A' THRU N", "'A' FALSE N"] {
+            let data = format!("01 N PIC X.\n01 A PIC X.\n 88 C VALUE {values}.");
+            assert_eq!(found_with(&data, "CONTINUE.", Options::of(dialect)), [item], "{values}");
+        }
+    }
     check_item("78 K VALUE 2.\n78 T VALUE 'A'.\n01 A PIC 9.\n 88 C VALUE 1 K THRU 5.\n01 B PIC XX.\n 88 D VALUE T FALSE SPACES.", &[]);
 }
 

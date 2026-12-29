@@ -157,6 +157,10 @@ impl Machine<'_> {
                 let mut a = TextArguments { texts: self.texts(&call.arguments, |a| self.characters(a, 1))?, ..TextArguments::default() };
                 match (call.function, &call.numbers[..]) {
                     (TextFunction::Character, [n]) => a.integers = vec![self.evaluate(n)?.to_integer().unwrap_or_default()],
+                    (TextFunction::BooleanOfInteger { .. }, [value, positions]) => {
+                        let integer = |e| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or_default());
+                        a.integers = vec![integer(value)?, integer(positions)?];
+                    }
                     (TextFunction::Formatted(_), [day, seconds, offset]) => {
                         let seconds = self.value_of::<Exact>(seconds, None)?;
                         let integer = |e| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or_default());

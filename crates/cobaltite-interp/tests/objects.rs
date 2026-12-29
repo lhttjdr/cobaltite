@@ -1165,8 +1165,9 @@ fn micro_focus_method_modifiers_refused_hrlhlhpdfx06() {
     refused(&[&client, &class("STATIC EXTENSION")], Dialect::MicroFocus, "not supported: EXTENSION of a method");
 }
 
-/// The example of docs/using/methods.md, the same in the three languages: the class with STATIC in the OBJECT paragraph is
-/// refused, and the one with the method in the CLASS-OBJECT paragraph runs (HRLHLHPDFX06).
+/// The examples of docs/using/methods.md, the same in the three languages: the class with STATIC in the OBJECT paragraph is
+/// refused, and the one with the method in the CLASS-OBJECT paragraph runs (HRLHLHPDFX06). So for the class with an operator and
+/// the one without it (HRLHLHPDFX11).
 #[test]
 fn example_of_the_user_guide_on_methods_hrlhlhpdfx06() {
     let examples = |page: &str| -> Vec<String> {
@@ -1176,12 +1177,15 @@ fn example_of_the_user_guide_on_methods_hrlhlhpdfx06() {
     let english = examples(include_str!("../../../docs/using/methods.md"));
     assert_eq!(english, examples(include_str!("../../../docs/zh/using/methods.md")));
     assert_eq!(english, examples(include_str!("../../../docs/ja/using/methods.md")));
-    let [before, after, of_class] = english.as_slice() else { panic!("{english:?}") };
+    let [before, after, of_class, with_operator, without_operator] = english.as_slice() else { panic!("{english:?}") };
     let client = mf_client(MF_DATA, "INVOKE Account \"rate\" RETURNING M\nDISPLAY M");
     // A STATIC item and a constant named by the class (HRLHLHCLANU911, GUID-CF8F85BD).
     assert_eq!(outcome_in(&[&client, of_class], Dialect::MicroFocus), "0035\n");
     refused(&[&client, before], Dialect::MicroFocus, "not supported: STATIC of a method in the OBJECT paragraph");
     assert_eq!(outcome_in(&[&client, after], Dialect::MicroFocus), "0003\n");
+    let client = mf_client("01 M PIC 9(4) VALUE 20.\n01 K PIC 9(4) VALUE 15.", "INVOKE Account \"sum\" USING M K RETURNING M\nDISPLAY M");
+    refused(&[&client, with_operator], Dialect::MicroFocus, "not supported: OPERATOR-ID +, as only managed COBOL has operators");
+    assert_eq!(outcome_in(&[&client, without_operator], Dialect::MicroFocus), "0035\n");
 }
 
 /// [MF] What a program displays with this class.

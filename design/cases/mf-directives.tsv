@@ -253,7 +253,7 @@ MDR-253	LITVAL-SIZE"2": a literal by value	status 0, shown: 00005	HRCDRHCDIR47 (
 MDR-254	REMAINDER"1": an unsigned quotient of a negative dividend	status 0, shown: 3 -13	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-255	REMAINDER"2": an unsigned quotient of a negative dividend	status 0, shown: 3 -01	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-256	REMAINDER"2" with a rounded quotient	status 0, shown: 03 03	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-257	DECLARE of STICKY-PERFORM: buckets	status 0, shown: 1/P/2/X	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-257	DECLARE of STICKY-PERFORM: buckets	status 0, shown: 1/P/2/X, Java: not yet, a PERFORM which comes back after the one it was executed in	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-258	NOSTICKY-PERFORM: buckets are cleared	status 0, shown: 1/P/2/Z	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-259	DISPLAY"CRT" is a screen	refused: screen	GUID-4A9B6F3D (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
 MDR-260	SIGNDISCARD: MOVE of a signed item to a group	status 0, shown: 12	GUID-FC4EC52A (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok

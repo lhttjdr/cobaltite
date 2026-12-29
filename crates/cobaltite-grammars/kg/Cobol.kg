@@ -1629,11 +1629,15 @@ def callConvention = %only(MF GC FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 def cursorIs = %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
-    CURSOR [IS] dataName
+    CURSOR [IS] ( %only(MF) (%at (dataName (OF | IN))) qualifiedDataName    # [MF] A name can be qualified (HRLHLHPDF205).
+    | dataName
+    )
 end
 
 def crtStatusIs = %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
-    CRT STATUS [IS] dataName
+    CRT STATUS [IS] ( %only(MF) (%at (dataName (OF | IN))) qualifiedDataName    # [MF] A name can be qualified (HRLHLHPDF205).
+    | dataName
+    )
 end
 
 def xmlSchemaIs = %only(IBM MF>=20)     # [MF] not in 3.0 and 4.0 (lrpdf204, HRLHLHPDF205)
@@ -3475,6 +3479,9 @@ def constantValueClause =
   where private def value =
     [%only(RM) NOT]
     ( NEXT                       # MF
+    # [MF] The operand of LENGTH, SIZE and START is an identifier (HRLHLHPDF40R of 2.1): qualified, or with subscripts.
+    | %only(MF) ((START | LENGTH) [OF] identifiedItem)
+    | %except(MF<20) %only(MF) (SIZE [OF] identifiedItem)
     | START  [OF] dataName       # MF
     | LENGTH [OF] dataName       # MF
     # [MF] From 5.0 (level 20): LENGTH OF a number, SIZE OF, parentheses, EXCLUSIVE OR and NOT. The picture of format 3
@@ -3509,6 +3516,8 @@ def constantValueClause =
         | %only(MF>=24) (B-AND | B-OR | B-XOR | 'B-NOT'))
         [%except(MF<20) %only(MF RM) NOT]
         ( NEXT
+        | %only(MF) ((START | LENGTH) [OF] identifiedItem)
+        | %except(MF<20) %only(MF) (SIZE [OF] identifiedItem)
         | START  [OF] dataName
         | %only(MF RM) (LENGTH [OF] alphanumericLiteral)
         | %except(MF<20) %only(MF RM) ((LENGTH | SIZE) [OF] literal)
@@ -3524,6 +3533,11 @@ def constantValueClause =
       | %at ('+' | '-') numericLiteral       # GNU COBOL: the 2 of 5-2 has the sign.
       )+
     ]
+  end
+
+  # A plain name is a dataName, as in the other dialects.
+  where private def identifiedItem =
+    (%at (dataName (OF | IN | '('))) identifier
   end
 end
 
@@ -6241,7 +6255,8 @@ def evaluateStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
 end
 
 def subject =
-    ( condition (%at (ALSO | WHEN))
+    ( (%at bitwiseStart) arithmeticExpression (%at (ALSO | WHEN))   # Not the condition which it can be.
+    | condition (%at (ALSO | WHEN))
     | literal (%at (ALSO | WHEN))
     | arithmeticExpression (%at (ALSO | WHEN))
     | condition
@@ -6304,6 +6319,9 @@ def object =
     # A class condition without the identifier: "a class condition without the identifier" is one of the partial
     # expressions of [MF] HRLHLHPDF903. Only a class-name alone, or after NOT, is taken for an identifier here.
     | %only(MF) abbreviatedClassCondition
+
+    # Not the condition which it can be, unless more of one follows.
+    | [NOT] (%at bitwiseStart) arithmeticExpression (%not (IS | NOT | AND | OR | relop | moreArithmeticOp | signCondition$signType))
 
     | condition (%not moreArithmeticOp)
     
@@ -9386,7 +9404,16 @@ private def atom =
     ( zeroAtom       : zero
     | identifierAtom : identifier
     | numericAtom    : (numeric | alphanumericHexadecimal)
+    # [MF] COMPUTE, format 2: the boolean expression is not solely an ALL literal (HRLHLHPDF809), so one can be in it.
+    | booleanAtom    : (%except(IBM ILE TANDEM FUJITSU HITACHI ACU RM GC MF<14 ISO<2002) (%at (ALL booleanLiteral)) figurativeConstant)
     | nested: '(' bitwiseInclusiveDisjunction ')'
+    )
+end
+
+# What starts with a bitwise operator, or with an operand and one after it.
+private def bitwiseStart = %except(IBM ILE TANDEM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002)
+    ( B-NOT
+    | atom (B-AND | B-OR | B-XOR | %except(GC) B-EXOR)
     )
 end
 
@@ -9465,6 +9492,7 @@ private def simpleCondition =
     | relationCondition
     | instanceCondition
     | containsCondition
+    | booleanCondition          #< After relationCondition, and before classCondition, which takes any name as a class.
     | classCondition            #< After relationCondition, to avoid overlap.
     | conditionNameCondition    #< Last, for good reason. See rule for more.
     )
@@ -9557,6 +9585,13 @@ private def likeModifiers =
      )
 end
 
+# [MF] A boolean expression of one position (HRLHLHPDF903; Manipulating Bits, HHPTCHPTIP05): IF A B-AND B. A boolean item
+# alone looks like a condition-name.
+def booleanCondition = %except(IBM ILE TANDEM FUJITSU HITACHI ACU RM GC MF<14 ISO<2002)
+    (%at bitwiseStart) arithmeticExpression (%not (relop | moreArithmeticOp))
+end
+
+
 def classCondition =
     identifier  (%not relop)  [IS] [not: NOT] classType
 end
@@ -9624,8 +9659,9 @@ end
 
 def abbreviatedSignCondition =  signCondition$test  end
 
-# [MF] In WHEN (HRLHLHPDF903). The marks within %at have the releases of classType, but Micro Focus only: they let an item of
-# another dialect or release have the name, also after NOT, where the mark around all this does not see the word.
+# [MF] In WHEN (HRLHLHPDF903). The marks within %at have the releases of classType, but Micro Focus only: they let an item
+# have the name in GnuCOBOL and RM/COBOL, also after NOT, where the mark around all this does not see the word. IBM reserves DBCS
+# and KANJI, and Micro Focus DBCS from level 7 and KANJI from level 8: there an item with the name is refused.
 def abbreviatedClassCondition =
     ( IS [not: NOT] classType
     | [not: NOT] (%at ( NUMERIC | ALPHABETIC | ALPHABETIC-LOWER | ALPHABETIC-UPPER

@@ -290,6 +290,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
     cobaltite_runtime::set_micro_focus_numbers(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     cobaltite_runtime::set_cuts_digits(programs.first().is_none_or(|p| p.rules.cuts_digits()));
+    cobaltite_runtime::set_nearest_floats(programs.first().is_some_and(|p| p.rules.rounds_moved_floats));
     cobaltite_runtime::set_spaces_zero(false);
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
@@ -1946,11 +1947,12 @@ impl<'a> Machine<'a> {
                     Operand::Function(f) => self.unknown_of_function(f)?,
                     _ => Vec::new(),
                 };
+                let again = from.is_read_again(self.rules(), to);
                 let settled = self.settled(from)?;
                 let from = settled.as_ref().unwrap_or(from);
                 // A copy, as a target can overlap it.
                 // Where the source is, found once: [GC] run.zoned-moves makes its sign valid there.
-                let source_at = match from {
+                let mut source_at = match from {
                     Operand::Item(p) => Some(self.range(p)?),
                     _ => None,
                 };
@@ -1958,19 +1960,32 @@ impl<'a> Machine<'a> {
                 // Whether no target can change where the source is.
                 let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());
                 // What is not known of the characters it moves, which `check_known_in` let it move.
-                let taken = match from {
+                let mut taken = match from {
                     Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
                     _ => of_function,
                 };
                 // The marks of the bytes it moves as they are, see [`cobaltite_ir::undefined::carries`].
-                let carried = match from {
+                let mut carried = match from {
                     Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(&self.programs[self.current.program], p, to) => {
                         Some(self.undefined.take(self.range(p)?, &p.name).map_err(Problem::Text)?)
                     }
                     _ => None,
                 };
                 let mut moved_over = false;
-                for t in to {
+                for (i, t) in to.iter().enumerate() {
+                    // [GC] What is there now, as an earlier target can have changed it, or the number of occurrences which tells
+                    // how long it is and where.
+                    if let (Operand::Item(p), true) = (from, again && i > 0) {
+                        let at = self.range(p)?;
+                        copy = self.memory[at.clone()].to_vec();
+                        if !self.unknown.is_empty() {
+                            taken = self.unknown.taken(&at);
+                        }
+                        if let Some(carried) = &mut carried {
+                            *carried = self.undefined.take(at.clone(), &p.name).map_err(Problem::Text)?;
+                        }
+                        source_at = Some(at);
+                    }
                     let source = match from {
                         Operand::Item(p) => Source::Item(&p.kind, &copy),
                         other => constant(other),
@@ -2456,11 +2471,15 @@ impl<'a> Machine<'a> {
         statements::reference_part(start, length, all, part.width, part.may_be_empty, name).map_err(Problem::Text)
     }
 
-    /// The bytes of an operand as they are. `length` is for figurative
+    /// The bytes of an operand as they are, and of a bit data item its characters 0 and 1. `length` is for figurative
     /// constants.
     fn characters(&self, operand: &Operand, length: usize) -> Result1<Vec<u8>> {
         Ok(match operand {
-            Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
+            Operand::Item(p) => {
+                let bytes = &self.memory[self.range(p)?];
+                // "Each bit or character has a value of 0 or 1" (HRLHLHPDF40G).
+                if let Kind::Bits(bits) = &*p.kind { bits.characters(bytes) } else { bytes.to_vec() }
+            }
             Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Function(_) => match self.settled(operand)? {
                 Some(Operand::Text(t) | Operand::National(t)) => t,

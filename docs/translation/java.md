@@ -720,6 +720,11 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
   `Cobol.failed` looks up the first frame of a translated class in it. If the class library starts a program or method and that
   fails before its first statement, the statement which called the library is told.
+  The words for a division by zero, a subscript outside its table and a part outside its item are those of the interpreter,
+  though the Java library finds them: a field `COBOL_SUBSCRIPTS` has the items with a subscript of each statement. Where a
+  statement has several tables of one size with different subscripts, the message names all of them (`a subscript of A or B is 4`).
+  A subscript, a position or a number of occurrences which can have more digits than an `int` is looked at before it becomes one
+  (`Cobol.occurrence`, `Cobol.position`), so 4294967297 is never taken as 1. A position tells so in words of its own.
   - An error in a part of a statement has the place of that part, by a line of its own in the Java source: the `WHEN` of `SEARCH` and
     `EVALUATE`, the file of `SORT` and `MERGE`.
   - What a program gives back and the `CALL` cannot take has the place of the `GOBACK` or `EXIT PROGRAM` which was reached, also in another
@@ -1156,7 +1161,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   - A counter of `TALLYING` ends the run where it has no room (`counting_range`): beyond the `PICTURE` for `COMP` and for
     `COMP-5` of Micro Focus (HRLHLHCLANU943), beyond the bytes for `COMP-5` of IBM and GnuCOBOL.
   - `POINTER` and `GO TO DEPENDING ON` take such an item: a number which is no `int` is no position and no procedure
-    (`Cobol.intOrZero`), and the pointer then stays as it is. As a subscript it ends the run (`Math.toIntExact`).
+    (`Cobol.intOrZero`), and the pointer then stays as it is. As a subscript it ends the run (`Cobol.occurrence`).
     Any other `POINTER` with more digits than an `int` has is taken in the same way, as `PIC 9(12)` (test
     `pointers_of_twelve_digits` in `tests/programs.rs`).
   - What `RETURNING` of a `CALL` gives is stored as by `MOVE`, as in the interpreter, so that a larger number is cut to

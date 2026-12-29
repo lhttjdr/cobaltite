@@ -584,8 +584,16 @@ impl Checker<'_> {
         }
         for c in &p.conditions {
             let item = &p.items[c.item];
-            let Some(kind) = kind(item) else { continue };
             let Some(clause) = first_below(&c.node, "valueClause") else { continue };
+            // An undefined name is reported where names are looked up.
+            for node in clause.children_named("constant") {
+                let named = node.children().into_iter().find(|c| c.is_node()).and_then(|n| self.target(&n));
+                if named.is_some_and(|(t, _)| matches!(t.definition, Definition::Item(_))) {
+                    let text = format!("{} is no literal nor constant, which a VALUE clause needs", text_of(&node));
+                    self.report(Certainty::Sure, ids::VALUE_NO_LITERAL, &node, text);
+                }
+            }
+            let Some(kind) = kind(item) else { continue };
             let is_range = says(&clause, "THRU") || says(&clause, "THROUGH");
             let of = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let length = length(p, c.item, &kind);

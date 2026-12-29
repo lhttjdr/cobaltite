@@ -3209,6 +3209,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 39
 === IXF-060 other keys in COBOL 3.2
 --- status stops dialect MF:COBOL-3.2 run yes compiled yes java no
+--- not yet not supported in Java: the file FB, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1,
 --- in k.dat cobaltite indexed file 2\n\0\0\0\0\0\0\0\0\0\0\\\0\0\0\0\0\0\0\0\x06\x01\0\0\0\0\0\0\0\x06\0\0\0\x02\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\x03\x0111xpAA22xqBB33yrCC
 --- source
 identification division.
@@ -3244,6 +3245,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- told URR054
 === IXF-060b other keys in COBOL 3.2 at unguaranteed
 --- status stops dialect MF:COBOL-3.2 run yes compiled yes java no
+--- not yet not supported in Java: the file FB, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1,
 --- args --unspecified URR054=unguaranteed
 --- in k.dat cobaltite indexed file 2\n\0\0\0\0\0\0\0\0\0\0\\\0\0\0\0\0\0\0\0\x06\x01\0\0\0\0\0\0\0\x06\0\0\0\x02\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\x03\x0111xpAA22xqBB33yrCC
 --- source
@@ -3279,6 +3281,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- told unguaranteed was asked, but no choice is recorded; no level accepts it
 === IXF-061 the same keys in COBOL 3.2
 --- status 0 dialect MF:COBOL-3.2 run yes compiled yes java no
+--- not yet not supported in Java: the file FB, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1,
 --- in k.dat cobaltite indexed file 2\n\0\0\0\0\0\0\0\0\0\0\\\0\0\0\0\0\0\0\0\x06\x01\0\0\0\0\0\0\0\x06\0\0\0\x02\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\x03\x0111xpAA22xqBB33yrCC
 --- source
 identification division.
@@ -11333,6 +11336,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- told has IDXFORMAT=4 under [a.dat]
 === IXF-167 directive 0, COBOL-3.2
 --- status stops dialect MF:COBOL-3.2 run yes compiled yes java no
+--- not yet not supported in Java: the file FA, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1,
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
 $set idxformat"0"
@@ -11373,6 +11377,7 @@ if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if.
 --- told UFI050
 === IXF-168 directive 0 at unguaranteed, COBOL-3.2
 --- status 0 dialect MF:COBOL-3.2 run yes compiled yes java no
+--- not yet not supported in Java: the file FA, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1,
 --- args --unspecified UFI050=unguaranteed
 --- in extfh.cfg [XFH-DEFAULT]\nIDXFORMAT=3\n
 --- source
@@ -11416,6 +11421,7 @@ before
 --- told UFI050
 === IXF-169 other keys, COBOL-3.2
 --- status stops dialect MF:COBOL-3.2 run yes compiled yes java no
+--- not yet not supported in Java: the file FA, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1,
 --- in extfh.cfg [XFH-DEFAULT]\nKEYCHECK=ON\n
 --- source
 $set nokeycheck

@@ -44,7 +44,8 @@
 | `IF N IS HEX`（`HEX` は `CLASS` 句の名前、`N` は `PIC 9(2)`） | MF | 文字を調べる | 実行前に拒否（HRLHLHPDF60H） |
 | `IF B NUMERIC`（`B` は `COMP`、`COMP-5`、`COMP-X`） | MF | 拒否 | 真。値が `PICTURE` の範囲を超えていれば、そこで止まる（`UDT068`） |
 | `WHEN NUMERIC`、`WHEN NOT ALPHABETIC`、`WHEN IS HEX` | MF | 拒否 | `EVALUATE` の対象を調べる |
-| `WHEN KANJI`、`WHEN DBCS`、`WHEN JAPANESE`（その語が項目の名前である場合） | MF | 項目と比べる | 実行前に拒否する。Micro Focus ではこれらは予約語（HRLHLHARES01U005）。項目の名前を変える |
+| `WHEN KANJI`、`WHEN DBCS`（その語が項目の名前である場合） | MF, IBM | 項目と比べる | 実行前に拒否する。Micro Focus（HRLHLHARES01U005）と IBM（Enterprise COBOL 6.4 Language Reference、765、769 ページ）ではこれらは予約語。項目の名前を変える |
+| `WHEN JAPANESE`（その語が項目の名前である場合） | MF | 項目と比べる | 実行前に拒否する。Micro Focus ではこれは予約語（HRLHLHARES01U005）。項目の名前を変える |
 | `SET YES TO FALSE`（`YES` は `VALUE "Y" FALSE "N"`） | MF, IBM, RM | 拒否 | `N` |
 | Java の場合：節の続きがまだある所の `EXIT SECTION`、名前なしの `GO TO`、`"MF"` 以外の `PERFORM-TYPE` | MF | 拒否 | `run` と同じ |
 
