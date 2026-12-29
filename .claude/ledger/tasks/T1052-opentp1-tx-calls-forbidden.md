@@ -2,7 +2,7 @@
 id: T1052
 title: OpenTP1: TX calls that table 4-2 forbids return TX-OK in an MHP, a service and a main program
 short: OpenTP1：不允许的 TX 调用返回成功
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3

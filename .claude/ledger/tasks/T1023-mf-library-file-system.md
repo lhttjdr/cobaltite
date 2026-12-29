@@ -2,7 +2,7 @@
 id: T1023
 title: Micro Focus library: files and folders
 short: MF 库例程：文件与目录
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 5
@@ -25,7 +25,7 @@ CBL_CHECK_FILE_EXIST, CBL_COPY_FILE, CBL_DELETE_FILE, CBL_RENAME_FILE, CBL_CREAT
 
 ## Time
 
-- 2026-12-29 11:29 → 12:00 runtime-engineer (code, tests, docs; nothing built)
+- 2026-12-29 11:29 → 11:55 runtime-engineer (code, tests, docs; nothing built)
 
 ## Result
 

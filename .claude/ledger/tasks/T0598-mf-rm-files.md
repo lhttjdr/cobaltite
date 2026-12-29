@@ -8,7 +8,7 @@ size: M
 estimate_h: 2.4
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree:
 branch:
 depends: T0693 T0672

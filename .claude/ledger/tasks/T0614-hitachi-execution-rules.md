@@ -8,7 +8,7 @@ size: L
 estimate_h: 8
 actual_min: 0
 progress: 0
-state: planned
+state: running
 worktree:
 branch:
 depends: T0589 T0607 T0608 T0609 T0610 T0611

@@ -19,6 +19,19 @@ batch: 295
 
 SET DESCRIPTOR ... REF DATA = :P with P a parameter: a FETCH in a later CALL writes into that call's argument, and a FETCH by the caller after the CALL stops with "is used, but the program was called without it"; Java loses the value without a word. The address counts (guide, REF semantics of ANSI dynamic SQL: find the page). run, compiled and Java; REF INDICATOR and REF RETURNED_LENGTH too. Programs: ~/.cobaltite/patches/batch294/t1007/.
 
+## Cases
+
+Pages: Developer's Guide 26, 10.4.1, 10.4.2, 10.6.4; Programmer's Guide 10.2, 10-6. Each in run, compiled and Java. check, lint, graph: no change (the statement reads and writes the same names); looked at, not changed.
+
+| place | cases |
+|---|---|
+| host variable of REF | parameter (PST-350, 351), record of LINKAGE with SET ADDRESS OF (354), WORKING-STORAGE (neighbour: as now), table (357), VARCHAR, item with a subscript whose index changes after SET, Local-Storage (356), BY CONTENT argument (356), EXTERNAL |
+| item | DATA, INDICATOR, RETURNED_LENGTH (350, 352); DATA without REF is a copy (355); INDICATOR without REF is a value |
+| statement which uses it | FETCH, EXECUTE with input (353), EXECUTE INTO, OPEN USING; DESCRIBE does not use the addresses |
+| who | second CALL, caller after the CALL, after CANCEL, recursion |
+| storage gone | refused before the statement does anything, message names the SET (356); a second SET puts it right (359) |
+| not allowed | REF before TYPE, LENGTH (358): refused before the run |
+
 ## Log
 
 ## Time

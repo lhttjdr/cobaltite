@@ -2,7 +2,7 @@
 id: T1042
 title: Micro Focus library: check and lint do not tell SET TO ENTRY of a routine, a number under CHARSET EBCDIC is not recognised
 short: MF 库例程：SET TO ENTRY 与 EBCDIC
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2

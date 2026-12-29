@@ -2,7 +2,7 @@
 id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
 worktree:

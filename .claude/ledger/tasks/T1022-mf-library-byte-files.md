@@ -2,7 +2,7 @@
 id: T1022
 title: Micro Focus library: byte-stream files
 short: MF 库例程：字节流文件
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6

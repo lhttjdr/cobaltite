@@ -21,6 +21,8 @@ The class library source of PCW 1.1: intrnsic.cbl declares STORAGEREQUIREMENTS, 
 
 ## Log
 
+- 2026-12-29 11:59 Put aside for batch 294 (three_ways). Code, tests, docs and design rows are written and staged in the worktree, not committed, not compiled, not run. Left: the row of `docs/{,zh/,ja/}dialects/compatibility/README.md` on object-oriented COBOL, commit, this file, NUM-362 (grammar: a bitwise operator after `subscript` in `plainSubscript` and `qualifiedSubscript`).
+
 ## Time
 
 - 2026-12-29 11:41 → (open) grammar-engineer
