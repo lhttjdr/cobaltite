@@ -1,0 +1,31 @@
+MUTANT level 8 as 9
+>     product.is_none_or(|l| l > 7)
+test options::tests::micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir ... FAILED
+test result: FAILED. 46 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.49s
+error: test failed, to rerun pass `-p cobaltite-rules --lib`
+error: 1 target failed:
+MUTANT MF at 8 as later
+>         ("MF" | "MFLEVEL" | "LANGLEVEL", _, _) if product == Some(9) => None,
+test options::tests::micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir ... FAILED
+test result: FAILED. 46 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.36s
+error: test failed, to rerun pass `-p cobaltite-rules --lib`
+error: 1 target failed:
+MUTANT MF at 9 as later
+>         ("MF" | "MFLEVEL" | "LANGLEVEL", _, _) if product == Some(8) => None,
+test options::tests::micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir ... FAILED
+test result: FAILED. 46 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.56s
+error: test failed, to rerun pass `-p cobaltite-rules --lib`
+error: 1 target failed:
+MUTANT VSC2 without a value, 4 and COBOL370 1
+>         ("VSC2", 0, _) | ("VSC2", 1, Some(4)) | ("COBOL370", 1, Some(1)) if false => Some(true),
+test options::tests::micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir ... FAILED
+test result: FAILED. 46 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.54s
+error: test failed, to rerun pass `-p cobaltite-rules --lib`
+error: 1 target failed:
+MUTANT the reader does not know the product
+>                     _ => cobaltite_rules::options::dbspace_by(other, &arguments, c.dbcs_space_given, None),
+test double_byte_spaces_of_the_source ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 244 filtered out; finished in 0.09s
+error: test failed, to rerun pass `-p cobaltite-interp --test micro_focus`
+error: 1 target failed:
+pool-run: sccache: Compile requests 86 Cache hits 6 Cache misses 37 Non-cacheable calls 43 

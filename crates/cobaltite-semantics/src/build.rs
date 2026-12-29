@@ -1470,7 +1470,7 @@ impl DataBuilder<'_> {
         let value = ["constantValueClause", "literal", "identifier"].iter().find_map(|n| node.child_named(n));
         let value = match value {
             Some(v) if v.is_node_named("constantValueClause") => {
-                let earlier = |n: &str| self.p.constants.iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
+                let earlier = |n: &str| self.p.constants.iter().rev().find(|c| c.name == n).map(|c| c.value.clone()).or_else(|| self.constant_of_level_78_around(n));
                 // Those with items are worked out once these are laid out, or, for Micro Focus, where a PICTURE
                 // uses them (`with_lengths_of_items`).
                 let compiled = crate::constant_expressions::date_compiled(&self.p.settings);
@@ -1528,7 +1528,7 @@ impl DataBuilder<'_> {
         for i in pending {
             let p = &*self.p;
             let Some(clause) = p.constants[i].node.child_named("constantValueClause") else { continue };
-            let earlier = |n: &str| p.constants[..i].iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
+            let earlier = |n: &str| p.constants[..i].iter().rev().find(|c| c.name == n).map(|c| c.value.clone()).or_else(|| self.constant_of_level_78_around(n));
             let length = |n: &str| crate::constant_expressions::item_length(p, n, &self.open);
             let operators = crate::constant_expressions::Operators::of(&p.settings, p.constants[i].in_normal_order);
             if let Some(v) = crate::constant_expressions::value(&clause, operators, compiled, &earlier, &length, &|_| None) {
@@ -2450,17 +2450,21 @@ impl DataBuilder<'_> {
         text.parse().ok().or_else(|| {
             let name = text.to_uppercase();
             let own = self.p.constants.iter().rfind(|c| c.name == name);
-            let mut parent = self.p.parent;
-            let around = std::iter::from_fn(|| {
-                let p = &self.before[parent?];
-                parent = p.parent;
-                Some(p)
-            });
-            // A constant of a class, object or factory is seen by its methods as its items are.
-            let global = |p: &'_ Program| p.constants.iter().rfind(|c| (c.global || p.is_object) && c.name == name).map(|c| c.value.clone());
-            let value = own.map(|c| c.value.clone()).or_else(|| around.into_iter().find_map(global))?;
+            let value = own.map(|c| c.value.clone()).or_else(|| self.constant_around(&name))?;
             value.parse().ok().or_else(|| self.hexadecimal_number(&value))
         })
+    }
+
+    /// The value of the constant of the name in the nearest program around which has one that this one can use.
+    fn constant_around(&self, name: &str) -> Option<String> {
+        // A constant of a class, object or factory is seen by its methods as its items are.
+        let global = |p: &Program| p.constants.iter().rfind(|c| (c.global || p.is_object) && c.name == name).map(|c| c.value.clone());
+        std::iter::successors(self.p.parent, |&i| self.before[i].parent).find_map(|i| global(&self.before[i]))
+    }
+
+    /// [MF] The same for the value of a level 78 (HRLHLHCLANU909).
+    fn constant_of_level_78_around(&self, name: &str) -> Option<String> {
+        self.rules.forbids_constants_which_change().then(|| self.constant_around(name))?
     }
 
     /// [MF] "hexadecimal binary values can be attributed to numeric literals by expressing

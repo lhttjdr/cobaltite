@@ -6,7 +6,7 @@ Cases: [cases/evaluate-when.tsv](cases/evaluate-when.tsv). STRING, UNSTRING and 
 
 A statement can change, by itself, what one of its later operands depends on: `MOVE C(I) TO I G`. **One place in `cobaltite-ir` says for a statement whether subscripts, reference modification, lengths and values are found once at the start or at the time of use. The lowerer holds what has to be found before, so `run`, compiled programs and Java get the same operations.**
 
-This page has the mechanism, and its use for MOVE, for MOVE, ADD and SUBTRACT CORRESPONDING, STRING, UNSTRING and INSPECT. Every other statement has the answer `Unasked`: its operations stay as they are, and nothing is compared (section 10).
+This page has the mechanism, and its use for MOVE, for MOVE, ADD and SUBTRACT CORRESPONDING, STRING, UNSTRING and INSPECT, and in section 12 for INITIALIZE. Every other statement has the answer `Unasked`: its operations stay as they are, and nothing is compared (section 10).
 
 The one place is `crates/cobaltite-ir/src/when.rs`, and `held.rs` beside it holds. Not yet: the looks of Java which belong to the turn of a receiver, which come with [calls.md](calls.md) (sections 6 and 11).
 
@@ -138,6 +138,7 @@ The general rule is that of ANSI X3.23-1985, IV-18: subscripts and reference mod
 | MOVE CORRESPONDING | the subscripts of the group once, before the first pair. RM: again for each group which receives. GC: for each pair | the subscripts of a group once, before its first pair. GC: for each pair | IBM pp. 67, 787; ANSI IV-18 with FCD 2001, p. 824; HRLHLHPDFA02; RM p. 354; measured | **wrong**: found again for each pair; right for GC |
 | ADD, SUBTRACT CORRESPONDING | the subscripts of the group once. GC: for each pair | the same | IBM pp. 67, 787; ANSI IV-18 with FCD 2001, p. 824; measured | **wrong**: found again for each pair; right for GC |
 | STRING, UNSTRING, INSPECT | once | once | [string-subscripts.md](string-subscripts.md) | right |
+| INITIALIZE | the subscripts and the reference modification of the items after BY once, before the first item is set. GC: `Unasked` | those of each identifier-1 once, before the first item is set. GC: `Unasked` | ANSI IV-18, VI-93; IBM pp. 67, 352; HRLHLHPDF90B; RM pp. 195, 350 (PDF) | right, but for GC (section 12) |
 | All others | `Unasked` | `Unasked` | | as they are |
 
 An operation is right by itself. **A result is wrong where one statement becomes several operations**: the second finds again what the first has changed.
@@ -156,6 +157,7 @@ An operation is right by itself. **A result is wrong where one statement becomes
    - `Late` and `Unasked` are passed over.
    - For CORRESPONDING only the subscripts are compared, for a group which receives from its own first pair on, and in RM/COBOL so for what is sent too.
    - For STRING, UNSTRING and INSPECT only where the operands are is compared, and not what is in them: the text after a counting is that of then. A function which is an operand itself is left out, as [string-subscripts.md](string-subscripts.md) refuses it where it depends on a counter. RM/COBOL is not compared there, as it has no value for the rule.
+   - For INITIALIZE as for CORRESPONDING, with reference modification too (section 12).
    - An implied MOVE (INTO, FROM, SOURCE, the arguments of a section) has one receiver, so no later operation finds its sender again. A second receiver there is an internal error (WHN-148).
 
 **No cost without a dependency.** A statement with no operand that depends on an earlier receiver keeps its operations, their number and their grouping (WHN-123).
@@ -285,6 +287,7 @@ A program without a dependent operand keeps its operations as they are. The list
 
 ## 10. Known limits
 
+- INITIALIZE in GnuCOBOL: section 12, known limits.
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
 - No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask.
 - `MOVE F(I) TO T(I)`, where F can change I, is refused: WHN-168 has the words of MUF-279, whose test is that of both.
@@ -312,3 +315,145 @@ A program without a dependent operand keeps its operations as they are. The list
 - With WHN-177 two pages (en, zh, ja) get the exception from "each step takes what is in the storage at that time": `docs/using/overlapping-operands.md`, under "Go on with the steps in order", and the line on `URR061` in `docs/unspecified-behaviour.md`. It is a MOVE to receivers of several kinds, one of which changes the sender: what is sent is that of the start. The value of the point stays `in-order`.
 - WHN-181 to 188 need parts which can go behind their LINKAGE item (`can_leave_item`), and WHN-168 the refusal MUF-279. `evaluate_when.rs` runs each of them.
 - With CORRESPONDING the part of [the search](../docs/evidence/README.md#subscripts-by-the-general-rule) on ADD and SUBTRACT CORRESPONDING takes in MOVE and the pages of section 8, in the same commit.
+
+## 12. INITIALIZE
+
+**In MF, IBM, ISO 1985 and RM/COBOL an INITIALIZE finds the subscripts and the reference modification of all its operands once, before it sets the first item: those of every identifier-1, and those of the items after BY.** In GnuCOBOL the answer is `Unasked`, and nothing changes there.
+
+An INITIALIZE which is one operation with one receiver needs nothing held. Something can have to be held where there are several operations, or one with several receivers, as each finds the place again:
+
+| Kind | Operations | Code (`strings.rs`, `bits.rs` of `cobaltite-ir`) |
+| --- | --- | --- |
+| No REPLACING, or REPLACING by literals; VALUE, DEFAULT | one `Fill` for each identifier-1 | `initialize` |
+| An item after BY; a number after BY with the directive COMP; NCHAR by an alphanumeric literal | one for each elementary item | `initialize_by_moves` |
+| Bit items in the group | one or more behind the `Fill` | `initialize_bits` |
+| REPLACING of pointers or object references | one or more behind the others | `set_pointers_in`, `set_objects_in` |
+| FASTINIT, with a table of groups in the item | copies before the `Fill` | `spread_first_elements` |
+| Several identifier-1 | those of each, in their order | `initialize` |
+
+### Pages
+
+- The general rule (section 4) counts "unless otherwise specified by the rules for a statement", and no page of INITIALIZE specifies it: ANSI X3.23-1985, VI-92 and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 350 to 352; HRLHLHPDF90B; RM/COBOL 12 Language Reference, PDF p. 350. "As if a series of MOVE statements" is no such rule: IBM p. 787 and FCD 2001, D.1 (16), read the same words so for CORRESPONDING. For INITIALIZE this is a conclusion.
+- What is set is "contained within the group" which identifier-1 references (HRLHLHPDF90B; ANSI VI-92, "within the data item referenced by identifier-1"). That is one group. An item of another occurrence is in none.
+- Several identifier-1: the pages tell the order in which they are **set**, from left to right (ANSI VI-93, rule 6; HRLHLHPDF90B). The general rule is for the whole statement, so `INITIALIZE K C(K)` sets the C of the K of before.
+- Micro Focus has no page for the subscript of an item after BY. ANSI counts, as for the item after RETURNING.
+
+### Data
+
+- `wanted(Statement::Initialize, …)`: for both roles `Unasked` where `rules.surroundings` is `GnuCobol`, else `Once` with these pages: `ANSI X3.23-1985, IV-18 and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 67 and 352; HRLHLHPDF90B`. `is_asked` says yes.
+- `operands` has an arm for `Point { to, at }` and one for `SetObject { to, from, .. }`: each receiver is changed. A place in `Address::In` or `Address::Of`, and `from`, is sent, with what tells where it is. `Address::Null` and `Address::Program` send nothing here.
+- `Found` takes the start and the length of the reference modification beside the subscripts, and no count of OCCURS DEPENDING ON.
+
+### Steps of `initialize`
+
+It has four parts. **The operations are listed first, and only what one of them uses is held.**
+
+1. **The phrases.**
+2. **List.** The identifiers are gone through with all their checks and refusals. What is to be done goes as a step (`Step` in `initialize.rs`) into one list for the whole statement, in their order and with the places as they are written:
+   - the check of the occurrences (`CheckOccurrences`), a copy of FASTINIT, a `Fill`, a MOVE of a value to one item, a MOVE to bit items, a `Point`, a `SetObject`;
+   - each step has its receivers, and what it sends, if that is a place: the item after BY, that in `Address::In` or `Address::Of`, the object reference, **and the source of a copy of FASTINIT**. That has the subscript of identifier-1 and gets the held one too, or the second copy could read from another occurrence (WHN-261).
+   - What needs no operation has no step: an identifier-1 of which nothing is set (no item of a category named, or a pointer which is left alone), and an item after BY whose category no item has.
+3. **Hold**, unless the answer is `Unasked`. For each distinct subscript, start or length in the places of the steps:
+   - `changed` is what can be changed before its last use: the receivers of all steps before the **last** step which uses it, and in that step the receivers before the last receiver which uses it. One MOVE to several bit items and one `Point` to several pointers find each receiver at its turn (WHN-259, 260). A `Fill` has one receiver and finds it once, so it needs nothing held. What a step sends is found before its first receiver.
+   - If something in `changed` can share storage with what it uses, it is held once, for all steps which use it. No earlier step loses by that, as the value is that of before the statement.
+   - They are held in the order of their first use, so `run` names the same operand first as it did.
+   - `Found` in `held.rs` has the distinct subscripts, starts and lengths, each with its last use, and the receivers in their order. `hold_found` holds them, and `NowHeld::give` puts what is held into the places of the steps.
+   - The bytes which FASTINIT copies have no item of their own. As receivers they count as the item which the INITIALIZE names, so that a subscript in another parameter is held (WHN-223).
+   - If an operation was added, `check_after_held` follows, so the check of URR061 stands behind it and before the first change.
+4. **Set.** Each step adds its operation (`add_steps`, by `add`, `move_to`, `move_bits`, `point`), with the held places.
+
+- `move_to` can refuse too, in part 4, so its message comes after those of part 2 for all identifiers. That matters only for which message a statement with two faults gets. Nothing runs in either case.
+- The check at the end (`check_turns`) compares each distinct subscript once with the same `changed`, the earlier receivers of its own operation included, and not each operation with all before it: an INITIALIZE can have 100000. The branch of CORRESPONDING compares whole operations only, so INITIALIZE gets a function of its own beside it, with the unit test of a MOVE to two bit items and of a `Point` to two pointers whose second one finds a changed subscript.
+- `run` and compiled programs need nothing of their own: `Fill`, `Move`, `Point` and `SetObject` find their places when they run.
+
+### Decisions
+
+- **Nothing is held where there is only one `Fill`**: neither for `INITIALIZE GE(I)` with I in GE (WHN-203) nor where only the last receiver changes a subscript (WHN-212, 213).
+- **Only the places are compared at the end, never the contents.** `INITIALIZE GE(2) REPLACING NUMERIC BY A(2)` sends what an earlier item of the same statement got. The pages call that undefined (ANSI VI-93, rule 7; HRLHLHPDF90B), it is URR061 for MF and IBM, and ISO 1985 and RM/COBOL run it (WHN-214). So `check_turns` compares for INITIALIZE only the subscripts and the reference modification of what is sent and of what receives, from the first operation on. The branch of MOVE, which compares contents, would refuse this program with an internal error.
+- **The contents of an item after BY are those at the turn of each item**, as in a series of MOVE statements.
+- **The number of occurrences is that at the turn** of its identifier-1 (WHN-237). It is looked at behind what is held, so a subscript without a valid number is told first (WHN-207). The general rule names subscripting and reference modification, and HRLHLHPDF40F and ANSI VI-28 have the number "at the start of the operation". So it is for the pairs of CORRESPONDING too (WHN-194).
+- **A subscript is read, what is set is not.** One whose contents are not known stops the run where it is held (WHN-264), and an item which the statement sets is known behind it, its neighbours not (WHN-268).
+- **What no operation uses is not evaluated**, as an item after BY whose category no item has (WHN-243), an identifier-1 of which nothing is set (WHN-250), or a parameter which is OMITTED in the subscript of such an item (WHN-251). The result is the same whatever the subscript is, so these programs run on.
+- **Two items of LINKAGE which only might be one are held**, as in section 3, and the result is right in both cases (WHN-232 to 234). Nothing is refused, so no point is needed.
+
+### USE FOR DEBUGGING
+
+**The section for an item gets the occurrence which the INITIALIZE has set, and what is in it when control passes to the section (MF, ISO 1985).** "If the reference to a data item that causes the debugging section to be executed is subscripted or indexed, the occurrence number of each level is entered in DEBUG-SUB-1" (ANSI X3.23-1985, XV-8, rule 14; HRLHLHDEBU0A). The subscripts of the reference are those of before the statement.
+
+- `debug_one` and `first_of` in `debugging.rs` find the item by `place_found`, which gives it the held numbers, and DEBUG-SUB-1 to 3 get these (WHN-263, 265).
+- The section is one more use behind the last receiver. So where the statement names an item which has a section, each number is held which any receiver changes (WHN-266). A program without such a section holds nothing more. No new stop comes from it: each number is used by a step anyway.
+- One section for the statement, for the reference which is set first (WHN-265).
+- GnuCOBOL holds nothing, and cobc 3.2 tells the item of the new subscript (WHN-269).
+- IBM has the sections for procedures only, and RM/COBOL none.
+
+### Java
+
+The names are those of `crates/cobaltite-java/src/held.rs`.
+
+- `holds` names INITIALIZE too. So the variables of the held numbers are declared before the check of shared storage and before the first line of the statement.
+- **Where INITIALIZE holds a number, the looks at all its other operands stand behind the variables**, without asking `known` for each: `run` fills the hidden items first (WHN-235, 236). Without a held number the looks stay where they are.
+- `declare_number` takes an item with P or with more than 18 digits for INITIALIZE as for MOVE (WHN-221, 222).
+- `initialize` in `statements.rs` goes through the operations without those which keep a number and without the marks of copies (`after_held`), and so does not meet a `Compute`. `element_of`, `area_of`, `path`, `point` and `set_object` take a subscript which is a hidden item as any other.
+- **`initialize_replacing` gets the place of the `Fill`, not only the item**, in both of its calls. The place of each item which it sets has the subscripts and the area of that place. The item named may have an OCCURS of its own then, as its subscript is given (WHN-206, 246). A group with an OCCURS or a REDEFINES below it is in bytes, and gets them in its area (WHN-245). An item named which redefines another is not yet translated (WHN-246).
+- **A `Fill` which Java writes in several lines has its subscripts in local variables** (`found_once`): the place is found once, and the first line can change them (WHN-320 to 322, 324). With GnuCOBOL each line finds it again, as cobc 3.2 does for each item (WHN-327). `run` and compiled programs find the place of a `Fill` once anyway.
+- Not yet in Java: OMITTED in a CALL (WHN-251), DBCS characters (WHN-255), FASTINIT with an item after BY (WHN-224) or of a parameter (WHN-223), bit items (WHN-229, 230, 259), the directive COMP (WHN-231), VALUE and DEFAULT (WHN-247), and an item named which redefines another (WHN-246). Bit items and the directive COMP are not yet compiled either.
+
+### check, lint and the graph
+
+They stay as they are (section 7). `check --for` refuses nothing new. The graph takes the subscripts of a statement with the values from before it, so it has been right for `INITIALIZE K C(K)`, and `run` now does the same (WHN-248).
+
+### Programs whose result changes
+
+No program is newly refused before the run. `Changed-results:` lines go into the commit for those which the list of results names.
+
+| Who | Before | Now | Rows |
+| --- | --- | --- | --- |
+| A group whose subscript, or the subscript of the item after BY, is in the group, with an item after BY (MF, IBM, ISO 1985, RM); with bit items, pointers or object references after REPLACING, FASTINIT, VALUE with an item after BY, NCHAR by an alphanumeric literal, or COMP (MF) | the items after the first change went to, or came from, another occurrence | one occurrence | 200, 201, 223 to 225, 228, 230, 231, 233, 247, 255, 259, 261 |
+| Several identifier-1, one of which is the subscript or position of a later one or of the item after BY | the new subscript | that of before the statement | 204, 206, 210, 211, 215, 216, 219, 221, 226, 227, 235, 237 to 240, 253, 254 |
+| Either, where the new subscript, position or length was not valid | the run stopped | runs | 205, 217, 220, 222, 229, 256, 259, 260 |
+| Either, where the subscript of before is used and not valid: 0, beyond the table, behind the end of a parameter which is too short, an item which has no number yet (0 in ISO 1985), or one whose contents are not known, as in new memory of CBL_ALLOC_MEM (UCA072) | ran with the new one | **the run stops** at the INITIALIZE | 207 to 209, 252, 262, 264 |
+| USE FOR DEBUGGING, with `--debugging`, for an item whose subscript the INITIALIZE changes, by a later item or in its own group too (MF, ISO 1985) | the section got the occurrence of the new subscript | that of the reference | 263, 265, 266 |
+| Java: REPLACING by a literal of an item in a table | javac refused the class, or the translation was refused | as `run` | 206, 244 to 246 |
+
+**The guide**, in en, zh and ja:
+
+- `docs/using/move-subscripts.md` has a part "`INITIALIZE`" with the rule, a line for each group of the table above, the program below, and what to write. The test of the guide runs the program and the ways out (WHN-249, 258).
+- `docs/using/other-results.md` has one line for the subscripts and one for Java.
+- `docs/dialects/compatibility/execution.md`, row `MOVE`, `INITIALIZE`, `SET`: subscripts once for MF, IBM, ISO 1985 and RM/COBOL, not yet as cobc 3.2 for GnuCOBOL.
+- `docs/translation/java.md`, "INITIALIZE with REPLACING": the subscripts of the item named go to each item.
+- `docs/evidence/README.md` (en) has [a part on INITIALIZE](../docs/evidence/README.md#subscripts-of-initialize) beside [that on CORRESPONDING](../docs/evidence/README.md#subscripts-by-the-general-rule), with the pages above, what was searched, and what cobc does.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RESETS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  K PIC 9 VALUE 3.
+       01  ALL-N VALUE "13542".
+           05  N PIC 9 OCCURS 5 TIMES.
+       PROCEDURE DIVISION.
+           INITIALIZE K N(K) REPLACING NUMERIC BY 2
+           DISPLAY K " " ALL-N
+           GOBACK.
+```
+
+It shows `2 13242` with MF, IBM, ISO 1985 and RM, and `2 12542` with GC and before. The ways out, which the guide has too:
+
+- The result of before: `INITIALIZE K REPLACING NUMERIC BY 2`, and behind it `INITIALIZE N(K) REPLACING NUMERIC BY 2`. It shows `2 12542` in all dialects.
+- The result of before within one group: one INITIALIZE for each item, `INITIALIZE A(I) REPLACING NUMERIC BY V` and behind it the same with `B(I)` (WHN-258).
+- Where the run stops now, as K is 0 or has no value yet: the same two statements (WHN-258).
+- **FASTINIT has no way back** (WHN-223, 224): before, the FILLER items were copied in one occurrence and the others set in another one. No statements are named for that; the guide says that the occurrence of before the statement is now the only one changed.
+
+### Known limits
+
+- **GnuCOBOL is not yet as cobc 3.2**, which finds the subscript again for each item. Only DISPLAY numbers next to each other which are set to zero without REPLACING are one there (measured with 12 layouts). `run` is right with an item after BY (WHN-241), and wrong with a literal or without REPLACING where the numbers are not next to each other (WHN-242, 327).
+- **GnuCOBOL in Java:** nothing is held there, and the looks at each item stand before its operation, so Java goes on where `run` does ([calls.md](calls.md)).
+- ISO 2002 and later do not run. The draft of 2010 (14.9.19, rule 3) has "a separate INITIALIZE statement" for each identifier-1, which would be another answer for several of them.
+- USE FOR DEBUGGING ON ALL REFERENCES OF an item of which the INITIALIZE sets nothing: its subscript is not held, so the section gets the item of the new subscript (WHN-267). Not yet.
+- A function as the item after BY is refused today, and stays so.
+
+### Tests
+
+- The programs of the rows are in `evaluate_when_programs.txt`, as for the other statements. WHN-263, 265 to 267 and 269 have a test which runs with `--debugging`. WHN-248 is a test of its own, with `check --json --for run,compile,java` and `analyze`, and so is WHN-255, whose source is in Shift_JIS.
+- Unit tests in `when.rs`: the answer for INITIALIZE in each dialect which runs; the number of operations of WHN-203, 212, 213, 243, 250 and 251, which is one for each item or group set; the check of the finished list for a `Point` and a `SetObject` which find a changed subscript again, as no program reaches it.
+- These pass through the changed code and stay as they are: NUM-099, 100, 238, 304, 311, 430, 549 and 572, CALLS-510, MDR-117 to 119, 556 and 557, the rows TABLE with INITIALIZE, `initialize_of_micro_focus` and `initialize_hrlhlhpdf90b` in `cobaltite-interp`.

@@ -1,0 +1,116 @@
+# CONSTANT、REDEFINES、レベル 78 が拒否されるとき
+
+この文書は英語版 [`docs/using/data-descriptions.md`](../../using/data-descriptions.md) の翻訳です。正式なのは英語版です。
+
+Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 78 の定数のために拒否され、古い版の Cobaltite では動いたとき、何を直し、何を設定するか。
+
+関連：[規則とそのページ](../dialects/compatibility/README.md#micro-focus-の-perform略記した条件set-to-true) · [どのマニュアルでも決まらない点](../unspecified-behaviour.md#登録済みの点) · [数が 2 つある VALUE](value.md) · [文書の目次](../README.md#文書の目次)
+
+**これらの書き方は、Micro Focus のマニュアルがどの版でも禁じています。** `run`、`compile`、`java` はプログラムを拒否し、何も実行しません。`check` と `lint` も同じことを報告します。ほかの方言は以前のままです。
+
+プログラムの COPY 句が見つからないとき、これらのメッセージは `check` の警告にとどまります。見つからない COPY 句に、必要なものがあるかもしれないからです。`run` は見つからない COPY 句のところで止まります。
+
+## 影響を受けるプログラム
+
+| プログラムにあるもの | 古い版 | 今の拒否メッセージ | 直し方 |
+| --- | --- | --- | --- |
+| `CONSTANT` の項目を変える文。その項目への `CALL … RETURNING`、`FILE STATUS`、`CRT STATUS`、画面の `USING` と `TO`、`WORKING-STORAGE SECTION` か `FILE SECTION` の定数を書いた `PROCEDURE DIVISION USING` と `ENTRY … USING` も | 項目が変わった | `K cannot be given a value, as it is described with CONSTANT` | `CONSTANT` を取るか、[写しを変える](#変更される定数)。パラメータは `LINKAGE SECTION` に記述する |
+| 基本項目の `TYPEDEF` に `CONSTANT` がある項目、それを含む集団項目、またはその再定義の変更 | 項目が変わった | `U cannot be given a value, as its type T is described with CONSTANT` | 型から `CONSTANT` を取るか、集団項目のほかの項目を 1 つずつ変える |
+| `SET ADDRESS OF L TO ADDRESS OF K` で、`K` に `CONSTANT` がある | `L` が定数の記憶域を持った | `the address of K cannot be given to L, as K is described with CONSTANT` | `K` を別の項目に転記し、そのアドレスを取る |
+| レベル 01 以外、ほかの節、`VALUE` なし、または `COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL`、表の中の表と一緒の `CONSTANT` | この語がない項目と同じ | `K cannot have CONSTANT, as it has no VALUE`、またはほかの理由 | メッセージのとおり。多くは `CONSTANT` を取るか `VALUE` を書く |
+| `CONSTANT` の項目の `REDEFINES` | 定数の上に置かれた | `B cannot redefine K, which is described with CONSTANT` | 2 つの句の一方を取る。語 `CONSTANT` を取るか、`REDEFINES` を取って定数をもう一方の項目に転記する |
+| `REDEFINES` とその対象の間に別の項目がある | 対象の上に置かれた | `C cannot redefine A, as B, which is between the two, has storage of its own` | [対象のすぐ後ろに置く](#別の項目の後ろにある-redefines) |
+| `78 L VALUE LENGTH OF G` で、集団項目 `G` の後ろにまだ項目がない | 集団項目全体の長さ。定数より後ろの項目も含む | `L has LENGTH OF G, a group which is not complete there` | [レベル 78 を次の項目の後ろに置く](#集団項目の長さ) |
+| 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
+| 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
+
+型に `CONSTANT` がある項目について、次のものは以前と同じく動きます。
+
+- そのような項目をレコードに持つファイルの `READ` と、そのファイルの別のレコードへの `MOVE`。このとき項目は変わりえます
+- 定数に何も書かない集団項目の `INITIALIZE`。定数が `FILLER` であるか、`REPLACING` の後の字類と違うとき、または `ALL TO VALUE` で `VALUE` が集団項目だけにあるとき（HRLHLHPDF90B）
+- 集団項目の一部、`MOVE … TO V(1:3)` と、ポインタを通した変更。項目は変わります
+
+## Cobaltite がまだ実行しない書き方
+
+型に `CONSTANT` がある項目を含む集団項目の `INITIALIZE` は正しい文です。定数は値を保ち、ほかの項目が初期化されます（HRLHLHPDF90B）。古い版は定数を変えていました。Cobaltite はまだこれを実行せず、`not yet: INITIALIZE of V, in which V1 would have to keep its value` でプログラムを拒否します。
+
+- 集団項目のほかの項目を名前で初期化します：`INITIALIZE V2`。
+
+## どのマニュアルでも決まらない書き方
+
+4 つの書き方は既定で拒否し、警告を出して受け入れることもできます。
+
+| プログラムにあるもの | 点 | 直し方 |
+| --- | --- | --- |
+| `L` に `CONSTANT` がある `SET ADDRESS OF L`、`CALL "CBL_ALLOC_MEM" USING ADDRESS OF L …`、または `SET(ADDRESS OF L)` か `ADDRESS CWA(ADDRESS OF L)` のある `EXEC CICS` | `UDT073` | `L` から `CONSTANT` を取るか、点を設定する |
+| `LINKAGE SECTION` のレベル 01 か 77 の `REDEFINES` で、間に別のレコードがある | `UDT074` | 対象のすぐ後ろに置くか、点を設定する |
+| `TYPEDEF` が `CONSTANT` のある集団である項目の変更 | `UDT075` | 型から `CONSTANT` を取るか、点を設定する |
+| 入れ子のプログラムで、記述項より前に使うレベル 78。外側のプログラムに同じ名前の `GLOBAL` のものがある | `UDT077` | 記述項を前に置くか、どちらかの名前を変える。この点は外側のものを取る。古い版は `PICTURE` と `OCCURS` では外側のもの、`VALUE` では後のものを取った |
+
+古い版の結果を保つには、`--unspecified UDT074=unguaranteed` を付けます。プロジェクトでは `cobaltite.toml` に書き、`cobaltite run --project . NAME.cbl` で読み込みます。
+
+```toml
+[unspecified]
+rules = { UDT074 = "unguaranteed" }
+```
+
+## 変更される定数
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CONST1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE CONSTANT PIC 9(3) VALUE 19.
+       01 NEW-RATE PIC 9(3).
+       PROCEDURE DIVISION.
+           ADD 1 TO RATE
+           DISPLAY RATE
+           STOP RUN.
+```
+
+メッセージは `RATE cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RATE to another item and change that` です。
+
+- `RATE` が変わるべきなら、語 `CONSTANT` を取ります。プログラムは 020 を表示します。
+- 変わってはならないなら、写しを変えます：`MOVE RATE TO NEW-RATE` と `ADD 1 TO NEW-RATE`。
+
+## 集団項目の長さ
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CONST2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER.
+           05 CUST-NO PIC 9(6).
+           05 CUST-NAME PIC X(20).
+       78 CUST-LEN VALUE LENGTH OF CUSTOMER.
+       01 TOTALS PIC 9(4).
+       PROCEDURE DIVISION.
+           DISPLAY CUST-LEN
+           STOP RUN.
+```
+
+メッセージは `CUST-LEN has LENGTH OF CUSTOMER, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number, or describe such an item between the two` です。
+
+- レベル 78 の行を `TOTALS` の後ろに置きます。プログラムは 26 を表示します。
+- 後ろに項目がなければ、集団項目の後ろに 1 つ記述します。たとえば `01 FILLER PIC X.` です。
+
+## 別の項目の後ろにある REDEFINES
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CONST3.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC X(4) VALUE "0042".
+       01 COUNTER PIC 9(4).
+       01 AMOUNT-N REDEFINES AMOUNT PIC 9(4).
+       PROCEDURE DIVISION.
+           DISPLAY AMOUNT-N
+           STOP RUN.
+```
+
+メッセージは `AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT` です。
+
+- `AMOUNT-N` の行を `AMOUNT` の行のすぐ後ろに置きます。プログラムは 0042 を表示します。

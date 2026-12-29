@@ -9,7 +9,7 @@
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::Surroundings;
 
-use crate::held::{can_share, is_held_item, of_expression, of_operand, of_place, subscripts_of, tells_where, RESULT_HELD, SENDER_HELD};
+use crate::held::{can_share, is_held_item, of_expression, of_operand, of_place, subscripts_of, tells_where, Found, RESULT_HELD, SENDER_HELD};
 use crate::lower::Lowerer;
 use crate::syntax::{error, position, Result};
 use crate::{Address, Area, Error, Expression, Field, Operand, Operation, Phrase, Place, Region, Rules};
@@ -95,10 +95,9 @@ impl Statement {
     /// Whether there is an answer for its operands at all.
     fn is_asked(self) -> bool {
         match self {
-            Statement::Move | Statement::MoveCorresponding | Statement::ArithmeticCorresponding | Statement::Characters => true,
+            Statement::Move | Statement::MoveCorresponding | Statement::ArithmeticCorresponding | Statement::Characters | Statement::Initialize => true,
             Statement::Arithmetic
             | Statement::Set
-            | Statement::Initialize
             | Statement::Search
             | Statement::Perform
             | Statement::Into
@@ -115,6 +114,7 @@ fn wanted(statement: Statement, role: Role, rules: &Rules) -> (When, &'static st
     const MOVE: &str = "HRLHLHPDFA02; Enterprise COBOL 6.4 Language Reference, p. 401; ANSI X3.23-1985, VI-103";
     const CHARACTERS: &str = "HRLHLHPDFC0B, HRLHLHPDF90C; Enterprise COBOL 6.4 Language Reference, pp. 360, 459 and 471; ANSI X3.23-1985, VI-96 and XVII-68";
     const GROUPS: &str = "Enterprise COBOL 6.4 Language Reference, pp. 67 and 787; ANSI X3.23-1985, IV-18; HRLHLHPDFA02";
+    const ITEMS: &str = "ANSI X3.23-1985, IV-18 and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 67 and 352; HRLHLHPDF90B";
     const MEASURED: &str = "cobc 3.2";
     const UNASKED: (When, &str) = (When::Unasked, "design/evaluate-when.md, 10");
     match statement {
@@ -139,8 +139,11 @@ fn wanted(statement: Statement, role: Role, rules: &Rules) -> (When, &'static st
         Statement::Set => match role {
             Role::Sent { is_plain: _ } | Role::Received => UNASKED,
         },
+        // The subscripts and the reference modification alone: `Found`. What is in an item after BY is that of its turn.
         Statement::Initialize => match role {
-            Role::Sent { is_plain: _ } | Role::Received => UNASKED,
+            // cobc 3.2 finds them again for each item, but not for numbers next to each other which become zero: not yet.
+            Role::Sent { is_plain: _ } | Role::Received if rules.surroundings == Surroundings::GnuCobol => UNASKED,
+            Role::Sent { is_plain: _ } | Role::Received => (When::Once, ITEMS),
         },
         Statement::Search => match role {
             Role::Sent { is_plain: _ } | Role::Received => UNASKED,
@@ -185,6 +188,8 @@ pub(crate) struct Uses<'a> {
     pub(crate) changed: Vec<&'a Place>,
     /// The operands which are sent, but for those of a computation.
     from: Vec<&'a Operand>,
+    /// The items which are sent.
+    items: Vec<&'a Place>,
 }
 
 impl<'a> Uses<'a> {
@@ -193,15 +198,17 @@ impl<'a> Uses<'a> {
         if let Operand::Item(p) = o {
             self.located.extend(tells_where(p));
             self.sent_by.extend(subscripts_of(p));
+            self.items.push(p);
         }
         self.from.push(o);
     }
 
     /// An item which SET reads, or whose address it takes.
-    fn sends_place(&mut self, p: &Place) {
+    fn sends_place(&mut self, p: &'a Place) {
         self.sent.extend(of_place(p));
         self.located.extend(tells_where(p));
         self.sent_by.extend(subscripts_of(p));
+        self.items.push(p);
     }
 
     fn sends_phrase(&mut self, p: &'a Phrase) {
@@ -383,6 +390,11 @@ fn is_plain(p: &Place) -> bool {
     p.subscripts.is_empty() && p.part.is_none()
 }
 
+/// Whether a place is in the storage which was added to the program for the statement, from `added` on.
+fn is_added(p: &Place, added: usize) -> bool {
+    p.area == Area::Own && p.item.is_none() && p.address >= added
+}
+
 /// An operation of the statement which is lowered, for the check at its end.
 #[derive(Debug, Default)]
 struct Noted {
@@ -401,10 +413,9 @@ struct Noted {
 impl Noted {
     /// `added`: where the storage begins which was added for the statement.
     fn of(operation: &Operation, added: usize) -> Noted {
-        let Uses { sent, is_plain, located, found, sent_by, received_by, changed, from: _ } = operands(operation);
-        let is_added = |p: &Place| p.area == Area::Own && p.item.is_none() && p.address >= added;
+        let Uses { sent, is_plain, located, found, sent_by, received_by, changed, from: _, items: _ } = operands(operation);
         let is_held = matches!(changed[..], [to] if is_held_item(to));
-        let mut changed: Vec<Place> = changed.into_iter().filter(|p| !is_added(p)).cloned().collect();
+        let mut changed: Vec<Place> = changed.into_iter().filter(|p| !is_added(p, added)).cloned().collect();
         changed.extend(changed_by_functions(operation));
         Noted { sent, is_plain, located, found, sent_by, received_by, is_held, changed }
     }
@@ -418,13 +429,15 @@ pub(crate) struct Turn {
     operations: Vec<Noted>,
     /// Of CORRESPONDING: how many operations there are before the pairs of each group which receives.
     groups: Vec<usize>,
+    /// Of INITIALIZE, which has no `operations`: it can have 100000.
+    found: Found,
     added: usize,
 }
 
 impl Turn {
     /// `size`: of the storage of the program, before the statement is lowered.
     pub(crate) fn of(s: &Tree, size: usize) -> Turn {
-        Turn { statement: Statement::of(s), operations: Vec::new(), groups: Vec::new(), added: size }
+        Turn { statement: Statement::of(s), operations: Vec::new(), groups: Vec::new(), found: Found::default(), added: size }
     }
 
     /// The receivers of the operations of a MOVE so far, for the check of shared storage. Each pair of CORRESPONDING is a MOVE of its own.
@@ -478,6 +491,25 @@ fn group_found_again(statement: Statement, operations: &[Noted], groups: &[usize
     None
 }
 
+/// Notes what an operation of INITIALIZE finds and changes. It finds no more than `add_steps` has held: the bytes which FASTINIT copies have
+/// no item here, and so are not taken for those of another parameter.
+fn note_found(found: &mut Found, operation: &Operation, added: usize) {
+    let Uses { items, changed, .. } = operands(operation);
+    items.into_iter().for_each(|p| found.uses(p));
+    changed.into_iter().filter(|p| !is_added(p, added)).for_each(|p| found.changes(p, p.item));
+    changed_by_functions(operation).iter().for_each(|p| found.changes(p, p.item));
+}
+
+/// The same for INITIALIZE, of which the subscripts and the reference modification are found once, by the receivers before their last use,
+/// those of the same operation too. What is in the items is not compared: ANSI X3.23-1985, VI-93, rule 7 calls that undefined, and it runs.
+fn item_found_again(found: &Found, rules: &Rules) -> Option<String> {
+    let (when, page) = wanted(Statement::Initialize, Role::Received, rules);
+    match when {
+        When::Once => found.found_again().map(|p| found_twice(&p, page)),
+        When::Late | When::Unasked => None,
+    }
+}
+
 fn found_twice(p: &Place, page: &str) -> String {
     format!("internal error: {} is found again after this statement changed it, and is to be found once ({page})", p.name)
 }
@@ -502,6 +534,11 @@ impl Lowerer<'_> {
         wanted(Statement::MoveCorresponding, Role::Received, &self.rules).0 == When::Once
     }
 
+    /// Whether INITIALIZE finds the subscripts and the reference modification of all its operands once.
+    pub(crate) fn finds_items_once(&self) -> bool {
+        wanted(Statement::Initialize, Role::Received, &self.rules).0 == When::Once
+    }
+
     /// Whether a MOVE CORRESPONDING to several groups is as one for each of them: in RM/COBOL (Language Reference of 12, p. 354), whose
     /// types alone have a number for STOP RUN.
     pub(crate) fn moves_to_each_group(&self) -> bool {
@@ -523,8 +560,12 @@ impl Lowerer<'_> {
 
     /// Notes an operation which is added to the program, for [`Self::check_turns`].
     pub(crate) fn note_turn(&mut self, operation: &Operation) {
-        if let Some(turn) = self.turn.as_mut().filter(|t| t.statement.is_some_and(Statement::is_asked)) {
-            turn.operations.push(Noted::of(operation, turn.added));
+        let finds_items_once = self.finds_items_once();
+        let Some(turn) = self.turn.as_mut().filter(|t| t.statement.is_some_and(Statement::is_asked)) else { return };
+        match (turn.statement == Some(Statement::Initialize), finds_items_once) {
+            (true, true) => note_found(&mut turn.found, operation, turn.added),
+            (true, false) => {}
+            (false, _) => turn.operations.push(Noted::of(operation, turn.added)),
         }
     }
 
@@ -539,6 +580,7 @@ impl Lowerer<'_> {
             Some(statement @ (Statement::MoveCorresponding | Statement::ArithmeticCorresponding)) => {
                 group_found_again(statement, &turn.operations, &turn.groups, self.moves_to_each_group(), &self.rules)
             }
+            Some(Statement::Initialize) => item_found_again(&turn.found, &self.rules),
             Some(statement) => found_again(statement, &turn.operations, &self.rules),
         };
         if let Some(text) = text {
@@ -806,7 +848,7 @@ mod tests {
     #[test]
     fn an_implied_move_has_one_receiver() {
         let l = table("MOVE A TO B", "moveStatement");
-        let turn = |statement| Turn { statement: Some(statement), operations: Vec::new(), groups: Vec::new(), added: 0 };
+        let turn = |statement| Turn { statement: Some(statement), operations: Vec::new(), groups: Vec::new(), found: Found::default(), added: 0 };
         for statement in [Statement::Into, Statement::From, Statement::Others] {
             assert!(has_one_receiver(Some(&turn(statement)), 1, &l.statement).is_ok());
             let e = has_one_receiver(Some(&turn(statement)), 2, &l.statement).unwrap_err();
@@ -972,5 +1014,106 @@ mod tests {
         let which = if receiver == 0 { Which::Sent } else { Which::Receiver(receiver) };
         assert_eq!(l.known(operation, which, g, Look::Place), Known::Turn { operation, receiver });
         assert_eq!(l.known(0, Which::Sent, g, Look::Place), Known::Before);
+    }
+
+    /// The items of the rows of INITIALIZE. LC, LK and LG are parameters.
+    const RESETS: &str = "WORKING-STORAGE SECTION.\n01 G VALUE \"123456\". 02 GE OCCURS 3. 03 A PIC 9. 03 B PIC 9.\n01 R REDEFINES G. 02 I PIC 9.\n01 T. 02 C PIC 9 OCCURS 5. 02 CX PIC X OCCURS 5.\n01 K PIC 9.\n01 J PIC 9.\n01 V PIC 9.\nLINKAGE SECTION.\n01 LG. 02 LA PIC 9. 02 LB PIC 9.\n01 LK PIC 9.";
+
+    fn resets(dialect: Dialect, statement: &str) -> Lowered {
+        Lowered::of(dialect, RESETS, " USING LG LK", statement, "initializeStatement")
+    }
+
+    fn keeps(l: &Lowered) -> usize {
+        l.operations().iter().filter(|o| operands(o).changed.iter().any(|p| is_held_item(p))).count()
+    }
+
+    /// INITIALIZE finds its operands once by ANSI X3.23-1985, IV-18 and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 67 and 352; HRLHLHPDF90B.
+    /// For GnuCOBOL there is no answer yet (WHN-242).
+    #[test]
+    fn initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b() {
+        for (dialect, expected) in [(Dialect::MicroFocus, When::Once), (Dialect::Ibm, When::Once), (Dialect::Iso1985, When::Once), (Dialect::Rm, When::Once), (Dialect::GnuCobol, When::Unasked)] {
+            let l = resets(dialect, "INITIALIZE K C(K)");
+            for role in [Role::Sent { is_plain: false }, Role::Sent { is_plain: true }, Role::Received] {
+                let (when, page) = wanted(Statement::Initialize, role, &l.program.rules);
+                assert_eq!(when, expected, "{dialect:?}, {role:?}");
+                assert_eq!(page.contains("HRLHLHPDF90B"), expected == When::Once, "{dialect:?}: {page}");
+            }
+            // K is held for C(K), and nothing else is.
+            assert_eq!((l.operations().len(), keeps(&l)), if expected == When::Once { (3, 1) } else { (2, 0) }, "{dialect:?}: {:?}", l.operations());
+        }
+    }
+
+    /// WHN-203, 212, 213, 243, 250 and 251: where no step before the last use changes a subscript, or no step uses it, an INITIALIZE has one
+    /// operation for each item or group which it sets, and keeps nothing (HRLHLHPDF90B).
+    #[test]
+    fn initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b() {
+        for (statement, expected) in [
+            ("INITIALIZE GE(I)", 1),
+            ("INITIALIZE GE(I) REPLACING NUMERIC BY 2", 1),
+            ("INITIALIZE C(K) K REPLACING NUMERIC BY V", 2),
+            ("INITIALIZE GE(J) REPLACING NUMERIC BY V", 2),
+            ("INITIALIZE GE(J) REPLACING NUMERIC BY C(J)", 2),
+            ("INITIALIZE G REPLACING NUMERIC BY 0 ALPHANUMERIC BY CX(I)", 6),
+            ("INITIALIZE K CX(K) REPLACING NUMERIC BY 3", 1),
+            ("INITIALIZE LG REPLACING NUMERIC BY 7 ALPHANUMERIC BY CX(LK)", 2),
+        ] {
+            for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
+                let l = resets(dialect, statement);
+                assert_eq!((l.operations().len(), keeps(&l)), (expected, 0), "{dialect:?}, {statement}: {:?}", l.operations());
+            }
+        }
+    }
+
+    /// WHN-200, 204, 215, 216 and 232: each subscript is held once, for all steps which use it, before the first of them.
+    #[test]
+    fn initialize_holds_each_subscript_once_hrlhlhpdf90b() {
+        for (statement, held, others) in [
+            ("INITIALIZE GE(I) REPLACING NUMERIC BY V", 1, 2),
+            ("INITIALIZE GE(1) REPLACING NUMERIC BY C(I)", 1, 2),
+            ("INITIALIZE GE(I) REPLACING NUMERIC BY C(I)", 1, 2),
+            ("INITIALIZE K C(K) C(K) REPLACING NUMERIC BY C(K)", 1, 3),
+            ("INITIALIZE K J C(K) C(J)", 2, 4),
+            ("INITIALIZE K C(K + 1) C(K)", 2, 3),
+            ("INITIALIZE LG C(LK) REPLACING NUMERIC BY V", 1, 3),
+        ] {
+            let l = resets(Dialect::MicroFocus, statement);
+            let all = l.operations();
+            assert_eq!((keeps(&l), all.len()), (held, held + others), "{statement}: {all:?}");
+            assert!(all[..held].iter().all(|o| matches!(operands(o).changed[..], [p] if is_held_item(p))), "{statement}: {all:?}");
+        }
+    }
+
+    /// WHN-259 to 261: one operation with several receivers finds each at its turn, so the check of the finished list counts the receivers before
+    /// the last one which uses a subscript. No program gets the error, as those are held (HRLHLHPDF90B).
+    #[test]
+    fn what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b() {
+        let l = resets(Dialect::MicroFocus, "INITIALIZE C(K) K");
+        let ((_, _, c), (_, _, k)) = (l.receiver("C"), l.receiver("K"));
+        let rules = &l.program.rules;
+        let told = |all: &[Operation]| {
+            let mut found = Found::default();
+            all.iter().for_each(|o| note_found(&mut found, o, usize::MAX));
+            item_found_again(&found, rules)
+        };
+        let point = |to: &[&Place], at| Operation::Point { to: to.iter().map(|p| (*p).clone()).collect(), at };
+        let object = |to: &Place, from: Option<&Place>| Operation::SetObject { to: to.clone(), from: from.cloned(), class: None, returned: false };
+        let bits = |to: &[&Place]| Operation::Move { from: Operand::Figurative(cobaltite_runtime::Figurative::Zero), to: to.iter().map(|p| (*p).clone()).collect() };
+        for wrong in [
+            vec![point(&[&k, &c], Address::Null)],
+            vec![bits(&[&k, &c])],
+            vec![point(&[&k], Address::Null), point(&[&k], Address::In(c.clone()))],
+            vec![point(&[&k], Address::Null), point(&[&k], Address::Of(c.clone()))],
+            vec![object(&k, None), object(&c, None)],
+            vec![object(&k, None), object(&k, Some(&c))],
+        ] {
+            let text = told(&wrong).unwrap_or_else(|| panic!("{wrong:?}"));
+            assert!(text.starts_with("internal error: K is found again") && text.contains("HRLHLHPDF90B"), "{text}");
+        }
+        for right in [vec![point(&[&c, &k], Address::Null)], vec![bits(&[&c, &k])], vec![object(&k, Some(&c))], vec![object(&c, None), object(&k, None)]] {
+            assert_eq!(told(&right), None, "{right:?}");
+        }
+        // The contents are not compared: C(1) is sent after it was changed (WHN-214).
+        let l = resets(Dialect::Iso1985, "INITIALIZE GE(2) REPLACING NUMERIC BY A(2)");
+        assert_eq!((l.operations().len(), keeps(&l)), (2, 0));
     }
 }

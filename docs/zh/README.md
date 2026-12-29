@@ -29,6 +29,7 @@
 - [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语或 `OPERATOR-ID` 被拒绝时，应该改写成什么。
 - [控制流](using/control-flow.md)：Micro Focus 的 `PERFORM`、`NOT` 或 `SET … TO TRUE` 结果出乎意料或使运行停止时，应该修改什么。
 - [有两个数的 `VALUE`](using/value.md)：`VALUE 10 -1` 或 `VALUE 1 1` 被拒绝时，应该修改什么。
+- [`CONSTANT`、`REDEFINES` 和级别 78](using/data-descriptions.md)：Micro Focus 程序中它们被拒绝时，应该修改或设置什么。
 - [`WITH DATA`](using/with-data.md)：Micro Focus 中名字带数字的类，结果为什么与旧版不同，或者为什么现在可以执行。
 - [move](using/move.md)：GnuCOBOL 中对多个项的 `MOVE` 为什么与旧版的值不同，以及该怎么做。
 - [类的 `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus 中初始化类的语句为什么现在可以执行，以及哪些方法不能再使用类的 `LOCAL-STORAGE`。
@@ -49,7 +50,7 @@
 - [Java 写出的索引文件](using/java-files.md)：如何转换旧的 Java 运行时写出的、记录长度不同的索引文件。
 - [编译后的程序](using/compiled.md)：用 `cobaltite compile` 生成的程序为什么停止或显示的内容与旧版不同，以及怎么办。
 - [改变自己下标的 `STRING`、`UNSTRING` 和 `INSPECT`](using/string-subscripts.md)：结果为什么与旧版不同，以及应该怎么写。
-- [改变自己下标的 `MOVE`，包括 `CORRESPONDING`](using/move-subscripts.md)：结果为什么与旧版不同，哪些会停止，以及应该怎么写。
+- [改变自己下标的 `MOVE`（包括 `CORRESPONDING`）和 `INITIALIZE`](using/move-subscripts.md)：结果为什么与旧版不同，哪些会停止，以及应该怎么写。
 - [带 `RECORD VARYING` 的 `READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
 - [Micro Focus 的文件](using/files.md)：`OPEN OUTPUT` 遇到文件夹时给出什么状态，`WRITE ADVANCING` 被拒绝时应写什么，`SORT`、`MERGE` 和再次 `OPEN` 执行哪个 `USE` 过程，相对记录 0 和带 `NOT OPTIONAL` 的 `OPEN EXTEND` 的状态，以及哪些文件语句会使运行结束。
 - [Micro Focus 的 `RECORD DELIMITER`](using/record-delimiter.md)：程序为什么因 `UFI053` 停止，以及应写什么或设置什么。

@@ -58,9 +58,9 @@ pub fn add_areas(model: &mut Model) {
             }
         }
     }
+    let statements = sql_statements(model);
+    names_of_descriptors(model, &statements, &mut untold);
     if model.pro_cobol {
-        let statements = sql_statements(model);
-        names_of_descriptors(model, &statements, &mut untold);
         oraca(model, &statements, &mut found, &mut untold);
         contexts(model, &statements, &mut found);
         references(model, &statements, &mut found, &mut untold);
@@ -219,6 +219,9 @@ fn sql_statements(model: &Model) -> Vec<Sql> {
             }
         }
     }
+    if steps.is_empty() {
+        return Vec::new();
+    }
     type Now = (bool, Option<(ProgramId, Rc<Tree>)>);
     fn walk(node: &Rc<Tree>, steps: &HashMap<*const Tree, (ProgramId, StepId, Rc<Tree>)>, now: &mut Now, out: &mut Vec<Sql>) {
         for c in node.children().iter().filter(|c| c.is_node()) {
@@ -320,20 +323,29 @@ fn descriptors(node: &Rc<Tree>) -> Vec<Descriptor> {
     all_below(node, "descriptorName").into_iter().map(of).collect()
 }
 
-/// A host variable which names a descriptor of ANSI dynamic SQL is read. An SQLDA is a group (chapter 11): DESCRIBE reads its sizes
-/// and addresses and fills it, the others read it, and the items at its addresses are not told.
+/// A host variable which names a descriptor of ANSI dynamic SQL is read. An SQLDA is a group (Pro*COBOL, chapter 11): DESCRIBE reads its
+/// sizes and addresses and fills it, the others read it, and the items at its addresses are not told.
+///
+/// Db2 and OpenESQL: each item where an SQLDA stands is one. DESCRIBE and PREPARE INTO fill it and keep SQLN, which the program has set; it sets
+/// the addresses after them, so only OPEN, FETCH and EXECUTE use what is there (Db2 12 for z/OS SQL Reference SC27-8859-02, pp. 1981,
+/// 1985, 2165). Another host variable there stays as it is: no page says what it is.
 fn names_of_descriptors(model: &mut Model, statements: &[Sql], untold: &mut Vec<(ProgramId, Rc<Tree>, &'static str)>) {
     let by_step: HashMap<(ProgramId, StepId), &Sql> = statements.iter().map(|s| ((s.program, s.step), s)).collect();
+    let pro_cobol = model.pro_cobol;
     for p in &mut model.programs {
         let items = &p.items;
         for u in p.uses.iter_mut().filter(|u| !u.implicit && u.access == Access::Any) {
             let Some(s) = u.step.and_then(|step| by_step.get(&(u.program, step))) else { continue };
-            if !u.node.is_node_named("descriptorName") && u.node.ancestor("descriptorName").is_none() {
+            let name = if u.node.is_node_named("descriptorName") { Some(u.node.clone()) } else { u.node.ancestor("descriptorName") };
+            if !name.is_some_and(|n| pro_cobol || embedded::is_sqlda(&n)) {
                 continue;
             }
-            let is_group = !items[u.item].children.is_empty();
-            u.access = if is_group && s.is(&["describeStatement"]) { Access::Update } else { Access::Read };
-            if is_group {
+            let is_sqlda = !pro_cobol || !items[u.item].children.is_empty();
+            let is_filled = s.is(&["describeStatement", "prepareStatement"]);
+            u.access = if is_sqlda && is_filled { Access::Update } else { Access::Read };
+            let has_addresses = is_sqlda && (pro_cobol || !is_filled);
+            let is_told = |(id, statement, reason): &(ProgramId, Rc<Tree>, &str)| *id == s.program && Rc::ptr_eq(statement, &s.statement) && *reason == "address";
+            if has_addresses && !untold.iter().any(is_told) {
                 untold.push((s.program, s.statement.clone(), "address"));
             }
         }

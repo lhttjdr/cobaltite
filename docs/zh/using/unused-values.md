@@ -15,6 +15,8 @@
 | Pro\*COBOL：`EXECUTE ... USING` 的宿主变量，而预备的文本可能给它赋值：PL/SQL 块、`CALL`、`RETURNING`，或文件中不是字面量的文本 | 别处都不给它赋值时为 `DAT003` | 没有提示 |
 | Micro Focus：`INVOKE` 的 `RETURNING` 之后的项 | 别处都不使用它时为 `DAT001` | 没有提示：方法得到该项及其值 |
 | Micro Focus：方法之后括号中的实参 `OB::M(A)` | A 从未得到值时为 `DAT003` | 没有提示，与 `INVOKE OB "M" USING A` 相同：方法可能给它赋值。`BY VALUE`、`BY CONTENT` 和表达式与以前相同 |
+| Micro Focus：`INVOKE A AS C "m"` 的项 | 别处都不给 A 赋值时为 `DAT003`；A 之前指定的程序有 `CAL002` | 没有提示：方法可能读它，也可能给它赋值。在此之前使用 A 时为 `DAT002`，之后的 `CALL A` 为 `CAL001`（[示例](#不同的提示invoke--as-的项)） |
+| Db2 和 OpenESQL：不带冒号的 SQLDA，如 `DESCRIBE S1 INTO DA` | 如同没有语句提到 DA：`SQLN` 为 `DAT001`，`SQLD` 为 `DAT003` | 与 `:DA` 相同，没有提示；DA 没有描述时为 `DA is not defined` |
 | Micro Focus：带下标的 `T(1)::E(2)` | 表 T 被当作以同样方式使用，`COMPUTE` 之后的 E 则没有提示 | 与 `E(1 2)` 相同：E 和 T 的其他项都可有 `DAT001` 和 `DAT003` |
 | Micro Focus：属性的 `GETTER` 和 `SETTER` 之后的语句 | 没有提示 | 与方法中相同，有 `DAT001` 和 `DAT003` |
 | Micro Focus：`SELF::N` | 别处都不提到 N 时，`lint` 给出 `DAT010`（从未引用） | 没有提示：N 已被引用 |
@@ -28,7 +30,8 @@
 - Micro Focus：程序、方法、节或用户函数得到某一项时，它旁边的项：提示仍在，后面有[附加说明](#提示中的附加说明传给程序的存储)。
 - 这种 `CALL` 的 `RETURNING` 之后的项，要到程序结束时才得到值（HRLHLHPDF804）。
 - 存储过程的实参（如 `CALL P(:A)` 中的 `:A`）可以被读也可以被写，没有提示。
-- 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；HRLHLHPDF801；HRLHLHEXAM04；HRLHLHCLANU045F001；Enterprise Developer 11.0 的 GUID-DC9A6B61 和 GUID-C5989ABA；RM/COBOL Language Reference 12 的 p. 283。
+- INVOKE 指定的是哪个方法不影响结果，所以方法只读取 A 时（如 "size"）也没有 `DAT003`。
+- 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；HRLHLHPDF801；HRLHLHEXAM04；HRLHLHCLANU045F001；Enterprise Developer 11.0 的 GUID-DC9A6B61 和 GUID-C5989ABA；RM/COBOL Language Reference 12 的 p. 283；Server Express 4.0 SP2 的 clintr0k；Db2 12 for z/OS SQL Reference SC27-8859-02 的 p. 1985；Enterprise Developer 11.0 的 ELF1742952514882。
 
 ## 新的提示：同一项在 CALL 中出现两次
 
@@ -224,6 +227,43 @@
 | `cur` | `CUR is given a value, but it is never used` | 没有提示 |
 
 `accept answer` 不是从屏幕输入，所以光标不会移到 `cur` 所指的位置。如果要用屏幕，写成 `accept answer at 0101`，提示就会消失；否则删去 `cur` 及其子句。带有屏幕名、`AT`、`FROM CRT`、`WITH`、`MODE IS BLOCK` 或 `EXCEPTION` 短语的 `ACCEPT` 从屏幕输入；程序中有 `CONSOLE IS CRT` 时也是如此。
+
+## 不同的提示：INVOKE ... AS 的项
+
+```cobol
+       identification division.
+       program-id. sends.
+       data division.
+       working-storage section.
+       01 c        object reference.
+       01 new-text pic x(8) value "NEWP".
+       01 shown    pic x(8).
+       01 early    pic x(8).
+       01 prog     pic x(8).
+       procedure division.
+           invoke shown as c "setValue" using new-text
+           display shown
+           display early
+           invoke early as c "setValue" using new-text
+           move "OLDP" to prog
+           invoke prog as c "setValue" using new-text
+           call prog using shown
+           stop run.
+       end program sends.
+       identification division.
+       program-id. oldp.
+       procedure division.
+           goback.
+       end program oldp.
+```
+
+| 项 | `cobaltite check --dialect MF` | 旧版 |
+| --- | --- | --- |
+| `shown` | 没有提示 | `SHOWN is used, but never given a value` |
+| `early` | `EARLY is used before it is given a value` | `EARLY is used, but never given a value` |
+| `prog` | `the programs which prog names are not all known: PROG is set by INVOKE; it can name OLDP` | `OLDP has only 0 parameters, but gets 1 argument` |
+
+"setValue" 给该项赋值。因此 `shown` 有值，`early` 显示得太早，`call prog` 可能调用 `oldp` 以外的程序。请在 `display` 之前给 `early` 赋值；如果 `prog` 可能指定的每个程序都接受该实参，`prog` 不必改动。
 
 ## 提示中的附加说明：传给程序的存储
 

@@ -846,6 +846,12 @@ impl Rules {
         matches!(self.syntax.as_deref().unwrap_or_default().split(':').next(), Some("ILE" | "TANDEM"))
     }
 
+    /// [MF] Whether CONSTANT is a clause of an item, and whether it, REDEFINES and the names of level 78 are refused where the pages of Micro
+    /// Focus forbid them (GUID-7F6B6B3B, HRLHLHPDF40K, HRLHLHPDF40R, HRLHLHCLANU014F005).
+    pub fn forbids_constants_which_change(&self) -> bool {
+        options::is_micro_focus(self)
+    }
+
     /// Whether a page tells what a comma or a period at the end of a picture is which has spaces and the period of the entry behind it:
     /// that of IBM (Enterprise COBOL 6.4 Language Reference, p. 794). Else it is the point UDT076 where the parser leaves it. As the parser
     /// does, this goes by the dialect of the source, and not by that of the rules.

@@ -56,6 +56,9 @@ use std::time::{Duration, Instant};
 use selection::Selection;
 use ways::{Case, Kit, Outcome};
 
+/// So many lines on the programs which are gone are shown, the largest first.
+const SHOWN: usize = 40;
+
 /// One in so many programs runs by default.
 const PART: u32 = 100;
 
@@ -124,16 +127,19 @@ fn named(place: &str, dialect: &str, sources: &[String]) -> String {
     format!("{place}#{}", hash.iter().take(4).map(|b| format!("{b:02x}")).collect::<String>())
 }
 
-/// The programs of all tests, each once for each dialect, and beside each the names which it has in further tests.
 fn cases() -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
-    let root = root();
+    cases_in(&root())
+}
+
+/// The programs of all tests of a tree, each once for each dialect, and beside each the names which it has in further tests.
+fn cases_in(root: &Path) -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
     let in_folder = |f: PathBuf| fs::read_dir(f).into_iter().flatten().flatten().map(|e| e.path()).collect::<Vec<_>>();
     let crates = ["crates", "apps"].iter().flat_map(|top| in_folder(root.join(top)));
     let folders: Vec<PathBuf> = crates.map(|c| c.join("tests")).collect();
     let mut files: Vec<PathBuf> = folders.iter().flat_map(|c| in_folder(c.clone())).filter(|f| f.extension().is_some_and(|e| e == "rs")).collect();
     files.sort();
     let mut of_tests = corpus::Programs::default();
-    for mut of_file in each(&files, || (), |_, f| corpus::of_file(&root, f)) {
+    for mut of_file in each(&files, || (), |_, f| corpus::of_file(root, f)) {
         of_tests.found.append(&mut of_file.found);
         of_tests.without.append(&mut of_file.without);
         of_tests.cut.append(&mut of_file.cut);
@@ -142,7 +148,7 @@ fn cases() -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
     let mut alone = Vec::new();
     folders.iter().for_each(|f| in_files(f, &mut alone));
     alone.sort();
-    programs.extend(alone.into_iter().map(|(path, source, dialect)| corpus::Found { place: path.strip_prefix(&root).unwrap().display().to_string(), sources: vec![source], dialects: BTreeSet::from([dialect]) }));
+    programs.extend(alone.into_iter().map(|(path, source, dialect)| corpus::Found { place: path.strip_prefix(root).unwrap().display().to_string(), sources: vec![source], dialects: BTreeSet::from([dialect]) }));
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     let (mut all, mut others): (Vec<Case>, Vec<Vec<String>>) = Default::default();
     for found in programs {
@@ -161,6 +167,39 @@ fn cases() -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
         }
     }
     (all, others, of_tests)
+}
+
+/// The hash of each program of a tree, as the list of results has it, and all its names. Without the generated ones.
+fn programs_in(root: &Path) -> Vec<(String, Vec<String>)> {
+    let key = |dialect: &str, sources: &[String]| named("", dialect, sources)[1..].to_string();
+    let (all, others, _) = cases_in(root);
+    let of_tests = all.into_iter().zip(others).map(|(c, others)| (key(&c.dialect, &c.sources), std::iter::once(c.id).chain(others).collect()));
+    let of_tables = selection::table_cases(root, &root.join("apps/cobaltite-cli/tests")).into_iter().map(|c| {
+        let sources = vec![c.source];
+        (key(&c.dialect, &sources), vec![named(&c.place, &c.dialect, &sources)])
+    });
+    of_tests.chain(of_tables).collect()
+}
+
+/// The programs of the tree with which the list of results was made, which is that of its commit. It is only read. `Err`: why there is none.
+fn programs_of_the_list(work: &Path) -> Result<Vec<(String, Vec<String>)>, String> {
+    let git = |args: &[&str]| {
+        let o = Command::new("git").args(args).current_dir(root()).output().map_err(|e| e.to_string())?;
+        if o.status.success() { Ok(o.stdout) } else { Err(String::from_utf8_lossy(&o.stderr).trim().to_string()) }
+    };
+    let commit = String::from_utf8(git(&["log", "-1", "--format=%H", "--", results::FILE])?).unwrap().trim().to_string();
+    if commit.is_empty() {
+        return Err("no commit has the list".into());
+    }
+    let there = work.join("of-the-list");
+    fs::create_dir_all(&there).unwrap();
+    let archive = work.join("of-the-list.tar");
+    git(&["archive", "-o", archive.to_str().unwrap(), &commit, "crates", "apps", "docs", "design"])?;
+    let o = Command::new("tar").arg("-xf").arg(&archive).arg("-C").arg(&there).output().map_err(|e| e.to_string())?;
+    if !o.status.success() {
+        return Err(String::from_utf8_lossy(&o.stderr).trim().to_string());
+    }
+    Ok(programs_in(&there.canonicalize().unwrap()))
 }
 
 /// Keeps the folder of a run as long as this is there. The lock is given back by a call, not only by closing the file: it belongs to the open file, and a
@@ -680,6 +719,19 @@ fn results_of_run() {
         let list = folder.join("run-results.tsv");
         fs::write(&list, results::list(&before, &of_run)).unwrap();
         shown += &format!("run results: the new list is {}\n", list.display());
+        let keys: BTreeSet<&str> = of_run.iter().map(|r| &*r.key).collect();
+        let gone: BTreeSet<&str> = before.keys().copied().filter(|k| !keys.contains(k)).collect();
+        let new: BTreeSet<&str> = of_run.iter().filter(|r| r.is.is_ok() && !before.contains_key(&*r.key)).map(|r| &*r.key).collect();
+        if !gone.is_empty() {
+            let lines = match programs_of_the_list(&work) {
+                Ok(then) => results::by_test(&gone, &new, &then, &programs_in(&root())),
+                Err(why) => vec![format!("the tests of the programs which are gone are not known: {why}")],
+            };
+            let file = folder.join("run-results-by-test.txt");
+            fs::write(&file, lines.join("\n") + "\n").unwrap();
+            lines.iter().take(SHOWN).for_each(|l| shown += &format!("run results: {l}\n"));
+            shown += &format!("run results: {} lines on what is gone and new, by test, are in {}\n", lines.len(), file.display());
+        }
     }
     std::io::stderr().write_all(shown.as_bytes()).unwrap();
     fs::remove_dir_all(&work).unwrap();

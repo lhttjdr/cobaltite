@@ -258,6 +258,8 @@ pub(crate) struct Lowerer<'a> {
     /// What the MOVE which is lowered sends, if it is kept, and the items of all which were, by the addresses of their bytes: `held.rs`.
     pub(crate) sender: Option<crate::held::Sender>,
     pub(crate) sender_items: Vec<(usize, Place)>,
+    /// What the INITIALIZE which was lowered last has held, for the sections of USE FOR DEBUGGING behind it.
+    pub(crate) now_held: Option<crate::held::NowHeld>,
     /// The addresses of the copies of arguments.
     pub(crate) argument_copies: Vec<usize>,
     /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
@@ -658,6 +660,7 @@ fn program<'a>(
         turn: None,
         sender: None,
         sender_items: Vec::new(),
+        now_held: None,
         argument_copies: Vec::new(),
         copies: crate::syntax::copies(&p.node.root()),
         statements: Vec::new(),

@@ -289,6 +289,42 @@ scope = "ISO"
 what = "whether an item with S in its picture can have BLANK WHEN ZERO in the standard of 1985"
 searched = "docs/evidence/README.md#blank-when-zero-with-sign: X3.23-1985, VI-22 and VI-30, and its amendments of 1989 and 1993 do not name S; ISO/IEC FCD 1989:2001, p. 829, says that the standard did not specify it, and forbids it from then on; the web in English and Japanese; ACUCOBOL-GT 9.2.5 (BKRFRFDATAS048) and isCOBOL 2020 R1 exclude S in rules of their own, COBOL85 V2.3 of BS2000 does not mention it"
 
+[UDT073]
+name = "unspecified.data.address-of-constant-mf"
+class = "unknown"
+scope = "MF"
+what = "whether ADDRESS OF an item with CONSTANT can be set, by SET, by a command of EXEC CICS or by CBL_ALLOC_MEM"
+searched = "docs/evidence/micro-focus.md#mf-constant-address-redefines-01: bfc1742953038379 forbids CONSTANT in an operand that the statement could modify, and does not tell whether ADDRESS OF it is one; djy1776928851455 has no rule on CONSTANT for the receiver; iqj1742953274468 (COBCH1966) is about the address of a constant which another item gets"
+values = ["takes-the-address"]
+
+[UDT073.unguaranteed]
+value = "takes-the-address"
+why = "the bytes of the record stay as they are, and only the place of the record changes (djy1776928851455)"
+
+[UDT074]
+name = "unspecified.data.redefines-past-linkage-record-mf"
+class = "unknown"
+scope = "MF"
+what = "whether REDEFINES at level 01 or 77 of the LINKAGE SECTION can have another record between it and its object"
+searched = "docs/evidence/micro-focus.md#mf-constant-address-redefines-01: HRLHLHPDF40K and khr1742953038820 forbid entries between the two which define new character positions; wyf1742952256024 allocates no storage for the items of the LINKAGE SECTION, and rxe1765796229471 lets a parameter be redefined elsewhere in it; no page and no example tells whether a record there defines new positions"
+values = ["lies-on-its-object"]
+
+[UDT074.unguaranteed]
+value = "lies-on-its-object"
+why = "the redefinition has the storage of its object, as one right behind it"
+
+[UDT075]
+name = "unspecified.data.constant-of-group-type-mf"
+class = "unknown"
+scope = "MF"
+what = "whether an item whose USAGE is a group TYPEDEF with CONSTANT is a constant"
+searched = "docs/evidence/micro-focus.md#mf-constant-address-redefines-01: HRLHLHPDF40Q and bbu1742952254820 give an item of an elementary type the attributes of the type, and one of a group type an identical structure, without telling of the clauses at the type itself; bfc1742953038379 allows CONSTANT with TYPEDEF"
+values = ["can-be-changed"]
+
+[UDT075.unguaranteed]
+value = "can-be-changed"
+why = "the item gets what is subordinate to the type, and CONSTANT stands at the type itself (HRLHLHPDF40Q)"
+
 [UDT076]
 name = "unspecified.data.space-before-period-of-picture"
 class = "unknown"
@@ -300,6 +336,18 @@ values = ["symbol"]
 [UDT076.unguaranteed]
 value = "symbol"
 why = "the list of changes of ISO/IEC FCD 1989:2001, item 101, allows the spaces"
+
+[UDT077]
+name = "unspecified.data.constant-of-program-around-mf"
+class = "unknown"
+scope = "MF"
+what = "which constant of level 78 a name means when the program describes it only behind the use, and a program around has a GLOBAL one of the name"
+searched = "docs/evidence/micro-focus.md#mf-constant-address-redefines-01: HRLHLHCLANU014F005 and dma1742953019551 let a constant-name be used only after it has been described, which speaks for the outer one; HRLHLHCLANU909 has the name of the program itself go first, and does not list constant-names"
+values = ["takes-the-outer-one"]
+
+[UDT077.unguaranteed]
+value = "takes-the-outer-one"
+why = "at the place of the use only the constant of the program around is described (HRLHLHCLANU014F005)"
 
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

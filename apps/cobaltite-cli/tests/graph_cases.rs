@@ -824,3 +824,81 @@ fn names_of_programs_in_hexadecimal_of_other_dialects() {
         assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "program:SUB" && v["properties"]["found"] != false), "{dialect}");
     }
 }
+
+/// `uses`, `unknown` of the statements and `reach` of a program P with these paragraphs, in the project of `folder`.
+fn graph_of_statements(name: &str, folder: &str, data: &str, procedure: &str) -> Found {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join(folder).join("cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    std::fs::write(root.join("src/p.cbl"), format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. PPPPPP.\n{data}{procedure}\n")).unwrap();
+    let out = found(&graph_of(&root, name)).remove("PPPPPP").unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    out
+}
+
+/// DFL-846 to 850, 882 and 884, each for Db2 and for OpenESQL, and with and without a colon: the same uses, and `address` where the
+/// statement uses what the SQLDA names (SC27-8859-02, pp. 1979, 1981, 1985, 2165; ELF1742952514882 of Enterprise Developer 11.0).
+#[test]
+fn an_sqlda_in_each_statement_sc27_8859_p1985() {
+    let data = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DA.\n   05 SQLN PIC S9(4) COMP.\n   05 SQLD PIC S9(4) COMP.\n01 D PIC X(18).\nPROCEDURE DIVISION.\n";
+    let set = |all: &[&str]| all.iter().map(|s| s.to_string()).collect::<BTreeSet<String>>();
+    let forms = [
+        ("DESCRIBE S2 INTO @", "u:DA", false), ("PREPARE S2 INTO @ FROM 'SELECT 1 FROM T'", "u:DA", false), ("OPEN C4 USING DESCRIPTOR @", "r:DA", true), ("FETCH C4 USING DESCRIPTOR @", "r:DA", true),
+        ("FETCH C4 INTO DESCRIPTOR @", "r:DA", true), ("EXECUTE S2 USING DESCRIPTOR @", "r:DA", true), ("EXECUTE S2 INTO DESCRIPTOR @", "r:DA", true),
+        ("DESCRIBE SELECT LIST FOR S2 INTO @", "u:DA", false), ("DESCRIBE BIND VARIABLES FOR S2 INTO @", "u:DA", false), ("DESCRIBE CURSOR C4 INTO @", "u:DA", false),
+        ("OPEN C4 USING SQL DESCRIPTOR :D", "a:D", false), ("EXECUTE S2 INTO DESCRIPTOR GLOBAL :D", "a:D", false), ("DESCRIBE S2 USING DESCRIPTOR :D", "a:D", false),
+    ];
+    for folder in ["db2", "oes"] {
+        let of = |name: &str| {
+            let statements: String = forms.iter().map(|(f, ..)| format!("EXEC SQL {} END-EXEC.\n", f.replace('@', name))).collect();
+            graph_of_statements(&format!("sqlda-{folder}"), folder, data, &format!("{statements}STOP RUN."))
+        };
+        for name in [":DA", "DA"] {
+            let f = of(name);
+            for (i, (form, uses, has_address)) in forms.iter().enumerate() {
+                let at = (i + 1).to_string();
+                let explicit: BTreeSet<String> = f.uses.get(&at).into_iter().flatten().filter(|u| !u.starts_with('i')).cloned().collect();
+                assert_eq!(explicit, set(&[uses]), "{folder} {form} {name}");
+                let told = f.unknown.iter().find_map(|u| u.strip_prefix(&format!("{at}:"))).unwrap_or_default();
+                assert_eq!(told.split(',').filter(|w| *w == "address").count(), usize::from(*has_address), "{folder} {form} {name}: {told}");
+            }
+        }
+    }
+}
+
+/// HANDLE ABEND RESET on ways which DFL-859 to 865 do not have: to a label of HANDLE CONDITION and of HANDLE AID, by a fall through, by GO TO
+/// DEPENDING ON, out of a performed range, and in a declarative section; not behind a PERFORM which does not come back
+/// (SC34-7401-00, p. 372; SC34-7402-00, pp. 314, 315).
+#[test]
+fn ways_to_handle_abend_reset_sc34_7401_p372() {
+    let data = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(4).\nPROCEDURE DIVISION.\n";
+    let reset = "EXEC CICS HANDLE ABEND RESET END-EXEC.";
+    let label = "EXEC CICS HANDLE ABEND LABEL(P8) END-EXEC.";
+    let told = |procedure: String| {
+        let f = graph_of_statements("reset", "ibm", data, &procedure);
+        f.unknown.iter().filter(|u| u.split_once(':').unwrap().1.split(',').any(|r| r == "abend-program")).map(|u| u.split_once(':').unwrap().0.to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(told(format!("EXEC CICS HANDLE CONDITION ERROR(P7) END-EXEC. STOP RUN. P7. {reset} STOP RUN.")), ["P7.1"]);
+    assert_eq!(told(format!("EXEC CICS HANDLE AID PF1(P7) END-EXEC. STOP RUN. P7. {reset} STOP RUN.")), ["P7.1"]);
+    assert_eq!(told(format!("DISPLAY A. P7. {reset} STOP RUN.")), ["P7.1"]);
+    assert_eq!(told(format!("GO TO P6 P7 DEPENDING ON A. STOP RUN. P6. STOP RUN. P7. {reset} STOP RUN.")), ["P7.1"]);
+    assert_eq!(told(format!("PERFORM P1 THRU P2. STOP RUN. P1. GO TO P7. P2. DISPLAY A. P7. {reset} STOP RUN.")), ["P7.1"]);
+    assert_eq!(told(format!("PERFORM P1. {reset} STOP RUN. P1. DISPLAY A.")), ["2"]);
+    assert_eq!(told(format!("PERFORM P1. {reset} STOP RUN. P1. STOP RUN.")), NONE);
+    // To the label of its own exit.
+    assert_eq!(told(format!("{label} STOP RUN. P8. {reset} STOP RUN.")), NONE);
+    // RESET twice, and one behind another program of its own.
+    assert_eq!(told(format!("{reset} {label} {reset} STOP RUN. P8. STOP RUN.")), ["1"]);
+}
+
+const NONE: [&str; 0] = [];
+
+/// The same in a declarative section, which is entered at a statement of a file that fails.
+#[test]
+fn handle_abend_reset_in_a_declarative_sc34_7401_p372() {
+    let data = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO F.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\nPROCEDURE DIVISION.\n";
+    let procedure = "DECLARATIVES.\nD1 SECTION. USE AFTER ERROR PROCEDURE ON F.\nD2. EXEC CICS HANDLE ABEND RESET END-EXEC.\nEND DECLARATIVES.\nM SECTION.\nM1. OPEN INPUT F. STOP RUN.";
+    let f = graph_of_statements("reset-declarative", "ibm", data, procedure);
+    assert!(f.unknown.iter().any(|u| u.starts_with("D2.1:") && u.contains("abend-program")), "{:?}", f.unknown);
+}

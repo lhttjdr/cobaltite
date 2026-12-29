@@ -9,6 +9,7 @@ use cobaltite_runtime::{move_to, Fault, Repr};
 use cobaltite_semantics::{self as sem, Category, ItemId, Usage};
 
 use crate::functions::function_in;
+use crate::initialize::Step;
 use crate::length::Length;
 use crate::lower::{source_of, zero_or_space, Lowerer};
 use crate::statements::{check_move, part};
@@ -215,6 +216,8 @@ impl Lowerer<'_> {
         let is_fast = is_mf && self.program.settings.fast_init;
         // Whether pointers and object references get a value here at all: not with REPLACING of other categories.
         let (asks_pointers, asks_objects) = (is_mf && (replacing.is_none() || !addresses.is_empty()), is_mf && (replacing.is_none() || objects.is_some()));
+        // Nothing is added yet: what a later step uses can have to be held before the first one.
+        let mut steps = Vec::new();
         for t in targets {
             if phrases.are_given() {
                 self.has_plain_items(&t)?;
@@ -223,9 +226,9 @@ impl Lowerer<'_> {
                 self.can_initialize(&place, &t)?;
                 let item = place.item.expect("it is an item");
                 if is_fast {
-                    self.spread_first_elements(&place, item, s)?;
+                    self.spread_first_elements(&place, item, &mut steps, s)?;
                 }
-                self.initialize_bits(&place, item, replacing.as_deref(), s)?;
+                self.initialize_bits(&place, item, replacing.as_deref(), &mut steps, s)?;
                 continue;
             }
             if let Some(p) = self.pointer_target(&t)? {
@@ -241,10 +244,10 @@ impl Lowerer<'_> {
                 }
                 let is_of_program = crate::pointers::pointer_in(&p).is_some_and(|p| p.of_program);
                 match &replacing {
-                    None => self.add(Operation::Point { to: vec![p], at: Address::Null }, s),
+                    None => steps.push(Step::Point { to: vec![p], at: Address::Null, node: s.clone() }),
                     Some(_) => {
                         if let Some((_, at, node)) = addresses.iter().find(|a| a.0 == is_of_program) {
-                            self.point(vec![p], at.clone(), node, s)?;
+                            steps.push(Step::Point { to: vec![p], at: at.clone(), node: node.clone() });
                         }
                     }
                 }
@@ -260,8 +263,8 @@ impl Lowerer<'_> {
                 }
                 match (&replacing, &objects) {
                     _ if !sets_pointers => {}
-                    (None, _) => self.add(Operation::SetObject { to: p, from: None, class: None, returned: false }, s),
-                    (Some(_), Some(from)) => self.add(Operation::SetObject { to: p, from: from.clone(), class: None, returned: false }, s),
+                    (None, _) => steps.push(Step::Object { to: p, from: None }),
+                    (Some(_), Some(from)) => steps.push(Step::Object { to: p, from: from.clone() }),
                     (Some(_), None) => {}
                 }
                 continue;
@@ -269,13 +272,13 @@ impl Lowerer<'_> {
             let (place, unused) = self.initialized(&t)?;
             // HRLHLHPDF40F, general rule 4b: also where all occurrences are set the number has to be within the range.
             if let Some(cut) = unused {
-                self.add(Operation::CheckOccurrences { cut: *cut, name: place.name.clone() }, s);
+                steps.push(Step::Check { cut: *cut, name: place.name.clone() });
             }
             if place.part.is_some() && phrases.are_given() {
                 return error(&t, format!("not supported: INITIALIZE of a part of {} with FILLER, VALUE or DEFAULT", place.name));
             }
             if place.part.is_some() && replacing.is_none() {
-                self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
+                steps.push(Step::Constant { from: Operand::Figurative(Figurative::Space), to: vec![place] });
                 continue;
             }
             let owner = self.owner(&place);
@@ -289,7 +292,7 @@ impl Lowerer<'_> {
                 self.program.settings.initialize_asks(&place.name, asks_pointers && pointers, asks_objects && objects).or_else(|why| error(&t, why))?;
             }
             if is_fast {
-                self.spread_first_elements(&place, item, s)?;
+                self.spread_first_elements(&place, item, &mut steps, s)?;
             }
             // [MF] COMP without a value: a number after BY goes by MOVE, which refuses at run time
             // one which does not fit a binary item (HRCDRHCDIR1Z).
@@ -301,27 +304,27 @@ impl Lowerer<'_> {
                 nchar && matches!(r.0.as_str(), "NCHAR" | "JAPANESE") && !r.3 && !matches!(r.1, Operand::Figurative(Figurative::Space))
             };
             if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_)) || comp && matches!(r.1, Operand::Number(..)) || converts(r)) {
-                self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), &phrases, sets_pointers, s)?;
+                self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), &phrases, sets_pointers, &mut steps, s)?;
             } else {
                 let pieces = self.owner(&place).initial(item, &replacing, &phrases, sets_pointers)?;
                 if !pieces.is_empty() {
-                    self.add(Operation::Fill { to: place.clone(), pieces }, s);
+                    steps.push(Step::Fill { to: place.clone(), pieces });
                 }
-                self.initialize_bits(&place, item, replacing.as_deref(), s)?;
+                self.initialize_bits(&place, item, replacing.as_deref(), &mut steps, s)?;
             }
             if sets_pointers && !addresses.is_empty() {
-                self.set_pointers_in(&place, item, &addresses, s)?;
+                self.set_pointers_in(&place, item, &addresses, &mut steps, s)?;
             }
             if let (true, Some(from)) = (sets_pointers, &objects) {
-                self.set_objects_in(&place, item, from.clone(), s)?;
+                self.set_objects_in(&place, item, from.clone(), &mut steps, s)?;
             }
         }
-        Ok(())
+        self.add_steps(steps, s)
     }
 
     /// REPLACING DATA-POINTER or PROGRAM-POINTER: a SET of each pointer of the category in
     /// the group (HRLHLHPDF90B).
-    fn set_pointers_in(&mut self, place: &Place, item: ItemId, addresses: &Addresses, s: &Rc<Tree>) -> Result<()> {
+    fn set_pointers_in(&self, place: &Place, item: ItemId, addresses: &Addresses, steps: &mut Vec<Step>, s: &Rc<Tree>) -> Result<()> {
         if place.cut.is_some() {
             return error(s, format!("not supported: INITIALIZE with REPLACING of pointers for {}, which is of variable length", place.name));
         }
@@ -340,7 +343,7 @@ impl Lowerer<'_> {
                 }
             }
             if !to.is_empty() {
-                self.point(to, at.clone(), node, s)?;
+                steps.push(Step::Point { to, at: at.clone(), node: node.clone() });
             }
         }
         Ok(())
@@ -348,7 +351,7 @@ impl Lowerer<'_> {
 
     /// [MF] REPLACING OBJECT-REFERENCE: a SET of each object reference in the group
     /// (HRLHLHPDF90B).
-    fn set_objects_in(&mut self, place: &Place, item: ItemId, from: Option<Place>, s: &Rc<Tree>) -> Result<()> {
+    fn set_objects_in(&self, place: &Place, item: ItemId, from: Option<Place>, steps: &mut Vec<Step>, s: &Rc<Tree>) -> Result<()> {
         if place.cut.is_some() {
             return error(s, format!("not supported: INITIALIZE with REPLACING OBJECT-REFERENCE for {}, which is of variable length", place.name));
         }
@@ -362,7 +365,7 @@ impl Lowerer<'_> {
             let kind = owner.kind_of(id)?;
             if matches!(kind, Kind::Object) {
                 let to = owner.part_of(place, id, offset, kind)?;
-                self.add(Operation::SetObject { to, from: from.clone(), class: None, returned: false }, s);
+                steps.push(Step::Object { to, from: from.clone() });
             }
         }
         Ok(())
@@ -385,7 +388,7 @@ impl Lowerer<'_> {
     /// what is in its FILLER items, pointers and object references to the other elements
     /// (HRLHLHPDF90B). A table in a table does so in the first element of the outer one first,
     /// which then gives all of it to the others. This is before the items are set.
-    fn spread_first_elements(&mut self, place: &Place, item: ItemId, s: &Rc<Tree>) -> Result<()> {
+    fn spread_first_elements(&self, place: &Place, item: ItemId, steps: &mut Vec<Step>, s: &Rc<Tree>) -> Result<()> {
         let mut copies = Vec::new();
         self.owner(place).first_elements(item, 0, &mut copies, s)?;
         if copies.is_empty() {
@@ -396,7 +399,7 @@ impl Lowerer<'_> {
         }
         for (from, to, size) in copies {
             let bytes = |address: usize| Place { name: "FILLER".into(), address: place.address + address, size, kind: Rc::new(Kind::Text), item: None, ..place.clone() };
-            self.add(Operation::Move { from: Operand::Item(bytes(from)), to: vec![bytes(to)] }, s);
+            steps.push(Step::Copy { from: bytes(from), to: bytes(to), item });
         }
         Ok(())
     }
@@ -459,7 +462,16 @@ impl Lowerer<'_> {
 
     /// With items after BY: a MOVE for each elementary item, as their values
     /// are only known then.
-    fn initialize_by_moves(&mut self, place: &Place, item: ItemId, replacing: &[(String, Operand, Rc<Tree>, bool)], phrases: &Phrases, sets_pointers: bool, s: &Rc<Tree>) -> Result<()> {
+    fn initialize_by_moves(
+        &self,
+        place: &Place,
+        item: ItemId,
+        replacing: &[(String, Operand, Rc<Tree>, bool)],
+        phrases: &Phrases,
+        sets_pointers: bool,
+        steps: &mut Vec<Step>,
+        s: &Rc<Tree>,
+    ) -> Result<()> {
         if place.cut.is_some() {
             return error(s, format!("not supported: INITIALIZE with an item after BY for {}, which is of variable length", place.name));
         }
@@ -470,7 +482,7 @@ impl Lowerer<'_> {
             if owner.is_bits(id) {
                 if let Some((_, value, node, _)) = replacing.iter().find(|r| r.0 == "BOOLEAN") {
                     let to = self.bit_item_at(place, id, offset)?;
-                    self.move_bits(value.clone(), false, vec![(to, node.clone())], s)?;
+                    steps.push(Step::Bits { from: value.clone(), to, node: node.clone() });
                 }
                 continue;
             }
@@ -484,20 +496,17 @@ impl Lowerer<'_> {
             let (value, node, is_dbcs) = match given {
                 None => continue,
                 Some(Given::Value(bytes)) => {
-                    self.add(Operation::Fill { to, pieces: vec![(0, bytes)] }, s);
+                    steps.push(Step::Fill { to, pieces: vec![(0, bytes)] });
                     continue;
                 }
                 Some(Given::Default) => {
                     let value = Operand::Figurative(zero_or_space(&to.kind).clone());
-                    self.move_to(value, vec![(to, s.clone())], s)?;
+                    steps.push(Step::Move { from: value, to, node: s.clone(), is_dbcs: false });
                     continue;
                 }
                 Some(Given::Replacing((_, value, node, is_dbcs))) => (value, node, is_dbcs),
             };
-            let before = self.moved_dbcs_literal.replace(*is_dbcs);
-            let moved = self.move_to(value.clone(), vec![(to, node.clone())], s);
-            self.moved_dbcs_literal.set(before);
-            moved?;
+            steps.push(Step::Move { from: value.clone(), to, node: node.clone(), is_dbcs: *is_dbcs });
         }
         Ok(())
     }

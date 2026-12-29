@@ -29,6 +29,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` or an `OPERATOR-ID` of Micro Focus is refused.
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
 - [`VALUE` with two numbers](using/value.md): what to change when `VALUE 10 -1` or `VALUE 1 1` is refused.
+- [`CONSTANT`, `REDEFINES` and level 78](using/data-descriptions.md): what to change or set when one of them is refused in a program of Micro Focus.
 - [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
 - [move](using/move.md): why a `MOVE` to several items of GnuCOBOL gives another value than in older versions, and what to do.
 - [The `PROCEDURE DIVISION` of a class](using/class-initialization.md): why the statements which initialize a class of Micro Focus run now, and which methods can no longer use the `LOCAL-STORAGE` of the class.
@@ -49,7 +50,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [indexed files written by Java](using/java-files.md): how to convert an indexed file with records of several lengths which an older Java runtime wrote.
 - [compiled programs](using/compiled.md): why a program made with `cobaltite compile` stops or shows something else than with an earlier version, and what to do.
 - [`STRING`, `UNSTRING` and `INSPECT` which change their own subscripts](using/string-subscripts.md): why the result differs from older versions, and what to write.
-- [`MOVE` which changes its own subscripts, also with `CORRESPONDING`](using/move-subscripts.md): why the result differs from older versions, what stops, and what to write.
+- [`MOVE`, also with `CORRESPONDING`, and `INITIALIZE` which change their own subscripts](using/move-subscripts.md): why the result differs from older versions, what stops, and what to write.
 - [`READ INTO` with `RECORD VARYING`](using/read-into.md): why the result differs from older versions, and what to write or set.
 - [files of Micro Focus](using/files.md): which status `OPEN OUTPUT` gives for a folder, what to write when `WRITE ADVANCING` is refused, which `USE` procedure `SORT`, `MERGE` and a second `OPEN` execute, the statuses of the relative record 0 and of `OPEN EXTEND` with `NOT OPTIONAL`, and which file statements end the run.
 - [`RECORD DELIMITER` of Micro Focus](using/record-delimiter.md): why a program stops with `UFI053`, and what to write or set.

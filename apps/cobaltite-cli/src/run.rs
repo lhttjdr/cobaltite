@@ -725,7 +725,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
             r
         }
         Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
-        None if recorded.is_some() => cobaltite_interp::run_recording(&all.programs, world, &mut flow),
+        None if recorded.is_some() => cobaltite_interp::run_recording(&all.programs, world, crate::flow_trace::report_places(&all), &mut flow),
         None => cobaltite_interp::run_in(&all.programs, world),
     };
     drop(console);

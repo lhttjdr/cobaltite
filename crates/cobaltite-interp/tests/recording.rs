@@ -21,7 +21,7 @@ fn recorded(source: &str) -> (Vec<String>, Vec<String>) {
     let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap();
     let (mut plain, mut out, mut flow) = (Vec::new(), Vec::new(), Flow::default());
     run_in(&programs, world(&mut plain)).unwrap();
-    run_recording(&programs, world(&mut out), &mut flow).unwrap();
+    run_recording(&programs, world(&mut out), Vec::new(), &mut flow).unwrap();
     assert_eq!(plain, out, "the recorder changes nothing");
     assert!(!flow.is_cut);
     let line = |site: usize| flow.sites[site].1.line;

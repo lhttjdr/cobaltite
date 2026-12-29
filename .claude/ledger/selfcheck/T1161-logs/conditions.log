@@ -1,0 +1,150 @@
+test result: ok. 91 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 16.70s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.25s
+MUT 1
+test cics_does_not_know_contained_programs_hrlhlhclanu008 ... FAILED
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test result: FAILED. 33 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.82s
+MUT 2
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... FAILED
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... FAILED
+test result: FAILED. 89 passed; 2 failed; 2 ignored; 0 measured; 0 filtered out; finished in 22.69s
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... FAILED
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... FAILED
+test calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804 ... FAILED
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... FAILED
+test calls_with_programs_of_one_name_hrlhlhclanu008 ... FAILED
+test result: FAILED. 30 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.49s
+MUT 3
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... FAILED
+test result: FAILED. 90 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 14.75s
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... FAILED
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... FAILED
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test result: FAILED. 32 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.28s
+MUT 4
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... FAILED
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... FAILED
+test data ... FAILED
+test duplicate_program_ids_get_the_unit ... FAILED
+test result: FAILED. 87 passed; 4 failed; 2 ignored; 0 measured; 0 filtered out; finished in 15.25s
+test passes_of_arguments_hrlhlhpdf804 ... FAILED
+test calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804 ... FAILED
+test calls_by_an_item_with_two_names_hrlhlhclanu008 ... FAILED
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... FAILED
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... FAILED
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... FAILED
+test calls_with_programs_of_one_name_hrlhlhclanu008 ... FAILED
+test contained_program_of_another_file_hrlhlhclanu008 ... FAILED
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test cases_of_the_table ... FAILED
+test result: FAILED. 25 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.87s
+MUT 5
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... FAILED
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... FAILED
+test result: FAILED. 32 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+MUT 6
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... FAILED
+test result: FAILED. 90 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 11.73s
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... FAILED
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test result: FAILED. 33 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.53s
+MUT 7
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... FAILED
+test result: FAILED. 90 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 12.31s
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... FAILED
+test result: FAILED. 33 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.95s
+MUT 8
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... FAILED
+test result: FAILED. 33 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.73s
+MUT 9
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... FAILED
+test result: FAILED. 90 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 11.65s
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... FAILED
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... FAILED
+test result: FAILED. 32 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.03s
+MUT 10
+MUT 11
+test incremental_other_reasons_to_leave_an_item_hrclrhcall53_hrclrhcall1b_hrlhlhdpf602 ... FAILED
+test incremental_removed_program_which_got_an_item ... FAILED
+test result: FAILED. 89 passed; 2 failed; 2 ignored; 0 measured; 0 filtered out; finished in 12.22s
+test storage_which_is_given_away_hrlhlhexam04 ... FAILED
+test contained_program_of_another_file_hrlhlhclanu008 ... FAILED
+test address_which_is_compared_or_ended_hrlhlhpdf60e_sc34_7402_00_page_245 ... FAILED
+test sqlnul_of_pro_cobol_10_2_page_11_15 ... FAILED
+test scope_of_contained_programs_hrlhlhclanu008 ... FAILED
+test cases_of_the_table ... FAILED
+test result: FAILED. 29 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.79s
+MUT 12
+MUT 13
+MUT 0
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... FAILED
+thread 'contained_program_in_an_upper_layer_hrlhlhclanu008' (940283) panicked at apps/cobaltite-cli/tests/graph.rs:4240:17:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 91 filtered out; finished in 1.38s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph`
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 3.55s
+error: 1 target failed:
+MUT 10
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... FAILED
+thread 'contained_program_in_an_upper_layer_hrlhlhclanu008' (942810) panicked at apps/cobaltite-cli/tests/graph.rs:4240:17:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 91 filtered out; finished in 1.44s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph`
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... FAILED
+thread 'routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902' (942985) panicked at apps/cobaltite-cli/tests/graph_cases.rs:696:5:
+  left: {"MAIN>routine:C$SLEEP", "OUTER>OUTER/C$SLEEP"}
+ right: {"MAIN>routine:C$SLEEP", "OUTER>routine:C$SLEEP"}
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 3.49s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 2 targets failed:
+MUT 12
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... FAILED
+thread 'contained_program_in_an_upper_layer_hrlhlhclanu008' (944141) panicked at apps/cobaltite-cli/tests/graph.rs:4240:17:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 91 filtered out; finished in 1.47s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph`
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... FAILED
+thread 'routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902' (944427) panicked at apps/cobaltite-cli/tests/graph_cases.rs:691:5:
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 3.55s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 2 targets failed:
+MUT 13
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... FAILED
+thread 'contained_program_in_an_upper_layer_hrlhlhclanu008' (946374) panicked at apps/cobaltite-cli/tests/graph.rs:4240:17:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 91 filtered out; finished in 1.47s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph`
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... FAILED
+thread 'routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902' (946789) panicked at apps/cobaltite-cli/tests/graph_cases.rs:692:5:
+  left: []
+ right: ["data:MA/R.D", "statement:MA//#1"]
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 3.18s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 2 targets failed:
+== round 2: program before ENTRY (1 rule off, 2 always, 3 no ENTRY known, 4 every dialect)
+MUT 0
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.98s
+MUT 1
+test calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804 ... FAILED
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.16s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+MUT 2
+test contained_return_codes_and_names_of_an_entry_hrlhlhclanu020_hrlhlhpdf902 ... FAILED
+test names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001 ... FAILED
+test passes_of_arguments_hrlhlhpdf804 ... FAILED
+test calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804 ... FAILED
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... FAILED
+test result: FAILED. 32 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.13s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+MUT 3
+test calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804 ... FAILED
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.79s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+MUT 4
+test calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804 ... FAILED
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.37s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:

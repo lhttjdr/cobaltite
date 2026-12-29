@@ -12,6 +12,7 @@ use cobaltite_runtime::{charset, move_to, Bits};
 use cobaltite_semantics::{self as sem, Category, Definition, ItemId, Target, Usage};
 
 use crate::booleans::{is_boolean_call, positions, Positions};
+use crate::initialize::Step;
 use crate::length::Length;
 use crate::lower::{source_of, Lowerer};
 use crate::national::DbcsLiteral;
@@ -543,7 +544,7 @@ impl Lowerer<'_> {
 
     /// INITIALIZE of the bit data items in `item`, which is at `place`: ZEROES, or what REPLACING BOOLEAN gives (HRLHLHPDF90B).
     /// Those without a name and those which redefine others are left out, as in any group.
-    pub(crate) fn initialize_bits(&mut self, place: &Place, item: ItemId, replacing: Option<&[(String, Operand, Rc<Tree>, bool)]>, s: &Rc<Tree>) -> Result<()> {
+    pub(crate) fn initialize_bits(&self, place: &Place, item: ItemId, replacing: Option<&[(String, Operand, Rc<Tree>, bool)]>, steps: &mut Vec<Step>, s: &Rc<Tree>) -> Result<()> {
         let mut all = Vec::new();
         self.owner(place).bit_items_in(item, 0, &mut all)?;
         if all.is_empty() {
@@ -564,13 +565,11 @@ impl Lowerer<'_> {
         }
         // As one MOVE after the other: REPLACING can give an item which is in the group.
         if matches!(value, Operand::Item(_)) {
-            for one in to {
-                self.move_bits(value.clone(), false, vec![one], s)?;
-            }
+            steps.extend(to.into_iter().map(|(to, node)| Step::Bits { from: value.clone(), to, node }));
             return Ok(());
         }
         // Whether a constant can be moved to them was asked where it is written.
-        self.add(Operation::Move { from: value, to: to.into_iter().map(|(p, _)| p).collect() }, s);
+        steps.push(Step::Constant { from: value, to: to.into_iter().map(|(p, _)| p).collect() });
         Ok(())
     }
 

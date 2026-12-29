@@ -241,6 +241,51 @@ fn what_a_statement_does_not_use_is_not_asked_for() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// RDS-009 to 011. The lines of `known.tsv` for the argument of FUNCTION LENGTH, the index of SEARCH ALL and reports name their programs, so the
+/// same in another one is found; and they do not cover an argument of a CALL (HRLHLHPDF70O, HRLHLHPDFC01, HRLHLHRWRI10).
+#[test]
+fn the_known_lines_cover_only_their_programs() {
+    let work = work("lines");
+    let wrong = |program: &str, file: &Path| -> Vec<String> {
+        let found = [(program.to_string(), flow::compare(file).unwrap().0)].into();
+        let start = format!("not in the graph: {program}: ");
+        flow::differences_by(&found, By::Reads).into_iter().filter_map(|w| Some(w.strip_prefix(&start)?.to_string())).collect()
+    };
+    let head = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SMALL.\n";
+    let file = small(&work, &format!("{head}DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(4).\n01 Y PIC X(4).\nPROCEDURE DIVISION.\nMOVE X(1:FUNCTION LENGTH(X)) TO Y.\nSTOP RUN.\n"));
+    assert!(wrong("small", &file).is_empty());
+    let all = fs::read_to_string(&file).unwrap();
+    let is_read = |l: &str| {
+        let l: Value = serde_json::from_str(l).unwrap();
+        l["label"] == "USES" && l["properties"]["access"] == "read" && l["end"]["id"].as_str().unwrap().ends_with("/X")
+    };
+    fs::write(&file, all.lines().filter(|l| !is_read(l)).map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    let lost = wrong("small", &file);
+    assert!(lost.len() == 1 && lost[0].starts_with("read\tlength\tMOVE\t-\tworking-storage\tX at "), "{lost:?}");
+    assert!(wrong("mf/dfl627", &file).is_empty());
+
+    let search = "01 T.\n   05 E OCCURS 3 ASCENDING KEY IS K INDEXED BY IX.\n      10 K PIC 9.\nPROCEDURE DIVISION.\nSEARCH ALL E WHEN K(IX) = 2 CONTINUE END-SEARCH.\nSTOP RUN.\n";
+    let file = small(&work, &format!("{head}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{search}"));
+    let found = wrong("small", &file);
+    assert!(found.len() == 1 && found[0].starts_with("read\twrite\tSEARCH\t-\tindex\tIX at "), "{found:?}");
+    assert!(wrong("mf/dfl005", &file).is_empty());
+
+    let report = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'F'.\nDATA DIVISION.\nFILE SECTION.\nFD F REPORT IS R1.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\n01 X PIC X.\n\
+                  REPORT SECTION.\nRD R1 PAGE LIMIT IS 10 LINES.\n01 D1 TYPE DETAIL LINE PLUS 1.\n   05 COLUMN 1 PIC X SOURCE A.\nPROCEDURE DIVISION.\nOPEN OUTPUT F.\nINITIATE R1.\nGENERATE D1.\nTERMINATE R1.\nCLOSE F.\nCALL 'S' USING X.\nSTOP RUN.\n";
+    let file = small(&work, &format!("{head}{report}"));
+    assert!(wrong("small", &file).iter().any(|w| w.starts_with("read\tno-statement\t")));
+    assert!(wrong("report-mf", &file).is_empty(), "{:?}", wrong("report-mf", &file));
+    let all = fs::read_to_string(&file).unwrap();
+    let is_of_call = |l: &str| {
+        let l: Value = serde_json::from_str(l).unwrap();
+        l["label"] == "USES" && l["end"]["id"].as_str().unwrap().ends_with("/X")
+    };
+    fs::write(&file, all.lines().filter(|l| !is_of_call(l)).map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    let lost = wrong("report-mf", &file);
+    assert!(lost.len() == 1 && lost[0].starts_with("use\t-\tCALL\t-\tworking-storage\tX at "), "{lost:?}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A use which the graph has only as `any`, or in the other direction, is found too.
 #[test]
 fn a_use_with_another_access_is_found() {

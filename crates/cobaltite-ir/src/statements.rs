@@ -221,9 +221,7 @@ impl Lowerer<'_> {
 
     /// Where a node is in the source, with the COPY statements which brought it in.
     pub fn source_place(&self, node: &Tree) -> Position {
-        let mut at = position(node);
-        at.copied_at = node.start_token().and_then(|t| self.copies.token(&t));
-        at
+        crate::syntax::source_place(node, &self.copies)
     }
 
     /// Ends the current block, and goes on with another one.
@@ -517,6 +515,7 @@ impl Lowerer<'_> {
         let outer = self.shared_at.replace((self.current, self.blocks[self.current].operations.len()));
         let turn = self.turn.replace(crate::when::Turn::of(s, self.size()));
         let sender = self.sender.take();
+        self.now_held = None;
         let errors = self.errors.len();
         let done = self.lower_statement_itself(s, context);
         self.shared_at = outer;

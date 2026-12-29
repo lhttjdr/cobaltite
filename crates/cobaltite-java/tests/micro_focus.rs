@@ -1046,7 +1046,7 @@ fn constants_of_level_78() {
     check("mf-78", "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2 * 3.\n78 K3 VALUE 5 - 2.\n78 K4 VALUE 10 - (2 * 3).\n78 K5 VALUE 6 AND 3.\n\
                     78 K6 VALUE 6 AND NOT 3.\n78 K7 VALUE 6 EXCLUSIVE OR 3.\n78 K8 VALUE K2 * 2.\n\
                     78 K9 VALUE LENGTH OF \"AB\" + LENGTH OF 12.5 + SIZE OF ZERO.\n78 K10 VALUE 7 / 2.\n01 T PIC X(K2).\n\
-                    01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
+                    01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n01 G9 PIC X.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
                     78 N VALUE 3.\n01 U.\n 05 E PIC X OCCURS N.\n01 V PIC 9(N) VALUE 123.",
           "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7 ' ' K8 ' ' K9 ' ' K10. MOVE ALL 'x' TO T DISPLAY T. \
            DISPLAY L1 ' ' L2. MOVE 'abc' TO U DISPLAY U ' ' E(N) ' ' V. STOP RUN.");
@@ -2866,7 +2866,7 @@ fn level_78_in_normal_order_chq1747658133654() {
 /// in the interpreter.
 #[test]
 fn length_of_an_item_in_a_picture_hrlhlhpdf40r() {
-    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A * 2.\n\
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n01 G9 PIC X.\n78 L VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A * 2.\n\
                 01 H PIC X(L).\n01 K PIC X(L2).\n01 R.\n 05 C PIC X(2).\n 78 LC VALUE LENGTH OF C + 1.\n 05 D PIC X(LC).";
     check("mf-length-in-picture", data, "MOVE ALL 'x' TO H K D DISPLAY H '|' K '|' D '|' L ' ' LC. STOP RUN.");
 }

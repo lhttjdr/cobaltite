@@ -1,0 +1,40 @@
+# What a statement for a CD does with the fields of its area, and where they are (design/flow-trace.md, `fields`): by hand from The
+# Communication Module (Micro Focus COBOL Language Reference - Additional Topics, HP-UX and MPE/iX 5.0), not from areas.rs. `-`: any.
+# statement: kind of the CD, verb, with TERMINAL or not, what it reads, what it sets. bytes: kind, field, first byte, length.
+statement	input	RECEIVE	-	QUEUE SUB-QUEUE-1 SUB-QUEUE-2 SUB-QUEUE-3	QUEUE SUB-QUEUE-1 SUB-QUEUE-2 SUB-QUEUE-3 DATE TIME SOURCE LENGTH END STATUS
+statement	input	ACCEPT	-	QUEUE SUB-QUEUE-1 SUB-QUEUE-2 SUB-QUEUE-3	COUNT STATUS
+statement	input	ENABLE	no	QUEUE SUB-QUEUE-1 SUB-QUEUE-2 SUB-QUEUE-3	STATUS
+statement	input	ENABLE	yes	SOURCE	STATUS
+statement	input	DISABLE	no	QUEUE SUB-QUEUE-1 SUB-QUEUE-2 SUB-QUEUE-3	STATUS
+statement	input	DISABLE	yes	SOURCE	STATUS
+statement	output	SEND	-	COUNT LENGTH DESTINATION	STATUS ERROR
+statement	output	ENABLE	-	COUNT DESTINATION	STATUS ERROR
+statement	output	DISABLE	-	COUNT DESTINATION	STATUS ERROR
+statement	output	PURGE	-	COUNT DESTINATION	STATUS ERROR
+statement	i-o	RECEIVE	-	TERMINAL	DATE TIME LENGTH END STATUS
+statement	i-o	SEND	-	TERMINAL LENGTH	STATUS
+statement	i-o	ENABLE	-	TERMINAL	STATUS
+statement	i-o	DISABLE	-	TERMINAL	STATUS
+statement	i-o	PURGE	-	TERMINAL	STATUS
+bytes	input	QUEUE	0	12
+bytes	input	SUB-QUEUE-1	12	12
+bytes	input	SUB-QUEUE-2	24	12
+bytes	input	SUB-QUEUE-3	36	12
+bytes	input	DATE	48	6
+bytes	input	TIME	54	8
+bytes	input	SOURCE	62	12
+bytes	input	LENGTH	74	4
+bytes	input	END	78	1
+bytes	input	STATUS	79	2
+bytes	input	COUNT	81	6
+bytes	i-o	DATE	0	6
+bytes	i-o	TIME	6	8
+bytes	i-o	TERMINAL	14	12
+bytes	i-o	LENGTH	26	4
+bytes	i-o	END	30	1
+bytes	i-o	STATUS	31	2
+bytes	output	COUNT	0	4
+bytes	output	LENGTH	4	4
+bytes	output	STATUS	8	2
+bytes	output	ERROR	10	1
+bytes	output	DESTINATION	11	12

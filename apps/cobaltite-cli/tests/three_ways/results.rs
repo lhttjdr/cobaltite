@@ -87,6 +87,56 @@ pub fn summary(before: &BTreeMap<&str, &str>, now: &[Result], is_whole: bool, se
     lines
 }
 
+/// What is gone from the list and what is new, by test, the largest first: whether a test has other programs than before, fewer, or none.
+/// `then` and `now`: the hash and the names of each program, of the tree of the list and of this one.
+pub fn by_test(gone: &BTreeSet<&str>, new: &BTreeSet<&str>, then: &[(String, Vec<String>)], now: &[(String, Vec<String>)]) -> Vec<String> {
+    #[derive(Default)]
+    struct Count {
+        gone: usize,
+        new: usize,
+        then: usize,
+        now: usize,
+    }
+    fn test(id: &str) -> &str {
+        id.rsplit_once('#').map_or(id, |(test, _)| test)
+    }
+    // A table is one test, whichever case it is.
+    fn group(id: &str) -> &str {
+        test(id).split_once(".txt::").map_or(test(id), |(file, _)| &id[..file.len() + 4])
+    }
+    let mut all: BTreeMap<&str, Count> = BTreeMap::new();
+    for (key, ids) in then {
+        // A test can have the same program more than once.
+        for name in ids.iter().map(|id| group(id)).collect::<BTreeSet<_>>() {
+            let c = all.entry(name).or_default();
+            (c.then, c.gone) = (c.then + 1, c.gone + usize::from(gone.contains(&**key)));
+        }
+    }
+    for (key, ids) in now {
+        for name in ids.iter().map(|id| group(id)).collect::<BTreeSet<_>>() {
+            let c = all.entry(name).or_default();
+            (c.now, c.new) = (c.now + 1, c.new + usize::from(new.contains(&**key)));
+        }
+    }
+    let known: BTreeSet<&str> = then.iter().map(|(key, _)| &**key).collect();
+    let unknown = gone.iter().filter(|k| !known.contains(*k)).count();
+    let mut lines: Vec<(&str, Count)> = all.into_iter().filter(|(_, c)| c.gone > 0).collect();
+    lines.sort_by_key(|(name, c)| (std::cmp::Reverse(c.gone), *name));
+    let of = |(name, c): (&str, Count)| {
+        let what = match c.now {
+            0 => "LOST, it has none any more",
+            n if n < c.then => "FEWER",
+            _ => "other texts",
+        };
+        format!("{name}: {} gone, {} new, {} programs before and {} now: {what}", c.gone, c.new, c.then, c.now)
+    };
+    let mut lines: Vec<String> = lines.into_iter().map(of).collect();
+    if unknown > 0 {
+        lines.push(format!("{unknown} gone which are in no test of the tree of the list: generated ones, or the list is older than its commit"));
+    }
+    lines
+}
+
 /// The new list. What is not the same twice keeps the old line, if it has one.
 pub fn list(before: &BTreeMap<&str, &str>, now: &[Result]) -> String {
     let line = |r: &Result| {
@@ -102,6 +152,22 @@ pub fn list(before: &BTreeMap<&str, &str>, now: &[Result]) -> String {
 #[cfg(test)]
 fn result(key: &str, is: &str) -> Result<'static> {
     Result { id: "a.rs::t#1", dialect: "MF", key: key.into(), is: Ok(is.into()) }
+}
+
+/// What is gone is told by its test: another text, fewer programs, or none.
+#[test]
+fn what_is_gone_is_told_by_test() {
+    let of = |all: &[(&str, &[&str])]| all.iter().map(|(k, ids)| (k.to_string(), ids.iter().map(|i| i.to_string()).collect())).collect::<Vec<(String, Vec<String>)>>();
+    let then = of(&[("01", &["a.rs::x#01", "b.rs::y#01"]), ("02", &["a.rs::x#02", "a.rs::x#02"]), ("03", &["c.rs::z#03"]), ("04", &["t_cases.txt::N-1#04"]), ("05", &["t_cases.txt::N-2#05"]), ("06", &["b.rs::y#06"])]);
+    let now = of(&[("11", &["a.rs::x#11"]), ("02", &["a.rs::x#02"]), ("14", &["t_cases.txt::N-1#14"]), ("15", &["t_cases.txt::N-2#15"]), ("16", &["t_cases.txt::N-3#16"]), ("06", &["b.rs::y#06"])]);
+    let (gone, new) = (BTreeSet::from(["01", "03", "04", "05", "99"]), BTreeSet::from(["11", "14", "15", "16"]));
+    assert_eq!(by_test(&gone, &new, &then, &now), [
+        "t_cases.txt: 2 gone, 3 new, 2 programs before and 3 now: other texts",
+        "a.rs::x: 1 gone, 1 new, 2 programs before and 2 now: other texts",
+        "b.rs::y: 1 gone, 0 new, 2 programs before and 1 now: FEWER",
+        "c.rs::z: 1 gone, 0 new, 1 programs before and 0 now: LOST, it has none any more",
+        "1 gone which are in no test of the tree of the list: generated ones, or the list is older than its commit",
+    ]);
 }
 
 /// A change is told with its program and what changed; a new program and one which varies by the list are none.

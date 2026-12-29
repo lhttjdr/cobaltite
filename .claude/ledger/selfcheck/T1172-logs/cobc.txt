@@ -1,0 +1,18 @@
+== f/r039-GC
+f/r039-GC.cbl:36: error: 'd1 IN r1' is not defined
+== f/r044-GC
+f/r044-GC.cbl:22: error: 'd1 IN r1' is not defined
+== f/r045-GC
+f/r045-GC.cbl:34: error: 'ft IN r1' is not defined
+== f/r061-GC
+R1 0005 
+R1 0005 
+C1 0010 
+T1 0010 
+R2 0005 
+T2 0005 
+== f/r062-GC
+f/r062-GC.cbl:26: error: 's1 IN r1' is not defined
+== f/r067-GC
+== c-ws
+c-ws.cbl:45: error: 's IN ft' is ambiguous; needs qualification

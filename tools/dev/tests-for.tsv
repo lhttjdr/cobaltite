@@ -138,6 +138,7 @@ crates/cobaltite-ir/src/externals.rs	@calls
 crates/cobaltite-ir/src/files.rs	@files interp:mf_assign_printer
 crates/cobaltite-ir/src/floating_stores.rs	@arithmetic cli:directive_cases
 crates/cobaltite-ir/src/functions.rs	@strings @prototypes
+crates/cobaltite-ir/src/initialize.rs	cli:evaluate_when interp:micro_focus_bits interp:micro_focus
 crates/cobaltite-ir/src/held.rs	@strings cli:string_subscripts cli:evaluate_when
 crates/cobaltite-ir/src/hostfd.rs	interp:mf_hostfd java:mf_hostfd
 crates/cobaltite-ir/src/length.rs	@tables @calls @strings interp:dli interp:cics interp:communication interp:debugging interp:pcw java:sql

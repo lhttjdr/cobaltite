@@ -1733,3 +1733,99 @@ ok	DFL835	among M1.2=linkage-memory
 ok	DFL835	told D=linkage-memory
 ok	DFL835	told A=
 ok	DFL835	told R=
+ok	DFL836	uses 2=u:X r:OB u:Y
+ok	DFL836	reach 2:X<1
+ok	DFL836	reach 3:X<1,2
+ok	DFL837	uses 2=u:X r:OB u:N
+ok	DFL837	reach 3:X<1,2
+ok	DFL838	uses 2=u:T2 r:I r:OB u:Y
+ok	DFL838	reach 2:I<1
+ok	DFL838	reach 3:T2<2
+ok	DFL839	uses 1=u:G r:OB u:Y
+ok	DFL839	reach 2:G1<1
+ok	DFL840	uses 1=u:R1 r:OB u:Y
+ok	DFL840	reach 2:R2<1
+ok	DFL841	uses 1=u:LK r:OB u:Y
+ok	DFL841	reach 2:LK<1
+ok	DFL842	uses 2=u:X r:OB u:Y
+ok	DFL842	reach 3:X<2
+ok	DFL843	uses 2=r:OV u:Y
+ok	DFL843	reach 2:OV<1
+ok	DFL844	uses 1=r:OB u:X
+ok	DFL845	unknown 4:call-target
+ok	DFL846	uses 2=u:DA
+ok	DFL846	reach 2:DA<1
+ok	DFL846	reach 3:SQLD<2
+ok	DFL846	reach 3:SQLN<1,2
+ok	DFL847	uses 2=u:DA r:Q
+ok	DFL847	reach 2:DA<1
+ok	DFL847	reach 3:SQLD<2
+ok	DFL848	uses 3=r:DA
+ok	DFL848	uses 4=r:DA
+ok	DFL848	uses 5=r:DA
+ok	DFL848	reach 3:DA<2
+ok	DFL848	reach 4:DA<2
+ok	DFL848	reach 6:SQLD<2
+ok	DFL848	unknown 2:sql-dynamic,return-code 3:return-code,address 4:return-code,address 5:return-code,address
+ok	DFL849	uses 2=u:DA
+ok	DFL849	uses 3=r:DA
+ok	DFL849	reach 2:DA<1
+ok	DFL849	reach 4:SQLD<2
+ok	DFL850	uses 2=u:DA r:Q
+ok	DFL850	uses 3=u:DA
+ok	DFL850	uses 4=r:DA
+ok	DFL850	reach 5:SQLD<2,3
+ok	DFL851	uses 1=u:DA
+ok	DFL852	uses 1=u:DB
+ok	DFL852	reach 2:DB<1
+ok	DFL853	uses 1=w:CL
+ok	DFL853	uses 2=u:CL
+ok	DFL853	reach 2:CL<1
+ok	DFL854	uses 2=u:RID
+ok	DFL854	uses 3=w:RC
+ok	DFL854	reach 2:RID<1
+ok	DFL854	reach 4:RID<1,2
+ok	DFL855	uses 2=u:TC
+ok	DFL855	uses 4=u:CL w:IND
+ok	DFL855	reach 2:TC<1
+ok	DFL855	reach 4:CL<3
+ok	DFL856	uses 3=w:GL iu:GC iu:GR iw:SQLCA iw:SQLCODE
+ok	DFL856	reach 3:GC<1
+ok	DFL856	reach 3:GR<2
+ok	DFL857	uses 1=w:CL
+ok	DFL857	uses 2=w:CL
+ok	DFL857	reach 3:CL<1,2
+ok	DFL858	uses 1=w:CU
+ok	DFL858	uses 2=w:CTX
+ok	DFL858	uses 3=r:CL u:A r:B u:X
+ok	DFL859	unknown 1:abend-program
+ok	DFL860	unknown 2:abend 3:abend-program
+ok	DFL861	unknown P1.1:abend
+ok	DFL862	unknown 2:abend P1.1:abend-program
+ok	DFL863	unknown 2:abend 4:abend-program
+ok	DFL864	unknown 1:abend-program
+ok	DFL865	unknown
+ok	DFL880	unknown 1:alias 2:alias 3:alias,linkage-memory
+ok	DFL881	uses 1=u:X r:OB r:X
+ok	DFL881	unknown
+ok	DFL882	uses 1=r:DA
+ok	DFL882	uses 2=r:DA
+ok	DFL882	unknown 1:return-code,address 2:return-code,address
+ok	DFL883	uses 1=u:A r:DN
+ok	DFL884	uses 1=a:D
+ok	DFL884	uses 2=a:D
+ok	DFL884	uses 3=a:D
+ok	DFL885	uses 1=w:CL
+ok	DFL885	uses 2=w:RID
+ok	DFL886	uses 1=u:A w:CL
+ok	DFL886	uses 2=u:A w:CL
+ok	DFL887	uses 1=w:CL
+ok	DFL887	uses 2=w:CL
+ok	DFL887	uses 3=w:CL
+ok	DFL887	uses 4=w:CL
+ok	DFL890	uses 1=u:DA
+ok	DFL890	uses 2=u:DA
+ok	DFL890	uses 3=u:DA
+ok	DFL890	uses 4=u:DA
+ok	DFL891	among D1.1=abend-program
+ok	DFL892	unknown D1.1:abend M1.1:abend

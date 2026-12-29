@@ -253,7 +253,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 同じで、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`、`SET` が、後の受け取り側の添字を変える。`K` が 0 のときの `ADD 1 TO K SN(K)` や、`DIVIDE 7 BY 2 GIVING Q REMAINDER SN(Q)` など | 受け取り側を前の添字で調べた。`a subscript of SN is 0, and has to be from 1 to 9`。または、与えたバイトを超えるところを変えた | 新しい添字の受け取り側を使う。`cobaltite run` と同じ。それが与えたバイトを超えれば、実行は終わる | 記述で十分なバイトを与える |
 | 同じで、`rest = "unknown"` があり、`SET` がそのような添字を変える。`SET K TN(K) UP BY 1` など | 前の添字の項目が分かっているかを調べ、新しい添字の項目は調べなかった | 新しい添字の項目を調べる。`cobaltite run` と同じで、`TN is used, but what is in it is not known` | 記述でそのバイトを与える |
 | 同じで、`GC` の `MOVE`、`ADD`、`SUBTRACT CORRESPONDING` が、自分の集団の添字を変える | 与えたバイトを超えるところを変えた | `Y goes up to byte 6, but the program was called with something of 4 bytes` | 記述で十分なバイトを与える |
-| 同じで、`INITIALIZE` が自分の後の項目の添字を変える。`INITIALIZE I X OF HE(I) REPLACING NUMERIC DATA BY 1` など | 項目を前の添字で調べた。`I` が 0 なら `a subscript of X is 0, and has to be from 1 to 4` で終わった。または、与えたバイトを超えるところを変えた | `cobaltite run` が設定する項目を使う。それが与えたバイトを超えれば、`X goes up to byte 9, but the program was called with something of 4 bytes` | 記述で十分なバイトを与える |
+| 同じで、`GC` の `INITIALIZE` が自分の後の項目の添字を変える。`INITIALIZE I X OF HE(I) REPLACING NUMERIC DATA BY 1` など | 項目を前の添字で調べた。`I` が 0 なら `a subscript of X is 0, and has to be from 1 to 4` で終わった。または、与えたバイトを超えるところを変えた。ほかの方言では[このメッセージが正しく](move-subscripts.md#initialize)、`cobaltite run` も同じメッセージを出す | `cobaltite run` が設定する項目を使う。それが与えたバイトを超えれば、`X goes up to byte 9, but the program was called with something of 4 bytes` | 記述で十分なバイトを与える |
 | 項目を変え、その後それを添字に使い、さらに呼び出しで渡されなかったパラメーターを使う文。`I` がその前に 0 のときの `MOVE 1 TO I E(I) T` など | `a subscript of E is 0, and has to be from 1 to 3` | `T is used, but the program was called without it` | パラメーターを渡す |
 | 最初のプログラムに `USING` があり、[入力の記述](input/README.md)に `rest = "unknown"` があって、内容の分からないバイトを使う比較の次の比較が、渡されなかったパラメーターを使う。`IF X = TN(2) AND U = 1` など | `U is used, but the program was called without it` | `TN is used, but what is in it is not known`。オペランドの内容を先に調べる | 記述でそのバイトを与える |
 | 同じで、`PERFORM VARYING ... FROM` か `BY` に内容の分からない項目がある | `'' is not a number`、またはその文字についての別のメッセージ | `TN is used, but what is in it is not known` | 記述でそのバイトを与える |
@@ -273,7 +273,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="where-run-stops-and-java-goes-on"></a>
 ### run が止まり Java が続くところ
 
-**内容の分からないバイトがあると、`run` は、Java が続くところで止まったり、別のメッセージで止まったりすることがあります。まだ修正されていません。正しいのは Java です。コンパイルしたプログラムはこのような記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。** バイトの内容が分からないのは、[入力の記述](input/README.md)に `rest = "unknown"` があるときと、`CBL_ALLOC_MEM` の新しいメモリーの中です（`MF`）。このとき `run` は、1 つの計算のすべての場所を、達しない場所も含めて計算の始まる前に探し、受け取り側は前の添字で探します。複数の項目を持つ `SET` と `INITIALIZE` は項目ごとに実行されるので、前の項目を設定した後で次の項目を探します。そのようなバイトがなければ、`run` と Java は同じです。
+**内容の分からないバイトがあると、`run` は、Java が続くところで止まったり、別のメッセージで止まったりすることがあります。まだ修正されていません。正しいのは Java です。コンパイルしたプログラムはこのような記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。** バイトの内容が分からないのは、[入力の記述](input/README.md)に `rest = "unknown"` があるときと、`CBL_ALLOC_MEM` の新しいメモリーの中です（`MF`）。このとき `run` は、1 つの計算のすべての場所を、達しない場所も含めて計算の始まる前に探し、受け取り側は前の添字で探します。複数の項目を持つ `SET` は項目ごとに実行されるので、前の項目を設定した後で次の項目を探します。`GC` の `INITIALIZE` も同じです。ほかの方言では、最初の項目を設定する前に添字が決まります。そのようなバイトがなければ、`run` と Java は同じです。
 
 `K` は 0、`X` は `PIC 9` で文字 `z` が入り、`TN(1)` だけが分かっていて、`U` は渡されなかったパラメーターです。
 

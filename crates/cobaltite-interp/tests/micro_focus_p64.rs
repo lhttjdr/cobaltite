@@ -113,7 +113,7 @@ fn without_a_platform_refused_where_the_size_shows_wxl1742952461947() {
         assert!(out.starts_with("refused: ") && out.contains(&format!("not supported: {what}")) && out.contains(WHY), "{statement}: {out}");
         assert!(out.contains("give NOP64 for 4 bytes") && out.contains(Platform::HOW_TO_SET), "{statement}: {out}");
     }
-    let constant = program("", "01 G.\n    05 GP POINTER.\n78 L VALUE LENGTH OF G.", "DISPLAY L");
+    let constant = program("", "01 G.\n    05 GP POINTER.\n01 G9 PIC X.\n78 L VALUE LENGTH OF G.", "DISPLAY L");
     assert!(shown("MF", None, &constant).contains("the value of the constant L, as addresses"), "{}", shown("MF", None, &constant));
     assert_eq!(shown("MF", UNIX, &constant).trim_start_matches(['+', '0']), "8\n");
     let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN 'p64.dat'.\n\

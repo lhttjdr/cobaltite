@@ -14,7 +14,7 @@ gate.py list [batch]      stage of each task in work, and what the PM has to do 
 gate.py check <batch>     exit 1 when a task of the batch has not passed all its loops
 gate.py push <batch>      exit 1 when the integration test of the batch has not passed either
 """
-import glob, os, re, sys, time
+import subprocess, glob, os, re, sys, time
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 GATES = ['study', 'design', 'code', 'unit']; LOG = 'gates.tsv'
 STUDY_SINCE = '2026-12-29 23:36'   # a task whose design was begun earlier has no study
@@ -80,6 +80,14 @@ def proof(task, gate, returns):
             at = [re.sub(r':\d+(-\d+)?$', '', p.strip('`,;()')) for p in r[2].split() if '/' in p]
             here = [p for p in at if any(os.path.exists(os.path.join(b, os.path.expanduser(p))) for b in ('', '../..', *glob.glob('../../../koopa-rs-*')))]
             if not here and not r[2].startswith('none'): bad.append(f'{r[0]}: names no file or log that exists: {r[1][:60]}')
+    # A log of the tests which is red, or older than the code it stands for, proves nothing (T1170). Logs of controls are red by their nature.
+    head = open(glob.glob(f'tasks/{task}*.md')[0], encoding='utf8').read() if glob.glob(f'tasks/{task}*.md') else ''
+    branch = re.search(r'^branch: *(\S+)', head, re.M)
+    at = subprocess.run(['git', 'log', '-1', '--no-merges', '--format=%ct', branch.group(1), '--', '../../crates', '../../apps'], capture_output=True, text=True).stdout.strip() if branch else ''
+    logs = [p for n in ('tests', 'suites', 'unit', 'precheck') for p in glob.glob(f'selfcheck/{task}-logs/{n}.log')]
+    for p in logs:
+        if re.search(r'test result: FAILED|^test .* FAILED$', open(p, encoding='utf8', errors='replace').read(), re.M): bad.append(f'{p} has a red test: run it again on the commit, or name the log otherwise if it is of a control')
+    if at and logs and max(os.path.getmtime(p) for p in logs) < int(at): bad.append(f'the logs of selfcheck/{task}-logs are older than the last commit of code in {branch.group(1)}: run the tests on the commit')
     told = {p for r in rows if len(r) > 2 and r[2].strip() for p in re.findall(r'\bP\d+\b', r[1])}
     bad += [f'point {p} of {points} has no line which answers it (name it in the second column)' for p in P if p not in told]
     bad += [f'no line of kind {k}: {w}' for k, w in KINDS.items() if not any(r[0] == k for r in rows)]

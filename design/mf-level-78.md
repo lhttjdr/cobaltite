@@ -38,6 +38,7 @@ In which order the operators in the VALUE of a level 78 are carried out. What a 
 
 - UDT059: where the constant is used, in the procedure division and in PICTURE, OCCURS and VALUE, at every level of the policy, as no value is recorded.
 - The other reasons for a constant without a value (`B-NOT` between two operands, 0 ** 0, over 63 bits): where it is used.
+- A constant which is used before its entry, `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later, and `LENGTH OF` or `SIZE OF` a group which is not complete: at the entry or the name, whether the constant is used or not ([data-descriptions.md](data-descriptions.md#constants-redefines-and-names-of-level-78-which-the-pages-forbid)).
 
 ## Known limits
 

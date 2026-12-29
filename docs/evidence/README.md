@@ -2207,6 +2207,21 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
 - SEARCH VARYING has none: HRLHLHPDFC01 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 437; ANSI X3.23-1985, VI-124 and VI-125. They say when the item is incremented, and nothing of its subscript.
 - GnuCOBOL, cobc 3.2.0, measured: MOVE, ADD and SUBTRACT CORRESPONDING and SEARCH VARYING find the subscript again each time.
 
+<a id="subscripts-of-initialize"></a>
+
+## When the subscripts of INITIALIZE are evaluated
+
+`INITIALIZE K C(K)`, `INITIALIZE GE(I) REPLACING NUMERIC BY N(I)` with I in GE(I): once, before the first item is set, by the [general rule](#subscripts-by-the-general-rule) of ANSI X3.23-1985, IV-18.
+
+- The rule counts "unless otherwise specified by the rules for a statement". No page of INITIALIZE specifies it: ANSI X3.23-1985, VI-92 and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 350 to 352; HRLHLHPDF90B; RM/COBOL 12 Language Reference, PDF p. 350.
+- "As if a series of MOVE statements" is no time of its own for the subscripts: the same words are read so for CORRESPONDING (Enterprise COBOL 6.4 Language Reference, p. 787; FCD 2001, D.1 (16)). For INITIALIZE this is a conclusion.
+- What is set is "contained within the group" which identifier-1 references (HRLHLHPDF90B): one occurrence.
+- Several items: the pages give the order in which they are set, from left to right (ANSI X3.23-1985, VI-93, rule 6; HRLHLHPDF90B), and nothing of when they are found.
+- Micro Focus, the subscript of the item after BY: HRLHLHPDF90B says nothing, so ANSI counts, as for [the item after RETURNING](#subscript-of-returning).
+- The draft of 2010 (14.9.19, rule 3) has "a separate INITIALIZE statement" for each identifier-1. ISO 2002 and later do not run.
+- Searched without a further rule or an example with a subscript: the pages of IBM, Micro Focus, RM/COBOL and ISO in `reference/`, the samples of Pro*COBOL and Personal COBOL 1.1, the web in English, Japanese and Chinese.
+- GnuCOBOL, cobc 3.2.0, measured: found again for each item. Only DISPLAY numbers next to each other which are set to zero without REPLACING are one.
+
 <a id="part-after-returning"></a>
 
 ## A part of an item after RETURNING or GIVING of a CALL or INVOKE
