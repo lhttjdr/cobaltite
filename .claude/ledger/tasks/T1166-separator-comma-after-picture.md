@@ -2,13 +2,13 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: grammar-engineer
-worktree: ../koopa-rs-t1166-comma
-branch: t1166-comma
+worktree: ../koopa-rs-comma298
+branch: comma298
 depends: [T1157]
 claims: []
 progress: 30

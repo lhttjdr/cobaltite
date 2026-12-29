@@ -2,7 +2,7 @@
 id: T1157
 title: MOVE to a signed or binary item with BLANK WHEN ZERO panics (PIC S99, PIC 99 COMP)
 short: BLANK WHEN ZERO：带符号或二进制数字项 MOVE 时崩溃
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,8 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1157-blank
 branch: t1157-blank
 depends: []
 claims: []
-progress: 80
+progress: 95
 batch: 297
+actual_min: 79
+commits: [006bdfa42, 9af34dde5]
 ---
 
 ## Brief
@@ -125,6 +127,7 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - In the repository: only DAT-074 and DAT-109 (a scan over `crates`, `apps`, `testdata`, `tools`, `docs`, the Pro*COBOL samples and Personal COBOL 1.1; one-line entries). Commit message: `Changed-results:` lines for them if `results_of_run` names them.
 
 ## Log
+- 2026-12-30 01:44 runtime-engineer: commits 006bdfa42 and the guide line on UDT072; precheck of 006bdfa42 ok; its one remark (UDT072 not in docs/using) is answered by the second commit.
 - 2026-12-30 01:16 runtime-engineer: pages confirmed (IBM p. 218 = PDF 246, FCD 13.16.38.3 rule 12, ILE p. 188, BKRFRFDATAS041): no S among the symbols of a numeric-edited item. Code, 46 programs, tests, docs written; first runs green but for `--dialect IBM` in cobaltite.toml of the graph (lower case needed). Suites of tests-for.py running (r3).
 - 2026-12-30 00:59 runtime-engineer: started the code from the passed design (011714e1e)
 - 2026-12-30 PM: decided on studies/T1157.md: refused before the run in all dialects, one place in semantics; all four cases here; S refused in OS/VS and ISO 1985 too; RM compile option S refused as "not yet". Small: the three proofs for the checker are done by the design and its review.
@@ -137,9 +140,16 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - 2026-12-30 00:16 → 2026-12-30 00:27 internal-designer
 - 2026-12-30 00:32 → 2026-12-30 00:51 internal-designer (round 2)
 - 2026-12-30 00:54 → 2026-12-30 00:58 internal-designer (round 3)
-- 2026-12-30 00:59 → (open) runtime-engineer
+- 2026-12-30 00:59 → 2026-12-30 01:44 runtime-engineer (45 min)
 
 ## Result
+
+- Commits on `t1157-blank`: 006bdfa42 (code, tests, docs), then the guide line on UDT072 (docs only; docs tests and the guide test run again).
+- Rows: DAT-430 to 475, 074, 109 by `data_cases` (415 programs, run, compiled, Java, check, graph); one message (DAT-454, 459, 466) by `one_message_of_blank_when_zero_with_sign_hrlhlhpdf404`; texts, pages, certainty by `blank_when_zero_of_no_number_hrlhlhpdf404`; end of the lowering by `wrong_data_description_ends_the_lowering`; the guide by `the_guide_on_numbers_hrlhlhpdfa02`.
+- Suites of `tests-for.py` (rules, semantics, interp whole; java, cli, parser as named): two red, both tests of the old order of messages, changed as the design tells: `typedef.rs::usage_with_the_name_of_a_type` (a group type with the clause has the new message; the old one is now tested with the type of a number) and `pcw.rs::types_of_a_contained_program_lrclan` (only the type is told). Green after it.
+- Slips of the design, corrected in it: `check(p)` without `tree` (not needed); a space at the end of the cell of DAT-434; the IDs of ACUCOBOL-GT are only in the function, as the table of editions has none of them.
+- `results_of_run`: 19 programs changed; besides DAT-074 and 109 one IBM program of `typedef.rs` which ran is refused (the clause beside a group type), not in the list of the design. The other 16 were refused before and are told fewer errors.
+- Not run: golden, NIST, whole three_ways, Oracle, MQ (batch).
 
 ## Notes for others
 
