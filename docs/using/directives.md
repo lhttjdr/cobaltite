@@ -290,7 +290,7 @@ FIRST-BYTE goes up to byte 8, but the program was called with something of 7 byt
 
 - **`SSRANGE` without a value** checks the end from 3.0 on, as `"2"`. Before, it is as `"1"`, which checks only that start and length are positive.
 - **Literals** such as `FIRST-BYTE(1:7)` are a warning (`DAT014`; old result: an error), and an error only with `SSRANGE"2"` or `"3"`.
-- **Items of other sections** end the run at the end of the item; so do other dialects.
+- **Items of other sections, and the parameters of a section** (`P SECTION (REFERENCE H AS TD)`), end the run at the end of the item; so do other dialects.
 - **`CALL … USING BY CONTENT L(1:N)`** copies at most the bytes of the item where `N` is an item: a part which goes beyond it ends the run. With literals the copy is as long as the part.
 - **`cobaltite java`:** translate the called program together with its callers. Alone, it gets a copy as long as the item, and the part stops there: not yet. Where such a part is an argument and less is behind it than the parameter has, the run ends at the `CALL`.
 - **`cobaltite analyze`** marks such a statement, its `CALL` and the items behind the argument with `linkage-memory` in `unknown`.

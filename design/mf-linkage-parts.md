@@ -5,7 +5,7 @@ What `L(1:N)` gives when `L` is an item of the LINKAGE SECTION which is shorter 
 ## Purpose and limits
 
 - Micro Focus only, and only items of LINKAGE: parameters, the item of RETURNING, and items which got an address.
-- WORKING-STORAGE, LOCAL-STORAGE, FILE SECTION and results of functions stop at the end of the item.
+- WORKING-STORAGE, LOCAL-STORAGE, FILE SECTION, parameters of sections and results of functions stop at the end of the item.
 
 ## Parts
 
@@ -42,7 +42,7 @@ What `L(1:N)` gives when `L` is an item of the LINKAGE SECTION which is shorter 
 - **A group with an `OCCURS DEPENDING ON`**: the part counts from its start and is not cut to the occurrences which there are, whose number is still checked.
 - **`SSRANGE` of the source which has the part counts**, not that of the caller (LKP-031, LKP-108).
 - **Java, where the storage ends** (`piece_behind`): the record in the program which has it, also one around it; else what the parameter or the pointer has. There is no other answer: a storage which is not known is an internal error.
-- **Java, sections with parameters**: the parameter knows the end of the storage where a part goes beyond one in the program (`sections_go_beyond`), and so does the parameter of the program which is passed to the section (`find_behind`).
+- **Parameters of sections** (`p section (reference h as td)`) are no items of LINKAGE: a part of one stops at its end (LKP-106, LKP-107). Passed whole to a program, one is a LINKAGE item there, and a part of that goes on to the end of the storage (LKP-110, LKP-111). For this, in Java the parameter of the section knows that end (`sections_pass_behind`), and so does the parameter of the program which is passed to the section (`find_behind`).
 
 ## Refusals
 
@@ -54,6 +54,7 @@ What `L(1:N)` gives when `L` is an item of the LINKAGE SECTION which is shorter 
 - Java, a called program which is translated without its callers: a copy as long as the item, so the part stops there (LKP-093).
 - `BY CONTENT L(1:N)`: the copy has the size of the item where only the run knows the length, so the part has to end within it (LKP-098).
 - Java, `L(1:N)` as an argument with less behind it than the parameter has: stops at the CALL, not at the use (LKP-100).
+- Java, an argument of a section whose length depends on an item (`OCCURS DEPENDING ON`): refused (LKP-112, LKP-113).
 - `EXEC CICS` is not in Java, so `DFHCOMMAREA(1:EIBCALEN)` runs with `run` (LKP-088). A part is no host variable of Pro\*COBOL (LKP-079).
 - `ENTRY` with `USING` (LKP-083) and arguments of national characters (LKP-024) are refused before this counts.
 - The first program of HRLHLHEXAM04 as it is (LKP-001): not yet, by `RETURNING ADDRESS OF`.

@@ -599,15 +599,14 @@ impl World<'_> {
             _ => None,
         };
         let is_pointed = |p: &Place| matches!(p.area, Area::Based(_) | Area::OuterBased(..));
-        // Those whose address a program puts into a pointer, as PERFORM does for a section with parameters: a part of what is there
-        // can go beyond the parameter too.
+        // Those whose address a program puts into a pointer, as PERFORM does for a section with parameters: what is there can be
+        // passed to a program of which a part goes beyond it.
         let mut pointed = vec![Vec::new(); all.len()];
-        let mut beyond_pointed = vec![false; all.len()];
+        let mut passes_pointed = vec![false; all.len()];
         for (i, (_, lowered)) in all.iter().enumerate() {
             let blocks: Vec<_> = lowered.blocks.iter().collect();
             let places = crate::data::places_in(lowered, &blocks).into_iter().chain(changed_in(lowered, &blocks));
             for p in places.filter(|p| p.part.as_ref().is_some_and(|part| part.can_leave_item)) {
-                beyond_pointed[i] |= is_pointed(p);
                 if let Some((owner, n)) = of(self, i, p) {
                     behind[owner].insert(n);
                 }
@@ -623,11 +622,11 @@ impl World<'_> {
             for caller in 0..all.len() {
                 for (id, given) in self.given_by(caller) {
                     for (_, a) in given.into_iter().filter(|(n, _)| behind[id].contains(n)) {
-                        beyond_pointed[caller] |= is_pointed(a);
+                        passes_pointed[caller] |= is_pointed(a);
                         more.extend(of(self, caller, a));
                     }
                 }
-                if beyond_pointed[caller] {
+                if passes_pointed[caller] {
                     more.extend(pointed[caller].iter().copied());
                 }
             }

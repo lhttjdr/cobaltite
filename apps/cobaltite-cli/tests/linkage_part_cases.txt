@@ -2239,8 +2239,8 @@ end program S.
 before
 --- told
 L goes up to byte 10, but the program was called with something of 9 bytes
-=== lkp-106 a parameter of a section with parameters, which gets an item of LINKAGE (HRLHLHEXAM04)
---- status 0 dialect MF compiled yes java yes
+=== lkp-106 a parameter of a section with parameters is no item of LINKAGE: its part ends with it (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2266,12 +2266,13 @@ linkage section.
 procedure division using l n.
 perform p(reference l) goback.
 p section (reference h as td).
-display h(1:n) move "z" to h(n:1).
+display "before" display h(1:n).
 end program S.
 --- out
-abcdefghij
-abcdefghiz
-=== lkp-107 the same with an argument behind the item: up to the end and one byte more (HRLHLHEXAM04 HRLHLHCLANU045F005)
+before
+--- told
+(1:10) is not within
+=== lkp-107 the same with an argument behind the item of LINKAGE, which the section has whole (HRLHLHEXAM04 HRLHLHCLANU045F005)
 --- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -2283,7 +2284,7 @@ working-storage section.
 03 b pic x value "b".
 03 d pic x(8) value "cdefghij".
 procedure division.
-move 5 to n call "S" using r n move 6 to n call "S" using r n
+move 6 to n call "S" using r n display r
 goback.
 end program M.
 identification division.
@@ -2296,14 +2297,14 @@ linkage section.
 01 l td.
 01 n pic 9(18) comp-5.
 procedure division using l n.
-perform p(reference l(6:1)) goback.
+perform p(reference l(n:1)) goback.
 p section (reference h as td).
-display h(1:n) move "z" to h(n:1).
+display h display h(1:n).
 end program S.
 --- out
-fghij
+f
 --- told
-H goes up to byte 6, but there are only 5 bytes from the address of its record on
+(1:6) is not within
 === lkp-031 SSRANGE"2" in the source of the called program only (HRCDRHCDIR6Q)
 --- status stops dialect MF compiled yes java yes
 identification division.
@@ -2411,3 +2412,175 @@ display l(1:n) goback.
 end program S.
 --- out
 abcdefghij
+=== lkp-110 a section passes its parameter whole to a program, of which a part goes beyond it (HRLHLHDPF602 HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 td typedef.
+03 b pic x.
+linkage section.
+01 l td.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+perform p(reference l) goback.
+p section (reference h as td).
+call "T" using h n.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x.
+01 n pic 9(18) comp-5.
+procedure division using k n.
+display "before" display k(1:n) move "z" to k(n:1).
+end program T.
+--- out
+before
+abcdefghij
+abcdefghiz
+=== lkp-111 the same one byte behind the storage (HRLHLHCLANU045F005)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 11 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 td typedef.
+03 b pic x.
+linkage section.
+01 l td.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+perform p(reference l) goback.
+p section (reference h as td).
+call "T" using h n.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x.
+01 n pic 9(18) comp-5.
+procedure division using k n.
+display "before" display k(1:n) move "z" to k(n:1).
+end program T.
+--- out
+before
+--- told
+K goes up to byte 11, but the program was called with something of 10 bytes
+=== lkp-112 an argument of a section whose length depends on an item, whole (HRLHLHDPF602 HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) L passed to P, as its length depends on an item
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 1 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 td typedef.
+03 b pic x(2).
+03 t pic x occurs 1 to 5 depending on n.
+linkage section.
+01 l td.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+perform p(reference l) goback.
+p section (reference h as td).
+call "T" using h n.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x.
+01 n pic 9(18) comp-5.
+procedure division using k n.
+display "before" display k(1:n) move "z" to k(n:1).
+end program T.
+--- out
+before
+a
+zbcdefghij
+=== lkp-113 the same with a part of it (HRLHLHDPF602 HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) L passed to P, as its length depends on an item
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 1 to n call "S" using r n display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 td typedef.
+03 b pic x(2).
+03 t pic x occurs 1 to 5 depending on n.
+linkage section.
+01 l td.
+01 n pic 9(18) comp-5.
+procedure division using l n.
+perform p(reference l(1:n)) goback.
+p section (reference h as td).
+call "T" using h n.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x.
+01 n pic 9(18) comp-5.
+procedure division using k n.
+display "before" display k(1:n) move "z" to k(n:1).
+end program T.
+--- out
+before
+a
+zbcdefghij

@@ -292,7 +292,7 @@ FIRST-BYTE goes up to byte 8, but the program was called with something of 7 byt
 
 - **不带值的 `SSRANGE`** 从 3.0 起检查末尾，与 `"2"` 相同。更早时与 `"1"` 相同，只检查起始位置和长度是否为正。
 - **字面量**，如 `FIRST-BYTE(1:7)`，是警告（`DAT014`；旧结果：错误），只有使用 `SSRANGE"2"` 或 `"3"` 时才是错误。
-- **其他节的数据项** 在数据项末尾结束运行；其他方言也是如此。
+- **其他节的数据项，以及过程节的参数**（`P SECTION (REFERENCE H AS TD)`），在数据项末尾结束运行；其他方言也是如此。
 - **`CALL … USING BY CONTENT L(1:N)`**：`N` 是数据项时，副本最多只有该项的字节，超出该项的部分会让运行结束。用字面量时，副本与该部分一样长。
 - **`cobaltite java`：** 请把被调程序和调用方一起翻译。单独翻译时，它得到与数据项一样长的副本，引用在那里停止：尚未支持。这样的部分作为参数传递、而其后的字节少于被调用方的参数时，运行在 `CALL` 处结束。
 - **`cobaltite analyze`** 在这样的语句、它的 `CALL` 和实参之后的数据项的 `unknown` 中写出 `linkage-memory`。

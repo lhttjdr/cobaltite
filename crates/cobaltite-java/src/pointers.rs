@@ -144,16 +144,14 @@ impl<'a> Translator<'a> {
         matches!(p.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..))
     }
 
-    /// Whether a part of a parameter of a parameterized section can go beyond its end, in the program or in one to which it is passed.
-    pub(crate) fn sections_go_beyond(&self) -> bool {
-        let is_it = |p: &Place| p.item.is_some_and(|i| self.is_section_parameter(self.record_of(i)));
-        let is_beyond = |p: &&Place| is_it(p) && p.part.as_ref().is_some_and(|part| part.can_leave_item);
-        crate::data::places(self.ir).iter().any(is_beyond)
-            || self.ir.blocks.iter().any(|b| {
-                let cobaltite_ir::End::Call { program: name, arguments, .. } = &b.end else { return false };
-                let called = self.world.programs_called(self.id, name);
-                arguments.iter().enumerate().any(|(n, a)| is_it(&a.place) && called.iter().any(|&id| self.world.sharing.behind[id].contains(&n)))
-            })
+    /// Whether a parameter of a parameterized section is passed to a program of which a part can go beyond it.
+    pub(crate) fn sections_pass_behind(&self) -> bool {
+        self.ir.blocks.iter().any(|b| {
+            let cobaltite_ir::End::Call { program: name, arguments, .. } = &b.end else { return false };
+            let called = self.world.programs_called(self.id, name);
+            let is_it = |p: &Place| p.item.is_some_and(|i| self.is_section_parameter(self.record_of(i)));
+            arguments.iter().enumerate().any(|(n, a)| is_it(&a.place) && called.iter().any(|&id| self.world.sharing.behind[id].contains(&n)))
+        })
     }
 
     pub(crate) fn record_of(&self, mut item: ItemId) -> ItemId {

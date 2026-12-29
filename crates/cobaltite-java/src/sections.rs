@@ -137,8 +137,7 @@ impl<'a> Translator<'a> {
                     let parameter = self.parameter_at(section, &to[0])?;
                     let code = match argument.item {
                         Some(item) => self.shared_with(section, parameter, item, argument)?,
-                        // [MF] What is behind the parameter is then the rest of the copy.
-                        None if self.is_section_parameter_addressed(self.record_of(parameter)) || self.sections_go_beyond() => self.copied_with_address(section, parameter, argument)?,
+                        None if self.is_section_parameter_addressed(self.record_of(parameter)) => self.copied_with_address(section, parameter, argument)?,
                         None => self.copied(argument, parameter)?,
                     };
                     self.method.line(code + ";");
@@ -287,8 +286,8 @@ impl Translator<'_> {
             if let Some(item) = argument.item {
                 out.push(crate::areas::first_of(self.program, based.record));
                 out.push(crate::areas::first_of(self.program, self.record_of(item)));
-            } else if self.is_section_parameter_addressed(based.record) || self.sections_go_beyond() {
-                // A copy whose address is used, or which a part goes beyond: the parameter is the storage of the copy.
+            } else if self.is_section_parameter_addressed(based.record) {
+                // A copy whose address is used: the parameter is the storage of the copy.
                 out.push(crate::areas::first_of(self.program, based.record));
             }
         }
@@ -330,7 +329,10 @@ impl<'a> Translator<'a> {
         let size = size_of(&program.items[parameter]);
         // [MF] How much there is behind a part which can go beyond its item is looked at when the section is performed.
         let is_beyond = argument.part.as_ref().is_some_and(|part| part.can_leave_item);
-        if argument.size < size && !is_beyond || argument.cut.is_some() {
+        if argument.cut.is_some() {
+            return self.no(format!("{} passed to {}, as its length depends on an item", argument.name, program.procedures[section].name));
+        }
+        if argument.size < size && !is_beyond {
             let name = &program.procedures[section].name;
             return self.no(format!("{} passed to {name}, which is shorter than the parameter", argument.name));
         }
@@ -343,7 +345,7 @@ impl<'a> Translator<'a> {
             let share = if is_beyond { "shareFrom" } else { "shareWith" };
             return Ok(format!("Cobol.{share}({area}, {storage}, {first}, {size})"));
         }
-        if is_beyond || self.sections_go_beyond() {
+        if is_beyond || self.sections_pass_behind() {
             let (first, size) = self.piece_behind(item, argument)?;
             let share = if is_beyond { "shareFrom" } else { "shareWith" };
             return Ok(format!("Cobol.{share}({area}, {storage}, {first}, {size})"));
