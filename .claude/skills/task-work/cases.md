@@ -203,6 +203,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- a function whose page gives a floating-point result (MAX, MIN, SUM, RANGE, REM with a non-integer result, NUMVAL-F always) follows the rounding rule of floating point wherever an integer is wanted
 - A group which ends with a table DEPENDING ON, followed by an item outside the group.
 - 'Surely sets' for arithmetic: a dialect may keep the old value after a division by zero or an overflow.
 - A directive given without its value: what does it mean in each release?

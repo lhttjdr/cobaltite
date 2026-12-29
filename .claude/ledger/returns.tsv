@@ -209,3 +209,5 @@ batch	task	first review	cause of each return
 294	T0895	return	expected results of 7 rows without support of the cited page, rows that pass on any error, settings from outside the source missing
 294	T1060	return	Oracle's own sample has tabs in a block and fits stops of 8; we would refuse it; remedy misleads
 294	T0998	return	message cites a page the release lacks; rows only in run
+294	T1055	return	float functions as start of a reference modification are cut, not rounded; unregistered refusal; NUMVAL-F over 16 digits
+294	T1056	pass	a590a9906d74e9161	by reading; name the editions read; user function named TRIM or REVERSE needs a test

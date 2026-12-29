@@ -6,9 +6,9 @@ state: running
 priority: high
 size: S
 estimate_h: 3
-owner: manual-researcher
-worktree:
-branch:
+owner: runtime-engineer
+worktree: /home/demo/Workspaces/koopa-rs-t1003-mf-move-floating
+branch: t1003-mf-move-floating
 depends: [T0993]
 claims: [moves of cobaltite-ir, runtime number.rs, Number.java]
 progress: 25
@@ -24,9 +24,20 @@ batch: 294
 - 2026-12-29 07:12 Research done: commit 9b7a7919d in t0997-mf-research, docs/evidence/micro-focus.md#mf-move-floating.
 - 09:31 manual-researcher: case table and design page, 9fc868cae in t0997-mf-research. No code.
 
+## Decision of the PM, 2026-12-29 09:40 (replaces the earlier ones on the digits and on the registered point)
+
+A MOVE of COMP-1 or COMP-2 to a fixed-point item cuts the **exact binary value**: 8.7 to PIC 9V9 gives 8.6. No stop, no registered point.
+
+- Evidence: "Avoiding Data Inaccuracies" in "Writing Programs", prwrit.htm of Object COBOL 4.1, Server Express 2.0 and Server Express 4.0 SP2 (classic/prwrit.htm): "COBOL does not round numbers by default"; 2.3 through a COMP-2 item without ROUNDED is displayed as 2.29. So the run-time system does not first take 15 or 16 accurate digits.
+- The example is a COMPUTE (and mixes up ws01 and ws02). For MOVE it is applied together with the rule that MOVE cuts low-order digits (HRLHLHCLANU036): say so in the evidence.
+- FP-ROUNDING does not change MOVE (its page speaks of calculations).
+- COMPUTE without ROUNDED must give 2.29 as well; COMPUTE ROUNDED 2.30. Advice in the guide: ROUNDED, not a plain COMPUTE.
+- Proposed as its own small task: a lint note at a MOVE from floating point to an item with decimals.
+
 ## Time
 - 2026-12-29 07:05 → 2026-12-29 07:12 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
 - 2026-12-29 09:15 → 09:31 manual-researcher (T1003, T1001 and T1000 together, search and tables)
+- 2026-12-29 09:33 → (open) runtime-engineer
 
 ## Result
 

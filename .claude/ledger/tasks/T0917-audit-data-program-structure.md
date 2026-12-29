@@ -40,11 +40,12 @@ Seen with the binary of main of 00:53. The diff from it to batch293 (6392beb6e) 
 
 ## Time
 - 2026-12-29 08:16 → 2026-12-29 09:05 runtime-engineer (49 min)
-- 2026-12-29 09:06 → (open) runtime-engineer
+- 2026-12-29 09:06 → 2026-12-29 09:32 runtime-engineer (26 min)
 
 ## Log
 - 2026-12-29 09:05: list data-description.txt from 331 to 65 forms; the 65 are classes, screens, reports, communication, sort files, PROPERTY and like. program-structure.txt (357 forms) is not begun. Test file, table and page written; nothing compiled, no test run, nothing committed.
 - 19 rows cite HRLHLHPDF40Q and 40R of ED 7.0 en. `tests/pages/editions.tsv` of batch293 does not have them in that edition, that of T0997 does: `design_cases` fails until T0997 is merged.
+- 2026-12-29 09:32: paused for T1003 (order of the PM). Review 1 is answered in full, nothing compiled. Second half: 203 rows of programs run with the old binary, 107 ok, 56 defect, 38 refused, 2 unsettled; 291 of 357 forms named. To do: `python3 gen2.py write` in /home/demo/.cobaltite/t0917/st, design/program-structure.md, the defects here, the diff of batch293 for them.
 
 ## Result
 Not finished: needs a machine, then a commit. To run: cargo check --tests of cobaltite-cli (warnings); `-p cobaltite-cli --test data_cases`; `-p cobaltite-rules --test design_cases --test every_form --test manual_pages`; precheck. Then program-structure.txt.

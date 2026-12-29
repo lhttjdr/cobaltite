@@ -43,3 +43,7 @@ Not compiled, not run. Left: cargo check, `-p cobaltite-interp --test sql`, `-p 
 - Open: OES-048, a statement prepared before DISCONNECT is still executed after a new CONNECT (ODBC refuses it). Not looked at: the same cursor defect with CONNECT RESET and RELEASE of Db2, and DISCONNECT of HiRDB.
 
 ## Notes for others
+
+- For a task: OES-048. With the answers of a description a statement prepared before DISCONNECT is still executed after a new CONNECT; through ODBC it is refused as not prepared. PREPARE jmt1742952515913 and DISCONNECT iij1742952484981 (ED 12.0) are to be searched for what holds.
+- For a task: Db2 with the answers of a description. CONNECT RESET and RELEASE end a connection; whether the cursors of it stay open in the run was not looked at (`connections_after` is for OpenESQL only).
+- For a task: HiRDB with the answers of a description. DISCONNECT, the same question, not looked at.
