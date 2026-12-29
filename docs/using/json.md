@@ -77,7 +77,7 @@ How the kinds map to severities:
 | `problem` | `error` | yes | a certain problem |
 | `not-executable` | `error` | yes | what cannot be executed, compiled or translated: from `run`, and from `check` with `--for` |
 | `not-executable` | `warning` | no | what ends a run only if it gets there: from `check` with `--for run` or `compile` (`run.program.shared-name`) |
-| `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
+| `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax, or what may be meant otherwise: no program in the source, or one which does nothing |
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
 | `unspecified` | `error` when refused, `warning` when accepted | yes for `error` | behaviour no manual settles, decided before the run (see below); a refusal of lowering has this kind instead of `not-executable` |

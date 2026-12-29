@@ -13,8 +13,11 @@ use cobaltite_core::trees::Tree;
 use crate::build::part;
 use crate::{ids, Certainty, Model, Program, ProgramId};
 
-/// What the commands tell of a source in which no program is found, nor another source unit.
+/// Why a source in which no program is found, nor another source unit, is not executed.
 pub const NO_PROGRAM: &str = "there is no program";
+
+/// What `check`, `lint`, `analyze` and the editor tell of it, which can be a copybook with the extension of a program.
+pub const NO_PROGRAM_CHECKED: &str = "there is no program; if this is a copybook, give its folder with -I, or in paths of [copybooks] in cobaltite.toml";
 
 /// The IDs of what is told here of a unit, which `analyze` tells beside its graph too.
 pub const TOLD: [&str; 3] = [ids::PROGRAM_LOST_TEXT, ids::PROGRAM_NOT_EXECUTED, ids::PROGRAM_DOES_NOTHING];
@@ -30,7 +33,7 @@ fn is_whole(p: &Program) -> bool {
 /// The first word of a unit, where it is told: the unit itself begins with the space before it.
 pub fn first_word(p: &Program) -> Rc<Tree> {
     fn find(node: &Rc<Tree>) -> Option<Rc<Tree>> {
-        let is_word = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED]) && !t.text().trim().is_empty();
+        let is_word = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty();
         node.children().iter().find_map(|c| match c.token() {
             Some(t) => is_word(t).then(|| c.clone()),
             None => find(c),
@@ -75,12 +78,13 @@ fn idle(model: &Model, id: ProgramId) -> Option<Idle> {
         return None;
     }
     let definition = p.node.child_named("programDefinition")?;
-    if part(&p.node, "procedureDivision").is_some() || has_sentences_alone(p) {
+    if part(&p.node, "procedureDivision").is_some() {
         return None;
     }
     let is_ended = has_end_marker(&definition);
     let contained = model.programs.iter().position(|q| q.parent == Some(id));
-    let behind = || (id + 1..model.programs.len()).find(|&j| model.programs[j].parent == p.parent);
+    // One which contains nothing: a program in another one which has no end marker goes on to the next one there.
+    let behind = || Some(id + 1).filter(|&next| next < model.programs.len());
     Some(Idle { next: contained.or_else(|| behind().filter(|_| !is_ended)), contains: contained.is_some(), is_ended })
 }
 
@@ -88,21 +92,63 @@ fn idle(model: &Model, id: ProgramId) -> Option<Idle> {
 /// for that unit, whose divisions are in another order (HRLHLHPDF101).
 fn lost_text(model: &Model, id: ProgramId) -> Option<String> {
     let p = &model.programs[id];
-    let next = idle(model, id).filter(|_| needs_no_procedure_division(p) && !has_name(p))?.next?;
-    let heading = heading(&model.programs[next]);
-    let before = heading.clone().unwrap_or_else(|| "the next source unit".into());
-    // The header of the Identification Division twice.
-    let is_header_alone = ["metadata", "optionsParagraph", "replaceStatement", "environmentDivision", "dataDivision"].iter().all(|n| part(&p.node, n).is_none());
-    // Its own header of that division stays before the name, or is there twice.
-    let has_header = part(&p.node, "identificationDivision").is_some_and(|d| d.has_child("header"));
-    let remedy = match heading {
-        _ if is_header_alone => "; leave it out".to_string(),
-        Some(heading) if has_header => format!("; put it behind {heading}, without its header IDENTIFICATION DIVISION"),
-        Some(heading) => format!("; put it behind {heading}"),
-        None => String::new(),
-    };
-    let class_control = if part(&p.node, "classControlParagraph").is_some() { ", and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04)" } else { "" };
+    let next = &model.programs[idle(model, id).filter(|_| needs_no_procedure_division(p) && !has_name(p))?.next?];
+    let before = heading(next).unwrap_or_else(|| "the next source unit".into());
+    let class_control = if has(p, "classControlParagraph") { ", and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04)" } else { "" };
+    let remedy = remedy(p, next).map(|r| format!("; {r}")).unwrap_or_default();
     Some(format!("the text before {before} is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101){class_control}{remedy}"))
+}
+
+fn has(p: &Program, node: &str) -> bool {
+    part(&p.node, node).is_some()
+}
+
+/// Where the text `lost` goes in the source unit `next`, which has each division, and each header in it, once (HRLHLHPDF101).
+/// `None` if that has no name to tell it by.
+fn remedy(lost: &Program, next: &Program) -> Option<String> {
+    let name = heading(next)?;
+    let [environment, data] = ["environmentDivision", "dataDivision"].map(|division| (has(lost, division), has(next, division)));
+    let paragraphs = ["metadata", "optionsParagraph", "replaceStatement"].iter().any(|n| has(lost, n));
+    let behind = |division: &str| format!("put it behind the {division} of {name}");
+    let places = match (environment, data) {
+        // The header of the Identification Division twice.
+        ((false, _), (false, _)) if !paragraphs => return Some("leave it out".into()),
+        ((false, _), (false, _)) => behind("Identification Division"),
+        ((true, false), (false, _) | (true, false)) => behind("Identification Division"),
+        ((false, has_environment), (true, false)) => behind(if has_environment { "Environment Division" } else { "Identification Division" }),
+        ((environment, has_environment), (data, has_data)) => {
+            let environment = environment.then(|| match has_environment {
+                true => format!("put its paragraphs into the Environment Division of {name}"),
+                false => format!("put its Environment Division behind the Identification Division of {name}"),
+            });
+            let data = data.then(|| match has_data {
+                true => format!("put its entries into the Data Division of {name}"),
+                false => format!("put its Data Division behind the Environment Division of {name}"),
+            });
+            let once = if has_environment || has_data { ", which has each header and paragraph once" } else { "" };
+            format!("{}{once}", environment.into_iter().chain(data).collect::<Vec<_>>().join(", and "))
+        }
+    };
+    // Its own header of the Identification Division stays before the name, or is there twice.
+    let has_header = part(&lost.node, "identificationDivision").is_some_and(|d| d.has_child("header"));
+    Some(format!("{places}{}", if has_header { ", without its header IDENTIFICATION DIVISION" } else { "" }))
+}
+
+/// [MF] Takes the text before a source unit, which is refused in the source that starts, out of the tree of another source of the
+/// run, with the programs which it contains: no CALL finds any of them. Gives each text with its first word. The tree has to be
+/// analysed again if there is one.
+pub fn take_lost_text(model: &Model) -> Vec<(Rc<Tree>, String)> {
+    let mut taken = Vec::new();
+    for p in &model.programs {
+        let Some(i) = p.issues.iter().find(|i| i.id == ids::PROGRAM_LOST_TEXT) else { continue };
+        taken.push((i.node.clone(), i.text.clone()));
+        if let Some(parent) = p.node.parent() {
+            if let Some(at) = parent.children().iter().position(|c| Rc::ptr_eq(c, &p.node)) {
+                parent.remove_child(at);
+            }
+        }
+    }
+    taken
 }
 
 /// What is told of a program which is valid but does nothing, where a source unit in it or behind it, or the lack of a name, says

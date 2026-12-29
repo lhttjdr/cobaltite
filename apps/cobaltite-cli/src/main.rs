@@ -1912,7 +1912,7 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
     }
     // A source without any program, which `run` refuses; with --for the commands which were asked about tell it. A copybook is none.
     if model.programs.is_empty() && !read.is_copybook && o.asked.is_empty() {
-        let text = cobaltite_semantics::source_units::NO_PROGRAM;
+        let text = cobaltite_semantics::source_units::NO_PROGRAM_CHECKED;
         if o.json {
             found.diagnostics.push(json::diagnostic("warning", "uncertain", ids::PROGRAM_NONE, text, paths.file(file)));
         } else {

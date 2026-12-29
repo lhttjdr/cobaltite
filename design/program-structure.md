@@ -40,7 +40,7 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
 
 | Unit without a Procedure Division | Result | Why |
 | --- | --- | --- |
-| No PROGRAM-ID, and it contains another source unit or has no end marker before one | an error: `check.program.lost-text` | The divisions have one order (HRLHLHPDF101), so the text is meant for the unit behind it |
+| No PROGRAM-ID, and it contains another source unit or has no end marker before one | refused in the source which starts: `check.program.lost-text`; another source: below | The divisions have one order (HRLHLHPDF101), so the text is meant for the unit behind it |
 | No PROGRAM-ID, alone or with its end marker | runs, with a warning: `check.program.does-nothing` | Valid, but nothing says that it is meant so |
 | PROGRAM-ID, and it contains another program or has no end marker before one | runs, with the same warning | HRLHLHPDF102 asks for the marker, but the name says that it is a program |
 | PROGRAM-ID, alone or with its end marker | runs, no word | HRLHLHPDF601 |
@@ -49,25 +49,9 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
 - It holds where `types.optional-procedure-division` of the rules is true: Micro Focus alone. The other dialects refuse a unit without PROGRAM-ID (`why_no_program`), with a page only where it is one of theirs. Where the rules of Micro Focus only stand in for those of a dialect which has none (`Rules::stand_in`, in `check`), they do not count for this.
 - **A unit in which a COPY or REPLACE is left over** is told for that alone, since what it lacks can be there.
 - A unit without PROGRAM-ID which does not have the name of the file, and a program of sentences alone, are refused by the lowering. `check`, `lint`, `analyze` and the editor have the same text as uncertain (`check.program.not-executed`).
-- **A source without any unit is valid** (HRLHLHPDF101: "zero, one, or more source units"), so `check` and `lint` warn and end with 0 (`check.program.none`), and `run`, `compile` and `java`, which have nothing to execute, refuse it. Nothing is told of a copybook: by its extension, or in a folder of copybooks without a PROGRAM-ID, as in the list of the files of a project.
-- `check --for` gives the refusal of the commands in place of the warning.
-
-## Units which do nothing
-
-In Micro Focus each part of a program can be left out: the Identification Division and PROGRAM-ID (HRLHLHPDF101, HRLHLHPDFX01) and the Procedure Division (HRLHLHPDF601). So the parser takes any division before the header of a program for a program of its own, the first of the source. `crates/cobaltite-semantics/src/source_units.rs` decides what such units are, after the model is built and once for all commands:
-
-| Unit without a Procedure Division | Result | Why |
-| --- | --- | --- |
-| No PROGRAM-ID, and it contains another source unit or has no end marker before one | an error: `check.program.lost-text` | The divisions have one order (HRLHLHPDF101), so the text is meant for the unit behind it |
-| No PROGRAM-ID, alone or with its end marker | runs, with a warning: `check.program.does-nothing` | Valid, but nothing says that it is meant so |
-| PROGRAM-ID, and it contains another program or has no end marker before one | runs, with the same warning | HRLHLHPDF102 asks for the marker, but the name says that it is a program |
-| PROGRAM-ID, alone or with its end marker | runs, no word | HRLHLHPDF601 |
-
-- **The rule is about the unit, not about the words it begins with**, so it holds for each division, section and paragraph, and for each kind of unit behind it. The grammar is not changed: `analyze`, `flow` and `uses` show both units.
-- It holds where `types.optional-procedure-division` of the rules is true: Micro Focus alone. The other dialects refuse a unit without PROGRAM-ID (`why_no_program`), with a page only where it is one of theirs.
-- **A unit in which a COPY or REPLACE is left over** is told for that alone, since what it lacks can be there.
-- A unit without PROGRAM-ID which does not have the name of the file, and a program of sentences alone, are refused by the lowering. `check`, `lint`, `analyze` and the editor have the same text as uncertain (`check.program.not-executed`).
-- **A source without any unit is valid** (HRLHLHPDF101: "zero, one, or more source units"), so `check` and `lint` warn and end with 0 (`check.program.none`), and `run`, `compile` and `java`, which have nothing to execute, refuse it. Nothing is told of a copybook: by its extension, or in a folder of copybooks without a PROGRAM-ID, as in the list of the files of a project.
+- **A source without any unit is valid** (HRLHLHPDF101: "zero, one, or more source units"), so `check` and `lint` warn and end with 0 (`check.program.none`), and `run`, `compile` and `java`, which have nothing to execute, refuse it. The warning names the way out, as a copybook can have the extension of a program (`CUSTNAME.cob` for `EXEC SQL INCLUDE`). Nothing is told of a copybook: by its extension, or in a folder of copybooks without a PROGRAM-ID, as in the list of the files of a project.
+- **Another source of the run is told, and the run goes on** (`model_of` in `apps/cobaltite-cli/src/run.rs`, for `run`, `compile`, `java` and `check --for`, which takes the first file for the one which starts): a folder of programs can have a source which the run does not need. The text before a source unit is taken out of its tree with the programs which it contains (`take_lost_text`), and the source is analysed again, so no `CALL`, `CANCEL` or `SET` finds them: `ON EXCEPTION` or the end of the run follows, as for a program which is not there. A program behind the text which is not in it stays. A source without a program is left out. `check` has the text as a problem wherever the source stands, as it does not know which one starts.
+- **The remedy goes by what the unit behind the text has** (`remedy`): each division, and each header in it, is there once (HRLHLHPDF101), so the text goes behind the division before it, or its paragraphs or entries into the same division of the unit.
 - `check --for` gives the refusal of the commands in place of the warning.
 
 ## Refusals

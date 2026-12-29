@@ -12,6 +12,8 @@ mod native;
 const M: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nDISPLAY \"A\"\nGOBACK.\n";
 const CLASS_CONTROL: &str = "CLASS-CONTROL.\nK IS CLASS \"k\".\n";
 const NO_PROGRAM: &str = "there is no program";
+/// With the way out for a copybook which has the extension of a program.
+const NO_PROGRAM_CHECKED: &str = "there is no program; if this is a copybook, give its folder with -I, or in paths of [copybooks] in cobaltite.toml";
 /// The ten dialects of `--dialect`.
 const DIALECTS: [&str; 10] = ["MF", "IBM", "ILE", "GC", "ACU", "RM", "FUJITSU", "HITACHI", "TANDEM", "ISO"];
 
@@ -115,7 +117,7 @@ fn lost(before: &str, class_control: bool, remedy: &str) -> String {
 /// the graph; flow and uses show both units too.
 #[test]
 fn text_before_a_program_is_told_in_the_same_words() {
-    let texts = [(CLASS_CONTROL, true, "put it behind PROGRAM-ID M"), ("ENVIRONMENT DIVISION.\n", false, "put it behind PROGRAM-ID M"), ("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n", false, "put it behind PROGRAM-ID M"), ("IDENTIFICATION DIVISION.\n", false, "leave it out")];
+    let texts = [(CLASS_CONTROL, true, "put it behind the Identification Division of PROGRAM-ID M"), ("ENVIRONMENT DIVISION.\n", false, "put it behind the Identification Division of PROGRAM-ID M"), ("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n", false, "put it behind the Identification Division of PROGRAM-ID M"), ("IDENTIFICATION DIVISION.\n", false, "leave it out")];
     for (k, (text, class_control, remedy)) in texts.into_iter().enumerate() {
         let f = Folder::new(&format!("lost-{k}"), &[("src/L.cbl", &format!("{text}{M}"))]);
         let told = lost("PROGRAM-ID M", class_control, remedy);
@@ -156,14 +158,14 @@ fn the_remedy_is_right_for_each_unit() {
     let function = ("FUNCTION-ID. F.\n", "DATA DIVISION.\nLINKAGE SECTION.\n01 X PIC 9.\nPROCEDURE DIVISION RETURNING X.\nMOVE 1 TO X\nGOBACK.\nEND FUNCTION F.\n");
     let prototype = ("PROGRAM-ID. P IS EXTERNAL.\n", "PROCEDURE DIVISION.\nEND PROGRAM P.\n");
     // Java does not take functions of the user yet, and a class alone is not started.
-    let without_header = "put it behind PROGRAM-ID M, without its header IDENTIFICATION DIVISION";
+    let without_header = "put it behind the Identification Division of PROGRAM-ID M, without its header IDENTIFICATION DIVISION";
     for (k, (wrong, remedy, right, runs)) in [
         (format!("{own_header}{environment}PROGRAM-ID. M.\n{body}"), without_header, format!("PROGRAM-ID. M.\n{environment}{body}"), &["run", "java", "compile"][..]),
         (format!("{own_header}{environment}{own_header}PROGRAM-ID. M.\n{body}"), without_header, format!("{own_header}PROGRAM-ID. M.\n{environment}{body}"), &["run", "java", "compile"][..]),
         (format!("{own_header}AUTHOR. ME.\n{own_header}PROGRAM-ID. M.\n{body}"), without_header, format!("{own_header}PROGRAM-ID. M.\nAUTHOR. ME.\n{body}"), &["run", "java", "compile"][..]),
-        (format!("{CLASS_CONTROL}{class}END CLASS C.\n"), "put it behind CLASS-ID C", format!("{class}{CLASS_CONTROL}END CLASS C.\n"), &[]),
-        (format!("{environment}{}{}PROGRAM-ID. M.\n{body}", function.0, function.1), "put it behind FUNCTION-ID F", format!("{}{environment}{}PROGRAM-ID. M.\n{body}", function.0, function.1), &["run", "compile"]),
-        (format!("{environment}{}{}PROGRAM-ID. M.\n{body}", prototype.0, prototype.1), "put it behind PROGRAM-ID P", format!("{}{environment}{}PROGRAM-ID. M.\n{body}", prototype.0, prototype.1), &["run", "java", "compile"]),
+        (format!("{CLASS_CONTROL}{class}END CLASS C.\n"), "put it behind the Identification Division of CLASS-ID C", format!("{class}{CLASS_CONTROL}END CLASS C.\n"), &[]),
+        (format!("{environment}{}{}PROGRAM-ID. M.\n{body}", function.0, function.1), "put it behind the Identification Division of FUNCTION-ID F", format!("{}{environment}{}PROGRAM-ID. M.\n{body}", function.0, function.1), &["run", "compile"]),
+        (format!("{environment}{}{}PROGRAM-ID. M.\n{body}", prototype.0, prototype.1), "put it behind the Identification Division of PROGRAM-ID P", format!("{}{environment}{}PROGRAM-ID. M.\n{body}", prototype.0, prototype.1), &["run", "java", "compile"]),
     ].into_iter().enumerate() {
         let f = Folder::new(&format!("remedy-{k}"), &[("WRONG.cbl", &wrong), ("RIGHT.cbl", &right)]);
         let done = f.free(&["check"], "MF", &["WRONG.cbl"]);
@@ -188,7 +190,7 @@ fn the_place_is_that_of_the_text() {
         ("BEHIND.cbl", &format!("$SET NOTRUNC\n*> A NOTE\n\n  {CLASS_CONTROL}{M}")),
         ("PART.cbl", &format!("$IF NOWHERE DEFINED\nDATA DIVISION.\n$ELSE\n{CLASS_CONTROL}$END\n{M}")),
     ]);
-    let told = lost("PROGRAM-ID M", true, "put it behind PROGRAM-ID M");
+    let told = lost("PROGRAM-ID M", true, "put it behind the Identification Division of PROGRAM-ID M");
     for (file, place) in [("COPIED.cbl", "HEAD.cpy:2:1"), ("BEHIND.cbl", "BEHIND.cbl:4:3"), ("PART.cbl", "PART.cbl:4:1")] {
         for (way, _) in ways() {
             let done = f.free(&[&way[..], &["--preprocess"]].concat(), "MF", &[file]);
@@ -307,10 +309,10 @@ fn no_program_is_told_by_every_command() {
             for command in ["check", "lint"] {
                 let done = f.free(&[command], dialect, &["src/N.cbl"]);
                 assert_eq!((done.status, &*done.out), (Some(0), ""), "{dialect} {name} {command}: {done:?}");
-                assert_eq!(done.err.matches(&format!("src/N.cbl: warning: {NO_PROGRAM}\n")).count(), 1, "{dialect} {name} {command}: {done:?}");
+                assert_eq!(done.err.matches(&format!("src/N.cbl: warning: {NO_PROGRAM_CHECKED}\n")).count(), 1, "{dialect} {name} {command}: {done:?}");
                 let (diagnostics, status) = f.json(command, dialect, &["src/N.cbl"]);
                 let told: Vec<&Value> = diagnostics.iter().filter(|d| d["id"] == "check.program.none").collect();
-                assert!(status == Some(0) && told.len() == 1 && told[0]["severity"] == "warning" && told[0]["text"] == NO_PROGRAM, "{dialect} {name} {command}: {diagnostics:?}");
+                assert!(status == Some(0) && told.len() == 1 && told[0]["severity"] == "warning" && told[0]["text"] == NO_PROGRAM_CHECKED, "{dialect} {name} {command}: {diagnostics:?}");
             }
             if dialect == "MF" {
                 let (diagnostics, status) = f.json("check", dialect, &["--for", "run,compile,java", "src/N.cbl"]);
@@ -320,7 +322,7 @@ fn no_program_is_told_by_every_command() {
             let (units, _, err) = f.analyze(dialect);
             let warnings = units["src/N.cbl"]["warnings"].as_array().unwrap().clone();
             assert!(warnings.iter().any(|w| w["id"] == "check.program.none" && w["position"] == json!({ "file": "src/N.cbl", "copy": [] })), "{dialect} {name}: {warnings:?}");
-            assert!(err.contains(&format!("src/N.cbl: warning: {NO_PROGRAM}\n")), "{dialect} {name}: {err}");
+            assert!(err.contains(&format!("src/N.cbl: warning: {NO_PROGRAM_CHECKED}\n")), "{dialect} {name}: {err}");
         }
     }
 }
@@ -348,23 +350,162 @@ fn copybooks_are_no_fault() {
     assert_eq!((done.status, &*done.err), (Some(0), ""));
 }
 
-/// STR-239 (HRLHLHPDF101): the source without a program is named, wherever it stands among the others.
+/// STR-247: a member named `.cob` beside the programs, as EXEC SQL INCLUDE takes it: the warning, and no word after what it says.
+#[test]
+fn a_copybook_named_like_a_program_is_told_the_way_out() {
+    let f = Folder::new("named", &[("src/P.cbl", M), ("src/CUSTNAME.cob", "01 CUSTNAME PIC X(20).\n")]);
+    let without = project("MF");
+    let with = without.replace("paths = [\"copy\"]", "paths = [\"src\"]");
+    let warned = format!("src/CUSTNAME.cob: warning: {NO_PROGRAM_CHECKED}\n");
+    for command in ["check", "lint"] {
+        for given in ["src", "src/CUSTNAME.cob"] {
+            let done = f.free(&[command], "MF", &[given]);
+            assert_eq!((done.status, &*done.out, &*done.err), (Some(0), "", &*warned), "{command} {given}");
+            let done = f.free(&[command, "-I", "src"], "MF", &[given]);
+            assert_eq!((done.status, &*done.out, &*done.err), (Some(0), "", ""), "{command} {given} with -I");
+            for (toml, told) in [(&without, &*warned), (&with, "")] {
+                f.write("cobaltite.toml", toml);
+                let done = f.command(&[command, "--project", ".", given]);
+                assert_eq!((done.status, &*done.out, &*done.err), (Some(0), "", told), "{command} {given} of the project");
+            }
+            std::fs::remove_file(f.0.join("cobaltite.toml")).unwrap();
+        }
+    }
+    for (toml, told) in [(&without, &*warned), (&with, "")] {
+        f.write("cobaltite.toml", toml);
+        let done = f.command(&["analyze", "-o", "graph"]);
+        assert_eq!((done.status, &*done.err), (Some(0), told));
+    }
+}
+
+/// STR-248 (HRLHLHPDF101): text before a program with a COPY which is missing: only that is told, as what the text lacks can be there.
+#[test]
+fn a_missing_copybook_in_the_text_is_told_alone() {
+    let entry = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X.\n";
+    let f = Folder::new("missing", &[("ITEM.cbl", &format!("{entry}{M}")), ("COPY.cbl", &format!("{entry}COPY MISSING.\n{M}"))]);
+    let lost = lost("PROGRAM-ID M", false, "put it behind the Identification Division of PROGRAM-ID M");
+    for preprocess in [&[][..], &["--preprocess"]] {
+        for (way, _) in ways() {
+            let done = f.free(&[&way[..], preprocess].concat(), "MF", &["ITEM.cbl"]);
+            assert_eq!((done.status, &*done.out, &*done.err), (Some(1), "", &*format!("ITEM.cbl:1:1: {lost}\n")), "{way:?}");
+            let done = f.free(&[&way[..], preprocess].concat(), "MF", &["COPY.cbl"]);
+            assert!(done.status == Some(1) && done.out.is_empty() && done.err.contains("something is missing here: COPY MISSING.") && !done.err.contains("the text before"), "{way:?}: {done:?}");
+        }
+        let done = f.free(&[&["check"], preprocess].concat(), "MF", &["COPY.cbl"]);
+        assert!(done.err.contains("COPY") && !done.out.contains("the text before"), "{done:?}");
+    }
+}
+
+/// STR-239 (HRLHLHPDF101): the source which starts is refused where it has no program, or text before its program. Another one of the
+/// run is told with the same words, and the run goes on; check has the text as a problem wherever the source stands.
 #[test]
 fn one_of_several_sources_has_no_program() {
     let f = Folder::new("several", &[("P.cbl", M), ("NONE.cbl", ""), ("LOST.cbl", &format!("{CLASS_CONTROL}{}", M.replace(" M.", " L.")))]);
-    for files in [["P.cbl", "NONE.cbl"], ["NONE.cbl", "P.cbl"]] {
+    let told = lost("PROGRAM-ID L", true, "put it behind the Identification Division of PROGRAM-ID L");
+    for (file, place, words) in [("NONE.cbl", ":0:0", NO_PROGRAM), ("LOST.cbl", ":1:1", &*told)] {
         for (way, _) in ways() {
-            let done = f.free(&way, "MF", &files);
-            assert_eq!((done.status, &*done.out, &*done.err), (Some(1), "", &*format!("NONE.cbl:0:0: {NO_PROGRAM}\n")), "{way:?} {files:?}");
+            let shown = if way[0] == "run" { "A\n" } else { "" };
+            let done = f.free(&way, "MF", &[file, "P.cbl"]);
+            assert_eq!((done.status, &*done.out, &*done.err), (Some(1), "", &*format!("{file}{place}: {words}\n")), "{way:?}");
+            let done = f.free(&way, "MF", &["P.cbl", file]);
+            let place = if place == ":0:0" { "" } else { place };
+            assert_eq!((done.status, &*done.out, &*done.err), (Some(0), shown, &*format!("{file}{place}: warning: {words}\n")), "{way:?}");
         }
-        let done = f.free(&["check"], "MF", &files);
-        assert_eq!((done.status, &*done.out, &*done.err), (Some(0), "", &*format!("NONE.cbl: warning: {NO_PROGRAM}\n")), "{files:?}");
+        // With --for in the order in which the files are given.
+        for (files, refused) in [([file, "P.cbl"], 1), (["P.cbl", file], 0)] {
+            let done = f.free(&["check", "--json", "--for", "run,compile,java"], "MF", &files);
+            let document: Value = serde_json::from_str(&done.out).unwrap();
+            assert!(["run", "compile", "java"].iter().all(|c| document["for"][c]["refused"] == refused), "{files:?}: {document}");
+        }
     }
-    let told = lost("PROGRAM-ID L", true, "put it behind PROGRAM-ID L");
-    for files in [["P.cbl", "LOST.cbl"], ["LOST.cbl", "P.cbl"]] {
-        for (way, _) in ways() {
-            let done = f.free(&way, "MF", &files);
-            assert_eq!((done.status, &*done.out, &*done.err), (Some(1), "", &*format!("LOST.cbl:1:1: {told}\n")), "{way:?} {files:?}");
+    for files in [["P.cbl", "NONE.cbl"], ["NONE.cbl", "P.cbl"]] {
+        let done = f.free(&["check"], "MF", &files);
+        assert_eq!((done.status, &*done.out, &*done.err), (Some(0), "", &*format!("NONE.cbl: warning: {NO_PROGRAM_CHECKED}\n")), "{files:?}");
+    }
+}
+
+/// STR-253 (HRLHLHPDF101): no CALL finds the text before a program in another source, nor the program which it took in: ON EXCEPTION is
+/// executed, or the run stops, as for a program which is not there. Also where the file has the name which is called.
+#[test]
+fn no_call_finds_the_text_before_a_program() {
+    let caller = |call: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. N.\nPROCEDURE DIVISION.\nDISPLAY \"N\"\n{call}DISPLAY \"END\"\nGOBACK.\n");
+    let text = format!("{CLASS_CONTROL}{M}");
+    let behind = format!("ENVIRONMENT DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\nDISPLAY \"S\"\nGOBACK.\n");
+    let java = |f: &Folder| {
+        let mut c = Command::new("javac");
+        let files: Vec<PathBuf> = std::fs::read_dir(f.0.join("made")).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
+        let made = c.args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(f.0.join("made")).args(files).output().unwrap();
+        assert!(made.status.success(), "{made:?}");
+        Command::new("java").args(["-XX:-UsePerfData", "-cp"]).arg(f.0.join("made")).arg("N").output().unwrap()
+    };
+    for (k, (library, source, called)) in [("LIB.cbl", &text, "M"), ("LIB.cbl", &text, "LIB"), ("M.cbl", &text, "M"), ("LIB.cbl", &behind, "LIB")].into_iter().enumerate() {
+        for (call, shown) in [
+            (String::new(), "N\nEND\n"),
+            (format!("CALL \"{called}\" ON EXCEPTION DISPLAY \"NONE\" END-CALL\n"), "N\nNONE\nEND\n"),
+            (format!("CALL \"{called}\"\n"), "N\n"),
+        ] {
+            let ends = shown.ends_with("END\n");
+            let f = Folder::new(&format!("called-{k}-{}", call.len()), &[("N.cbl", &caller(&call)), (library, source)]);
+            for (way, _) in ways() {
+                let done = f.free(&way, "MF", &["N.cbl", library]);
+                assert!(done.err.contains(&format!("{library}:1:1: warning: the text before ")), "{way:?} {call}: {done:?}");
+                let (is_well, out, err) = if way[0] == "run" {
+                    (done.status == Some(0), done.out, done.err)
+                } else {
+                    assert_eq!(done.status, Some(0), "{way:?} {call}: {done:?}");
+                    let o = if way[0] == "java" { java(&f) } else { Command::new(f.0.join("made.exe")).output().unwrap() };
+                    (o.status.success(), String::from_utf8_lossy(&o.stdout).replace('\r', ""), String::from_utf8_lossy(&o.stderr).into_owned())
+                };
+                assert!(is_well == ends && out == shown, "{library} {way:?} {call}: {out} {err}");
+                assert!(ends || err.contains(&format!("there is no program \"{called}\"")), "{library} {way:?} {call}: {err}");
+            }
+        }
+    }
+    // A program behind the text which is not in it is found, as before.
+    let f = Folder::new("called-behind", &[("N.cbl", &caller("CALL \"S\"\n")), ("LIB.cbl", &behind)]);
+    let done = f.free(&["run"], "MF", &["N.cbl", "LIB.cbl"]);
+    assert_eq!((done.status, &*done.out), (Some(0), "N\nS\nEND\n"), "{done:?}");
+}
+
+/// STR-254 (HRLHLHPDF101): where the unit behind the text has the division itself, or other paragraphs behind PROGRAM-ID, the message
+/// tells the place which is right: each remedy is tried, in all ways.
+#[test]
+fn the_remedy_where_the_program_has_the_division_itself() {
+    let identification = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\n";
+    let body = "PROCEDURE DIVISION.\nDISPLAY \"A\"\nGOBACK.\n";
+    let environment = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n";
+    let computer = "SOURCE-COMPUTER. PC.\n";
+    let names = "SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n";
+    let data = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n";
+    let (first, own) = ("01 FIRST-ITEM PIC X.\n", "01 OWN-ITEM PIC X.\n");
+    let author = "AUTHOR. ME.\n";
+    let put = |what: &str| format!("put {what} of PROGRAM-ID M");
+    let once = ", which has each header and paragraph once";
+    let class = "CLASS-ID. C INHERITS FROM K.\n";
+    let own_control = "CLASS-CONTROL.\nC IS CLASS \"c\"";
+    for (k, (wrong, remedy, right)) in [
+        (format!("{CLASS_CONTROL}{identification}{environment}{names}{body}"), put("its paragraphs into the Environment Division") + once, format!("{identification}{environment}{names}{CLASS_CONTROL}{body}")),
+        (format!("{names}{identification}{environment}{computer}{body}"), put("its paragraphs into the Environment Division") + once, format!("{identification}{environment}{computer}{names}{body}")),
+        (format!("{environment}{names}{identification}{environment}{computer}{body}"), put("its paragraphs into the Environment Division") + once, format!("{identification}{environment}{computer}{names}{body}")),
+        (format!("{data}{first}{identification}{data}{own}{body}"), put("its entries into the Data Division") + once, format!("{identification}{data}{own}{first}{body}")),
+        (format!("{data}{first}{identification}{environment}{names}{body}"), put("it behind the Environment Division"), format!("{identification}{environment}{names}{data}{first}{body}")),
+        (format!("{names}{identification}{data}{own}{body}"), put("it behind the Identification Division"), format!("{identification}{names}{data}{own}{body}")),
+        (format!("{names}{identification}{author}{body}"), put("it behind the Identification Division"), format!("{identification}{author}{names}{body}")),
+        (format!("{data}{first}{identification}{author}{body}"), put("it behind the Identification Division"), format!("{identification}{author}{data}{first}{body}")),
+        (format!("{names}{data}{first}{identification}{body}"), put("it behind the Identification Division"), format!("{identification}{names}{data}{first}{body}")),
+        (format!("{names}{data}{first}{identification}{environment}{computer}{data}{own}{body}"), put("its paragraphs into the Environment Division") + ", and " + &put("its entries into the Data Division") + once, format!("{identification}{environment}{computer}{names}{data}{own}{first}{body}")),
+        (format!("{names}{data}{first}{identification}{environment}{computer}{body}"), put("its paragraphs into the Environment Division") + ", and " + &put("its Data Division behind the Environment Division") + once, format!("{identification}{environment}{computer}{names}{data}{first}{body}")),
+        (format!("{names}{data}{first}{identification}{data}{own}{body}"), put("its Environment Division behind the Identification Division") + ", and " + &put("its entries into the Data Division") + once, format!("{identification}{names}{data}{own}{first}{body}")),
+        (format!("{CLASS_CONTROL}{class}{own_control}.\nEND CLASS C.\n"), "put its paragraphs into the Environment Division of CLASS-ID C".to_string() + once, format!("{class}{own_control}\nK IS CLASS \"k\".\nEND CLASS C.\n")),
+    ].into_iter().enumerate() {
+        let f = Folder::new(&format!("division-{k}"), &[("WRONG.cbl", &wrong), ("RIGHT.cbl", &right)]);
+        let done = f.free(&["check"], "MF", &["WRONG.cbl"]);
+        assert!(done.status == Some(1) && done.out.lines().any(|l| l.starts_with("WRONG.cbl:1:1: problem: the text before ") && l.ends_with(&format!("; {remedy}"))), "{wrong}{remedy}\n{done:?}");
+        let done = f.free(&["check"], "MF", &["RIGHT.cbl"]);
+        assert!(done.status == Some(0) && !done.out.contains(": problem: "), "{right}: {done:?}");
+        for (way, _) in ways().iter().filter(|_| right.contains("PROGRAM-ID")) {
+            let done = f.free(way, "MF", &["RIGHT.cbl"]);
+            assert_eq!((done.status, &*done.out), (Some(0), if way[0] == "run" { "A\n" } else { "" }), "{right} {way:?}: {done:?}");
         }
     }
 }
@@ -373,7 +514,7 @@ fn one_of_several_sources_has_no_program() {
 #[test]
 fn cobaltite_test_refuses_them() {
     let f = Folder::new("test", &[("NONE.cbl", ""), ("LOST.cbl", &format!("{CLASS_CONTROL}{M}"))]);
-    let told = lost("PROGRAM-ID M", true, "put it behind PROGRAM-ID M");
+    let told = lost("PROGRAM-ID M", true, "put it behind the Identification Division of PROGRAM-ID M");
     for (file, told) in [("NONE.cbl", NO_PROGRAM), ("LOST.cbl", &*told)] {
         let done = f.free(&["test"], "MF", &[file]);
         assert!(done.status.is_some_and(|s| s != 0) && format!("{}{}", done.out, done.err).contains(told) && format!("{}{}", done.out, done.err).contains(file), "{file}: {done:?}");
@@ -408,6 +549,126 @@ fn sentences_alone_are_told_by_check() {
         for command in ["check", "lint"] {
             let done = f.free(&[command], dialect, &["src/S.cbl"]);
             assert!(done.out.contains("src/S.cbl:1:1: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID\n"), "{dialect} {command}: {done:?}");
+        }
+    }
+}
+
+/// STR-249: just outside of what is told as text before a program, or as a unit which is none: each source differs in one point
+/// from one of the other tests, and has another message or none.
+#[test]
+fn what_is_just_outside() {
+    let body = "PROCEDURE DIVISION.\nDISPLAY \"A\"\nGOBACK.\n";
+    let own = "not supported: what starts here is not a program, as it has no PROGRAM-ID";
+    let put = |remedy: &str| lost("PROGRAM-ID M", false, remedy);
+    let last = "PROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM F.\n";
+    let class = "CLASS-ID. C INHERITS FROM Base.\nCLASS-CONTROL.\nC IS CLASS \"c\"\nBase IS CLASS \"base\".\nFACTORY.\nEND FACTORY.\nOBJECT.\nEND OBJECT.\nEND CLASS C.\n";
+    let mut wrong = Vec::new();
+    for (dialect, source, expected) in [
+        // Sentences alone before another program: not text before it, which has no statements.
+        ("MF", format!("DISPLAY \"A\".\nEND PROGRAM.\n{M}"), vec!["1:1: uncertain: not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)".to_string()]),
+        // Its own END PROGRAM behind the program does not make the order right.
+        ("MF", format!("ENVIRONMENT DIVISION.\n{M}END PROGRAM M.\nEND PROGRAM.\n"), vec![format!("1:1: problem: {}", put("put it behind the Identification Division of PROGRAM-ID M"))]),
+        // A program without a name with a Procedure Division: the first of the file is one for Micro Focus alone.
+        ("MF", format!("ENVIRONMENT DIVISION.\n{body}"), vec![]),
+        ("IBM", format!("ENVIRONMENT DIVISION.\n{body}"), vec![format!("1:1: uncertain: {own}")]),
+        ("GC", body.to_string(), vec![format!("1:1: uncertain: {own}")]),
+        // ACUCOBOL-GT can leave out PROGRAM-ID (p. 3-2 of its Reference Manual 8.1.3), and nothing is told of what does nothing.
+        ("ACU", body.to_string(), vec![]),
+        ("ACU", "ENVIRONMENT DIVISION.\n".to_string(), vec![]),
+        ("ACU", format!("PROGRAM-ID. E.\n{M}"), vec![]),
+        ("IBM", format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. E.\n{M}"), vec![]),
+        // A version of Micro Focus whose storage rules are not known is Micro Focus.
+        ("MF:LEVEL-12", format!("ENVIRONMENT DIVISION.\n{M}"), vec![format!("1:1: problem: {}", put("put it behind the Identification Division of PROGRAM-ID M"))]),
+        // A paragraph besides the header.
+        ("MF", format!("IDENTIFICATION DIVISION.\nOPTIONS.\nARITHMETIC IS NATIVE.\n{M}"), vec![format!("1:1: problem: {}", put("put it behind the Identification Division of PROGRAM-ID M, without its header IDENTIFICATION DIVISION"))]),
+        // In a contained program: the last one, which does nothing and has its end, and one before another.
+        ("MF", format!("{M}PROGRAM-ID. E.\nEND PROGRAM E.\nPROGRAM-ID. F.\n{last}END PROGRAM M.\n"), vec![]),
+        ("MF", format!("{M}PROGRAM-ID. E.\nPROGRAM-ID. F.\n{last}END PROGRAM M.\n"), vec!["6:1: uncertain: E has neither a PROCEDURE DIVISION nor END PROGRAM before PROGRAM-ID F, so it does nothing: a source unit before another one has its end marker (HRLHLHPDF102)".to_string()]),
+        // The parts of a class have no PROGRAM-ID, and are no programs.
+        ("MF", class.to_string(), vec![]),
+        // Another word than PROGRAM-ID which the Environment Division does not know, and PROGRAM-ID for a dialect without that page.
+        ("MF", format!("{}SPECIAL-NAMES.\nWIBBLE WOBBLE.\n{body}", "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n"), vec!["6:1: problem: WIBBLE WOBBLE. is not known in SPECIAL-NAMES: the grammar skips it".to_string()]),
+    ] {
+        let f = Folder::new(&format!("outside-{}", dialect.replace(':', "-")), &[("S.cbl", &source)]);
+        let done = f.free(&["check"], dialect, &["S.cbl"]);
+        let told: Vec<&str> = done.out.lines().filter(|l| !l.contains(": remark: ")).map(|l| l.trim_start_matches("S.cbl:")).collect();
+        if told != expected {
+            wrong.push(format!("{dialect}: {source}{expected:?}\n{done:?}\n"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    let f = Folder::new("outside-skipped", &[("S.cbl", &format!("{CLASS_CONTROL}PROGRAM-ID. M.\n{body}"))]);
+    let done = f.free(&["check"], "ACU", &["S.cbl"]);
+    assert!(done.out.contains("PROGRAM-ID. M. is not known in the ENVIRONMENT DIVISION: the grammar skips it\n"), "{done:?}");
+    // REPLACE which was done is a part of the text, so its header alone is not all of it.
+    f.write("R.cbl", &format!("IDENTIFICATION DIVISION.\nREPLACE ==X== BY ==Y==.\n{M}"));
+    let done = f.free(&["check", "--preprocess"], "MF", &["R.cbl"]);
+    assert!(done.out.contains(&put("put it behind the Identification Division of PROGRAM-ID M, without its header IDENTIFICATION DIVISION")), "{done:?}");
+    // Rules of one's own which want the Procedure Division: the program lacks it, and no page of Micro Focus is told.
+    f.write("own.toml", "format = 1\nname = \"OWN\"\nextends = [\"MF\"]\n\n[types]\noptional-procedure-division = false\n");
+    f.write("S.cbl", "DISPLAY \"A\".\n");
+    let done = f.free(&["run", "--rules", "own.toml"], "MF", &["S.cbl"]);
+    assert!(done.status == Some(1) && done.err.contains("S has no PROCEDURE DIVISION") && !done.err.contains("sentences alone"), "{done:?}");
+    // In fixed format the numbers of the lines are no words of the text.
+    let numbered: String = format!("*A NOTE\n ENVIRONMENT DIVISION.\n{}", M.lines().map(|l| format!(" {l}\n")).collect::<String>()).lines().enumerate().map(|(n, l)| format!("{:06}{l}\n", n + 1)).collect();
+    f.write("N.cbl", &numbered);
+    let done = f.command(&["run", "--dialect", "MF", "N.cbl"]);
+    assert_eq!(done.err, format!("N.cbl:2:8: {}\n", put("put it behind the Identification Division of PROGRAM-ID M")));
+}
+
+/// STR-250: a COPY which is not read, in a later unit without a name, and between two programs: nothing is told of the unit, as what it
+/// lacks can be there. And a source which could not be parsed has the error of the parser alone.
+#[test]
+fn what_is_missing_or_not_parsed_is_told_alone() {
+    let f = Folder::new("alone", &[
+        ("LATER.cbl", &format!("{M}END PROGRAM M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X.\nCOPY MISSING.\n{}", M.replace(" M.", " N."))),
+        ("BETWEEN.cbl", &format!("{M}END PROGRAM M.\nCOPY MISSING.\n{}", M.replace(" M.", " N."))),
+        ("src/BROKEN.cbl", "hello world this is no cobol\n"),
+    ]);
+    for file in ["LATER.cbl", "BETWEEN.cbl"] {
+        let done = f.free(&["check"], "MF", &[file]);
+        assert!(!done.out.contains("what starts here") && !done.out.contains("the text before") && done.err.contains("COPY"), "{file}: {done:?}");
+        let done = f.free(&["run"], "MF", &[file]);
+        assert!(done.err.contains("something is missing here: COPY MISSING.") && !done.err.contains("the text before"), "{file}: {done:?}");
+    }
+    let done = f.free(&["check"], "MF", &["src/BROKEN.cbl"]);
+    assert!(done.status == Some(1) && !done.err.contains(NO_PROGRAM), "{done:?}");
+    let (units, _, err) = f.analyze("MF");
+    assert!(!err.contains(NO_PROGRAM) && units["src/BROKEN.cbl"]["warnings"].as_array().unwrap().iter().all(|w| w["kind"] == "syntax"), "{err} {units}");
+}
+
+/// STR-251: `analyze` has the place of text which is copied as `check --json` has it: in the member, with the COPY it came through.
+#[test]
+fn analyze_has_the_place_of_copied_text() {
+    let f = Folder::new("copied", &[("copy/HEAD.cpy", &format!("*> THE CLASSES\n{CLASS_CONTROL}")), ("src/L.cbl", &format!("COPY HEAD.\n{M}"))]);
+    let (units, _, _) = f.analyze("MF");
+    let done = f.command(&["check", "--json", "--project", ".", "src/L.cbl"]);
+    let document: Value = serde_json::from_str(&done.out).unwrap();
+    assert_eq!(units["src/L.cbl"]["warnings"], document["diagnostics"]);
+    let at = &document["diagnostics"][0]["position"];
+    assert_eq!((&at["file"], &at["line"], &at["copy"][0]["line"]), (&json!("copy/HEAD.cpy"), &json!(2), &json!(1)), "{at}");
+    // Other findings about a program are those of check alone.
+    let f = Folder::new("others", &[("src/U.cbl", &M.replace("DISPLAY \"A\"", "DISPLAY NOWHERE"))]);
+    assert_eq!(f.free(&["check"], "MF", &["src/U.cbl"]).status, Some(1));
+    let (units, _, err) = f.analyze("MF");
+    assert_eq!((&units["src/U.cbl"]["warnings"], &*err), (&json!([]), ""));
+}
+
+/// STR-252: a file in a folder of copybooks which names PROGRAM-ID is a program for the list of a project, so it is told; the folders of
+/// `--cobcpy` count as those of `-I`.
+#[test]
+fn what_is_a_copybook_by_its_folder() {
+    let f = Folder::new("folder", &[("copy/OLD.cbl", "*> PROGRAM-ID. OLD, REMOVED.\n"), ("copy/ROW.cbl", "01 ROW PIC X(4).\n")]);
+    for command in ["check", "lint"] {
+        for option in ["-I", "--cobcpy"] {
+            let done = f.free(&[command, option, "copy"], "MF", &["copy/OLD.cbl"]);
+            assert_eq!(done.err, format!("copy/OLD.cbl: warning: {NO_PROGRAM_CHECKED}\n"), "{command} {option}");
+            let done = f.free(&[command, option, "copy"], "MF", &["copy/ROW.cbl"]);
+            assert_eq!(done.err, "", "{command} {option}");
+        }
+        for (toml, told) in [("cobcpy = [\"copy\"]", String::new()), ("", format!("copy/ROW.cbl: warning: {NO_PROGRAM_CHECKED}\n"))] {
+            f.write("cobaltite.toml", &project("MF").replace("paths = [\"copy\"]", toml));
+            assert_eq!(f.command(&[command, "--project", ".", "copy/ROW.cbl"]).err, told, "{command} {toml}");
         }
     }
 }

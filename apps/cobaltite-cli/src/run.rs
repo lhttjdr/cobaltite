@@ -316,7 +316,7 @@ fn lowered_as(o: &Options, coverage: bool, has_suite: bool, sink: &mut Sink) -> 
         })?,
         _ => crate::coverage::SharedIds::default(),
     };
-    let each = each_lowered(&files, coverage, has_suite, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
+    let each = each_lowered(&files, 0, coverage, has_suite, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
     lowered_together(each, sink)
 }
 
@@ -354,9 +354,32 @@ pub fn has_data_of_classes(before: &[Rc<Tree>], tree: &Rc<Tree>, file: &Path, si
     done.is_ok()
 }
 
+/// The model of a source of a run. `None` if it is not the one which starts (`is_later`) and has no program: it is told and left
+/// out, as a run which does not need it goes on. [MF] So is the text before a source unit there, which no CALL finds then
+/// (HRLHLHPDF101); in the source which starts, the lowering refuses both.
+pub fn model_of(tree: &Rc<Tree>, options: impl Fn() -> cobaltite_semantics::Options, file: &Path, is_later: bool, sink: &mut Sink) -> Option<Model> {
+    use cobaltite_semantics::source_units;
+    let mut model = cobaltite_semantics::analyze(tree, options());
+    if !is_later {
+        return Some(model);
+    }
+    let lost = source_units::take_lost_text(&model);
+    for (node, text) in &lost {
+        sink.warning(&format!("{}: warning: {text}", cobaltite_cli::semantic::place(file, node)), "uncertain", ids::PROGRAM_LOST_TEXT, text, |p| p.node(file, node));
+    }
+    if !lost.is_empty() {
+        model = cobaltite_semantics::analyze(tree, options());
+    } else if model.programs.is_empty() {
+        let text = source_units::NO_PROGRAM;
+        sink.warning(&format!("{}: warning: {text}", file.display()), "uncertain", ids::PROGRAM_NONE, text, |p| p.file(file));
+    }
+    Some(model).filter(|m| !m.programs.is_empty())
+}
+
 /// Lowers each of the files, which `read` reads, telling `sink` what is refused. With `has_suite` the first program of the first one
-/// is a test suite.
-pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
+/// is a test suite. `before`: how many sources of the run come before them.
+#[allow(clippy::too_many_arguments)]
+pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
     let (mut lowered, mut sources, mut models, mut trees, mut texts, mut ids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for (k, file) in files.iter().enumerate() {
@@ -372,7 +395,11 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
             continue;
         }
         trees.push(tree.clone());
-        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
+        let options = || cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives: directives.clone(), byte_order_mark, source_bytes: source_bytes.clone(), encoding: Some(encoding.clone()), ..Default::default() };
+        let Some(model) = model_of(&tree, options, file, before + k > 0, sink) else {
+            tell_reached(file, sink);
+            continue;
+        };
         let lower = if has_suite && k == 0 { cobaltite_ir::lower_suite } else { cobaltite_ir::lower_debugging };
         let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);
         tell_reached(file, sink);

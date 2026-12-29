@@ -610,7 +610,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `types.initialize-phrases = true`：`INITIALIZE` に `WITH FILLER`、`TO VALUE`、`TO DEFAULT` を書けます（Micro Focus、HRLHLHPDF90B）。`false`：それらがあると拒否します（ほかの方言）。
 - `types.sort-by-ebcdic-alphabet = true`：`SORT` と `MERGE` の `COLLATING SEQUENCE` に `IS EBCDIC` のアルファベットを指定できます（Micro Focus、HRLHLHPDF205）。`false`：拒否します（ほかの方言）。
 - `types.functions-by-repository = true`：`REPOSITORY` 段落に書いた組み込み関数は `FUNCTION` なしで使え、プログラムの名前にその関数の名前は使えません（Micro Focus、Net Express 3.1 と Server Express 2.0 から、HRLHLHPDF206）。`false`：この段落は `run` に影響しません（ほかの方言と、それより前の版）。
-- `types.optional-procedure-division = true`：手続き部のないプログラムは実行でき、何もしません（Micro Focus、HRLHLHPDF601）。`false`：拒否します（ほかの方言）。
+- `types.optional-procedure-division = true`：手続き部のないプログラムは実行でき、何もしません（Micro Focus、HRLHLHPDF601）。`false`：拒否します（ほかの方言）。別のソース単位の見出しより前にある部は、それでも拒否します（HRLHLHPDF101）。
 - `types.programs-named-by-file = true`：ファイルの最初のプログラムに `PROGRAM-ID` がなければ、ファイルの名前がその名前です（Micro Focus、HRLHLHPDFX01）。`false`：名前がなく、拒否します（ほかの方言）。
 - `types.table-values = true`：`FROM` と `TO` のある `VALUE` は表の各要素に初期値を与えます（Micro Focus のレベル 12 から、HRLHLHPDF40R）。`false`：拒否します（ほかの方言）。
 - `types.texts-in-binary-groups = true`：`COMP` または `COMP-3` の集団の中で PICTURE が数字でない項目は `DISPLAY` です。`COMP-5` の集団の中の編集項目も同じです（Micro Focus、HRLHLHPDF40Q）。`false`：集団の用途になり、PICTURE がそれに合いません（ほかの方言）。

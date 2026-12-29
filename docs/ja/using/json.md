@@ -73,7 +73,7 @@
 | `problem` | `error` | はい | 確かな問題 |
 | `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
 | `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`） |
-| `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
+| `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題、または別の意図かもしれないもの：ソースにプログラムがない、またはプログラムが何もしない |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
 | `unspecified` | 拒否なら `error`、受け入れなら `warning` | `error` がはい | 実行前に決まる、マニュアルが定めていない動作（下記）。IR への変換（lowering）での拒否は `not-executable` ではなくこの種類 |

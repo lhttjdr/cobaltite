@@ -255,7 +255,7 @@ impl<'a> Readers<'a> {
             // Told after lowering, with what that accepts.
             noticed.iter().for_each(|(n, _)| note(n));
             let mut read = Some(read);
-            let each = crate::run::each_lowered(&[file.to_path_buf()], false, false, &Default::default(), &mut said, |_, _| read.take().unwrap_or(Ok(None)));
+            let each = crate::run::each_lowered(&[file.to_path_buf()], number, false, false, &Default::default(), &mut said, |_, _| read.take().unwrap_or(Ok(None)));
             one.lowered = Some(Of { said: said.values().to_vec(), made: each });
         }
         if translates {
@@ -272,7 +272,7 @@ impl<'a> Readers<'a> {
             if one.needs_earlier {
                 return one;
             }
-            let made = read.map(|source| source.filter(|s| crate::run::has_data_of_classes(&[], &s.tree, file, &mut said)).map(|s| Analysed::new(s, file, false)));
+            let made = read.map(|source| source.filter(|s| crate::run::has_data_of_classes(&[], &s.tree, file, &mut said)).map(|s| Analysed::new(s, file, false, number > 0, &mut said)));
             one.analysed = Some(Of { said: said.values().to_vec(), made });
         }
         one.encoding = thread_source_encoding();

@@ -740,7 +740,8 @@ fn differences_need_a_line() {
 }
 
 /// STR-245 (HRLHLHPDF101): no program of the tests has text before its header which Micro Focus takes for a program of its own, so
-/// that nothing of it would be executed: neither those in the text of tests nor those in the files of cases. Only the rows for that.
+/// that nothing of it would be executed: neither those in the text of tests nor those in the files of cases. Only the rows for that, and the tests of
+/// the same rows and of their page of the guide.
 #[test]
 fn no_other_program_of_the_tests_has_text_before_it() {
     // The words of a source, without comments and directives; numbers of lines in columns 1 to 6 are no words.
@@ -775,7 +776,7 @@ fn no_other_program_of_the_tests_has_text_before_it() {
         cases.into_iter().filter(|(_, s)| has_text_before(s)).map(|(id, _)| id).collect::<Vec<_>>()
     }).collect();
     assert!(seen > 1000, "{seen} programs in the files of cases");
-    let found: BTreeSet<String> = in_tests.chain(of_files).filter(|id| !id.starts_with("apps/cobaltite-cli/tests/source_units.rs::")).collect();
+    let found: BTreeSet<String> = in_tests.chain(of_files).filter(|id| !["source_units.rs", "guide_source_units.rs"].iter().any(|f| id.starts_with(&format!("apps/cobaltite-cli/tests/{f}::")))).collect();
     let rows: BTreeSet<String> = (206..=216).map(|n| format!("STR-{n}")).collect();
     assert_eq!(found, rows);
 }

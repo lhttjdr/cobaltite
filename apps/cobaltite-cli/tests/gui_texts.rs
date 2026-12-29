@@ -61,15 +61,16 @@ fn remarks_with_what_is_not_known() {
 #[test]
 fn units_which_do_nothing() {
     let messages = [
-        "there is no program",
-        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind PROGRAM-ID M",
+        "there is no program; if this is a copybook, give its folder with -I, or in paths of [copybooks] in cobaltite.toml",
+        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind the Identification Division of PROGRAM-ID M",
         "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); leave it out",
-        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind PROGRAM-ID M, without its header IDENTIFICATION DIVISION",
+        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind the Identification Division of PROGRAM-ID M, without its header IDENTIFICATION DIVISION",
+        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put its paragraphs into the Environment Division of PROGRAM-ID M, and put its Data Division behind the Environment Division of PROGRAM-ID M, which has each header and paragraph once",
         "a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)",
         "E has neither a PROCEDURE DIVISION nor END PROGRAM before PROGRAM-ID M, so it does nothing: a source unit before another one has its end marker (HRLHLHPDF102)",
         "E has no PROCEDURE DIVISION, so it does nothing, and PROGRAM-ID M in it is not executed: a program contains others only in its Procedure Division (HRLHLHPDF101)",
     ];
-    for (language, words) in [("zh", ["没有程序", "请把它放到 PROGRAM-ID M 之后", "请删除它", "PROGRAM-ID M 之后，并去掉", "什么都不做（HRLHLHPDF601）", "E 在 PROGRAM-ID M 之前既没有", "其中的 PROGRAM-ID M 也不会执行"]), ("ja", ["プログラムがありません", "PROGRAM-ID M の後ろに置いてください", "消してください", "PROGRAM-ID M の後ろに置いてください（その見出し", "何もしません（HRLHLHPDF601）", "E には PROGRAM-ID M の前に", "その中の PROGRAM-ID M も実行されません"])] {
+    for (language, words) in [("zh", ["用 -I 或", "请把它放到 PROGRAM-ID M 的标识部之后", "请删除它", "PROGRAM-ID M 的标识部之后，并去掉", "请把其中的段放进 PROGRAM-ID M 的环境部，请把其中的数据部放到 PROGRAM-ID M 的环境部之后，其中每个头", "什么都不做（HRLHLHPDF601）", "E 在 PROGRAM-ID M 之前既没有", "其中的 PROGRAM-ID M 也不会执行"]), ("ja", ["そのフォルダーを -I", "PROGRAM-ID M の見出し部の後ろに置いてください", "消してください", "PROGRAM-ID M の見出し部の後ろに置いてください（その見出し", "その段落を PROGRAM-ID M の環境部に入れてください。そのデータ部を PROGRAM-ID M の環境部の後ろに置いてください（見出し", "何もしません（HRLHLHPDF601）", "E には PROGRAM-ID M の前に", "その中の PROGRAM-ID M も実行されません"])] {
         let Some(shown) = shown(language, &messages) else { return };
         for (text, words) in shown.iter().zip(words) {
             assert!(text.contains(words), "{language}: {text}");

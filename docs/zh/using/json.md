@@ -73,7 +73,7 @@
 | `problem` | `error` | 是 | 确定的问题 |
 | `not-executable` | `error` | 是 | 不能执行、编译或翻译的内容：由 `run` 给出，`check` 在有 `--for` 时也给出 |
 | `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`） |
-| `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
+| `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题，或本意可能不同的情况：源程序中没有程序，或程序什么都不做 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
 | `unspecified` | 拒绝时为 `error`，接受时为 `warning` | `error` 为是 | 运行前判定的、手册没有确定的行为（见下）；降级（lowering）时的拒绝是这一类别，而不是 `not-executable` |
