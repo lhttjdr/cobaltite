@@ -2,7 +2,7 @@
 id: T0739
 title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table
 short: ODBC 其余写法
-state: review
+state: running
 priority: high
 owner: internal-designer
 worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
@@ -104,3 +104,18 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 5. The other points of round 1 are answered: the gate by `at_its_cursor()`, AUTOCOMMIT, the ended connection both ways, the CAST. The trial stays the coder's first step; T1164 comes before C (ODC-074).
 **T1153** (`design/openesql-odbc-disconnect.md`): all three points are answered. Step 5 can be coded as written: `Odbc::cursor_of` and `is_open` exist. ODD-028 to 031 are right by reading. ODD-031 needs the shared gate, and the design says that whichever is coded first changes it.
 **Vendor examples:** the evidence of `t1153-disconnect` settles what they prove, not the rule. Of the five, four show nothing about commit or rollback; only bmh1742952517431 needs its changes to stay, and no text supports that. The 10.0 release note and sbt1742952477048 point to a rollback, but no page says it of DISCONNECT. So `rollback` as the only value, refused by default, is right. At the default the examples still stop at USQ058, which the design says. Join that branch before the code, as the texts of USQ058 and USQ055 rest on it.
+
+## Review 3 (RETURN)
+
+Read only, nothing run.
+
+**T1153, c9f8cda18: PASS.** Cursors are now selected by `Open::connection`, so CLOSE is refused and FETCH is -19519 after a failed second OPEN. ODD-032 to 034 each reach their place, after DISCONNECT and CONNECT RESET. A driver error in the middle of ALL marks the right cursors.
+
+**T0739 slice C, 81fcab8a3: RETURN, to design (one missing case) and code. Small.**
+1. Confirmed by reading: a cursor whose second OPEN failed. NOCHECKDUPCURSOR, the default, "automatically closes the cursor and then re-opens it" (ssm1742952490517), so it is closed then. `answered` returns at `ending.code < 0` and keeps the old `Open` with `ended_by` None and its `query`.
+   - With answers (run and compiled; Java by the same steps): DESCRIBE CURSOR gives SQLCODE 0 and the old columns of a closed cursor.
+   - Through ODBC it is refused, but as "the cursor 0 C1 is not open", with the internal key instead of the design's words.
+   - Add a row for both ways. Best at the root: a failed OPEN of OpenESQL ends the old entry. FETCH and CLOSE have the same fault from the base (CLOSE through ODBC gives 0), so decide whether they go with it.
+2. Trivial: a leftover blank line from the trial in `driver.rs`, `mod tests`.
+
+**No other finding:** UnknownSizes is set back after every error of the question, with no way out in between; a failed restore is an error of OPEN or GET NEXT RESULT SET. Otherwise answers, ODBC and Java agree. Every other ODC row has a test that reaches it. Guide, USQ074/USQ130 texts and version tables are changed in en, zh, ja. ODC-021 and the `server` argument look right to me; the design reviewer decides.

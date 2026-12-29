@@ -3,7 +3,7 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
@@ -13,7 +13,7 @@ claims: [apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syn
 size: M
 estimate_h: 5
 actual_min: 128
-progress: 88
+progress: 97
 ---
 
 ## Brief

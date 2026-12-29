@@ -602,3 +602,4 @@ batch	task	first review	cause of each return
 298	T1163	return	text the lowering skips as a comment was trusted to be refused there
 297	T0886	return	guide says a use is none; a warning asserted in one way only
 297	T1157	return	a page cited for a refusal names a second symbol (*) that has no row
+298	T0739	return	a cursor whose second OPEN failed kept its old entry

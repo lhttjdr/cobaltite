@@ -318,3 +318,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:59	T0966	submit	code	ac6940401f71b0696	code-slice1.patch, 8 points, 97 rows	
 2026-12-30 01:59	T1017	pass	unit	aaaafc39e35f158cb	r15; whole tables with the join	
 2026-12-30 01:59	T1164	pass	unit	aaaafc39e35f158cb	prove.log red before, green since	
+2026-12-30 02:00	T0913	submit	code	a8ec36a7f98d9068d	9a2778b5c	
+2026-12-30 02:00	T0922	submit	code	a8ec36a7f98d9068d	e04ffb635	
+2026-12-30 02:00	T1153	pass	code	a89bcbcb11ea39f5d	c9f8cda18	
+2026-12-30 02:00	T1153	submit	unit	a08799a9bd39987c5	ODD-001 to 034	
+2026-12-30 02:00	T1153	pass	unit	aaaafc39e35f158cb	82/82 with PostgreSQL	
+2026-12-30 02:00	T0739	return	code	a89bcbcb11ea39f5d	slice C: a cursor whose second OPEN failed	

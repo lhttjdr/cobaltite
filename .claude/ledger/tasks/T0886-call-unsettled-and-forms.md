@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 227
+actual_min: 241
 progress: 95
-updated: 2026-12-30 01:45
+updated: 2026-12-30 02:00
 ---
 
 ## Brief
@@ -81,8 +81,10 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-30 00:43 → 01:41 runtime-engineer (58 min, taken over: check against review 9 and the sticky design, row tests, corrections)
 - 2026-12-30 00:21 → 00:22 runtime-engineer (1 min, design for STICKY-LINKAGE after its review)
 - 2026-12-30 01:44 → 01:45 runtime-engineer (1 min, two rows of the design review of the late rows)
+- 2026-12-30 01:46 → 02:00 runtime-engineer (14 min, code review 2, form of 11 rows, results of run, commit message)
 
 ## Log
+- 2026-12-30 02:00 runtime-engineer: review 2 carried out: guide (en, zh, ja) and design/calls.md on STICKY-LINKAGE, four cases of CALLS-1271 (null, passed-b, two-null, two-passed-b), warning of UCA078 asserted for compile and java, "a record is used" only for java. CALLS-846, 850, 888 cited HRLHLHPDF60RU031, which is no page: it is HRLHLHDPF60RU031 (overlapping operands). design_cases: left are LKP-079 (corrected in the patch of T1017) and PHV-405. results_of_run: 80 programs differ from results.tsv, the same on b2e5eb195 with the four fixes; 22 of them come from the join of T0886 (7a0f8e395 against its parent). Logs t7, t8, res-*.log.
 - 2026-12-30 01:45 runtime-engineer: design review of the late rows: calls-1264-mf passes two arguments with UCA067 accepted and still ends with "A is used, but it has no address"; compiled refuses that CALL. CALLS-1160 names the second refusal of Java. call_cases and address_cases with COBALTITE_CASES of the two rows ok (t6.log). Patches written again.
 - 2026-12-30 01:41 runtime-engineer: the same tests fail on the base alone: linkage_part_cases (lkp-076, 085, 087, 098), semantics calls parts_beyond_a_parameter, table_cases (504, 508), arithmetic_cases, the_table_has_the_cases, the_guide_on_numbers, check_for groups_and_for, compile a_table_of_tables, java first_without_parameters (4), java unspecified (2: UAR020 and UAR027 are not generated), interp entries (4), cli unspecified two_storages, rules options_do_what_they_did, dialect_questions, design_cases, every_point_is_asked_for (UAR020). Not run on the base: micro_focus_prototypes examples_of_the_guide_on_calls, which stops at the missing warning of UCA066, as entries does. Logs: ~/.cobaltite/scratch-moved/t0886/logs (base*.log, t2 to t5.log).
 - 2026-12-30 PM: STICKY-LINKAGE"1": the page (HRCDRHCDIR6S) holds, an item that is not in USING keeps its link. Where that puts two items of one storage at two addresses, the design decides between own links and the point, never a silent value.
