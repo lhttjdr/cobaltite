@@ -72,3 +72,8 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:30	T0886	return	design	aa2e9b8b674cbe87b	RETURNING ADDRESS OF, 1164, affected programs, 1166/1167/1177, a quotation	
 2026-12-29 23:31	T1009	submit	design	a5cee3df765e500a6	t1009/design-review5.patch: one accessor instead of the table of read bytes	
 2026-12-29 23:33	T0886	submit	design	a70b0296274df26c6	patches/batch297/t0886/round7/design.patch	
+2026-12-29 23:33	T1009	return	design	a12fa72fa16d51a21	Java side of the accessor, BY VALUE, RETURNING, order of failing paths	
+2026-12-29 23:36	T0966	return	design	a7aaefd42308ddf2e	certain results refused; storage of another unit compared; analysis that does not exist	design
+2026-12-29 23:36	T0886	return	design	aa2e9b8b674cbe87b	which records share a Based; text of UCA078 missing	design
+2026-12-29 23:36	T1017	submit	design	a0b3be8e0af3100eb	design-simple-rule.patch changed after its pass	
+2026-12-29 23:36	T1126	submit	design	a607cd9c0f37f8700	2c8226e15 on 3d50e85df	

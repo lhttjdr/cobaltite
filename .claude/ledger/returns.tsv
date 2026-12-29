@@ -549,3 +549,6 @@ batch	task	first review	cause of each return
 297	T1009	return	design round 4: table of read bytes: quoted names end too early (unknown bytes used without a word), read_file with 128 and join need too much, lines without a row
 297	T1126	pass	design of part (a) passed in round 5
 297	T0886	return	design round 6: CALL RETURNING ADDRESS OF A missing among the uses that set an address; ENTRY row; certain programs still refused are not all named
+297	T1009	return	design round 5: approach right; Java's text() refuses neither unknown characters nor undefined bytes; numbers BY VALUE and the item of RETURNING not covered; order when a routine fails
+297	T0966	return	design: possible instead of certain, storage of another unit, missing analysis
+297	T0886	return	design: which records share a pointer, text of UCA078

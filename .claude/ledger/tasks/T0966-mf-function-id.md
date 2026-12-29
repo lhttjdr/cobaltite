@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 8
@@ -35,6 +35,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 08:55 → 09:12 manual-researcher
 - (in the time of T1003)
 - 2026-12-29 23:18 → 23:30 runtime-engineer (12 min)
+- 2026-12-29 23:36 → (open) runtime-engineer
 
 ## Result
 
@@ -122,3 +123,62 @@ Loop 1, for review: `design/mf-user-functions.md` (241 lines), `design/cases/mf-
 The feature table of the Compatibility Guide (compatibility-guide-97, HP MPE/iX 5.0, since LEVEL II COBOL): "Conditional expressions evaluated left-to-right", "Conditional exps: evaluation ends when value found". The answer above, that no page has it as one sentence, is replaced by this.
 - 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.
 - 2026-12-29 23:29 pm: MUF-112 confirmed: refused by default at the end of the run, only where the function really left RETURN-CODE different; a point like MLB-051
+
+## Review 2 (RETURN)
+
+T0966 part (a), design loop 1, 1450d6f6c: **RETURN**
+
+I read the design, all 176 rows, the answers to Review 1, `evaluate-when.md` (3d50e85df) and the main cited pages of VC 12.0 and ED 7.0. I did not open every cited page or the 2.3 U2 Japanese pages. Small programs were tried with `run` of the main binary; no compiled or Java trials.
+
+**Must change (1 to 6 before any code)**
+
+1. **Programs with a certain result are refused (MUF-231, 083, 249).**
+   - "If both can show, read or write something outside" is a possibility. It refuses `f(1) + f(2)` where the DISPLAY is only on an error path. It also refuses two functions that read different files, where no order is visible.
+   - A function with a `CALL` by an item "can" do anything, so it falls under 231 too. That contradicts MUF-233 ("not refused for a possibility").
+   - Look in the run, as for 081: did the first activation really do output or input, and does the second one too? The subject in 083 has the same fault: if the first `WHEN` matches, both readings give one activation.
+   - Rows needed: DISPLAY not reached, two different files, `CALL` by an item in both, first `WHEN` matches.
+2. **MUF-229 cannot be built as described.** The caller is to hold and compare bytes of the function's own `WORKING-STORAGE`.
+   - `Place` and `Area` (`cobaltite-ir/src/lib.rs:1175`) reach own, parameter, external, outer and based storage, never that of another unit.
+   - Before the first activation those items do not have their `VALUE` yet (step 3 of "At an activation"). The comparison would then differ although the function changed nothing: a false refusal at the first execution.
+   - Say who compares, where, and what counts as "before" at the first activation. Add the row: item with `VALUE`, function leaves it unchanged, first execution.
+3. **The analysis behind 081, 229 and 231 does not exist, and the design presents it as there.** `Effect` (`semantics/src/calls.rs:188`) is "what a program does with a parameter". I found nothing in it on `EXTERNAL` items, own `WORKING-STORAGE` or input and output. List these as new parts, with what is assumed when unknown.
+4. **The check across blocks would stop MUF-228 with an internal error.**
+   - In `MOVE addup (X change (X)) TO Z`, the activation of `addup` is sent X, which `change` has changed. `evaluate-when.md` has only `Role::Sent` and `Role::Received`, and `Sent` in a MOVE is `Once`, so step 6 there reports a gap. The page wants 12.
+   - Arguments need a role of their own. `operands` takes an `Operation`, not an `End`.
+   - `known` takes one list of operations, so it cannot see an activation either. Java will need that for WHN-168; add it to "What is needed".
+5. **A sender beside a function in the receiver's subscript has no row, and the general rule makes it a point.**
+   - `MOVE X TO T (change (X))` and `MOVE T (I) TO A (next (I))` are settled by the MOVE page: "MOVE a(b) TO temp", then the receivers. So the old X is sent.
+   - `ADD X TO T (change (X))` is settled by `uuc1742953047803` in the same way. Add rows, and name the sender in the table "Order of evaluation".
+   - Splitting a MOVE into one operation for each receiver also needs its sender held. That is T1126's work and is not among the "first three" that `activations.rs` would do alone. So step 1 either depends on T1126 or refuses this form; T1126 is not in `depends`.
+6. **MUF-225 rests on a wrong reason.** The value needs no description: the bytes of the operands (I) can be held before the activation, as 081 already does. Build it, or say "not yet" without that reason. The same question for ADD, SUBTRACT, MULTIPLY and DIVIDE has no answer.
+7. **Forms without a row:**
+   - A user function inside an intrinsic one: `FUNCTION MAX (addup (1 2) 3)`, `NUMVAL (addup-text (X))`, `LENGTH`. Only the reverse is there (035).
+   - An operand whose place changes: `T (I) + change (I)`. Which bytes are compared, and what if the new I is out of range? The comparison itself must not raise the subscript error.
+   - `COMPUTE T (I) = F (I)`, `ADD F (I) TO T (I)`, `GIVING` with several receivers, `REMAINDER`.
+   - Receivers of STRING, UNSTRING and INSPECT with a function in the subscript, or a subscript which the sent function changes. The UNSTRING page has its own times (`bwn1767610611286`).
+   - `CALL "SUB" USING T (addup (1 2))`: the argument is a data item, only its subscript has the function. 126 to 128 do not cover it.
+   - A size error in an argument (037) when the statement has `ON SIZE ERROR`: is that phrase taken?
+   - `REPOSITORY` with one name both with and without `INTRINSIC` (must be identical), and `FUNCTION ALL INTRINSIC` beside a user function with an intrinsic name (`ekk1775816624444` forbids it).
+   - `EVALUATE` with `THRU`, `ALSO` and several `WHEN` before one statement; `addup (T (ALL))`; `seven ()`.
+8. **The column `check` contradicts the page.** The page says `check --for` tells every "not yet" and every point that the source alone decides. These rows have `n/a`: 016, 032 (literal), 056, 059, 061, 062, 083, 085, 086, 088, 092, 122, 124, 129, 225, 231. Put `no` where the refusal stays before the run, so that a test is owed.
+9. **MUF-251 omits the subject of EVALUATE** ("WHEN of SEARCH and EVALUATE") and a function in a subscript inside a combined condition, `A = 1 AND T (addup (1 2)) = 3`. Both would pass step 1 unrefused by the row.
+
+**Small points**
+- 239 leaves out 083, 112, 231, 237, 245, 246 and 249: each point needs its test at `unguaranteed` in both ways.
+- 124: the STOP page says more than size and type. Identifier-1 "must not be a function-identifier" if it is a POINTER, which suggests that others may be. `qve1742953075164` has "in most places that intrinsic functions may be invoked". "Not yet" stays right; correct the source text.
+- 118: the page supports the refusal, but `PERFORM FUNCTION INTEGER (2.5) TIMES` runs today. Say why the two differ, or report it to the PM as an open point.
+- 028 gives no status: write the number, also for `STOP RUN` after the function set RETURN-CODE.
+- 089 and 084 give no words of the message. Write them, so that a syntax error cannot pass as the refusal.
+
+**What holds**
+- Arguments by reference, by content and by value, their order, `RETURNING`, state between calls, conditions that stop early, 130 to 133, and 056 as a point all agree with the pages.
+- 083 is rightly a point: HRLHLHPDF903 and `vir1742952952903` differ. Only the place of its refusal is wrong.
+- 112 follows the PM's decision and refuses only where the register really differs.
+- 081 compares in the run, which is right.
+- Trials agree with 037, 064 (`00150-`) and 065.
+- An end of its own, `End::Activate`, and the hidden item for each result are sound. `sections.rs` already does the same for sections.
+- Java refuses before it writes, and 147 and 148 cover it.
+
+**Can step 1 be coded and tested alone?** Yes in its cut, once 1 to 6 and 9 are settled; 231 and 229 belong to step 1. With 5 it needs T1126 first, or a refusal of functions in receiver subscripts until then.
+
+**Line for `cases.md`:** "Bytes compared before and after a call: can the code that compares reach that storage, and has it its first value yet at the first execution?"

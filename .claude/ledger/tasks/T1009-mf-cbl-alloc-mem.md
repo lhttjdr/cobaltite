@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -371,3 +371,30 @@ T1009, design and rows only (design/mf-library-memory.md, mf-library-memory.tsv 
 
 A table that repeats what each routine reads is a second description of the routine, and goes wrong at each flag. Preferred: the check stands where the routine reads. Every routine reads its arguments through one accessor (Rust runtime for run and compiled; its counterpart in Java), which refuses unknown bytes (UCA072) at exactly the bytes asked for; a routine reads everything it needs before it changes anything. Then no hole and nothing too wide is possible. The table keeps only what must be known WITHOUT a run, for lint and graph (T1017): length in which argument, may it go behind the item, address given out.
 If the code speaks against it (a routine that must write before it has read all), the author says where.
+
+## Review 5 (RETURN)
+
+T1009, design of the accessor and rows MLM-119 to 137 (read against the code and pages, nothing run): **RETURN**. The approach is right and settles all of my last review; the Java side as written does not hold.
+
+**Must change**
+1. **Java: `Area.part(from, count).text()` refuses neither memory of CBL_ALLOC_MEM nor undefined bytes.** The design rests on "`Area.text()` refuses unknown characters itself".
+   - `Cobol.java:6044` calls `checkUnknown`, which knows only the list of ranges of the description. The memory has characters of `unknownChar` (`notKnown`, `Area.fill`); `text()` returns them as they are, and `bytes()` in ISO 8859-1 makes "?" of each. Undefined bytes (UCA052, MLM-137) are asked by `Cobol.used`, not by `text()`.
+   - So without `check_given`, CBL_WRITE_FILE would write "????" with status 0. "A read which is too wide stops" is false too.
+   - The accessor has to do what `m.bytes` of `CobolSql` does (line 1703): `unknownWhy`, `Cobol.used`, then the text. Correct the sentence as well.
+2. **Numbers BY VALUE in Java have no accessor.** `length_of_library` (`java/src/library.rs:301`) and `java/src/unit.rs` read them in the translated code, which only `check_given` protects today, and MLM-135 looks at the runtime classes only.
+   - This concerns length, name-length, mem-size, flags, the pointer of CBL_FREE_MEM and the length of MFU_ASSERT_FAIL. In compiled programs `cbl_unit_fail` reads its length unchecked too.
+   - Say who checks them. MLM-110 has only "a length": add mem-size or flags, the pointer of CBL_FREE_MEM, and the length in MLM-131, each not filled.
+3. **A stop with a half-done effect is possible: the item of RETURNING.** `byte_file_done` of the interpreter finds its place after `byte_files::execute`. CBL_CREATE_FILE or CBL_DELETE_FILE with `RETURNING RC(I)`, I out of range: the file is made or removed, then the run stops. Compiled programs find the place before the CALL (`llvm/src/emit/library.rs`). "The places of all arguments" must include RETURNING, in all routines. Row: the file is untouched, in all three ways.
+4. **MLM-134 would miss the paths which fail.** Its list has flags and lengths 0 only. With a handle which is not open and a buffer not filled, Rust `write()` reads the buffer first (UCA072), but Java returns the status of the wrong mode first (`CobolByteFiles.write`), and also asks UCA054 before it reads. State one order (Rust's: read, then look at the handle) and put in the list: handle not open, wrong mode, offset behind the end. Java also reads offset and count twice; equal lists need one read each.
+
+**Your questions**
+- **All read before a change:** yes, for the arguments. Checked: split, join, locate, read, write, open, copy, rename, text and logic, SQLNUL, SQLPRC, SQLGLM, SQLGLS, SQLROWIDGET, MFU. "Comes back as a list" is true only in Rust; Java puts directly, but after its last read, which is enough.
+- **Bypass in Rust:** not in the library routines, they get places and no memory. SQLLIB and MFU are written twice (interpreter and `native/src/sql.rs`, `unit.rs`, on raw bytes). MLM-134 has compiled `n/a` and cannot see these; only the cases 127 to 132 do. They lack SQLGLS with STMLEN not filled (127), and the length in 131.
+- **Bypass in Java:** MLM-135 must name its classes, `CobolSql` (its SQLLIB part) and `CobolUnit` included. `rawBytes` there is used for the size only: allow it by name.
+- **MLM-130:** the order is `ours`; 11-15 does not tell it. It is well supported: CALLS-161 has it for GIVING from ANSI X3.23-1985 IV-18, CALLS-450 for arguments. Cite these. `run` changes its result, so the guide needs a line on it.
+
+**In order:** flags 128, join with length 0 and with flag2, the end of a quoted name, order of split and locate; what remains of the table, for lint and graph (`Item` and `Storage` match the refusals); MLM-119 to 129, 132, 133, 136, 137, but for the additions above.
+
+**For cases.md:** "A check moved into the reading function: does that function refuse every kind of mark (range, character, undefined), and who reads the numbers BY VALUE and finds the item of RETURNING?"
+
+Cause of the third return (pm): the design rested on a sentence about `Area.text()` which was not checked in the code. Roles from now: this agent stays the designer; the code is written by another.

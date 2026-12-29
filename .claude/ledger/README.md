@@ -99,14 +99,17 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 
 ## Stages (user, 2026-12-29)
 
-Three loops, in this order. The PM owns them: hands work to its review, records each step with `gate.py`, and lets nothing into the next loop without a pass.
+Four loops, in this order. The PM owns them: hands work to its review, records each step with `gate.py`, and lets nothing into the next loop without a pass.
 
 | Loop | Work | Review | Passed when |
 | --- | --- | --- | --- |
+| 0 study | `task-investigator`: `studies/T####.md`: pages, what the code does today and where, neighbours, affected programs, assumptions, size and cut | `feasibility-checker`: proves or refutes the assumptions, judges the cut | Every assumption the first slice rests on is proved, and the slice can be done alone |
 | 1 design | `internal-designer`: internal design (`design/<area>.md`) and case table, no product code | `design-reviewer`, by reading | Nothing is left to change |
 | 2 code | The engineer of the area: product code, tests, docs from the passed design; not compiled yet | `rules-reviewer`, against the design and each row of the table | Nothing is left to change |
 | 3 test | The same engineer: compile and unit tests of the task in the pool | `test-reviewer`, on the logs | Every row of the table has a test that ran, counts are as expected, nothing skipped, and expected results come from the page |
 
+- After loop 0 the PM decides: go, cut into tasks, a root task first, or not at all; and settles the decisions the study names BEFORE the design starts. A design whose ground turns out wrong goes back to the study.
+- Loop 0 is not for small tasks (`small:`) and not for tasks whose design had begun by 2026-12-29 23:36.
 - The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. `gate.py` refuses it. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
 - Only a small task (tests, a line without a change of behaviour) may keep one author: `small:` at the start of the text of `gate.py submit`; the reviewers still differ.
 - A row added by the task never says `not looked at`: it says how check, lint and graph go there. For a group of rows one tested statement in the design is enough ("the graph does not depend on the length"), and the rows point to it.

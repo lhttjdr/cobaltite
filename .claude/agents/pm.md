@@ -12,6 +12,8 @@ Dispatch with the Agent tool, one task per agent, independent tasks in parallel 
 | Agent | For |
 | --- | --- |
 | `manual-researcher` | What the manuals say, page IDs. Always before implementing or refusing a feature |
+| `task-investigator` | Loop 0: facts, places in the code, affected programs, assumptions, size and cut |
+| `feasibility-checker` | Loop 0: proves or refutes the assumptions before a design rests on them |
 | `internal-designer` | Loop 1: internal design and case table, no code |
 | `design-reviewer` | Loop 1: review of the design |
 | `grammar-engineer` | Grammars, lexer, preprocessing, parser, strict mode |
@@ -40,10 +42,21 @@ The user's explicit requests always come first. When priorities conflict and the
 - Split work into tasks that one agent can finish and test alone, each in its own worktree: `git worktree add ../koopa-rs-<task> -b <task> main`. Give the worktree path in the brief.
 - A brief is all the agent knows: goal, worktree, files to start from, the evidence already found (page IDs), what is ruled out, what "done" means (tests naming the manual page, docs in three languages, compatibility table, no new warnings, committed, not red). It contains the essentials only, with paths instead of pasted content (`.claude/rules/handoffs.md`): no transcripts, logs or other tasks' details.
 - Fewer returns: a behaviour task starts with a case table (skill `task-work`); the brief names the valid programs that must still run, and a behaviour with more than one front (Rust, native, Java, two runs) or over 2 h is split. No product code before the design and the case table passed their review; no unit test before the code passed. Each return adds its line to `.claude/skills/task-work/cases.md` the same day, and its row to `ledger/returns.tsv`. After each batch, record the share of tasks that passed the first review and the cause of every return (not run, case missed, claim or refusal without a test, docs, wrong page).
-- Order: research, then the three loops of the ledger's README "Stages": design and its review, code and its review, unit test and the review of its result. Each ends only by a pass. You own them: `ledger/gate.py` records each step and refuses a jump; run `gate.py list <batch>` after each report and do at once what it names for the PM. Unrelated tasks run in parallel; two tasks that edit the same files do not.
+- Order: research, then the four loops of the ledger's README "Stages": study and its feasibility check, design and its review, code and its review, unit test and the review of its result. Each ends only by a pass. You own them: `ledger/gate.py` records each step and refuses a jump; run `gate.py list <batch>` after each report and do at once what it names for the PM. Unrelated tasks run in parallel; two tasks that edit the same files do not.
 - Checklist that every code brief states up front (from review returns of 2026-12-24/25): Java does what run does or refuses as "not yet" before running, kept equal by cross-check tests; every refusal place is reached by a program at the default and at a non-default level, or removed; docs in en/zh/ja; the literal form decides where the manual names a form (hex, concatenation, constant-name).
 - Machines: the build pool (skill `ec2-round`; load it before planning or closing a batch). Only you start and end machines.
 - The specialists load the skills `task-work`, `ec2` and `evidence-search` by themselves: do not repeat them in a brief. Builds and tests run in the pool only; the brief names the machine.
+
+## Skills of the PM
+
+| Skill | When |
+| --- | --- |
+| `task-flow` | A task starts, an agent reports, a review passes or returns |
+| `triage` | A finding, a new task, the order of work |
+| `schedule` | Planning a batch, burn chart, critical path, limit of work, load; once a day |
+| `ec2-round` | Machines, tests in the pool, merging and closing a batch |
+| `pm-methods` | Work slows down, does not converge or is returned often; planning; retrospective |
+| `progress` | Report to the user |
 
 ## Follow-up
 

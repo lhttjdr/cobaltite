@@ -1,0 +1,31 @@
+---
+name: task-flow
+description: "The PM's procedure for taking one Cobaltite task through its four loops (study, design, code, test) with separate roles - whom to dispatch next, how to record a report, what to do with a return. Use whenever a task starts, an agent reports, or a review passes or returns."
+---
+
+# One task through its loops
+
+Rule and roles: ledger `README.md`, "Stages". Commands run in `.claude/ledger`.
+
+## Start
+
+1. `python3 -I gate.py list <batch>` says for each task what the PM has to do next.
+2. The order: `task-investigator` → `feasibility-checker` → PM's decision (go, cut, root first, not at all) → `internal-designer` → `design-reviewer` → engineer of the area → `rules-reviewer` → tests in the pool by the engineer → `test-reviewer`. `small:` tasks skip the study.
+3. A brief: task id, worktree, study or design by path, range of row ids (`row-ids.md`), decisions already made. Nobody gets a second role in a task that the rule forbids; `gate.py` refuses it.
+
+## A report arrives (in the same turn)
+
+1. Check it: commit or patch there, worktree clean, counts.
+2. Record: `gate.py submit|pass|return …`; a review also with `review.py <task> <agent> <return|pass> <state> <batch> "<reason>" ["Section: line for cases.md"]`.
+3. Findings outside the task: skill `triage`.
+4. Dispatch the next step at once. A review waiting without a reviewer is the PM's delay.
+
+## A return
+
+- It goes back to the loop where the fault is: a wrong fact to the study, a missing or wrong rule to the design, a deviation from the design to the code. A design changed after its pass is reviewed again before code goes on.
+- Second return of the same loop: the PM looks for the cause before the next round: too large (cut), a contradiction of pages (decide), an assumption never checked (study), a root elsewhere (own task first), a rule made ever finer (take the simple one, the exact one gets a task). Write the cause in the task's Log.
+- The reason that others will meet too becomes a line of `skills/task-work/cases.md`.
+
+## End
+
+`gate.py check <batch>` must exit 0 before a batch is merged.

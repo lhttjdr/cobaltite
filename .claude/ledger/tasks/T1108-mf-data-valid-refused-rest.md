@@ -2,7 +2,7 @@
 id: T1108
 title: MF: the rest of the valid data descriptions and program structure forms which are refused
 short: 数据描述：合法写法被拒（其余）
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -21,7 +21,11 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 
 ## Log
 
+- 2026-12-29 23:37 task-investigator: study started (studies/T1108.md); no code
+
 ## Time
+
+- 2026-12-29 23:36 → (open) task-investigator (study)
 
 ## Result
 

@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- Bytes compared before and after a call: can the code that compares reach that storage, and has it its first value yet at the first execution?
+- A check moved into the reading function: does it refuse every kind of mark (range, character, undefined), and who reads the numbers BY VALUE and finds the item of RETURNING?
 - Uses that set an address: also CALL RETURNING or GIVING ADDRESS OF, and INVOKE?
 - A table of read bytes: for each flag and each length 0, which fields does the routine then not use? Does the end of a name know quotation marks?
 - When something is looked at before a statement: does control come to it at all, and is the sender's look before the receiver's?

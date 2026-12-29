@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 5
@@ -12,7 +12,7 @@ branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 85
-actual_min: 83
+actual_min: 89
 batch: 297
 ---
 
@@ -21,6 +21,7 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-29 23:34 runtime-engineer: another agent writes the code. No code was begun, so there is no code-begun.patch. Design completed ("Where it is in the code"); LKP-129 corrected (cobaltite.296: a use of A silences remarks on what redefines it); LKP-156 to 159 new. The design changed after its pass: look again.
 - 2026-12-29 23:28 runtime-engineer: review 7: a routine gives its argument away unless the table of T1009 proves that it stays in the item; MQI, DL/I and OpenTP1 are not known until T1141 (then LKP-153, DFL-834 change to no words). LKP-150 to 155, DFL-830 to 834. design-simple-rule.patch renewed.
 - 2026-12-29 23:12 pm: decided: LKP-121 keeps DAT001 with "unless T …" (the remark says what is not known); ADDRESS OF stays in this task (same place in the code, found.md line B is closed by it)
 
@@ -60,7 +61,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 23:14 → 23:17 runtime-engineer (design of the simple rule, no code, 3 min)
 - 2026-12-29 23:20 → 23:23 runtime-engineer (library routines in the design, no code, 3 min)
 - 2026-12-29 23:25 → 23:28 runtime-engineer (given away as the default, table of T1009 named, no code, 3 min)
-- 2026-12-29 23:28 → (open) runtime-engineer (code of loop 2, no machine)
+- 2026-12-29 23:28 → 23:34 runtime-engineer (read the code for loop 2, design completed, no code written, 6 min)
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T1126
 title: Root 4: subscripts and senders are found when the page says: each operation says once or late (held.rs of T1046)
 short: 根源：下标求值时机不统一
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -13,10 +13,10 @@ depends: [T1122, T1046]
 claims: []
 progress: 35
 batch: 297
-commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df]
+commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15]
 started: 2026-12-29
 updated: 2026-12-29
-actual_min: 60
+actual_min: 66
 ---
 
 ## Brief
@@ -31,13 +31,14 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:05 runtime-engineer: stopped the code on the new order. Design and table corrected for points 1 to 11, db5729cb4 (107 rows: 41 defect, 61 no-test, 5 unsettled). precheck.py text main: exit 0; own format check of the table: 0 faults; cargo test design_cases not run. Code of slice 1 as it was, never compiled: ~/.cobaltite/patches/batch297/t1126/slice1-code.patch (on 420d9d549 or db5729cb4), also uncommitted in the worktree; programs of the rows: cases.txt there.
 - 2026-12-29 23:22 runtime-engineer: design of part (a), 10a4f15c2: mechanism, MOVE, TRUNC"ACU", looks of Java (79 rows: 36 defect, 41 no-test, 2 unsettled). precheck.py text main: exit 0; own format check: 0 faults; cargo tests design_cases and manual_pages not run. No code changed. Saved for later in ~/.cobaltite/patches/batch297/t1126/part-b/: part-b.tsv (59 rows), initialize-for-T1137.tsv (8 rows), design-whole.md (the page with all statements), evidence.patch.
 - 2026-12-29 23:28 runtime-engineer: review 3 answered, 3d50e85df: section 6 and what it needs in 3, 5, 9, 10; 5 new rows (84: 38 defect, 44 no-test, 2 unsettled). precheck.py text main: exit 0, own format check 0 faults; cargo tests not run. No code changed.
+- 2026-12-29 23:35 runtime-engineer: role is now designer only; no code written today. All code saved as ~/.cobaltite/patches/batch297/t1126/code-begun.patch on 3d50e85df (14 files, applies cleanly, never compiled), worktree clean. What the code needs and the page did not say: 2c8226e15 (sections 3, 5, 8, 9, 10, 11, WHN-171 to 173). Not reviewed yet: it changes the passed page where `is_taken` was said to fall away.
 
 ## Time
 - 2026-12-29 22:15 → 2026-12-29 22:40 runtime-engineer, 25 min (step 1)
 - 2026-12-29 22:46 → 2026-12-29 23:05 runtime-engineer, 19 min (slice 1 begun, design corrected)
 - 2026-12-29 23:08 → 2026-12-29 23:22 runtime-engineer, 14 min (design part (a))
 - 2026-12-29 23:26 → 2026-12-29 23:28 runtime-engineer, 2 min (section 6)
-- 2026-12-29 23:29 → (open) runtime-engineer
+- 2026-12-29 23:29 → 2026-12-29 23:35 runtime-engineer, 6 min (code read, design completed)
 
 ## Result
 

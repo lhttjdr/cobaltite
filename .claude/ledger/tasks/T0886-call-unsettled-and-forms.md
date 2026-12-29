@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -74,6 +74,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 23:17 → 23:22 runtime-engineer (5 min, design and table after review 4, no code)
 - 2026-12-29 23:24 → 23:28 runtime-engineer (4 min, design and table after review 5, no code)
 - 2026-12-29 23:30 → 23:32 runtime-engineer (2 min, design and table after review 6, no code)
+- 2026-12-29 23:36 → (open) runtime-engineer
 
 ## Log
 
@@ -356,3 +357,40 @@ T0886 round 6, design and rows only (round6/design.patch). By reading; programs 
 ## Decision after the fourth return (pm, 2026-12-29 23:30)
 
 Two or more parameters of one storage are rare, and each round finds a finer case. The rule of UCA078 is NOT made finer any more: it does not look at the order of statements. What it refuses although the result is certain is named in the design and the guide by kind (address set and only that item used; a read of the address after a SET of the same item; another parameter used only before the SET; ENTRY), with `unguaranteed` as the way out, one row for each kind. To correct are only: CALL RETURNING or GIVING ADDRESS OF and INVOKE (new uses, one and two parameters), the row 1164 (MF only), 1166, 1167 and 1177, and the quotation of HRLHLHPDF307.
+
+## Review 7 (RETURN)
+
+T0886 round 7, design review (round7/design.patch; the worktree has the same). By reading; error texts tried with `cobaltite.296`.
+
+**Verdict: RETURN**, only for two gaps which would make the coder ask or guess. The rules, pages and results are settled. I ask for no finer rule.
+
+**To change (both in design/calls.md, section UCA078)**
+
+1. **It is not said which records share which `Based` when two or more parameters have one storage, nor how one SET reaches all of them.** `Based.records` is described for one parameter only. Open for the coder:
+   - `storage` (crates/cobaltite-ir/src/lower.rs:1580-1620) makes a parameter a based record only if its own address is used. With `USING A B` and only `SET ADDRESS OF A`, B stays `Area::Parameter` and has no pointer to move, but CALLS-1156 needs it to move.
+   - A which is no parameter (`USING B C`) needs two places. Where the point does not count, it has a record of its own without a number (CALLS-1177, 1253, 1263, 1264: "A is used, but it has no address"). Where UCA078 is accepted, it shares that of C (CALLS-1159, 1258).
+   - `Operation::Point` and `Allocate` have a list `to`, but `Returning::Item` (crates/cobaltite-ir/src/lib.rs:964) has one place. CALLS-1252 needs the address in every pointer after the CALL.
+
+   A table like this would do; the author should check it against the code:
+
+   | Case | Based records | A statement which gives an address |
+   | --- | --- | --- |
+   | One parameter | one, with all records of the storage and its number | sets its pointer |
+   | Several, the point does not count | each parameter with what belongs to it; A which belongs to none: its own, without a number | sets the pointer of the item named |
+   | Several, UCA078 accepted | each parameter based, also if its own address is not used; A which belongs to none: in that of the last parameter | sets all pointers: list `to`; for CALL RETURNING the pointer which comes back, then a `Point` to the others |
+
+   Say also that the SET in a contained program (CALLS-1174 at `unguaranteed`) sets all pointers of the outer one.
+
+2. **The text of UCA078 is missing.** The rows say only "names the item and the parameters". Tests compare messages and the guide quotes them. Give the exact text which goes to `decide`, as CALLS-1161 has it, for `USING A B` and for `USING B C`, and the warning at `unguaranteed`. Say where it points (the statement or the item), and that it comes once for each storage.
+
+**Nits, no new round needed for them**
+- CALLS-1259 for MF: with two different arguments at `unguaranteed`, UCA067 is asked too. Say "one argument for A and B", or accept both points.
+- "Refused though the result is certain ... `unguaranteed` as the way out" does not hold for BY REFERENCE ADDRESS OF A and EXEC CICS (CALLS-1161). Add half a sentence.
+
+**Read and in order**
+- CALLS-1250 to 1264, 1164 (now MF only), 1166, 1167, 1177, 1264 as a row of its own, and the four kinds of certain programs.
+- CALLS-1254: the text for RETURNING and GIVING is what 296 says for IBM; p. 323 names identifier-5 as a data item of the DATA DIVISION.
+- CALLS-1255: "not yet" is told openly. I did not confirm its exact text, as my MF test program stopped earlier.
+- HRLHLHPDF307: the two sentences are now quoted apart, in the design and in the evidence.
+- The table of uses agrees with the rows; no row id is there twice.
+- The table of places for Java can be coded from as it stands.
