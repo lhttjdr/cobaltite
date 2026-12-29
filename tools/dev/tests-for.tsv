@@ -164,6 +164,7 @@ crates/cobaltite-ir/src/unknown.rs	@unknown
 crates/cobaltite-java/src/areas.rs	java:pointers java:files_and_calls java:starting_values
 crates/cobaltite-java/src/assigned.rs	@languagejava
 crates/cobaltite-java/src/calls.rs	@calls cli:library_routines_java
+crates/cobaltite-java/src/CobolByteFiles.java	cli:library_byte_files cli:library_routines_java
 crates/cobaltite-java/src/Cobol.java	@languagejava cli:arithmetic_cases cli:strings_cases cli:control_cases
 crates/cobaltite-java/src/CobolDatabase.java	java:sql @database
 crates/cobaltite-java/src/CobolDescription.java	java:descriptions
@@ -173,6 +174,7 @@ crates/cobaltite-java/src/CobolMarkup.java	java:markup
 crates/cobaltite-java/src/CobolSort.java	@tables
 crates/cobaltite-java/src/CobolSql.java	java:sql @database
 crates/cobaltite-java/src/CobolUnit.java	cli:unit_test
+crates/cobaltite-java/src/CobolWholeFiles.java	cli:library_files cli:library_routines_java
 crates/cobaltite-java/src/comments.rs	java:programs
 crates/cobaltite-java/src/data.rs	@languagejava java:starting_values
 crates/cobaltite-java/src/encoded.rs	java:names_in_source_encoding java:mixed_sources java:messages_in_source_encoding
