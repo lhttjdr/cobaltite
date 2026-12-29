@@ -107,3 +107,14 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:59	T1108	pass	study	a594e299f667d1f4f	A,ADDRESS_OF_PROGRAM;C_is_T1152	
 2026-12-29 23:59	T0997	return	study	a120ccfac36051993	two decisions of the PM open: D1, D2	study
 2026-12-29 23:59	T0997	submit	study	ae40bd98100ec0e85	studies/T0997.md with the check and the decisions D1, D2	
+2026-12-30 00:00	T1132	submit	study	af07483a543bc39b6	studies/T1132.md	
+2026-12-30 00:00	T1127	submit	design	a6bc64f262f87b286	1c134e09d, SHS-001 to 057, 8 slices	
+2026-12-30 00:02	T0997	pass	study	a120ccfac36051993	second check: D2 stands, D1 as the check corrected it	
+2026-12-30 00:02	T0966	submit	design	a30f7d2088c0685a0	35a2bd201: K1 (MUF-290 to 292), MUF-287, MUF-293	
+2026-12-30 00:02	T1118	submit	design	a5998962d6c1dd601	round5-design.patch: K3, K4	
+2026-12-30 00:02	T1126	submit	design	a607cd9c0f37f8700	7c05b004f: K2 (WHN-181 to 185), K10 (WHN-168)	
+2026-12-30 00:03	T0966	pass	design	a7aaefd42308ddf2e	35a2bd201: K1, MUF-287, 290 to 293	
+2026-12-30 00:03	B297	return	itdesign	a5638205bed30b5bb	T0966:design cases 1,2,5,6,7,9,11 contradict the designs; B REDEFINES A as two parameters and marks through a function not covered; 11 rows repeat unit rows	
+2026-12-30 00:03	T1063	submit	study	a28cd296d7b198a7f	studies/T1063.md, slice 1 of 5	
+2026-12-30 00:04	T1017	submit	design	a0b3be8e0af3100eb	design-additions.diff: K5 to K8	
+2026-12-30 00:04	T1017	return	design	a9d3ad5529121b558	is_argument also counts a section used as a function; no value of address for CBL_ALLOC_MEM; LKP-157/162 without control	

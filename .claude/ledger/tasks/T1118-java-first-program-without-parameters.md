@@ -52,6 +52,8 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 
 - 2026-12-29 23:57 java-engineer: design and rows of the looks of Java, no code: design/calls.md "How Java looks at places", checks-of-operations.md section 5 step 1, rows CALLS-1200 to 1234, 1240 to 1242; on T1126 b5e289f98. Patch ~/.cobaltite/patches/batch297/t1118/round4-design.patch, not committed: the tests in crates/cobaltite-java/tests/looks.rs do not exist yet. Tried with run and java of cobaltite.296 (MF and IBM, part with GC). Not shown by it: 1214 with STRING (Java refuses a group with a varying table there; only the IF is in the row), 1215, 1216, 1229, 1232 (by reading), 1242; compiled nowhere. Java of 296 gives other results than the row for 1220, 1221, 1222, 1223, 1225, 1227, 1228, 1230, 1231; run for 1220, 1221 (with marks), 1223, 1225, 1227, 1230, 1231.
 
+- 2026-12-30 00:00 java-engineer: K3 and K4 of it/B297.md in the design: new memory of CBL_ALLOC_MEM in both lists (every program of such a run), `looks_of_routine(&mut self, call: &Call) -> Result<Option<Place>>` of looks.rs for T1009 (library.rs, unit.rs), rows CALLS-1235 to 1239 and 1243. By reading T1009 at 507ad680f and its worktree: cobaltite.296 has no CBL_ALLOC_MEM, so 1235, 1236, 1238, 1239 and 1243 were not tried, nor was 1237. The run/compiled side of CALLS-1220 to 1231 goes to T1125 slice 2 (coordinator). Patch ~/.cobaltite/patches/batch297/t1118/round5-design.patch, against the branch, whole (replaces round 4).
+
 ## Time
 
 - 2026-12-29 13:41 → 2026-12-29 14:10 grammar-engineer (ADDRESS OF part, beside T1107, with the waits)
@@ -62,6 +64,7 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - 2026-12-29 21:42 → 22:02 java-engineer (with T1133, one session)
 
 - 2026-12-29 23:29 → 23:57 java-engineer (design of the looks, with the trials)
+- 2026-12-29 23:59 → 2026-12-30 00:00 java-engineer (K3, K4)
 
 ## Cases
 
@@ -87,7 +90,7 @@ Valid programs which must not be refused or change:
 Not part of it, stays as it is: a CALL with fewer arguments whose use Java does not find (refused at the translation), the class library which calls programs (CALLS-732), a first program which is called too (CALLS-733). EXEC SQL does not apply: without a description it is refused before.
 - CALLS-1100 to 1105: looks at unknown and undefined bytes at places which are not come to (the four programs of review 3 among them)
 
-Looks of Java (design of round 4): CALLS-1200 to 1234 and 1240 to 1242 in design/cases/calls.tsv; WHN-150 to 153, 170, 175 are corrected with its code.
+Looks of Java (design of round 4): CALLS-1200 to 1243 in design/cases/calls.tsv; WHN-150 to 153, 170, 175 are corrected with its code.
 
 ## Result
 

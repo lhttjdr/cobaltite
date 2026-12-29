@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 8
@@ -12,8 +12,8 @@ branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
 progress: 20
-actual_min: 50
-commits: [1450d6f6c, 8d48ee950, 167490d7f]
+actual_min: 52
+commits: [1450d6f6c, 8d48ee950, 167490d7f, 35a2bd201]
 batch: 297
 ---
 
@@ -22,6 +22,7 @@ batch: 297
 FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (since which release, REPOSITORY, arguments by reference, RETURNING, recursion), then a case table, then run, compiled and Java. Look at what other dialects have already. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
 
 ## Log
+- 2026-12-30 PM: design passed at 35a2bd201; slice 1 to be coded. The message of MUF-290 and the guide name the way out SSRANGE"2", with one test that such a function runs. Integration review: a function with USING A B where B REDEFINES A meets neither gate nor MUF-281 -> row and gate entry added by the designer.
 
 - 2026-12-29 08:31 manual-researcher: case table for part (a) begun in t0997-mf-research (reading and table only).
 - 2026-12-29 09:12 manual-researcher: table corrected for Review 1, all 16 points, cfc7a55f5. No code.
@@ -30,6 +31,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:30 runtime-engineer: internal design and table ready for rules-reviewer, 1450d6f6c. No code, nothing compiled.
 - 2026-12-29 23:43 runtime-engineer: design corrected for design-review-2, all points, 8d48ee950.
 - 2026-12-29 23:49 runtime-engineer: design corrected for Review 3, 167490d7f.
+- 2026-12-30 00:01 runtime-engineer: K1 (MUF-290 gate, 291 and 292 slice 2) and MUF-293 (slice 4), 35a2bd201; 218 rows, slices 81, 43, 72, 17, 5.
 
 ## Time
 
@@ -39,7 +41,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:18 → 23:30 runtime-engineer (12 min)
 - 2026-12-29 23:36 → 23:43 runtime-engineer (7 min)
 - 2026-12-29 23:45 → 23:49 runtime-engineer (4 min)
-- 2026-12-29 23:59 → (open) runtime-engineer
+- 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (2 min)
 
 ## Result
 

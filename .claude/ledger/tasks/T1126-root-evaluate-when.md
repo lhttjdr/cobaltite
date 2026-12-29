@@ -13,10 +13,10 @@ depends: [T1122, T1046]
 claims: []
 progress: 35
 batch: 297
-commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98]
+commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98, 7c05b004f]
 started: 2026-12-29
 updated: 2026-12-29 23:49
-actual_min: 72
+actual_min: 74
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ actual_min: 72
 Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 
 ## Log
+- 2026-12-30 PM: K2 stands: a part longer than the copy stops at the copy. Cases 5, 6, 7 of it/B297.md are to be corrected to that.
 - 2026-12-29 PM, cause of the returns: the first design described results, not what the coder has to write (signature, order in Java, what happens until T1118). Decision: the looks at held operands go behind the hidden variables in this task; `known` takes an enum for the operand.
 
 - 2026-12-29 22:18 pm: step 1: design and case table, reviewed before the code.
@@ -35,6 +36,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:35 runtime-engineer: role is now designer only; no code written today. All code saved as ~/.cobaltite/patches/batch297/t1126/code-begun.patch on 3d50e85df (14 files, applies cleanly, never compiled), worktree clean. What the code needs and the page did not say: 2c8226e15 (sections 3, 5, 8, 9, 10, 11, WHN-171 to 173). Not reviewed yet: it changes the passed page where `is_taken` was said to fall away.
 - 2026-12-29 23:41 runtime-engineer: design-review-5.md answered, ccbe17a0d: 1 → section 11 (border), WHN-174; 2 → sections 3 and 6 (`Which`, no rules, GC reads again), WHN-175; 3 → section 9, WHN-176 to 178 and 180; 4 → section 3, WHN-179; small: WHN-172, 173, section 10. precheck.py text main: exit 0, own format check 0 faults, cargo tests not run.
 - 2026-12-29 23:45 runtime-engineer: WHN-177 with unguaranteed sends the held bytes, b5e289f98 (table, sections 9 and 11). No other row differs: CALLS-580 to 585 and 700 are one operation each.
+- 2026-12-30 00:01 runtime-engineer (designer): K2 and K10 of it/B297.md in the design, 7c05b004f: WHN-181 to 185 (size of a copy), WHN-168 with the words of MUF-279. The code needs the stop when the copy is taken; tests of 181 to 185 only on the tree with T1017. With this, cases 5, 6 and 7 of it/B297.md expect the stop.
 
 ## Time
 - 2026-12-29 22:15 → 2026-12-29 22:40 runtime-engineer, 25 min (step 1)
@@ -45,6 +47,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:38 → 2026-12-29 23:41 runtime-engineer, 3 min (design, review 5)
 - 2026-12-29 23:42 → 2026-12-29 23:45 runtime-engineer, 3 min (design, WHN-177; start estimated)
 - 2026-12-29 23:49 → (open) runtime-engineer (code of part (a), loop 2)
+- 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (designer), 2 min (K2, K10)
 
 ## Result
 

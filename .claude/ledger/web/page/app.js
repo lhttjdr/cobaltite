@@ -4,7 +4,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const LOOPS = {study: ['先行调查', '--s1'], design: ['内部设计', '--s2'], code: ['代码', '--s3'], unit: ['单体测试', '--s4']};
 const PRIO = {high: '高', medium: '中', low: '低'};
 const VERB = {submit: '提交审查', pass: '审查通过', return: '退回'};
-const VIEWS = [['kanban', '看板'], ['gantt', '甘特图'], ['burn', '燃尽图'], ['aoe', 'AOE'], ['aov', 'AOV'], ['table', '表格']];
+const VIEWS = [['kanban', '看板'], ['gantt', '甘特图'], ['burn', '燃尽图'], ['aoe', 'AOE'], ['aov', 'AOV'], ['table', '表格'], ['done', '已完成']];
 const closed = t => t.state === 'merged' || t.state === 'dropped';
 const inWork = t => ['running', 'review', 'blocked', 'ready-to-merge'].includes(t.state) || !closed(t) && t.events.length > 0;
 const pad = n => String(n).padStart(2, '0');
@@ -41,7 +41,7 @@ function kanban(T, S, ui) {
     const max = ui.all?.[k] ? L.length : 15;
     return `<section class="column"><h2><i class="dot" style="background:var(${color})"></i>${name} <small>${L.length}</small></h2>` +
       L.slice(0, max).map(card).join('') + (L.length > 15 ? `<button class="more" data-more="${k}">${ui.all?.[k] ? '收起' : `显示其余 ${L.length - 15} 个`}</button>` : '') +
-      (L.length ? '' : '<p class="note">没有任务</p>') + '</section>';
+      (L.length ? '' : '<p class="note">没有任务</p>') + (k === 'done' ? `<button class="more" data-view="done">全部已完成的 ${S.closed} 个</button>` : '') + '</section>';
   }).join('') + '</div>';
 }
 
@@ -120,7 +120,14 @@ function table(T, S) {
     L.map(t => { const k = columnOf(t), open = t.deps.filter(d => S.open.has(d)); return `<tr data-id="${esc(t.id)}"><td>${esc(t.id)}</td><td>${esc(t.short)}</td><td>${k === 'plan' ? '待办' : k === 'batch' ? '集成测试' : LOOPS[k][0]}</td><td class="${badge(t)[1]}">${badge(t)[0]}</td><td class="n">${Object.values(t.returns || {}).reduce((a, b) => a + b, 0) || ''}</td><td class="n">${t.points ?? ''}</td><td>${PRIO[t.priority] || ''}</td><td>${esc(t.batch)}</td><td class="n">${t.est || ''}</td><td class="n">${t.progress} %</td><td>${open.map(esc).join(' ')}</td></tr>`; }).join('') + '</tbody></table></div>';
 }
 const network = k => `<p class="note">高优先级任务和它们要等的任务，每分钟按账本重画一次。${k === 'aoe' ? '线的长度是剩余估计工时，红色是关键路径。' : '箭头表示先后，红色是关键路径。'}</p><div class="chart net"><img src="/${k}.svg?${Math.floor(Date.now() / 60000)}" alt="${k.toUpperCase()} 网络图"></div>`;
-const MAKE = {kanban, gantt, burn, table, aoe: () => network('aoe'), aov: () => network('aov')};
+// Every closed task, the newest first; the long list is cut until the reader asks for the rest.
+function done(T, S, ui) {
+  const L = T.filter(closed).sort((a, b) => (b.end || 0) - (a.end || 0) || (a.id < b.id ? 1 : -1)), max = ui.all?.done ? L.length : 200, no = L.filter(t => t.state === 'dropped').length;
+  return `<p>找到 ${L.length} 个：合并 ${L.length - no} 个，决定不做 ${no} 个。任务文件都在账本的 tasks/done/ 里，不会删除。</p><div class="chart" style="padding:0"><table><thead><tr><th>编号</th><th>任务</th><th>结果</th><th>优先级</th><th>批次</th><th class="n">估计 h</th><th>完成时间</th></tr></thead><tbody>` +
+    L.slice(0, max).map(t => `<tr data-id="${esc(t.id)}"><td>${esc(t.id)}</td><td>${esc(t.short)}</td><td class="${badge(t)[1]}">${badge(t)[0]}</td><td>${PRIO[t.priority] || ''}</td><td>${esc(t.batch)}</td><td class="n">${t.est || ''}</td><td>${t.end ? clock(t.end) : ''}</td></tr>`).join('') +
+    `</tbody></table></div>` + (L.length > 200 ? `<button class="more" data-more="done">${ui.all?.done ? '收起' : `显示其余 ${L.length - 200} 个`}</button>` : '');
+}
+const MAKE = {kanban, gantt, burn, table, done, aoe: () => network('aoe'), aov: () => network('aov')};
 
 function figures(S) {
   const w = S.tasks.filter(t => !closed(t)), wait = w.filter(t => inWork(t) && t.gates?.[t.loop] === 'submitted').length, back = w.filter(t => inWork(t) && t.gates?.[t.loop] === 'returned').length;
@@ -150,7 +157,7 @@ function start() {
     if ($('batch').dataset.made !== opts) { $('batch').innerHTML = opts; $('batch').dataset.made = opts; $('batch').value = nums.includes(ui.batch) ? ui.batch : ''; }
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === ui.view)));
     $('rangebox').hidden = !['gantt', 'burn'].includes(ui.view); $('filters').hidden = ['aoe', 'aov'].includes(ui.view);
-    const q = (ui.find || '').toLowerCase(), T = S.tasks.filter(t => (!ui.batch || t.batch === ui.batch) && (!ui.prio || t.priority === ui.prio) && (!q || `${t.id} ${t.short} ${t.title}`.toLowerCase().includes(q)));
+    const q = (ui.find || '').toLowerCase(), T = (ui.view === 'done' ? [...S.tasks, ...S.archive] : S.tasks).filter(t => (!ui.batch || t.batch === ui.batch) && (!ui.prio || t.priority === ui.prio) && (!q || `${t.id} ${t.short} ${t.title}`.toLowerCase().includes(q)));
     $('figures').innerHTML = figures(S);
     const html = MAKE[ui.view](T, S, ui);
     if (html !== shown) {
@@ -172,8 +179,9 @@ function start() {
   $('batch').onchange = e => { ui.batch = e.target.value; save(); }; $('prio').onchange = e => { ui.prio = e.target.value; save(); };
   $('range').onchange = e => { ui.hours = +e.target.value; save(); }; $('find').oninput = e => { ui.find = e.target.value; save(); };
   $('view').onclick = e => {
+    const v = e.target.closest('[data-view]'); if (v) { ui.view = v.dataset.view; history.replaceState(null, '', '#' + ui.view); return save(); }
     const m = e.target.closest('[data-more]'); if (m) { ui.all[m.dataset.more] = !ui.all[m.dataset.more]; return draw(); }
-    const c = e.target.closest('[data-id]'), t = c && S.tasks.find(t => t.id === c.dataset.id); if (t) { $('detail').innerHTML = detail(t); $('detail').showModal(); }
+    const c = e.target.closest('[data-id]'), t = c && [...S.tasks, ...S.archive].find(t => t.id === c.dataset.id); if (t) { $('detail').innerHTML = detail(t); $('detail').showModal(); }
   };
   $('detail').onclick = e => { if (e.target === $('detail') || e.target.closest('[data-close]')) $('detail').close(); };
   document.onpointermove = e => { const t = e.target.closest?.('[data-tip]'), b = $('tip'); b.hidden = !t; if (!t) return; b.textContent = t.dataset.tip; b.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - b.offsetWidth - 8)) + 'px'; b.style.top = Math.max(8, Math.min(e.clientY + 14, innerHeight - b.offsetHeight - 8)) + 'px'; };

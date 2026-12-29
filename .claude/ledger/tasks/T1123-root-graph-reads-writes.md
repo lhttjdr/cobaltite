@@ -5,11 +5,11 @@ short: 根源：流程图自带一份读写表
 state: planned
 priority: high
 size: M
-estimate_h: 7
+estimate_h: 5.5
 owner: runtime-engineer
 worktree: ../koopa-rs-t1123-reads
 branch: t1123-reads
-depends: [T1122, T0880, T1059, T1031]
+depends: [T1132]
 claims: [access in semantics uses.rs, cli flow_trace.rs, tests/flow, tests/reads]
 progress: 50
 batch: 298
@@ -22,6 +22,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 - Holds T0925 (its file has rows and pages).
 
 ## Log
+- 2026-12-29 PM: cut by studies/T1132.md: this task is its slices after the first; it starts from that study.
 
 - 2026-12-29 14:27 First slice written, never compiled (no machine today), not committed. On 11f3d870c; patch: ~/.cobaltite/patches/batch296/t1123-reads.patch. Waits for a machine.
 - What it is: design/reads.md, design/cases/reads.tsv (RDS-001 to 006). `cobaltite run` with COBALTITE_READS=<file> lowers and writes what each statement uses, without running; tests/reads.rs compares that with the USES of the graph. Lists: tests/reads/any.tsv (parts without an answer in `access`), tests/reads/not-lowered.tsv, and flow/known.tsv, which has a ninth column `reads`.

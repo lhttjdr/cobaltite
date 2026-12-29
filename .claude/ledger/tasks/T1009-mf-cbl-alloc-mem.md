@@ -55,6 +55,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:33 → 2026-12-29 23:39 runtime-engineer (6 min, design for review 5)
 - 2026-12-29 23:43 → 2026-12-29 23:46 runtime-engineer (3 min, design for review 6)
 - 2026-12-29 23:49 → 2026-12-29 23:51 runtime-engineer (2 min, design for review 7)
+- 2026-12-29 23:59 → (open) implementer (loop 2)
 
 ## Result
 

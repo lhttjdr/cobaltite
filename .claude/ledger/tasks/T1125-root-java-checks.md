@@ -42,6 +42,7 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 `design/cases/checks-of-operations.tsv`: CHK-002 to 005 and 011 to 017 three ways in `apps/cobaltite-cli/tests/checks_cases.txt` (run by `file_cases`), CHK-018 and 019 in `cobaltite-java/tests/sql.rs`. From the review of T0928: DAT-429, MDR-566. docs/using/other-results.md, program SHORTREC: `the_guide_on_other_results`.
 
 ## Log
+- 2026-12-30 PM: slice 2 also takes CALLS-1236 (subscript behind a size error on memory of CBL_ALLOC_MEM), beside 1220 to 1231.
 
 - 2026-12-29 pm: takes over T0563 (brief: tasks/done/T0563-java-unknown-places-other-statements.md); its points are part of this task.
 

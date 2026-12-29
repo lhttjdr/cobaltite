@@ -20,6 +20,7 @@ batch: 297
 Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 
 ## Log
+- 2026-12-29 PM: this task is slices 1 and 2 of design/shared-storage.md; 3 to 8 are T1156. `gives_away` becomes one function for all dialects, made here, used by T1017. DFL-279 is changed in slice 4.
 - 2026-12-29 23:59 Loop 1 written: design/shared-storage.md, 57 rows SHS-001 to 057, probes. Commit 1c134e09d. Tried with target/debug/cobaltite.296 (run, Java, check, some graphs) and cobc 3.2; compiled programs and batch 297 only read.
 
 ## Time
