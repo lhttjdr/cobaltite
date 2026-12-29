@@ -13,10 +13,10 @@ depends: [T1122, T1046]
 claims: []
 progress: 35
 batch: 297
-commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98, 7c05b004f, 3bee8f855]
+commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98, 7c05b004f, 3bee8f855, 42597097f, a743dbf69]
 started: 2026-12-29
 updated: 2026-12-29 23:49
-actual_min: 76
+actual_min: 84
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ actual_min: 76
 Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 
 ## Log
+- 2026-12-30 PM: WHN-180 stays (MF, BYTE-MODE-MOVE with several receivers: not yet).
 - 2026-12-30 PM: K2 stands: a part longer than the copy stops at the copy. Cases 5, 6, 7 of it/B297.md are to be corrected to that.
 - 2026-12-29 PM, cause of the returns: the first design described results, not what the coder has to write (signature, order in Java, what happens until T1118). Decision: the looks at held operands go behind the hidden variables in this task; `known` takes an enum for the operand.
 
@@ -38,6 +39,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:45 runtime-engineer: WHN-177 with unguaranteed sends the held bytes, b5e289f98 (table, sections 9 and 11). No other row differs: CALLS-580 to 585 and 700 are one operation each.
 - 2026-12-30 00:01 runtime-engineer (designer): K2 and K10 of it/B297.md in the design, 7c05b004f: WHN-181 to 185 (size of a copy), WHN-168 with the words of MUF-279. The code needs the stop when the copy is taken; tests of 181 to 185 only on the tree with T1017. With this, cases 5, 6 and 7 of it/B297.md expect the stop.
 - 2026-12-30 00:06 runtime-engineer (designer): t1126-design-review-k2.md answered, 3bee8f855: 1 → section 9, WHN-186, 187; 2 → WHN-188. The ways out tried with run of 296 on items long enough.
+- 2026-12-30 00:14 runtime-engineer (designer): 42597097f. CORRESPONDING finds its subscripts once in MOVE, ADD, SUBTRACT (WHN-020 to 027, 189 to 194; IBM p. 787, FCD 2001 p. 824 read); IBM fills with a copy too (WHN-195 to 197, WHN-100 is MF only); WHN-187 corrected. ADD and SUBTRACT CORRESPONDING so come from part (b) into part (a).
 
 ## Time
 - 2026-12-29 22:15 → 2026-12-29 22:40 runtime-engineer, 25 min (step 1)
@@ -50,6 +52,8 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:49 → (open) runtime-engineer (code of part (a), loop 2)
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (designer), 2 min (K2, K10)
 - 2026-12-30 00:05 → 2026-12-30 00:06 runtime-engineer (designer), 2 min (K2, ways out)
+- 2026-12-30 00:08 → 2026-12-30 00:14 runtime-engineer (designer), 6 min (CORRESPONDING, fill)
+- 2026-12-30 00:19 → 2026-12-30 00:19 runtime-engineer (designer), 2 min (sources, WHN-198)
 
 ## Result
 

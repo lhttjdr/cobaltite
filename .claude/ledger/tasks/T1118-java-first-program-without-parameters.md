@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -55,6 +55,10 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 
 - 2026-12-30 00:00 java-engineer: K3 and K4 of it/B297.md in the design: new memory of CBL_ALLOC_MEM in both lists (every program of such a run), `looks_of_routine(&mut self, call: &Call) -> Result<Option<Place>>` of looks.rs for T1009 (library.rs, unit.rs), rows CALLS-1235 to 1239 and 1243. By reading T1009 at 507ad680f and its worktree: cobaltite.296 has no CBL_ALLOC_MEM, so 1235, 1236, 1238, 1239 and 1243 were not tried, nor was 1237. The run/compiled side of CALLS-1220 to 1231 goes to T1125 slice 2 (coordinator). Patch ~/.cobaltite/patches/batch297/t1118/round5-design.patch, against the branch, whole (replaces round 4).
 
+- 2026-12-30 00:07 java-engineer: PM's decision on review 5: K4 is out of this design (one pointer to mf-library-memory.md, "The order of every routine"); rows CALLS-1237, 1238, 1239 and 1243 are out, for T1009; 1235 is `unsettled`. Patch ~/.cobaltite/patches/batch297/t1118/round6-design.patch, whole, replaces round 5. The link to mf-library-memory.md is dead until T1009 is in the tree.
+
+- 2026-12-30 00:18 java-engineer: code begun from round 6 of the design. Two sentences of design/calls.md corrected as the PM said (list of places: numbers BY VALUE of a library routine; title "The order before a routine").
+
 ## Time
 
 - 2026-12-29 13:41 → 2026-12-29 14:10 grammar-engineer (ADDRESS OF part, beside T1107, with the waits)
@@ -66,6 +70,7 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 
 - 2026-12-29 23:29 → 23:57 java-engineer (design of the looks, with the trials)
 - 2026-12-29 23:59 → 2026-12-30 00:00 java-engineer (K3, K4)
+- 2026-12-30 00:08 → (open) java-engineer (code of the looks)
 
 ## Cases
 
@@ -91,7 +96,7 @@ Valid programs which must not be refused or change:
 Not part of it, stays as it is: a CALL with fewer arguments whose use Java does not find (refused at the translation), the class library which calls programs (CALLS-732), a first program which is called too (CALLS-733). EXEC SQL does not apply: without a description it is refused before.
 - CALLS-1100 to 1105: looks at unknown and undefined bytes at places which are not come to (the four programs of review 3 among them)
 
-Looks of Java (design of round 4): CALLS-1200 to 1243 in design/cases/calls.tsv; WHN-150 to 153, 170, 175 are corrected with its code.
+Looks of Java (design of round 4): CALLS-1200 to 1236 and 1240 to 1242 in design/cases/calls.tsv; WHN-150 to 153, 170, 175 are corrected with its code.
 
 ## Result
 

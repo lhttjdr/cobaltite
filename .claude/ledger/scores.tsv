@@ -325,3 +325,4 @@ T1156	8	6	6	4	8	wrong results in Java and graph, SHS-021 to 036
 T1157	9	5	5	4	8	crash on 296, three dialects
 T1158	7	4	6	5	8	forbidden forms run, studies/T1063.md
 T1159	5	3	5	5	5	forbidden forms run
+T1160	7	3	3	4	6	wrong result in Java, silent address

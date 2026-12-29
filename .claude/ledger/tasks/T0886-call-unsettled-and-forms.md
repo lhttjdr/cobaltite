@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 121
-progress: 80
-updated: 2026-12-29 23:40
+actual_min: 153
+progress: 85
+updated: 2026-12-30 00:19
 ---
 
 ## Brief
@@ -75,9 +75,12 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 23:24 → 23:28 runtime-engineer (4 min, design and table after review 5, no code)
 - 2026-12-29 23:30 → 23:32 runtime-engineer (2 min, design and table after review 6, no code)
 - 2026-12-29 23:36 → 23:38 runtime-engineer (2 min, design and table after review 7, no code)
-- 2026-12-29 23:40 → (open) runtime-engineer (loop 2, code)
+- 2026-12-29 23:40 → 00:10 runtime-engineer (30 min, loop 2: code, tests, docs; nothing compiled)
+- 2026-12-30 00:17 → 00:19 runtime-engineer (2 min, design for STICKY-LINKAGE after the code review)
 
 ## Log
+- 2026-12-30 PM: STICKY-LINKAGE"1": the page (HRCDRHCDIR6S) holds, an item that is not in USING keeps its link. Where that puts two items of one storage at two addresses, the design decides between own links and the point, never a silent value.
+- 2026-12-30 PM: the EXEC CICS halves of CALLS-1167 and 1263 leave the rows (no_repeated_names refuses such programs before). Whether STICKY-LINKAGE"1" may stop as it does now is for the code review: it is not in the design.
 
 - 2026-12-29 05:45 runtime-engineer: pages read, no code yet. The worktree is at 6408a0c6c (T0885 with batch 292).
   - 8 and 9: HRLHLHDPF602 (ED 2.1 en to 12.0, lrpdf6 of MFE 3.0 and NE 3.1/4.0): "A particular user-defined word must not appear more than once as data-name-1. It may appear more than once" and "must not contain a REDEFINES clause. It may contain a REDEFINES clause": the second of each is the Micro Focus extension, so both forms are valid. "The correspondence between the two lists of names is established on a positional basis"; by reference "as if the formal parameter occupies the same storage area as the argument". Which argument a name given twice has is not told there. A search of the HTML of reference/micro-focus for a header with a name twice found no example. Still to do: PDF books, the web, the evidence record, then the point.
@@ -176,10 +179,21 @@ design/cases/calls.tsv; new rows there.
   - A mere read of the address makes A usable as data. There is no `addresses_given`, `registers_of`, UCA078, nor a text for BY REFERENCE / EXEC CICS.
   - `USING A B` with the address of A set moves A alone, without a word.
   - **Design wrong at one place, back to the design:** `no_repeated_names` (ir/src/taking.rs) refuses every program with EXEC CICS that has two parameters of one storage ("a name more than once after USING, or beside the item which it redefines, in a program for CICS"). So the EXEC CICS halves of CALLS-1167 and CALLS-1263 (status 0) cannot hold, and that of CALLS-1161 comes only beside this message. The code follows the design for 1161; the two halves stay without a test.
+- 2026-12-30 00:10 runtime-engineer: loop 2 written, nothing compiled or run. `gives_address` is `receives_address` in code and design (K9).
+  - The syntax of the generated programs was tried with `run` of 296: all parse; 296 differs where the design changes the behaviour.
+  - Rows 1167 and 1263 are `defect`: their EXEC CICS halves contradict `no_repeated_names` (see 23:47). The guide has the change for STICKY-LINKAGE"1" (CALLS-1179), which design/calls.md does not list among the programs which change.
+  - Integration case 17: Java refuses it on this tree ("not supported in Java: ADDRESS OF A", as CALLS-1135); T1009 is not in the tree.
+
+- 2026-12-30 00:19 runtime-engineer: design for points 1 to 3 of code/review-1.md, design/ only; diff code/design-sticky.diff (against the design of the code patch). No code, no cargo test.
+  - (b), and for "2" as well as "1": with "2" a second CALL USING X Y would also show A at X without a word (296: at Y). Point UCA078 where A and B are both used, or the address of A is read or passed BY REFERENCE. Only A used: a based record of its own, no change of the run time. Only B used: one record, as coded.
+  - Rows 1267 to 1273 new; 1179 is now the program without STICKY-LINKAGE; 1167 and 1263 without EXEC CICS, `ok`.
+  - For the coder: `decide_addresses`, `redefining_parameter`, `place_by_items`; texts `what`, `searched`, `why` of UCA078 change (guide, unspecified docs, Unspecified.java if it has them); the cases calls-1179-one and the one for "2" become refusals; the STICKY paragraph of docs/using/calls.md (en, zh, ja) follows design/calls.md, "With STICKY-LINKAGE".
 
 ## Result
 
-On main 6ca964923 with the corrections of reviews 1 and 2, not committed. This state is NOT compiled and NOT run; the 128 cases passed only before the review, on cf24bf574. Waits for a machine.
+**Loop 2 (2026-12-30 00:10):** in the worktree, uncommitted, NOT compiled, NOT run. `~/.cobaltite/patches/batch297/t0886/code/code.patch` (against HEAD b2e5eb195) and `design.patch` beside it (the passed design with the test columns, two names). New: `crates/cobaltite-ir/src/one_storage.rs`, `apps/cobaltite-cli/tests/address_beside_parameters.rs`, `address_cases.txt`. First to run: `cargo check --workspace --tests`, then cobaltite-cli `call_cases`, `address_beside_parameters`, `unspecified`, `graph_cases`, `compile` (cics-call-address-*), cobaltite-interp `cics_options`, `entries`, cobaltite-rules `unspecified`, `manual_pages`.
+
+Before loop 2: on main 6ca964923 with the corrections of reviews 1 and 2, not committed. This state is NOT compiled and NOT run; the 128 cases passed only before the review, on cf24bf574. Waits for a machine.
 
 ## Added by the review of T0869
 

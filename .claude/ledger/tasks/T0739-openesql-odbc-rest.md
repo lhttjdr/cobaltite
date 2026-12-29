@@ -8,7 +8,7 @@ owner: docs-writer
 worktree: /home/demo/Workspaces/koopa-rs-t0739-openesql-odbc-rest
 branch: t0739-openesql-odbc-rest
 claims: [to_odbc.rs, odbc.rs, odbc/driver.rs, DESCRIBE in ir/src/sql.rs]
-batch: 297
+batch: 298
 size: M
 estimate_h: 4
 actual_min: 0

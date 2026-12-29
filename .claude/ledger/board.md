@@ -1,4 +1,4 @@
-# Board (updated 2026-12-30 00:04)
+# Board (updated 2026-12-30 00:14)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 706/762 merged, 18 active, 5 blocked | 88% of 1505.2 h | 478.6 | 175.1 h | see 进度 | 0 without estimate |
+| High priority | 706/762 merged, 18 active, 5 blocked | 89% of 1506.7 h | 480.1 | 173.0 h | see 进度 | 0 without estimate |
 | Medium priority | 154/245 merged, 0 active, 1 blocked | 52% of 363.1 h | 84.9 | 173.3 h | see 进度 | 5 without estimate |
 | Low priority | 24/85 merged, 0 active, 5 blocked | 21% of 119.8 h | 8.8 | 94.6 h | see 进度 | 30 without estimate |
 
@@ -17,22 +17,22 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table | docs-writer | high | running | 10% | T0685 |
-| [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE | runtime-engineer | high | running | 80% | T0885 |
 | [T0931](tasks/T0931-pool-shared-builds.md) | Pool - tasks share compiled code, new image with the tools and a warm cache | ec2-runner | high | running | 90% |  |
 | [T0964](tasks/T0964-mf-points-settled-by-examples.md) | Micro Focus - registered points which vendor examples settle or narrow | runtime-engineer | high | running | 60% |  |
+| [T0966](tasks/T0966-mf-function-id.md) | Micro Focus - user functions, FUNCTION-ID, are refused | runtime-engineer | high | running | 20% | T0913 |
 | [T0997](tasks/T0997-mf-case-default-unix.md) | Micro Focus - CASE is the default on UNIX | runtime-engineer | high | running | 0% | T0967, T0987 |
 | [T1001](tasks/T1001-mf-native-ebcdic.md) | Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC | runtime-engineer | high | running | 25% | T0993 |
 | [T1009](tasks/T1009-mf-cbl-alloc-mem.md) | Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM | runtime-engineer | high | running | 75% | T0988 |
-| [T1017](tasks/T1017-mf-refmod-behind-linkage-item.md) | Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused | runtime-engineer | high | running | 60% | T1009 |
 | [T1063](tasks/T1063-mf-data-invalid-accepted.md) | Data descriptions - forbidden forms executed | runtime-engineer | high | running | 0% | T0917 |
 | [T1108](tasks/T1108-mf-data-valid-refused-rest.md) | MF: the rest of the valid data descriptions and program structure forms which are refused | runtime-engineer | high | running | 0% | T1062, T1049 |
 | [T1125](tasks/T1125-root-java-checks.md) | Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java | runtime-engineer | high | running | 40% | T1122, T0941, T0942 |
 | [T1126](tasks/T1126-root-evaluate-when.md) | Root 4: subscripts and senders are found when the page says: each operation says once or late (held.rs of T1046) | runtime-engineer | high | running | 35% | T1122, T1046 |
+| [T1127](tasks/T1127-root-same-storage.md) | Root 6: the question whether two items share storage is answered in one place (ir shared.rs of T1045) | runtime-engineer | high | running | 25% | T1045 |
 | [T1132](tasks/T1132-graph-causes-left-in-known.md) | Graph - data flow causes which tests/flow/known.tsv still lists | runtime-engineer | high | running | 0% | T0880 |
-| [T1137](tasks/T1137-initialize-subscripts.md) | INITIALIZE whose subscript lies in what it changes: what the pages say, and the point | manual-researcher | high | running | 0% | T1126 |
-| [T0966](tasks/T0966-mf-function-id.md) | Micro Focus - user functions, FUNCTION-ID, are refused | runtime-engineer | high | review | 20% | T0913 |
+| [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE | runtime-engineer | high | review | 85% | T0885 |
+| [T1017](tasks/T1017-mf-refmod-behind-linkage-item.md) | Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused | runtime-engineer | high | review | 80% | T1009 |
 | [T1118](tasks/T1118-java-first-program-without-parameters.md) | Java goes on with empty parameters where run ends: the first program has USING and is run without them | java-engineer | high | review | 95% | T1126 |
-| [T1127](tasks/T1127-root-same-storage.md) | Root 6: the question whether two items share storage is answered in one place (ir shared.rs of T1045) | runtime-engineer | high | review | 25% | T1045 |
+| [T1137](tasks/T1137-initialize-subscripts.md) | INITIALIZE whose subscript lies in what it changes: what the pages say, and the point | manual-researcher | high | review | 100% | T1126 |
 | [T0922](tasks/T0922-mf-files-refused-forms.md) | Micro Focus - OPEN REVERSED, DELETE FILE, START WITH SIZE, split keys, SUPPRESS, LINE ADVANCING FILE, ASSIGN TO DISK | runtime-engineer | high | ready-to-merge | 95% | T0894, T0919, T0921 |
 | [T0665](tasks/T0665-mask-passwords-other-sql.md) | Mask passwords in SQL other than CONNECT (CREATE or ALTER USER ... IDENTIFIED BY, database links) | procobol-engineer | high | blocked | 0% | T0513 |
 | [T0913](tasks/T0913-procobol-bind-forms.md) | Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly | procobol-engineer | high | blocked | 88% | T0870, T0912 |
@@ -142,7 +142,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-30 00:04)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-30 00:14)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 

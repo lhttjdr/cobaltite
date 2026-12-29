@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 5
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1017-on-296
 branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 60
-actual_min: 96
+progress: 80
+actual_min: 126
 batch: 297
 ---
 
@@ -21,6 +21,12 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-30 00:13 runtime-engineer (loop 2, code): code, tests, case rows and guide written, K5 to K8 with the review's three points included. NEVER COMPILED, no test run; `ok` in the tables is by reading only. All staged in the worktree, no commit; ~/.cobaltite/patches/batch297/t1017/code.patch (on b2e5eb195). precheck.py text: clean.
+  - Where: semantics `given.rs` (what is given away, words, bytes), `uses.rs`, `calls.rs` (`Linker::can_leave`); graph `calls.rs` (`gives`, `linkage_memory`); `analyze.rs`. Tests: semantics `given_away.rs`; `graph_cases.rs`, `graph.rs` (DFL-812, 813), `check_for.rs` (guide, LKP-122), `linkage_part_cases.txt` (LKP-001, 083).
+  - Older graph cases corrected by the page: DFL-490, 491, 556, 794, 795, 799 (797: its row only); DFL-798 is in the new folder `mf-inside`. The old incremental test and `parts_beyond_a_parameter_hrlhlhexam04` are replaced.
+  - Waits for T1009: LKP-131, 139, 142, 146, 162, DFL-816, 818. LKP-142 is not in the task's list, but SD gets words as long as each routine is "not known". One place asks the table (`stays_in_arguments`); `ADDRESS OF L` as an argument of a routine has a comment in `find`. `misused` for names in items is needed only then. Waits for T1141: LKP-153, DFL-834.
+  - Look at first at the machine: LKP-001 (`RETURNING ADDRESS OF` in run and compiled was only read); DFL-835 is not lowered (`F is not a program`), so it has a line in reads/not-lowered.tsv.
+  - Design silent, taken as the code has it: `INVOKE item AS class "m"` is told as the method; a program within a program of another file counts as found in the graph and not in lint; `IF ADDRESS OF A = P` counts as taking the address.
 - 2026-12-30 00:05 runtime-engineer (design): three points of design-additions-review.md: LKP-164 new (a section used as a function gives nothing away and is no reason), `Given`/`Ended` of T1009's table named, LKP-157 and 162 with a positive control (D), state defect; 162 waits for the table. design-additions.diff renewed.
 - 2026-12-30 00:02 runtime-engineer (design): K5 to K8 of it/B297.md: LKP-160 to 163, DFL-835 new; LKP-001 and LKP-083 run with r and c, Java refuses; their two limits are gone. design-additions.diff, on design-simple-rule.patch; unstaged in the worktree. No tests. Open: the column `address` of T1009 has to tell SQLADR from CBL_ALLOC_MEM; LKP-157 needs a reason to leave in its project, or it passes without the rule.
 - 2026-12-29 23:41 runtime-engineer: review of 23:39: the storage root joins the files of one SAME RECORD AREA already (DFL-819 needs only the bytes); new folders are named in FOLDERS. No row changed. design-simple-rule.patch renewed, difference in design-simple-rule-round6.diff.
@@ -70,7 +76,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 23:39 → 23:41 runtime-engineer (one sentence and FOLDERS, no code, 2 min)
 - 2026-12-29 23:59 → 2026-12-30 00:02 runtime-engineer (design, K5 to K8, 3 min)
 - 2026-12-30 00:04 → 00:05 runtime-engineer (design, review of the additions, 2 min)
-- 2026-12-29 23:43 → (open) runtime-engineer (loop 2, code)
+- 2026-12-29 23:43 → 2026-12-30 00:13 runtime-engineer (loop 2, code), 30 min
 
 ## Result
 

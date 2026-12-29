@@ -12,7 +12,7 @@ branch:
 depends: [T0884]
 claims: [crates/cobaltite-grammars/kg]
 progress: 0
-batch: 297
+batch: 298
 ---
 
 ## Brief

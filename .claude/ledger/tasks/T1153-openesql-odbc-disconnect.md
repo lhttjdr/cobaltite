@@ -12,7 +12,7 @@ branch:
 depends: []
 claims: []
 progress: 0
-batch: 297
+batch: 298
 ---
 
 ## Brief
@@ -20,6 +20,7 @@ batch: 297
 Found by studies/T0739.md, section 8. Check which forms (CURRENT, ALL, a name) the pages have, run and Java, and what happens with open cursors and transactions.
 
 ## Log
+- 2026-12-30 PM: decided by the evidence (t1153-disconnect, docs/evidence/sql.md#openesql-open-transaction-at-disconnect): USQ058 keeps its only value rollback and is extended to DISCONNECT; CONNECT RESET the same; refusal stays the default; no point after COMMIT/ROLLBACK or with AUTOCOMMIT. `why` and `searched` of USQ055 and USQ058 are corrected. Designed with T0739 C, same files.
 - 2026-12-30 PM: option (b): the evidence of USQ058 is searched again with the five VC 12.0 examples; `commit` as a possible value, still refused by default; touches CONNECT RESET and USQ055.
 
 ## Time

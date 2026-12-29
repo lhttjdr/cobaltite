@@ -120,12 +120,12 @@ function table(T, S) {
     L.map(t => { const k = columnOf(t), open = t.deps.filter(d => S.open.has(d)); return `<tr data-id="${esc(t.id)}"><td>${esc(t.id)}</td><td>${esc(t.short)}</td><td>${k === 'plan' ? '待办' : k === 'batch' ? '集成测试' : LOOPS[k][0]}</td><td class="${badge(t)[1]}">${badge(t)[0]}</td><td class="n">${Object.values(t.returns || {}).reduce((a, b) => a + b, 0) || ''}</td><td class="n">${t.points ?? ''}</td><td>${PRIO[t.priority] || ''}</td><td>${esc(t.batch)}</td><td class="n">${t.est || ''}</td><td class="n">${t.progress} %</td><td>${open.map(esc).join(' ')}</td></tr>`; }).join('') + '</tbody></table></div>';
 }
 const network = k => `<p class="note">高优先级任务和它们要等的任务，每分钟按账本重画一次。${k === 'aoe' ? '线的长度是剩余估计工时，红色是关键路径。' : '箭头表示先后，红色是关键路径。'}</p><div class="chart net"><img src="/${k}.svg?${Math.floor(Date.now() / 60000)}" alt="${k.toUpperCase()} 网络图"></div>`;
-// Every closed task, the newest first; the long list is cut until the reader asks for the rest.
+// Every closed task, the newest first or by number.
 function done(T, S, ui) {
-  const L = T.filter(closed).sort((a, b) => (b.end || 0) - (a.end || 0) || (a.id < b.id ? 1 : -1)), max = ui.all?.done ? L.length : 200, no = L.filter(t => t.state === 'dropped').length;
-  return `<p>找到 ${L.length} 个：合并 ${L.length - no} 个，决定不做 ${no} 个。任务文件都在账本的 tasks/done/ 里，不会删除。</p><div class="chart" style="padding:0"><table><thead><tr><th>编号</th><th>任务</th><th>结果</th><th>优先级</th><th>批次</th><th class="n">估计 h</th><th>完成时间</th></tr></thead><tbody>` +
-    L.slice(0, max).map(t => `<tr data-id="${esc(t.id)}"><td>${esc(t.id)}</td><td>${esc(t.short)}</td><td class="${badge(t)[1]}">${badge(t)[0]}</td><td>${PRIO[t.priority] || ''}</td><td>${esc(t.batch)}</td><td class="n">${t.est || ''}</td><td>${t.end ? clock(t.end) : ''}</td></tr>`).join('') +
-    `</tbody></table></div>` + (L.length > 200 ? `<button class="more" data-more="done">${ui.all?.done ? '收起' : `显示其余 ${L.length - 200} 个`}</button>` : '');
+  const byId = (a, b) => a.id < b.id ? -1 : 1, L = T.filter(closed).sort(ui.sort === 'id' ? byId : (a, b) => (b.end || 0) - (a.end || 0) || byId(b, a)), no = L.filter(t => t.state === 'dropped').length;
+  return `<p>找到 ${L.length} 个：合并 ${L.length - no} 个，决定不做 ${no} 个。任务文件都在账本的 tasks/done/ 里，不会删除。</p><div class="chart" style="padding:0"><table><thead><tr><th><button class="link" data-sort="id">编号${ui.sort === 'id' ? ' ↑' : ''}</button></th><th>任务</th><th>结果</th><th>优先级</th><th>批次</th><th class="n">估计 h</th><th><button class="link" data-sort="end">完成时间${ui.sort === 'id' ? '' : ' ↓'}</button></th></tr></thead><tbody>` +
+    L.map(t => `<tr data-id="${esc(t.id)}"><td>${esc(t.id)}</td><td>${esc(t.short)}</td><td class="${badge(t)[1]}">${badge(t)[0]}</td><td>${PRIO[t.priority] || ''}</td><td>${esc(t.batch)}</td><td class="n">${t.est || ''}</td><td>${t.end ? clock(t.end) : ''}</td></tr>`).join('') +
+    `</tbody></table></div>`;
 }
 // Every batch, the newest first: how much it held, when it was closed, how often reviews returned a task.
 function batches(T, S) {
@@ -177,7 +177,7 @@ function start() {
       if (focus) $('view').querySelector(`button[data-id="${CSS.escape(focus)}"]`)?.focus({preventScroll: true});
     }
   };
-  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours})); } catch {} draw(); };
+  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours, sort: ui.sort})); } catch {} draw(); };
   const load = async () => {
     try {
       const r = await fetch('/api/state', {headers: tag ? {'If-None-Match': tag} : {}, cache: 'no-store'});
@@ -189,6 +189,7 @@ function start() {
   $('batch').onchange = e => { ui.batch = e.target.value; save(); }; $('prio').onchange = e => { ui.prio = e.target.value; save(); };
   $('range').onchange = e => { ui.hours = +e.target.value; save(); }; $('find').oninput = e => { ui.find = e.target.value; save(); };
   $('view').onclick = e => {
+    const o = e.target.closest('[data-sort]'); if (o) { ui.sort = o.dataset.sort; return save(); }
     const b = e.target.closest('[data-batch]'); if (b) { ui.batch = b.dataset.batch; ui.view = S.tasks.some(t => t.batch === ui.batch && !closed(t)) ? 'table' : 'done'; history.replaceState(null, '', '#' + ui.view); return save(); }
     const v = e.target.closest('[data-view]'); if (v) { ui.view = v.dataset.view; history.replaceState(null, '', '#' + ui.view); return save(); }
     const m = e.target.closest('[data-more]'); if (m) { ui.all[m.dataset.more] = !ui.all[m.dataset.more]; return draw(); }

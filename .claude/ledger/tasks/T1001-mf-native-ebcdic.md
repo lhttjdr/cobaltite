@@ -2,17 +2,18 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 7
+actual_min: 30
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1001-ebcdic
 branch: t1001-ebcdic
 depends: [T0993]
 claims: [comparisons, SORT, functions of cobaltite-ir, runtime, java]
-progress: 25
-batch: 297
+progress: 35
+batch: 298
 ---
 
 ## Brief
@@ -23,10 +24,12 @@ The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf
 - 2026-12-29 PM: decisions on studies/T1001.md: one table with the point for NATIVE and SORT SEQUENCE; `|` belongs to the point; three slices, this task is slice 1, the others follow when it is designed; web search before the point is registered; at `unguaranteed` code page 37 with the warning.
 - 09:31 manual-researcher: rows classed, 10 rows added (file below). No code.
 
+- 2026-12-30 00:19 internal-designer: design of slice 1 committed (d2ad2a80b, t1001-ebcdic): design/mf-native-ebcdic.md, rows MDV-032, 118, 120 to 122, 125, 168, 171 to 173 rewritten, 164 to 167, 169, 170 joined from the patch, 200 to 237 new; evidence #mf-native-ebcdic-web (real browser). Point UDI084. Row 173 is split: its SQL part is 237. No code, no cargo.
+
 ## Time
 - 2026-12-29 09:15 → 09:31 manual-researcher (T1003, T1001 and T1000 together, search and tables), see T1003
 
-- 2026-12-30 00:05 → (open) internal-designer
+- 2026-12-30 00:05 → 00:19 internal-designer (14 min)
 
 ## Result
 

@@ -13,7 +13,7 @@ depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
 progress: 20
 actual_min: 52
-commits: [1450d6f6c, 8d48ee950, 167490d7f, 35a2bd201]
+commits: [1450d6f6c, 8d48ee950, 167490d7f, 35a2bd201, 355f696a3, 8bd0463bb]
 batch: 297
 ---
 
@@ -32,6 +32,8 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:43 runtime-engineer: design corrected for design-review-2, all points, 8d48ee950.
 - 2026-12-29 23:49 runtime-engineer: design corrected for Review 3, 167490d7f.
 - 2026-12-30 00:01 runtime-engineer: K1 (MUF-290 gate, 291 and 292 slice 2) and MUF-293 (slice 4), 35a2bd201; 218 rows, slices 81, 43, 72, 17, 5.
+- 2026-12-30 00:07 runtime-engineer: 355f696a3, design only: MUF-294 (gate: B REDEFINES A, both parameters), 295 (slice 3, UCA067), 296 to 298 and 301 (slice 1), 299 (gate: longer view, NOBOUNDOPT), 300 (slice 2); SSRANGE"2" in the words of 290. 226 rows, slices 87, 44, 73, 17, 5.
+- 2026-12-30 00:10 runtime-engineer: 8bd0463bb, design only: MUF-302 (message of 290 before 3.0) and 303 (table on the parameter) in slice 1, V REDEFINES R in 282. 228 rows, slices 89, 44, 73, 17, 5.
 - 2026-12-30 00:04 runtime-engineer: loop 2 of slice 1 started; no machine, nothing is compiled.
 
 ## Time

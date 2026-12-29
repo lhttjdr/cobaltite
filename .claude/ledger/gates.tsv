@@ -128,3 +128,32 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:07	T1017	pass	design	a9d3ad5529121b558	design-additions.diff of 00:04	
 2026-12-30 00:07	T1126	submit	design	a607cd9c0f37f8700	3bee8f855: WHN-186 to 188	
 2026-12-30 00:07	T1118	return	design	a1ff6e4f9fc6c99ee	K4 only: order of the looks is not that of run; K3 and the rest pass	
+2026-12-30 00:08	T1137	submit	study	a8fc2b6e6de0f8150	studies/T1137.md	
+2026-12-30 00:08	T1118	submit	design	a5998962d6c1dd601	round6-design.patch, K4 out	
+2026-12-30 00:08	T1118	pass	design	a1ff6e4f9fc6c99ee	round 5 passed but for K4, which left (T1009); PM compared round 6	
+2026-12-30 00:08	T1126	return	design	af29aa955037cd918	one sentence in WHN-187 (URR061 at the default); rest passes	
+2026-12-30 00:08	T0966	submit	design	a30f7d2088c0685a0	355f696a3: MUF-294 to 301	
+2026-12-30 00:08	T0964	pass	study	ab35082a71d2c1f35	01/77 name COPY; REDEFINES refused	
+2026-12-30 00:09	T0966	return	design	a7aaefd42308ddf2e	way out SSRANGE"2" is refused at 2.3 U2: another one before 3.0, one row	
+2026-12-30 00:09	T1132	pass	study	a2c257f5e1047ff1d	slice 1 and the comparison, with section 10	
+2026-12-30 00:10	T0966	submit	design	a30f7d2088c0685a0	8bd0463bb: MUF-302, 303, V REDEFINES R	
+2026-12-30 00:10	B297	submit	itdesign	a234a3a82e4be25a1	it/B297.md second form, 40 cases	
+2026-12-30 00:11	T0966	pass	design	a7aaefd42308ddf2e	8bd0463bb, slice 1 = 89 rows	
+2026-12-30 00:11	T0886	submit	code	a134f6f4149ff4cdf	t0886/code/code.patch, design.patch, on b2e5eb195	
+2026-12-30 00:11	T1009	submit	design	a5cee3df765e500a6	design-order.diff: MLM-153 to 163, order before a routine	
+2026-12-30 00:13	B297	return	itdesign	a5638205bed30b5bb	T1126:design cases 8, 9 cannot be set up, 16, 33, 38 wrong or open, three repeat unit rows	
+2026-12-30 00:14	T1017	submit	code	adc7f3c1a264b514d	t1017/code.patch on b2e5eb195	
+2026-12-30 00:14	T1127	submit	design	a6bc64f262f87b286	073bd4e2e, 91 rows	
+2026-12-30 00:15	T1126	submit	design	a607cd9c0f37f8700	42597097f: CORRESPONDING once, IBM fill, WHN-187	
+2026-12-30 00:15	T1108	submit	design	abab55dee6c3f1ea8	1718df9c9, PGA-001 to 072	
+2026-12-30 00:15	T1009	return	design	a12fa72fa16d51a21	order: the looks written before every statement in Java not named; bytes given missing; address-given passes	
+2026-12-30 00:16	T0886	return	code	ae49a5a3d10ad9c9b	STICKY-LINKAGE 1: an item not in USING keeps its link by HRCDRHCDIR6S, the design drops it; place_by_items does not ask is_only_asked_for; CICS halves still in the rows	design
+2026-12-30 00:17	T1009	submit	design	a5cee3df765e500a6	design-order.diff, MLM-153 to 165	
+2026-12-30 00:17	T1127	return	design	ad56dc5370ef99b33	SHS-062/063 let an undefined overlap through; a place not found is reported at the start; GC LEADING not measured	
+2026-12-30 00:18	T1009	pass	design	a12fa72fa16d51a21	order and address: MLM-153 to 165	
+2026-12-30 00:18	T1137	pass	study	a785a784d016c02f1	slices 1 and 2 together, once; GC later	
+2026-12-30 00:19	T1126	return	design	af29aa955037cd918	source of the fill is APAR PI92022; a kind of program that runs now has no row; else PASS without a new review	
+2026-12-30 00:19	T1001	submit	design	a95aef37d8f53d4f0	d2ad2a80b, 48 rows	
+2026-12-30 00:19	T1126	submit	design	a607cd9c0f37f8700	a743dbf69	
+2026-12-30 00:19	T1126	pass	design	af29aa955037cd918	42597097f with the two corrections made in a743dbf69, as the reviewer said	
+2026-12-30 00:20	T1108	return	design	a1575db4e3a5343fc	letters of names need T0997's point; HOSTFD gap; list form of the search; NULL for an item silent; conflict of pages; rows missing	

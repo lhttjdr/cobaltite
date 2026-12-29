@@ -12,7 +12,7 @@ branch: t1125-checks
 depends: [T1122, T0941, T0942]
 claims: []
 progress: 40
-batch: 297
+batch: 298
 ---
 
 ## Brief
@@ -42,6 +42,7 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 `design/cases/checks-of-operations.tsv`: CHK-002 to 005 and 011 to 017 three ways in `apps/cobaltite-cli/tests/checks_cases.txt` (run by `file_cases`), CHK-018 and 019 in `cobaltite-java/tests/sql.rs`. From the review of T0928: DAT-429, MDR-566. docs/using/other-results.md, program SHORTREC: `the_guide_on_other_results`.
 
 ## Log
+- 2026-12-30 PM: slice 2 also takes: no way asks whether the subscript of the item after RETURNING is known (`checks::of_end` leaves it out), found by T1009.
 - 2026-12-30 PM: slice 2 also takes point 2 of t1118/design-review-5.md: a missing parameter BY CONTENT / BY VALUE of a routine gives an empty copy without a word (CBL_AND, CBL_TOUPPER; 296, run), 57.5 points.
 - 2026-12-30 PM: slice 2 also takes CALLS-1236 (subscript behind a size error on memory of CBL_ALLOC_MEM), beside 1220 to 1231.
 
