@@ -12,7 +12,7 @@ branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
 progress: 20
-actual_min: 38
+actual_min: 39
 commits: [1450d6f6c]
 batch: 297
 ---
@@ -34,7 +34,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 08:31 → 08:41 manual-researcher
 - 2026-12-29 08:55 → 09:12 manual-researcher
 - (in the time of T1003)
-- 2026-12-29 23:18 → 23:30 runtime-engineer
+- 2026-12-29 23:18 → 23:30 runtime-engineer (12 min)
 
 ## Result
 
@@ -121,3 +121,4 @@ Loop 1, for review: `design/mf-user-functions.md` (241 lines), `design/cases/mf-
 
 The feature table of the Compatibility Guide (compatibility-guide-97, HP MPE/iX 5.0, since LEVEL II COBOL): "Conditional expressions evaluated left-to-right", "Conditional exps: evaluation ends when value found". The answer above, that no page has it as one sentence, is replaced by this.
 - 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.
+- 2026-12-29 23:29 pm: MUF-112 confirmed: refused by default at the end of the run, only where the function really left RETURN-CODE different; a point like MLB-051

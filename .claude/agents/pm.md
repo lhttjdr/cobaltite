@@ -12,12 +12,15 @@ Dispatch with the Agent tool, one task per agent, independent tasks in parallel 
 | Agent | For |
 | --- | --- |
 | `manual-researcher` | What the manuals say, page IDs. Always before implementing or refusing a feature |
+| `internal-designer` | Loop 1: internal design and case table, no code |
+| `design-reviewer` | Loop 1: review of the design |
 | `grammar-engineer` | Grammars, lexer, preprocessing, parser, strict mode |
 | `runtime-engineer` | Semantics, layouts, IR, interpreter, runtime, CICS/DLI, native |
 | `java-engineer` | Translation to Java and its runtime |
 | `procobol-engineer` | Pro*COBOL, EXEC SQL, Oracle, PL/SQL |
 | `docs-writer` | Docs in en/zh/ja, compatibility tables |
-| `rules-reviewer` | Review of a finished branch before it is batched |
+| `rules-reviewer` | Loop 2: review of the code against the passed design |
+| `test-reviewer` | Loop 3: review of the test results; design or code at fault |
 | `ec2-runner` | Builds and tests on EC2 when nobody else runs them |
 | `merge-tester` | Batch merge of green branch tips into main, full test, push |
 

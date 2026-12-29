@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 117
+actual_min: 119
 progress: 80
-updated: 2026-12-29 23:28
+updated: 2026-12-29 23:32
 ---
 
 ## Brief
@@ -73,6 +73,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 23:07 → 23:13 runtime-engineer (6 min, design and table after review 3, no code)
 - 2026-12-29 23:17 → 23:22 runtime-engineer (5 min, design and table after review 4, no code)
 - 2026-12-29 23:24 → 23:28 runtime-engineer (4 min, design and table after review 5, no code)
+- 2026-12-29 23:30 → 23:32 runtime-engineer (2 min, design and table after review 6, no code)
 
 ## Log
 
@@ -153,6 +154,13 @@ design/cases/calls.tsv; new rows there.
   - 1161 has the exact texts, the same at both levels, and not UCA078. If B is never named these forms run (1167).
   - 1164 (A in the header, B in an ENTRY) stays in the point: with STICKY-LINKAGE both can have an argument, and 949 has A unlinked after the ENTRY.
   - Run with 296: 1165, 1166, 1168, 1170, 1171, 1172, 1177 and BY REFERENCE of 1167 as expected in run. `LENGTH OF ADDRESS OF A` is refused for each item ("not supported: ADDRESS OF A").
+
+- 2026-12-29 23:32 runtime-engineer: loop 1 after review 6, no code, no cargo test. Patch round7/design.patch (base refs/join297/3), not committed. New rows CALLS-1250 to 1264; the rule of UCA078 is as before.
+  - CALL RETURNING or GIVING ADDRESS OF A counts as a SET (1250 to 1253; IBM refuses the form, 1254). MF INVOKE BY REFERENCE ADDRESS OF is refused today for each item, also without REDEFINES: own row, not yet (1255).
+  - 1164 is MF only; ENTRY program with a certain result 1256, at `unguaranteed` 1257. Kinds refused though certain: 1256, 1258, 1259, and one argument for both (1142, 1154). "Address set and only that item used" is not one of them: it runs (1165, 1177).
+  - 1260 and 1261 are 1166 with two arguments; 1262 and 1263 are 1167 for `USING B C` (BY REFERENCE refused, as T also gets the open address; ALLOCATE and GETMAIN run); 1264 is the second half of 1177.
+  - Run with 296: RETURNING and GIVING with one and two parameters (MF: both items move; IBM: refused), 1258, 1260 and 1262 run there today.
+  - For loop 2: the guide names the kinds of "Refused though the result is certain" and the affected programs.
 
 ## Result
 
@@ -307,3 +315,44 @@ T0886 round 5, design and rows only (round5/design.patch). By reading; programs 
 ## Cause of the third return (pm, 2026-12-29 23:24)
 
 The PM's own decision ("one point for all of these") was too wide. Now: UCA078 counts only where the readings of the pages give different results: two or more parameters of one storage AND another record of that storage, or its address, is used too. One redefining parameter runs for Micro Focus as for IBM (HRLHLHPDF40K, HRLHLHPDFC03). LENGTH OF or FUNCTION LENGTH of an address does not count.
+
+## Review 6 (RETURN)
+
+T0886 round 6, design and rows only (round6/design.patch). By reading; programs tried with `cobaltite.296`, which lacks the new code. They are in /tmp/claude-1000/s/124976812947/scratchpad/t886r/.
+
+**Verdict: RETURN**, for points 1 to 4. The four points of round 5 are answered, and the narrower UCA078 is right.
+
+**Your questions**
+- **CALLS-1176 (MF): right.** HRLHLHPDF307 lets only operands of USING, and what is below them, be referenced. The design quotes the page wrongly, see 5.
+- **CALLS-1164 (ENTRY): keeping it in the point is right for MF**, as the design has no flow by entry point. The row is not right yet, see 2.
+- **Certain programs still refused: yes, three kinds**, see 2 and 3. All come from not looking at the order. That is acceptable if the design and the guide name them.
+
+**To change**
+1. **A form that sets the address is missing (missed before): MF `CALL "T" RETURNING ADDRESS OF A`, or GIVING** (HRLHLHPDF804, CALLS-096; crates/cobaltite-ir/src/calls.rs:972).
+   - `gives_address` names for CALL only BY REFERENCE ADDRESS OF. Built like that, A counts as only read, and its use as data is refused.
+   - r1.cbl (`USING B`, B REDEFINES A, `CALL "T" RETURNING ADDRESS OF A`, `DISPLAY A B`) runs today and shows `wwwwwwww`.
+   - Add it to `gives_address` and to the table of uses, with rows for one parameter and for two. One address comes back, so it can behave as SET does and belong to UCA078, not to the text of CALLS-1161.
+   - MF INVOKE with BY REFERENCE ADDRESS OF A is valid too (HRLHLHPDF90D), but only the IBM refusal has a row (CALLS-1153). Add the MF row: runs, or refused with its text.
+
+2. **CALLS-1164**
+   - It says "IBM, MF", but ENTRY with USING is refused for IBM in any case (CALLS-1018, design/calls.md "IBM and GnuCOBOL: `ENTRY` is not executed"). IBM would not show UCA078 there. Make the row MF only.
+   - The usual program has a certain result and is refused: after the header only A is used and set; after `ENTRY "E" USING B C` only B is used (e1.cbl). Without STICKY-LINKAGE each call gives its own argument. 296 refuses ENTRY with USING, so nothing that runs today stops, but the design and the guide must name it.
+   - The advice "take one of them out of USING" does not help there; "accept the point" does. Add a row for this program at `unguaranteed` (both calls, with and without STICKY-LINKAGE"1").
+
+3. **Affected programs are not all named**
+   - The first bullet says "and another of the parameters used". CALLS-1139 is refused with none used: `USING B C`, both redefine A, ADDRESS OF A only read.
+   - By the same rule e2.cbl is refused: `SET ADDRESS OF A TO ADDRESS OF W`, then `SET Q TO ADDRESS OF A`, B and C never named. It is certain and shows `wwwwwwww` today, for IBM and MF. Do not count a read of A where only A is set and used, or name it as affected; add the row.
+   - Name also the program whose B is used only before the SET.
+
+4. **CALLS-1166, 1167 and 1177: "each reading gives the same" is not shown**
+   - CALLS-1166 has one argument for A and B. For IBM, `USING A B C` with two arguments and only A named is accepted without a warning too. Under one register (3.2, p. 11) ADDRESS OF A could be at B's argument. Add the case with two arguments; the reason is 6.4 p. 443, the address of the item itself.
+   - CALLS-1167 has only `USING A B C`. With `USING B C`, both redefining A, BY REFERENCE ADDRESS OF A also hands T the present address, which is open as in CALLS-1139. Decide it and add the row.
+   - CALLS-1177, second half (DISPLAY A before the SET): the readings differ, since A is at one argument or the other. Ending the run is acceptable, but the source has to say that it is open.
+
+5. **Quote of HRLHLHPDF307, in the design and in the evidence.** "Except as described in the topic The SET Statement" belongs to the sentence which says when the Linkage Section is meaningful. The sentence on which items may be referenced has no exception. The conclusion can stay, resting on HRLHLHPDFC03 for the item that SET names; quote the two sentences apart. My round 5 report had the same error.
+
+**Checked, no fault found:** the rows for one parameter (946, 1143, 1160, 1171, 1172, 1175, 1179); lengths (1168 to 1170); GLOBAL (1174); what counts as used (1178); to which parameter a further item D belongs (1142); the text of 1161; the CICS row 1173.
+
+## Decision after the fourth return (pm, 2026-12-29 23:30)
+
+Two or more parameters of one storage are rare, and each round finds a finer case. The rule of UCA078 is NOT made finer any more: it does not look at the order of statements. What it refuses although the result is certain is named in the design and the guide by kind (address set and only that item used; a read of the address after a SET of the same item; another parameter used only before the SET; ENTRY), with `unguaranteed` as the way out, one row for each kind. To correct are only: CALL RETURNING or GIVING ADDRESS OF and INVOKE (new uses, one and two parameters), the row 1164 (MF only), 1166, 1167 and 1177, and the quotation of HRLHLHPDF307.

@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -13,10 +13,10 @@ depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
 progress: 75
 batch: 297
-actual_min: 56
+actual_min: 59
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-29 23:27
+updated: 2026-12-29 23:31
 ---
 
 ## Brief
@@ -40,6 +40,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
   Expected result changed: MLM-093 (the links from before stay, as a CALL which fails keeps the address; `address` is told). Design text changed: order of freed addresses after joining, what is only written, names in literals. New rows 103 to 107.
   First to look at when it is compiled: MLM-093, MLM-103 and MLM-107 in Java, MLM-105-item.
 - 2026-12-29 23:27 runtime-engineer: review 3, **design and rows only; the code is not changed for it**. One table of the bytes which each routine reads and writes: design/mf-library-memory.md, "The bytes which a routine uses" (30 routines, 7 of Pro*COBOL, 4 of unit tests; the input of T1017 was compared with the runtime: names count to their end and split reads only param-length, flag1 and split-buf-len, not the whole group). Rows MLM-108 to 119 (108 to 118 `defect`, 119 `no-test`), 010, 075, 080, 093 corrected; 075 is `no-test` until its case with 0, 1, 2 and CANCEL is there. Limit of Java: a static initializer of each class. `design-review4.patch` has the design alone, `code.patch` all. Checked: precheck.py text. For the code: the table, `library::known`, `CobolLibrary.known`, `Changed` with a start, `Area.part` for `text()`, cases for 075 and 108 to 119.
+- 2026-12-29 23:31 runtime-engineer: review 4, **design and rows only, no code changed**. The table of read bytes is gone; each routine reads through one accessor (design/mf-library-memory.md, "The bytes which a routine uses"), the table of parameters keeps the count, its argument, whether it goes behind the item, and the address. Compared with the code: no routine has to write before it has read all. Three things the code needs with it: the interpreter's SQLLIB routines find the place of a later argument after the first was written (MLM-130); SQLLIB in run and compiled, and the unit test routines, read without a check of their own; `Changed` needs a start. Rows MLM-120 to 137 new, 119 rewritten. Checked: precheck.py text. `design-review5.patch` has the design alone.
 
 ## Time
 
@@ -47,6 +48,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 22:32 → 2026-12-29 22:58 runtime-engineer (26 min, step 2 without a machine)
 - 2026-12-29 23:03 → 2026-12-29 23:16 runtime-engineer (13 min, corrections of review 2, no machine)
 - 2026-12-29 23:21 → 2026-12-29 23:27 runtime-engineer
+- 2026-12-29 23:28 → 2026-12-29 23:31 runtime-engineer
 
 ## Result
 
@@ -66,7 +68,7 @@ Step 2 (code, not built): design/mf-library-memory.md has the parts. New: crates
 
 ## Notes for others
 
-- T1017: the table is `Executed::parameters` with `reads` and `writes` (spans, a count names its argument) and `address`; `reaches_behind(argument)` gives the argument of the number, also if its value is not known, and `gives_address(argument)`. Not in the table means "not known".
+- T1017: `Executed::parameters` with `usage`, `bytes`, `count` (argument, start and size of the number, and whether it may go behind the item) and `address`; `reaches_behind(argument)` gives the argument of the number, also if its value is not known, and `gives_address(argument)`. SQLLIB and the unit test routines are in a second list (`answered`). In neither list means "not known".
 - PM: `MQPUT`, `MQGET`, DL/I and OpenTP1 have the same defect (arguments known whole, BufferLength not looked at). It is a known limit of the design; a task of its own is proposed.
 
 - 2026-12-29 07:22 manual-researcher: evidence is in commit c801085f7 in t0997-mf-research (worktree koopa-rs-t0997-mf-research), docs/evidence/micro-focus.md#mf-alloc-mem and #mf-refmod-beyond.

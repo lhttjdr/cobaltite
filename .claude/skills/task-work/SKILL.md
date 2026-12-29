@@ -33,7 +33,7 @@ For a task that changes behaviour, write a table into the task file ("## Cases")
 - Valid programs that look like the refused ones and must still run; programs that run on main today and would stop.
 - What no page and no measurement settles: refused, at which place, before anything runs.
 
-Hand the design and the table back to the PM and stop: product code starts after `rules-reviewer` passed them. Changed after the pass, they are reviewed again. Each line becomes a test. With the code, the table goes into `design/cases/<area>.tsv` and the change of the design into `design/<area>.md` of the repository (format: `design/README.md`): the task file is no archive. Measure what a real Oracle or cobc can answer before the code, not after the review.
+`internal-designer` writes the table and the design and stops; `design-reviewer` passes them; then another agent, the engineer of the area, writes the code from them. A gap you find while coding goes back to the design: do not fill it yourself. Changed after the pass, they are reviewed again. Each line becomes a test. With the code, the table goes into `design/cases/<area>.tsv` and the change of the design into `design/<area>.md` of the repository (format: `design/README.md`): the task file is no archive. Measure what a real Oracle or cobc can answer before the code, not after the review.
 
 ## Code, then test
 

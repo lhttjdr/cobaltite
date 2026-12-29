@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- Uses that set an address: also CALL RETURNING or GIVING ADDRESS OF, and INVOKE?
 - A table of read bytes: for each flag and each length 0, which fields does the routine then not use? Does the end of a name know quotation marks?
 - When something is looked at before a statement: does control come to it at all, and is the sender's look before the receiver's?
 - A point of the policy: does each program it refuses really give different results by the readings? Where all readings agree, it runs.

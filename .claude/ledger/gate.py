@@ -46,7 +46,15 @@ def record(verb, task, gate, who, what, to=''):
     if verb != 'submit':
         if st[gate] != 'submitted': sys.exit(f'{task}: {gate} was not submitted (it is {st[gate]})')
         if who == by[gate]: sys.exit(f'{task}: the author cannot review the own work')
-        if verb == 'pass' and who == 'pm' and gate != 'test': sys.exit('the PM does not pass design or code: a reviewer does')
+        if verb == 'pass' and who == 'pm': sys.exit('the PM passes nothing: a reviewer does')
+    # Separate roles: the designer does not code, the reviewer of the design does not review the code.
+    def of(v, g): return {e[4] for e in ev if e[1] == task and e[3] == g and e[2] in v}
+    if verb == 'submit' and gate == 'code' and who in of(['submit'], 'design') and not what.startswith('small:'):
+        sys.exit(f'{task}: the designer does not write the code (a small task: start the text with "small:")')
+    if verb != 'submit' and gate == 'code' and who in of(['pass', 'return'], 'design'):
+        sys.exit(f'{task}: {who} reviewed the design; the code needs another reviewer')
+    if verb != 'submit' and gate == 'test' and who in of(['submit'], 'code') | of(['submit'], 'design'):
+        sys.exit(f'{task}: the results are not reviewed by an author')
     if verb == 'return' and gate == 'test' and to not in ('design', 'code'):
         sys.exit('a test return names where the fault is: design or code')
     new = not os.path.exists(LOG)

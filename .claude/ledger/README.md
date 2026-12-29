@@ -103,13 +103,15 @@ Three loops, in this order. The PM owns them: hands work to its review, records 
 
 | Loop | Work | Review | Passed when |
 | --- | --- | --- | --- |
-| 1 design | Author: internal design (`design/<area>.md`) and case table, no product code | `rules-reviewer`, by reading | Nothing is left to change |
-| 2 code | Author: product code, tests, docs after the passed design; not compiled yet | `rules-reviewer`, against the design and each row of the table | Nothing is left to change |
-| 3 test | Compile and unit tests of the task in the pool | Result review: `rules-reviewer`, or the PM when every row ran green | Every row of the table has a test that ran, counts are as expected, nothing skipped, and expected results come from the page |
+| 1 design | `internal-designer`: internal design (`design/<area>.md`) and case table, no product code | `design-reviewer`, by reading | Nothing is left to change |
+| 2 code | The engineer of the area: product code, tests, docs from the passed design; not compiled yet | `rules-reviewer`, against the design and each row of the table | Nothing is left to change |
+| 3 test | The same engineer: compile and unit tests of the task in the pool | `test-reviewer`, on the logs | Every row of the table has a test that ran, counts are as expected, nothing skipped, and expected results come from the page |
 
+- The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. `gate.py` refuses it. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
+- Only a small task (tests, a line without a change of behaviour) may keep one author: `small:` at the start of the text of `gate.py submit`; the reviewers still differ.
 - A row added by the task never says `not looked at`: it says how check, lint and graph go there. For a group of rows one tested statement in the design is enough ("the graph does not depend on the length"), and the rows point to it.
 - "Go with changes" is a return: the changed work is read again. The next round reads the points and all that changed.
-- A review is by somebody other than the author. The PM passes neither design nor code.
+- The PM passes none of the three.
 - A red test is not simply corrected. Page, design and code are compared first, and the fault is named: the design is wrong or silent → back to loop 1; the code or the test does not follow the design → back to loop 2. Then forward again through each review. A slip which only the compiler finds (type, import, name) is corrected in loop 3 and told in the result.
 - A change of the design after its pass reopens loops 2 and 3; a change of the code reopens loop 3.
 - The second return of one loop: before the next round the PM finds the cause (brief, missing page, task too large, author) and changes that.
