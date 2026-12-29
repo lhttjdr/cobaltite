@@ -18,7 +18,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_runtime::Kind;
-use cobaltite_ir::{Area, Condition, End, Expression, Operand, Operation, Operator, Place};
+use cobaltite_ir::{Address, Area, Condition, End, Expression, Operand, Operation, Operator, Place};
 
 use crate::calls::World;
 use crate::encoded::quoted_text;
@@ -311,6 +311,7 @@ impl Translator<'_> {
         let mut steps = Vec::new();
         match c {
             Condition::Numbers(a, _, b) => steps.extend([Step::Computed(a), Step::Computed(b)]),
+            Condition::Addresses(a, _, b) => [a, b].into_iter().for_each(|a| address_steps(a, &mut steps)),
             _ => all_found(|out| crate::data::condition(c, out), &mut steps),
         }
         self.given_checks(&steps)
@@ -427,6 +428,20 @@ fn all_found<'p>(list: impl FnOnce(&mut Vec<&'p Place>), out: &mut Vec<Step<'p>>
     }
 }
 
+/// The steps for an address. That of a parameter without an argument is null: what is used are its subscripts and its part.
+fn address_steps<'p>(a: &'p Address, out: &mut Vec<Step<'p>>) {
+    match a {
+        Address::Of(p) => {
+            let mut steps = Vec::new();
+            found(p, &mut steps);
+            // To look at its part would read it.
+            let is_whole = p.part.is_none() && p.cut.is_none();
+            out.extend(steps.into_iter().filter(|s| !matches!(s, Step::Uses(_)) && (is_whole || !matches!(s, Step::Found(_)))));
+        }
+        _ => all_found(|out| crate::data::address(a, out), out),
+    }
+}
+
 /// The steps of an operation, in the order of `Machine::operation` of the interpreter.
 fn operation_steps<'p>(o: &'p Operation, out: &mut Vec<Step<'p>>) {
     match o {
@@ -456,6 +471,10 @@ fn operation_steps<'p>(o: &'p Operation, out: &mut Vec<Step<'p>>) {
                     out.push(Step::Shown(i));
                 }
             }
+        }
+        Operation::Point { to, at } => {
+            address_steps(at, out);
+            to.iter().for_each(|t| found(t, out));
         }
         _ => all_found(|out| crate::data::operation_places(o, out), out),
     }

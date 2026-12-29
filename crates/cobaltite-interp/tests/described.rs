@@ -127,6 +127,15 @@ fn rest_of_a_parameter_leaves_references_null_hrlhlhpdf40q_hrlhlhpdf620s008() {
     }
 }
 
+/// A parameter which the description gives has an address, and one which it does not have is null.
+#[test]
+fn parameters_with_an_address() {
+    let linkage = "LINKAGE SECTION.\n01 K PIC X(3).\n01 G. 05 H PIC X(2). 05 I PIC X(2).\n01 L PIC X.";
+    let show = " USING K G L. IF ADDRESS OF K = NULL OR ADDRESS OF G = NULL DISPLAY 'none' ELSE DISPLAY K G END-IF. IF ADDRESS OF L = NULL DISPLAY 'null' END-IF.";
+    let toml = "[[parameters]]\nname = 'K'\nvalue = 'k'\n[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nI = 'yz'\n";
+    check(toml, linkage, show, "k    yz\nnull\n");
+}
+
 #[test]
 fn parameters() {
     let parm = "LINKAGE SECTION.\n01 P.\n 05 L PIC S9(4) COMP.\n 05 C PIC X(100).";

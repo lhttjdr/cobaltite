@@ -120,7 +120,7 @@ not have one. `statement` can leave out the `FOR :N` before the statement.
 
 A program which moves the SQLCA as a whole (`MOVE SQLCA TO SAVED`) or passes it to another program (`CALL "ERR" USING SQLCA`) goes on, also after a statement which leaves a field of it not known. It is stopped where something looks at that field.
 
-- In `run`, compiled programs and Java the bytes of the field are marked, also in the copy and in the program which gets the SQLCA. A look at them ends the program: "S-ROWS is used, but what is in it is not known, as it comes from ...".
+- In `run`, compiled programs and Java the bytes of the field are marked, also in the copy and in the program which gets the SQLCA. A look at them ends the program: "S-ROWS is used, but what is in it is not known, as it comes from ...". `SET P TO ADDRESS OF` such an item is no look at them: older versions ended there.
 - To move a number of the SQLCA or the ORACA itself (`MOVE SQLERRD(5) TO WHERE-AT`) is no look: the program ends where it looks at the item. `STRING`, `UNSTRING`, `INSPECT` and `TRIM`, `UPPER-CASE`, `LOWER-CASE` and `REVERSE` move characters which are not known on too. They are a look only where they have to compare one, or make a number of it. In Java the program ends at these statements and functions.
 - A dynamic statement whose text has such a character ends a compiled program. `run` and Java go on, and what the statement did is not known.
 - A result which COMPUTE or another arithmetic statement stores is known. After ON SIZE ERROR the item is as it was: if it was not known, it still is not.

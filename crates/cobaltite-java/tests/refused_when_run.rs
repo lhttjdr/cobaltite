@@ -77,6 +77,24 @@ fn first_program_which_does_not_use_its_parameters_hrlhlhpdf620s001() {
     }
 }
 
+/// ADDRESS OF a parameter which the first program was not given is null, in SET and in a condition, as it looks at none of its bytes; what is
+/// in the parameter ends the run, and so does a subscript which is one (HRLHLHPDF620S001, HRLHLHPDF60L).
+#[test]
+fn address_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf60l() {
+    let linkage = format!("{LINKAGE}\n01 G.\n 02 E PIC X OCCURS 9.");
+    for (d, dialect) in DIALECTS.into_iter().enumerate() {
+        let of = |name: &str, statements: &str| program(&format!("{name}{d}"), "01 P POINTER.", &linkage, " USING N T Q G", &format!("DISPLAY 'in'\n{statements}\nDISPLAY 'after' GOBACK."));
+        let set = of("ADDRSET", "SET P TO ADDRESS OF T IF P = NULL DISPLAY 'null' END-IF");
+        let compared = of("ADDRIF", "IF ADDRESS OF T = NULL DISPLAY 'null' END-IF IF W = 'wxyz' AND ADDRESS OF G NOT = NULL DISPLAY 'there' END-IF");
+        for source in [&set, &compared] {
+            assert_eq!(interpreted_by(std::slice::from_ref(source), dialect), "in\nnull\nafter\n", "{source}");
+        }
+        check_groups_by(&format!("first-address-{d}"), &[vec![set], vec![compared]], &[], dialect);
+        let subscript = of("ADDRSUB", "SET P TO ADDRESS OF E(N)");
+        ends_with(&format!("first-address-subscript-{d}"), &[subscript], dialect, "in\n", "N is used, but the program was called without it");
+    }
+}
+
 /// Where Java does not find whether control gets to the parameter, it refuses the run before the first statement; the interpreter
 /// executes the program (HRLHLHPDF620S001, HRLHLHPDF60L).
 #[test]
@@ -268,7 +286,7 @@ fn first_of_two_errors_with_a_parameter_hrlhlhpdf620s001() {
 fn subscript_which_the_statement_sets_before_a_parameter_hrlhlhpdf620s001() {
     let data = "01 G.\n 02 E PIC 9 OCCURS 3 VALUE 1.\n01 I PIC 9 VALUE 0.";
     let source = program("SETSFIRST", data, "01 T PIC XX.", " USING T", "DISPLAY 'in'\nMOVE 1 TO I E(I) T\nDISPLAY 'after' GOBACK.");
-    ends_with_texts("sets-first", &[source], Dialect::MicroFocus, "in\n", "T is used, but the program was called without it", "Index -1 out of bounds for length 3");
+    ends_with_texts("sets-first", &[source], Dialect::MicroFocus, "in\n", "T is used, but the program was called without it", "a subscript of E is 0");
 }
 
 /// The arguments of a CALL are looked at in their order: a subscript before an argument which does not fit, and one after it not
@@ -280,10 +298,10 @@ fn first_of_two_errors_of_a_call_hrlhlhpdf804() {
     for (d, dialect) in DIALECTS.into_iter().enumerate() {
         for (i, (using, header, text, in_java)) in [
             ("E(I) BY VALUE B", "P BY VALUE X", "a subscript of E is 0", "out of bounds"),
-            ("BY CONTENT E(I) BY VALUE B", "P BY VALUE X", "a subscript of E is 0", "out of bounds"),
+            ("BY CONTENT E(I) BY VALUE B", "P BY VALUE X", "a subscript of E is 0", "a subscript of E is 0"),
             ("BY VALUE B BY REFERENCE E(I)", "BY VALUE X BY REFERENCE P", not, not),
             // The copies are made before all of them.
-            ("BY VALUE B BY CONTENT E(I)", "BY VALUE X BY REFERENCE P", "a subscript of E is 0", "out of bounds"),
+            ("BY VALUE B BY CONTENT E(I)", "BY VALUE X BY REFERENCE P", "a subscript of E is 0", "a subscript of E is 0"),
         ].into_iter().enumerate() {
             let sub = program(&format!("ORDS{d}{i}"), "", "01 P PIC 9.\n01 X PIC S9(5) COMP-5.", &format!(" USING {header}"), "DISPLAY 'sub' GOBACK.");
             for (n, call) in [format!("CALL 'ORDS{d}{i}'"), format!("MOVE 'ORDS{d}{i}' TO NAM CALL NAM")].into_iter().enumerate() {

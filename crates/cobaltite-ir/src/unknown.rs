@@ -9,6 +9,7 @@
 //! - STRING, UNSTRING, INSPECT and the functions of [`moved_by_function`] move characters on too, and end the program where
 //!   what they do depends on one which is not known ([`moved_on`]).
 //! - Whatever is put into storage in another way is known.
+//! - ADDRESS OF an item uses none of its bytes ([`addressed`]).
 //! - Any other use of bytes which are not known ends the program: those of [`uses`] of
 //!   MOVE, COMPUTE and DIVIDE, all places of [`places`] of other operations, and those of a
 //!   condition when it is evaluated. The statements for files use the storage of their file
@@ -418,11 +419,20 @@ pub fn moved_on<'a>(operation: &'a Operation, program: &Program) -> Vec<&'a Plac
     out
 }
 
-/// The places whose bytes have to be known before an operation: [`places`] without those of [`moved_on`].
+/// The place whose address an operation takes, which needs none of its bytes and no storage: ADDRESS OF a parameter which the
+/// program was called without is null.
+pub fn addressed(operation: &Operation) -> Option<&Place> {
+    match operation {
+        Operation::Point { at: Address::Of(p), .. } => Some(p),
+        _ => None,
+    }
+}
+
+/// The places whose bytes have to be known before an operation: [`places`] without those of [`moved_on`] and [`addressed`].
 pub fn checked<'a>(operation: &'a Operation, program: &'a Program) -> Vec<&'a Place> {
     let mut out = places(operation, Some(program)).expect("the files of a statement are in its program");
     let others = moved_on(operation, program);
-    out.retain(|p| !others.iter().any(|o| std::ptr::eq(*p, *o)));
+    out.retain(|p| !others.iter().copied().chain(addressed(operation)).any(|o| std::ptr::eq(*p, o)));
     out
 }
 

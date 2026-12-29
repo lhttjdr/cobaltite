@@ -889,6 +889,16 @@ fn description_parameters_as_the_interpreter_fills_them() {
     assert_eq!(filled("01 G. 05 N PIC 9(4).", "G", "DISPLAY G '|'.", "[[parameters]]\nname = 'G'\nvalue = 'ab'\n"), Ok("ab  |\n".to_string()));
 }
 
+/// A parameter which the description gives has storage, and so an address, also where the program takes that (docs/using/input/README.md,
+/// "Parameters"). As `parameters_with_an_address` of the interpreter.
+#[test]
+fn description_parameters_with_an_address() {
+    let linkage = "01 K PIC X(3).\n01 G. 05 H PIC X(2). 05 I PIC X(2).";
+    let show = "IF ADDRESS OF K = NULL OR ADDRESS OF G = NULL DISPLAY 'none' ELSE DISPLAY K G END-IF.";
+    let toml = "[[parameters]]\nname = 'K'\nvalue = 'k'\n[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nI = 'yz'\n";
+    assert_eq!(filled(linkage, "K G", show, toml), Ok("k    yz\n".to_string()));
+}
+
 /// T0317: a JUSTIFIED RIGHT item (JUSTIFIED clause, ISO/IEC 1989:2002 13.16.30; `Kind::RightText`) gets a text of the
 /// description at its right end, by `value` and by `values`, also as the bytes of Shift_JIS (`give_text_bytes`), in
 /// Java as in the interpreter; Java put it at the left.
