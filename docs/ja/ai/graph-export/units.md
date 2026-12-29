@@ -91,7 +91,7 @@
 
 - 行の終わりについて受け入れた、マニュアルが定めない振る舞いの点 `USR001` または `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`。
 - 行のその後にテキストがある単独の CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。
-- 前処理の問題（見つからない copybook や拒否された copybook など）：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` は `check --json` が与えるコード、`text` はそのメッセージである。copybook を持ち込まなかった COPY 文（見つからないか拒否されたもので、グラフでは `found: false`）では、`position` の `file`、`line`、`column` はその `COPIES` 辺の位置であり、その `copybook:?<NAME>` 頂点の隣にある（[頂点](README.md#頂点)）。
+- 前処理の問題（見つからない copybook や拒否された copybook など）：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` は `check --json` が与えるコード、`text` はそのメッセージである。copybook を持ち込まなかった COPY 文（見つからないか拒否されたもので、グラフでは `found: false`）では、`position` の `file`、`line`、`column` はその `COPIES` 辺の位置であり、その `copybook:?<NAME>` 頂点の隣にある（[頂点](README.md#頂点)）。前処理なしで読むファイル（`expand = false`）では、COPY、REPLACE、EXEC SQL INCLUDE の文すべてに対してこの警告が 1 つだけあり、最初の文のテキストと `position`、残りの文の数を持つ。COPY 文にはそれぞれ自分の `COPIES` 辺と頂点がある。
 - パーサーのメッセージ（対応していない行など）：`{"severity", "kind": "syntax", "id", "text", "position"}`。`id` は `check.syntax.warning`、ソースを構文解析できなかったときは `severity` が `error` で `id` が `check.syntax.error`。
 - `strict` のとき、方言にない語：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。プログラムのグラフはそれでも出力する。
 - プログラムの解析中に受け入れた、マニュアルが定めない振る舞いのほかの点：`kind` は `unspecified` で、行の終わりのものと同じ形。`file` だけを持つ。

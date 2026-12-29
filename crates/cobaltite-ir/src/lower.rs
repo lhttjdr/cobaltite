@@ -502,9 +502,11 @@ fn program<'a>(
         _ => None,
     };
     let Some(heading) = heading else {
-        // What the analysis refused in it comes first, as INVOKED in a call prototype (the point UCA017, refused by
-        // default), so that a refusal of a point names its code here too.
-        let mut errors: Vec<Error> = p.refused.iter().map(|(node, why)| Error { position: position(node), text: why.clone() }).collect();
+        // A COPY or REPLACE between two programs makes such a unit, and tells more than that it is none. Then what the
+        // analysis refused in it, as INVOKED in a call prototype (the point UCA017, refused by default), so that a refusal
+        // of a point names its code here too.
+        let mut errors = crate::syntax::errors_of_gaps(p);
+        errors.extend(p.refused.iter().map(|(node, why)| Error { position: position(node), text: why.clone() }));
         errors.extend(wrong(match (sem::operator_symbol(&p.node), p.name.as_str()) {
             (Some(symbol), _) => format!("not supported: OPERATOR-ID {symbol}, as only managed COBOL has operators and Cobaltite does not execute managed COBOL (HRLHLHPDFX11)"),
             (None, "") => "not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)".into(),
@@ -531,7 +533,10 @@ fn program<'a>(
         return Err(wrong("not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)".into()));
     }
     if division.is_none() && !is_data && !can_be_without && !is_abstract() {
-        return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
+        // It can be in a copybook which was not read.
+        let mut errors = crate::syntax::errors_of_gaps(p);
+        errors.extend(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
+        return Err(errors);
     }
     let says = |word: &str| unit.is_none() && parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
     // For Micro Focus a LOCAL-STORAGE SECTION makes a program recursive, even without records,
@@ -1433,8 +1438,8 @@ impl<'a> Lowerer<'a> {
             });
             self.fail(Error { position: at.unwrap_or_default(), text: format!("not understood: {}{}", n.text(), n.advice()) });
         }
-        for g in &self.program.gaps {
-            self.fail(Error { position: position(g), text: format!("something is missing here: {}", text_of(g)) });
+        for e in crate::syntax::errors_of_gaps(self.program) {
+            self.fail(e);
         }
         // A literal which is no integer is an error whose result the manual tells, so the program is executed ([`crate::Program::reported`]).
         for i in self.program.issues.iter().filter(|i| i.certainty == Certainty::Sure && i.id != sem::ids::MOVES_NOT_INTEGER) {
@@ -1727,6 +1732,10 @@ impl<'a> Lowerer<'a> {
                 self.bit_items.push((position(&found.node), what));
             }
             let Some(layout) = item.layout else {
+                if let Some(copy) = self.copy_left_in_record(i) {
+                    self.fail(Error { position: position(&copy), text: crate::syntax::missing(&copy) });
+                    continue;
+                }
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
@@ -2570,13 +2579,35 @@ impl<'a> Lowerer<'a> {
                 node,
                 format!("not supported: {name}, a bit data item, or bit group, in a table whose occurrences do not start at a byte, or whose place is not known (HHPFCHPERF1K)"),
             ),
-            None => error(node, self.why_without_length(id, name)),
+            None => self.unless_copy_left(id, || error(node, self.why_without_length(id, name))),
             Some(_) if item.picture.as_ref().is_some_and(|p| p.variable) => {
                 error(node, format!("not supported: the picture of {name}, which is of variable length"))
             }
             Some(l) if l.moves && self.after_table().is_none() => error(node, format!("not supported: {name} is after an OCCURS DEPENDING ON")),
             Some(l) => Ok(l),
         }
+    }
+
+    /// The COPY in an entry of the record of an item which was left in the text, if that is why the item has no length or no
+    /// place: it is told of the COPY, once, and not of each item and statement too.
+    fn copy_left_in_record(&self, id: ItemId) -> Option<Rc<Tree>> {
+        let p = &self.program;
+        let entries: Vec<&Rc<Tree>> = (0..p.items.len()).filter(|&n| p.items[n].lacks_clauses && p.record_of(n) == p.record_of(id)).map(|n| &p.items[n].node).collect();
+        let is_in_entry = |g: &Rc<Tree>| std::iter::successors(g.parent(), |n| n.parent()).any(|n| entries.iter().any(|e| Rc::ptr_eq(e, &n)));
+        p.gaps.iter().find(|g| !entries.is_empty() && is_in_entry(g)).cloned()
+    }
+
+    /// The error of the COPY which was left in the record of the item, if there is one, else `other`.
+    fn unless_copy_left<T>(&self, id: ItemId, other: impl FnOnce() -> Result<T>) -> Result<T> {
+        match self.copy_left_in_record(id) {
+            Some(copy) => error(&copy, crate::syntax::missing(&copy)),
+            None => other(),
+        }
+    }
+
+    /// For an item whose record has no place in the storage of the program.
+    fn without_storage<T>(&self, id: ItemId, name: &Tree) -> Result<T> {
+        self.unless_copy_left(id, || error(name, format!("not supported: {}, as it does not have storage of its own, nor is it a parameter", upper(name))))
     }
 
     /// The message for an item without a length: what the semantics found, for it or for an item in it, as a USAGE whose size
@@ -3291,7 +3322,7 @@ impl<'a> Lowerer<'a> {
             _ => return error(name, format!("not supported: {text} here")),
         };
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)).filter(|_| !self.is_only_asked_for(self.program.record_of(id), name)) else {
-            return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
+            return self.without_storage(id, name);
         };
         let ends = self.slides(id, name)?;
         self.placed(id, name, subscripts, (area, record), ends)
@@ -3430,7 +3461,7 @@ impl<'a> Lowerer<'a> {
             return error(name, self.bits_not_here(id));
         }
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)).filter(|_| !self.is_only_asked_for(self.program.record_of(id), name)) else {
-            return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
+            return self.without_storage(id, name);
         };
         if self.varies(id) {
             return error(name, format!("not supported: {text}, as an OCCURS DEPENDING ON is in another table"));

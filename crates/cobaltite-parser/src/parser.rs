@@ -16,7 +16,7 @@ use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{BasisFindings, CopyInclude, Problem, ProblemPlace, Replace, SqlInclude};
+use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, Problem, ProblemPlace, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -868,6 +868,12 @@ impl CobolParser {
         if let Some(replace) = source.find_source::<Replace>() {
             preprocessed_directives += replace.handled_directives().len();
             preprocessing.extend(replace.problems().iter().cloned());
+        }
+        // Without preprocessing, one message for all COPY, REPLACE and EXEC SQL INCLUDE statements. When executing, the
+        // lowering refuses the program at each of them, and the formatter has no use for it.
+        if accepts && !self.executing && !self.as_written && !self.project.is_preprocessing(file) {
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            preprocessing.extend(tree.as_ref().and_then(|t| statements_not_read(t, self.dialect)));
         }
         let preprocessing_problems: Vec<String> = preprocessing.iter().map(|p| p.text.clone()).collect();
 

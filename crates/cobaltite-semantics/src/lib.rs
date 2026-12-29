@@ -96,6 +96,7 @@ pub use index_items::with_index_names;
 pub use initialize::initialized;
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, leaves_its_table, measures, share_storage, undecided, Access, Use};
+pub use cobaltite_core::trees::is_left;
 pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
 
 #[derive(Clone, Debug)]
@@ -365,8 +366,9 @@ pub struct Program {
     /// The same: statements which use something that is not known, each with the reason that `unknown` gets.
     pub untold: Vec<(Rc<Tree>, &'static str)>,
     pub issues: Vec<Issue>,
-    /// Places where definitions may be missing: COPY statements which were
-    /// not expanded, and source text the grammar did not understand.
+    /// Places where definitions may be missing: COPY and REPLACE statements which were left in the text
+    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. In the order
+    /// in which the program is read: what is found wrong before the first one is certain.
     pub gaps: Vec<Rc<Tree>>,
     pub(crate) names: HashMap<String, Vec<Definition>>,
 }
@@ -514,6 +516,8 @@ pub struct DataItem {
     pub copy_of: Option<(ProgramId, ItemId)>,
     /// Something may be missing inside of it (see [`Program::gaps`]).
     pub incomplete: bool,
+    /// Clauses may be missing in its own entry, or in that of its type: a COPY in it was not done.
+    pub lacks_clauses: bool,
     /// Something may be missing right before it.
     pub after_gap: bool,
     /// `None` if it cannot be told; there is an [`Issue`] saying why, or a

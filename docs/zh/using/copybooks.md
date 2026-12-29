@@ -19,9 +19,71 @@
 | `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` 不在副本路径和 COBCPY 中查找 | [带文件夹的名字](#带文件夹的名字) |
 | `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` 没有写 `"LOWER"` 或 `"UPPER"`，或者写了别的值 | [写上值](#设置-foldcopyname) |
 | `… and … are both candidates …` 或 `it is … by one reading and … by the other …` | 有两个文件都符合，而手册没有说明 Micro Focus 取哪一个 | 在程序里写上扩展名，缩短 `COPYEXT`，或者去掉其中一个文件 |
-| `run` 报告 `something is missing here: COPY …`，但没有关于副本的消息 | 根本没有读取副本 | 加上 `--preprocess`；在项目中去掉 `expand = false` |
+| `run` 报告 `something is missing here: COPY …`，但没有关于副本的消息 | 根本没有读取副本，而[缺了副本程序就不执行](#没有完成的-copy-会让程序停下) | 加上 `--preprocess`；在项目中去掉 `expand = false` |
+| `run` 报告 `something is missing here: COPY …`，前面还有关于副本的消息 | 查找过副本，但没有采用 | 按关于副本的那条消息改正 |
+| `check` 报告 `… was not read, so what … in is not known here` | 根本没有读取副本，因此有些结果不确定 | 加上 `--preprocess`；在项目中去掉 `expand = false` |
 
 要列出项目中所有找不到的副本，请运行 `cobaltite export --project . -o out`，然后打开 `out/missing-copybooks.csv`。
+
+## 没有完成的 COPY 会让程序停下
+
+**`COPY` 的内容不在程序里时，无论这条 `COPY` 写在哪里，程序都不执行**：在所有方言中，`run`、`compile`、`java` 和 `test` 都会在执行任何内容之前拒绝它。因为那已经是另一个程序：在下面的例子里，数据项会没有 `VALUE`。没有完成的 `REPLACE` 也一样。
+
+**例子。** `STATE.cbl` 把数据项的 `VALUE` 放在副本里：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-STATE PIC X(4) COPY "VAL.CPY".
+       PROCEDURE DIVISION.
+           DISPLAY ORDER-STATE.
+           GOBACK.
+```
+
+同一文件夹中的 `VAL.CPY`：
+
+```cobol
+           VALUE "GOOD".
+```
+
+不加 `--preprocess` 就不读取副本，程序被拒绝：
+
+```
+cobaltite run --dialect MF STATE.cbl
+```
+
+```
+STATE.cbl:5:32: something is missing here: COPY "VAL.CPY". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+```
+
+加上之后，程序显示 `GOOD`：
+
+```
+cobaltite run --dialect MF --preprocess STATE.cbl
+```
+
+**谁会受影响。** 下面这些程序以前在缺少内容的情况下执行，现在会停下：
+
+| 程序 | 以前的结果 | 怎么办 |
+| --- | --- | --- |
+| `COPY` 写在数据描述项的子句后面（如上例），执行时没有 `--preprocess`，或者设了 `expand = false` | 数据项缺少副本中的内容，例如 `VALUE` 或 `OCCURS` | 加上 `--preprocess`；在项目中去掉 `expand = false` |
+| 同样的程序，加了 `--preprocess`，但副本找不到、复制了自己或被拒绝 | 同上，另有一条关于副本的消息 | 按那条消息改正 |
+| `REPLACE` 写在 PROCEDURE DIVISION 的句子之外，或者写在没有 `WITH DEBUGGING MODE` 的程序的 `USE FOR DEBUGGING` 节里，执行时没有 `--preprocess` | 按 `REPLACE` 之前的文本执行 | 加上 `--preprocess`；如果 `REPLACE` 什么也不改变，就把它去掉。单独的 `REPLACE OFF` 不会让程序停下 |
+| `COPY` 写在这样的 `USE FOR DEBUGGING` 节里，执行时没有 `--preprocess`，或者找不到副本 | 执行了程序，但不执行该节 | 加上 `--preprocess`，或者按关于副本的消息改正；也可以去掉该节 |
+| 设了 `PANVALET"2"`，注释行里有 `++INCLUDE`，执行时没有 `--preprocess` | 执行了缺少该文件的程序 | 加上 `--preprocess`；如果它只是注释，就设置 `NOPANVALET-INCLUDES-IN-COMMENTS` |
+
+**`check` 和 `lint` 会继续，并且对每个文件只报告一次有内容没有读取。** 副本可能改变的结果这时是“不确定”（uncertain），而不是问题（problem）。如果没有剩下确定的问题，退出状态是 0；`check --json --for` 以 1 结束，因为程序不能执行。
+
+| 含有这种 `COPY` 或 `REPLACE` 的程序中的结果 | 如何报告 |
+| --- | --- |
+| 描述项中带有该 `COPY` 的数据项的长度 | 不报告 |
+| 没有定义的名字 | 不确定：它可能在副本里 |
+| 描述项的顺序错误，例如 05 层前面没有 01 层，位于 `COPY` 之前 | 问题，退出状态为 1 |
+| 同样的错误，位于 `COPY` 之后 | 不确定 |
+| 组项带有 `PICTURE`，或者数据项没有长度，位于 DATA DIVISION 的 `COPY` 之前或之后 | 不确定 |
+| 从未使用的数据项（`DAT010`），以及其他需要整个程序才能判断的结果 | 不报告 |
 
 ## 按什么大小写查找
 

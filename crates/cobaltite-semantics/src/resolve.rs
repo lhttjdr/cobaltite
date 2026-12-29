@@ -1738,11 +1738,12 @@ impl Resolver<'_> {
         };
         if let Some(text) = what {
             if self.reported.insert((full, procedure)) {
-                // Global names can also come from the containing programs.
+                // Global names can also come from the containing programs. The REPLACE statements left in those which count
+                // here are gaps of this program too.
                 let mut complete = true;
                 let mut program = Some(self.id);
                 while let Some(id) = program {
-                    complete &= self.model.programs[id].gaps.is_empty();
+                    complete &= self.model.programs[id].gaps.iter().all(|g| id != self.id && g.is_node_named("replaceStatement"));
                     program = self.model.programs[id].parent;
                 }
                 let warned = matches!(outcome, Outcome::Undefined)

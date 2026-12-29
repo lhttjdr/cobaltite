@@ -1,6 +1,6 @@
 # COPY, REPLACE, conditional compilation and source formats
 
-What the parser gets to see of the lines of a source, for Micro Focus and Pro\*COBOL. What a user sees: [the guide of copybooks](../docs/using/copybooks.md), [of REPLACE](../docs/using/replace.md) and [the guide of directives](../docs/using/directives.md). Cases: [cases/copy-replace.tsv](cases/copy-replace.tsv).
+What the parser gets to see of the lines of a source, for Micro Focus and Pro\*COBOL. What a user sees: [the guide of copybooks](../docs/using/copybooks.md), [of REPLACE](../docs/using/replace.md) and [the guide of directives](../docs/using/directives.md). Cases: [cases/copy-replace.tsv](cases/copy-replace.tsv), and for statements which stay in the text [cases/copy-left.tsv](cases/copy-left.tsv).
 
 ## Purpose and limits
 
@@ -21,6 +21,8 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 | `crates/cobaltite-cobol/src/sources/continuation_of_lines.rs` | Joins the lines of a continued literal or word |
 | `crates/cobaltite-parser/src/preprocessing/copy_include.rs` | Puts the text of a copybook in the place of COPY |
 | `crates/cobaltite-parser/src/preprocessing/replace.rs` | Finds REPLACE and REPLACE OFF |
+| `crates/cobaltite-parser/src/preprocessing/left.rs` | The one message for the statements of a file which was read without preprocessing |
+| `crates/cobaltite-parser/src/preprocessing/includes_in_comments.rs` | `++INCLUDE` in a comment line, with and without preprocessing |
 | `crates/cobaltite-parser/src/preprocessing/places.rs` | Where comment-entries are and where a separately compiled program ends, for COPY and REPLACE |
 | `crates/cobaltite-cobol/src/sources/sql_comments.rs` | Takes the comments out of EXEC SQL |
 | `crates/cobaltite-parser/src/preprocessing/replacing.rs` | The text-words of the operands, for COPY REPLACING and REPLACE |
@@ -40,7 +42,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 - **A text-word in the pseudo-text of REPLACE has at most 322 characters**, a literal with its quotation marks (HRLHLHCOMP03, HRLHLHGLOS01). The page of COPY has no such rule, so COPY REPLACING takes a longer one.
 - **The text of `$DISPLAY` is told among the messages** (HRLHLHCOMP0K), not on standard output, where the text of the program is.
 - **A boolean value alone in `>>IF` needs BINLIT"BOOLEAN"** or an item of PICTURE 1 before it (YG_KLQcp4_rj44fxtt1Gug, kof1742953057980, GUID-9B910ADC). The same holds for `>>WHEN` after `>>EVALUATE TRUE` and for a value which the directive DEFINE gives. The page of 11.0 is the first which tells it, so the releases before it take it.
-- **`check` tells as a warning what stops `run` here**, and a hexadecimal literal with a space in it as a problem. It takes an odd number of digits where the dialect does (`odd-hexadecimal-digits`), by the function which the program is lowered with. The check for a COPY or REPLACE which stayed is in the parser with preprocessing alone: without it none is done, and the desktop has a parser of its own for that only.
+- **`check` tells as a warning what stops `run` here**, and a hexadecimal literal with a space in it as a problem. It takes an odd number of digits where the dialect does (`odd-hexadecimal-digits`), by the function which the program is lowered with. For a COPY or REPLACE which stayed see [below](#a-copy-or-replace-left-in-the-text).
 - **A closed literal continued by another quotation mark has one in it**: `"x"` and `"y"` give `"x""y"` (HRLHLHCPRO01U070).
 - **REPLACE of text in EXEC SQL is the point `USR013`**: refused, or with `unguaranteed` done before Pro\*COBOL, with a warning.
 - **EXEC SQL in a copybook of COPY is refused**: Pro\*COBOL reads the source before COPY is done. It has to come with EXEC SQL INCLUDE.
@@ -54,7 +56,77 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 - **`>>IF` fills the shorter text with spaces and `>>EVALUATE` does not**: `>>IF` follows the relation conditions (GUID-EA3F430A, HRLHLHPDF60C), and only the page of `>>EVALUATE` has a rule for lengths (GUID-6AF0F900). For `$IF` no page tells, so texts which differ only in spaces at the end are refused there.
 - **Constants of level 78 are found in the lines, before COPY and REPLACE.** One whose value or name these may change, or which a program before this one has, is refused in `$IF`. So is a value whose operators give another result with LEVEL78-PREC (chq1747658133654).
 
+## A COPY or REPLACE left in the text
+
+**A program with a COPY which was not done does not run, wherever the statement stands**: run, compiled programs, Java and test refuse it before anything runs, in every dialect, with and without preprocessing. Compiling a text with COPY is "logically equivalent to the processing of all COPY statements before the processing of the resultant compilation group" (HRLHLHCOMP02; Enterprise COBOL 6.5 Language Reference, p. 704), so without the text of the copybook it is another program. The same holds for REPLACE.
+
+What counts as left, in the syntax tree of the program:
+
+- `copyStatement` for which `is_copied` is false: no preprocessing, or `handle_copy_statement` gave `false`, for whatever reason (missing, recursive, an operand or a phrase which is refused, not readable). COPY RESOURCE counts as copied.
+- `replaceStatement` without `is_applied()` and without the child `off`. REPLACE OFF alone changes nothing: where every REPLACE before it is refused, it needs no refusal of its own.
+- A COPY in a comment, in a literal, in a branch of `$IF` which is not taken, or in a comment-entry is no such node, and the program runs.
+
+EXEC SQL INCLUDE, `-INC`, `++INCLUDE`, BASIS and INSERT on lines of program text are refused already by the places which read them. The one hole is `++INCLUDE` in a comment line (step 4).
+
+### Steps
+
+1. **One list has them, `Program::gaps`** (`crates/cobaltite-semantics/src/build.rs`), and one function, `is_left(node)` of `cobaltite-core`, which the parser uses too, tells whether a node is one. The order in which `gaps` is filled stays, as `certainty()` depends on it: a mistake which it judges while the entries are read (the [table below](#what-check-and-lint-tell-otherwise) has the other kinds) is certain before the first gap, and not behind it.
+   - `environment` and `DataBuilder::walk` add a node where they come to it, as today for COPY as an entry of its own; REPLACE is new there.
+   - A COPY in a data description entry is added by `gap()` once the entry itself has been looked at. So a mistake in the entry before the COPY, such as its level, stays certain.
+   - `collect_procedures` adds what it adds today.
+   - At the end of `program()`, a new function `left_in_text(unit)` adds what is not in the list yet (`Rc::ptr_eq`), in the order of the text: below the unit, in sentences too, but not below a nested unit (`is_unit`, which has its own `Program`). So no place of the grammar is forgotten, and no statement is there twice. The lowering cannot be relied on for sentences: it skips those of a USE FOR DEBUGGING section without WITH DEBUGGING MODE as comments, but COPY and REPLACE are done there.
+   - A REPLACE holds up to the end of the separately compiled program (HRLHLHCOMP03). So `program()` begins the list of a contained unit with the REPLACE statements left before it in the units around it (`replaces_before`). One before or between programs makes a unit without a heading which contains all programs behind it: it counts in the first of these alone.
+2. **The entry with the COPY in it.** `DataBuilder` marks its item as `incomplete`, as a COPY behind it does, and as `lacks_clauses`, which an item with its type gets too. `layout.rs` gives an item with `lacks_clauses` no length (`?`), before the clauses are looked at and without an issue: the copybook can bring PICTURE, USAGE or OCCURS. An item which is only `incomplete`, as `05 A PIC X.` before `COPY M.`, keeps its length. So "the length of X is not known: no PICTURE" is not told any more for `01 X COPY M.`, where nothing is wrong with the entry. An item which redefines it or comes behind it in a group has no offset either, as after any unknown length.
+3. **Who asks.** All read `gaps`, as today:
+   - `Lowerer::check` (`lower.rs`) and `prototypes::errors` refuse the program. Both take the text from one new function `missing(node)` in `crates/cobaltite-ir/src/syntax.rs` (below). run, compile, java, test, `ir` and `check --json --for` all lower, so none has a rule of its own.
+   - `lower.rs` returns before `check` for a unit without a heading ("what starts here is not a program"), as a COPY or REPLACE between two programs makes one, and for one without a PROCEDURE DIVISION, which can be in the copybook. Both returns give the errors of `gaps` first, then their own.
+   - `unsupported(node)` in the same file gives the text of `missing` where the node is a COPY or REPLACE left in the text, or a `compilerStatement` which has one. So a COPY in a sentence or in an FD, which the lowering refuses at its place, has the same words, and `fail` keeps one of the equal errors, that of `gaps`. So does an item which has no length or place because a COPY is in an entry of its record (`copy_left_in_record`): the record and each statement which uses it give the error of the COPY, at the COPY. `REPLACE OFF` in a sentence without preprocessing keeps `not supported: REPLACE OFF.`
+   - lint (DAT010, the rules of flow, files and CICS), the certainty of the messages of `check`, and the statements which the graph takes as never executed hold back what they cannot know. The graph has the data flow of the statements which are there, as for every other missing copybook, and its warning and the vertex of the copybook tell what is missing. Their code is not changed; what they tell of these programs is ([below](#what-check-and-lint-tell-otherwise)).
+4. **`++INCLUDE` in a comment line without preprocessing.** `CopyInclude::library_include` makes a directive tree of such a comment, which is not applied and which the options refuse. Its part "is this comment a `++INCLUDE`, and which tree is it" becomes a function of its own. A small source, `IncludesInComments`, calls it in the branch of `cobol_tokens_with_codes` (`crates/cobaltite-parser/src/tokens.rs`) without preprocessing, behind the comments, and follows the directives in the source as `CopyInclude` does. It is left out with `reading.as_written` (the formatter) and without PANVALET"2". The refusal and its words are those which exist.
+5. **`check`, lint and graph say it once.** With preprocessing they tell today why each statement was not done, and nothing is added. Without it, and when not executing, `CobolParser` adds one `Problem` for the file to `ParseResults::preprocessing` (and its text to `preprocessing_problems`), at the place of the first statement. It counts the COPY and REPLACE nodes above, here also those in sentences and nested programs, and each `execSQLStatement` which begins with EXEC SQL INCLUDE, other than of SQLCA and SQLDA, whose items are known, and of those which IGNOREEXEC makes comments (`Dialect::ignored_exec`). A COPY in text which the grammar skips into a node `unknown`, as in `88 T1 COPY NOTHERE.`, counts too; other skipped text has its own findings. The function, `statements_not_read`, is public, and `GrammarParser` of `crates/cobaltite-backend/src/parser.rs`, the parser of the desktop without preprocessing, calls it too: it returns the `Problem` in `ParseOutcome::preprocessing`, which is always empty there today, and its text in `warnings`, as `PreprocessingParser` does. The graph and the key of the unit read only the first. From there it goes the way of a missing copybook: standard error, `check.preprocessing.problem` of `--json`, the warnings of the graph, the key of the unit. It is a warning, and does not change the exit status by itself. `parse` tells it on standard error too; `query`, `batch`, `format` and `detect` print no such messages for a file which parses.
+
+The stage of the parser for a COPY or REPLACE which another one made (`not_done` in `parser.rs`) stays as it is: with preprocessing it comes first, with its own reason.
+
+### Words
+
+| Where | Text |
+| --- | --- |
+| COPY, and EXEC SQL INCLUDE in `gaps` | `something is missing here: COPY NOTHERE. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)` |
+| REPLACE | `something is missing here: REPLACE ==XX== BY ==YY==. (it was not done: that needs --preprocess, or a project without expand = false)` |
+| any other node of `gaps` | `something is missing here: ` and its text, as before |
+| the `Problem`, one statement | `COPY NOTHERE. in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false` |
+| the `Problem`, several | `COPY NOTHERE. in line 5 and 2 more statements of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not known here: give --preprocess, or in a project remove expand = false` |
+
+The text of the statement is `shortened`, as in `unsupported`.
+
+### Programs which ran and now stop
+
+| Program | Gave | Way out |
+| --- | --- | --- |
+| COPY behind a clause of a data description entry (`01 X PIC X(4) COPY VAL.`, any level, in each section of data and in a nested program), run without `--preprocess` | ran without the text: no VALUE, no OCCURS | `--preprocess`, or remove `expand = false` |
+| the same with `--preprocess`, copybook missing, recursive or refused | ran, with a message about the copybook | what that message says |
+| REPLACE outside the sentences of the PROCEDURE DIVISION, or in a USE FOR DEBUGGING section without WITH DEBUGGING MODE, run without `--preprocess` | ran with the text as it was before REPLACE | `--preprocess`; or take REPLACE out where it changes nothing |
+| COPY in a USE FOR DEBUGGING section without WITH DEBUGGING MODE, without `--preprocess` or with a copybook which is missing | ran, as the section is not executed | `--preprocess`, or what the message about the copybook says; or take the section out |
+| `++INCLUDE` in a comment line with PANVALET"2", run without `--preprocess` | ran without the file | `--preprocess`; or `NOPANVALET-INCLUDES-IN-COMMENTS` where it is only a comment |
+
+### What check and lint tell otherwise
+
+For a program with a COPY or REPLACE which was not done, in a sentence too, some findings are not certain any more. For REPLACE that holds in the programs which it covers. With no certain one left, the exit status of `check` and `lint` is 0 and not 1, as for every other missing copybook (docs/using/lint.md, "uncertain"). `check --json --for` ends with 1, as the program cannot run.
+
+| Finding | Before | Now |
+| --- | --- | --- |
+| `01 X COPY M.`: the length of X is not known: no PICTURE | problem, 1 | not told; the warning about the copybook, 0 |
+| a name which is not defined, anywhere in the program | problem, 1 | uncertain, "it may be in a copybook", 0 |
+| found while the entries are read (an item without a level 01, level 88 without an item, REDEFINES, RENAMES, a record without its CD): before the statement | problem, 1 | problem, 1 |
+| the same behind the statement | problem, 1 | uncertain, 0 |
+| found after the whole data division (PICTURE of a group, a length which is not known): before or behind the statement; for one in the PROCEDURE DIVISION a length alone | problem, 1 | uncertain, 0 |
+| DAT003, DAT010 and others which need the whole program | told | not told |
+
+The guide [tells users who is affected](../docs/using/copybooks.md#a-copy-which-is-not-done-stops-the-program), with an example; `guide_copybooks.rs` runs it and each row of its tables. The programs of the table of cases are in `apps/cobaltite-cli/tests/copy_left.rs`.
+
 ## Known limits
+
+- With OSVS a COPY in a comment-entry is processed (HRLHLHCOMP02). One which cannot be done there is told, and the program still runs, as the statement is then a word of the comment in the tree. Without preprocessing nothing is told of it.
 
 - `::` of a qualification is two text-words, so `==:==` matches in `A::B`, as with cobc 3.2. The page of Micro Focus takes the colons of the invocation operator out of the separators (HRLHLHCLANU904), and does not tell what they are for REPLACE.
 

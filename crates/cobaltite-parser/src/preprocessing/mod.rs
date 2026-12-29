@@ -4,6 +4,8 @@
 
 pub(crate) mod basis;
 mod copy_include;
+mod includes_in_comments;
+mod left;
 mod places;
 mod replace;
 pub mod replacing;
@@ -12,6 +14,8 @@ mod statement;
 
 pub use basis::BasisFindings;
 pub use copy_include::CopyInclude;
+pub use includes_in_comments::IncludesInComments;
+pub use left::statements_not_read;
 pub use replace::Replace;
 pub use sql_include::SqlInclude;
 

@@ -34,7 +34,7 @@ mf/dfl138	not supported: A after GIVING as the status of the run, as i
 mf/dfl215	not supported: TRY MOVE 1 TO A CATCH EX MOVE 2 TO A END-TRY
 mf/dfl275	SK is not in all records of S1
 mf/dfl278	not supported: reading a file with LINAGE
-mf/dfl286	not supported: COPY "dfl286.cpy" REPLACING ==:V:== BY ==X==.
+mf/dfl286	something is missing here: COPY "dfl286.cpy" REPLACING ==:V:== BY ==X==.
 mf/dfl290	not supported: the records of F1 are longer than those of S1
 mf/dfl294	not supported: the records of F1 are longer than those of S1
 mf/dfl295	not supported: the records of F1 are longer than those of S1

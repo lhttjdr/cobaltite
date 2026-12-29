@@ -6,6 +6,7 @@ use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 pub(crate) use cobaltite_semantics::assigned::{parts, Part};
 pub(crate) use cobaltite_semantics::{text_of, text_with_places};
+use cobaltite_semantics::is_left;
 
 use crate::{Error, Position};
 
@@ -127,9 +128,36 @@ pub(crate) fn refused_point(decision: cobaltite_rules::unspecified::Decision, pl
     }
 }
 
-/// For what we know, but cannot do yet.
+/// For what we know, but cannot do yet. A COPY or REPLACE which was left in the text is no such thing: [`missing`].
 pub(crate) fn unsupported<T>(node: &Tree) -> Result<T> {
-    error(node, format!("not supported: {}", shortened(node)))
+    let text = if is_left(node) {
+        missing(node)
+    } else if let Some(left) = node.children().iter().find(|c| node.is_node_named("compilerStatement") && is_left(c)) {
+        missing(left)
+    } else {
+        format!("not supported: {}", shortened(node))
+    };
+    error(node, text)
+}
+
+/// What is told of a place where something is missing in the program ([`cobaltite_semantics::Program::gaps`]), and how
+/// to get it there (design/copy-replace.md, "A COPY or REPLACE left in the text").
+pub(crate) fn missing(node: &Tree) -> String {
+    let is_include = || node.is_node_named("execSQLStatement") && upper(node).split_whitespace().nth(2) == Some("INCLUDE");
+    let how = if node.is_node_named("replaceStatement") {
+        "it was not done: that needs --preprocess, or a project without expand = false"
+    } else if is_left(node) || is_include() {
+        "its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; \
+         where they are read, another message tells why this one was not taken"
+    } else {
+        return format!("something is missing here: {}", text_of(node));
+    };
+    format!("something is missing here: {} ({how})", shortened(node))
+}
+
+/// An error for each place of a program where something is missing.
+pub(crate) fn errors_of_gaps(p: &cobaltite_semantics::Program) -> Vec<Error> {
+    p.gaps.iter().map(|g| Error { position: position(g), text: missing(g) }).collect()
 }
 
 /// A tree which the grammar does not give, which the code has a case for only because the island parser might make an odd

@@ -603,13 +603,30 @@ fn strict_warns_about_the_syntax_of_others() {
         let settings = cobaltite_api::ParserSettings { strict, dialect, preprocessing, directives_folder, ..Default::default() };
         let r = b.parse(&ParseRequest { path: path.clone(), settings }).unwrap();
         assert!(r.valid_input);
+        // Without preprocessing both parsers of the backend tell that REC was not read (HRLHLHCOMP02), here that of the desktop.
+        let is_not_read = |m: &&cobaltite_api::Message| m.text.contains("COPY REC. in line 6 was not read, so what it brings in is not known here");
+        assert_eq!(r.messages.iter().filter(is_not_read).count(), usize::from(!preprocessing), "{:?}", r.messages);
         let place = |m: &cobaltite_api::Message| (m.line.unwrap(), m.resource.as_ref().is_some_and(|r| r.ends_with("REC.cpy")));
-        r.messages.iter().map(place).collect::<Vec<_>>()
+        r.messages.iter().filter(|m| !is_not_read(m)).map(place).collect::<Vec<_>>()
     };
     assert_eq!(warnings(true, Dialect::Ibm, true), [(1, true), (7, false)]);
     assert_eq!(warnings(true, Dialect::Ibm, false), [(7, false)]);
     assert_eq!(warnings(true, Dialect::Fujitsu64, true), []);
     assert_eq!(warnings(false, Dialect::Ibm, true), []);
+}
+
+/// The parser of the desktop without preprocessing, which keeps the statements that IGNOREEXEC makes comments (GUID-BD48A3B0), tells
+/// nothing of an EXEC SQL INCLUDE among them.
+#[test]
+fn an_include_which_is_a_comment_guid_bd48a3b0() {
+    let program = |set: &str| format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           EXEC SQL INCLUDE M END-EXEC.\n           GOBACK.\n");
+    let b = CobaltiteBackend::new();
+    for (set, count) in [("", 1), ("      $SET IGNOREEXEC\n", 0)] {
+        let f = Folder::new("ignoreexec", &[("A.CBL", program(set).as_bytes())]);
+        let settings = cobaltite_api::ParserSettings { dialect: Dialect::Mf, preprocessing: false, ..Default::default() };
+        let r = b.parse(&ParseRequest { path: f.0.join("A.CBL").to_string_lossy().into_owned(), settings }).unwrap();
+        assert_eq!(r.messages.iter().filter(|m| m.text.contains("was not read")).count(), count, "{set}: {:?}", r.messages);
+    }
 }
 
 /// Calls by the name in an item, as far as the program itself tells the name.
