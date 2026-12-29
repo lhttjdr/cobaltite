@@ -8913,7 +8913,12 @@ fn prepare_of_a_block_without_a_connection_3_1() {
         let compiled = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
         let java = java_one_with("blockun", &source, &["--preprocess".to_string()], &database, &work, None, &[ojdbc()]).unwrap_or_else(|e| panic!("{e}"));
         for (how, o) in [("run", run), ("compiled", compiled), ("java", java)] {
-            assert_eq!(shown(&o), "exit Some(0)\n--- out\nprepare    -1012\nexecute    -1012\nexecute    -1003\n--- errors\n", "{plsql} {how}");
+            // The interpreter of PL/SQL is not in the Java runtime (`REFUSED_IN_JAVA`): the run ends before CONNECT.
+            let expected = match (plsql, how) {
+                ("interpreter", "java") => "exit Some(3)\n--- out\n--- errors\nnot supported in Java yet: plsql = \"interpreter\" of [database], as the interpreter of PL/SQL is not in the Java runtime\n",
+                _ => "exit Some(0)\n--- out\nprepare    -1012\nexecute    -1012\nexecute    -1003\n--- errors\n",
+            };
+            assert_eq!(shown(&o), expected, "{plsql} {how}");
         }
     }
     fs::remove_dir_all(&work).unwrap();

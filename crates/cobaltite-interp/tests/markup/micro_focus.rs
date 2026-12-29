@@ -465,11 +465,17 @@ fn what_parse_and_generate_refuse_ro5pkrtyxxpyrfrc_2cbqw_c5huvfm3_redtprn24lllig
         let errors = lowered_as(&source, SourceFormat::FREE).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("the length of G is not known")), "{errors:?}");
     }
-    // The record of a file has all occurrences too, whatever their number is (HRLHLHPDF40F).
-    let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'x.dat'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 G.\n   05 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n   05 K PIC X(2).\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\n01 D PIC X(99).\nPROCEDURE DIVISION.\nMOVE 'ab.kk' TO G\nJSON GENERATE D FROM G\nDISPLAY FUNCTION TRIM(D)\nDISPLAY G\nGOBACK.\n";
-    assert_eq!(shown(lowered_as(file, SourceFormat::FREE)), "{\"G\":{\"T\":[\"a\",\"b\"],\"K\":\"kk\"}}\nab.kk\n");
+    // The record of a file has all occurrences too, whatever their number is (HRLHLHPDF40F), and so its characters are all of them
+    // (HRLHLHPDF40I): 5 bytes are written with N = 2.
+    let path = std::env::temp_dir().join(format!("cobaltite-json-record-{}.dat", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'RECORD-FILE'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 G.\n   05 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n   05 K PIC X(2).\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\n01 D PIC X(99).\nPROCEDURE DIVISION.\nOPEN OUTPUT F\nMOVE 'ab.kk' TO G\nJSON GENERATE D FROM G\nDISPLAY FUNCTION TRIM(D)\nDISPLAY G\nWRITE G\nCLOSE F\nGOBACK.\n";
+    let file = file.replace("RECORD-FILE", &path.display().to_string());
+    assert_eq!(shown(lowered_as(&file, SourceFormat::FREE)), "{\"G\":{\"T\":[\"a\",\"b\"],\"K\":\"kk\"}}\nab.kk\n");
+    assert_eq!(std::fs::read(&path).unwrap(), b"ab.kk");
+    std::fs::remove_file(&path).unwrap();
     // The group in other statements: with NOODOSLIDE it is "considered as always having the maximum number of occurrences,
-    // irrespective of the value of data-name-1" (HRLHLHPDF40F).
+    // irrespective of the value of data-name-1" (HRLHLHPDF40F); INITIALIZE sets the maximum number (HRLHLHPDF90B of 11.0).
     for (statement, expected) in [("DISPLAY G", "ab1c2d3KKpqr42\n"), ("MOVE G TO D\nDISPLAY D(1:14)", "ab1c2d3KKpqr42\n"), ("INITIALIZE G\nDISPLAY R", "  0 0 0     00\n")] {
         check(BEHIND, &format!("MOVE 'ab1c2d3KKpqr42' TO R\nJSON GENERATE D FROM G\n{statement}"), expected);
     }

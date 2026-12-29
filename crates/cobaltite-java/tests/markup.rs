@@ -30,8 +30,9 @@ const REFUSED: &[(&str, &str)] = &[
 ];
 
 /// The classes of the runtime which the programs here need.
-const RUNTIME: [(&str, &str); 8] = [
+const RUNTIME: [(&str, &str); 9] = [
     ("Cobol", cobaltite_java::RUNTIME),
+    ("CobolFile", cobaltite_java::FILES),
     ("CobolSql", cobaltite_java::SQL),
     ("CobolMarkup", cobaltite_java::MARKUP),
     ("CobolDescription", cobaltite_java::DESCRIPTION),
