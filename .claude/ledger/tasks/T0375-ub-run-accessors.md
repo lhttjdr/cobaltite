@@ -22,6 +22,8 @@ Split from T0360 (tasks/T0360-ub-run-rules.md, Result part B). Option fields get
 
 ## Log
 
+- 2026-12-29 pm: takes over T0376 (brief: tasks/done/T0376-ub-arith-limits.md); its points are part of this task.
+
 - 2026-12-24 pm: split from T0360.
 
 ## Result

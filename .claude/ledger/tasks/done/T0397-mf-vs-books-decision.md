@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.5
 actual_min: 0
 progress: 0
-state: planned
+state: dropped
 worktree:
 branch:
 depends: T0386 merged
@@ -22,6 +22,8 @@ Source: T0386 Result (tasks/T0386-mf-ja-editions-coverage.md, "Proposed split"),
 ## Time
 
 ## Log
+
+- 2026-12-29 pm: dropped: only a confirmation; nothing of the program follows from it.
 
 - 2026-12-24 pm: created from T0386's proposed split.
 

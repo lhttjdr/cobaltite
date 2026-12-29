@@ -2,7 +2,7 @@
 id: T0876
 title: Keyed files - a foreign or unreadable side file is deleted or taken as none
 short: 外来或读不了的记录文件
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0876-keyed-side-file
@@ -12,7 +12,7 @@ claims:
 size: S
 estimate_h: 1.5
 actual_min: 0
-progress: 95
+progress: 97
 commits: [d8d8c5a37]
 updated: 2026-12-29
 ---

@@ -14,6 +14,7 @@ use std::process::{Command, Output, Stdio};
 
 mod native;
 mod parallel;
+mod selection;
 
 const WAYS: [&str; 3] = ["run", "compiled", "java"];
 
@@ -115,6 +116,7 @@ fn control_cases() {
         eprintln!("Skipped: compiled programs: {why}.");
     }
 
+    let cases = selection::selected(cases, |c| &c.id);
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let here = work.join(&case.id);
         let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(f));
@@ -166,14 +168,15 @@ fn control_cases() {
 fn rows_and_programs() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/control-flow.tsv")).unwrap().replace("\r\n", "\n");
     let mut rows: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for line in table.lines().skip(1) {
+    let selection = selection::Selection::given();
+    for line in table.lines().skip(1).filter(|l| selection.has(l.split('\t').next().unwrap())) {
         let cells: Vec<String> = line.split('\t').map(String::from).collect();
         assert_eq!(cells.len(), 9, "{line}");
         assert!(cells.iter().all(|c| !c.is_empty()), "{line}");
         assert!(rows.insert(cells[0].clone(), cells).is_none(), "twice: {line}");
     }
     let mut programs = BTreeMap::new();
-    for case in cases() {
+    for case in cases().into_iter().filter(|c| selection.has(&c.id)) {
         let row = rows.remove(&case.id).unwrap_or_else(|| panic!("{} has no row", case.id));
         // In the table `yes` tells that a test runs it that way, also where the result is a known defect.
         let ways = case.marks.clone().map(|m| if m == "wrong" { "yes".to_string() } else { m });

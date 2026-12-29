@@ -2,13 +2,13 @@
 id: T1076
 title: Java: PROGRAM-ID SHORT, STRING and the like give Java that javac refuses
 short: Java：程序名与 java.lang 类同名
-state: blocked
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
 owner: java-engineer
-worktree: ../koopa-rs-java-values-294
-branch: java-values-294
+worktree: ../koopa-rs-t0928-on-java
+branch: t0928-on-java
 depends: [T0942]
 claims: [crates/cobaltite-java]
 progress: 97
@@ -20,6 +20,7 @@ batch: 295
 A program whose class name is one of java.lang (Short, String, Integer, Object, System ...) hides it in the translation; javac refuses. Name the class otherwise or write the java.lang names in full; decide by what CALL and the class library need. Tests for each name used by the generated code; the guide if the class name changes.
 
 ## Log
+- 13:11: committed as dfcfa0ae2 in ../koopa-rs-t0928-on-java (branch t0928-on-java; parents 6a0678cee and main ee25a9b97), with T0960, T0941, T0942, T1076 and T0928. Named tests green on i-001a82d76178da5dc; logs ~/.cobaltite/scratch-moved/java294/joined1.log to joined4.log. Not run: golden full (Cobol.kg changed), three_ways (its three lists merged with main by lines).
 - 12:35: see T0942; its own test java_names has no result yet, the machine went away.
 - 12:02: on 569d9b11d as 6a0678cee (branch java-values-294), not compiled; `CobolLibrary` of batch 294 is on the lists and in the test.
 - 11:45: in the joined tree as 8b440b694; not compiled there. Commands: T0942, "The one common run".

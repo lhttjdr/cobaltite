@@ -27,6 +27,8 @@ CALLS-623 to 625: object references and pointers of an EXTERNAL record; EXTINDEX
 
 ## Log
 
+- 2026-12-29 pm: takes over T1080 (brief: tasks/done/T1080-external-start-bytes.md); its points are part of this task.
+
 - 2026-12-29 12:03 review of the joined tree answered: CALLS-649 (null byte in a WORKING-STORAGE EXTERNAL record), FILES-871 (null byte in both records of an FD: settled by HRLHLHPDF40K and compatibility-guide-32), CALLS-652 (Java checks the arguments in their order). Not compiled.
 - 2026-12-29 11:20 Review 1 answered: object references of EXTERNAL records are null in the three ways (`External::nulls`, `ExternalStart` in cobaltite-native, format 41 of the compiled programs; `Cobol.external(…, nulls...)`), kept rather than refused; guide says it for pointers; java.md and national-dbcs.md corrected; `but X"202020"` back; design/calls.md says that the first program decides. Patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-v2.patch (whole, on 01b71fc74; replaces T1065-T1080.patch and T1099-on-T1065-T1080.patch).
 

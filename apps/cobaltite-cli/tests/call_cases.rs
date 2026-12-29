@@ -12,6 +12,7 @@ use std::process::{Command, Output, Stdio};
 
 mod native;
 mod parallel;
+mod selection;
 
 const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
 
@@ -112,6 +113,7 @@ fn call_cases() {
         eprintln!("Skipped: compiled programs: {why}.");
     }
 
+    let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let mut wrong = Vec::new();
         let here = work.join(case.title.split(' ').next().unwrap());

@@ -2,19 +2,19 @@
 id: T1101
 title: GnuCOBOL - GC+IBM and GC+MVS come back at the end of any active PERFORM range, as cobc -std=ibm and -std=mvs do
 short: GC+IBM 的活动 PERFORM
-state: running
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 4
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0910-dam-small
-branch: detached 383d6adb8
-commits: [4babf4999, 383d6adb8]
-actual_min: 46
-updated: 2026-12-29 12:26
+branch: detached 28b8e5d73 on b294-fix-rest f8c6d4dc7
+commits: [4babf4999, 383d6adb8, 28b8e5d73]
+actual_min: 67
+updated: 2026-12-29 13:18
 depends: [T0935]
 claims: []
-progress: 85
+progress: 95
 batch: 295
 ---
 
@@ -27,12 +27,15 @@ T0935 (5f945fb3b) gives GC+IBM and GC+MVS the value of GC. Left for this task: 1
 ## Log
 - 2026-12-29 11:50 procobol-engineer: 4babf4999 on 5f945fb3b, detached. Not compiled and not run: no machine. javac of the Java runtime is clean, the generated `perform` was tried by hand with CTL-207 (right result), precheck text without findings.
 - 2026-12-29 12:26 procobol-engineer: 383d6adb8 answers review 1, in Java the EXIT SECTION refusal is replaced by the right result. Not compiled, not run: no machine.
+- 2026-12-29 13:18 procobol-engineer: 28b8e5d73, one commit with T0910, T0935 and T1101 on f8c6d4dc7. Common run: check without warnings, named tests, control-flow table (247), opentp1 106, two_runs 92, three_ways 11 (1 ignored) green; precheck ok. Not run: NIST.
+- 2026-12-29 13:18 procobol-engineer: CTL-248 corrected (`Program::declared_counts`: the counts of TIMES are kept for the call of a GLOBAL declarative). CTL-239 and 240 were wrong rows: they come to the refusal of CTL-229 in all three ways; now `refused`, with what cobc shows.
 
 ## Time
 
 - 2026-12-29 11:29 → 11:50 procobol-engineer (code)
 - 2026-12-29 12:04 → 12:26 procobol-engineer (review 1)
-- 2026-12-29 12:29 → (open) procobol-engineer (join of T0910, T0935, T1101 on f8c6d4dc7, common run)
+- 2026-12-29 12:29 → 12:40 procobol-engineer (join on f8c6d4dc7, CTL-248)
+- 2026-12-29 13:08 → 13:18 procobol-engineer (results; between them only waiting)
 
 ## Result
 

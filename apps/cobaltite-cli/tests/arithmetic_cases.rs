@@ -26,6 +26,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 mod native;
 mod parallel;
+mod selection;
 
 const WAYS: [&str; 3] = ["run", "compiled", "java"];
 
@@ -154,18 +155,8 @@ fn row(case: &Case) -> String {
 /// `COBALTITE_WRITE_CASES=1` writes the table from the programs.
 #[test]
 fn the_table_has_the_cases() {
-    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/move-arithmetic.tsv")).unwrap().replace("\r\n", "\n");
-    let rows: Vec<&str> = table.lines().skip(1).collect();
-    let cases = cases();
-    if std::env::var_os("COBALTITE_WRITE_CASES").is_some() {
-        let all: Vec<String> = table.lines().take(1).map(String::from).chain(cases.iter().map(row)).collect();
-        fs::write(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/move-arithmetic.tsv"), all.join("\n") + "\n").unwrap();
-        return;
-    }
-    for (at, case) in cases.iter().enumerate() {
-        assert_eq!(rows.get(at).copied(), Some(row(case).as_str()));
-    }
-    assert_eq!(rows.len(), cases.len());
+    let made: Vec<(String, String)> = cases().iter().map(|c| (c.id.clone(), row(c))).collect();
+    selection::table_is_of("move-arithmetic.tsv", &made);
 }
 
 fn shown(o: &Output) -> String {
@@ -259,13 +250,7 @@ fn arithmetic_cases() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("arithmetic-cases-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
-    let mut cases = cases();
-    // For work on a few of them: COBALTITE_CASES=NUM-024,NUM-199.
-    if let Ok(ids) = std::env::var("COBALTITE_CASES") {
-        let ids: Vec<&str> = ids.split(',').collect();
-        cases.retain(|c| ids.contains(&c.id.as_str()));
-        assert_eq!(cases.len(), ids.len(), "there is no case of one of these names");
-    }
+    let cases = selection::selected(cases(), |c| &c.id);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");

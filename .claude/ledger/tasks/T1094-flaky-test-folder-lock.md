@@ -2,8 +2,8 @@
 id: T1094
 title: The test folders_of_ended_runs_are_removed fails now and then
 short: 偶发失败的测试（文件锁）
-state: planned
-priority: medium
+state: running
+priority: high
 size: S
 estimate_h: 0.5
 owner: runtime-engineer
@@ -21,7 +21,11 @@ Seen once on 2026-12-29 (T1027), then 6 of 6 green. Probably a process started b
 
 ## Log
 
+- 2026-12-29 pm: moved up, now: every agent and every full test pays for a test that fails at times.
+
 ## Time
+
+- 2026-12-29 13:00 → (open) manual-researcher
 
 ## Result
 
