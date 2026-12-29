@@ -21,7 +21,7 @@
 - [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句が拒否されるとき、代わりに何を書くか。
 - [制御の流れ](using/control-flow.md)：Micro Focus の `PERFORM`、`NOT`、`SET … TO TRUE` が思ったように動かないとき、または実行が止まるとき、何を直すか。
-- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、何を直し、何を設定するか。
+- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。

@@ -4,7 +4,9 @@ What to change or set when a program stops because the value of a binary item ha
 
 Related: [semantic rules](../execution/semantic-rules.md) · [behaviour no manual settles](../unspecified-behaviour.md) · [all docs](../README.md)
 
-**The program stops at the statement, during the run: what it showed and wrote before stays.** `run`, a compiled program and Java do the same. The best remedy is [a MOVE to a DISPLAY item first](#keep-all-digits), which keeps all digits.
+A program which ran, or stopped, with an older version can do something else now: see [older versions and now](#older-versions-and-now).
+
+**With a binary item the program stops at the statement, during the run: what it showed and wrote before stays.** `run`, a compiled program and Java do the same. The best remedy is [a MOVE to a DISPLAY item first](#keep-all-digits), which keeps all digits.
 
 ## Which programs stop
 
@@ -253,3 +255,13 @@ If the program needs to know it, test the characters before the `MOVE`.
 
 - A text as the value is taken as it is: `VALUE "7"` puts `7` and two spaces into the item.
 - A number with a sign is refused before the run, as only a signed numeric item can have one.
+
+## Older versions and now
+
+| In the program | Older versions | Now |
+| --- | --- | --- |
+| `MOVE` from or to an index-name or a `USAGE INDEX` item | ran, and moved the occurrence number | refused before the run: write [`SET`](#move-of-an-index) |
+| `MOVE "-5" TO N`, also `" 12"` and `"12 "` | stopped at the statement with "this is not a valid number"; ran if the statement was never reached | [refused before the run](#digits-with-a-sign-or-with-spaces) (UAR014): write the number without quotes |
+| `MOVE "1.5" TO R` | stopped at the statement with the same message | [zero, with a warning](#a-text-literal-moved-to-a-number), and the program goes on; `check` reports an error and ends with 1 |
+| an edited item with characters such as `N/A`, moved to a number | stopped with error 163 (COBRT163) | [zero, and nothing is told](#a-numeric-edited-item-moved-to-a-number): test the characters before the `MOVE` if the program relied on the stop |
+| a text of more than 31 characters, moved to a number | the last 31 characters counted | the last 38 characters count |
