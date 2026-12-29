@@ -99,6 +99,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 - What the pages of these statements leave open is asked for at the statement: a part record with `REVERSED` (`UFI066`), `DELETE FILE` of a file which is open elsewhere (`UFI069`), a file which another `SELECT` closed `WITH LOCK` (`UFI064`), a `SIZE` which does not fit (`UFI065`, a literal before the run), and `REWRITE` of another length (`UFI067`).
 - 16 in `SORT-RETURN` at the end of a `SORT` or `MERGE`, with no `RELEASE` or `RETURN` left, asks for `UFI060` (`none_left`).
 - `INTO` and `FROM` with an item which shares storage with the record are the point `URR061` for Micro Focus and IBM (HRLHLHPDFB02 to HRLHLHPDFB05, HRLHLHPDFC0E; FILES-520 to 547), asked before the file is touched. See [move-arithmetic](move-arithmetic.md).
+- The message of a failed statement which ends the run has the name to which the file is assigned. Of an item it is the one which it has then, also where the file was never opened or the item has changed since (FILES-1030 to 1037): `path` of the interpreter and of compiled programs, `nameNow` in Java, which only a file without a `FILE STATUS`, or with `RM-FILE-ERRORS`, gets.
 - `NOANS85` and `ANS85"SYNTAX"`, whose statuses the manuals tell for few conditions, are refused before the run.
 - A line longer than the record, and a control character without x"00" before it, end the run at the statement, as not known.
 - `REWRITE` of a line by a shorter one is the point `UFI009`: refused with the file as it was, or the rest of the line filled with spaces.

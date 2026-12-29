@@ -125,6 +125,8 @@ class CobolFile {
     private final Kind kind;
     final String name;
     private String assigned;
+    /** What {@link #nameNow} says, or null. */
+    private java.util.function.Supplier<String> nameNow;
     /** Where the description of the input places the file at the last OPEN (Cobol.describedFile), or null. */
     private String described;
     /** The length of the longest record. */
@@ -360,6 +362,15 @@ class CobolFile {
      */
     CobolFile named(String name) {
         assigned = name;
+        return this;
+    }
+
+    /**
+     * Where the name comes from which an item has when a statement fails: the message has that one, as {@code run} has it, also for a
+     * file which was not opened, or whose item has changed since.
+     */
+    CobolFile nameNow(java.util.function.Supplier<String> name) {
+        nameNow = name;
         return this;
     }
 
@@ -7388,6 +7399,9 @@ class CobolFile {
     }
 
     final void fail(String what) {
+        if (nameNow != null) {
+            assigned = nameNow.get();
+        }
         // [MF] With FILETYPE"21" the second character of 93, 98 and 99 is told as the number of its byte: 9/051 is 93 (BKCGCGRMSCS003).
         String rm = hasRmStatuses ? rmStatusOf(status) : null;
         String shown = rm == null ? shownStatus() : rm.charAt(0) == '9' ? String.format("9/%03d", (int) rm.charAt(1)) : rm;
