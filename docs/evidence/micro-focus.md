@@ -2211,3 +2211,23 @@ The pages settle definition, reference, arguments and state. They do not tell wh
   - `factorial` (HRLHLHEXAM05; `edi1742953059744`) refers to itself, lacks two periods, and has `FUNCTION-ID. factorial.` in one `REPOSITORY`. It shows no output.
 - **The directive:** the vendor compiles `factorial` with `repository(update on)` (HRLHLHEXAM05), and a post of its staff (D. Sacre, community.rocketsoftware.com, 1321) says that Net Express needs `REPOSITORY"UPDATE ON"` for a program with user functions, and that the source has the name of the main program.
 - **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on `RETURN-CODE`, on the returning item before it is set, or on conditions. The pages of COBOL-IT and IBM are no evidence here.
+
+<a id="mf-points-in-12-0"></a>
+
+## Micro Focus: the registered points in the pages of Visual COBOL 12.0
+
+The English pages of 12.0 settle six registered points which other pages left open. Page IDs are of Visual COBOL 12.0 unless an edition is named.
+
+- **Functions which approximate** (`UAR012`): "Floating-point format is used for numeric non-integer results", in Returned Values of 21 functions, among them `qah1742952186436` (SQRT), `smh1742952184402` (MEAN) and `ylg1742952184056` (LOG); the same words in Enterprise Developer 2.1, Visual COBOL 11.0, Server Express 2.0 and 5.1, Net Express 5.1 and Object COBOL 4.1. Single or double precision is not told; the page of EXP (`usa1742952182536`) lacks the sentence.
+- **References in `XML PARSE`** (`UXJ001`): `acp1742952205058` and `gla1742952204957`: one event "When XMLPARSE"XMLSS" is set or when running under .NET COBOL". The English page of 11.0 has "or" too, the Japanese pages of 3.0 to 11.0 "and".
+- **The indicator of a cut value** (`USQ081`): `vid1742952468034` and dbhost.htm of Server Express 5.1: "the indicator variable is set to the size of the data contained in the database".
+- **`SELECT INTO` host tables with more rows than elements** (`USQ085`): `ahi1742952516498` gives SQLCODE and SQLSTATE for each directive, `lld1742952467952` the rows returned.
+- **`OLDCOPY`** (`UDI031`): `cmh1742952254017` and the example `zzo1742953059363`: the name before COPY replaces that of the entry in the text.
+- **`DISPSIGN"SEP"`** (`UDI077`): `gwe1742953112886`: "always formatted with a leading separate sign".
+
+Compared without an answer:
+
+- **`DISPLAY` of a literal with a sign or decimals** (`UAR002`): `qmo1742952236007` lifts the restriction to unsigned integers and does not tell what is shown. No example in Visual COBOL 11.0 and 12.0, Server Express 4.0 SP2 and 5.1, Net Express 5.1 and the community pages.
+- **A power with a fraction as exponent** (`UAR004`): `zqh1742953045959` tells of 40 digits only; `vmh1742952208291` (ILEXPONENTIATION) is for .NET COBOL.
+- **A class condition of an empty group** (`UDT060`): the Class Condition and `ego1742953133019` (ZEROLENGTHFALSE) contradict each other in 12.0 as before.
+- **`LITVAL-SIZE` with addresses of 8 bytes** (`UDI038`): `mmv1742953129579` and `awc1742952400451` have 4 bytes, CALL (`iaq1742951816041`) the size of a pointer.
