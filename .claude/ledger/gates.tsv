@@ -91,3 +91,19 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:45	T1126	return	design	af29aa955037cd918	WHN-177 at unguaranteed: result changes to 11234, not told	design
 2026-12-29 23:45	T0966	return	design	a7aaefd42308ddf2e	slice 1: gate does not name every form; reach by shared storage; MUF-028, 043	design
 2026-12-29 23:45	T0997	submit	study	ae40bd98100ec0e85	studies/T0997.md	
+2026-12-29 23:46	T1009	submit	design	a5cee3df765e500a6	design-review7.patch	
+2026-12-29 23:46	T1126	submit	design	a607cd9c0f37f8700	b5e289f98: WHN-177	
+2026-12-29 23:49	T1126	pass	design	af29aa955037cd918	b5e289f98 WHN-177; earlier rounds the rest	
+2026-12-29 23:49	T1009	return	design	a12fa72fa16d51a21	MLM-137, 147, 149 cannot run in Java as written; the end of a name differs from the code	design
+2026-12-29 23:51	T0966	submit	design	a30f7d2088c0685a0	167490d7f: slice 1, 80 rows, gate as a list	
+2026-12-29 23:51	T1009	submit	design	a5cee3df765e500a6	design-review8.patch	
+2026-12-29 23:58	T0966	pass	design	a7aaefd42308ddf2e	167490d7f, slice 1 and common rules	
+2026-12-29 23:58	T1009	pass	design	a12fa72fa16d51a21	design-review8.patch	
+2026-12-29 23:58	B297	submit	itdesign	a234a3a82e4be25a1	it/B297.md, 40 cases	
+2026-12-29 23:58	T1118	submit	design	a5998962d6c1dd601	round4-design.patch, 38 rows	
+2026-12-29 23:58	T1001	submit	study	a0ef81f4361aa370d	studies/T1001.md	
+2026-12-29 23:58	T0739	submit	study	affb8d43b761b47bf	studies/T0739.md	
+2026-12-29 23:58	T0964	submit	study	a12118b046f10ce7f	studies/T0964.md	
+2026-12-29 23:59	T1108	pass	study	a594e299f667d1f4f	A,ADDRESS_OF_PROGRAM;C_is_T1152	
+2026-12-29 23:59	T0997	return	study	a120ccfac36051993	two decisions of the PM open: D1, D2	study
+2026-12-29 23:59	T0997	submit	study	ae40bd98100ec0e85	studies/T0997.md with the check and the decisions D1, D2	

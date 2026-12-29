@@ -12,8 +12,8 @@ branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
 progress: 20
-actual_min: 46
-commits: [1450d6f6c, 8d48ee950]
+actual_min: 50
+commits: [1450d6f6c, 8d48ee950, 167490d7f]
 batch: 297
 ---
 
@@ -29,6 +29,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:18 runtime-engineer: loop 1 started (design page and table for part (a), design files only).
 - 2026-12-29 23:30 runtime-engineer: internal design and table ready for rules-reviewer, 1450d6f6c. No code, nothing compiled.
 - 2026-12-29 23:43 runtime-engineer: design corrected for design-review-2, all points, 8d48ee950.
+- 2026-12-29 23:49 runtime-engineer: design corrected for Review 3, 167490d7f.
 
 ## Time
 
@@ -37,8 +38,18 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - (in the time of T1003)
 - 2026-12-29 23:18 → 23:30 runtime-engineer (12 min)
 - 2026-12-29 23:36 → 23:43 runtime-engineer (7 min)
+- 2026-12-29 23:45 → 23:49 runtime-engineer (4 min)
+- 2026-12-29 23:59 → (open) runtime-engineer
 
 ## Result
+
+### After Review 3 (167490d7f)
+
+214 rows, MUF-276 to 289 new; slices 80, 41, 72, 16, 5. Of the 80 of slice 1, 11 are gate rows and 8 test what is refused or found today or needs no code of its own (093 to 096, 140, 148, 241, 113).
+
+- 1: RETURN-CODE before STOP RUN is MUF-276, slice 2. 2: the page has the list of what slice 1 takes, and a table which gate row refuses each later row (script: 132 rows, each once; 108 and 109 have no function). 3: reach is `can_share`; MUF-278 operands, 279 receivers. 4: 043 in slice 3, its comparison marked as new; edited pictures are refused in slice 1.
+- Small: 274 is cut into 274 and 277 to 284, each form with its words and a program of its own. 287 (EVALUATE, object which is no condition) is a point; 288 UNSTRING apart; 289 the clock.
+- Exception to "only what the run meets": 287, as the run cannot look at a function which it does not activate.
 
 ### After design-review-2 (8d48ee950; replaces the two steps, 231, 083, 249 and the needs from T1126 below)
 
@@ -238,3 +249,24 @@ I read the diff, the whole design page and the changed rows. I looked up each "e
 - 274 joins about ten forms with the words "not supported yet: " only. Give each form its words and a program of its own, as 251 and 271 do.
 
 **Line for `cases.md`:** "A feature built in slices: does each row of a later slice have its refusal in the earlier one, also those about names and definitions, and does no row of the slice use what its gate refuses?"
+
+## Review 4 (PASS)
+
+T0966 design, 167490d7f against 8d48ee950: **PASS** for slice 1 (80 rows) and the common rules
+
+I read the diff, all changed rows and the 80 rows of slice 1 against the list of what is taken. By script: 80 + 41 + 72 + 16 + 5 = 214, each row in one slice. Each row of slices 2 to 5 is in exactly one line of "Which row refuses what", except 108 and 109, which have no function and are named under the table. Nothing was compiled.
+
+**The four points are settled**
+1. **028 and 276:** RETURN-CODE is out of slice 1. 028 has the status 0, and 276 is in slice 2 behind 274.
+2. **Gate:** it is now a list of what is taken, for definition, header, data, statements, parameters, arguments, result, place, neighbours and unit. I found no row of slice 1 that needs something the list refuses. Rows 274 and 277 to 284 have one program and its own words for each form.
+3. **Reach:** it is asked by `can_share` with each argument by reference, and an operand in LINKAGE always counts. 278 has REDEFINES, the group around the argument and `T (J)` beside `T (I)`; 279 has the receivers and their subscripts. The arguments of the function itself are rightly left out.
+4. **043:** it is in slice 3, with the comparison of DECIMAL-POINT and currency sign listed as new. Slice 1 takes no edited picture (281), so `has_same_definition` is enough there.
+
+The small ones are settled too: the place of `watched`, `can_share` and `hold` as private, the words of 274, ACCEPT FROM DATE and TIME (289), and UNSTRING on its own (288). 288 agrees with `string-subscripts.md`.
+
+**MUF-287 (slice 4): the exception is right, but its test is incomplete.** The run cannot look at a function that it does not activate, so deciding by what the function has is correct. But "input or output, or something it keeps" leaves out what it can change for the caller. In `EVALUATE A WHEN 1 ... WHEN change (X)` with A 1, X has another value by one reading only. The same holds for an EXTERNAL item and RETURN-CODE. As written this would run without a word. Add these and a row before slice 4 is coded.
+
+**Notes, no change needed before the code of slice 1**
+- The page says that the one gate is in `user_functions.rs`, but reach needs `can_share` in `cobaltite-ir`, which semantics cannot use. The table "Functions this design uses" has it rightly in `activations.rs`. In the code, the refusals of 278 and 279 come from the lowering, still before the run, and `check --for` has to tell them (column `check` is `no`, so a test is owed).
+- 284: "in a unit test" and "with coverage" depend on the command, so `check` cannot tell those two. Their tests are of `cobaltite test` and of `run` and `compile` with coverage.
+- 118 stays open for the PM: `PERFORM FUNCTION INTEGER (2.5) TIMES` runs today, against the same sentence of the page.

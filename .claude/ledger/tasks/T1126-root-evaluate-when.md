@@ -13,10 +13,10 @@ depends: [T1122, T1046]
 claims: []
 progress: 35
 batch: 297
-commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d]
+commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98]
 started: 2026-12-29
-updated: 2026-12-29
-actual_min: 69
+updated: 2026-12-29 23:49
+actual_min: 72
 ---
 
 ## Brief
@@ -34,6 +34,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:28 runtime-engineer: review 3 answered, 3d50e85df: section 6 and what it needs in 3, 5, 9, 10; 5 new rows (84: 38 defect, 44 no-test, 2 unsettled). precheck.py text main: exit 0, own format check 0 faults; cargo tests not run. No code changed.
 - 2026-12-29 23:35 runtime-engineer: role is now designer only; no code written today. All code saved as ~/.cobaltite/patches/batch297/t1126/code-begun.patch on 3d50e85df (14 files, applies cleanly, never compiled), worktree clean. What the code needs and the page did not say: 2c8226e15 (sections 3, 5, 8, 9, 10, 11, WHN-171 to 173). Not reviewed yet: it changes the passed page where `is_taken` was said to fall away.
 - 2026-12-29 23:41 runtime-engineer: design-review-5.md answered, ccbe17a0d: 1 → section 11 (border), WHN-174; 2 → sections 3 and 6 (`Which`, no rules, GC reads again), WHN-175; 3 → section 9, WHN-176 to 178 and 180; 4 → section 3, WHN-179; small: WHN-172, 173, section 10. precheck.py text main: exit 0, own format check 0 faults, cargo tests not run.
+- 2026-12-29 23:45 runtime-engineer: WHN-177 with unguaranteed sends the held bytes, b5e289f98 (table, sections 9 and 11). No other row differs: CALLS-580 to 585 and 700 are one operation each.
 
 ## Time
 - 2026-12-29 22:15 → 2026-12-29 22:40 runtime-engineer, 25 min (step 1)
@@ -42,6 +43,8 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:26 → 2026-12-29 23:28 runtime-engineer, 2 min (section 6)
 - 2026-12-29 23:29 → 2026-12-29 23:35 runtime-engineer, 6 min (code read, design completed)
 - 2026-12-29 23:38 → 2026-12-29 23:41 runtime-engineer, 3 min (design, review 5)
+- 2026-12-29 23:42 → 2026-12-29 23:45 runtime-engineer, 3 min (design, WHN-177; start estimated)
+- 2026-12-29 23:49 → (open) runtime-engineer (code of part (a), loop 2)
 
 ## Result
 
@@ -260,3 +263,16 @@ T1126 part (a), ccbe17a0d: **RETURN**, for one point only: one row and two sente
 - **WHN-172, WHN-173 and the sentence on arguments in section 10:** done.
 
 Apart from point 1, I found nothing the coder would have to guess.
+
+## Review 7 (PASS)
+
+T1126 part (a), b5e289f98: **PASS**. I read only `git diff ccbe17a0d b5e289f98`; nothing was run for this round.
+
+- **WHN-177** now has both levels. The default stops with URR061 as today. `unguaranteed` gives a warning and `11234 `, with today's `11111 ` named; I saw that `11111 ` with `run` (296) last round.
+- **Section 9** lists it under "Another result", for IBM.
+- **Section 11** names both pages which say "in order": `docs/using/overlapping-operands.md` and the URR061 line in `docs/unspecified-behaviour.md`, each in en, zh and ja. The exception is worded narrowly enough: a MOVE to receivers of several kinds, one of which can change the sender.
+- **Nothing else changed**: one row, one line in section 9 and one new line in section 11.
+
+With the earlier rounds, part (a) of the design is complete, and I know of nothing the coder would have to guess. WHN-180 stays accepted as "not yet".
+
+For the batch, as said before: section 6 points to CALLS-1100 to 1112 and to the rule in calls.md, which are on branch t1133-java-usings. Join both in one batch.

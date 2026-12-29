@@ -348,6 +348,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A row that needs undefined bytes, an address or a file: can each of the three ways make that state, or is the program refused before it gets to the point?
 - A design's sentence that a function does NOT do something: is it proved by its body and by a trial, as one that it does?
 - A test for Windows: does its helper set platform = unix? Then the default there is not tested.
 - A check that a commit can switch off: try each exemption (marker, hand-written line, the tool's own advice) as a branch would use it.

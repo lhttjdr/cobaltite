@@ -154,6 +154,7 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 - A loop ends only by a pass ("Stages"), not after a number of rounds. A finding outside the task goes to `found.md`, unless the change brought a wrong result.
 - A batch has at most about 25 tasks of one or two areas, and closes when its trees are green. Written code waits for a compile at most half a day: new code is not written while older code has never been compiled.
 - The constraint (compiling and testing in the pool) decides the order: the run of the batch goes first, then trees that close the most tasks per hour; agents wait for a machine rather than write more. At most 5 runs on a machine (`pool-run.sh`).
+- The live board: `web/` (actix-web, a crate of its own: `cargo build --release` there, allowed on the development machine; the user, 2026-12-29). Start: `systemd-run --user --unit cobaltite-board --collect <web>/target/release/cobaltite-board <ledger> 8765`, then http://127.0.0.1:8765/ (only this machine). Views: Kanban by loop, Gantt, burn, AOE, AOV, table. After a change of the page: `node web/test.js <state.json> <folder>`.
 - `burn.py` draws all tasks against closed ones (`burn.svg`); every regular report gives added, closed and open of the last 24 hours from it.
 - After each batch: added, closed and in work are reported to the user. When more were added than closed, no new work is given out until it is turned round.
 

@@ -81,3 +81,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-29 | IBM and MF, `LENGTH OF ADDRESS OF x` | refused for any item ("not supported: ADDRESS OF A"); whether a page allows it is not looked at | page to be found | T0886 | 1 | page first; with T1140 |
 | B | 2026-12-29 | MF, INVOKE BY REFERENCE ADDRESS OF x | valid (HRLHLHPDF90D), refused for any item | CALLS-1255 | T0886 | 1 | with T1140, same place |
 | C | 2026-12-29 | PERFORM ... TIMES | `PERFORM FUNCTION INTEGER (2.5) TIMES` runs for MF, though the page wants an item of the Data Division; look at the other pages on functions before anything is refused | xgo1742952254119 (VC 12.0) | T0966 | 1 | accepts more than the page, no wrong result |
+| B | 2026-12-29 | MF directive DISPSIGN | value ROCKET (ED 11.0 release notes, page of 12.0) is refused as an option | see studies/T0964.md | T0964 | 1 | a new value of late versions, told |

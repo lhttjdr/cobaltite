@@ -1,0 +1,183 @@
+// The live board: makes each view as text from /api/state. The makers are plain functions, so that web/test.js can run them.
+'use strict';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const LOOPS = {study: ['先行调查', '--s1'], design: ['内部设计', '--s2'], code: ['代码', '--s3'], unit: ['单体测试', '--s4']};
+const PRIO = {high: '高', medium: '中', low: '低'};
+const VERB = {submit: '提交审查', pass: '审查通过', return: '退回'};
+const VIEWS = [['kanban', '看板'], ['gantt', '甘特图'], ['burn', '燃尽图'], ['aoe', 'AOE'], ['aov', 'AOV'], ['table', '表格']];
+const closed = t => t.state === 'merged' || t.state === 'dropped';
+const inWork = t => ['running', 'review', 'blocked', 'ready-to-merge'].includes(t.state) || !closed(t) && t.events.length > 0;
+const pad = n => String(n).padStart(2, '0');
+const clock = s => { const d = new Date(s * 1000); return `${d.getMonth() + 1}-${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const byPoints = (a, b) => (b.points ?? -1) - (a.points ?? -1) || a.id.localeCompare(b.id);
+
+function columnOf(t) {
+  if (closed(t)) return 'done';
+  if (!inWork(t)) return 'plan';
+  return t.loop === 'batch' ? 'batch' : t.loop;
+}
+function badge(t) {
+  if (closed(t)) return t.state === 'dropped' ? ['不做', ''] : ['✓ 已合并', 'good'];
+  if (!inWork(t)) return ['', ''];
+  const at = t.gates?.[t.loop];
+  if (at === 'submitted') return ['◔ 等审查', 'warn'];
+  if (at === 'returned') return ['↩ 退回修改', 'bad'];
+  if (t.loop === 'unit' && t.gates?.code === 'passed') return ['◷ 等机器', 'warn'];
+  if (t.loop === 'batch') return ['✓ 等集成测试', 'good'];
+  if (t.state === 'blocked') return ['■ 卡住', 'bad'];
+  return ['● 进行中', ''];
+}
+function card(t) {
+  const [b, kind] = badge(t), n = t.returns?.[t.loop] || 0;
+  return `<button class="card" data-id="${esc(t.id)}"><div>${esc(t.short)}</div>` +
+    (b ? `<div class="badge ${kind}">${b}${n ? `，已退回 ${n} 次` : ''}</div>` : '') +
+    `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
+}
+function kanban(T, S, ui) {
+  const now = S.now, cols = [['plan', '待办', '--none'], ...Object.entries(LOOPS).map(([k, [n, c]]) => [k, n, c]), ['batch', '集成测试', '--none'], ['done', '近 24 小时完成', '--none']];
+  return '<div class="columns">' + cols.map(([k, name, color]) => {
+    let L = T.filter(t => columnOf(t) === k);
+    if (k === 'done') L = L.filter(t => t.end && now - t.end < 86400).sort((a, b) => b.end - a.end); else L.sort(byPoints);
+    const max = ui.all?.[k] ? L.length : 15;
+    return `<section class="column"><h2><i class="dot" style="background:var(${color})"></i>${name} <small>${L.length}</small></h2>` +
+      L.slice(0, max).map(card).join('') + (L.length > 15 ? `<button class="more" data-more="${k}">${ui.all?.[k] ? '收起' : `显示其余 ${L.length - 15} 个`}</button>` : '') +
+      (L.length ? '' : '<p class="note">没有任务</p>') + '</section>';
+  }).join('') + '</div>';
+}
+
+// What a task did when: a part for each hand-in and each review; before the first record of a loop only "in work" is known.
+function parts(t, now) {
+  const out = [], E = t.events.filter(e => LOOPS[e.gate]); let at = t.start ?? E[0]?.at;
+  if (at == null) return out;
+  const stop = t.end ?? now;
+  if (!E.length) { out.push({from: at, to: stop, gate: '', what: '进行中（没有分环节的记录）'}); return out; }
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i], review = e.verb !== 'submit';
+    if (e.at > at) out.push(i ? {from: at, to: e.at, gate: e.gate, review, what: `${LOOPS[e.gate][0]}：${review ? '审查' : '编写或修改'}`}
+                              : {from: at, to: e.at, gate: '', what: '进行中（没有分环节的记录）'});
+    at = Math.max(at, e.at);
+  }
+  const l = E[E.length - 1];
+  if (!closed(t) && stop > at) {
+    const gate = t.loop === 'batch' ? '' : t.loop, wait = gate === 'unit' && t.gates.code === 'passed' && t.gates.unit === 'open';
+    out.push({from: at, to: stop, gate, review: l.verb === 'submit', wait, what: !gate ? '等集成测试' : wait ? '等机器做单体测试' : `${LOOPS[gate][0]}：${l.verb === 'submit' ? '等审查' : '编写或修改'}`});
+  }
+  return out;
+}
+function gantt(T, S, ui) {
+  const now = S.now, back = ui.hours * 3600, from = now - back, ahead = Math.max(3600, back * .3), W = Math.max(760, ui.width - 30), LEFT = 236, RH = 26, TOP = 26;
+  const X = s => LEFT + (Math.min(Math.max(s, from), now + ahead) - from) / (back + ahead) * (W - LEFT - 10);
+  const L = T.filter(t => inWork(t) || closed(t) && t.end > from && t.start).map(t => [t, parts(t, now)]).filter(([, p]) => p.length)
+    .sort(([a], [b]) => closed(a) - closed(b) || (closed(a) ? b.end - a.end : (a.start ?? 0) - (b.start ?? 0)));
+  const max = ui.all?.gantt ? L.length : 60, R = L.slice(0, max);
+  if (!R.length) return '<p class="note">这个范围内没有任务。</p>';
+  const H = TOP + R.length * RH + 8, step = [900, 1800, 3600, 7200, 14400, 28800, 43200, 86400].find(s => (back + ahead) / s <= (W - LEFT) / 80) || 86400;
+  const zone = new Date(now * 1000).getTimezoneOffset() * 60; let grid = '';
+  for (let s = Math.ceil((from - zone) / step) * step + zone; s < now + ahead; s += step)
+    grid += `<line x1="${X(s).toFixed(1)}" x2="${X(s).toFixed(1)}" y1="${TOP - 6}" y2="${H}" stroke="var(--line)"/><text class="soft" x="${(X(s) + 3).toFixed(1)}" y="12">${step >= 86400 ? clock(s).split(' ')[0] : clock(s)}</text>`;
+  const rows = R.map(([t, P], i) => {
+    const y = TOP + i * RH, name = [...t.short]; let used = 0, cut = '';
+    for (const c of name) { used += c.charCodeAt(0) > 255 ? 12 : 6.8; if (used > LEFT - 24) { cut += '…'; break; } cut += c; }
+    let s = `<g data-id="${esc(t.id)}" style="cursor:pointer"><rect x="0" y="${y}" width="${W}" height="${RH}" fill="transparent" data-tip="${esc(t.id + '  ' + t.short)}"/><text x="4" y="${y + 17}">${esc(cut)}</text>`;
+    for (const p of P) {
+      if (p.to < from) continue;
+      const a = X(p.from), w = Math.max(2, X(p.to) - a - 1), color = p.gate ? `var(${LOOPS[p.gate][1]})` : 'var(--none)';
+      const light = p.review || p.wait;
+      s += `<rect x="${a.toFixed(1)}" y="${y + 5}" width="${w.toFixed(1)}" height="${RH - 10}" rx="3" fill="${color}" ${light ? `fill-opacity=".28" stroke="${color}"` : ''} data-tip="${esc(`${t.short}\n${p.what}\n${clock(p.from)} 到 ${p.to === now ? '现在' : clock(p.to)}，${span(p.to - p.from)}`)}"/>`;
+    }
+    const rest = closed(t) ? 0 : t.est * (1 - t.progress / 100) * 3600;
+    if (rest > 0) s += `<rect x="${X(now).toFixed(1)}" y="${y + 8}" width="${Math.max(2, X(now + rest) - X(now)).toFixed(1)}" height="${RH - 16}" rx="3" fill="none" stroke="var(--soft)" stroke-dasharray="3 3" data-tip="${esc(`${t.short}\n剩余估计 ${span(rest)}（估计工时 × 未完成比例）`)}"/>`;
+    return s + '</g>';
+  }).join('');
+  return `<div class="legend">${Object.values(LOOPS).map(([n, c]) => `<span><i style="background:var(${c})"></i>${n}</span>`).join('')}<span><i style="background:var(--none)"></i>未分环节</span><span><i style="border:1px solid var(--soft);opacity:.7;background:color-mix(in srgb,var(--soft) 25%,transparent)"></i>浅色：在审查或等机器</span><span><i style="border:1px dashed var(--soft)"></i>剩余估计工时</span></div>` +
+    `<div class="chart"><svg width="${W}" height="${H}" role="img" aria-label="甘特图，${R.length} 个任务">${grid}${rows}<line x1="${X(now)}" x2="${X(now)}" y1="${TOP - 6}" y2="${H}" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(now) + 4}" y="${H - 2}" class="soft">现在</text></svg></div>` +
+    (L.length > 60 ? `<button class="more" data-more="gantt">${ui.all?.gantt ? '收起' : `显示其余 ${L.length - 60} 个`}</button>` : '') +
+    '<p class="note">虚线只是各任务自己的剩余估计，没有计入先后关系、机器和人手；先后关系见 AOE。</p>';
+}
+const span = s => s < 5400 ? `${Math.round(s / 60)} 分钟` : `${(s / 3600).toFixed(1)} 小时`;
+
+function burn(T, S, ui) {
+  const now = S.now, B = S.burn.filter(b => now - b[0] < Math.max(24, ui.hours) * 3600); if (B.length < 2) return '<p class="note">数据不够。</p>';
+  const W = Math.max(700, ui.width - 30), H = 380, l = 56, r = 90, t = 14, b = 34, x0 = B[0][0], x1 = B[B.length - 1][0];
+  const lo = Math.floor(Math.min(...B.map(p => p[2])) / 50) * 50, hi = Math.ceil(Math.max(...B.map(p => p[1])) / 50) * 50 || 50;
+  const X = s => l + (s - x0) / (x1 - x0 || 1) * (W - l - r), Y = v => t + (hi - v) / (hi - lo || 1) * (H - t - b);
+  const path = k => B.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[k]).toFixed(1)}`).join('');
+  let grid = ''; const step = Math.max(50, Math.ceil((hi - lo) / 6 / 50) * 50);
+  for (let v = lo; v <= hi; v += step) grid += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="soft" x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  const n = Math.max(1, Math.floor((W - l - r) / 110));
+  for (let i = 0; i <= n; i++) { const s = x0 + (x1 - x0) * i / n; grid += `<text class="soft" x="${X(s)}" y="${H - 10}" text-anchor="middle">${clock(s)}</text>`; }
+  const hit = B.map((p, i) => { const a = i ? (X(B[i - 1][0]) + X(p[0])) / 2 : l, z = i < B.length - 1 ? (X(p[0]) + X(B[i + 1][0])) / 2 : W - r;
+    return `<rect x="${a.toFixed(1)}" y="${t}" width="${Math.max(1, z - a).toFixed(1)}" height="${H - t - b}" fill="transparent" data-tip="${esc(`${clock(p[0])}\n全部 ${p[1]}，已完成 ${p[2]}，未完成 ${p[1] - p[2]}`)}"/>`; }).join('');
+  const e = B[B.length - 1], f = B[0];
+  return `<p>从 ${clock(f[0])} 起新增 ${e[1] - f[1]} 个，完成 ${e[2] - f[2]} 个，未完成 ${f[1] - f[2]} → <b>${e[1] - e[2]}</b>。</p><div class="chart"><svg width="${W}" height="${H}" role="img" aria-label="全部任务和已完成任务">${grid}` +
+    `<path d="${path(1)}L${X(x1)} ${Y(e[2])}${[...B].reverse().map(p => `L${X(p[0]).toFixed(1)} ${Y(p[2]).toFixed(1)}`).join('')}Z" fill="var(--soft)" fill-opacity=".1"/>` +
+    `<path d="${path(1)}" fill="none" stroke="var(--s2)" stroke-width="2"/><path d="${path(2)}" fill="none" stroke="var(--s1)" stroke-width="2"/>` +
+    `<text x="${W - r + 8}" y="${Y(e[1]) + 4}">全部 ${e[1]}</text><text x="${W - r + 8}" y="${Y(e[2]) + 4}">完成 ${e[2]}</text>${hit}</svg></div><p class="note">两条线之间就是未完成的任务。变窄才说明在收敛。</p>`;
+}
+function table(T, S) {
+  const L = T.filter(t => !closed(t)).sort((a, b) => inWork(b) - inWork(a) || byPoints(a, b));
+  return `<div class="chart" style="padding:0"><table><thead><tr><th>编号</th><th>任务</th><th>环节</th><th>状态</th><th class="n">退回</th><th class="n">分数</th><th>优先级</th><th>批次</th><th class="n">估计 h</th><th class="n">进度</th><th>要等</th></tr></thead><tbody>` +
+    L.map(t => { const k = columnOf(t), open = t.deps.filter(d => S.open.has(d)); return `<tr data-id="${esc(t.id)}"><td>${esc(t.id)}</td><td>${esc(t.short)}</td><td>${k === 'plan' ? '待办' : k === 'batch' ? '集成测试' : LOOPS[k][0]}</td><td class="${badge(t)[1]}">${badge(t)[0]}</td><td class="n">${Object.values(t.returns || {}).reduce((a, b) => a + b, 0) || ''}</td><td class="n">${t.points ?? ''}</td><td>${PRIO[t.priority] || ''}</td><td>${esc(t.batch)}</td><td class="n">${t.est || ''}</td><td class="n">${t.progress} %</td><td>${open.map(esc).join(' ')}</td></tr>`; }).join('') + '</tbody></table></div>';
+}
+const network = k => `<p class="note">高优先级任务和它们要等的任务，每分钟按账本重画一次。${k === 'aoe' ? '线的长度是剩余估计工时，红色是关键路径。' : '箭头表示先后，红色是关键路径。'}</p><div class="chart net"><img src="/${k}.svg?${Math.floor(Date.now() / 60000)}" alt="${k.toUpperCase()} 网络图"></div>`;
+const MAKE = {kanban, gantt, burn, table, aoe: () => network('aoe'), aov: () => network('aov')};
+
+function figures(S) {
+  const w = S.tasks.filter(t => !closed(t)), wait = w.filter(t => inWork(t) && t.gates?.[t.loop] === 'submitted').length, back = w.filter(t => inWork(t) && t.gates?.[t.loop] === 'returned').length;
+  const day = S.burn.filter(b => S.now - b[0] < 86400), n = S.burn[S.burn.length - 1], add = n[1] - (day[0]?.[1] ?? n[1]), fin = n[2] - (day[0]?.[2] ?? n[2]);
+  const F = [[`${S.closed} / ${S.total}`, '已完成 / 全部任务'], [S.work, '在做（上限 40）'], [wait, '等审查'], [back, '退回修改中'], [`+${add} / −${fin}`, '24 小时新增 / 完成'],
+    [S.agents.length, '活动的代理（5 分钟内）'], [S.pool ? S.pool.count : '…', '在跑的机器'], [S.pool?.usd != null ? `${S.pool.usd.toFixed(1)} 美元` : '…', '今天的费用']];
+  return F.map(([v, l]) => `<div class="fig"${l.startsWith('活动') ? ` data-tip="${esc(S.agents.map(a => a.what).join('\n') || '没有')}"` : ''}><b>${v}</b><span>${l}</span></div>`).join('');
+}
+function detail(t) {
+  return `<button class="close" data-close>关闭</button><h2>${esc(t.short)}</h2><p>${esc(t.id)}：${esc(t.title)}</p><p class="note">${PRIO[t.priority] || ''}优先级${t.points != null ? `，${t.points} 分` : ''}${t.batch ? `，第 ${esc(t.batch)} 批` : ''}，估计 ${t.est} 小时，进度 ${t.progress} %，负责 ${esc(t.owner)}${t.deps.length ? `，依赖 ${t.deps.map(esc).join(' ')}` : ''}</p>` +
+    (t.events.length ? `<ol>${t.events.map(e => `<li>${clock(e.at)} ${LOOPS[e.gate]?.[0] || esc(e.gate)} <b class="${e.verb === 'return' ? 'bad' : e.verb === 'pass' ? 'good' : ''}">${VERB[e.verb] || esc(e.verb)}</b><br><span class="note">${esc(e.what)}</span></li>`).join('')}</ol>` : '<p class="note">还没有分环节的记录。</p>');
+}
+if (typeof module !== 'undefined') module.exports = {MAKE, figures, detail, parts, columnOf, badge, esc};
+else start();
+
+function start() {
+  const $ = id => document.getElementById(id), ui = {view: 'kanban', all: {}, hours: 24}; let S = null, tag = '', shown = '', ok = 0;
+  try { Object.assign(ui, JSON.parse(localStorage.getItem('board') || '{}')); } catch {}
+  if (!MAKE[ui.view]) ui.view = 'kanban';
+  if (location.hash.slice(1) in MAKE) ui.view = location.hash.slice(1);
+  $('tabs').innerHTML = VIEWS.map(([k, n]) => `<button role="tab" data-view="${k}">${n}</button>`).join('');
+  $('prio').value = ui.prio || ''; $('find').value = ui.find || ''; $('range').value = String(ui.hours);
+  const draw = () => {
+    if (!S) return;
+    S.now = Date.now() / 1000; S.open = new Set(S.tasks.filter(t => !closed(t)).map(t => t.id)); ui.width = $('view').clientWidth - 40;
+    const nums = [...new Set(S.tasks.filter(t => !closed(t)).map(t => t.batch).filter(Boolean))].sort((a, b) => b - a), opts = '<option value="">全部</option>' + nums.map(b => `<option value="${esc(b)}">第 ${esc(b)} 批</option>`).join('');
+    if ($('batch').dataset.made !== opts) { $('batch').innerHTML = opts; $('batch').dataset.made = opts; $('batch').value = nums.includes(ui.batch) ? ui.batch : ''; }
+    document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === ui.view)));
+    $('rangebox').hidden = !['gantt', 'burn'].includes(ui.view); $('filters').hidden = ['aoe', 'aov'].includes(ui.view);
+    const q = (ui.find || '').toLowerCase(), T = S.tasks.filter(t => (!ui.batch || t.batch === ui.batch) && (!ui.prio || t.priority === ui.prio) && (!q || `${t.id} ${t.short} ${t.title}`.toLowerCase().includes(q)));
+    $('figures').innerHTML = figures(S);
+    const html = MAKE[ui.view](T, S, ui);
+    if (html !== shown) {
+      const keep = [...document.querySelectorAll('.columns,.chart')].map(e => [e.scrollLeft, e.scrollTop]), focus = document.activeElement?.dataset?.id;
+      $('view').innerHTML = shown = html;
+      document.querySelectorAll('.columns,.chart').forEach((e, i) => { if (keep[i]) [e.scrollLeft, e.scrollTop] = keep[i]; });
+      if (focus) $('view').querySelector(`button[data-id="${CSS.escape(focus)}"]`)?.focus({preventScroll: true});
+    }
+  };
+  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours})); } catch {} draw(); };
+  const load = async () => {
+    try {
+      const r = await fetch('/api/state', {headers: tag ? {'If-None-Match': tag} : {}, cache: 'no-store'});
+      if (r.status === 200) { tag = r.headers.get('ETag') || ''; const next = await r.json(); if (next.tasks) S = next; } else if (r.status !== 304) throw new Error(r.status);
+      ok = Date.now(); $('live').className = ''; $('live').textContent = `● 实时，${new Date().toLocaleTimeString('zh-CN')} 已核对`; draw();
+    } catch { $('live').className = 'off'; $('live').textContent = ok ? `连不上服务，显示的是 ${new Date(ok).toLocaleTimeString('zh-CN')} 的内容` : '连不上服务'; }
+  };
+  $('tabs').onclick = e => { const v = e.target.dataset.view; if (v) { ui.view = v; history.replaceState(null, '', '#' + v); save(); } };
+  $('batch').onchange = e => { ui.batch = e.target.value; save(); }; $('prio').onchange = e => { ui.prio = e.target.value; save(); };
+  $('range').onchange = e => { ui.hours = +e.target.value; save(); }; $('find').oninput = e => { ui.find = e.target.value; save(); };
+  $('view').onclick = e => {
+    const m = e.target.closest('[data-more]'); if (m) { ui.all[m.dataset.more] = !ui.all[m.dataset.more]; return draw(); }
+    const c = e.target.closest('[data-id]'), t = c && S.tasks.find(t => t.id === c.dataset.id); if (t) { $('detail').innerHTML = detail(t); $('detail').showModal(); }
+  };
+  $('detail').onclick = e => { if (e.target === $('detail') || e.target.closest('[data-close]')) $('detail').close(); };
+  document.onpointermove = e => { const t = e.target.closest?.('[data-tip]'), b = $('tip'); b.hidden = !t; if (!t) return; b.textContent = t.dataset.tip; b.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - b.offsetWidth - 8)) + 'px'; b.style.top = Math.max(8, Math.min(e.clientY + 14, innerHeight - b.offsetHeight - 8)) + 'px'; };
+  addEventListener('resize', draw);
+  // The server says when something changed; the time line moves on by itself.
+  const live = new EventSource('/api/events'); live.onmessage = load; live.onerror = load; setInterval(draw, 60000);
+}

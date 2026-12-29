@@ -13,10 +13,10 @@ depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
 progress: 75
 batch: 297
-actual_min: 65
+actual_min: 70
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-29 23:39
+updated: 2026-12-29 23:51
 ---
 
 ## Brief
@@ -42,6 +42,8 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:27 runtime-engineer: review 3, **design and rows only; the code is not changed for it**. One table of the bytes which each routine reads and writes: design/mf-library-memory.md, "The bytes which a routine uses" (30 routines, 7 of Pro*COBOL, 4 of unit tests; the input of T1017 was compared with the runtime: names count to their end and split reads only param-length, flag1 and split-buf-len, not the whole group). Rows MLM-108 to 119 (108 to 118 `defect`, 119 `no-test`), 010, 075, 080, 093 corrected; 075 is `no-test` until its case with 0, 1, 2 and CANCEL is there. Limit of Java: a static initializer of each class. `design-review4.patch` has the design alone, `code.patch` all. Checked: precheck.py text. For the code: the table, `library::known`, `CobolLibrary.known`, `Changed` with a start, `Area.part` for `text()`, cases for 075 and 108 to 119.
 - 2026-12-29 23:31 runtime-engineer: review 4, **design and rows only, no code changed**. The table of read bytes is gone; each routine reads through one accessor (design/mf-library-memory.md, "The bytes which a routine uses"), the table of parameters keeps the count, its argument, whether it goes behind the item, and the address. Compared with the code: no routine has to write before it has read all. Three things the code needs with it: the interpreter's SQLLIB routines find the place of a later argument after the first was written (MLM-130); SQLLIB in run and compiled, and the unit test routines, read without a check of their own; `Changed` needs a start. Rows MLM-120 to 137 new, 119 rewritten. Checked: precheck.py text. `design-review5.patch` has the design alone.
 - 2026-12-29 23:39 runtime-engineer: design corrected for review 5, docs only, nothing compiled. Page: accessor of Java, numbers BY VALUE, item after RETURNING, copies BY CONTENT, one order of read and write. Rows 110, 127, 130, 131, 134, 135 changed, 138 to 148 new. Diff of the design: `~/.cobaltite/patches/batch297/t1009/design-review6.patch`. For who writes the code: "For the implementer" below.
+- 2026-12-29 23:46 runtime-engineer: design corrected for review 6, docs only. Who makes the third check (table), copies BY CONTENT in Java, row 146; the sentences about existing code read again at their places. Found by that: answers of `[[calls]]`, known only in the run, must keep the check also for a literal (row 150); the byte of the end belongs to what the accessor gives; UCA077 before UCA076; limits of LINKAGE in Java. Rows 149, 150 new. `design-review7.patch`.
+- 2026-12-29 23:51 runtime-engineer: design corrected for review 7, docs only. Undefined bytes in 137, 139, 147, 149, 150 come from UCA052 or UCA059, which Java makes too; 131 and 132 need STICKY-LINKAGE in the suite (a suite is a called program in Java); 139 was not possible in any way (`cobaltite test` takes no --input). End of a name as the code has it, rows 151, 152. `design-review8.patch`.
 
 ## Time
 
@@ -51,6 +53,8 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:21 → 2026-12-29 23:27 runtime-engineer
 - 2026-12-29 23:28 → 2026-12-29 23:31 runtime-engineer
 - 2026-12-29 23:33 → 2026-12-29 23:39 runtime-engineer (6 min, design for review 5)
+- 2026-12-29 23:43 → 2026-12-29 23:46 runtime-engineer (3 min, design for review 6)
+- 2026-12-29 23:49 → 2026-12-29 23:51 runtime-engineer (2 min, design for review 7)
 
 ## Result
 
@@ -86,11 +90,11 @@ Start: `code.patch` in `~/.cobaltite/patches/batch297/t1009/` on 507ad680f (also
 
 **Not in the patch, to write:**
 - the accessor and `Changed` with a start (Rust and Java), all routines moved to it, `Arguments` with the names of the items;
-- check of numbers BY VALUE for the unit test routines in Java; the new kind of `Check` for a name in an item;
+- check of numbers BY VALUE for the unit test routines in Java; the new kind of `Check`, left out only where a routine is executed (table in the design; `cbl_library_only_writes` asks this in the run today and is the place to start from);
 - the item after RETURNING found first (interpreter three times, Java three times; `held_returning` is private to `calls.rs`); `hasStorage` before the call line; the item in the block which is freed;
-- copies BY CONTENT in Java with the ranges of EXEC SQL; places first in `oracle_put`;
+- copies BY CONTENT in Java with the ranges of EXEC SQL, for every `Cobol.Area` and without `has_sqlca`; places first in `oracle_put`;
 - `count` and `address` in the table of parameters, the list `answered`, `reaches_behind`, `gives_address`;
-- cases for MLM-075, 108 to 148 that have no test, and the two tests MLM-134 and 135; then the columns `run`, `compiled`, `java`, `test`, `state` of the rows;
+- cases for MLM-075, 108 to 152 that have no test, and the two tests MLM-134 and 135; then the columns `run`, `compiled`, `java`, `test`, `state` of the rows;
 - guide, en, zh and ja, table of earlier builds: `SQLNUL` and the others with an output as subscript (MLM-130), RETURNING whose subscript the routine changes (MLM-142); `Changed-results` in the commit for what `results_of_run` names.
 
 ## Notes for others
@@ -455,3 +459,49 @@ T1009 design, review 6 (design and rows only, by reading; nothing built or run):
 - UCA040 for SQLLIB and unit test routines: interp/src/sql.rs:247, testing.rs:105; java/src/calls.rs:664, unit.rs:28; llvm/src/emit/sql.rs:176, unit.rs:64.
 
 Not checked: whether `Cobol.hasStorage` gives the right message for a parameter that was not passed (MLM-141); its test has to show it.
+
+## Review 7 (RETURN)
+
+T1009 design, review 7 (by reading; nothing built or run): **RETURN**, for two points. All else that changed passes.
+
+**1. MLM-137, 147 and 149 cannot run in Java as written.** (149 is new; 137 and 147 I missed before.)
+- They get undefined bytes from `ACCEPT` of an environment variable. Java refuses that statement when it translates: java/src/statements.rs:497, java/src/undefined.rs:246-247. docs/translation/java.md:979 says so, and a test in java/tests/pointers.rs:457-469 pins it for MF.
+- The Java column says `read`, so the coder would get a refusal of the whole program. MLM-149 would then not test the Java `switch`, for which it was written.
+- Needed: another source of undefined bytes, at least for Java. The buffer after `CBL_READ_FILE` with flags 128 (`UCA052`) fits: Java follows it (java/src/undefined.rs:34-36; ir/src/undefined.rs:262-283). It could serve all three ways.
+
+**2. The byte which ends a name: the text gives another result than the code, though it says "as now".**
+- The design says split and locate "refuse a name which `x"00"` ends (`UCA061`)". The code refuses only if the first `x"00"` comes before the first space anywhere in the buffer, also one inside the quotation marks (runtime/src/whole_files.rs:432-434). So `"a b"` followed by `x"00"` is accepted today. A coder who decides by the ending byte, which the accessor now gives, would refuse it.
+- The design also has `x"00"` as an end only "outside quotation marks". `name_of` ends at `x"00"` inside them too (runtime/src/byte_files.rs:490). With an unclosed quotation mark, `x"00"`, and unknown bytes behind it, the accessor would go on and refuse with `UCA072`.
+- Needed: say which result holds for `"a b"` + `x"00"` in split and locate, with one row. If it is the refusal, it is a changed result and needs its line in the guide. Correct the end to "a space outside quotation marks, or `x"00"` anywhere".
+
+**My three points of review 6: met.**
+- Third check: the table is right for each way. Java: `call_by_item`, java/src/calls.rs:1118ff. Letting `end_uses` still return the new kind is the safe side. Its callers are interp/src/lib.rs:1822 and 1825, llvm/src/emit/undefined.rs:167, java/src/undefined.rs:228.
+- `takeNotKnown` for every `Cobol.Area`: `is_viewed` is at java/src/areas.rs:130. The refusal of an item which only has an area inside is at java/src/calls.rs:749.
+- MLM-146: host variable named, state `defect`.
+
+**What the author found: proven.**
+- `[[calls]]` is known only in the run: interp/src/described.rs:369, interp/src/library.rs:27 and 35; native/src/programs.rs:186, native/src/library.rs:82 and 100. Java does not take such answers (CobolLibrary.java:96-97, comment at java/src/calls.rs:774-776), so `n/a` in MLM-150 is right.
+- `UCA077` before `UCA076`: runtime/src/pointer.rs:271-277, called by `frees` before it decides `UCA076` (runtime/src/memory.rs:94-95).
+- LINKAGE limit of Java: java/src/lib.rs:602-607.
+- `can_allocate` is asked by `can_arise` and by Java: ir/src/unknown.rs:82, java/src/calls.rs:133.
+
+## Review 8 (PASS)
+
+T1009 design, review 8 (by reading; nothing built or run): **PASS**. I found nothing that a coder would have to guess or would build wrongly.
+
+**Undefined bytes (MLM-137, 139, 147, 149, 150): met.**
+- `UCA052` and `UCA059` are followed in all three ways: ir/src/undefined.rs:262-283 and `untold_buffer` (ir/src/library.rs:158-167); interp/src/library.rs:189; native/src/library.rs:275-294; java/src/library.rs:157, 167 and 212.
+- The sources MLB-020 and MLF-005 are there, with `yes` in all three ways.
+- After such a CALL only what the routine puts loses its mark (`call_forgotten`, ir/src/undefined.rs:522-526). So the MOVE of 4 bytes and byte-count 4 or 5 tell the two results apart.
+- MLM-139 now ends at the MOVE of the copy, so it no longer tests the new `check_given` in Java's unit test branch. "The length in memory which is not filled" of MLM-131 does.
+
+**End of a name (MLM-151, 152): met.** The text is what both runtimes do.
+- `x"00"` ends a name anywhere: runtime/src/byte_files.rs:490; CobolByteFiles.java:585.
+- `UCA061` if the first `x"00"` is before the first space: runtime/src/whole_files.rs:432-434; CobolWholeFiles.java, `text`.
+- I followed the three names through that code: `"a b"` gives a b, `"ab"` gives `UCA061`, and the open quotation mark gives `UCA061` for split and locate and the file ab for `CBL_CHECK_FILE_EXIST`. The bytes up to the end are enough to decide it.
+- States: `no-test` for 151 and `defect` for 152 are right, as whole items are read today.
+
+**Suite of a unit test in Java (MLM-131, 132): right.**
+- `called_by_runner` puts the suite among the called programs (java/src/calls.rs:328-333), so the refusal in java/src/lib.rs:602-607 holds for it.
+- `unlinked` is set only where links are not kept (ir/src/pointers.rs:151), so `STICKY-LINKAGE` lifts it.
+- The other refusal for `STICKY-LINKAGE` with ENTRY is only for programs called with copies (java/src/lib.rs:627-635, text at 150-151). The runner is no such call as far as I read; the cases of 131 and 132 will show it.

@@ -8,6 +8,7 @@ gate.py return <T####> <study|design|code|unit> <who> "<reason>" [study|design|c
 gate.py submit|pass <B###> <itdesign|it> <who> "<...>"      integration test of a batch: its cases, then its result
 gate.py return <B###> itdesign <who> "<reason>"
 gate.py return <B###> it <who> "<reason>" "T0001:code T0002:design join"    each task named goes back there; join: the merge itself is wrong
+gate.py json               the same for web/, the live board
 gate.py list [batch]      stage of each task in work, and what the PM has to do next
 gate.py check <batch>     exit 1 when a task of the batch has not passed all its loops
 gate.py push <batch>      exit 1 when the integration test of the batch has not passed either
@@ -124,11 +125,24 @@ def listing(batch):
     if batch: print(f'B{batch}', ' '.join(f'{g}={v}' for g, v in batch_status(f'B{batch}', ev)[0].items()))
     return red
 
-a = sys.argv[1:]
-if not a: sys.exit(__doc__)
-if a[0] == 'list': listing(a[1] if len(a) > 1 else '')
-elif a[0] == 'check': sys.exit(bool(listing(a[1])))
-elif a[0] == 'push': sys.exit(bool(listing(a[1])) or batch_status(f'B{a[1]}', events())[0]['it'] != 'passed')
-elif a[0] in ('submit', 'pass', 'return') and len(a) >= 5 and re.fullmatch(r'B\d+', a[1]) and a[2] in ('itdesign', 'it'): record_batch(*a[:5], *a[5:6])
-elif a[0] in ('submit', 'pass', 'return') and len(a) >= 5 and a[2] in GATES: record(*a[:5], *a[5:6])
-else: sys.exit(__doc__)
+def as_json():
+    """For web/: the loops of every open task, all events, and the batches."""
+    import json
+    ev = [e for e in events() if len(e) >= 6]; out = {}; T = list(tasks()); on = [e for e in ev if e[3] in GATES]
+    for i, state, b, _ in T:
+        st, back, _ = status(i, on); out[i] = dict(gates=st, returns=back, loop=next((g for g in GATES if st[g] != 'passed'), 'batch'))
+    E = [dict(task=e[1], at=int(time.mktime(time.strptime(e[0], '%Y-%m-%d %H:%M'))), verb=e[2], gate=e[3], what=e[5]) for e in ev]
+    print(json.dumps(dict(tasks=out, events=E, batches={b: batch_status(f'B{b}', ev)[0] for b in {t[2] for t in T if t[2].isdigit()}}), ensure_ascii=False))
+
+def main():
+    a = sys.argv[1:]
+    if not a: sys.exit(__doc__)
+    if a[0] == 'json': as_json()
+    elif a[0] == 'list': listing(a[1] if len(a) > 1 else '')
+    elif a[0] == 'check': sys.exit(bool(listing(a[1])))
+    elif a[0] == 'push': sys.exit(bool(listing(a[1])) or batch_status(f'B{a[1]}', events())[0]['it'] != 'passed')
+    elif a[0] in ('submit', 'pass', 'return') and len(a) >= 5 and re.fullmatch(r'B\d+', a[1]) and a[2] in ('itdesign', 'it'): record_batch(*a[:5], *a[5:6])
+    elif a[0] in ('submit', 'pass', 'return') and len(a) >= 5 and a[2] in GATES: record(*a[:5], *a[5:6])
+    else: sys.exit(__doc__)
+
+if __name__ == '__main__': main()

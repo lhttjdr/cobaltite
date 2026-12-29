@@ -21,7 +21,11 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 ## Log
 
+- 2026-12-29 23:59 task-investigator: study written, studies/T1132.md; no code, no design, no commit. All 38 entries still so; 15 are limits of the comparison.
+
 ## Time
+
+- 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)
 
 ## Result
 

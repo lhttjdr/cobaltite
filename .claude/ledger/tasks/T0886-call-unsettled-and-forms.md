@@ -170,6 +170,13 @@ design/cases/calls.tsv; new rows there.
   - New rows: 1265 (contained program at `unguaranteed`), 1266 (two storages). Nits: 1259 has one argument for A and B; BY REFERENCE and EXEC CICS are taken out of the way out by `unguaranteed`.
   - Checked: FREE and INITIALIZE of ADDRESS OF are refused, ALLOCATE ... RETURNING ADDRESS OF does not parse, so no further statement sets an address.
 
+- 2026-12-29 23:47 runtime-engineer: loop 2 begun, nothing compiled. What the older code does otherwise than the design:
+  - `Based` has a single `record`; interpreter, LLVM and Java compare one id each.
+  - `redefining_parameter` leaves Micro Focus out; `addressed_beside_parameters` refuses it, and several parameters for IBM, with fixed texts and no point.
+  - A mere read of the address makes A usable as data. There is no `addresses_given`, `registers_of`, UCA078, nor a text for BY REFERENCE / EXEC CICS.
+  - `USING A B` with the address of A set moves A alone, without a word.
+  - **Design wrong at one place, back to the design:** `no_repeated_names` (ir/src/taking.rs) refuses every program with EXEC CICS that has two parameters of one storage ("a name more than once after USING, or beside the item which it redefines, in a program for CICS"). So the EXEC CICS halves of CALLS-1167 and CALLS-1263 (status 0) cannot hold, and that of CALLS-1161 comes only beside this message. The code follows the design for 1161; the two halves stay without a test.
+
 ## Result
 
 On main 6ca964923 with the corrections of reviews 1 and 2, not committed. This state is NOT compiled and NOT run; the 128 cases passed only before the review, on cf24bf574. Waits for a machine.

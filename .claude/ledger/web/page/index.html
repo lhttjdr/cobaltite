@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobaltite 看板</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Cobaltite</h1>
+  <nav id="tabs" role="tablist"></nav>
+  <span id="live" role="status"></span>
+</header>
+<section id="figures" aria-label="概况"></section>
+<section id="filters">
+  <label>批次 <select id="batch"></select></label>
+  <label>优先级 <select id="prio"><option value="">全部</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
+  <input id="find" type="search" placeholder="搜索任务名或编号" aria-label="搜索任务">
+  <label id="rangebox">时间 <select id="range"><option value="6">近 6 小时</option><option value="12">近 12 小时</option><option value="24" selected>近 24 小时</option><option value="72">近 3 天</option></select></label>
+</section>
+<main id="view"></main>
+<div id="tip" hidden></div>
+<dialog id="detail"></dialog>
+<script src="/app.js"></script>
+</body>
+</html>

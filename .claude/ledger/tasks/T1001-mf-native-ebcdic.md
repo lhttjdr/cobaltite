@@ -5,7 +5,7 @@ short: MF：NATIVE EBCDIC 比较顺序
 state: running
 priority: high
 size: S
-estimate_h: 4
+estimate_h: 7
 owner: runtime-engineer
 worktree:
 branch:
@@ -20,6 +20,7 @@ batch: 297
 The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf-points), corrected by the review in tasks/T0993. Evidence: docs/evidence/micro-focus.md in 9e6393163. Order of HRLHLHACHA01; HIGH-VALUE is above all (HRLHLHPDF205).
 
 ## Log
+- 2026-12-29 PM: decisions on studies/T1001.md: one table with the point for NATIVE and SORT SEQUENCE; `|` belongs to the point; three slices, this task is slice 1, the others follow when it is designed; web search before the point is registered; at `unguaranteed` code page 37 with the warning.
 - 09:31 manual-researcher: rows classed, 10 rows added (file below). No code.
 
 ## Time

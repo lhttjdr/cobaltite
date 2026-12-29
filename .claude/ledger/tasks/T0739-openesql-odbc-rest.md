@@ -10,7 +10,7 @@ branch: t0739-openesql-odbc-rest
 claims: [to_odbc.rs, odbc.rs, odbc/driver.rs, DESCRIBE in ir/src/sql.rs]
 batch: 297
 size: M
-estimate_h: 1.5
+estimate_h: 4
 actual_min: 0
 progress: 10
 depends: [T0685]
@@ -56,6 +56,7 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-29 PM: decisions on studies/T0739.md: slices C, A, B, E in this order; DISCONNECT first as T1153; compiled programs through ODBC are T1154, until then "not yet" and told; E alone, with FOR UPDATE a point after a web search; A at a closed cursor or another connection as in static SQL; FETCH ABSOLUTE with answers stays.
 
 - 2026-12-29 12:24 docs-writer: case table written; no code, as no new task starts before written work is on main (PM). The worktree has only the T0970 patch.
 - Noticed, note only: through ODBC a parameter "? CURSOR" would go to the driver as an input marker with the word behind it (`odbc::call_of`); B6 refuses it.

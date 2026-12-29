@@ -2,13 +2,13 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
 owner: java-engineer
-worktree: ../koopa-rs-t1133-java-usings
-branch: t1133-java-usings
+worktree: ../koopa-rs-t1118-looks
+branch: t1118-looks
 depends: [T1126]
 claims: []
 progress: 95
@@ -20,6 +20,7 @@ batch: 297
 Wrong result: Java exit 0, run ends with 'P is used, but the program was called without it' (exit 3). 137 lines of three_ways/differences.tsv have this cause. First version f206bc639 (taken back from batch 294), returned by the review: see the note to a41397, points in the review of 2026-12-29 12:12 (ADDRESS OF, UNSTRING, STRING overflow, SIZE ERROR are not reached; FILE STATUS, RELATIVE KEY, ASSIGN are missed; READ INTO AT END in the guide).
 
 ## Log
+- 2026-12-29 PM: the run and compiled side of CALLS-1220 to 1231 goes to T1125, slice 2.
 
 - 2026-12-29 pm: takes over T0778 (brief: tasks/done/T0778-java-reach-and-or.md); its points are part of this task.
 
@@ -49,6 +50,8 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
   - T1133 comes on top, in the same worktree.
 - 2026-12-29 22:02 java-engineer: point 1 of review 3: one rule for every look which the translator writes before a statement. NOT compiled, no Rust test run (no machine); the runtime .java files went through javac. New correction.patch (tree id beside it) and tomorrow.sh. Blocked: waits for a machine.
 
+- 2026-12-29 23:57 java-engineer: design and rows of the looks of Java, no code: design/calls.md "How Java looks at places", checks-of-operations.md section 5 step 1, rows CALLS-1200 to 1234, 1240 to 1242; on T1126 b5e289f98. Patch ~/.cobaltite/patches/batch297/t1118/round4-design.patch, not committed: the tests in crates/cobaltite-java/tests/looks.rs do not exist yet. Tried with run and java of cobaltite.296 (MF and IBM, part with GC). Not shown by it: 1214 with STRING (Java refuses a group with a varying table there; only the IF is in the row), 1215, 1216, 1229, 1232 (by reading), 1242; compiled nowhere. Java of 296 gives other results than the row for 1220, 1221, 1222, 1223, 1225, 1227, 1228, 1230, 1231; run for 1220, 1221 (with marks), 1223, 1225, 1227, 1230, 1231.
+
 ## Time
 
 - 2026-12-29 13:41 → 2026-12-29 14:10 grammar-engineer (ADDRESS OF part, beside T1107, with the waits)
@@ -57,6 +60,8 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - 2026-12-29 20:12 → 20:59 java-engineer (with the pool runs)
 - 2026-12-29 21:18 → 21:38 java-engineer (correction, main and the T1133 additions together)
 - 2026-12-29 21:42 → 22:02 java-engineer (with T1133, one session)
+
+- 2026-12-29 23:29 → 23:57 java-engineer (design of the looks, with the trials)
 
 ## Cases
 
@@ -81,6 +86,8 @@ Valid programs which must not be refused or change:
 
 Not part of it, stays as it is: a CALL with fewer arguments whose use Java does not find (refused at the translation), the class library which calls programs (CALLS-732), a first program which is called too (CALLS-733). EXEC SQL does not apply: without a description it is refused before.
 - CALLS-1100 to 1105: looks at unknown and undefined bytes at places which are not come to (the four programs of review 3 among them)
+
+Looks of Java (design of round 4): CALLS-1200 to 1234 and 1240 to 1242 in design/cases/calls.tsv; WHN-150 to 153, 170, 175 are corrected with its code.
 
 ## Result
 
