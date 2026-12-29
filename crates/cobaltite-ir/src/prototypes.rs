@@ -23,6 +23,9 @@ fn whole(n: &Number, is_little: bool, size: usize) -> Rc<Kind> {
 /// What was found wrong or not understood in a program before it is lowered, as `Lowerer::check` has it: of a prototype, which is
 /// never lowered, and of all programs where a data description is wrong.
 pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
+    if let Some((node, text)) = sem::source_units::cause(p) {
+        return vec![Error { position: position(node), text: text.into() }];
+    }
     let mut out: Vec<Error> = Vec::new();
     let mut fail = |position: Position, text: String| {
         let e = Error { position, text };

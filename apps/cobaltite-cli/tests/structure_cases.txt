@@ -3940,7 +3940,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-PROGRAM-ID. M. is not known in the ENVIRONMENT DIVISION: the grammar skips it; the Identification Division comes before the other divisions (HRLHLHPDF101), so put it before the Environment Division
+the text before PROGRAM-ID M takes it in, so that the program has no name: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind the Identification Division of PROGRAM-ID M
 === STR-214 CLASS-CONTROL before CLASS-ID is refused with the cause (HRLHLHPDF101 (ED 2.1 en); HRLHLHOOXT04 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 CLASS-CONTROL.

@@ -488,6 +488,13 @@ fn program<'a>(
 ) -> std::result::Result<Program, Vec<Error>> {
     let p = &model.programs[id];
     let wrong = |text: String| vec![Error { position: position(&p.node), text }];
+    if let Some((node, text)) = sem::source_units::cause(p) {
+        return Err(vec![Error { position: position(node), text: text.into() }]);
+    }
+    // Told with the program before it.
+    if sem::source_units::is_rest(model, id) {
+        return Err(Vec::new());
+    }
     // [MF] FUNCTION-ID; the other dialects do not execute it.
     let is_function = sem::user_functions::is_function(p) && p.settings.rules.dialect().user_functions;
     let unit = if is_function { Some("function") } else { crate::objects::unit_node(&p.node) };

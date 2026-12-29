@@ -44,9 +44,9 @@ pub fn first_word(p: &Program) -> Rc<Tree> {
 
 /// ` (page)` behind a sentence, a page of Micro Focus: only for a source of that dialect, not where its rules are taken for another.
 fn page(p: &Program, page: &str) -> String {
-    match p.settings.rules.read_as {
-        None => format!(" ({page})"),
-        Some(_) => String::new(),
+    match needs_no_procedure_division(p) && p.settings.rules.read_as.is_none() {
+        true => format!(" ({page})"),
+        false => String::new(),
     }
 }
 
@@ -96,51 +96,133 @@ fn idle(model: &Model, id: ProgramId) -> Option<Idle> {
     Some(Idle { next: contained.or_else(|| behind().filter(|_| !is_ended)), contains: contained.is_some(), is_ended })
 }
 
-/// [MF] Why the text before a source unit is refused: it has neither a name nor a Procedure Division, so it can only be meant
-/// for that unit, whose divisions are in another order (HRLHLHPDF101).
+/// Why the text before a source unit is refused: the divisions are in another order (HRLHLHPDF101). [MF] Either it is a unit of its
+/// own, with neither a name nor a Procedure Division, so it can only be meant for the next one; or it takes in the heading of the unit.
 fn lost_text(model: &Model, id: ProgramId) -> Option<String> {
     let p = &model.programs[id];
-    let next = &model.programs[idle(model, id).filter(|_| needs_no_procedure_division(p) && !has_name(p))?.next?];
-    let before = heading(next).unwrap_or_else(|| "the next source unit".into());
+    let (before, what, remedy) = if let Some(t) = taken_in(p) {
+        let what = "takes it in, so that the program has no name";
+        (t.heading.clone(), what, Some(remedy(t.lost, true, part(&p.node, "identificationDivision").is_some_and(|d| d.has_child("header")), &t.heading, t.next)))
+    } else {
+        let next = &model.programs[idle(model, id).filter(|_| needs_no_procedure_division(p) && !has_name(p))?.next?];
+        let is_other = ["metadata", "optionsParagraph", "replaceStatement"].iter().any(|n| has(p, n));
+        let has_header = part(&p.node, "identificationDivision").is_some_and(|d| d.has_child("header"));
+        let what = "is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing";
+        let name = heading(next);
+        let remedy = name.as_ref().map(|name| remedy(Divisions::of(p), is_other, has_header, name, Divisions::of(next)));
+        (name.unwrap_or_else(|| "the next source unit".into()), what, remedy)
+    };
     let class_control = if has(p, "classControlParagraph") { format!(", and CLASS-CONTROL belongs to the Environment Division{}", page(p, "HRLHLHOOXT04")) } else { String::new() };
     let order = page(p, "HRLHLHPDF101");
-    let remedy = remedy(p, next).map(|r| format!("; {r}")).unwrap_or_default();
-    Some(format!("the text before {before} is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division{order}{class_control}{remedy}"))
+    let remedy = remedy.map(|r| format!("; {r}")).unwrap_or_default();
+    Some(format!("the text before {before} {what}: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division{order}{class_control}{remedy}"))
 }
 
 fn has(p: &Program, node: &str) -> bool {
     part(&p.node, node).is_some()
 }
 
-/// Where the text `lost` goes in the source unit `next`, which has each division, and each header in it, once (HRLHLHPDF101).
-/// `None` if that has no name to tell it by.
-fn remedy(lost: &Program, next: &Program) -> Option<String> {
-    let name = heading(next)?;
-    let [environment, data] = ["environmentDivision", "dataDivision"].map(|division| (has(lost, division), has(next, division)));
-    let paragraphs = ["metadata", "optionsParagraph", "replaceStatement"].iter().any(|n| has(lost, n));
+/// Which divisions there are, by their headers or by the names of their sections and paragraphs.
+#[derive(Clone, Copy)]
+struct Divisions {
+    environment: bool,
+    data: bool,
+}
+
+impl Divisions {
+    fn of(p: &Program) -> Divisions {
+        Divisions { environment: has(p, "environmentDivision"), data: has(p, "dataDivision") }
+    }
+}
+
+/// Where the text `lost` goes in the source unit `name`, which has the divisions `next`: each division, and each header in it, is
+/// there once (HRLHLHPDF101). `is_other`: the text has something of another division, or paragraphs of the Identification Division.
+/// `has_header`: it begins with a header of the Identification Division.
+fn remedy(lost: Divisions, is_other: bool, has_header: bool, name: &str, next: Divisions) -> String {
     let behind = |division: &str| format!("put it behind the {division} of {name}");
-    let places = match (environment, data) {
+    let places = match (lost.environment, lost.data) {
         // The header of the Identification Division twice.
-        ((false, _), (false, _)) if !paragraphs => return Some("leave it out".into()),
-        ((false, _), (false, _)) => behind("Identification Division"),
-        ((true, false), (false, _) | (true, false)) => behind("Identification Division"),
-        ((false, has_environment), (true, false)) => behind(if has_environment { "Environment Division" } else { "Identification Division" }),
-        ((environment, has_environment), (data, has_data)) => {
-            let environment = environment.then(|| match has_environment {
+        (false, false) if !is_other => return "leave it out".into(),
+        (false, false) => behind("Identification Division"),
+        (true, false) if !next.environment => behind("Identification Division"),
+        (true, true) if !next.environment && !next.data => behind("Identification Division"),
+        (false, true) if !next.data => behind(if next.environment { "Environment Division" } else { "Identification Division" }),
+        (environment, data) => {
+            let environment = environment.then(|| match next.environment {
                 true => format!("put its paragraphs into the Environment Division of {name}"),
                 false => format!("put its Environment Division behind the Identification Division of {name}"),
             });
-            let data = data.then(|| match has_data {
+            let data = data.then(|| match next.data {
                 true => format!("put its entries into the Data Division of {name}"),
                 false => format!("put its Data Division behind the Environment Division of {name}"),
             });
-            let once = if has_environment || has_data { ", which has each header and paragraph once" } else { "" };
+            let once = if next.environment || next.data { ", which has each header and paragraph once" } else { "" };
             format!("{}{once}", environment.into_iter().chain(data).collect::<Vec<_>>().join(", and "))
         }
     };
     // Its own header of the Identification Division stays before the name, or is there twice.
-    let has_header = part(&lost.node, "identificationDivision").is_some_and(|d| d.has_child("header"));
-    Some(format!("{places}{}", if has_header { ", without its header IDENTIFICATION DIVISION" } else { "" }))
+    format!("{places}{}", if has_header { ", without its header IDENTIFICATION DIVISION" } else { "" })
+}
+
+/// The PROGRAM-ID of a program which the text before it takes in, as it has no header IDENTIFICATION DIVISION: the grammar skips it
+/// as something of the section before it. So the program has no name, though it goes on with the divisions behind it. Which sections
+/// do so is for the grammar; the headings of classes stop each of them, and a function ends in an error of the parser.
+struct TakenIn {
+    /// As `PROGRAM-ID M`.
+    heading: String,
+    lost: Divisions,
+    next: Divisions,
+}
+
+fn taken_in(p: &Program) -> Option<TakenIn> {
+    if !p.node.has_child("programDefinition") || heading(p).is_some() {
+        return None;
+    }
+    let is_word = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty();
+    let own = own_tokens(&p.node);
+    let at = own.iter().find(|t| is_word(t) && t.text().trim().eq_ignore_ascii_case("PROGRAM-ID"))?;
+    // Divisions which the unit has itself can make another unit in the tree, so this goes by the words of the source.
+    let words: Vec<TokenRef> = p.node.root().tokens_filtered(&|t| is_word(t));
+    let start = words.iter().position(|t| Rc::ptr_eq(t, at))?;
+    let first = own.iter().find(|t| is_word(t)).and_then(|f| words.iter().position(|t| Rc::ptr_eq(t, f)))?;
+    let text = |t: &TokenRef| t.text().trim().to_uppercase();
+    let name = words[start + 1..].iter().map(text).find(|w| w != ".")?;
+    let rest = words[start + 1..].iter().map(text).take_while(|w| w != "PROCEDURE" && !w.ends_with("-ID"));
+    let divisions = |words: &[String]| Divisions { environment: words.iter().any(|w| ENVIRONMENT.contains(&&**w)), data: words.windows(2).any(|w| w[0] == "DATA" && w[1] == "DIVISION" || DATA_SECTIONS.contains(&&*w[0]) && w[1] == "SECTION") };
+    let lost: Vec<String> = words[first..start].iter().map(text).collect();
+    Some(TakenIn { heading: format!("PROGRAM-ID {}", name.trim_matches(['"', '\''])), lost: divisions(&lost), next: divisions(&rest.collect::<Vec<_>>()) })
+}
+
+/// The tokens of a unit, without those of the units in it.
+fn own_tokens(unit: &Rc<Tree>) -> Vec<TokenRef> {
+    let mut out = Vec::new();
+    for c in unit.children() {
+        match c.token() {
+            Some(t) => out.push(t.clone()),
+            None if crate::syntax::is_unit(&c) => {}
+            None => out.extend(own_tokens(&c)),
+        }
+    }
+    out
+}
+
+/// What the Environment Division begins with, and its sections and paragraphs.
+const ENVIRONMENT: [&str; 12] = ["ENVIRONMENT", "CONFIGURATION", "SOURCE-COMPUTER", "OBJECT-COMPUTER", "SPECIAL-NAMES", "REPOSITORY", "CONSTRAINTS", "INPUT-OUTPUT", "FILE-CONTROL", "I-O-CONTROL", "OBJECT", "CLASS-CONTROL"];
+
+/// The sections of the Data Division.
+const DATA_SECTIONS: [&str; 10] = ["FILE", "WORKING-STORAGE", "THREAD-LOCAL-STORAGE", "OBJECT-STORAGE", "LOCAL-STORAGE", "EXTENDED-STORAGE", "LINKAGE", "COMMUNICATION", "REPORT", "SCREEN"];
+
+/// Whether what the grammar skips in a program is its own PROGRAM-ID, which is told with its cause ([`taken_in`]) in a source of Micro
+/// Focus.
+pub(crate) fn is_own_heading(p: &Program, skipped: &str) -> bool {
+    needs_no_procedure_division(p) && skipped.to_uppercase().starts_with("PROGRAM-ID") && taken_in(p).is_some()
+}
+
+/// Whether a unit without a name is the rest of the program before it, whose PROGRAM-ID was taken in: a division which that has itself
+/// is another unit then. It is told with that program.
+pub fn is_rest(model: &Model, id: ProgramId) -> bool {
+    let is_unended = |p: &Program| p.node.child_named("programDefinition").is_some_and(|d| !has_end_marker(&d));
+    id > 0 && model.programs[id].name.is_empty() && is_unended(&model.programs[id - 1]) && taken_in(&model.programs[id - 1]).is_some()
 }
 
 /// [MF] In a source which does not start the run, the text before the first source unit is a program which nobody means, and the run
@@ -148,7 +230,8 @@ fn remedy(lost: &Program, next: &Program) -> Option<String> {
 /// text behind another program, which has not the name of the file, stays refused.
 pub fn is_not_the_start(model: &mut Model) {
     // Without the name of the file it is refused by itself.
-    for p in model.programs.iter_mut().filter(|p| !p.name.is_empty()) {
+    // With the heading of the program in it, it is the program itself, and is refused as well.
+    for p in model.programs.iter_mut().filter(|p| !p.name.is_empty() && taken_in(p).is_none()) {
         for i in p.issues.iter_mut().filter(|i| i.id == ids::PROGRAM_LOST_TEXT) {
             i.certainty = Certainty::Unsure;
             p.is_text = true;
@@ -202,18 +285,27 @@ pub fn sentences_alone(p: &Program) -> Option<String> {
 pub(crate) fn check(model: &mut Model) {
     for id in 0..model.programs.len() {
         let p = &model.programs[id];
-        // What is missing is told of the others.
-        if !p.node.has_child("programDefinition") || !is_whole(p) {
+        if !p.node.has_child("programDefinition") || is_rest(model, id) {
             continue;
         }
-        let told = if let Some(text) = lost_text(model, id) {
-            Some((Certainty::Sure, ids::PROGRAM_LOST_TEXT, text))
-        } else if is_no_program(model, id) {
-            Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, why_no_program(model, id)))
-        } else if let Some(text) = sentences_alone(p) {
-            Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text))
-        } else {
-            does_nothing(model, id).map(|text| (Certainty::Unsure, ids::PROGRAM_DOES_NOTHING, text))
+        let is_taken_in = taken_in(p).is_some();
+        // The skipped heading is told by itself for the other dialects, but not in each section.
+        let is_skipped = p.issues.iter().any(|i| i.id == ids::SYNTAX_SKIPPED);
+        let told = match () {
+            _ if is_taken_in && !needs_no_procedure_division(p) => lost_text(model, id).filter(|_| !is_skipped).map(|text| (Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text)),
+            // What is missing is told of the others.
+            _ if !is_taken_in && !is_whole(p) => None,
+            _ => {
+                if let Some(text) = lost_text(model, id) {
+                    Some((Certainty::Sure, ids::PROGRAM_LOST_TEXT, text))
+                } else if is_no_program(model, id) {
+                    Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, why_no_program(model, id)))
+                } else if let Some(text) = sentences_alone(p) {
+                    Some((Certainty::Unsure, ids::PROGRAM_NOT_EXECUTED, text))
+                } else {
+                    does_nothing(model, id).map(|text| (Certainty::Unsure, ids::PROGRAM_DOES_NOTHING, text))
+                }
+            }
         };
         if let Some((certainty, id_of, text)) = told {
             let node = first_word(p);
@@ -222,9 +314,7 @@ pub(crate) fn check(model: &mut Model) {
     }
 }
 
-/// [MF] What a PROGRAM-ID is told which stands behind a paragraph or section of the Environment Division without the header of its own
-/// division, so that the grammar skips it as a part of that division: where it belongs.
-pub(crate) fn skipped_program_id(p: &Program, text: &str) -> Option<String> {
-    let is_heading = text.to_uppercase().starts_with("PROGRAM-ID") && needs_no_procedure_division(p);
-    is_heading.then(|| format!("; the Identification Division comes before the other divisions{}, so put it before the Environment Division", page(p, "HRLHLHPDF101")))
+/// [MF] Why nothing else is told of a unit: it is, or has, the text before a source unit, from which all else can come.
+pub fn cause(p: &Program) -> Option<(&Rc<Tree>, &str)> {
+    p.issues.iter().find(|i| i.id == ids::PROGRAM_LOST_TEXT && i.certainty == Certainty::Sure).map(|i| (&i.node, i.text.as_str()))
 }

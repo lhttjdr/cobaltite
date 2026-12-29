@@ -8,9 +8,10 @@ Micro Focus 的程序以前以状态 0 结束却没有任何输出，现在被�
 
 | 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
 | --- | --- | --- | --- | --- |
-| 程序之前的文本：启动运行的源程序中，`ENVIRONMENT DIVISION`、`DATA DIVISION` 或第二个 `IDENTIFICATION DIVISION` 写在程序之前，或 `CLASS-CONTROL`、`SPECIAL-NAMES`、`REPOSITORY` 写在程序的 `IDENTIFICATION DIVISION` 之前 | Micro Focus | 状态 0，什么都没有执行 | `run`、`compile`、`java`、`check` 和 `lint` 都拒绝，状态 1 | [把这段文本放到消息所说的位置](#text-before-the-program) |
-| 同一源程序的两个程序之间的文本；直接写在 `PROGRAM-ID` 之前的 `CLASS-CONTROL`、`SPECIAL-NAMES`、`REPOSITORY` 或 `CONFIGURATION SECTION`；写在需要它的类之前的 `CLASS-CONTROL` | Micro Focus | 被拒绝，但消息没有说明原因 | 被拒绝，在运行的其他源程序中也是如此；消息说明原因 | [把这段文本放到消息所说的位置](#text-before-the-program) |
-| 像第一行那样的程序之前的文本，但位于运行的另一个源程序中：`run MAIN.cbl LIB.cbl` 中的 `LIB.cbl` | Micro Focus | 运行继续；按文件名执行的 `CALL`（`LIB`）会找到这段文本，什么都不做 | 运行继续，并有警告。对 `CALL` 来说没有程序 `LIB`：执行 `ON EXCEPTION`，或者运行停在那里。`check` 和 `lint` 报告问题，状态 1 | 同上。与以前一样，只有当文本后面的程序没有 `IDENTIFICATION DIVISION` 头时，其他源程序中的 `CALL` 才能找到它；有这个头时，它被包含在文本之中 |
+| 程序之前的文本：启动运行的源程序中，环境部或数据部的任何内容写在程序的 `IDENTIFICATION DIVISION` 头之前，或这个头出现两次 | Micro Focus | 状态 0，什么都没有执行；只有 `SELECT` 和 `FD` 缺少其中一个时被拒绝 | `run`、`compile`、`java`、`check` 和 `lint` 都拒绝，状态 1 | [把这段文本放到消息所说的位置](#text-before-the-program) |
+| 同样的文本直接写在 `PROGRAM-ID` 之前，没有这个头：`CLASS-CONTROL. … PROGRAM-ID. SHOW.` | Micro Focus | 被拒绝，但消息没有说明原因；对于 `FILE SECTION` 和 `SCREEN SECTION`，`check` 什么都不说。如果只有 `ENVIRONMENT DIVISION` 头，或是数据部的其他节，则与第一行相同，在另一个源程序中则与那一行相同 | 被拒绝；消息说明原因 | [把这段文本放到消息所说的位置](#text-before-the-program) |
+| 同一源程序的两个程序之间的文本；写在需要它的类之前的 `CLASS-CONTROL` | Micro Focus | 被拒绝，但消息没有说明原因 | 被拒绝；消息说明原因 | [把这段文本放到消息所说的位置](#text-before-the-program) |
+| 程序之前的文本位于运行的另一个源程序中（`run MAIN.cbl LIB.cbl` 中的 `LIB.cbl`），并且不属于以前就被拒绝的情况 | Micro Focus | 运行继续；按文件名执行的 `CALL`（`LIB`）会找到这段文本，什么都不做 | 运行继续，并有警告。对 `CALL` 来说没有程序 `LIB`：执行 `ON EXCEPTION`，或者运行停在那里。`check` 和 `lint` 报告问题，状态 1 | 同上。与以前一样，只有当文本后面的程序没有 `IDENTIFICATION DIVISION` 头时，其他源程序中的 `CALL` 才能找到它；有这个头时，它被包含在文本之中 |
 | 同样的情况，使用 `--rules MF` | 其他方言，例如 `--dialect IBM` | 与 Micro Focus 相同 | 与 Micro Focus 相同；消息中没有页面 | 同上 |
 | 程序 `SHOW` 没有过程部，也没有 `END PROGRAM`，后面还有另一个程序 | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | 如果它本来就什么都不做，写上 `END PROGRAM SHOW.`；否则写上它的 `PROCEDURE DIVISION` |
 | 程序 `SHOW` 没有过程部，却包含另一个程序 | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | 在被包含的程序之前写上它的 `PROCEDURE DIVISION` |

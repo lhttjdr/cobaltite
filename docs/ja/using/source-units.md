@@ -8,9 +8,10 @@ Micro Focus のプログラムが状態 0 で終わって何も表示せず、�
 
 | ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
 | --- | --- | --- | --- | --- |
-| プログラムの前のテキスト：実行を始めるソースで、プログラムより前の `ENVIRONMENT DIVISION`、`DATA DIVISION`、二つ目の `IDENTIFICATION DIVISION`、またはプログラムの `IDENTIFICATION DIVISION` より前の `CLASS-CONTROL`、`SPECIAL-NAMES`、`REPOSITORY` | Micro Focus | 状態 0 で、何も実行しない | `run`、`compile`、`java`、`check`、`lint` が状態 1 で拒否する | [そのテキストをメッセージが示す場所に置く](#text-before-the-program) |
-| 一つのソースの二つのプログラムの間のテキスト。`PROGRAM-ID` のすぐ前の `CLASS-CONTROL`、`SPECIAL-NAMES`、`REPOSITORY`、`CONFIGURATION SECTION`。それを必要とするクラスの前の `CLASS-CONTROL` | Micro Focus | 拒否されたが、メッセージは原因を示さなかった | 実行のほかのソースでも拒否される。メッセージが原因を示す | [そのテキストをメッセージが示す場所に置く](#text-before-the-program) |
-| 最初の行のようなプログラムの前のテキストが、実行のほかのソースにある場合：`run MAIN.cbl LIB.cbl` の `LIB.cbl` | Micro Focus | 実行は続いた。ファイルの名前 `LIB` の `CALL` はそのテキストを見つけ、何もしなかった | 実行は続き、警告が出る。`CALL` にとってプログラム `LIB` はない：`ON EXCEPTION` を実行するか、実行がそこで止まる。`check` と `lint` は問題として知らせ、状態は 1 | 同じ。以前と同じく、ほかのソースの `CALL` がテキストの後ろのプログラムを見つけるのは、それに見出し `IDENTIFICATION DIVISION` がないときだけ。見出しがあると、テキストの中に含まれる |
+| プログラムの前のテキスト：実行を始めるソースで、プログラムの見出し `IDENTIFICATION DIVISION` より前にある環境部またはデータ部の内容、またはその見出しの重複 | Micro Focus | 状態 0 で、何も実行しない。`SELECT` と `FD` の一方だけがあるときは拒否された | `run`、`compile`、`java`、`check`、`lint` が状態 1 で拒否する | [そのテキストをメッセージが示す場所に置く](#text-before-the-program) |
+| 同じテキストが `PROGRAM-ID` のすぐ前にあり、その見出しがないもの：`CLASS-CONTROL. … PROGRAM-ID. SHOW.` | Micro Focus | 拒否されたが、メッセージは原因を示さなかった。`FILE SECTION` と `SCREEN SECTION` では `check` は何も言わなかった。見出し `ENVIRONMENT DIVISION` だけの場合と、データ部のほかの節の場合は、最初の行、またはほかのソースの行と同じ | 拒否される。メッセージが原因を示す | [そのテキストをメッセージが示す場所に置く](#text-before-the-program) |
+| 一つのソースの二つのプログラムの間のテキスト。それを必要とするクラスの前の `CLASS-CONTROL` | Micro Focus | 拒否されたが、メッセージは原因を示さなかった | 拒否される。メッセージが原因を示す | [そのテキストをメッセージが示す場所に置く](#text-before-the-program) |
+| プログラムの前のテキストが実行のほかのソース（`run MAIN.cbl LIB.cbl` の `LIB.cbl`）にあり、以前に拒否されたものではない場合 | Micro Focus | 実行は続いた。ファイルの名前 `LIB` の `CALL` はそのテキストを見つけ、何もしなかった | 実行は続き、警告が出る。`CALL` にとってプログラム `LIB` はない：`ON EXCEPTION` を実行するか、実行がそこで止まる。`check` と `lint` は問題として知らせ、状態は 1 | 同じ。以前と同じく、ほかのソースの `CALL` がテキストの後ろのプログラムを見つけるのは、それに見出し `IDENTIFICATION DIVISION` がないときだけ。見出しがあると、テキストの中に含まれる |
 | 同じものを `--rules MF` で実行する場合 | ほかの方言。`--dialect IBM` など | Micro Focus と同じ | Micro Focus と同じ。メッセージにページはない | 同じ |
 | 手続き部も `END PROGRAM` もないプログラム `SHOW` と、その後ろの別のプログラム | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | 何もしないプログラムなら `END PROGRAM SHOW.` を書く。そうでなければその `PROCEDURE DIVISION` を書く |
 | 手続き部がないのに別のプログラムを含むプログラム `SHOW` | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | 内側のプログラムの前に `PROCEDURE DIVISION` を書く |

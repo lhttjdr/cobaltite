@@ -93,8 +93,8 @@ fn the_rows_of_the_table() {
     let class_control = "CLASS-CONTROL.\nK IS CLASS \"k\".\n";
     let names = "SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n";
     let repository = "REPOSITORY. CLASS K AS \"k\".\n";
-    let first: Vec<String> = ["ENVIRONMENT DIVISION.\n", "DATA DIVISION.\n", header, class_control, names, repository].iter().map(|t| format!("{t}{}", program("N", header))).chain(["ENVIRONMENT DIVISION.\n", "DATA DIVISION.\n"].iter().map(|t| format!("{t}{}", program("N", "")))).collect();
-    let refused: Vec<String> = [class_control, names, repository, "CONFIGURATION SECTION.\n"].iter().map(|t| format!("{t}{}", program("N", ""))).chain([format!("{}END PROGRAM A.\nENVIRONMENT DIVISION.\n{}", program("A", ""), program("N", "")), format!("{class_control}CLASS-ID. C INHERITS FROM K.\nEND CLASS C.\n")]).collect();
+    let first: Vec<String> = ["ENVIRONMENT DIVISION.\n", "DATA DIVISION.\n", header, class_control, names, repository].iter().map(|t| format!("{t}{}", program("N", header))).chain(["ENVIRONMENT DIVISION.\n", "DATA DIVISION.\n", "WORKING-STORAGE SECTION.\n", "DATA DIVISION.\nLINKAGE SECTION.\n"].iter().map(|t| format!("{t}{}", program("N", "")))).chain(["ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n", "INPUT-OUTPUT SECTION.\n", "DATA DIVISION.\nFILE SECTION.\n", "SCREEN SECTION.\n"].iter().map(|t| format!("{t}{}", program("N", header)))).collect();
+    let refused: Vec<String> = [class_control, names, repository, "CONFIGURATION SECTION.\n", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n", "INPUT-OUTPUT SECTION.\n", "FILE SECTION.\n", "DATA DIVISION.\nFILE SECTION.\n", "SCREEN SECTION.\n"].iter().map(|t| format!("{t}{}", program("N", ""))).chain([format!("{}END PROGRAM A.\nENVIRONMENT DIVISION.\n{}", program("A", ""), program("N", "")), format!("{class_control}CLASS-ID. C INHERITS FROM K.\nEND CLASS C.\n")]).collect();
     let main = |call: &str| source(&format!("{header}PROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n{call}DISPLAY \"main\"\nGOBACK.\n"));
     for (texts, goes_on) in [(&first, true), (&refused, false)] {
         for text in texts {
@@ -102,13 +102,13 @@ fn the_rows_of_the_table() {
                 // The other dialects with --rules MF, and without a page.
                 let rules: &[&str] = if dialect == "MF" { &[] } else { &["--rules", "MF"] };
                 let (status, out, err) = f.command(&[&["run", "--dialect", dialect, "SHOW.cbl"], rules].concat(), &source(text));
-                let has_cause = ["the text before ", "the Identification Division comes before the other divisions"].iter().any(|w| err.contains(w));
+                let has_cause = err.contains("the text before ");
                 assert!((status, &*out) == (Some(1), "") && has_cause && err.contains("(HRLHLH") == (dialect == "MF"), "{text} {dialect}: {err}");
                 std::fs::write(f.0.join("LIB.cbl"), source(text)).unwrap();
                 let (status, out, err) = f.command(&[&["run", "--dialect", dialect, "SHOW.cbl", "LIB.cbl"], rules].concat(), &main(""));
                 assert_eq!((status, &*out), if goes_on { (Some(0), "main\n") } else { (Some(1), "") }, "{text} {dialect}: {err}");
                 assert!(!goes_on || err.contains("LIB.cbl:1:8: warning: the text before "), "{err}");
-                assert!(["the text before ", "the Identification Division comes before the other divisions"].iter().any(|w| err.contains(w)), "{text} {dialect}: {err}");
+                assert!(err.contains("the text before "), "{text} {dialect}: {err}");
                 for command in ["check", "lint"] {
                     assert_eq!(f.command(&[&[command, "--dialect", dialect, "SHOW.cbl", "LIB.cbl"], rules].concat(), &main("")).0, Some(1), "{text} {command}");
                 }

@@ -1131,9 +1131,10 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
         let mut up = Some(s.at.clone());
         while let Some(node) = up {
             if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
-                let remedy = source_units::skipped_program_id(p, &s.text).unwrap_or_default();
-                let text = format!("{} is not known in {}: the grammar skips it{remedy}", s.text, s.place);
-                p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, text);
+                // The heading of the unit, which is told with its cause (source_units).
+                if !source_units::is_own_heading(p, &s.text) {
+                    p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                }
                 break;
             }
             up = node.parent();
