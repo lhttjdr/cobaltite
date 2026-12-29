@@ -35,7 +35,7 @@
        01 I-ED PIC -(19)9.
        01 ROW-TEXT PIC X(80).
        01 ROW-IND PIC S9(4) COMP.
-       01 C17-A PIC C17-A(5) VALUE "ab".
+       01 C17-A PIC A(5) VALUE "ab".
        PROCEDURE DIVISION.
        MAIN-P.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.

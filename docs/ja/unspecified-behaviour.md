@@ -682,6 +682,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ134` | `unspecified.sql.execute-using-tables-and-items` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ135` | `unspecified.sql.openesql-record-fraction` | unknown | MF | refuse, unguaranteed |
 | `USQ136` | `unspecified.sql.openesql-record-offset-minutes` | unknown | MF | refuse, unguaranteed |
+| `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1141,7 +1144,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 25 か所を `USQ001` から `USQ047` までの点として登録しました。`USQ013` と `USQ027` は廃止しました。`USQ123`（`USING` のホスト変数の数の違い）も値を持ちません。`USQ124`（WITH MAX を超える GET DESCRIPTOR）と `USQ125`（ブロックの 2 つのプレースホルダーに 1 つのホスト変数）は `unguaranteed` の値だけを持ちます。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（下記）。後から加わった `USQ051` と `USQ052` も `values` を持ちます（下記）。さらに後の `USQ053` は持たず、`USQ054` は `unguaranteed` の値だけを持ちます。`USQ055`（ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（ODBC 経由の OpenESQL の動的 SQL。`USQ065` は値を持ちません）と `USQ072`（どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062` は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（データベースが切る各国語のバインド）も同じです。`USQ070`（固定長の RAW ホスト変数より短い RAW）と `USQ078`（少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（ODBC 経由の OpenESQL）、`USQ089`（OpenESQL のホスト テーブルへの FETCH）、`USQ090`（OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（0 以下の FOR）と `USQ113`（型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102` は値を持ちません。`USQ110`（バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。`USQ118` と `USQ119`（Pro\*COBOL の SQLERRD(3)）は `unguaranteed` の値だけを持ちます。`USQ135` と `USQ136`（OpenESQL のレコードの小数秒と、そのオフセットの分）は `unguaranteed` の値だけを持ちます。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 25 か所を `USQ001` から `USQ047` までの点として登録しました。`USQ013` と `USQ027` は廃止しました。`USQ123`（`USING` のホスト変数の数の違い）も値を持ちません。`USQ124`（WITH MAX を超える GET DESCRIPTOR）と `USQ125`（ブロックの 2 つのプレースホルダーに 1 つのホスト変数）は `unguaranteed` の値だけを持ちます。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（下記）。後から加わった `USQ051` と `USQ052` も `values` を持ちます（下記）。さらに後の `USQ053` は持たず、`USQ054` は `unguaranteed` の値だけを持ちます。`USQ055`（ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（ODBC 経由の OpenESQL の動的 SQL。`USQ065` は値を持ちません）と `USQ072`（どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062` は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（データベースが切る各国語のバインド）も同じです。`USQ070`（固定長の RAW ホスト変数より短い RAW）と `USQ078`（少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（ODBC 経由の OpenESQL）、`USQ089`（OpenESQL のホスト テーブルへの FETCH）、`USQ090`（OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（0 以下の FOR）と `USQ113`（型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102` は値を持ちません。`USQ110`（バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。`USQ118` と `USQ119`（Pro\*COBOL の SQLERRD(3)）は `unguaranteed` の値だけを持ちます。`USQ135` と `USQ136`（OpenESQL のレコードの小数秒と、そのオフセットの分）は `unguaranteed` の値だけを持ちます。`USQ137` から `USQ139`（Pro\*COBOL の集団項目と `FOR`）は `unguaranteed` の値だけを持ちます。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -1616,10 +1619,35 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 検索の記録は [evidence/sql.md](../evidence/sql.md) にあります。
 
 
+`USQ137`：Pro\*COBOL の集団項目をホスト変数として `RETURNING` の `INTO`、`MERGE` の `VALUES`、PL/SQL ブロックの文に書く場合。マニュアルが集団項目を挙げるのは `SELECT` と `FETCH` の `INTO` と `INSERT` の `VALUES` だけで（Pro\*COBOL Programmer's Guide 10.2、4-17）、ここに書けると述べるページはありません。
+
+- 既定では、実行前にプログラムを拒否します。
+- `unguaranteed`：集団項目はその各項目を表し、この点の警告を出します。ブロックでは、2 つの `FILLER` のように同じ名前の項目を持つ集団項目は拒否のままです。
+- 対処：項目を書きます。`RETURNING K, V INTO :G.K, :G.V`。
+- テスト：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules）、`groups_outside_select_and_insert_usq137`（sql/cases.rs）。
+- 検索の記録は [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for) にあります。
+
+`USQ138`：`FOR` が 0（リリース 8.0 では 0 未満も）の Pro\*COBOL の文のあとの SQLCA。"no rows are processed" ですが（Pro\*COBOL Programmer's Guide 8.0.5、10-12）、そのときの SQLCODE、SQLSTATE、SQLERRD(3) を述べるページはありません。
+
+- 既定では何も送らず、プログラムは続きます。SQLCA を見るところで終わり、`WHENEVER` の動作が `CONTINUE` 以外ならその文で終わります。
+- `unguaranteed`：SQLCODE は 0、SQLSTATE は 00000、SQLERRD(3) は 0 で、この点の警告を出します。
+- `FOR` が 0 の `OPEN` は、カーソルが開くかを述べるページがないため、どのレベルでも拒否します。リリース 8.1 からは 0 未満の数もどのレベルでも拒否します。"will result in unpredictable behavior" です（10.2、7-13）。
+- 対処：数が 0 より大きいときだけ文を実行します。
+- テスト：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules）、`for_of_zero_in_pro_cobol_usq138`（sql/cases.rs）。
+- 検索の記録は [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for) にあります。
+
+`USQ139`：Pro\*COBOL の集団項目の表に標識変数の表を 1 つだけ付ける `:TG:TI`。この書き方は許されますが（Pro\*COBOL Programmer's Guide 10.2、7-16）、要素が行のどの列のものかを述べるページはありません。
+
+- 既定では、送るときの標識が 0 未満の行、または列ごとに標識が異なる行で文を拒否します。そのような標識のない行は動きます。
+- `unguaranteed`：要素は行のすべての列のもので、この点の警告を出します。-1 ならすべて NULL として送り、取り出したあとは最後の列の標識になります。
+- 対処：項目ごとに標識を持つ集団項目の表を使います（7-15）。
+- テスト：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules）、`one_indicator_table_for_a_table_of_groups_usq139`（sql/cases.rs）。
+- 検索の記録は [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for) にあります。
+
 `USQ134`：Pro\*COBOL の `EXECUTE` の `USING` に、`ARRAYLEN ... EXECUTE` なしでホスト表と単独の項目が並ぶ場合。両者は "must be either all scalars or all arrays" です（Pro\*COBOL Programmer's Guide 10.2、E-30）。両方が並ぶときに `EXECUTE` が何をするかを述べるページはありません。
 
 - 既定では、実行前にプログラムを拒否します。
-- `unguaranteed`：単独の項目と各表の最初の要素で 1 レコードを処理し、この点の警告を出します。このとき `FOR n` は 1 だけです（7-10、7-12）。
+- `unguaranteed`：単独の項目と各表の最初の要素で 1 レコードを処理し、この点の警告を出します。`FOR n` が 1 より大きくても同じです（9-11）。
 - 対処：ホスト変数をすべて表にするか、すべて単独の項目にします。
 - テスト：`a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10`（crates/cobaltite-rules）、`execute_using_tables_and_items_usq134_9_11_e_30`（sql/cases.rs）、`statements_of_pro_cobol` の PST-369、`programs_which_are_refused` の PST-368。
 - 検索の記録は [evidence/sql.md](../evidence/sql.md) にあります。

@@ -74,8 +74,8 @@ In `OPEN ... USING`, the names in `with` are those of the host variables of the 
 of `USING` gives a value for each of its elements, `NAME(1)` to `NAME(n)`: `n` is the number of `FOR :n OPEN`,
 and without it all the elements of the smallest table. The answer can be written with or without the `FOR :n`.
 A scalar is a table of one element, and the smallest table counts (G 7-10, 7-7): with a scalar in `USING` as
-well only `NAME(1)` is given, and `FOR :n` can only be 1, as it must not exceed the smallest table (G 7-12).
-The same holds for `FOR :n OPEN` without tables, and for INSERT with tables and scalars in `VALUES`, which
+well only `NAME(1)` is given. With Pro*COBOL a query has no `FOR` in its `OPEN`
+([groups and FOR](#procobol-groups-and-for)). The same holds for INSERT with tables and scalars in `VALUES`, which
 Pro*COBOL executes for the first element of the tables with a warning (G 7-10); so does Cobaltite.
 
 ## Several rows, and not the next one
@@ -469,8 +469,6 @@ A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `se
 
 Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is refused (G 4-21, 14-31).
 
-The indicator of a host group can be a group (of which there can be fewer than the items, the first ones) or an elementary indicator table; for a table of groups it can be one elementary indicator table (G 4-20, 7-15). A shorter elementary indicator table for an elementary host table is refused.
-
 `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and after themselves as the other data definition statements do (SQL Language Reference 23, chapter 10).
 
 `CALL "SQLGLM"` and `CALL "SQLGLS"` work in the interpreter and in compiled programs:
@@ -507,6 +505,64 @@ Without a `message`, a statement which ends with "no data found", SQLCODE +1403 
 - The text is that of Oracle Database Error Messages 8.0.5 (15-111), 11.2 (3-39), 12.2 (68-47) and 21 (72-59), the same in all of them.
 
 A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE` and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones back with `sets`, named by the host variable of USING or by the placeholder of the block; the tables in the block are found from its statements (G 9-22).
+
+<a id="procobol-groups-and-for"></a>
+
+## Groups, indicators and FOR of Pro*COBOL
+
+A group is a host variable in `INTO` of `SELECT` and `FETCH` and in `VALUES` of `INSERT`, where it stands for its items (G 4-17). `FOR :n` limits how many elements of the host tables are processed (G 7-12, 7-13).
+
+```cobol
+01 EMP.
+   05 EMP-ID     PIC S9(4) COMP.
+   05 EMP-NAME   PIC X(10).
+01 EMP-IND.
+   05 EMP-ID-I   PIC S9(4) COMP.
+   05 EMP-NAME-I PIC S9(4) COMP.
+01 NAME-TAB.
+   05 NAME-T     PIC X(10) OCCURS 3.
+01 ONE-NAME      PIC X(10).
+PROCEDURE DIVISION.
+    MOVE 1 TO EMP-ID. MOVE "SMITH" TO EMP-NAME NAME-T(2).
+    MOVE 0 TO EMP-ID-I EMP-NAME-I.
+    EXEC SQL INSERT INTO STAFF VALUES (:EMP:EMP-IND) END-EXEC.
+    EXEC SQL DELETE FROM STAFF WHERE ID = :EMP.EMP-ID END-EXEC.
+    MOVE NAME-T(2) TO ONE-NAME.
+    EXEC SQL UPDATE STAFF SET NAME = :ONE-NAME END-EXEC.
+```
+
+What runs:
+
+- The indicator of a group is a group, of which there can be fewer items than in the group, the first ones, or an elementary indicator table (G 4-20). That of a group with tables is a group of indicator tables (G 7-4). That of a table of groups is a table of groups, or one elementary indicator table (G 7-15, 7-16), which is the point [`USQ139`](../../unspecified-behaviour.md#points-of-exec-sql) at a row where it matters for which column it is. A shorter elementary indicator table for an elementary host table is refused.
+- `:V :I` is `:V:I`, with a blank or a new line between them (G 2-5, 4-19).
+- `FOR` above the smallest table processes as many elements as that table has (G E-24, E-35, E-42, E-65; for `EXECUTE` inferred from E-30). With single items the statement is executed once, whatever the number above 0 is (G E-30, E-34, E-41).
+- `FOR` of 0 executes nothing (G 8.0.5, 10-12). What the SQLCA has then is the point `USQ138`: the program ends where it looks at it.
+- A literal, `FOR 25 INSERT`, runs from release 8.1 on, with the finding [`lint.sql.for-literal`](../lint.md): 7-13 calls it illegal, and the syntax of each statement has it (E-23, E-30, E-34, E-40). In release 8.0 it is refused (8.0.5, 10-12).
+
+These forms ran before with the answers of a description, some with a database too, and are refused now, before the program runs. The message names the page.
+
+| Form | Message has | Write |
+| --- | --- | --- |
+| a group in `WHERE`, `SET`, an expression, `USING`, `CALL`, `CONNECT`, `PREPARE FROM` or a call in a block | `a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT` | its items, `:G.K, :G.V`; for a table of groups a table for each item; for two items of level 49 the option `VARCHAR=YES` |
+| a group in `INTO` of `RETURNING`, `VALUES` of `MERGE` or a statement of a block | `USQ137` | its items, or `--unspecified USQ137=unguaranteed` |
+| `:G:I` with one item as the indicator of a group | `the indicator of a group is a group or a table of indicators` | a group of indicators |
+| an indicator which is not `PIC S9(4) COMP`, `COMP-5` or `BINARY` | `one is a signed integer of 2 bytes` | `PIC S9(4) COMP` |
+| `:T(1)`, `:T(J)` and `:V(1:2)` outside of a block | `has a subscript or is a part of an item` | `MOVE` it to an item without `OCCURS` |
+| an item of a table of groups by itself, `:TG.K` | `is an item of the table` | the whole table, `:TG`, or a table for each item |
+| a `PIC A` item | `a PIC A item cannot be a host variable` | `PIC X` |
+| an edited item | `an edited item cannot be a host variable` | `MOVE` it to or from an item which is not edited |
+| a binary item with decimals, `PIC S9(4)V99 COMP` | `is an integer, without a scale` | `COMP-3` |
+| `FOR` before `SELECT`, `CALL`, `EXECUTE IMMEDIATE` or a static block | `FOR cannot be used in a SELECT statement`, `FOR stands before`, `has no FOR` | a cursor and `FOR :n FETCH`; `PREPARE` and `FOR :n EXECUTE` |
+| `FOR :n OPEN` of a query; of a prepared one at the `OPEN` | `not for a query` | `OPEN` without `FOR` |
+| release 8.0: a table of groups; a single item beside a table in `VALUES` | `the release 8.0` | a table for each item |
+
+One form gives another result with a database: a host variable which is twice in a statement, once with an indicator, as in `UPDATE T SET A = :V:I, B = :V` with `I` = -1.
+
+- Before: NULL in `A` and in `B`, without a message.
+- Now: NULL in `A`, the value of `V` in `B`, as each use has its own indicator (G 4-19).
+- What to do: where both have to be NULL, write the indicator at both, `A = :V:I, B = :V:I`. Look at rows which such a statement has stored.
+
+Tests: `groups_in_values_4_17_4_20`, `groups_and_indicators_which_are_refused_4_20_7_4_7_16`, `groups_elsewhere_4_17_pcb_00204`, `for_of_pro_cobol_7_12_7_13_e_30_e_42`, `for_of_pro_cobol_refused_7_12_7_13`, `no_host_variables_of_pro_cobol_4_13_4_16_7_3`, `indicators_after_a_blank_4_19`, `the_guide_of_groups_and_for`; with a database tests/oracle/hostgroups and hostfor.
 
 ## Texts which a block gives
 
@@ -1060,7 +1116,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `EXECUTE IMMEDIATE` | Its text may be without quotes, or a host variable without its colon | G E-32, 10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP`, `NOTFOUND` | As the Guide says ([WHENEVER](#whenever-of-procobol)) | G E-68, 8-11 to 8-13 | `whenever_of_pro_cobol` |
 | `RETURNING ... INTO` of INSERT, UPDATE and DELETE | Gives a row back as `SELECT ... INTO` does, and is NOT FOUND without one | G 5-7, E-23, E-40, E-64, 8-15 | `returning_of_pro_cobol` |
-| `FOR :n OPEN` | Tells how many elements of the tables of `USING` are processed ([SQL](#sql)) | G 7-12, E-51, 9-21 | `for_of_open`, `open_with_scalars_of_pro_cobol` |
+| `FOR :n OPEN` | For a prepared statement which `OPEN` executes: how many elements of the tables of `USING` are processed. Refused for a query ([groups and FOR](#procobol-groups-and-for)) | G 7-12, E-51, E-52, 9-21 | `for_of_pro_cobol_7_12_7_13_e_30_e_42`, `open_with_scalars_of_pro_cobol` |
 | `CALL ... INTO` | Receives the value which the function returns, with its indicator | G E-9, 6-16 | `call_into_of_pro_cobol` |
 | `COMMIT ... COMMENT`, `COMMIT ... FORCE` | COMMENT ends the current transaction as `COMMIT` does; FORCE commits only the in-doubt transaction and leaves the current one ([COMMIT](#commit-of-procobol)) | G E-11, 3-17 | `commit_of_pro_cobol` |
 | `PARTITION (p)` of the table of INSERT, UPDATE and DELETE | Changes the rows of that partition of the table | G E-23, E-40, E-64 | `partition_of_pro_cobol` |

@@ -1053,6 +1053,45 @@ values = ["sign-of-the-hour"]
 value = "sign-of-the-hour"
 why = "as SQL_SS_TIMESTAMPOFFSET_STRUCT of the ODBC driver of SQL Server has it (Microsoft, Type support, ODBC Date and Time), whose items have the order and the types of the record; no page of Micro Focus says that the record is that structure; -02:30 is -2 and -30, -00:30 is 0 and -30"
 
+[USQ137]
+name = "unspecified.sql.group-outside-select-and-insert"
+class = "unknown"
+scope = "ORACLE"
+what = "a group as a host variable of Pro*COBOL in INTO of RETURNING, in VALUES of MERGE, or in a statement of a block of PL/SQL"
+searched = "Pro*COBOL Programmer's Guide 8.0.3 to 26 (10.2, 4-17: groups \"in the INTO clause of a SELECT or a FETCH statement\" and \"in the VALUES clause of an INSERT statement\"; 7-15 to 7-17 of tables of groups, which have INSERT, SELECT and FETCH; E-23, E-40 and E-64 of RETURNING, whose INTO has host variables without a word on groups; chapter 6 of blocks) and the Japanese editions; PCB-00204 of Database Error Messages 8.0.5 to 11.2 (\"Group items cannot be used except in INTO or VALUES clause\"), whose words are older than RETURNING and MERGE; the sample programs, of which 14 has a table of groups in FETCH; the web in English, Japanese and Chinese (docs/evidence/sql.md, points of EXEC SQL, USQ137)"
+values = ["items"]
+
+# The precompiler decides, so no value is measured.
+[USQ137.unguaranteed]
+value = "items"
+why = "the group stands for its items, as in SELECT, FETCH and INSERT (Pro*COBOL Programmer's Guide 10.2, 4-17); no page says that it can be there"
+
+[USQ138]
+name = "unspecified.sql.for-of-zero"
+class = "unknown"
+scope = "ORACLE"
+what = "which SQLCODE, SQLSTATE and SQLERRD(3) a statement of Pro*COBOL gets which is not executed because its FOR is 0, or below 0 in the release 8.0"
+searched = "Pro*COBOL Programmer's Guide 8.0.3 to 26 (8.0.5, 10-12: \"the number must be positive. If it is negative or zero, no rows are processed\"; 10.2, 7-13, which names no 0; 8-7 and 8-8 of SQLCODE and SQLERRD; 10-7 of FOR with descriptors) and the Japanese editions; Programmer's Guide to the Oracle Precompilers 1.8 to 26; Pro*C/C++ 2.2 and 8.0, which add \"and Oracle issues an error message\" and not which one, and 19; Database Error Messages; the sample programs, none of which has FOR of 0; the web in English, Japanese and Chinese (docs/evidence/sql.md, points of EXEC SQL, USQ138)"
+values = ["success-of-no-rows"]
+
+# SQLLIB decides, as nothing is sent to a database, so no value is measured.
+[USQ138.unguaranteed]
+value = "success-of-no-rows"
+why = "SQLCODE is 0, SQLSTATE 00000 and SQLERRD(3) 0, as \"no rows are processed\" (Pro*COBOL Programmer's Guide 8.0.5, 10-12); no page tells the SQLCA of a statement which is not executed"
+
+[USQ139]
+name = "unspecified.sql.one-indicator-table-for-a-table-of-groups"
+class = "unknown"
+scope = "ORACLE"
+what = "a row of a table of groups of Pro*COBOL with one elementary table of indicators, whose indicator is -1 when the row is sent, or whose columns give different indicators"
+searched = "Pro*COBOL Programmer's Guide 8.1.5 to 26 (10.2, 7-16, which allows a table of half-word integers as the indicator of a table of groups and does not tell what an element is for; 7-15 to 7-17, whose examples have a table of groups of indicators; 4-20 of a group, where each element is for one item; 4-18 of one item) and the Japanese editions; Pro*C/C++ 9.2, 19 and 26, arrays of structs, which have a struct of indicators only; the sample programs; the web in English, Japanese and Chinese (docs/evidence/sql.md, points of EXEC SQL, USQ139)"
+values = ["each-column"]
+
+# SQLLIB decides, so no value is measured.
+[USQ139.unguaranteed]
+value = "each-column"
+why = "the element of the row is the indicator of each of its columns: with -1 all are sent as NULL, and it has that of the last column at the end; no page says so"
+
 # Two codes of OpenESQL itself, for which no source may be measured.
 [USQ130]
 name = "unspecified.sql.openesql-no-current-connection"

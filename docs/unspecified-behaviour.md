@@ -682,6 +682,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ134` | `unspecified.sql.execute-using-tables-and-items` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ135` | `unspecified.sql.openesql-record-fraction` | unknown | MF | refuse, unguaranteed |
 | `USQ136` | `unspecified.sql.openesql-record-offset-minutes` | unknown | MF | refuse, unguaranteed |
+| `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1141,7 +1144,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-25 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047`; `USQ013` and `USQ027` are retired. `USQ123` (another number of host variables in `USING`) has no value either; `USQ124` (GET DESCRIPTOR above WITH MAX) and `USQ125` (one host variable for two place-holders of a block) have a value for `unguaranteed` only. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (below). `USQ051` and `USQ052` came later and have values too (below); `USQ053` came later still and has none, and `USQ054` has a value for `unguaranteed` only; `USQ055` (OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (OpenESQL through ODBC) and `USQ063` and `USQ064` (dynamic SQL of OpenESQL through ODBC; `USQ065` has none), and `USQ072` (SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (DESCRIBE of OpenESQL through ODBC), and `USQ076` (SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` have values measured on Oracle Database Free (below), and so has `USQ068` (a national bind cut by the database). `USQ070` (a RAW shorter than a fixed RAW host variable) and `USQ078` (the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (OpenESQL through ODBC), `USQ089` (FETCH into host tables of OpenESQL), `USQ090` (a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (an indicator of Method 4 which is no 2-byte binary), `USQ096` (a VARCHAR of a block whose length field is short) and `USQ097` (a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (FOR of 0 or less) and `USQ113` (a group at level 49 for a parameter of unknown type) have a value for `unguaranteed` only; `USQ100` and `USQ102` have none, nor have `USQ110` (a group at level 49 whose bytes are no text) and `USQ111` and `USQ112` (`INIT` of a later program and a result set without a cursor) and `USQ114` (`CLOSE` of a call which gives other than one row). `USQ118` and `USQ119` (SQLERRD(3) of Pro\*COBOL) have a value for `unguaranteed` only. `USQ135` and `USQ136` (the fraction of a record of OpenESQL, and the minutes of its offset) have a value for `unguaranteed` only.
+25 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047`; `USQ013` and `USQ027` are retired. `USQ123` (another number of host variables in `USING`) has no value either; `USQ124` (GET DESCRIPTOR above WITH MAX) and `USQ125` (one host variable for two place-holders of a block) have a value for `unguaranteed` only. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (below). `USQ051` and `USQ052` came later and have values too (below); `USQ053` came later still and has none, and `USQ054` has a value for `unguaranteed` only; `USQ055` (OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (OpenESQL through ODBC) and `USQ063` and `USQ064` (dynamic SQL of OpenESQL through ODBC; `USQ065` has none), and `USQ072` (SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (DESCRIBE of OpenESQL through ODBC), and `USQ076` (SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` have values measured on Oracle Database Free (below), and so has `USQ068` (a national bind cut by the database). `USQ070` (a RAW shorter than a fixed RAW host variable) and `USQ078` (the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (OpenESQL through ODBC), `USQ089` (FETCH into host tables of OpenESQL), `USQ090` (a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (an indicator of Method 4 which is no 2-byte binary), `USQ096` (a VARCHAR of a block whose length field is short) and `USQ097` (a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (FOR of 0 or less) and `USQ113` (a group at level 49 for a parameter of unknown type) have a value for `unguaranteed` only; `USQ100` and `USQ102` have none, nor have `USQ110` (a group at level 49 whose bytes are no text) and `USQ111` and `USQ112` (`INIT` of a later program and a result set without a cursor) and `USQ114` (`CLOSE` of a call which gives other than one row). `USQ118` and `USQ119` (SQLERRD(3) of Pro\*COBOL) have a value for `unguaranteed` only. `USQ135` and `USQ136` (the fraction of a record of OpenESQL, and the minutes of its offset) have a value for `unguaranteed` only. `USQ137` to `USQ139` (groups and `FOR` of Pro\*COBOL) have a value for `unguaranteed` only.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -1615,10 +1618,35 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - Tests: `a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10` (crates/cobaltite-rules), `execute_of_a_query_usq133_9_3_9_6` (sql/cases.rs), `statements_of_pro_cobol` with PST-348 to PST-355.
 - What was searched is in [evidence/sql.md](evidence/sql.md).
 
+`USQ137`: a group as a host variable of Pro\*COBOL in `INTO` of `RETURNING`, in `VALUES` of `MERGE`, or in a statement of a block of PL/SQL. The guide has groups in `INTO` of `SELECT` and `FETCH` and in `VALUES` of `INSERT` (Pro\*COBOL Programmer's Guide 10.2, 4-17), and no page says that one can be there.
+
+- By default the program is refused before it runs.
+- `unguaranteed`: the group stands for its items, with the warning of the point. A group with two items of the same name, as two `FILLER`, stays refused in a block.
+- What to do: write the items, `RETURNING K, V INTO :G.K, :G.V`.
+- Tests: `groups_and_for_of_pro_cobol_4_17_7_13_7_16` (crates/cobaltite-rules), `groups_outside_select_and_insert_usq137` (sql/cases.rs).
+- What was searched is in [evidence/sql.md](evidence/sql.md#procobol-groups-and-for).
+
+`USQ138`: the SQLCA after a statement of Pro\*COBOL whose `FOR` is 0, or below 0 in the release 8.0. "No rows are processed" (Pro\*COBOL Programmer's Guide 8.0.5, 10-12), and no page tells SQLCODE, SQLSTATE and SQLERRD(3) then.
+
+- By default nothing is sent and the program goes on. It ends where it looks at the SQLCA, or at the statement if `WHENEVER` has another action than `CONTINUE`.
+- `unguaranteed`: SQLCODE 0, SQLSTATE 00000 and SQLERRD(3) 0, with the warning of the point.
+- `OPEN` with `FOR` of 0 is refused at every level, as no page tells whether the cursor is open. From release 8.1 on a number below 0 is refused at every level: it "will result in unpredictable behavior" (10.2, 7-13).
+- What to do: execute the statement only if the number is above 0.
+- Tests: `groups_and_for_of_pro_cobol_4_17_7_13_7_16` (crates/cobaltite-rules), `for_of_zero_in_pro_cobol_usq138` (sql/cases.rs).
+- What was searched is in [evidence/sql.md](evidence/sql.md#procobol-groups-and-for).
+
+`USQ139`: one table of indicators for a table of groups of Pro\*COBOL, `:TG:TI`, which is allowed (Pro\*COBOL Programmer's Guide 10.2, 7-16). No page tells for which column of a row an element is.
+
+- By default the statement is refused at a row whose indicator is below 0 when it is sent, or whose columns give different indicators. Rows without such an indicator run.
+- `unguaranteed`: the element is for each column of its row, with the warning of the point. With -1 all are sent as NULL; after a fetch it has the indicator of the last column.
+- What to do: give a table of groups with an indicator for each item (7-15).
+- Tests: `groups_and_for_of_pro_cobol_4_17_7_13_7_16` (crates/cobaltite-rules), `one_indicator_table_for_a_table_of_groups_usq139` (sql/cases.rs).
+- What was searched is in [evidence/sql.md](evidence/sql.md#procobol-groups-and-for).
+
 `USQ134`: `EXECUTE` of Pro\*COBOL whose `USING` has host tables beside single items, without `ARRAYLEN ... EXECUTE`. They "must be either all scalars or all arrays" (Pro\*COBOL Programmer's Guide 10.2, E-30), and no page tells what `EXECUTE` does with both.
 
 - By default the program is refused before it runs.
-- `unguaranteed`: one record, of the single items and the first element of each table, with the warning of the point. `FOR n` can then only be 1 (7-10, 7-12).
+- `unguaranteed`: one record, of the single items and the first element of each table, with the warning of the point, also with a `FOR n` above 1 (9-11).
 - What to do: give a table for each host variable, or single items.
 - Tests: `a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10` (crates/cobaltite-rules), `execute_using_tables_and_items_usq134_9_11_e_30` (sql/cases.rs), `statements_of_pro_cobol` with PST-369, `programs_which_are_refused` with PST-368.
 - What was searched is in [evidence/sql.md](evidence/sql.md).

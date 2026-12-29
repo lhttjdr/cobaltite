@@ -86,6 +86,48 @@ What a static or dynamic statement of `EXEC SQL` sends from host variables, puts
 - **Java**: JDBC throws ORA-24344 of a block as an error, and has the error of the first row at the execution. The runtime tells both as OCI does. Where it reads rows of a query with a group function through DBMS_SQL, no warning is told: SQLWARN2 is then the point USQ115.
 - **NULL and no row**: 4-18 and 5-11 leave the host variables open. They keep their values, as the client leaves them.
 
+## Groups, indicators, FOR and forms of host variables
+
+The rules for PHV-268 to PHV-404. "PCB-" is a message of the precompiler in Database Error Messages 10.2, 55-5 to 55-14; the books of 8.1.5 to 11.2 have the same ones, 8.0.5 has them without PCB-00238 to PCB-00240, and those from 12.1 on have no such chapter.
+
+- **Where a group may be**: in INTO of SELECT and FETCH and in VALUES of INSERT (4-17), `group_allowed` in crates/cobaltite-ir/src/sql.rs. PCB-00204 forbids every other clause, so WHERE, SET, a select list, an expression, a call in a block, CALL, USING, CONNECT, PREPARE FROM and EXECUTE IMMEDIATE have none.
+  - INTO of RETURNING, VALUES of MERGE and the statements of a block are the point USQ137. Ruled out: to accept them by the words "INTO or VALUES clause" of PCB-00204, as the message is older than RETURNING and MERGE and grants nothing.
+- **How it is sent**: `:G` is replaced by `:G.K, :G.V` ("the semantics of substituting the group item with elementary items", 4-17), once, when the program is read (`with_items`): `Sql::substituted`, which `Sql::sent` gives to the database, to CALL and to the interpreter of PL/SQL. Messages, records and answers keep the text of the program. Literals, comments and quoted names stay.
+  - The host variables are those of the syntax tree, not what the text looks like, so the colon of `JSON_OBJECT('id' : UPPER(NAME))` is none and a name can be on two lines. The indicators of a replaced group are left out of the text; the host variables have them.
+  - The n-th use of a name in the text takes the n-th host variable of that name, as two FILLERs have one name, and one item can have an indicator at one place only (PHV-400).
+- **Which items it has**: those one level below, without what redefines another (2-13), with FILLER (2-12, inferred). A VARYING item and, with VARCHAR=YES, a group of two items of level 49 are one value (4-17, 4-21). Any other group in it is refused (PCB-00203), a table in a table of groups too (PCB-00238).
+- **Its indicators**: a group, or a table of half-words, for the first items (4-20, PCB-00202); for a group with tables only a group of tables (7-4, PCB-00201); for a table of groups a table of groups, or one elementary table (7-16). With that one, a row which is sent with an indicator below 0, or whose columns give different ones, is the point USQ139 (`Host::shares_indicator`), as no page tells which column the element is of. An indicator is a signed integer of 2 bytes (4-18, PCB-00229). A single item (4-20) or, for tables, one table (7-4) is refused.
+- **`:V :I`** is an indicator wherever `:V:I` is (4-19), with blanks, a new line or a comment between them. In a prepared text nothing is joined: it is the program's own.
+- **FOR**: its host variable is no place-holder of the statement. `for_of_pro_cobol` of the runtime takes its number once, at the start of the statement, and the rest of the code has a constant. It stands before INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN (7-12) and statements of descriptors (10-7).
+  - A literal is accepted from release 8.1 on with the remark `lint.sql.for-literal`, which names 7-13, where `FOR 25 INSERT` is illegal: the syntax of each statement has `integer` (E-23, E-30, E-34, E-40, E-53, E-64), and 10-7 has `FOR 20 FETCH`. Before a statement of descriptors there is no warning. In release 8.0 both the syntax and the text have a host variable only, so it is refused.
+  - Above the smallest table the table counts (E-24, E-35, E-42, E-65); 7-13 asks the program to make sure that this does not happen, and forbids nothing. For EXECUTE, and OPEN which executes, it is inferred from "limits the number of times" (E-30).
+  - OPEN of a query has no FOR: "can only be used when the OPEN is equivalent to EXECUTE" (E-52). A static query is refused when the program is read, a prepared one at the OPEN.
+  - Without tables the statement is executed once, whatever the number above 0 is, as FOR limits how often it is executed only if its clause "contains array host variables" (E-30, E-41).
+  - Of 0 no row is processed (8.0.5, 10-12). What the SQLCA has then is the point USQ138, met where the program looks at it, or at the statement where WHENEVER looks (`executes_none`). An OPEN is refused at every level. Below 0 is refused from 8.1 on (7-13), and is as 0 in the release 8.0, whose sentence has both.
+  - With RETURNING and tables it is not there yet: no page tells where the values of several executions go.
+- **No host variable of Pro\*COBOL**: an item with a subscript outside a block (7-3), an item of a table of groups by itself (PCB-00240), PIC A and an edited item (4-16), a binary item with decimals (4-13, PCB-00209). Refused when the program is read, with the page and the remedy, so also in a paragraph which is never reached.
+
+### Valid programs which look like a refused one
+
+They go on running; each has a row "must go on".
+
+| Looks like | Is | Rows |
+| --- | --- | --- |
+| a group in WHERE, SET, a block or USING | a VARCHAR (VARYING, or level 49 with VARCHAR=YES); a group with a type of `EXEC SQL VAR`; a pseudo-type such as SQL-CURSOR; an SQLDA | PHV-316 to PHV-318, PHV-320 |
+| a group in WHERE | an item of it, `:G.K` | PHV-319 |
+| `:T(1)` | an element of a PL/SQL table in a block, static and prepared | PHV-377 |
+| `:N (1)` | `:N (+)`, `:N-(K)`, `IN (:A, :B)`, `SUBSTR(:V, 1)` | PHV-375, PHV-376 |
+| `:V :I` | `:A := :B`, `:N..:K`, the alias in `SELECT :K A` | PHV-365, PHV-366 |
+| FOR before a statement which has none | FOR with descriptors, with a prepared block, with a prepared MERGE | PHV-324, PHV-331, PHV-337 |
+| PIC A, an edited item | PIC A in a group that is not used in SQL, a PIC X which redefines it, a signed DISPLAY, an edited item used by COBOL only | PHV-383, PHV-387 |
+| a scaled binary item | COMP-3 or DISPLAY with V, `S9(4)V COMP`, a buffer of an SQLDA | PHV-390 |
+| all of these | the same forms for OpenESQL, Db2 and HiRDB, which share the code | PHV-321, PHV-351, PHV-391 |
+
+### What only a measurement tells
+
+- With Oracle Database Free: whether a text with `:A :B` side by side is taken (PHV-367), the errors for a group with too few or too many items (PHV-271), the offset of a parse error behind a replaced group (PHV-301).
+- Not with it, as SQLLIB decides and not the database: what the SQLCA has after FOR of 0, which column an elementary indicator of a table of groups is of.
+
 ## Refusals
 
 | What | Where | Code |

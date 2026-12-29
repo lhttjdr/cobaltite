@@ -2904,6 +2904,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             return self.ended_here(s, result);
         }
+        let of_for = self.for_of_pro_cobol(s)?;
+        let (s, for_n) = match &of_for {
+            Some((counted, n)) => (counted, Some(*n)),
+            None => (s, None),
+        };
+        // FOR of 0 (and below 0 in the release 8.0), with which nothing is executed.
+        let executes_none = for_n.is_some_and(|n| n <= 0);
         let description = self.description;
         // The codes of the characters of the text which it sends ([`Sql::codes`]): a text of
         // dynamic SQL has its own.
@@ -2930,6 +2937,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // For how many rows it uses tables.
         let used = match (&s.rows, &s.action) {
             (None, _) | (_, SqlAction::Fetch { .. }) => None,
+            _ if executes_none => None,
             (Some(_), _) if !s.into.is_empty() => None,
             (Some(_), _) => Some(self.row_count(s, None)?),
         };
@@ -2941,6 +2949,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
         let mut values = match through_odbc && matches!(s.action, SqlAction::Call) {
             true => self.call_values(s, used)?,
+            false if executes_none => Vec::new(),
             false => self.host_values(&s.uses, used)?,
         };
         // What else it can be found by: the statement which it executes.
@@ -3041,8 +3050,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             return self.ended_here(s, result);
         }
-        if let Some(result) = self.executes_query(s, other.as_deref())? {
+        if for_n.is_some() && matches!(s.action, SqlAction::Open { .. }) && other.as_deref().is_some_and(|t| !t.contains(PART)) {
+            return wrong(format!(
+                "not allowed: {}, as FOR of OPEN is only for a prepared statement which OPEN executes as EXECUTE does, not for a query (Pro*COBOL Programmer's Guide 10.2, E-52); leave FOR out",
+                short(&s.text)
+            ));
+        }
+        if let Some(result) = self.executes_query(s, other.as_deref(), for_n.is_some())? {
             return self.ended_here(s, result);
+        }
+        if let Some(n) = for_n.filter(|_| executes_none) {
+            return self.executes_none(s, n, opens || matches!(s.action, SqlAction::Open { .. }));
         }
         if let Some(result) = self.no_descriptor(s)? {
             if opens || matches!(s.action, SqlAction::Open { .. }) {
@@ -3593,6 +3611,72 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// Pro*COBOL: a statement with FOR and without a descriptor or an SQLDA, as it is executed, and the number of FOR; `None` for another.
+    ///
+    /// - The number is taken here, and its host variable is no more one of those of USING, whose place-holders go by their places (9-11).
+    ///   Those of a static statement go by their names, so there it stays.
+    /// - FOR "limits the number of times the statement is executed" where it has tables (10.2, E-30, E-41): with single items the statement
+    ///   is executed once, as without FOR.
+    /// - Below 0 from 8.1 on "will result in unpredictable behavior" (10.2, 7-13), so it is refused. The release 8.0 has it with 0: "no
+    ///   rows are processed" (8.0.5, 10-12).
+    fn for_of_pro_cobol(&self, s: &Sql<M::Place>) -> Done<Option<(Sql<M::Place>, i64)>> {
+        let Some(o) = s.oracle else { return Ok(None) };
+        let by_descriptor = s.using_ansi.is_some() || s.into_ansi.is_some() || s.using_oracle.is_some() || s.into_oracle.is_some();
+        let Some(rows) = s.rows.as_ref().filter(|_| !by_descriptor) else { return Ok(None) };
+        let Some(wanted) = &rows.wanted else { return Ok(None) };
+        let n = self.sql_number(wanted)?;
+        if n < 0 && o.release >= 801 {
+            return wrong(format!("not supported: {}, as FOR has the value {n}, and a negative one \"will result in unpredictable behavior\" (Pro*COBOL Programmer's Guide 10.2, 7-13)", short(&s.text)));
+        }
+        let mut uses = s.uses.clone();
+        if matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. }) && matches!(wanted, SqlNumber::Host(_)) {
+            // It is the last one (`Lowerer::sql` of cobaltite-ir).
+            uses.pop();
+        }
+        let has_tables = uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
+        let rows = has_tables.then(|| SqlRows { most: rows.most, wanted: Some(SqlNumber::Constant(n)) });
+        Ok(Some((Sql { uses, rows, ..s.clone() }, n)))
+    }
+
+    /// Pro*COBOL: the end of a statement whose FOR is `n`, 0 or less: "no rows are processed" (Programmer's Guide 8.0.5, 10-12), so
+    /// nothing is sent, and the host variables and the place of a cursor stay. What the SQLCA has then no page tells, the point USQ138:
+    /// refused, the program goes on and ends where it looks at the SQLCA, or here if WHENEVER does; accepted, 0 with SQLSTATE 00000 and
+    /// SQLERRD(3) 0. An OPEN is refused at every level, as no page tells whether the cursor is open.
+    fn executes_none(&mut self, s: &Sql<M::Place>, n: i64, is_open: bool) -> Done<()> {
+        if is_open {
+            let text = short(&s.text);
+            return wrong(format!("not supported: {text}, as FOR has the value {n}, with which nothing is executed (Pro*COBOL Programmer's Guide 8.0.5, 10-12), and no page tells whether the cursor is open then, so no level of USQ138 accepts it"));
+        }
+        let decision = self.decide("USQ138");
+        if let Ok(Decision::Accept { value, notice }) = &decision {
+            if *value == "success-of-no-rows" {
+                cobaltite_rules::unspecified::note(notice);
+                let ending = Ending { rows: Some(0), ..Ending::default() };
+                return self.ended_here(s, Result2 { ending, count: Some(0), ..Result2::default() });
+            }
+        }
+        let place = format!("{}, which was not executed, as FOR has the value {n} (\"no rows are processed\", Pro*COBOL Programmer's Guide 8.0.5, 10-12), and what the SQLCA has then no page tells", short(&s.text));
+        let why = refused_at(decision, place);
+        self.seen = Some(Seen::default());
+        self.session.unknown = Some(why.clone());
+        self.session.cut_by_block = None;
+        self.session.flags_not_known = None;
+        self.session.outcome = None;
+        let (area, uses): (&SqlArea<M::Place>, _) = (self.program.area, self.program.uses);
+        // SQLCODE is not among what `AreasUse` tells: it is marked in any case (`cobaltite_ir::unknown::can_arise`).
+        let numbers = [(&area.code, true), (&area.own_code, true), (&area.state, uses.state), (&area.own_state, uses.state), (&area.count, uses.count), (&area.total, uses.total), (&area.offset, uses.offset), (&area.warnings, uses.warnings)];
+        let message = area.message.iter().flat_map(|(length, text)| [(length, uses.message), (text, uses.message)]);
+        for (p, looks) in numbers.into_iter().filter_map(|(p, looks)| Some((p.as_ref()?, looks))).chain(message) {
+            self.sqlca_not_known(p, looks, &why)?;
+        }
+        if uses.reserved {
+            for p in &area.reserved {
+                self.set_place(p, &Value::Number(Decimal::new(0, 0)))?;
+            }
+        }
+        Ok(())
+    }
+
     /// `self.at` of the database of AT `at`, if any: its name as it is written, or the characters of its host variable,
     /// whose name and value are given back for the values of the statement.
     fn take_at(&mut self, s: &Sql<M::Place>, at: Option<&SqlText<M::Place>>) -> Done<Option<(String, Option<HostSent>)>> {
@@ -4135,7 +4219,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// of a description are to execute it. Without a connection it is ORA-01012, as of any other statement. For host tables and FOR,
     /// which execute the statement once for each row, no level accepts it. INTO DESCRIPTOR has a refusal of its own
     /// (`Executing::returning_into`).
-    fn executes_query(&mut self, s: &Sql<M::Place>, other: Option<&str>) -> Done<Option<Result2>> {
+    fn executes_query(&mut self, s: &Sql<M::Place>, other: Option<&str>, has_for: bool) -> Done<Option<Result2>> {
         let executes = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. });
         if s.oracle.is_none() || !executes || s.into_ansi.is_some() || !other.is_some_and(is_query) {
             return Ok(None);
@@ -4149,7 +4233,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             "not supported: {}, as it executes a query, which EXECUTE and EXECUTE IMMEDIATE must not (Pro*COBOL Programmer's Guide 10.2, 9-3, 9-6, 9-10), and no page says what this gives; use a cursor for the prepared statement",
             short(&s.text)
         );
-        if s.rows.is_some() {
+        if s.rows.is_some() || has_for {
             return wrong(format!("{place}; with FOR or host tables no level of USQ133 accepts it"));
         }
         match self.decide("USQ133") {
@@ -4444,10 +4528,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // (INSERT HRDBRHESQL0K, SELECT INTO HRDBRHESQL0T, FETCH HRDBRHESQL0I of Visual COBOL 11.0),
                 // so a larger one is the size of the tables, in each statement with FOR: the number processed is
                 // the smallest of the dimensions and FOR (ホスト配列, BKDBDBHOSTU002). 0 or less: `none_processed`.
-                if let (Some(most), Some(_)) = (rows.most, s.open_esql) {
+                // Pro*COBOL: "determined by the smaller of" the smallest table and FOR (10.2, E-24, E-35, E-42, E-65), but for the
+                // tables of locators of ALLOCATE and FREE, whose pages have no such sentence (13-6).
+                let is_handle = matches!(s.action, SqlAction::Allocate { .. } | SqlAction::Free { .. });
+                if let Some(most) = rows.most.filter(|_| s.open_esql.is_some() || s.oracle.is_some() && !is_handle) {
                     n = n.min(i64::try_from(most).unwrap_or(i64::MAX));
                 }
-                // The manual of Pro*COBOL: the smaller of the table and FOR (G E-65).
+                // Another precompiler, or ALLOCATE and FREE.
                 match (n > 0 && rows.most.is_some_and(|most| n as u64 > most), dimension) {
                     (true, _) => return wrong(format!("there are {n} rows, but a table only has {}: {text}", rows.most.unwrap_or_default())),
                     (false, Some(d)) => n.min(d as i64),
@@ -5527,13 +5614,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             match rows.filter(|_| h.occurs.is_some()) {
                 None => out.push((h.name.clone(), self.host_value(h)?)),
                 Some(n) => {
-                    for h in (1..=n).map(|i| h.occurrence(i)) {
-                        out.push((h.name.clone(), self.host_value(&h)?));
+                    for (i, h) in (1..=n).map(|i| (i, h.occurrence(i))) {
+                        let value = self.host_value(&h)?;
+                        if value.is_none() && h.shares_indicator {
+                            self.one_indicator_for_a_row(&h.name, &format!("the indicator of row {i} is below 0"))?;
+                        }
+                        out.push((h.name.clone(), value));
                     }
                 }
             }
         }
         Ok(out)
+    }
+
+    /// Pro*COBOL: the point USQ139, one elementary table of indicators for a table of groups ([`Host::shares_indicator`]), where it
+    /// matters which column an element is for. `name` is that of a column, `what` tells the row.
+    fn one_indicator_for_a_row(&self, name: &str, what: &str) -> Done<()> {
+        match self.decide("USQ139") {
+            Ok(Decision::Accept { value: "each-column", notice }) => {
+                cobaltite_rules::unspecified::note(&notice);
+                Ok(())
+            }
+            decision => {
+                let group = name.rsplit_once('.').map_or(name, |(group, _)| group);
+                let place = format!(
+                    "not supported: {what} of {group}, a table of groups with one table of indicators, which is allowed (Pro*COBOL Programmer's Guide 10.2, 7-16), but no page tells for which of its columns an element is; use a table of groups with an indicator for each column"
+                );
+                wrong(refused_at(decision, place))
+            }
+        }
     }
 
     /// The characters of bytes of a host variable which go to the database as they are: with a
@@ -6086,7 +6195,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 Err(why) => return wrong(why),
                             };
                             let p = self.m.at_number_address(at, len as usize, kind, &what)?;
-                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false, form: None };
+                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false, form: None, shares_indicator: false };
                             self.descriptor_value(&h)?.unwrap_or_else(|| HostSent::of_text(String::new()))
                         }
                     })
@@ -6389,7 +6498,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 0 => None,
                 _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
             };
-            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None, binary: false, form: None });
+            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false });
         }
         Ok(out)
     }
@@ -6469,6 +6578,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             return Ok(Put::All);
         }
+        // What the columns before gave the one indicator of a row of a table of groups.
+        let mut shared: Option<i128> = None;
+        let mut same = |this: &Self, h: &Host<M::Place>, indicated: i128| -> Done<()> {
+            if !is_check || !h.shares_indicator {
+                return Ok(());
+            }
+            match shared.replace(indicated) {
+                Some(before) if before != indicated => {
+                    this.one_indicator_for_a_row(&h.name, &format!("the columns of row {} have the indicators {before} and {indicated}", occurrence.unwrap_or(1)))
+                }
+                _ => Ok(()),
+            }
+        };
         for (column, (h, cell)) in s.into.iter().zip(row).enumerate() {
             let one = occurrence.map(|n| h.occurrence(n));
             let h = one.as_ref().unwrap_or(h);
@@ -6482,7 +6604,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Some(Err(ending)) => return Ok(Put::NoNumber(Box::new(ending))),
             };
             let is_handle = h.handle.is_some_and(|k| k.is_lob() || k == HandleKind::Rowid);
-            if is_check && (is_handle || matches!(cell, Cell::Datetime(_) | Cell::Boolean(_))) || !is_check && self.put_handle_value(s, h, cell)? {
+            if is_check && (is_handle || matches!(cell, Cell::Datetime(_) | Cell::Boolean(_))) {
+                same(self, h, if matches!(cell, Cell::Null) { -1 } else { 0 })?;
+                continue;
+            }
+            if !is_check && self.put_handle_value(s, h, cell)? {
                 continue;
             }
             let indicated = match cell {
@@ -6536,7 +6662,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Cell::Value(v) => match self.as_characters(s, h, &self.as_received(h, v)?)? {
                     v => match self.fitted(s, h, &v, occurrence.is_some(), false)? {
                     Some((cut, length)) => {
-                        let indicated = self.cut_indicated(s, h, length, is_check)?;
+                        let indicated = self.cut_indicated(h, length, is_check)?;
                         self.put_host(h, &cut, is_check.then_some(""))?;
                         self.truncated |= !is_check;
                         indicated
@@ -6564,6 +6690,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 },
             };
             if let Some(i) = &h.indicator {
+                same(self, h, indicated)?;
                 let shown = is_check.then(|| indicated.to_string());
                 self.give_as(self.m.name(i).to_string(), i, &Value::Number(Decimal::new(indicated, 0)), false, shown.as_deref())?;
             }
@@ -6956,27 +7083,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// variable because the number was too large"; "an indicator variable must be declared as a 2-byte
     /// integer"). It is put before the host variable gets the value, so that an indicator whose
     /// PICTURE does not hold the length stops the program before anything is written. `is_check`: it is only looked at.
-    fn cut_indicated(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, length: i128, is_check: bool) -> Done<i128> {
+    fn cut_indicated(&mut self, h: &Host<M::Place>, length: i128, is_check: bool) -> Done<i128> {
         if let Some(i) = &h.indicator {
-            self.put_cut_length(s, i, &h.name, length, is_check)?;
+            self.put_cut_length(i, length, is_check)?;
         }
         Ok(indicated_length(length))
     }
 
-    /// Puts what [`indicated_length`] makes of `length` into the indicator `i` of `of`, see [`Executing::cut_indicated`].
-    fn put_cut_length(&mut self, s: &Sql<M::Place>, i: &M::Place, of: &str, length: i128, is_check: bool) -> Done<()> {
+    /// Puts what [`indicated_length`] makes of `length` into the indicator `i`, see [`Executing::cut_indicated`].
+    fn put_cut_length(&mut self, i: &M::Place, length: i128, is_check: bool) -> Done<()> {
         let (name, value) = (self.m.name(i).to_string(), Value::Number(Decimal::new(indicated_length(length), 0)));
-        match self.give_as(name, i, &value, false, is_check.then(|| indicated_length(length).to_string()).as_deref()) {
-            Err(Wrong::Text(why)) if why.contains("does not fit into") => wrong(format!(
-                "not supported: the indicator {} of {of} gets {length}, the length of the value which is cut for it, which a \
-                 2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, \
-                 a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE \
-                 shows then: {}",
-                self.m.name(i),
-                short(&s.text)
-            )),
-            r => r,
-        }
+        self.give_as(name, i, &value, false, is_check.then(|| indicated_length(length).to_string()).as_deref())
     }
 
     /// What gives the values of the statement, for the messages about them.
@@ -7578,9 +7695,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             given.push((h.clone(), value.clone()));
         }
         if s.oracle.is_some() {
-            given.extend(Self::elements_before(s, &elements, |at| to_database::only_given(&s.text, &s.uses[at].name)));
+            given.extend(Self::elements_before(s, &elements, |at| to_database::only_given(s.sent(), &s.uses[at].name)));
         }
-        self.rounded_by_block(&s.text, &mut given);
+        self.rounded_by_block(s.sent(), &mut given);
         let all = self.give_back(s, &given)?;
         self.undefined_by_block(s, a)?;
         Ok(all)
@@ -7740,7 +7857,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let value = self.as_received(h, value)?;
                     let cut = self.fitted(s, h, &value, false, true)?;
                     if let Some((_, length)) = &cut {
-                        self.cut_indicated(s, h, *length, true)?;
+                        self.cut_indicated(h, *length, true)?;
                     }
                     self.put_host(h, cut.as_ref().map_or(&value, |(cut, _)| cut), Some(&given))?;
                     cut
@@ -7762,7 +7879,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 continue;
             }
             if let Some((cut, length)) = cut {
-                self.cut_indicated(s, h, length, false)?;
+                self.cut_indicated(h, length, false)?;
                 self.set_host(h, &cut)?;
                 self.session.cut_by_block = Some(format!(
                     "a block or CALL which gave {} a longer text than it holds: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 and 6.5.2; 8.0.5, \
@@ -9955,7 +10072,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 let v = &self.as_received(&h, v)?;
                                 let indicated = match self.fitted(s, &h, v, array.is_some(), false)? {
                                     Some((cut, length)) => {
-                                        let indicated = self.cut_indicated(s, &h, length, false)?;
+                                        let indicated = self.cut_indicated(&h, length, false)?;
                                         self.set_host(&h, &cut)?;
                                         self.truncated = true;
                                         indicated
@@ -9996,7 +10113,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 };
                                 let cut_from = if is_cut { text_length.map_or(0, |n| n as i128) } else { 0 };
                                 if let Some(AnsiNumber::Ref(h)) = &entry.indicator {
-                                    self.put_cut_length(s, &ansi_place(h, at), &of, cut_from, false)?;
+                                    self.put_cut_length(&ansi_place(h, at), cut_from, false)?;
                                 }
                                 let indicator = indicated_length(cut_from) as i64;
                                 ansi_put(entry, Fetched::Value { value, indicator, returned_length }, i, array.is_some());

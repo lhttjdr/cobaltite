@@ -583,6 +583,8 @@ final class CobolSql {
         String form;
         /** `SqlForm::is_little` */
         boolean formIsLittle;
+        /** `Host::shares_indicator`: its indicator is the one table of a table of groups (Pro*COBOL Programmer's Guide 10.2, 7-16). */
+        boolean sharesIndicator;
 
         /** `SqlFormKind::is_record` */
         boolean isRecord() {
@@ -602,6 +604,7 @@ final class CobolSql {
             h.binary = binary;
             h.form = form;
             h.formIsLittle = formIsLittle;
+            h.sharesIndicator = sharesIndicator;
             return h;
         }
 
@@ -617,6 +620,7 @@ final class CobolSql {
             h.binary = binary;
             h.form = form;
             h.formIsLittle = formIsLittle;
+            h.sharesIndicator = sharesIndicator;
             return h;
         }
     }
@@ -921,6 +925,8 @@ final class CobolSql {
 
     /** `Sql`: an EXEC SQL statement. */
     static final class Sql {
+        /** `Sql::substituted`: the text with the items of each group of Pro*COBOL in its place, or null. */
+        String substituted;
         String text;
         Action action;
         List<Host> uses;
@@ -956,9 +962,15 @@ final class CobolSql {
         /** `unspecified`: the levels other than refuse of the points of EXEC SQL of behaviour no manual settles (`Sql::unspecified`), code and level. */
         Map<String, String> unspecified = new HashMap<>();
 
+        /** `Sql::sent`: the text for a database, with the items of a group of Pro*COBOL in its place (Programmer's Guide 10.2, 4-17). */
+        String sent() {
+            return substituted == null ? text : substituted;
+        }
+
         Sql copy() {
             Sql s = new Sql();
             s.text = text;
+            s.substituted = substituted;
             s.action = action;
             s.uses = uses;
             s.into = into;
@@ -1216,6 +1228,7 @@ final class CobolSql {
                 h.form = (String) f.get("kind");
                 h.formIsLittle = bool(f.get("is_little"));
             }
+            h.sharesIndicator = m.get("shares_indicator") != null && bool(m.get("shares_indicator"));
             return h;
         }
 
@@ -1416,6 +1429,7 @@ final class CobolSql {
         Sql sql(Map<String, Object> m) {
             Sql s = new Sql();
             s.text = (String) m.get("text");
+            s.substituted = (String) m.get("substituted");
             s.action = action(m.get("action"));
             s.uses = hosts(m.get("uses"));
             s.into = hosts(m.get("into"));
@@ -6609,6 +6623,14 @@ final class CobolSql {
                 endedHere(s, none);
                 return;
             }
+            Long forN = null;
+            Sql counted = forOfProCobol(s);
+            if (counted != null) {
+                forN = sqlNumber(s.rows.wanted);
+                s = counted;
+            }
+            // FOR of 0 (and below 0 in the release 8.0), with which nothing is executed.
+            boolean executesNone = forN != null && forN <= 0;
             CobolDescription.Description description = this.description;
             // The codes of the characters of the text which it sends (`Sql::codes`): a text of dynamic SQL has its own.
             textCodes = s.codes;
@@ -6627,14 +6649,14 @@ final class CobolSql {
                 }
             }
             Long used;
-            if (s.rows == null || s.action.is("Fetch")) {
+            if (s.rows == null || s.action.is("Fetch") || executesNone) {
                 used = null;
             } else if (!s.into.isEmpty()) {
                 used = null;
             } else {
                 used = rowCount(s, null);
             }
-            List<CobolDescription.Pair<String, String>> values = hostValues(s.uses, used);
+            List<CobolDescription.Pair<String, String>> values = executesNone ? new ArrayList<>() : hostValues(s.uses, used);
             String other = null;
             switch (s.action.kind) {
                 case "ExecuteImmediate" -> other = dynamic;
@@ -6749,9 +6771,17 @@ final class CobolSql {
                 endedHere(s, notParsed);
                 return;
             }
-            Result2 noQuery = executesQuery(s, other);
+            if (forN != null && s.action.is("Open") && other != null && other.indexOf('\uFFFC') < 0) {
+                throw wrong("not allowed: " + shortly(s.text) + ", as FOR of OPEN is only for a prepared statement which OPEN executes as EXECUTE does, not for a query"
+                        + " (Pro*COBOL Programmer's Guide 10.2, E-52); leave FOR out");
+            }
+            Result2 noQuery = executesQuery(s, other, forN != null);
             if (noQuery != null) {
                 endedHere(s, noQuery);
+                return;
+            }
+            if (executesNone) {
+                executesNone(s, forN, opens || s.action.is("Open"));
                 return;
             }
             Result2 noDescriptor = noDescriptor(s);
@@ -7367,6 +7397,89 @@ final class CobolSql {
         }
 
         /**
+         * `Executing::for_of_pro_cobol`: a statement of Pro*COBOL with FOR and without a descriptor or an SQLDA, as it is executed; null for
+         * another. The number is taken, and its host variable is no more one of those of USING, whose place-holders go by their places
+         * (9-11). FOR "limits the number of times the statement is executed" where it has tables (10.2, E-30, E-41), so with single items
+         * it is executed once. Below 0 is refused from 8.1 on ("unpredictable behavior", 7-13); the release 8.0 has it with 0 (8.0.5, 10-12).
+         */
+        private Sql forOfProCobol(Sql s) {
+            boolean byDescriptor = s.usingAnsi != null || s.intoAnsi != null || s.usingOracle != null || s.intoOracle != null;
+            if (s.oracle == null || byDescriptor || s.rows == null || s.rows.wanted == null) {
+                return null;
+            }
+            long n = sqlNumber(s.rows.wanted);
+            if (n < 0 && s.oracle.release >= 801) {
+                throw wrong("not supported: " + shortly(s.text) + ", as FOR has the value " + n + ", and a negative one \"will result in unpredictable behavior\""
+                        + " (Pro*COBOL Programmer's Guide 10.2, 7-13)");
+            }
+            Sql out = s.copy();
+            // It is the last one (`Lowerer::sql` of cobaltite-ir).
+            if ((s.action.is("ExecutePrepared") || s.action.is("Open")) && s.rows.wanted.host != null) {
+                out.uses = new ArrayList<>(s.uses.subList(0, Math.max(s.uses.size() - 1, 0)));
+            }
+            boolean hasTables = out.uses.stream().anyMatch(h -> h.occurs != null) || out.into.stream().anyMatch(h -> h.occurs != null);
+            out.rows = null;
+            if (hasTables) {
+                out.rows = new SqlRows();
+                out.rows.most = s.rows.most;
+                out.rows.wanted = new SqlNumber();
+                out.rows.wanted.constant = n;
+            }
+            return out;
+        }
+
+        /**
+         * `Executing::executes_none`: the end of a statement of Pro*COBOL whose FOR is {@code n}, 0 or less: "no rows are processed" (Programmer's
+         * Guide 8.0.5, 10-12), so nothing is sent, and the host variables and the place of a cursor stay. What the SQLCA has then no page
+         * tells, the point USQ138: refused, the program goes on and ends where it looks at the SQLCA, or here if WHENEVER does; accepted,
+         * 0 with SQLSTATE 00000 and SQLERRD(3) 0. An OPEN is refused at every level.
+         */
+        private void executesNone(Sql s, long n, boolean isOpen) {
+            if (isOpen) {
+                throw wrong("not supported: " + shortly(s.text) + ", as FOR has the value " + n + ", with which nothing is executed (Pro*COBOL Programmer's Guide 8.0.5, 10-12),"
+                        + " and no page tells whether the cursor is open then, so no level of USQ138 accepts it");
+            }
+            Unspecified.Decision d = decide("USQ138");
+            if (d != null && d.accepted && d.value.equals("success-of-no-rows")) {
+                noted(d);
+                Result2 r = new Result2();
+                r.ending.rows = 0;
+                r.count = 0;
+                endedHere(s, r);
+                return;
+            }
+            String why = refusedAtDecided("USQ138", d, shortly(s.text) + ", which was not executed, as FOR has the value " + n
+                    + " (\"no rows are processed\", Pro*COBOL Programmer's Guide 8.0.5, 10-12), and what the SQLCA has then no page tells");
+            seen = new Seen();
+            session.unknown = why;
+            session.cutByBlock = null;
+            session.flagsNotKnown = null;
+            session.outcome = null;
+            SqlArea area = program.area;
+            AreasUse uses = program.uses;
+            unknownIfThere(area.code, true, why);
+            unknownIfThere(area.state, uses.state, why);
+            unknownIfThere(area.count, uses.count, why);
+            unknownIfThere(area.total, uses.total, why);
+            unknownIfThere(area.offset, uses.offset, why);
+            unknownIfThere(area.warnings, uses.warnings, why);
+            unknownIfThere(area.messageLength, uses.message, why);
+            unknownIfThere(area.message, uses.message, why);
+            if (uses.reserved) {
+                for (Place p : area.reserved) {
+                    setPlace(p, whole(0));
+                }
+            }
+        }
+
+        /** {@code sqlcaNotKnown} of a field which the SQLCA may lack. */
+        private void unknownIfThere(Place p, boolean looks, String why) {
+            if (p != null) {
+                sqlcaNotKnown(p, looks, why);
+            }
+        }
+
+        /**
          * `Executing::ended_here`: the end of a statement which got {@code result} without the answers and the database: one which only
          * changes a descriptor of ANSI dynamic SQL or a handle, a statement of LOBs, or one after RELEASE ({@code loggedOff}).
          */
@@ -7739,7 +7852,7 @@ final class CobolSql {
          * 9-6, 9-10): ORA-01012 without a connection, else the point USQ133; for host tables and FOR no level accepts it, and INTO DESCRIPTOR
          * has a refusal of its own (`returningInto`).
          */
-        private Result2 executesQuery(Sql s, String other) {
+        private Result2 executesQuery(Sql s, String other, boolean hasFor) {
             if (s.oracle == null || !(s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared")) || s.intoAnsi != null || other == null || !isQuery(other)) {
                 return null;
             }
@@ -7748,7 +7861,7 @@ final class CobolSql {
             }
             String place = "not supported: " + shortly(s.text) + ", as it executes a query, which EXECUTE and EXECUTE IMMEDIATE must not"
                     + " (Pro*COBOL Programmer's Guide 10.2, 9-3, 9-6, 9-10), and no page says what this gives; use a cursor for the prepared statement";
-            if (s.rows != null) {
+            if (s.rows != null || hasFor) {
                 throw wrong(place + "; with FOR or host tables no level of USQ133 accepts it");
             }
             Unspecified.Decision d = decide("USQ133");
@@ -8409,7 +8522,9 @@ final class CobolSql {
                 // OpenESQL: FOR :host_integer is "the maximum number of host array elements processed" (INSERT HRDBRHESQL0K,
                 // SELECT INTO HRDBRHESQL0T, FETCH HRDBRHESQL0I of Visual COBOL 11.0), so a larger one is the size of the tables, in
                 // each statement with FOR: the smallest of the dimensions and FOR (the page of host arrays, BKDBDBHOSTU002).
-                if (rows.most != null && s.openEsql != null) {
+                // Pro*COBOL: "determined by the smaller of" the smallest table and FOR (10.2, E-24, E-35, E-42, E-65), but for ALLOCATE and FREE.
+                boolean isHandle = s.action.is("Allocate") || s.action.is("Free");
+                if (rows.most != null && (s.openEsql != null || s.oracle != null && !isHandle)) {
                     k = Math.min(k, rows.most);
                 }
                 if (k > 0 && rows.most != null && k > rows.most) {
@@ -9602,7 +9717,7 @@ final class CobolSql {
                     throw refuseWithDatabase("FOR with a descriptor or an SQLDA for a statement other than EXECUTE of INSERT, UPDATE, DELETE or MERGE, OPEN or FETCH", text);
                 }
             }
-            String callText = !s.action.is("Call") ? null : !textWords.isEmpty() && textWords.get(0).equals("EXECUTE") ? afterFirstSpace(s.text) : s.text;
+            String callText = !s.action.is("Call") ? null : !textWords.isEmpty() && textWords.get(0).equals("EXECUTE") ? afterFirstSpace(s.sent()) : s.sent();
             boolean dynamicBlock = s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
             boolean block = callText != null && isPlsqlBlock(callText) || dynamicBlock && other != null && isPlsqlBlock(other);
             // Dynamic SQL binds host tables to PL/SQL tables only with ARRAYLEN ... EXECUTE; without it "the PL/SQL block will be executed
@@ -9930,7 +10045,7 @@ final class CobolSql {
                         if (!s.into.isEmpty()) {
                             if (w.contains("RETURNING") || w.contains("RETURN")) {
                                 // INSERT, UPDATE or DELETE with RETURNING ... INTO (G 5-7).
-                                CobolDescription.Pair<String, List<Integer>> b = toBind(s.text, isDynamic, binds, hosts);
+                                CobolDescription.Pair<String, List<Integer>> b = toBind(withoutFor(s.sent()), isDynamic, binds, hosts);
                                 List<String> marks = new ArrayList<>();
                                 for (int k = 1; k <= intoNumbers.size(); k++) {
                                     marks.add(":" + (b.second.size() + k));
@@ -9938,7 +10053,7 @@ final class CobolSql {
                                 String t = b.first.stripTrailing() + " INTO " + String.join(", ", marks);
                                 return returnedRow(db, t, chosen(binds, b.second), intoReturns, first, nothingFound, mode, text);
                             }
-                            CobolDescription.Pair<String, List<Integer>> b = toBind(s.text, isDynamic, binds, hosts);
+                            CobolDescription.Pair<String, List<Integer>> b = toBind(withoutFor(s.sent()), isDynamic, binds, hosts);
                             // As many rows as it can take, a row or as many as the smallest table has (7-5), and one more, to
                             // tell whether there are too many. A column of locators of LOBs is fetched as locators, and each
                             // row which a locator takes keeps its LOB for it.
@@ -9993,7 +10108,7 @@ final class CobolSql {
                             }
                             return ofDatabase(null, new ArrayList<>(), ending(-2112, "21000", null, null));
                         }
-                        CobolDescription.Pair<String, List<Integer>> b = toBind(withoutFor(s.text), isDynamic, binds, hosts);
+                        CobolDescription.Pair<String, List<Integer>> b = toBind(withoutFor(s.sent()), isDynamic, binds, hosts);
                         String t = b.first;
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
                         if (tableRows != null) {
@@ -10689,8 +10804,23 @@ final class CobolSql {
                     at.add(i);
                 }
             } else {
-                for (String n : b.second) {
+                for (int k = 0; k < b.second.size(); k++) {
+                    String n = b.second.get(k);
+                    // The second use of a name is the second host variable of that name, which can have another indicator, or be the
+                    // second FILLER of a group; where the statement has it only once among its host variables, that one.
+                    int before = 0;
+                    for (String x : b.second.subList(0, k)) {
+                        before += x.equals(n) ? 1 : 0;
+                    }
                     int i = indexOfHost(hosts, n);
+                    for (int j = i + 1; i >= 0 && j < hosts.size() && before > 0; j++) {
+                        if (sameHost(hosts.get(j), n)) {
+                            before -= 1;
+                            if (before == 0) {
+                                i = j;
+                            }
+                        }
+                    }
                     if (i < 0) {
                         throw wrong("not supported with a database yet: host variables which are not those of the statement: " + text);
                     }
@@ -11592,11 +11722,42 @@ final class CobolSql {
                 } else {
                     for (long i = 1; i <= rows; i++) {
                         Host one = h.occurrence(i);
-                        out.add(new CobolDescription.Pair<>(one.name, hostValue(one)));
+                        String value = hostValue(one);
+                        if (value == null && one.sharesIndicator) {
+                            oneIndicatorForARow(one.name, "the indicator of row " + i + " is below 0");
+                        }
+                        out.add(new CobolDescription.Pair<>(one.name, value));
                     }
                 }
             }
             return out;
+        }
+
+        /**
+         * `Executing::one_indicator_for_a_row`: Pro*COBOL, the point USQ139, one elementary table of indicators for a table of groups, where it
+         * matters which column an element is for. {@code name} is that of a column, {@code what} tells the row.
+         */
+        private void oneIndicatorForARow(String name, String what) {
+            Unspecified.Decision d = decide("USQ139");
+            if (d != null && d.accepted && d.value.equals("each-column")) {
+                noted(d);
+                return;
+            }
+            int dot = name.lastIndexOf('.');
+            String group = dot < 0 ? name : name.substring(0, dot);
+            throw wrong(refusedAtDecided("USQ139", d, "not supported: " + what + " of " + group + ", a table of groups with one table of indicators, which is allowed"
+                    + " (Pro*COBOL Programmer's Guide 10.2, 7-16), but no page tells for which of its columns an element is; use a table of groups with an indicator for each column"));
+        }
+
+        /** What the columns of a row of a table of groups give the one indicator which they share: {@code indicated}, and {@code before} those before, or null. */
+        private Long sharedIndicator(Host h, long indicated, Long before, Long occurrence) {
+            if (!h.sharesIndicator) {
+                return before;
+            }
+            if (before != null && before != indicated) {
+                oneIndicatorForARow(h.name, "the columns of row " + (occurrence == null ? 1 : occurrence) + " have the indicators " + before + " and " + indicated);
+            }
+            return indicated;
         }
 
         /** `Executing::host_text`: the characters; spaces at the end of an item of fixed length do not count. */
@@ -12544,6 +12705,8 @@ final class CobolSql {
                 }
                 return ALL_PUT;
             }
+            // What the columns before gave the one indicator of a row of a table of groups.
+            Long shared = null;
             for (int k = 0; k < Math.min(row.size(), s.into.size()); k++) {
                 Host h0 = s.into.get(k);
                 CobolDescription.Cell cell = row.get(k);
@@ -12556,6 +12719,9 @@ final class CobolSql {
                 boolean isOther = cell.is == CobolDescription.Cell.Is.DATETIME || cell.is == CobolDescription.Cell.Is.BOOLEAN;
                 boolean isUnsafe = cell.is == CobolDescription.Cell.Is.NULL && h.indicator == null && s.oracle != null && s.oracle.unsafeNull;
                 if (isCheck ? isHandle || isOther || isUnsafe : putHandleValue(s, h, cell)) {
+                    if (isCheck) {
+                        shared = sharedIndicator(h, cell.is == CobolDescription.Cell.Is.NULL ? -1 : 0, shared, occurrence);
+                    }
                     continue;
                 }
                 long indicated;
@@ -12631,7 +12797,7 @@ final class CobolSql {
                         CobolDescription.Value v = asCharacters(s, h, asReceived(h, cell.value));
                         CobolDescription.Pair<CobolDescription.Value, Long> cut = fitted(s, h, v, occurrence != null, false);
                         if (cut != null) {
-                            indicated = cutIndicated(s, h, cut.second, isCheck);
+                            indicated = cutIndicated(h, cut.second, isCheck);
                             putHost(h, cut.first, isCheck ? "" : null);
                             truncated |= !isCheck;
                         } else {
@@ -12646,6 +12812,9 @@ final class CobolSql {
                     }
                 }
                 if (h.indicator != null) {
+                    if (isCheck) {
+                        shared = sharedIndicator(h, indicated, shared, occurrence);
+                    }
                     giveAs(m.name(h.indicator), h.indicator, whole(indicated), false, isCheck ? Long.toString(indicated) : null);
                 }
             }
@@ -13265,26 +13434,16 @@ final class CobolSql {
          * `Executing::cut_indicated`: what the indicator of `h` gets for a value cut from `length`, that length or -2 where a 2-byte
          * integer does not hold it (Pro*COBOL Programmer's Guide 10.2, 4-19, 5-3), put before the host variable gets the value; `isCheck`: only looked at.
          */
-        long cutIndicated(Sql s, Host h, long length, boolean isCheck) {
+        long cutIndicated(Host h, long length, boolean isCheck) {
             if (h.indicator != null) {
-                putCutLength(s, h.indicator, h.name, length, isCheck);
+                putCutLength(h.indicator, length, isCheck);
             }
             return indicatedLength(length);
         }
 
-        /** `Executing::put_cut_length`: puts what `indicatedLength` makes of `length` into the indicator `i` of `of`. */
-        void putCutLength(Sql s, Place i, String of, long length, boolean isCheck) {
-            try {
-                giveAs(m.name(i), i, whole(indicatedLength(length)), false, isCheck ? Long.toString(indicatedLength(length)) : null);
-            } catch (Wrong why) {
-                if (why.getMessage().contains("does not fit into")) {
-                    throw wrong("not supported: the indicator " + m.name(i) + " of " + of + " gets " + length + ", the length of the value which is cut for it, which a "
-                            + "2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, "
-                            + "a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE "
-                            + "shows then: " + shortly(s.text));
-                }
-                throw why;
-            }
+        /** `Executing::put_cut_length`: puts what `indicatedLength` makes of `length` into the indicator `i`. */
+        void putCutLength(Place i, long length, boolean isCheck) {
+            giveAs(m.name(i), i, whole(indicatedLength(length)), false, isCheck ? Long.toString(indicatedLength(length)) : null);
         }
 
         /** `Executing::fitted`: for Pro*COBOL, a text longer than its host variable: as much as fits, and how long it is. */
@@ -14046,9 +14205,9 @@ final class CobolSql {
                 given.add(new CobolDescription.Pair<>(h, value));
             }
             if (s.oracle != null) {
-                elementsBefore(s, elements, k -> CobolDatabase.onlyGiven(s.text, s.uses.get(k).name), given);
+                elementsBefore(s, elements, k -> CobolDatabase.onlyGiven(s.sent(), s.uses.get(k).name), given);
             }
-            roundedByBlock(s.text, given);
+            roundedByBlock(s.sent(), given);
             return giveBack(s, given);
         }
 
@@ -14200,7 +14359,7 @@ final class CobolSql {
                 CobolDescription.Value got = asReceived(g.first, g.second);
                 CobolDescription.Pair<CobolDescription.Value, Long> cut = fitted(s, g.first, got, false, true);
                 if (cut != null) {
-                    cutIndicated(s, g.first, cut.second, true);
+                    cutIndicated(g.first, cut.second, true);
                 }
                 putHost(g.first, cut != null ? cut.first : got, shownNumber(g.second));
                 cuts.add(cut);
@@ -14221,7 +14380,7 @@ final class CobolSql {
                     continue;
                 }
                 if (cut != null) {
-                    cutIndicated(s, h, cut.second, false);
+                    cutIndicated(h, cut.second, false);
                     setHost(h, cut.first);
                     session.cutByBlock = "a block or CALL which gave " + h.name + " a longer text than it holds: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 and 6.5.2; 8.0.5, "
                             + "10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and "
@@ -15558,7 +15717,7 @@ final class CobolSql {
                                 long indicated;
                                 CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, got, array != null, false);
                                 if (f != null) {
-                                    indicated = cutIndicated(s, h, f.second, false);
+                                    indicated = cutIndicated(h, f.second, false);
                                     setHost(h, f.first);
                                     truncated = true;
                                 } else {
@@ -15605,7 +15764,7 @@ final class CobolSql {
                                 }
                                 long cutFrom = isCut ? textLength : 0;
                                 if (entry.indicator != null && entry.indicator.ref() != null) {
-                                    putCutLength(s, ansiPlace(entry.indicator.ref(), at), of, cutFrom, false);
+                                    putCutLength(ansiPlace(entry.indicator.ref(), at), cutFrom, false);
                                 }
                                 ansiPut(entry, new AnsiFetched(false, value, indicatedLength(cutFrom), returnedLength), i, array != null);
                             }

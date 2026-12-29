@@ -703,7 +703,7 @@ final class CobolDatabase {
                     n = names.size();
                 }
                 out.append(':').append(n);
-                i = host(chars, i);
+                i = host(chars, i, each);
                 // A range: Oracle takes `:1..:2` for no range (PLS-00103), but `:1 ..:2`.
                 if (i + 1 < chars.length && chars[i] == '.' && chars[i + 1] == '.') {
                     out.append(' ');
@@ -718,7 +718,7 @@ final class CobolDatabase {
                     if (j >= chars.length || chars[j] != ':') {
                         break;
                     }
-                    j = host(chars, j);
+                    j = host(chars, j, each);
                     hosts += 1;
                 }
                 if (hosts == 0) {
@@ -765,7 +765,7 @@ final class CobolDatabase {
     }
 
     /** A host variable, with its indicator: where it ends. */
-    private static int host(int[] chars, int i) {
+    private static int host(int[] chars, int i, boolean each) {
         i = name(chars, i + 1);
         // :X:I, or :X INDICATOR :I (Pro*COBOL Programmer's Guide 10.2, 4-19).
         if (i < chars.length && chars[i] == ':' && i + 1 < chars.length && isName(chars[i + 1])) {
@@ -774,6 +774,11 @@ final class CobolDatabase {
         int j = i;
         while (j < chars.length && Character.isWhitespace(chars[j])) {
             j += 1;
+        }
+        // :X :I, of a static statement: the indicator is "prefixed with a colon and appended to its associated host variable" (2-5), and the
+        // parts of a statement can have blanks between them. In the text of dynamic SQL each is a place-holder.
+        if (!each && j + 1 < chars.length && chars[j] == ':' && isName(chars[j + 1]) && chars[j + 1] != '-') {
+            return name(chars, j + 1);
         }
         int end = j;
         while (end < chars.length && isName(chars[end])) {
@@ -6640,7 +6645,8 @@ final class CobolDatabase {
                 i += 2;
             } else if (c == ':' && i + 1 < cs.length && isNameChar(cs[i + 1]) && cs[i + 1] != '-') {
                 int n = tokens.size();
-                boolean indicator = (n > 0 && tokens.get(n - 1).is.equals("Bind") && !Character.isWhitespace(cs[i - 1]))
+                // After another one, with a blank or none, or after INDICATOR after one, it is its indicator.
+                boolean indicator = (n > 0 && tokens.get(n - 1).is.equals("Bind") && !tokens.get(n - 1).indicator)
                         || (n >= 2 && tokens.get(n - 1).is.equals("Word") && tokens.get(n - 1).name.equals("INDICATOR") && tokens.get(n - 2).is.equals("Bind"));
                 int end = name(cs, i + 1);
                 tokens.add(new Token("Bind", new String(cs, i + 1, end - i - 1).toUpperCase(java.util.Locale.ROOT), indicator));

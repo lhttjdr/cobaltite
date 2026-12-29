@@ -925,9 +925,11 @@ fn tables_and_scalars_in_values_of_pro_cobol() {
     let pair = |a: &str, b: &str| (a.to_string(), Some(b.to_string()));
     // An element of a host table goes with its trailing blanks, as a scalar does (PICX=CHARF, 14-25; T0352).
     assert_eq!(d.statements()[0].values, [pair(":NAMES(1)", "AA "), pair(":N", "7")]);
-    // FOR cannot go beyond the one element.
-    let more = format!("{fill} MOVE 2 TO I. SQL{{FOR :I {insert}}}.");
-    assert_eq!(outcome_for("other-sql = { sqlcode = 0 }", &source(&more), true).1.unwrap_err(), format!("there are 2 rows, but a table only has 1: FOR :I {insert}"));
+    // FOR above the smallest table, which is of one element: the table counts (E-41, E-42).
+    let more = format!("{fill} MOVE 2 TO I. SQL{{FOR :I {insert}}}. DISPLAY SQLCODE SQLERRD(3).");
+    let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(&more), true);
+    assert_eq!((out.as_str(), result), ("+0000000000+0000000001\n", Ok(0)));
+    assert_eq!(d.statements()[0].values, [pair(":NAMES(1)", "AA "), pair(":N", "7"), pair(":I", "2")]);
 
     // The warning, which is not given where all are tables or all are scalars.
     let remarks = |statement: &str| {
@@ -945,20 +947,719 @@ fn tables_and_scalars_in_values_of_pro_cobol() {
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string(), "lint.sql.values-first-element")]);
 }
 
-/// Pro*COBOL: the count of FOR is an unsigned number of rows, not more than the smallest host table has (Programmer's
-/// Guide 10.2, 7-13); with 0 no rows are processed (8.0.5, 10-12), but no page tells SQLCODE and SQLERRD(3) then, so it is refused before the
-/// statement, and nothing is sent. PHV-060 and PHV-161 have what the page does tell.
+/// Pro*COBOL: with FOR of 0 "no rows are processed" (Programmer's Guide 8.0.5, 10-12), so nothing is sent, and the host variables and the
+/// place of a cursor stay. What the SQLCA has then no page tells, the point USQ138: refused, the program goes on and ends where it looks at
+/// the SQLCA, or at the statement if WHENEVER does; accepted, 0, 00000 and 0 rows.
 #[test]
-fn for_of_zero_in_pro_cobol_7_13() {
-    let rows = answer("SELECT A, B FROM CUST", "rows = [['A', 1], ['B', 2]]");
-    let refused = |toml: &str, before: &str, statement: &str| {
-        let (out, result, d) = outcome_for(toml, &source(&format!("{before} MOVE 0 TO N. SQL{{{statement}}}. DISPLAY 'NO'.")), true);
-        assert_eq!((out.as_str(), result), ("", Err(format!("the number of rows is 0, and has to be from 1 to 32767: {statement}"))));
-        d.statements().len()
+fn for_of_zero_in_pro_cobol_usq138() {
+    let toml = format!("other-sql = {{ sqlcode = 0, row-count = 1 }}\n{}", answer("SELECT A, B FROM CUST", "rows = [['A', 1], ['B', 2], ['C', 3], ['D', 4]]"));
+    let run = |argument: Option<&str>, procedure: &str| {
+        let text = source(&format!("MOVE 'A' TO NAMES(1). MOVE 0 TO N. {procedure}"));
+        let of = || outcome_for(&toml, &text, true);
+        let (out, result, d) = match argument {
+            Some(a) => with_unspecified(a, of),
+            None => of(),
+        };
+        (out, result, d.statements().iter().map(|s| (s.text.clone(), s.values.len())).collect::<Vec<_>>())
     };
-    let sent = refused("other-sql = { sqlcode = 0 }", "MOVE 'A' TO NAMES(1).", "FOR :N INSERT INTO T1 (A) VALUES (:NAMES)");
-    assert_eq!(sent, 0);
-    refused(&rows, "SQL{DECLARE C1 CURSOR FOR SELECT A, B FROM CUST}. SQL{OPEN C1}.", "FOR :N FETCH C1 INTO :NAMES, :NUMS");
+    let prepare = "SQL{PREPARE S1 FROM 'DELETE FROM T1 WHERE A = :A'}.";
+    let place = |statement: &str, argument: Option<&str>| {
+        format!("{statement}, which was not executed, as FOR has the value 0 (\"no rows are processed\", Pro*COBOL Programmer's Guide 8.0.5, 10-12), and what the SQLCA has then no page tells{}", unspecified_text("USQ138", argument))
+    };
+    let statements = [
+        ("", "FOR :N INSERT INTO T1 (A) VALUES (:NAMES)"),
+        ("", "FOR 0 INSERT INTO T1 (A) VALUES (:NAMES)"),
+        ("", "FOR :N UPDATE T1 SET A = :NAMES"),
+        ("", "FOR :N DELETE FROM T1 WHERE A = :NAMES"),
+        (prepare, "FOR :N EXECUTE S1 USING :NAMES"),
+        // With single items, and without any: the rows are none too.
+        ("", "FOR :N INSERT INTO T1 (A) VALUES (:NAME)"),
+        ("", "FOR :N DELETE FROM T1"),
+    ];
+    for (before, statement) in statements {
+        for argument in [None, Some("USQ138=measured")] {
+            // PHV-345: the first look at the SQLCA.
+            for (look, name) in [("DISPLAY SQLCODE", "SQLCODE"), ("DISPLAY SQLSTATE", "SQLSTATE"), ("DISPLAY SQLERRD(3)", "SQLERRD")] {
+                let (out, result, _) = run(argument, &format!("{before} SQL{{{statement}}}. DISPLAY 'AFTER'. {look}."));
+                assert_eq!(out, "AFTER\n", "{statement}");
+                let why = result.unwrap_err();
+                assert_eq!(why, format!("{name} is used, but what is in it is not known, as it comes from {}", place(statement, argument)), "{statement}");
+            }
+        }
+        let (out, result, sent) = run(Some("USQ138=unguaranteed"), &format!("{before} SQL{{{statement}}}. DISPLAY SQLCODE SQLSTATE SQLERRD(3)."));
+        assert_eq!((out.as_str(), result), ("+000000000000000+0000000000\n", Ok(0)), "{statement}");
+        assert_eq!(sent.last(), Some(&(statement.to_string(), 0)), "{statement}");
+        // PHV-344: a program which does not look goes on, and the next statement is as ever.
+        let (out, result, sent) = run(None, &format!("{before} SQL{{{statement}}}. MOVE 2 TO N. SQL{{FOR :N INSERT INTO T2 (A) VALUES (:NAMES)}}. DISPLAY SQLCODE."));
+        assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{statement}");
+        assert_eq!(sent.last().map(|(_, values)| *values), Some(3), "{statement}");
+    }
+    // PHV-346: WHENEVER looks at the statement.
+    for condition in ["SQLERROR", "NOT FOUND", "SQLWARNING"] {
+        let insert = "FOR :N INSERT INTO T1 (A) VALUES (:NAMES)";
+        let (out, result, _) = run(None, &format!("SQL{{WHENEVER {condition} STOP}}. SQL{{{insert}}}. DISPLAY 'NO'."));
+        assert_eq!((out.as_str(), result), ("", Err(format!("WHENEVER looks at how the last SQL statement ended, which is not known, as it is {}", place(insert, None)))), "{condition}");
+        let (out, result, _) = run(None, &format!("SQL{{WHENEVER {condition} CONTINUE}}. SQL{{{insert}}}. DISPLAY 'YES'."));
+        assert_eq!((out.as_str(), result), ("YES\n", Ok(0)), "{condition}");
+    }
+    // PHV-347: FETCH leaves the tables and the place of the cursor.
+    let fetch = "MOVE 'old' TO NAMES(1). SQL{DECLARE C1 CURSOR FOR SELECT A, B FROM CUST}. SQL{OPEN C1}. SQL{FOR :N FETCH C1 INTO :NAMES, :NUMS}. DISPLAY NAMES(1).
+        SQL{FETCH C1 INTO :NAMES, :NUMS}. DISPLAY NAMES(1) SQLERRD(3).";
+    let (out, result, _) = run(None, fetch);
+    assert_eq!((out.as_str(), result), ("old\nA  +0000000003\n", Ok(0)));
+    // PHV-348: no page tells whether OPEN opens the cursor, so no level accepts it.
+    let open = format!("{prepare} SQL{{DECLARE C2 CURSOR FOR S1}}. SQL{{FOR :N OPEN C2 USING :NAMES}}. DISPLAY 'NO'.");
+    for argument in [None, Some("USQ138=unguaranteed")] {
+        let (out, result, _) = run(argument, &open);
+        assert_eq!((out.as_str(), result), ("", Err("not supported: FOR :N OPEN C2 USING :NAMES, as FOR has the value 0, with which nothing is executed (Pro*COBOL Programmer's Guide 8.0.5, 10-12), and no page tells whether the cursor is open then, so no level of USQ138 accepts it".to_string())));
+    }
+    // PHV-350: below 0 is "unpredictable behavior" (10.2, 7-13); the release 8.0 has it with 0 in one sentence (8.0.5, 10-12).
+    let below = source("MOVE -1 TO N. DISPLAY 'BEFORE'. SQL{FOR :N INSERT INTO T1 (A) VALUES (:NAMES)}. DISPLAY 'AFTER'.");
+    let (out, result, _) = with_unspecified("USQ138=unguaranteed", || outcome_for(&toml, &below, true));
+    let why = "not supported: FOR :N INSERT INTO T1 (A) VALUES (:NAMES), as FOR has the value -1, and a negative one \"will result in unpredictable behavior\" (Pro*COBOL Programmer's Guide 10.2, 7-13)";
+    assert_eq!((out.as_str(), result), ("BEFORE\n", Err(why.to_string())));
+    let (out, result, _) = outcome_with(&toml, &below, of_release(800));
+    assert_eq!((out.as_str(), result), ("BEFORE\nAFTER\n", Ok(0)));
+}
+
+/// The options of a release of Pro*COBOL, without others.
+fn of_release(release: u16) -> Option<OracleOptions> {
+    let none: &[String] = &[];
+    Some(OracleOptions::of(&[none]).and_then(|o| o.for_release(&[none], release)).unwrap())
+}
+
+/// The items of the tests of groups, indicators and FOR of Pro*COBOL. `more`: other ones.
+fn group_program(more: &str, procedure: &str) -> String {
+    let data = "01 GRP. 05 GK PIC S9(4) COMP. 05 GV PIC X(3).
+01 GRI. 05 GKI PIC S9(4) COMP. 05 GVI PIC S9(4) COMP.
+01 GRL. 05 GLI PIC S9(4) COMP OCCURS 3.
+01 G-ONE. 05 G-ONE-K PIC S9(4) COMP.
+01 TBS. 05 TK PIC S9(4) COMP OCCURS 3. 05 TV PIC X(3) OCCURS 3.
+01 TBI. 05 TKI PIC S9(4) COMP OCCURS 3. 05 TVI PIC S9(4) COMP OCCURS 3.
+01 TGS. 05 TGE OCCURS 3. 10 TGK PIC S9(4) COMP. 10 TGV PIC X(3).
+01 TGIS. 05 TGI OCCURS 3. 10 TGKI PIC S9(4) COMP. 10 TGVI PIC S9(4) COMP.
+01 TOI. 05 ONE-I PIC S9(4) COMP OCCURS 3.
+01 K PIC S9(4) COMP. 01 N PIC S9(4) COMP. 01 I PIC S9(4) COMP. 01 V PIC X(3). 01 Q PIC X(80).
+01 L49. 49 L49-L PIC S9(4) COMP. 49 L49-T PIC X(3).";
+    let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    let fill = "MOVE 1 TO GK. MOVE 'ab' TO GV. MOVE 5 TO K. MOVE 2 TO N. MOVE 'v' TO V. MOVE 9 TO G-ONE-K. MOVE 1 TO TK(1) TGK(1). MOVE 2 TO TK(2) TGK(2). MOVE 3 TO TK(3) TGK(3).
+MOVE 'a' TO TV(1) TGV(1). MOVE 'b' TO TV(2) TGV(2). MOVE 'c' TO TV(3) TGV(3). MOVE LOW-VALUES TO GRI GRL TBI TGIS TOI. MOVE 0 TO I.";
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\n{more}\nPROCEDURE DIVISION.\n{fill}\n{procedure}\n")
+}
+
+/// The values which the last statement of `procedure` sends, "NULL" for a NULL.
+#[track_caller]
+fn sent_by(more: &str, procedure: &str) -> Vec<(String, String)> {
+    let (_, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &group_program(more, procedure), true);
+    assert_eq!(result, Ok(0), "{procedure}");
+    let values = d.statements().last().unwrap().values.iter();
+    values.map(|(name, value)| (name.clone(), value.as_deref().unwrap_or("NULL").trim_end().to_string())).collect()
+}
+
+#[track_caller]
+fn sends(more: &str, procedure: &str, expected: &[(&str, &str)]) {
+    let sent = sent_by(more, procedure);
+    let sent: Vec<(&str, &str)> = sent.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
+    assert_eq!(sent, expected, "{procedure}");
+}
+
+/// The errors of the program before it runs.
+#[track_caller]
+fn group_errors(more: &str, procedure: &str, oracle: Option<OracleOptions>) -> Vec<String> {
+    lowered_with(&group_program(more, procedure), oracle).map(|_| ()).expect_err(procedure)
+}
+
+#[track_caller]
+fn group_refused(more: &str, statement: &str, expected: &str) {
+    let errors = group_errors(more, &format!("SQL{{{statement}}}."), Some(OracleOptions::default()));
+    assert!(errors.len() == 1 && errors[0].contains(expected), "{statement}: {errors:?}");
+}
+
+/// Pro*COBOL: a group in VALUES of INSERT is its items (Programmer's Guide 10.2, 4-17), with a group or a table of indicators for the first
+/// of them (4-20, 7-15).
+#[test]
+fn groups_in_values_4_17_4_20() {
+    let one = [(":GRP.GK", "1"), (":GRP.GV", "ab")];
+    sends("", "SQL{INSERT INTO T VALUES (:GRP)}.", &one);
+    sends("", "SQL{INSERT INTO T (K, V) VALUES (:GRP)}.", &one);
+    sends("", "SQL{INSERT INTO T VALUES (1, :GRP, 'x', :K)}.", &[one[0], one[1], (":K", "5")]);
+    sends("", "SQL{INSERT INTO T VALUES (:GRP, :G-ONE)}.", &[one[0], one[1], (":G-ONE.G-ONE-K", "9")]);
+    sends("", "SQL{INSERT INTO T VALUES (:GRP.GK + 2, :GRP.GV)}.", &one);
+    // PHV-272, 273: the indicators, INDICATOR written or not.
+    for indicator in [":GRP:GRI", ":GRP :GRI", ":GRP INDICATOR :GRI"] {
+        sends("", &format!("MOVE -1 TO GVI. SQL{{INSERT INTO T VALUES ({indicator})}}."), &[one[0], (":GRP.GV", "NULL")]);
+    }
+    sends("", "MOVE -1 TO GLI(1). SQL{INSERT INTO T VALUES (:GRP:GLI)}.", &[(":GRP.GK", "NULL"), one[1]]);
+    sends("01 SHORT. 05 S-I PIC S9(4) COMP.", "MOVE -1 TO S-I. SQL{INSERT INTO T VALUES (:GRP:SHORT)}.", &[(":GRP.GK", "NULL"), one[1]]);
+    // PHV-276 to 278: a table of groups, a row for each element.
+    sends("", "MOVE -1 TO TGVI(2). SQL{INSERT INTO T VALUES (:TGE:TGI)}.", &[
+        (":TGE.TGK(1)", "1"), (":TGE.TGK(2)", "2"), (":TGE.TGK(3)", "3"), (":TGE.TGV(1)", "a"), (":TGE.TGV(2)", "NULL"), (":TGE.TGV(3)", "c"),
+    ]);
+    // PHV-281, 304: a group with tables, and FOR.
+    sends("", "MOVE -1 TO TVI(1). SQL{FOR :N INSERT INTO T VALUES (:TBS:TBI)}.", &[
+        (":TBS.TK(1)", "1"), (":TBS.TK(2)", "2"), (":TBS.TV(1)", "NULL"), (":TBS.TV(2)", "b"), (":N", "2"),
+    ]);
+    // PHV-292, 293: FILLER is an item, what redefines another is none.
+    let more = "01 GF. 05 FILLER PIC X VALUE 'p'. 05 FILLER PIC X VALUE 'q'. 05 GF-R PIC S9(4) COMP VALUE 7. 05 GF-X REDEFINES GF-R PIC XX.";
+    sends(more, "SQL{INSERT INTO T VALUES (:GF)}.", &[(":GF.FILLER", "p"), (":GF.FILLER", "q"), (":GF.GF-R", "7")]);
+    // PHV-289, 290: two items of level 49, a VARCHAR with VARCHAR=YES (4-21).
+    let level_49 = |option: &str| {
+        let text = group_program("", "MOVE 2 TO L49-L. MOVE 'xyz' TO L49-T. SQL{INSERT INTO T VALUES (:L49)}.");
+        let (_, result, d) = outcome_with("other-sql = { sqlcode = 0 }", &text, Some(OracleOptions::of(&[&[option.to_string()]]).unwrap()));
+        assert_eq!(result, Ok(0));
+        d.statements()[0].values.iter().map(|(_, v)| v.clone().unwrap()).collect::<Vec<_>>()
+    };
+    assert_eq!(level_49("VARCHAR=YES"), ["xy"]);
+    assert_eq!(level_49("VARCHAR=NO"), ["2", "xyz"]);
+}
+
+/// Pro*COBOL: what a group and its indicators cannot be (Programmer's Guide 10.2, 4-17, 4-18, 4-20, 7-4, 7-15, 7-16).
+#[test]
+fn groups_and_indicators_which_are_refused_4_20_7_4_7_16() {
+    let one = "the indicator of a group is a group or a table of indicators, not one item (Pro*COBOL Programmer's Guide 10.2, 4-20)";
+    let cursor = "DECLARE C1 CURSOR FOR SELECT K, V FROM T END-EXEC. EXEC SQL FETCH C1 INTO";
+    for statement in ["INSERT INTO T VALUES (:GRP:I)", "SELECT K, V INTO :GRP:I FROM T", &format!("{cursor} :GRP:I"), "INSERT INTO T VALUES (:G-ONE:I)", "INSERT INTO T VALUES (:TGE:I)"] {
+        group_refused("", statement, one);
+    }
+    let tables = "the indicator of a group with tables is a group of indicator tables, not one table (Pro*COBOL Programmer's Guide 10.2, 7-4)";
+    group_refused("", "INSERT INTO T VALUES (:TBS:ONE-I)", tables);
+    group_refused("", "SELECT K, V INTO :TBS:ONE-I FROM T", tables);
+    let long = "01 LONGER. 05 L-1 PIC S9(4) COMP. 05 L-2 PIC S9(4) COMP. 05 L-3 PIC S9(4) COMP.";
+    group_refused(long, "INSERT INTO T VALUES (:GRP:LONGER)", "as it has 2 host variables, but 3 indicators");
+    // A group in a group, a table in a table.
+    let in_group = "a host variable which is a group has no group in it, but for a VARCHAR (Pro*COBOL Programmer's Guide 10.2, 4-17); write the groups in it, or the items";
+    let deep = "01 OUTER. 05 INNER. 10 IN-K PIC S9(4) COMP.";
+    group_refused(deep, "INSERT INTO T VALUES (:OUTER)", in_group);
+    group_refused(deep, "SELECT K INTO :OUTER FROM T", in_group);
+    sends(&format!("{deep} 01 X PIC X."), "MOVE 4 TO IN-K. SQL{INSERT INTO T VALUES (:OUTER.INNER)}.", &[(":OUTER.INNER.IN-K", "4")]);
+    let in_table = "a table of groups has no table and no group in it (Pro*COBOL Programmer's Guide 10.2, 7-16); use a table for each item";
+    group_refused("01 TT. 05 TTE OCCURS 3. 10 TT-K PIC S9(4) COMP. 10 TT-V PIC X OCCURS 2.", "INSERT INTO T VALUES (:TTE)", in_table);
+    // PHV-315: an item of a table of groups by itself.
+    for statement in ["INSERT INTO T VALUES (:TGK, :TGV)", "INSERT INTO T VALUES (:TGE.TGK, 'x')", "SELECT K INTO :TGK FROM T", "DELETE FROM T WHERE K = :TGK", "UPDATE T SET K = :TGK", "EXECUTE BEGIN P(:TGK); END;"] {
+        let errors = group_errors("", &format!("SQL{{{statement}}}."), Some(OracleOptions::default()));
+        assert!(errors[0].contains("as it is an item of the table TGE, and a table of groups is a host variable only as a whole (Pro*COBOL Programmer's Guide 10.2, 7-16); write :TGE, or use a table for each item"), "{statement}: {errors:?}");
+    }
+    // PHV-306: the release 8.0 has no tables of groups.
+    for statement in ["INSERT INTO T VALUES (:TGE)", "SELECT K, V INTO :TGE FROM T"] {
+        let errors = group_errors("", &format!("SQL{{{statement}}}."), of_release(800));
+        assert_eq!(errors, ["not allowed: :TGE, as the release 8.0 has no tables of groups, which came with 8.1.3 (Pro*COBOL Programmer's Guide 10.2, 7-15); use a table for each item"], "{statement}");
+        assert!(lowered_with(&group_program("", &format!("SQL{{{statement}}}.")), of_release(810)).is_ok(), "{statement}");
+    }
+    // PHV-368: an indicator is a signed integer of 2 bytes.
+    for picture in ["PIC 9(4) COMP", "PIC S9(4) COMP-3", "PIC S9(4)", "PIC S9(3)V9 COMP", "PIC S9(9) COMP", "PIC S9(9) COMP-5"] {
+        group_refused(&format!("01 BAD {picture}."), "INSERT INTO T VALUES (:V:BAD)", "cannot be an indicator, as one is a signed integer of 2 bytes, PIC S9(4) COMP (Pro*COBOL Programmer's Guide 10.2, 4-18)");
+    }
+    for picture in ["PIC S9(4) COMP", "PIC S9(4) COMP-5", "PIC S9(4) BINARY", "PIC S9(2) COMP"] {
+        assert!(lowered_for(&group_program(&format!("01 GOOD {picture}."), "SQL{INSERT INTO T VALUES (:V:GOOD)}."), true).is_ok(), "{picture}");
+    }
+}
+
+/// Pro*COBOL: a group is a host variable in INTO and VALUES only (Programmer's Guide 10.2, 4-17; PCB-00204), and what looks like one and
+/// is none runs.
+#[test]
+fn groups_elsewhere_4_17_pcb_00204() {
+    let why = "a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT (Pro*COBOL Programmer's Guide 10.2, 4-17; PCB-00204 of Database Error Messages 8.0.5 to 11.2)";
+    let prepared = "PREPARE S1 FROM 'DELETE FROM T WHERE K = :A AND V = :B' END-EXEC. EXEC SQL";
+    let statements = [
+        // PHV-307 to 310.
+        "SELECT K INTO :K FROM T WHERE K = :GRP", "UPDATE T SET V = 'x' WHERE K = :GRP", "DELETE FROM T WHERE K = :G-ONE", "DELETE FROM T WHERE K IN (:GRP)",
+        "UPDATE T SET K = :GRP", "UPDATE T SET (K, V) = (:GRP)", "INSERT INTO T SELECT :GRP FROM DUAL", "SELECT :GRP INTO :K FROM DUAL",
+        "INSERT INTO T VALUES (:G-ONE + 1, 'x')", "INSERT INTO T VALUES (F(:GRP), 'x')", "INSERT INTO T VALUES ((SELECT :GRP FROM DUAL), 'x')",
+        // PHV-311 to 314.
+        "EXECUTE BEGIN P(:GRP); END;", "EXECUTE BEGIN :GRP := NULL; END;", "CALL P(:GRP)", "PREPARE S1 FROM :GRP", "EXECUTE IMMEDIATE :GRP",
+        "CONNECT :GRP IDENTIFIED BY :V", &format!("{prepared} EXECUTE S1 USING :GRP"), &format!("{prepared} EXECUTE S1 USING :GRP:GRI"),
+    ];
+    for statement in statements {
+        let errors = group_errors("", &format!("SQL{{{statement}}}."), Some(OracleOptions::default()));
+        assert!(errors.iter().any(|e| e.contains(why)), "{statement}: {errors:?}");
+    }
+    group_refused("", "UPDATE T SET V = 'x' WHERE K = :GRP", "; write :GRP.GK, :GRP.GV");
+    // Of a table of groups the remedy is a table for each item, which runs: PHV-399.
+    group_refused("", &format!("{prepared} EXECUTE S1 USING :TGE"), "; use a table for each item");
+    sends("", &format!("SQL{{{prepared} EXECUTE S1 USING :TK, :TV}}."), &[(":TK(1)", "1"), (":TK(2)", "2"), (":TK(3)", "3"), (":TV(1)", "a"), (":TV(2)", "b"), (":TV(3)", "c")]);
+    // PHV-397: two items of level 49 without VARCHAR=YES, and with it.
+    let where_49 = "SQL{DELETE FROM T WHERE V = :L49}.";
+    let with = |option: &str| Some(OracleOptions::of(&[&[option.to_string()]]).unwrap());
+    assert!(group_errors("", where_49, with("VARCHAR=NO"))[0].ends_with("; with the precompiler option VARCHAR=YES it is one VARCHAR (4-21)"));
+    assert!(lowered_with(&group_program("", where_49), with("VARCHAR=YES")).is_ok());
+    // PHV-317 to 319: VARYING, a group with a type of VAR, an item of a group.
+    let varying = "01 VY PIC X(5) VARYING. 01 RW. 05 RW-L PIC S9(4) COMP. 05 RW-T PIC X(8). EXEC SQL VAR RW IS VARCHAR(8) END-EXEC.";
+    for statement in ["DELETE FROM T WHERE V = :VY", "UPDATE T SET V = :VY", "EXECUTE BEGIN P(:VY); END;", "DELETE FROM T WHERE V = :RW", "UPDATE T SET V = :RW", "DELETE FROM T WHERE K = :GRP.GK", "UPDATE T SET V = :GRP.GV", "EXECUTE BEGIN P(:GRP.GK); END;", "CALL P(:GRP.GK)"] {
+        let result = lowered_for(&group_program(varying, &format!("SQL{{{statement}}}.")), true);
+        assert!(result.is_ok(), "{statement}: {:?}", result.err());
+    }
+    // PHV-321: PCB-00204 is of Pro*COBOL.
+    for statement in ["DELETE FROM T WHERE K = :G-ONE", "UPDATE T SET K = :G-ONE"] {
+        assert!(lowered(&group_program("", &format!("SQL{{{statement}}}."))).is_ok(), "{statement}");
+    }
+}
+
+/// USQ137: a group in INTO of RETURNING, in VALUES of MERGE and in a statement of a block, which no page has (Pro*COBOL Programmer's Guide
+/// 10.2, 4-17). Refused before the run by default and with `measured`; with `unguaranteed` the group is its items.
+#[test]
+fn groups_outside_select_and_insert_usq137() {
+    let merge = "MERGE INTO T USING DUAL ON (K = :K) WHEN NOT MATCHED THEN INSERT (K, V) VALUES (:GRP)";
+    let places = [
+        ("DELETE FROM T WHERE K = :K RETURNING K, V INTO :GRP", "INTO of RETURNING"),
+        ("UPDATE T SET V = 'x' RETURNING K, V INTO :GRP:GRI", "INTO of RETURNING"),
+        ("INSERT INTO T VALUES (:K, 'x') RETURNING K INTO :G-ONE", "INTO of RETURNING"),
+        (merge, "VALUES of MERGE"),
+        ("EXECUTE BEGIN INSERT INTO T VALUES (:GRP); END;", "a statement of a block of PL/SQL"),
+        ("EXECUTE BEGIN SELECT K, V INTO :GRP FROM T; END;", "a statement of a block of PL/SQL"),
+        ("EXECUTE BEGIN DELETE FROM T RETURNING K, V INTO :GRP; END;", "a statement of a block of PL/SQL"),
+    ];
+    for (statement, place) in places {
+        let program = group_program("", &format!("SQL{{{statement}}}."));
+        for argument in [None, Some("USQ137=measured")] {
+            let lower = || lowered_for(&program, true).map(|_| ()).unwrap_err();
+            let errors = match argument {
+                Some(a) => with_unspecified(a, lower),
+                None => lower(),
+            };
+            assert!(errors.len() == 1 && errors[0].contains(&format!(" in {place}, as the guide has a group in INTO of SELECT and FETCH and in VALUES of INSERT")) && errors[0].ends_with(&unspecified_text("USQ137", argument)), "{statement}: {errors:?}");
+        }
+        assert!(with_unspecified("USQ137=unguaranteed", || lowered_for(&program, true)).is_ok(), "{statement}");
+    }
+    let run = |toml: &str, statement: &str| {
+        let text = group_program("", &format!("SQL{{{statement}}}. MOVE GK TO K. DISPLAY K GV."));
+        let (out, result, d) = with_unspecified("USQ137=unguaranteed", || outcome_for(toml, &text, true));
+        (out, result, d.statements()[0].values.iter().map(|(n, v)| (n.clone(), v.clone().unwrap_or_default().trim_end().to_string())).collect::<Vec<_>>())
+    };
+    let (out, result, _) = run(&answer("DELETE FROM T ...", "rows = [[8, 'zz']]"), "DELETE FROM T WHERE K = :K RETURNING K, V INTO :GRP");
+    assert_eq!((out.as_str(), result), ("+0008zz \n", Ok(0)));
+    let (_, result, values) = run("other-sql = { sqlcode = 0 }", merge);
+    assert_eq!(result, Ok(0));
+    assert!([(":GRP.GK", "1"), (":GRP.GV", "ab")].iter().all(|(n, v)| values.contains(&(n.to_string(), v.to_string()))), "{values:?}");
+    // The host variables of a block go by their names, so two FILLERs cannot be told apart.
+    let fillers = group_program("01 GF. 05 FILLER PIC X. 05 FILLER PIC X.", "SQL{EXECUTE BEGIN INSERT INTO T VALUES (:GF); END;}.");
+    let errors = with_unspecified("USQ137=unguaranteed", || lowered_for(&fillers, true).map(|_| ()).unwrap_err());
+    assert_eq!(errors, ["not supported yet: the group :GF in a block of PL/SQL, as two of its items have the same name; write its items"]);
+}
+
+/// USQ139: one table of indicators for a table of groups, which Pro*COBOL allows (Programmer's Guide 10.2, 7-16) without a word on which
+/// column an element is for. It matters for a row whose indicator is -1 when it is sent, and for one whose columns give different ones.
+#[test]
+fn one_indicator_table_for_a_table_of_groups_usq139() {
+    let run = |argument: Option<&str>, toml: &str, procedure: &str| {
+        let text = group_program("", procedure);
+        let of = || outcome_for(toml, &text, true);
+        let (out, result, d) = match argument {
+            Some(a) => with_unspecified(a, of),
+            None => of(),
+        };
+        (out, result, d.statements().last().map(|s| s.values.iter().map(|(_, v)| v.as_deref().unwrap_or("NULL").trim_end().to_string()).collect::<Vec<_>>()).unwrap_or_default())
+    };
+    let other = "other-sql = { sqlcode = 0 }";
+    let insert = "SQL{INSERT INTO T VALUES (:TGE:ONE-I)}. DISPLAY 'DONE'.";
+    let (out, result, values) = run(None, other, insert);
+    assert_eq!((out.as_str(), result), ("DONE\n", Ok(0)));
+    assert_eq!(values, ["1", "2", "3", "a", "b", "c"]);
+    let of_null = format!("MOVE -1 TO ONE-I(2). {insert}");
+    let rows = |rows: &str| answer("SELECT K, V ...", &format!("rows = [{rows}]\nsqlcode = 1403"));
+    let select = "MOVE 'old' TO TGV(1). MOVE 7 TO ONE-I(1). SQL{SELECT K, V INTO :TGE:ONE-I FROM T}. DISPLAY TGV(1) ONE-I(1) ONE-I(2).";
+    let mixed = rows("[1, 'x'], [2, { null = true }]");
+    for argument in [None, Some("USQ139=measured")] {
+        let text = unspecified_text("USQ139", argument);
+        let (out, result, _) = run(argument, other, &of_null);
+        let why = result.unwrap_err();
+        assert!(out.is_empty() && why.starts_with("not supported: the indicator of row 2 is below 0 of :TGE, a table of groups with one table of indicators") && why.ends_with(&text), "{out}{why}");
+        // PHV-280.
+        let (out, result, _) = run(argument, &mixed, select);
+        let why = result.unwrap_err();
+        assert!(out.is_empty() && why.starts_with("not supported: the columns of row 2 have the indicators 0 and -1 of :TGE") && why.ends_with(&text), "{out}{why}");
+    }
+    let accepted = Some("USQ139=unguaranteed");
+    let (out, result, values) = run(accepted, other, &of_null);
+    assert_eq!((out.as_str(), result), ("DONE\n", Ok(0)));
+    assert_eq!(values, ["1", "NULL", "3", "a", "NULL", "c"]);
+    let (out, result, _) = run(accepted, &mixed, select);
+    assert_eq!((out.as_str(), result), ("x  +0000-0001\n", Ok(0)));
+    // PHV-279: where the columns agree, the element has it.
+    let (out, result, _) = run(None, &rows("[1, 'x'], [{ null = true }, { null = true }]"), select);
+    assert_eq!((out.as_str(), result), ("x  +0000-0001\n", Ok(0)));
+}
+
+/// FOR of Pro*COBOL: its host variable is no place-holder; it limits host tables only (Programmer's Guide 10.2, E-30, E-41), and above the
+/// smallest table the table counts (E-24, E-35, E-42, E-65).
+#[test]
+fn for_of_pro_cobol_7_12_7_13_e_30_e_42() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &group_program("", procedure), true);
+        assert_eq!(result, Ok(0), "{procedure}");
+        (out, d.statements().last().map(|s| s.values.iter().map(|(_, v)| v.as_deref().unwrap_or("NULL").trim_end().to_string()).collect::<Vec<_>>()).unwrap_or_default())
+    };
+    let other = "other-sql = { sqlcode = 0 }";
+    let show = "DISPLAY SQLERRD(3).";
+    let prepare = "SQL{PREPARE S1 FROM 'INSERT INTO T VALUES (:N, :B)'}.";
+    let two = ["1", "2", "a", "b"].map(String::from).to_vec();
+    let all = ["1", "2", "3", "a", "b", "c"].map(String::from).to_vec();
+    // PHV-322, 323, 326: the values are those of USING.
+    assert_eq!(run(other, &format!("{prepare} SQL{{FOR :N EXECUTE S1 USING :TK, :TV}}. {show}")), ("+0000000002\n".to_string(), two.clone()));
+    assert_eq!(run(other, &format!("{prepare} MOVE -1 TO TVI(2). SQL{{FOR :N EXECUTE S1 USING :TK, :TV:TVI}}. {show}")).1, ["1", "2", "a", "NULL"]);
+    // PHV-330, 342: a literal, and more than the tables have.
+    assert_eq!(run(other, &format!("{prepare} SQL{{FOR 2 EXECUTE S1 USING :TK, :TV}}. {show}")), ("+0000000002\n".to_string(), two.clone()));
+    assert_eq!(run(other, &format!("{prepare} MOVE 4 TO N. SQL{{FOR :N EXECUTE S1 USING :TK, :TV}}. {show}")), ("+0000000003\n".to_string(), all.clone()));
+    // PHV-328, 343: OPEN which executes.
+    let open = format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}}.");
+    assert_eq!(run(other, &format!("{open} SQL{{FOR :N OPEN C1 USING :TK, :TV}}. {show}")), ("+0000000002\n".to_string(), two.clone()));
+    assert_eq!(run(other, &format!("{open} MOVE 4 TO N. SQL{{FOR :N OPEN C1 USING :TK, :TV}}. {show}")), ("+0000000003\n".to_string(), all.clone()));
+    // PHV-329, 333, 340: static statements.
+    for (count, rows) in [("2", 2), ("40000", 3), ("4", 3)] {
+        for statement in ["INSERT INTO T VALUES (:TK, :TV)", "UPDATE T SET V = :TV WHERE K = :TK", "DELETE FROM T WHERE K = :TK AND V = :TV"] {
+            assert_eq!(run("other-sql = { sqlcode = 0 }", &format!("SQL{{FOR {count} {statement}}}.")).1.len(), 2 * rows, "FOR {count} {statement}");
+        }
+        assert_eq!(run(other, &format!("SQL{{FOR {count} INSERT INTO T VALUES (:TK, :TV)}}. {show}")).0, format!("+000000000{rows}\n"));
+    }
+    // PHV-356: the tables in the select list of INSERT ... SELECT.
+    sends("", "SQL{FOR :N INSERT INTO T SELECT :TK, :TV FROM DUAL}.", &[(":TK(1)", "1"), (":TK(2)", "2"), (":TV(1)", "a"), (":TV(2)", "b"), (":N", "2")]);
+    // PHV-341: FETCH, and the running total.
+    let query = answer("SELECT K, V FROM T", "rows = [[1, 'a'], [2, 'b'], [3, 'c'], [4, 'd'], [5, 'e'], [6, 'f'], [7, 'g']]");
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT K, V FROM T}. MOVE 4 TO N. SQL{OPEN C1}. PERFORM 3 TIMES SQL{FOR :N FETCH C1 INTO :TK, :TV} DISPLAY SQLERRD(3) SQLCODE TV(1) END-PERFORM.";
+    let expected = "+0000000003+0000000000a\n+0000000006+0000000000d\n+0000000007+0000001403g\n";
+    assert_eq!(run(&format!("not-found = 1403\n{query}"), fetch).0.replace(' ', ""), expected);
+    // PHV-303, 338: with single items one execution, whatever the number above 0 is.
+    for (n, statement, values) in [
+        (1, "INSERT INTO T VALUES (:K, :V)", 2), (2, "INSERT INTO T VALUES (:K, :V)", 2), (2, "INSERT INTO T VALUES (:GRP)", 2), (2, "UPDATE T SET V = :V WHERE K = :K", 2),
+        (2, "DELETE FROM T WHERE K = :K", 1), (2, "INSERT INTO T VALUES (1, 'x')", 0), (2, "DELETE FROM T", 0),
+    ] {
+        let sent = run(other, &format!("MOVE {n} TO N. SQL{{FOR :N {statement}}}.")).1;
+        // The host variable of FOR is recorded with those of a static statement.
+        assert_eq!(sent.len(), values + 1, "{statement}: {sent:?}");
+    }
+    assert_eq!(run(other, &format!("{prepare} SQL{{FOR :N EXECUTE S1 USING :K, :V}}.")).1, ["5", "v"]);
+    let single = "SQL{DECLARE C1 CURSOR FOR SELECT K, V FROM T}. SQL{OPEN C1}. SQL{FOR :N FETCH C1 INTO :K, :V}. DISPLAY V. SQL{FETCH C1 INTO :K, :V}. DISPLAY V.";
+    assert_eq!(run(&query, single).0, "a  \nb  \n");
+    // PHV-352: each integer.
+    for picture in ["PIC S9(4) COMP", "PIC 9(4) COMP", "PIC S9(9) COMP-5", "PIC S9(4) COMP-3", "PIC S9(4)", "PIC 9(4)"] {
+        let text = group_program(&format!("01 NN {picture} VALUE 2."), "SQL{FOR :NN INSERT INTO T VALUES (:TK, :TV)}. DISPLAY SQLERRD(3).");
+        let (out, result, _) = outcome_for(other, &text, true);
+        assert_eq!((out.as_str(), result), ("+0000000002\n", Ok(0)), "{picture}");
+    }
+}
+
+/// FOR where Pro*COBOL has none, and what is no number of it (Programmer's Guide 10.2, 7-12, 7-13, E-28, E-40).
+#[test]
+fn for_of_pro_cobol_refused_7_12_7_13() {
+    // Where the grammar has no FOR, the parser tells its own too.
+    let of = |statement: &str, why: &str| {
+        let errors = group_errors("", &format!("SQL{{{statement}}}."), Some(OracleOptions::default()));
+        let ours: Vec<&String> = errors.iter().filter(|e| !e.starts_with("not understood: ")).collect();
+        assert!(ours.len() == 1 && ours[0].contains(why), "{statement}: {errors:?}");
+    };
+    let verbs = "FOR stands before INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN only (Pro*COBOL Programmer's Guide 10.2, 7-12)";
+    let select = "FOR cannot be used in a SELECT statement (Pro*COBOL Programmer's Guide 10.2, 7-13); declare a cursor, and use FOR with its FETCH";
+    of("FOR :N SELECT K INTO :TK FROM T", select);
+    of("FOR :N SELECT K INTO :K FROM T", select);
+    of("FOR :N CALL P(:K)", verbs);
+    of("FOR :N EXECUTE IMMEDIATE :Q", verbs);
+    of("FOR :N EXECUTE BEGIN P(:K); END;", "a block of PL/SQL in EXEC SQL EXECUTE has no FOR (Pro*COBOL Programmer's Guide 10.2, E-28); PREPARE it, and use FOR with its EXECUTE");
+    of("FOR :N MERGE INTO T USING DUAL ON (K = :TK) WHEN NOT MATCHED THEN INSERT (K) VALUES (:TK)", "; PREPARE the MERGE, and use FOR with its EXECUTE");
+    for statement in ["COMMIT", "CLOSE C1", "CONNECT :V IDENTIFIED BY :Q", "PREPARE S1 FROM :Q", "LOCK TABLE T IN EXCLUSIVE MODE", "DEALLOCATE DESCRIPTOR 'a'"] {
+        of(&format!("FOR :N {statement}"), verbs);
+    }
+    of("DECLARE DB1 DATABASE}. SQL{FOR :N AT DB1 INSERT INTO T VALUES (:TK, :TV)", "AT stands before FOR (Pro*COBOL Programmer's Guide 10.2, E-40)");
+    for count in ["1.5", "-1"] {
+        of(&format!("FOR {count} INSERT INTO T VALUES (:TK, :TV)"), "7-13)");
+    }
+    of("FOR :TK(1) INSERT INTO T VALUES (:TK, :TV)", "FOR has a host variable with its colon and without a subscript, which is an integer (Pro*COBOL Programmer's Guide 10.2, 7-13)");
+    of("FOR N INSERT INTO T VALUES (:TK, :TV)", "FOR has a host variable with its colon and without a subscript, which is an integer (Pro*COBOL Programmer's Guide 10.2, 7-13)");
+    // PHV-353.
+    let more = "01 F-2 COMP-2. 01 DEC PIC S9(4)V9 COMP-3.";
+    for count in [":F-2", ":DEC", ":V", ":TK", ":GRP", ":N:I"] {
+        let errors = group_errors(more, &format!("SQL{{FOR {count} INSERT INTO T VALUES (:TK, :TV)}}."), Some(OracleOptions::default()));
+        assert!(errors.iter().any(|e| e.contains("7-13") || e.contains("4-17")), "{count}: {errors:?}");
+    }
+    // PHV-357: no page tells where the values go.
+    of("FOR :N DELETE FROM T WHERE K = :TK RETURNING V INTO :V", "as no page tells where the values of RETURNING go when FOR and host tables execute the statement several times (Pro*COBOL Programmer's Guide 10.2, 5-7, E-23, E-40, E-64); execute it for one row at a time");
+    // PHV-332: the release 8.0 has no literal there, and 8.1 has.
+    for statement in ["INSERT INTO T VALUES (:TK, :TV)", "UPDATE T SET V = :TV", "DELETE FROM T WHERE K = :TK"] {
+        let text = format!("SQL{{FOR 2 {statement}}}.");
+        let errors = group_errors("", &text, of_release(800));
+        assert_eq!(errors, [format!("not allowed: FOR 2 {statement}, as FOR of the release 8.0 has a host variable and no literal (Pro*COBOL Programmer's Guide 8.0.5, 10-12)")]);
+        assert!(lowered_with(&group_program("", &text), of_release(801)).is_ok(), "{statement}");
+    }
+    // PHV-358: a single item beside a table in VALUES, from 8.1 on the first element.
+    let both = "SQL{INSERT INTO T VALUES (:K, :TV)}.";
+    assert!(group_errors("", both, of_release(800))[0].contains("in VALUES of the release 8.0 all have to be, if one is (Pro*COBOL Programmer's Guide 8.0.5, 10-8)"));
+    assert!(lowered_with(&group_program("", both), of_release(801)).is_ok());
+}
+
+/// `lint.sql.for-literal`: a literal in FOR is "illegal" on 7-13 of the Pro*COBOL Programmer's Guide 10.2 and in the syntax of each statement
+/// from 8.1 on (E-23, E-30, E-34, E-40): it is executed, with a remark. Not with a descriptor, for which 10-7 has a literal itself.
+#[test]
+fn a_literal_in_for_is_a_remark_7_13_e_40() {
+    let remarks = |statement: &str, release: u16| {
+        let model = model_with(&group_program("", &format!("SQL{{{statement}}}.")), of_release(release));
+        model.programs[0].issues.iter().filter(|i| i.id == "lint.sql.for-literal").map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>()
+    };
+    let text = "FOR 2 has a literal, which the guide calls illegal in one place and has in the syntax of the statement in another (Pro*COBOL Programmer's Guide 10.2, 7-13, E-40); a host variable is right by both";
+    let expected = [(cobaltite_semantics::Certainty::Remark, text.to_string())];
+    for statement in ["INSERT INTO T VALUES (:TK, :TV)", "UPDATE T SET V = :TV", "DELETE FROM T WHERE K = :TK", "EXECUTE S1 USING :TK", "FETCH C1 INTO :TK", "OPEN C1 USING :TK"] {
+        assert_eq!(remarks(&format!("FOR 2 {statement}"), 1002), expected, "{statement}");
+        assert_eq!(remarks(&format!("FOR :N {statement}"), 1002), [], "{statement}");
+        // The release 8.0 refuses it.
+        assert_eq!(remarks(&format!("FOR 2 {statement}"), 800), [], "{statement}");
+    }
+    for statement in ["FOR 2 ALLOCATE DESCRIPTOR 'in'", "FOR 2 FETCH C1 INTO DESCRIPTOR 'out'", "FOR 2 EXECUTE S1 USING DESCRIPTOR 'in'"] {
+        assert_eq!(remarks(statement, 1002), [], "{statement}");
+    }
+}
+
+/// Pro*COBOL: no subscript outside of a block (Programmer's Guide 10.2, 7-3), and no host variable: PIC A and an edited item (4-16), a binary
+/// item with decimals (4-13).
+#[test]
+fn no_host_variables_of_pro_cobol_4_13_4_16_7_3() {
+    let places = |h: &str| {
+        [
+            format!("INSERT INTO T VALUES ({h})"), format!("UPDATE T SET V = {h}"), format!("DELETE FROM T WHERE V = {h}"), format!("SELECT V INTO :V FROM T WHERE V = {h}"),
+            format!("SELECT V INTO {h} FROM T"), format!("DELETE FROM T RETURNING V INTO {h}"), format!("CALL P({h})"),
+            format!("PREPARE S1 FROM 'DELETE FROM T WHERE V = :A' END-EXEC. EXEC SQL EXECUTE S1 USING {h}"),
+        ]
+    };
+    let subscript = "has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3); MOVE it to an item without OCCURS, and use that";
+    // PHV-369 to 374, 378, 379.
+    for host in [":TV(1)", ":TBS. TV(1)", ":TBS.\nTV(1)", ":TV (1)", ":TV( 1 )", ":TV(I)", ":TGE(1)", ":V:TVI(1)", ":K(1)", ":V(1:2)"] {
+        for statement in places(host) {
+            let errors = group_errors("", &format!("SQL{{{statement}}}."), Some(OracleOptions::default()));
+            assert!(errors.iter().any(|e| e.contains(subscript)), "{statement}: {errors:?}");
+        }
+    }
+    // PHV-375 to 377: what looks like one.
+    for statement in ["SELECT K INTO :K FROM T, U WHERE T.K = :N (+)", "DELETE FROM T WHERE K = :N-(K)", "DELETE FROM T WHERE K IN (:K, :N)", "DELETE FROM T WHERE V = SUBSTR(:V, 1)", "DELETE FROM T WHERE V = CAST(:V AS CHAR(3))", "DELETE FROM T WHERE V = ':V(1)'", "EXECUTE BEGIN P(:TK(1)); :TK(2) := 5; END;"] {
+        let result = lowered_for(&group_program("", &format!("SQL{{{statement}}}.")), true);
+        assert!(result.is_ok(), "{statement}: {:?}", result.err());
+    }
+    // The colon of JSON, with what comes after it (JSON_OBJECT and the constructor JSON, SQL Language Reference 19 and 21).
+    for (entry, is_host) in [("JSON_OBJECT('id' : UPPER(NAME))", false), ("JSON_OBJECT('id':UPPER(NAME))", false), ("JSON_OBJECT('id' : (1))", false), ("JSON_OBJECT(NAME : UPPER(NAME))", false),
+        ("JSON <'a' : UPPER(NAME)>", false), ("JSON_OBJECT('id' : :V)", false), ("JSON_OBJECT('id' : :TV(1))", true)] {
+        let text = group_program("", &format!("SQL{{INSERT INTO T SELECT {entry} FROM U}}.")).replace('<', "{").replace('>', "}");
+        let errors = lowered_for(&text, true).err().unwrap_or_default();
+        assert!(if is_host { errors.iter().any(|e| e.contains(subscript)) } else { errors.is_empty() }, "{entry}: {errors:?}");
+    }
+    // PHV-380 to 390.
+    let alphabetic = "as a PIC A item cannot be a host variable of Pro*COBOL (Programmer's Guide 10.2, 4-16); declare it PIC X";
+    let edited = "as an edited item cannot be a host variable of Pro*COBOL (Programmer's Guide 10.2, 4-16); MOVE it to or from an item which is not edited, and use that";
+    let scaled = "as a binary host variable of Pro*COBOL is an integer, without a scale (Programmer's Guide 10.2, 4-13); declare it COMP-3, or MOVE it to such an item";
+    for (picture, why) in [
+        ("PIC A(3)", alphabetic), ("PIC ZZ9", edited), ("PIC 99/99", edited), ("PIC $$9", edited), ("PIC X/X", edited), ("PIC XBX", edited),
+        ("PIC S9(4)V99 COMP", scaled), ("PIC S9(4)V99 COMP-4", scaled), ("PIC S9(4)V99 COMP-5", scaled), ("PIC S9(4)V99 BINARY", scaled), ("PIC S9(4)P COMP", scaled),
+    ] {
+        for statement in places(":BAD").into_iter().chain(["EXECUTE BEGIN P(:BAD); END;".to_string()]) {
+            group_refused(&format!("01 BAD {picture}."), &statement, why);
+        }
+        // In a group, in a table, and with VAR, which changes nothing.
+        group_refused(&format!("01 GB. 05 GB-K PIC S9(4) COMP. 05 BAD {picture}."), "INSERT INTO T VALUES (:GB)", why);
+        group_refused(&format!("01 GB. 05 BAD {picture} OCCURS 3."), "INSERT INTO T VALUES (:BAD)", why);
+        group_refused(&format!("01 BAD {picture}. EXEC SQL VAR BAD IS STRING(6) END-EXEC."), "INSERT INTO T VALUES (:BAD)", why);
+        // Used by COBOL only, and for another precompiler.
+        let own = format!("01 GB. 05 GB-K PIC S9(4) COMP. 05 BAD {picture}.");
+        assert!(lowered_for(&group_program(&own, "SQL{INSERT INTO T VALUES (:GB-K)}. DISPLAY BAD."), true).is_ok(), "{picture}");
+    }
+    group_refused("01 BAD PIC A(9).", "PREPARE S1 FROM :BAD", alphabetic);
+    group_refused("01 BAD PIC A(9).", "CONNECT :BAD IDENTIFIED BY :V", alphabetic);
+    for (more, item) in [("01 PA PIC A(3). 01 PX REDEFINES PA PIC X(3).", "PX"), ("01 PX PIC A(3)X(3).", "PX"), ("01 PX PIC S9(4)V99.", "PX"), ("01 PX PIC S9(4)V99 COMP-3.", "PX"), ("01 PX PIC S9(4) SIGN TRAILING SEPARATE.", "PX"), ("01 PX PIC S9(4)V COMP.", "PX")] {
+        let result = lowered_for(&group_program(more, &format!("SQL{{INSERT INTO T VALUES (:{item})}}.")), true);
+        assert!(result.is_ok(), "{more}: {:?}", result.err());
+    }
+    // PHV-393: also in a paragraph which is never reached.
+    assert!(!group_errors("", "STOP RUN. NEVER. SQL{INSERT INTO T VALUES (:TV(1))}.", Some(OracleOptions::default())).is_empty());
+}
+
+/// What looks like a refused form of groups, FOR and indicators of Pro*COBOL and goes on running (Programmer's Guide 10.2, 4-19, 4-21, 6-13, 10-7), and
+/// the same forms for other precompilers, which share the code.
+#[test]
+fn neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7() {
+    let runs = |more: &str, statement: &str, oracle: Option<OracleOptions>| {
+        let result = lowered_with(&group_program(more, &format!("SQL{{{statement}}}.")), oracle);
+        assert!(result.is_ok(), "{statement}: {:?}", result.err());
+    };
+    // PHV-316: with VARCHAR=YES two items of level 49 are one host variable.
+    let prepared = "PREPARE S1 FROM 'DELETE FROM T WHERE V = :A' END-EXEC. EXEC SQL";
+    for statement in ["UPDATE T SET V = :L49", "EXECUTE BEGIN P(:L49); END;", "CALL P(:L49)", "CONNECT :L49 IDENTIFIED BY :V", "PREPARE S2 FROM :L49", &format!("{prepared} EXECUTE S1 USING :L49")] {
+        runs("", statement, Some(OracleOptions::of(&[&["VARCHAR=YES".to_string()]]).unwrap()));
+    }
+    // PHV-337: FOR with descriptors.
+    for statement in ["FOR :N ALLOCATE DESCRIPTOR 'in'", "FOR 2 ALLOCATE DESCRIPTOR 'in'", "FOR :N SET DESCRIPTOR 'in' VALUE 1 DATA = :TK", "FOR :N GET DESCRIPTOR 'in' VALUE 1 :TK = DATA", &format!("{prepared} FOR :N EXECUTE S1 USING DESCRIPTOR 'in'")] {
+        runs("", statement, Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap()));
+    }
+    // PHV-361, 364: the indicator after a blank in CALL, RETURNING and a block, and a block with other colons.
+    for statement in ["CALL P(:V :I)", "DELETE FROM T RETURNING V INTO :V :I", "EXECUTE BEGIN P(:V :I); END;", "EXECUTE BEGIN :V INDICATOR :I := :K; END;", "EXECUTE BEGIN :K := :N; FOR J IN :N..:K LOOP NULL; END LOOP; END;"] {
+        runs("", statement, Some(OracleOptions::default()));
+    }
+    // PHV-376: the outer join sign behind a host table is no subscript.
+    runs("", "UPDATE T SET V = 'x' WHERE K IN (SELECT A.K FROM A, B WHERE A.K = B.K (+) AND B.K (+) = :TK)", Some(OracleOptions::default()));
+    runs("", "UPDATE T SET V = 'x' WHERE K IN (SELECT A.K FROM A WHERE A.K = :TK (+))", Some(OracleOptions::default()));
+    // PHV-395, 396: ARRAYLEN ... EXECUTE executes the block once, with single items beside the tables, and FOR limits the elements.
+    let arraylen = "01 N9 PIC S9(9) COMP VALUE 3. EXEC SQL ARRAYLEN TK (N9) EXECUTE END-EXEC.";
+    let block = "SQL{PREPARE S1 FROM 'BEGIN P(:A, :B, :A); END;'}. MOVE 2 TO I.";
+    let run = |execute: &str| {
+        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("BEGIN ...", "sqlcode = 0"));
+        let (_, result, d) = outcome_for(&toml, &group_program(arraylen, &format!("{block} SQL{{{execute}}}.")), true);
+        assert_eq!(result, Ok(0), "{execute}");
+        d.statements().last().unwrap().values.len()
+    };
+    assert_eq!(run("EXECUTE S1 USING :TK, :K, :TK"), 7);
+    assert_eq!(run("FOR :I EXECUTE S1 USING :TK, :K, :TK"), 5);
+    // PHV-391: other precompilers.
+    let others = "01 PA PIC A(3). 01 SC PIC S9(4)V99 COMP.";
+    for statement in ["INSERT INTO T VALUES (:PA)", "INSERT INTO T VALUES (:SC)", "DELETE FROM T WHERE K = :G-ONE"] {
+        runs(others, statement, None);
+        open_esql(|| runs(others, statement, None));
+    }
+}
+
+/// Groups of Pro*COBOL with a VARCHAR, a table beside a single item, in INSERT ALL and beside RETURNING (Programmer's Guide 10.2, 4-17, 4-21, 7-7,
+/// 7-10), and host variables in forms which are near to them.
+#[test]
+fn groups_and_tables_in_other_statements_4_17_7_10() {
+    // PHV-283, 284: a table beside a single item: the first element in VALUES, refused in INTO.
+    let mixed = "01 MX. 05 MX-K PIC S9(4) COMP VALUE 4. 05 MX-T PIC X OCCURS 3 VALUE 'm'.";
+    sends(mixed, "SQL{INSERT INTO T VALUES (:MX)}.", &[(":MX.MX-K", "4"), (":MX.MX-T(1)", "m")]);
+    group_refused(mixed, "SELECT K, V INTO :MX FROM T", "only some of its host variables are tables");
+    // PHV-287.
+    group_refused("01 TX. 05 TXE OCCURS 3. 10 TXG. 15 TX-A PIC S9(4) COMP. 15 TX-B PIC S9(4) COMP.", "INSERT INTO T VALUES (:TGE:TXE)", "a table of groups has no table and no group in it");
+    // PHV-288, 291: a VARCHAR in a group is one value.
+    let inner = "01 G9. 05 G9-K PIC S9(4) COMP VALUE 6. 05 G9-V. 49 G9-L PIC S9(4) COMP VALUE 2. 49 G9-T PIC X(3) VALUE 'xyz'.";
+    let insert = "SQL{INSERT INTO T VALUES (:G9)}.";
+    let with = |option: &str| Some(OracleOptions::of(&[&[option.to_string()]]).unwrap());
+    let (_, result, d) = outcome_with("other-sql = { sqlcode = 0 }", &group_program(inner, insert), with("VARCHAR=YES"));
+    assert_eq!(result, Ok(0));
+    assert_eq!(d.statements()[0].values.iter().map(|(_, v)| v.as_deref().unwrap()).collect::<Vec<_>>(), ["6", "xy"]);
+    assert!(group_errors(inner, insert, with("VARCHAR=NO"))[0].contains("a host variable which is a group has no group in it"));
+    let varying = "01 GY. 05 GY-K PIC S9(4) COMP VALUE 6. 05 GY-V PIC X(3) VARYING.";
+    let sent = sent_by(varying, "MOVE 2 TO GY-V-LEN. MOVE 'xyz' TO GY-V-ARR. SQL{INSERT INTO T VALUES (:GY)}.");
+    assert_eq!(sent.iter().map(|(_, v)| v.as_str()).collect::<Vec<_>>(), ["6", "xy"]);
+    // PHV-295, 296, 300.
+    let one = [(":GRP.GK", "1"), (":GRP.GV", "ab")];
+    sends("", "SQL{INSERT ALL INTO T VALUES (:GRP) INTO U VALUES (:G-ONE) SELECT 1 FROM DUAL}.", &[one[0], one[1], (":G-ONE.G-ONE-K", "9")]);
+    sends("", "SQL{INSERT INTO T VALUES (:GRP, ':GRP')}.", &one);
+    let returning = group_program("", "SQL{INSERT INTO T VALUES (:GRP) RETURNING K INTO :N}. DISPLAY N.");
+    let (out, result, _) = outcome_for(&answer("INSERT INTO T ...", "rows = [[8]]"), &returning, true);
+    assert_eq!((out.as_str(), result), ("+0008\n", Ok(0)));
+    // PHV-305: FETCH with FOR into a table of groups.
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT K, V FROM T}. SQL{OPEN C1}. SQL{FOR :N FETCH C1 INTO :TGE}. DISPLAY SQLERRD(3) TGV(1) TGV(2) TGV(3).";
+    let (out, result, _) = outcome_for(&answer("SELECT K, V FROM T", "rows = [[7, 'x'], [8, 'y'], [9, 'z']]"), &group_program("", fetch), true);
+    assert_eq!((out.as_str(), result), ("+0000000002x  y  c  \n", Ok(0)));
+    // PHV-314, 381: a descriptor.
+    let described = |more: &str, item: &str| group_errors(more, &format!("SQL{{SET DESCRIPTOR 'in' VALUE 1 DATA = {item}}}."), with("DYNAMIC=ANSI"));
+    let errors = described("", ":GRP");
+    assert!(errors.len() == 1 && errors[0].contains("a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT"), "{errors:?}");
+    let errors = described("01 PA PIC A(3).", ":PA");
+    assert!(errors.len() == 1 && errors[0].contains("as a PIC A item cannot be a host variable of Pro*COBOL"), "{errors:?}");
+    // PHV-327, 339, 356: tables and single items with FOR.
+    group_refused("", "FOR :N UPDATE T SET V = :TV WHERE K = :N", "only some of its host variables are tables");
+    for n in ["1", "2"] {
+        sends("", &format!("MOVE {n} TO N. SQL{{FOR :N INSERT INTO T VALUES (:N, :TV)}}."), &[(":N", n), (":TV(1)", "a"), (":N", n)]);
+    }
+    // PHV-363, 366: an indicator after a blank in WHERE and in a select list, where a name alone is an alias.
+    sends("", "MOVE -1 TO I. SQL{DELETE FROM T WHERE V = :V :I}.", &[(":V", "NULL")]);
+    let of = |list: &str| {
+        let text = group_program("", &format!("MOVE -1 TO I. SQL{{SELECT {list} INTO :N FROM DUAL}}."));
+        let (_, result, d) = outcome_for(&answer("SELECT ...", "rows = [[1]]"), &text, true);
+        assert_eq!(result, Ok(0), "{list}");
+        d.statements()[0].values.clone()
+    };
+    assert_eq!(of(":K :I"), [(":K".to_string(), None)]);
+    assert_eq!(of(":K A"), [(":K".to_string(), Some("5".to_string()))]);
+    assert_eq!(of(":K AS A"), [(":K".to_string(), Some("5".to_string()))]);
+    // PHV-392: two errors in one statement: it is refused, with one of them or both.
+    let errors = group_errors("01 PA PIC A(3).", "SQL{INSERT INTO T VALUES (:TV(1), :PA)}.", Some(OracleOptions::default()));
+    assert!(errors[0].contains("7-3") || errors[0].contains("4-16"), "{errors:?}");
+}
+
+/// docs/using/input/sql.md, "Groups, indicators and FOR of Pro*COBOL", in each language: its program runs, and each message which its table quotes
+/// is that of a program with the form.
+#[test]
+fn the_guide_of_groups_and_for() {
+    let guides = ["", "zh/", "ja/"].map(|l| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/input/sql.md"));
+        let text = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+        let from = text.find("<a id=\"procobol-groups-and-for\"></a>").unwrap();
+        let section = &text[from..];
+        let title = section.find("\n## ").unwrap() + 4;
+        section[..title + section[title..].find("\n## ").unwrap()].to_string()
+    });
+    let program = |section: &str| section.split("```cobol\n").nth(1).unwrap().split("```").next().unwrap().to_string();
+    let example = program(&guides[0]);
+    assert!(guides.iter().all(|g| program(g) == example));
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{example}");
+    let (_, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source, true);
+    assert_eq!(result, Ok(0));
+    let sent: Vec<Vec<&str>> = d.statements().iter().map(|s| s.values.iter().map(|(_, v)| v.as_deref().unwrap().trim_end()).collect()).collect();
+    assert_eq!(sent, [vec!["1", "SMITH"], vec!["1"], vec!["SMITH"]]);
+    let bad = "01 PA PIC A(3). 01 ED PIC ZZ9. 01 SC PIC S9(4)V99 COMP. 01 LONG-I PIC S9(9) COMP.";
+    for (statement, release, message) in [
+        ("DELETE FROM T WHERE K = :GRP", 1002, "a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT"),
+        ("DELETE FROM T RETURNING K, V INTO :GRP", 1002, "USQ137"),
+        ("INSERT INTO T VALUES (:GRP:I)", 1002, "the indicator of a group is a group or a table of indicators"),
+        ("INSERT INTO T VALUES (:V:LONG-I)", 1002, "one is a signed integer of 2 bytes"),
+        ("INSERT INTO T VALUES (:TV(1))", 1002, "has a subscript or is a part of an item"),
+        ("INSERT INTO T VALUES (:TGE.TGK)", 1002, "is an item of the table"),
+        ("INSERT INTO T VALUES (:PA)", 1002, "a PIC A item cannot be a host variable"),
+        ("INSERT INTO T VALUES (:ED)", 1002, "an edited item cannot be a host variable"),
+        ("INSERT INTO T VALUES (:SC)", 1002, "is an integer, without a scale"),
+        ("FOR :N SELECT K INTO :TK FROM T", 1002, "FOR cannot be used in a SELECT statement"),
+        ("FOR :N CALL P(:K)", 1002, "FOR stands before"),
+        ("FOR :N EXECUTE BEGIN P(:K); END;", 1002, "has no FOR"),
+        ("DECLARE C1 CURSOR FOR SELECT K FROM T END-EXEC. EXEC SQL FOR :N OPEN C1", 1002, "not for a query"),
+        ("INSERT INTO T VALUES (:TGE)", 800, "the release 8.0"),
+        ("INSERT INTO T VALUES (:K, :TV)", 800, "the release 8.0"),
+    ] {
+        let errors = group_errors(bad, &format!("SQL{{{statement}}}."), of_release(release));
+        assert!(errors.iter().any(|e| e.contains(message)), "{statement}: {errors:?}");
+        assert!(guides.iter().all(|g| g.contains(&format!("`{message}`"))), "{message}");
+    }
+}
+
+/// Pro*COBOL: the text which a database gets: each group is its items (Programmer's Guide 10.2, 4-17), without its indicators, which the host
+/// variables have, also where the group of indicators is a value too; a name on two lines is in one piece. The text of the program stays
+/// that of messages and answers. PHV-402 and PHV-403 of design/cases/procobol-host-variables.tsv.
+#[test]
+fn text_for_the_database_with_groups_4_17() {
+    let more = "01 OUTR. 05 INR. 10 IK PIC S9(4) COMP. 10 IV PIC X(3).";
+    let texts = |statement: &str| {
+        let programs = lowered_for(&group_program(more, &format!("SQL{{{statement}}}.")), true).unwrap_or_else(|e| panic!("{statement}: {e:?}"));
+        let all: Vec<_> = programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
+            cobaltite_ir::Operation::Sql(s) => Some((s.text.clone(), s.sent().to_string())),
+            _ => None,
+        }).collect();
+        assert_eq!(all.len(), 1, "{statement}");
+        all[0].clone()
+    };
+    for (statement, sent) in [
+        ("INSERT INTO T VALUES (:GRP)", "INSERT INTO T VALUES (:GRP.GK, :GRP.GV)"),
+        ("INSERT INTO T VALUES (:GRP:GRI)", "INSERT INTO T VALUES (:GRP.GK, :GRP.GV)"),
+        ("INSERT INTO T VALUES (:GRP INDICATOR :GRI, ':GRP')", "INSERT INTO T VALUES (:GRP.GK, :GRP.GV, ':GRP')"),
+        ("INSERT INTO T VALUES (:GRP:GRI, :GRI)", "INSERT INTO T VALUES (:GRP.GK, :GRP.GV, :GRI.GKI, :GRI.GVI)"),
+        ("INSERT INTO T VALUES (:OUTR.INR, :K)", "INSERT INTO T VALUES (:OUTR.INR.IK, :OUTR.INR.IV, :K)"),
+        ("INSERT INTO T VALUES (:OUTR. INR, :K)", "INSERT INTO T VALUES (:OUTR.INR.IK, :OUTR.INR.IV, :K)"),
+        ("INSERT INTO T VALUES (:OUTR.\nINR, :K)", "INSERT INTO T VALUES (:OUTR.INR.IK, :OUTR.INR.IV, :K)"),
+        ("INSERT INTO T VALUES (:GRP. GK, :V :GRI. GVI)", "INSERT INTO T VALUES (:GRP.GK, :V :GRI.GVI)"),
+        ("INSERT INTO T VALUES (:GRP.GK, :V :I)", "INSERT INTO T VALUES (:GRP.GK, :V :I)"),
+    ] {
+        assert_eq!(texts(statement), (statement.replace('\n', " "), sent.to_string()));
+    }
+}
+
+/// Pro*COBOL: an indicator is "prefixed with a colon and appended to its associated host variable" (Programmer's Guide 10.2, 2-5, 4-19), with
+/// blanks or a new line between them too; in a block `:A := :B` and `:N..:K` have none.
+#[test]
+fn indicators_after_a_blank_4_19() {
+    for between in ["", " ", "\n", " INDICATOR ", " INDICATOR"] {
+        sends("", &format!("MOVE -1 TO I. SQL{{INSERT INTO T VALUES (:K, :V{between}:I)}}."), &[(":K", "5"), (":V", "NULL")]);
+        sends("", &format!("MOVE -1 TO I. SQL{{UPDATE T SET V = :V{between}:I WHERE K = :K}}."), &[(":V", "NULL"), (":K", "5")]);
+        sends("", &format!("MOVE -1 TO TVI(2). SQL{{INSERT INTO T VALUES (:TV{between}:TVI)}}."), &[(":TV(1)", "a"), (":TV(2)", "NULL"), (":TV(3)", "c")]);
+        let get = format!("SQL{{SELECT V INTO :V{between}:I FROM T}}. DISPLAY I.");
+        let (out, result, _) = outcome_for(&answer("SELECT V ...", "rows = [[{ null = true }]]"), &group_program("", &get), true);
+        assert_eq!((out.as_str(), result), ("-0001\n", Ok(0)), "{between:?}");
+    }
+    // PHV-400: one host variable twice, once with an indicator, as the guide tells it (docs/using/input/sql.md#procobol-groups-and-for).
+    sends("", "MOVE -1 TO I. SQL{UPDATE T SET A = :V:I, B = :V}.", &[(":V", "NULL"), (":V", "v")]);
+    for l in ["", "zh/", "ja/"] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/input/sql.md"));
+        assert!(std::fs::read_to_string(path).unwrap().contains("`UPDATE T SET A = :V:I, B = :V`"), "{l}");
+    }
+    sends("", "MOVE -1 TO I. SQL{INSERT INTO T VALUES (:V:I, :V)}.", &[(":V", "NULL"), (":V", "v")]);
 }
 
 /// INSERT with SET, with more than one row in VALUES and with BY NAME (insert_set_clause, insert_values_clause and by_name_position_clause of
@@ -4342,8 +5043,8 @@ fn for_of_open() {
 
 /// Pro*COBOL: "simple host variables are treated as host tables of dimension one and Pro*COBOL
 /// always uses the smallest declared dimension" (G 7-10; 7-7 for INTO). So OPEN with tables and
-/// scalars in USING is for the first element of the tables, and FOR :n before an OPEN without
-/// tables can only be 1, as FOR must not exceed the smallest dimension (G 7-12, E-51, 9-21).
+/// scalars in USING is for the first element of the tables. FOR "can only be used when the OPEN is equivalent to EXECUTE" (E-52),
+/// which that of a query is not: refused before the run, whatever its number is.
 #[test]
 fn open_with_scalars_of_pro_cobol() {
     let fill = "MOVE 'AA' TO NAMES(1). MOVE 'BB' TO NAMES(2). MOVE 'CC' TO NAMES(3). MOVE 'ZZ' TO Q.";
@@ -4364,19 +5065,17 @@ fn open_with_scalars_of_pro_cobol() {
     let (shown, values) = run(&of_two, 0, two, "OPEN C2 USING :NAMES, :Q");
     assert_eq!(shown, ("B    \n".to_string(), Ok(0)));
     assert_eq!(values, [pair(":Q(1)", "AA "), pair(":NAME", &zz)]);
-    let (shown, values) = run(&of_two, 1, two, "FOR :N OPEN C2 USING :NAMES, :Q");
-    assert_eq!(shown, ("B    \n".to_string(), Ok(0)));
-    assert_eq!(values, [pair(":Q(1)", "AA "), pair(":NAME", &zz), pair(":N", "1")]);
-    let ((_, result), _) = run(&of_two, 2, two, "FOR :N OPEN C2 USING :NAMES, :Q");
-    assert_eq!(result.unwrap_err(), "there are 2 rows, but a table only has 1: FOR :N OPEN C2 USING :NAMES, :Q");
-    // No table: FOR can only be 1.
-    let of_one = answer("SELECT NAME FROM CUST WHERE A = :Q", "with = { 'Q' = 'ZZ' }\nrows = [['C']]");
-    for open in ["FOR :N OPEN C1 USING :Q", "FOR :N OPEN C1"] {
-        let (shown, values) = run(&of_one, 1, one, open);
-        assert_eq!(shown, ("C    \n".to_string(), Ok(0)), "{open}");
-        assert!(values.contains(&pair(":Q", &zz)) && values.contains(&pair(":N", "1")), "{open}: {values:?}");
-        let ((_, result), _) = run(&of_one, 3, one, open);
-        assert_eq!(result.unwrap_err(), format!("there are 3 rows, but a table only has 1: {open}"));
+    for (declare, open) in [(two, "FOR :N OPEN C2 USING :NAMES, :Q"), (two, "FOR 1 OPEN C2 USING :NAMES, :Q"), (one, "FOR :N OPEN C1 USING :Q"), (one, "FOR :N OPEN C1")] {
+        let errors = lowered_for(&source(&format!("{declare} SQL{{{open}}}.")), true).map(|_| ()).unwrap_err();
+        let why = "as FOR of OPEN is only for a prepared statement which OPEN executes as EXECUTE does, not for a query (Pro*COBOL Programmer's Guide 10.2, E-52); leave FOR out";
+        assert_eq!(errors, [format!("not allowed: {open}, {why}")]);
+    }
+    // Of a prepared query only the run can tell it.
+    for n in ["1", "0"] {
+        let prepared = format!("MOVE 'SELECT NAME FROM CUST' TO Q. MOVE {n} TO N. SQL{{PREPARE S1 FROM :Q}}. SQL{{DECLARE C3 CURSOR FOR S1}}. DISPLAY 'BEFORE'. SQL{{FOR :N OPEN C3}}. DISPLAY 'NO'.");
+        let (out, result, _) = outcome_for(&format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT NAME FROM CUST", "rows = [['C']]")), &source(&prepared), true);
+        assert_eq!(out, "BEFORE\n");
+        assert_eq!(result.unwrap_err(), "not allowed: FOR :N OPEN C3, as FOR of OPEN is only for a prepared statement which OPEN executes as EXECUTE does, not for a query (Pro*COBOL Programmer's Guide 10.2, E-52); leave FOR out");
     }
 }
 
@@ -6331,15 +7030,9 @@ MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. 
     }
     let (out, result, _) = with_unspecified("USQ097=unguaranteed", comp);
     assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1 10000\nI2     0\nI3     5\n", Ok(0)));
-    // One of DISPLAY has not the bytes of an integer.
-    let (out, result, _) = outcome_with(&toml(10000, 1, 1), &source(""), Some(OracleOptions::default()));
-    let failed = result.unwrap_err();
-    assert!(
-        out.is_empty()
-            && failed.contains("not supported: the indicator I1 of :X gets 10000, the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not")
-            && failed.contains("gets the length, -2 only where it is too large for it (4-19, 5-3)"),
-        "{out}{failed}"
-    );
+    // One of DISPLAY is no indicator (4-18).
+    let errors = lowered_with(&source(""), Some(OracleOptions::default())).unwrap_err();
+    assert!(errors[0].contains("not allowed: I1 cannot be an indicator, as one is a signed integer of 2 bytes, PIC S9(4) COMP (Pro*COBOL Programmer's Guide 10.2, 4-18)"), "{errors:?}");
 }
 
 /// Binary host variables of `usage` which get numbers in every way: H, F, D and U by SELECT INTO, the group G, the table TH
@@ -8201,7 +8894,7 @@ fn with_whole_sqlca(data: &str, procedure: &str) -> String {
 /// design/cases/procobol-host-variables.tsv; with a database tests/oracle/sqlrows.cbl of cobaltite-cli.
 #[test]
 fn errors_in_a_row_of_host_tables_7_6_8_6() {
-    let data = "01 T. 05 TV PIC S9(4) COMP OCCURS 3. 01 V3. 05 E1 PIC -(5)9. 05 E2 PIC -(5)9. 05 E3 PIC -(5)9.";
+    let data = "01 T. 05 TV PIC S9(4) COMP OCCURS 3. 01 V1 PIC S9(4) COMP. 01 V3. 05 E1 PIC -(5)9. 05 E2 PIC -(5)9. 05 E3 PIC -(5)9.";
     let values = "MOVE TV(1) TO E1. MOVE TV(2) TO E2. MOVE TV(3) TO E3. DISPLAY V3.";
     let run = |toml: &str, procedure: &str| {
         let (out, result, _) = outcome_for(toml, &with_whole_sqlca(data, procedure), true);
@@ -8218,7 +8911,7 @@ fn errors_in_a_row_of_host_tables_7_6_8_6() {
     assert_eq!(run(&fetches, &twice), ("    0    3 [        ] 00000\n-1476    4 [        ] 22012\n     4     2     3\n".to_string(), Ok(0)));
     // Without host tables, and for OPEN, such an answer is refused.
     for (toml, procedure) in [
-        (answer("SELECT V ...", error), "SQL{SELECT V INTO :S FROM T}.".to_string()),
+        (answer("SELECT V ...", error), "SQL{SELECT V INTO :V1 FROM T}.".to_string()),
         (answer("SELECT V FROM T", error), "SQL{DECLARE C1 CURSOR FOR SELECT V FROM T}. SQL{OPEN C1}.".to_string()),
         (answer("DELETE ...", error), "SQL{DELETE FROM T WHERE V = :TV}.".to_string()),
     ] {
@@ -12611,9 +13304,9 @@ fn rows_processed_after_a_failure_are_undefined_8_9_usq118() {
     assert!(out == "MOVED\n" && e.contains(&unspecified_text("USQ118", None)), "{out}{e}");
     // An answer which has it, and one of host tables, where it is the rows before the error (7-6) and the answer has to have it.
     for (before, statement, answered) in [
-        ("", "INSERT INTO T VALUES (:TAB)", "INSERT INTO T VALUES (:TAB)"),
-        ("", "UPDATE T SET B = 1 WHERE A = :TAB", "UPDATE T SET B = 1 WHERE A = :TAB"),
-        ("", "DELETE FROM T WHERE A = :TAB", "DELETE FROM T WHERE A = :TAB"),
+        ("", "INSERT INTO T VALUES (:T)", "INSERT INTO T VALUES (:T)"),
+        ("", "UPDATE T SET B = 1 WHERE A = :T", "UPDATE T SET B = 1 WHERE A = :T"),
+        ("", "DELETE FROM T WHERE A = :T", "DELETE FROM T WHERE A = :T"),
         ("SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM T}. SQL{OPEN C1}.", "FETCH C1 INTO :NAMES", "FETCH C1 ..."),
     ] {
         let given = format!(
@@ -12629,7 +13322,7 @@ fn rows_processed_after_a_failure_are_undefined_8_9_usq118() {
         assert!(out.is_empty() && e.contains("has no `row-count`") && e.contains("the rows before that of the error") && !e.contains("USQ118"), "{statement}: {e}");
     }
     // A block of PL/SQL is no table operation, also as a prepared statement with a host table: the point.
-    let block = source("SQL{PREPARE S1 FROM 'BEGIN P1(:A); END;'}. SQL{UPDATE T SET A = 1}. SQL{EXECUTE S1 USING :TAB}. MOVE SQLERRD(3) TO C. DISPLAY SQLCODE. DISPLAY C.");
+    let block = source("SQL{PREPARE S1 FROM 'BEGIN P1(:A); END;'}. SQL{UPDATE T SET A = 1}. SQL{EXECUTE S1 USING :T}. MOVE SQLERRD(3) TO C. DISPLAY SQLCODE. DISPLAY C.");
     let (out, result, _) = outcome_for(&answers("BEGIN P1(:A); END;"), &block, true);
     let e = result.unwrap_err();
     assert!(out == "-0000000942\n" && e.contains("which failed with SQLCODE -942") && e.contains(&unspecified_text("USQ118", None)), "{out}{e}");
@@ -16759,9 +17452,9 @@ fn execute_using_tables_and_items_usq134_9_11_e_30() {
     assert_eq!(run("EXECUTE S1 USING :NAMES, :N"), one(["AA", "5"]));
     assert_eq!(run("EXECUTE S1 USING :N, :NAMES"), one(["5", "AA"]));
     assert_eq!(run("FOR 1 EXECUTE S1 USING :NAMES, :N"), one(["AA", "5"]));
-    // FOR may not be more than the smallest of them, which is one (7-10, 7-12).
-    let (out, result, _) = run("FOR 2 EXECUTE S1 USING :NAMES, :N");
-    assert_eq!((out.as_str(), result), ("BEFORE\n", Err("there are 2 rows, but a table only has 1: FOR 2 EXECUTE S1 USING :NAMES, :N".to_string())));
+    // Whatever FOR above 0 is: "only one record is then processed" (9-11).
+    assert_eq!(run("FOR 2 EXECUTE S1 USING :NAMES, :N"), one(["AA", "5"]));
+    assert_eq!(run("FOR :N EXECUTE S1 USING :N, :NAMES"), one(["5", "AA"]));
     // A block, which tables go to whole only with ARRAYLEN ... EXECUTE (6-13), is executed once, with the first element of the table.
     let block = program("EXECUTE S1 USING :NAMES, :N").replace("INSERT INTO T VALUES (:A, :B)", "BEGIN P(:A, :B); END;");
     let errors = lowered_for(&block, true).map(|_| ()).unwrap_err();

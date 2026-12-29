@@ -26,7 +26,7 @@
 //! UNSAFE_NULL=YES.
 
 use cobaltite_runtime::calls::TextFunction;
-use cobaltite_runtime::sql::{AreasUse, SqlAction};
+use cobaltite_runtime::sql::{AreasUse, SqlAction, SqlNumber};
 use cobaltite_runtime::Kind;
 
 use crate::checks::{self, expression, operand, place};
@@ -72,6 +72,8 @@ pub fn end_places<'a>(end: &'a End, program: &'a Program) -> Vec<&'a Place> {
 /// statement, which can be one (the targets of INTO after an exception, PL/SQL Language Reference 23, 7-2); and a host
 /// variable which gets a NULL with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4).
 ///
+/// After a statement of Pro*COBOL whose FOR is 0 it is all of the SQLCA (Programmer's Guide 8.0.5, 10-12).
+///
 /// Of Db2 a field which the program names has to be in the answer, or the statement is refused; so only a copy of the SQLCA
 /// can have one which is not known.
 pub fn can_arise(programs: &[Program]) -> bool {
@@ -91,7 +93,9 @@ pub fn can_arise(programs: &[Program]) -> bool {
                 };
                 // A NULL for a host variable without an indicator, in the items of INTO or of a descriptor (5-4, 14-30).
                 let leaves_null = s.oracle.is_some_and(|o| o.unsafe_null);
-                has_area && (all || named && looks) || is_block && !s.uses.is_empty() || leaves_null
+                // FOR of 0 leaves all of the SQLCA so (USQ138), and SQLCODE is looked at in every program.
+                let may_be_none = s.oracle.is_some() && s.rows.as_ref().is_some_and(|r| r.wanted.as_ref().is_some_and(|n| !matches!(n, SqlNumber::Constant(1..))));
+                has_area && (all || named && looks || may_be_none) || is_block && !s.uses.is_empty() || leaves_null
             }
             _ => false,
         })

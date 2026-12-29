@@ -2556,7 +2556,7 @@ public class GivenValues {
         }) {
             System.out.println("called " + java.util.Arrays.toString(CobolDatabase.givenValues(t)));
         }
-        System.out.println("only given " + CobolDatabase.onlyGiven("BEGIN SELECT A INTO :V(2) FROM T WHERE F(:V(1)) = 1; END;", "V"));
+        System.out.println("only given " + CobolDatabase.onlyGiven("BEGIN SELECT A INTO :V(2) FROM T WHERE F(:V(1)) = 1; END;", "V") + " " + CobolDatabase.onlyGiven("BEGIN :V :I(2) := :W(1); END;", "V"));
         for (String kind : new String[] {"Number", "Text", "Char", "National", "Date", "Boolean", "Clob"}) {
             asked("BEGIN P(:1); END;", List.of(kind));
         }
@@ -2762,7 +2762,7 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
             "called [true]",
             "called [true]",
             "called [true, true, true]",
-            "only given false",
+            "only given false true",
         ],
         "{shown}"
     );

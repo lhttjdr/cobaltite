@@ -233,8 +233,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // A block of PL/SQL: CALL, EXECUTE of one, or dynamic SQL which executes one.
         let call_text = match &s.action {
             SqlAction::Call => Some(match words(&s.text).first().map(String::as_str) {
-                Some("EXECUTE") => s.text.splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
-                _ => s.text.clone(),
+                Some("EXECUTE") => s.sent().splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
+                _ => s.sent().to_string(),
             }),
             _ => None,
         };
@@ -467,7 +467,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let (t, names) = if is_dynamic { bound_dynamic(text) } else { bound(text) }.or_else(wrong)?;
             let at: Option<Vec<usize>> = match is_dynamic {
                 true => (names.len() == binds.len()).then(|| (0..names.len()).collect()),
-                false => names.iter().map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect(),
+                // The second use of a name is the second host variable of that name, which can have another indicator, or be the second
+                // FILLER of a group; where the statement has it only once among its host variables, that one.
+                false => names
+                    .iter()
+                    .enumerate()
+                    .map(|(k, n)| {
+                        let before = names[..k].iter().filter(|x| x.eq_ignore_ascii_case(n)).count();
+                        let mut own = hosts.iter().enumerate().filter(|(_, h)| h.name.trim_start_matches(':').eq_ignore_ascii_case(n)).map(|(i, _)| i);
+                        let first = own.next()?;
+                        Some(if before == 0 { first } else { own.nth(before - 1).unwrap_or(first) })
+                    })
+                    .collect(),
             };
             match at {
                 Some(at) => Ok((t, at)),
@@ -643,7 +654,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // its row. For more rows than one each would be a bind array (SQL Language
                     // Reference 23, returning_clause), and what host variables which are not
                     // tables get then, the Guide does not tell (5-7, E-24, E-42, E-65).
-                    let (t, at) = to_bind(&s.text)?;
+                    let (t, at) = to_bind(without_for(s.sent()))?;
                     let marks: Vec<String> = (1..=into_numbers.len()).map(|k| format!(":{}", at.len() + k)).collect();
                     let t = format!("{} INTO {}", t.trim_end(), marks.join(", "));
                     let returning: Vec<Returning> = into_numbers
@@ -661,7 +672,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         .collect();
                     return returned_row(db, &t, &chosen(&at), &returning, first, nothing_found, mode, &text);
                 }
-                let (t, at) = to_bind(&s.text)?;
+                let (t, at) = to_bind(without_for(s.sent()))?;
                 // As many rows as it can take, a row or as many as the smallest table has (7-5), and
                 // one more, to tell whether there are too many. A column of locators of LOBs is
                 // fetched as locators, and each row which a locator takes keeps its LOB for it.
@@ -711,7 +722,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
             SqlAction::Execute => {
-                let (mut t, at) = to_bind(without_for(&s.text))?;
+                let (mut t, at) = to_bind(without_for(s.sent()))?;
                 let mut given = chosen(&at);
                 // CURRENT OF is the row which the cursor fetched last (G 4-6, 5-12): the ROWID
                 // which its FETCH got. "If no fetch has been done or if the cursor is not open,
@@ -802,8 +813,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             SqlAction::Call => {
                 let t = match first {
-                    "EXECUTE" => s.text.splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
-                    _ => s.text.clone(),
+                    "EXECUTE" => s.sent().splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
+                    _ => s.sent().to_string(),
                 };
                 let (mut t, names) = bound(&t).or_else(wrong)?;
                 let returns = match s.into.as_slice() {
@@ -2536,9 +2547,10 @@ fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
                 i += 2;
             }
             ':' if chars.get(i + 1).is_some_and(|&c| is_name(c) && c != '-') => {
-                // Right after another one, with no blank, or after INDICATOR after one, it is its indicator.
+                // After another one, with a blank or none (Pro*COBOL Programmer's Guide 10.2, 2-5, 4-19), or after INDICATOR after one, it is its
+                // indicator.
                 let n = tokens.len();
-                let indicator = (matches!(tokens.last(), Some(Token::Bind(..))) && i > 0 && !chars[i - 1].is_whitespace())
+                let indicator = matches!(tokens.last(), Some(Token::Bind(_, false)))
                     || (n >= 2 && matches!(&tokens[n - 1], Token::Word(w) if w == "INDICATOR") && matches!(tokens[n - 2], Token::Bind(..)));
                 let end = host_name_end(&chars, i + 1);
                 tokens.push(Token::Bind(chars[i + 1..end].iter().collect::<String>().to_uppercase(), indicator));
@@ -3325,6 +3337,7 @@ mod tests {
         for text in [
             "BEGIN :V(2) := 'A'; END;",
             "BEGIN :V:I(2) := :W(1); END;",
+            "BEGIN :V :I(2) := :W(1); END;",
             "BEGIN SELECT A INTO :V(2) FROM T; END;",
             "BEGIN FETCH C BULK COLLECT INTO :V LIMIT :W(1); END;",
             "BEGIN EXECUTE IMMEDIATE 'X' USING OUT :V(2); END;",

@@ -60,7 +60,7 @@ rows = [["SMITH"]]
 
 `with` の中の名前は文中と同じように書きます。表の要素は `"NAMES(2)"`、構造の中のものは `"REC.ID"` です。文がそれを使わない場合はエラーになります。
 
-`OPEN ... USING` では、`with` に書く名前はカーソルの問い合わせのホスト変数の名前です。`USING` の表は、その各要素について `NAME(1)` から `NAME(n)` までの値を与えます。`n` は `FOR :n OPEN` の数で、なければ最も小さい表のすべての要素です。答えは `FOR :n` を書いても書かなくてもかまいません。スカラーは要素 1 つの表で、最も小さい表が数を決めます（G 7-10、7-7）。`USING` にスカラーもあれば `NAME(1)` だけが与えられ、`FOR :n` は最も小さい表を超えてはならないので（G 7-12）1 にしかなりません。表のない `FOR :n OPEN` も同じです。`VALUES` に表とスカラーがある INSERT も同じで、Pro*COBOL は表の最初の要素だけについて実行し、警告を出します（G 7-10）。Cobaltite もそうします。
+`OPEN ... USING` では、`with` に書く名前はカーソルの問い合わせのホスト変数の名前です。`USING` の表は、その各要素について `NAME(1)` から `NAME(n)` までの値を与えます。`n` は `FOR :n OPEN` の数で、なければ最も小さい表のすべての要素です。答えは `FOR :n` を書いても書かなくてもかまいません。スカラーは要素 1 つの表で、最も小さい表が数を決めます（G 7-10、7-7）。`USING` にスカラーもあれば `NAME(1)` だけが与えられます。Pro*COBOL では問い合わせの `OPEN` に `FOR` はありません（[集団項目と FOR](#procobol-groups-and-for)）。`VALUES` に表とスカラーがある INSERT も同じで、Pro*COBOL は表の最初の要素だけについて実行し、警告を出します（G 7-10）。Cobaltite もそうします。
 
 ## 複数の行と、次でない行
 
@@ -435,8 +435,6 @@ NULL を返す PL/SQL ブロックや `CALL` は、`sets` に `{ null = true }` 
 
 Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目からなるグループを VARCHAR として扱います。既定の `VARCHAR=NO` では二つのホスト変数のグループです。`PIC N` または `PIC G` の VARCHAR は拒否されます（G 4-21、14-31）。
 
-ホスト変数がグループのとき、その標識変数はグループ（項目より少なくてもよく、前の項目に対応します）か基本項目の標識変数表にできます。ホスト表がグループのときは、一つの基本項目の標識変数表にできます（G 4-20、7-15）。基本項目のホスト表に対する短い基本項目の標識変数表は拒否されます。
-
 `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE`、`COMMENT ON` は解析されます。AUDIT、NOAUDIT、ANALYZE、COMMENT はデータ定義文で、ほかのデータ定義文と同じく前後でトランザクションをコミットします（SQL Language Reference 23、第 10 章）。
 
 `CALL "SQLGLM"` と `CALL "SQLGLS"` はインタープリタとコンパイル済みプログラムの両方にあります：
@@ -473,6 +471,64 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 - テキストは Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）、21（72-59）のもので、どれも同じです。
 
 `BEGIN` または `DECLARE` で始まる動的 SQL のテキストは PL/SQL ブロックです。`PREPARE` と `EXECUTE ... USING` ではホスト変数はすべて USING に置き、回答は出力のホスト変数を `sets` で返し、名前は USING のホスト変数名かブロックのプレースホルダ名にできます。ブロック内の表はその中の文から見つけます（G 9-22）。
+
+<a id="procobol-groups-and-for"></a>
+
+## Pro*COBOL の集団項目、標識変数、FOR
+
+集団項目は、`SELECT` と `FETCH` の `INTO` と `INSERT` の `VALUES` でホスト変数になり、その各項目を表します（G 4-17）。`FOR :n` は、ホスト表の要素をいくつ処理するかを制限します（G 7-12、7-13）。
+
+```cobol
+01 EMP.
+   05 EMP-ID     PIC S9(4) COMP.
+   05 EMP-NAME   PIC X(10).
+01 EMP-IND.
+   05 EMP-ID-I   PIC S9(4) COMP.
+   05 EMP-NAME-I PIC S9(4) COMP.
+01 NAME-TAB.
+   05 NAME-T     PIC X(10) OCCURS 3.
+01 ONE-NAME      PIC X(10).
+PROCEDURE DIVISION.
+    MOVE 1 TO EMP-ID. MOVE "SMITH" TO EMP-NAME NAME-T(2).
+    MOVE 0 TO EMP-ID-I EMP-NAME-I.
+    EXEC SQL INSERT INTO STAFF VALUES (:EMP:EMP-IND) END-EXEC.
+    EXEC SQL DELETE FROM STAFF WHERE ID = :EMP.EMP-ID END-EXEC.
+    MOVE NAME-T(2) TO ONE-NAME.
+    EXEC SQL UPDATE STAFF SET NAME = :ONE-NAME END-EXEC.
+```
+
+動く書き方：
+
+- 集団項目の標識変数は、集団項目（項目は少なくてもよく、前の項目に対応します）か、基本項目の標識変数表です（G 4-20）。表を含む集団項目の標識変数は、標識変数表の集団項目です（G 7-4）。集団項目の表の標識変数は、集団項目の表か、一つの基本項目の標識変数表です（G 7-15、7-16）。後者は、どの列のものかが問題になる行で [`USQ139`](../../unspecified-behaviour.md) の点になります。基本項目のホスト表に対する短い基本項目の標識変数表は拒否されます。
+- `:V :I` は `:V:I` と同じで、間に空白や改行があってもかまいません（G 2-5、4-19）。
+- `FOR` が最も小さい表より大きいときは、その表の要素の数だけ処理します（G E-24、E-35、E-42、E-65。`EXECUTE` は E-30 からの推定）。単独の項目だけなら、数が 0 より大きければ文を 1 回実行します（G E-30、E-34、E-41）。
+- `FOR` が 0 なら何も実行しません（G 8.0.5、10-12）。そのときの SQLCA の内容は `USQ138` の点で、プログラムはそれを見るところで終わります。
+- リテラルの `FOR 25 INSERT` はリリース 8.1 から動き、[`lint.sql.for-literal`](../lint.md) を出します。7-13 は不正とし、各文の構文にはあります（E-23、E-30、E-34、E-40）。リリース 8.0 では拒否します（8.0.5、10-12）。
+
+次の書き方は、以前は記述ファイルの答えで動き、一部はデータベースでも動きましたが、今はプログラムの実行前に拒否します。メッセージにページがあります。
+
+| 書き方 | メッセージの中の文 | 書き換え |
+| --- | --- | --- |
+| `WHERE`、`SET`、式、`USING`、`CALL`、`CONNECT`、`PREPARE FROM`、ブロックの中の呼び出しの集団項目 | `a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT` | その項目 `:G.K, :G.V`。集団項目の表なら項目ごとの表。レベル 49 の 2 項目ならオプション `VARCHAR=YES` |
+| `RETURNING` の `INTO`、`MERGE` の `VALUES`、ブロックの文の集団項目 | `USQ137` | その項目、または `--unspecified USQ137=unguaranteed` |
+| 単独の項目を集団項目の標識変数にした `:G:I` | `the indicator of a group is a group or a table of indicators` | 標識変数の集団項目 |
+| `PIC S9(4) COMP`、`COMP-5`、`BINARY` でない標識変数 | `one is a signed integer of 2 bytes` | `PIC S9(4) COMP` |
+| ブロックの外の `:T(1)`、`:T(J)`、`:V(1:2)` | `has a subscript or is a part of an item` | `OCCURS` のない項目に `MOVE` |
+| 集団項目の表の項目だけを書いた `:TG.K` | `is an item of the table` | 表全体 `:TG`、または項目ごとの表 |
+| `PIC A` の項目 | `a PIC A item cannot be a host variable` | `PIC X` |
+| 編集項目 | `an edited item cannot be a host variable` | 編集でない項目との間で `MOVE` |
+| 小数のある 2 進項目 `PIC S9(4)V99 COMP` | `is an integer, without a scale` | `COMP-3` |
+| `SELECT`、`CALL`、`EXECUTE IMMEDIATE`、静的なブロックの前の `FOR` | `FOR cannot be used in a SELECT statement`、`FOR stands before`、`has no FOR` | カーソルと `FOR :n FETCH`。`PREPARE` と `FOR :n EXECUTE` |
+| 問い合わせの `FOR :n OPEN`。準備した問い合わせは `OPEN` で拒否 | `not for a query` | `FOR` のない `OPEN` |
+| リリース 8.0：集団項目の表。`VALUES` で表と並ぶ単独の項目 | `the release 8.0` | 項目ごとの表 |
+
+データベースで結果が変わる書き方が一つあります。同じホスト変数が一つの文に 2 回あり、片方だけに標識変数がある場合です。例：`UPDATE T SET A = :V:I, B = :V` で `I` が -1 のとき。
+
+- 以前：`A` も `B` も NULL になり、メッセージはありませんでした。
+- 現在：`A` は NULL、`B` は `V` の値です。使う場所ごとに自分の標識変数があるためです（G 4-19）。
+- 対応：両方を NULL にするなら、両方に標識変数を書きます（`A = :V:I, B = :V:I`）。このような文がすでに格納した行を確かめてください。
+
+テスト：`groups_in_values_4_17_4_20`、`groups_and_indicators_which_are_refused_4_20_7_4_7_16`、`groups_elsewhere_4_17_pcb_00204`、`for_of_pro_cobol_7_12_7_13_e_30_e_42`、`for_of_pro_cobol_refused_7_12_7_13`、`no_host_variables_of_pro_cobol_4_13_4_16_7_3`、`indicators_after_a_blank_4_19`、`the_guide_of_groups_and_for`。データベースでは tests/oracle/hostgroups と hostfor。
 
 ## ブロックが返すテキスト
 
@@ -861,7 +917,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | `EXECUTE IMMEDIATE` | テキストは引用符なしでも、コロンのないホスト変数でもかまいません | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | Guide のとおりです（[WHENEVER](#procobol-の-whenever)） | G E-68、8-11〜8-13 | `whenever_of_pro_cobol` |
 | INSERT、UPDATE、DELETE の `RETURNING ... INTO` | `SELECT ... INTO` と同じように 1 行を返し、行がなければ NOT FOUND です | G 5-7、E-23、E-40、E-64、8-15 | `returning_of_pro_cobol` |
-| `FOR :n OPEN` | `USING` の表の要素をいくつ処理するかを指定します（[SQL](#sql)） | G 7-12、E-51、9-21 | `for_of_open`、`open_with_scalars_of_pro_cobol` |
+| `FOR :n OPEN` | `OPEN` が実行する準備済みの文で、`USING` の表の要素をいくつ処理するかを指定します。問い合わせでは拒否します（[集団項目と FOR](#procobol-groups-and-for)） | G 7-12、E-51、E-52、9-21 | `for_of_pro_cobol_7_12_7_13_e_30_e_42`、`open_with_scalars_of_pro_cobol` |
 | `CALL ... INTO` | 関数が返す値を標識変数とともに受け取ります | G E-9、6-16 | `call_into_of_pro_cobol` |
 | `COMMIT ... COMMENT`、`COMMIT ... FORCE` | COMMENT は `COMMIT` と同じように現在のトランザクションを終了し、FORCE は未確定のトランザクションだけをコミットして現在のものを残します（[COMMIT](#procobol-の-commit)） | G E-11、3-17 | `commit_of_pro_cobol` |
 | INSERT、UPDATE、DELETE の表の `PARTITION (p)` | 表のそのパーティションの行を変更します | G E-23、E-40、E-64 | `partition_of_pro_cobol` |

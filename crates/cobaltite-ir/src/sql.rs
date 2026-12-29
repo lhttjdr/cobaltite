@@ -11,13 +11,13 @@ use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
 use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda, SqlForm, SqlFormKind};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{sqlca, DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
+use cobaltite_semantics::{sqlca, Category, DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
 
 use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::unquoted;
 use crate::statements::{part, Context};
-use crate::syntax::{error, nodes, parts, position, text_of, unsupported, upper, Part, Result};
+use crate::syntax::{error, nodes, parts, position, text_of, text_with_places, unsupported, upper, Part, Result};
 use crate::*;
 
 pub use cobaltite_runtime::sql::{AreasUse, ArrayLen, Occurrence, SqlOutcome};
@@ -677,6 +677,7 @@ impl Lowerer<'_> {
         }
         let statement = Sql {
             text: format!("CONNECT USING '{}'", connection.replace('\'', "''")),
+            substituted: None,
             action: SqlAction::Execute,
             uses: Vec::new(),
             into: Vec::new(),
@@ -709,7 +710,16 @@ impl Lowerer<'_> {
     }
 
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
-        let s = statement(exec)?;
+        let s = match statement(exec) {
+            Ok(s) => s,
+            Err(e) => match unread_for(exec).filter(|_| self.oracle.is_some()) {
+                Some(why) => return error(exec, format!("not allowed: {}, as {why}", text_of(exec))),
+                None => return Err(e),
+            },
+        };
+        if self.oracle.is_some() && self.program.settings.open_esql.is_none() {
+            self.forms_of_pro_cobol(&s)?;
+        }
         // USING before INTO is the order of Pro*COBOL in EXECUTE (10-17), and only Pro*COBOL has INTO in
         // OPEN (10-18).
         let before = |a: &str, b: &str| {
@@ -1086,6 +1096,7 @@ impl Lowerer<'_> {
             return error(exec, "the flow of the program does not have this statement");
         };
         let text = text_of(&s);
+        let substituted = self.with_items(&s)?;
         // OPEN sends the query of its cursor, which DECLARE has.
         let query = match &action {
             SqlAction::Open { cursor } => match &self.cursors[*cursor].query {
@@ -1130,6 +1141,7 @@ impl Lowerer<'_> {
         self.add(
             Operation::Sql(Box::new(Sql {
                 text,
+                substituted,
                 action,
                 uses,
                 into,
@@ -1444,7 +1456,8 @@ impl Lowerer<'_> {
             Some(_) if !into.is_empty() && !is_table => return no("a rowset needs tables".into()),
             None if s.has_child("fetchFor") => return no("FOR n ROWS needs ROWSET".into()),
             None if is_table && !matches!(from, FetchFrom::Next) => return no("without ROWSET only the next rows can be put into tables".into()),
-            None if !is_table && rows.is_some() && !is_ansi => return no("it has no tables".into()),
+            // Pro*COBOL: "If they are scalars, Oracle9i fetches only one row" (G E-34), with FOR too.
+            None if !is_table && rows.is_some() && !is_ansi && (self.oracle.is_none() || into.is_empty()) => return no("it has no tables".into()),
             None if !into.is_empty() && !has_row => return no("there is no row there".into()),
             _ => {}
         }
@@ -1478,9 +1491,18 @@ impl Lowerer<'_> {
                 return refused("host tables cannot be used with CURRENT OF, which changes the one row that the cursor fetched last (Pro*COBOL Programmer's Guide 10.2, 7-5, 7-11)");
             }
         }
+        // The syntax has FOR and RETURNING in one statement, and no page has an example or tells where the values of the
+        // several executions go. FOR with single items is one execution.
+        if self.oracle.is_some() && wanted.is_some() && used + set > 0 && below(s, "returningClause").is_some() {
+            return error(s, format!("not supported yet: {}, as no page tells where the values of RETURNING go when FOR and host tables execute the statement several times (Pro*COBOL Programmer's Guide 10.2, 5-7, E-23, E-40, E-64); execute it for one row at a time", text_of(s)));
+        }
+        let release = self.oracle.map_or(u16::MAX, |o| o.release);
         // EXECSP is an alternative to CALL, with the same FOR (gmc1742952483983 of Visual COBOL 12.0).
         let is_call = self.open_esql.is_some() && ["callStatement", "execspStatement"].contains(&kind);
         let mut is_one_record = false;
+        // Pro*COBOL: FOR limits how often a statement is executed if its clause "contains array host variables" (G E-30, E-41), so
+        // with single items it is executed once: `Executing::for_of_pro_cobol` of the runtime.
+        let is_for_of_items = self.oracle.is_some() && used + set == 0 && s.has_child("arrayRows") && !["allocateHostStatement", "freeHostStatement"].contains(&kind);
         let is_values = kind == "insertStatement" && self.oracle.is_some() && (has_below(s, "insertValues") || has_below(s, "insertSet")) && !s.has_child("insertRows");
         if set > 0 {
             match () {
@@ -1522,6 +1544,10 @@ impl Lowerer<'_> {
                 // The scalars of OPEN are tables of one element: see below.
                 _ if kind == "openStatement" => {}
                 // And so are those in VALUES of INSERT, of which the precompiler warns.
+                // Up to 8.1.5 "if any of the host variables is a table, all must be tables".
+                _ if is_values && used != uses.len() && release < 801 => {
+                    return no("only some of its host variables are tables, and in VALUES of the release 8.0 all have to be, if one is (Pro*COBOL Programmer's Guide 8.0.5, 10-8)");
+                }
                 _ if is_values => {}
                 // Pro*COBOL: the point USQ134. They "must be either all scalars or all arrays" (G E-30; 9-11). Accepted, one
                 // record is processed, of the first element of each table, see below.
@@ -1543,7 +1569,7 @@ impl Lowerer<'_> {
             }
         } else if wanted.is_none() {
             return Ok(None);
-        } else if !s.has_child("insertRows") && !["fetchStatement", "openStatement"].contains(&kind) {
+        } else if !is_for_of_items && !s.has_child("insertRows") && !["fetchStatement", "openStatement"].contains(&kind) {
             return no("it has no tables");
         }
         // "Simple host variables are treated as host tables of dimension one and Pro*COBOL always
@@ -1551,7 +1577,170 @@ impl Lowerer<'_> {
         // in USING, or with no table there but FOR, is for the first element of its tables only, and so
         // is an INSERT with one in VALUES, and an EXECUTE with one in USING (USQ134).
         let most = if kind == "openStatement" || is_values || is_one_record { Some(uses.iter().map(|h| h.occurs.unwrap_or(1)).min().unwrap_or(1)) } else { uses.iter().chain(into).filter_map(|h| h.occurs).min() };
+        let most = if is_for_of_items { Some(1) } else { most };
         Ok(Some(SqlRows { most, wanted }))
+    }
+
+    /// What Pro*COBOL refuses in the form of a statement, whatever its host variables are: FOR where there is none, and a subscript
+    /// outside of a block of PL/SQL.
+    fn forms_of_pro_cobol(&self, s: &Rc<Tree>) -> Result<()> {
+        self.for_of_pro_cobol(s)?;
+        if s.is_node_named("plsqlBlockStatement") {
+            return Ok(());
+        }
+        // "Host tables must not be subscripted in SQL statements" (G 7-3): the whole table is the host variable. In a block `:T(1)` is an element of a
+        // table of PL/SQL (6-11).
+        match subscripted_host(s) {
+            None => Ok(()),
+            Some(h) => error(s, format!("not allowed: {}, as the host variable {h} has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3); MOVE it to an item without OCCURS, and use that", text_of(s))),
+        }
+    }
+
+    /// FOR of Pro*COBOL is for INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN (Programmer's Guide 10.2, 7-12) and the statements of descriptors
+    /// (10-7), and not for SELECT (7-13). A literal, `FOR 25 INSERT`, is illegal in 7-13, and in the syntax of each statement from 8.1 on
+    /// (E-23, E-30, E-34, E-40, E-53, E-64): accepted with the remark `lint.sql.for-literal`. The release 8.0 has it in no page.
+    fn for_of_pro_cobol(&self, s: &Rc<Tree>) -> Result<()> {
+        let Some(rows) = s.child_named("arrayRows") else { return Ok(()) };
+        let refused = |why: &str| error(s, format!("not allowed: {}, as {why}", text_of(s)));
+        let verbs = "FOR stands before INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN only (Pro*COBOL Programmer's Guide 10.2, 7-12)";
+        let name = s.name().unwrap_or_default();
+        let words = upper(s);
+        let words: Vec<&str> = words.split_whitespace().collect();
+        let is_static_block = words.iter().position(|w| *w == "EXECUTE").and_then(|i| words.get(i + 1)).is_some_and(|w| ["BEGIN", "DECLARE"].contains(w) || w.starts_with("<<"));
+        match name {
+            _ if s.has_child("atDatabase") => return refused("AT stands before FOR (Pro*COBOL Programmer's Guide 10.2, E-40)"),
+            "selectStatement" | "withSelectStatement" => {
+                return refused("FOR cannot be used in a SELECT statement (Pro*COBOL Programmer's Guide 10.2, 7-13); declare a cursor, and use FOR with its FETCH");
+            }
+            "callStatement" | "executeImmediateStatement" => return refused(verbs),
+            "executeStatement" if is_static_block => {
+                return refused("a block of PL/SQL in EXEC SQL EXECUTE has no FOR (Pro*COBOL Programmer's Guide 10.2, E-28); PREPARE it, and use FOR with its EXECUTE");
+            }
+            _ => {}
+        }
+        let has_descriptor = has_below(s, "descriptorName");
+        // "Can only be used when the OPEN is equivalent to EXECUTE" (G E-52), which that of a query is not. Of a prepared statement the runtime tells it.
+        if name == "openStatement" && !has_descriptor && self.cursor(s).is_ok_and(|c| matches!(self.cursors[c].query, Query::Text { .. })) {
+            return refused("FOR of OPEN is only for a prepared statement which OPEN executes as EXECUTE does, not for a query (Pro*COBOL Programmer's Guide 10.2, E-52); leave FOR out");
+        }
+        let Some(literal) = rows.child_named("numericLiteral") else { return Ok(()) };
+        let is_of_rows = ["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "fetchStatement", "openStatement"].contains(&name);
+        if is_of_rows && !has_descriptor && self.oracle.is_some_and(|o| o.release < 801) {
+            return refused("FOR of the release 8.0 has a host variable and no literal (Pro*COBOL Programmer's Guide 8.0.5, 10-12)");
+        }
+        match text_of(&literal).chars().all(|c| c.is_ascii_digit() || c.is_whitespace()) {
+            true => Ok(()),
+            false => refused("the number of FOR is an integer (Pro*COBOL Programmer's Guide 10.2, 7-13)"),
+        }
+    }
+
+    /// Pro*COBOL: whether the group `spec`, which stands for its items `out`, can be where it is. "Group items cannot be used
+    /// except in INTO or VALUES clause" (PCB-00204, Database Error Messages 8.0.5 to 11.2), and the guide has them in INTO of SELECT and
+    /// FETCH and in VALUES of INSERT (10.2, 4-17). RETURNING ... INTO, VALUES of MERGE and the statements of a block are named nowhere: USQ137.
+    fn group_allowed(&self, spec: &Rc<Tree>, out: &[Expanded], is_table: bool) -> Result<()> {
+        let name = host_name(spec);
+        let around: Vec<Rc<Tree>> = std::iter::successors(spec.parent(), |n| n.parent()).take_while(|n| !n.is_node_named("execSQLStatement")).collect();
+        let is_in = |n: &str| around.iter().any(|a| a.is_node_named(n));
+        let is_values = around.first().is_some_and(|a| ["insertValues", "insertMoreRows"].iter().any(|n| a.is_node_named(n)));
+        let is_block = is_in("plsqlBlockStatement");
+        // A host variable of a block is in a `plsqlHostParameter`, that of INTO in a target of it.
+        let is_into = ["into", "fetchInto", "returningInto", "plsqlInto", "plsqlReturningInto"].iter().any(|n| is_in(n));
+        if !is_values && !is_into {
+            let items: Vec<String> = out.iter().map(|e| e.name.clone()).collect();
+            // Two items of level 49 are a VARCHAR with VARCHAR=YES.
+            let is_varchar = matches!(out, [length, text]
+                if matches!(&length.value, HostValue::Item(p) if matches!(&*p.kind, Kind::Number(n) if n.scale == 0)) && matches!(&text.value, HostValue::Item(p) if matches!(&*p.kind, Kind::Text)))
+                && self.is_of_level_49(spec);
+            return error(spec, group_elsewhere(&name, &items, is_table, is_varchar));
+        }
+        if is_table && self.oracle.is_some_and(|o| o.release < 801) {
+            return error(spec, format!("not allowed: {name}, as the release 8.0 has no tables of groups, which came with 8.1.3 (Pro*COBOL Programmer's Guide 10.2, 7-15); use a table for each item"));
+        }
+        if !is_block && !is_in("mergeStatement") && !is_in("returningInto") {
+            return Ok(());
+        }
+        let place = format!("not supported: the group {name} in {}, as the guide has a group in INTO of SELECT and FETCH and in VALUES of INSERT (Pro*COBOL Programmer's Guide 10.2, 4-17), and no page says that it can be there; write its items", match () {
+            _ if is_block => "a statement of a block of PL/SQL",
+            _ if is_in("mergeStatement") => "VALUES of MERGE",
+            _ => "INTO of RETURNING",
+        });
+        match self.decide("USQ137", &place) {
+            Err(text) => return error(spec, text),
+            Ok("items") => {}
+            // The registry has no other value.
+            Ok(value) => return error(spec, format!("internal error: USQ137 has no value {value}")),
+        }
+        // The host variables of a block are bound by their names.
+        let same = out.iter().enumerate().any(|(i, e)| out[..i].iter().any(|x| x.name.eq_ignore_ascii_case(&e.name)));
+        match is_block && same {
+            true => error(spec, format!("not supported yet: the group {name} in a block of PL/SQL, as two of its items have the same name; write its items")),
+            false => Ok(()),
+        }
+    }
+
+    /// Whether a group has items of level 49 only.
+    fn is_of_level_49(&self, spec: &Rc<Tree>) -> bool {
+        let name = spec.child_named("hostParameterName").or_else(|| spec.child_named("bareHostParameterName")).unwrap_or_else(|| spec.clone());
+        let Ok((_, target)) = self.host_item(&name) else { return false };
+        match (target.definition, self.around(target.program)) {
+            (Definition::Item(id), Some((_, l))) => l.program.items[id].children.iter().all(|&c| l.program.items[c].level == 49),
+            _ => false,
+        }
+    }
+
+    /// See [`Sql::substituted`](cobaltite_runtime::sql::Sql::substituted): the text with the items of each group in its place, without its
+    /// indicators, which the host variables have, and with each name in one piece: the source can have `:G.` and `K` on two lines.
+    fn with_items(&self, s: &Rc<Tree>) -> Result<Option<String>> {
+        if self.oracle.is_none() {
+            return Ok(None);
+        }
+        let mut parts: Vec<Rc<Tree>> = Vec::new();
+        let mut instead: Vec<String> = Vec::new();
+        for spec in nodes_named(s, "hostParameterSpecification") {
+            // Some forms have the name alone for it.
+            if spec.has_child("hostParameterName") {
+                if let Some(items) = self.items_of_group(&spec)? {
+                    parts.push(spec);
+                    instead.push(items);
+                    continue;
+                }
+            }
+            for name in nodes_named(&spec, "hostParameterName").into_iter().filter(|n| text_of(n).contains(' ')) {
+                instead.push(host_name(&name));
+                parts.push(name);
+            }
+        }
+        if parts.is_empty() {
+            return Ok(None);
+        }
+        let (text, places) = text_with_places(s, &parts);
+        let mut out = String::with_capacity(text.len());
+        let mut end = 0;
+        for (place, name) in places.into_iter().zip(instead) {
+            // The nodes are in the order of the text.
+            let Some(place) = place else { continue };
+            out.push_str(&text[end..place.start]);
+            out.push_str(&name);
+            end = place.end;
+        }
+        out.push_str(&text[end..]);
+        Ok(Some(out))
+    }
+
+    /// The items for which the host variable `spec` stands, `:G.K, :G.V`, if it is a group which does.
+    fn items_of_group(&self, spec: &Rc<Tree>) -> Result<Option<String>> {
+        // What is no item is refused where it is used.
+        let Ok((node, target)) = self.host_item(&part(spec, "hostParameterName")?) else { return Ok(None) };
+        let is_group = match (target.definition, self.around(target.program)) {
+            (Definition::Item(id), Some((_, l))) => l.program.items[id].is_group(),
+            _ => false,
+        };
+        if !is_group {
+            return Ok(None);
+        }
+        let Ok(items) = self.expanded(spec, &node, target, &host_name(spec)) else { return Ok(None) };
+        let stands = items.first().is_some_and(|e| e.of_group);
+        Ok(stands.then(|| items.into_iter().map(|e| e.name).collect::<Vec<_>>().join(", ")))
     }
 
     /// RETURNING of Pro*COBOL (G 5-7, E-23, E-40, E-64): there are as many expressions as host
@@ -1562,7 +1751,11 @@ impl Lowerer<'_> {
             return error(s, format!("not supported: {}, as RETURNING is of Pro*COBOL", text_of(s)));
         }
         let exprs: Vec<Rc<Tree>> = clause.children_named("returningExprs").into_iter().flat_map(|e| e.children_named("returningExpr")).collect();
-        let targets = clause.child_named("returningInto").map_or(0, |i| i.children_named("hostParameterSpecification").len());
+        // A group is its items there, where it is accepted.
+        let mut targets = 0;
+        for spec in clause.child_named("returningInto").into_iter().flat_map(|i| i.children_named("hostParameterSpecification")) {
+            targets += self.host(&spec)?.len();
+        }
         if exprs.len() != targets {
             return error(s, format!("{} has {} expressions and {} host variables in RETURNING, which have to be as many of one as of the other", text_of(s), exprs.len(), targets));
         }
@@ -1615,6 +1808,9 @@ impl Lowerer<'_> {
                     if matches!(&*p.kind, Kind::Number(n) if n.scale == 0) =>
                 {
                     Ok(SqlNumber::Host(host.clone()))
+                }
+                _ if self.oracle.is_some() && clause.is_node_named("arrayRows") => {
+                    error(&h, format!("{} must be an integer, one item without a subscript and an indicator (Pro*COBOL Programmer's Guide 10.2, 7-13)", text_of(&h)))
                 }
                 _ => error(&h, format!("{} must be an integer", text_of(&h))),
             };
@@ -1903,13 +2099,22 @@ impl Lowerer<'_> {
                     Some(v) => v,
                     None => {
                         let place = self.place_in(Some(item), &name, Vec::new(), Length::Sent)?;
+                        if let (Some(_), Definition::Item(id), Some((_, l))) = (self.oracle, item.definition, self.around(item.program)) {
+                            let own = &l.program.items[id];
+                            if own.is_group() && self.external_for(item.program, id).is_none() {
+                                return error(n, group_elsewhere(&host_name(n), &[], false, false));
+                            }
+                            if let Some(why) = no_host_variable(own, &place.kind) {
+                                return error(n, format!("not allowed: {}, {why}", host_name(n)));
+                            }
+                        }
                         if !matches!(&*place.kind, Kind::Text | Kind::RightText) {
                             return error(n, format!("{} cannot have the text of a statement", place.name));
                         }
                         HostValue::Item(place)
                     }
                 };
-                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None }))
+                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false }))
             }
             // The quotes can be left out (G E-32, E-55); PREPARE of another precompiler has no such text.
             "unquotedText" if self.oracle.is_none() && (s.is_node_named("prepareStatement") || ["DECLARE", "BEGIN"].contains(&upper(n).split_whitespace().next().unwrap_or_default())) => unsupported(n),
@@ -2442,7 +2647,7 @@ impl Lowerer<'_> {
         let query = part(d, "queryExpression")?;
         let mut names = Vec::new();
         host_names(&query, &mut names);
-        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None };
+        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false };
         let query = match query.child_named("statementName") {
             Some(s) => Query::Prepared(upper(&s)),
             None => Query::Text { text: text_of(&query), uses: names.into_iter().map(one).collect() },
@@ -2852,17 +3057,43 @@ impl Lowerer<'_> {
         let (_, main_l) = self.around(target.program).expect("it is this one or around it");
         let main_is_group = main_l.program.items[main_id].is_group();
         let main_is_table = main_l.program.items[main_id].occurs.is_some();
+        if self.oracle.is_some() {
+            let items = &main_l.program.items;
+            let table = std::iter::successors(items[main_id].parent, |&i| items[i].parent).find(|&i| items[i].occurs.is_some());
+            if let Some(table) = table {
+                let table = items[table].name.as_deref().unwrap_or("FILLER");
+                let why = format!("as it is an item of the table {table}, and a table of groups is a host variable only as a whole (Pro*COBOL Programmer's Guide 10.2, 7-16); write :{table}, or use a table for each item");
+                return error(spec, format!("not allowed: {}, {why}", host_name(spec)));
+            }
+        }
         let out = self.expanded(spec, &node, target, &host_name(spec))?;
+        // A group which stands for its items, and is no VARCHAR or the like.
+        let is_plain_group = self.oracle.is_some() && out.first().is_some_and(|e| e.of_group);
+        if is_plain_group {
+            self.group_allowed(spec, &out, main_is_table)?;
+        }
         let Some(indicator) = spec.child_named("indicator") else {
-            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary, form: e.form }).collect());
+            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary, form: e.form, shares_indicator: false }).collect());
         };
         let (node, target) = self.host_item(&part(&indicator, "hostParameterName")?)?;
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
         let (_, ind_l) = self.around(target.program).expect("it is this one or around it");
         let ind_is_group = ind_l.program.items[id].is_group();
         let ind_is_table = ind_l.program.items[id].occurs.is_some();
+        if is_plain_group && !ind_is_group && (!ind_is_table || !main_is_table && out.iter().any(|e| e.occurs.is_some())) {
+            let why = match ind_is_table {
+                false => "the indicator of a group is a group or a table of indicators, not one item (Pro*COBOL Programmer's Guide 10.2, 4-20)",
+                true => "the indicator of a group with tables is a group of indicator tables, not one table (Pro*COBOL Programmer's Guide 10.2, 7-4)",
+            };
+            return error(spec, format!("not allowed: {}, as {why}", text_of(spec)));
+        }
+        // An indicator is a 2-byte integer, "explicitly declared as PIC S9(4) COMP" (G 4-18; PCB-00229).
+        let is_of_oracle = self.oracle.is_some();
         let checked = |place: Place| match &*place.kind {
-            Kind::Number(n) if n.scale == 0 && n.signed => Ok(place),
+            Kind::Number(n) if n.scale == 0 && n.signed && (!is_of_oracle || place.size == 2 && cobaltite_runtime::is_little(n).is_some()) => Ok(place),
+            _ if is_of_oracle => {
+                error(&indicator, format!("not allowed: {} cannot be an indicator, as one is a signed integer of 2 bytes, PIC S9(4) COMP (Pro*COBOL Programmer's Guide 10.2, 4-18)", place.name))
+            }
             _ => error(&indicator, format!("{} cannot be an indicator", place.name)),
         };
         let host_of = |e: Expanded, indicator: Option<Place>| Host {
@@ -2875,6 +3106,7 @@ impl Lowerer<'_> {
             handle: e.handle,
             binary: e.binary,
             form: e.form,
+            shares_indicator: false,
         };
         if main_is_group && ind_is_group {
             // A group of indicators for a group, whose nullable fields are the first ones
@@ -2910,11 +3142,12 @@ impl Lowerer<'_> {
             let HostValue::Item(p) = &ind.value else { return error(&indicator, format!("{} is not an indicator", text_of(&indicator))) };
             let place = checked(p.clone())?;
             let occ = ind.occurs;
+            let is_of_columns = out.len() > 1;
             return out
                 .into_iter()
                 .map(|e| {
                     if e.occurs.is_some() && e.occurs <= occ {
-                        Ok(host_of(e, Some(place.clone())))
+                        Ok(Host { shares_indicator: is_of_oracle && is_of_columns, ..host_of(e, Some(place.clone())) })
                     } else {
                         error(spec, format!("{} must be a table of indicators which is as long as {}", host_name(&indicator), e.name))
                     }
@@ -3029,6 +3262,9 @@ impl Lowerer<'_> {
                         Some(ExternalType::Unsigned) => Some("as VAR gives it UNSIGNED, an integer of 2 or 4 bytes (Programmer's Guide to the Oracle Precompilers 1.8, chapter 3)"),
                         Some(_) => None,
                     };
+                    if let Some(why) = no_host_variable(&items[i], &place.kind).filter(|_| self.oracle.is_some()) {
+                        return error(spec, format!("not allowed: {written}{}, {why}", if i == id { String::new() } else { format!(" with {}", items[i].name.as_deref().unwrap_or("FILLER")) }));
+                    }
                     if let Some(why) = why.filter(|_| is_binary && place.size > 8) {
                         return error(node, format!("not supported: {written}, a binary item of {} bytes, {why}", place.size));
                     }
@@ -3062,6 +3298,7 @@ impl Lowerer<'_> {
                 handle: handle_kind(items[id].usage.sql_pseudo()),
                 binary: is_sql_binary(&items[id].node),
                 form: self.sql_form(&items[id].node),
+                of_group: false,
             }]);
         }
         let mut out = Vec::new();
@@ -3087,6 +3324,7 @@ impl Lowerer<'_> {
                                 handle: handle_kind(items[i].usage.sql_pseudo()),
                                 binary: is_sql_binary(&items[i].node),
                                 form: self.sql_form(&items[i].node),
+                                of_group: true,
                             });
                             continue;
                         }
@@ -3100,6 +3338,13 @@ impl Lowerer<'_> {
                     }
                     continue;
                 }
+                if self.oracle.is_some() {
+                    let why = match all.is_some() {
+                        true => "a table of groups has no table and no group in it (Pro*COBOL Programmer's Guide 10.2, 7-16); use a table for each item",
+                        false => "a host variable which is a group has no group in it, but for a VARCHAR (Pro*COBOL Programmer's Guide 10.2, 4-17); write the groups in it, or the items",
+                    };
+                    return error(spec, format!("not supported: {written}, as it has groups in it, or a table in a table: {why}"));
+                }
                 return error(spec, format!("not supported: {written}, as it has groups in it, or a table in a table"));
             };
             let occ = all.or(own);
@@ -3112,6 +3357,7 @@ impl Lowerer<'_> {
                 handle: handle_kind(items[c].usage.sql_pseudo()),
                 binary: is_sql_binary(&items[c].node),
                 form: self.sql_form(&items[c].node),
+                of_group: true,
             });
         }
         Ok(out)
@@ -3630,6 +3876,136 @@ struct Expanded {
     handle: Option<HandleKind>,
     binary: bool,
     form: Option<SqlForm>,
+    /// It is an item of a group which stands for its items.
+    of_group: bool,
+}
+
+/// Pro*COBOL: why an item is no host variable, if it is none. EXEC SQL VAR does not change that, as the declaration "cannot be
+/// made for host variables" (Programmer's Guide 10.2, 4-16).
+fn no_host_variable(item: &DataItem, kind: &Kind) -> Option<&'static str> {
+    match kind {
+        Kind::Edited(_) | Kind::NationalEdited(_) => {
+            Some("as an edited item cannot be a host variable of Pro*COBOL (Programmer's Guide 10.2, 4-16); MOVE it to or from an item which is not edited, and use that")
+        }
+        Kind::Number(n) if n.scale != 0 && cobaltite_runtime::is_little(n).is_some() => {
+            Some("as a binary host variable of Pro*COBOL is an integer, without a scale (Programmer's Guide 10.2, 4-13); declare it COMP-3, or MOVE it to such an item")
+        }
+        _ if item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic) => {
+            Some("as a PIC A item cannot be a host variable of Pro*COBOL (Programmer's Guide 10.2, 4-16); declare it PIC X")
+        }
+        _ => None,
+    }
+}
+
+/// Pro*COBOL: that a group cannot be used where it is. `items`: the names of its items.
+fn group_elsewhere(name: &str, items: &[String], is_table: bool, is_varchar: bool) -> String {
+    let instead = match (is_table, is_varchar) {
+        (true, _) => "use a table for each item".to_string(),
+        (_, true) => "with the precompiler option VARCHAR=YES it is one VARCHAR (4-21)".to_string(),
+        _ if items.is_empty() => "use an item PIC X".to_string(),
+        _ => format!("write {}", items.join(", ")),
+    };
+    format!("not allowed: {name}, as a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT (Pro*COBOL Programmer's Guide 10.2, 4-17; PCB-00204 of Database Error Messages 8.0.5 to 11.2); {instead}")
+}
+
+/// The nodes with this name in `node`, in the order of the text, without those in one of them.
+fn nodes_named(node: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
+    fn collect(node: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
+        for c in node.children().into_iter().filter(|c| c.is_node()) {
+            match c.is_node_named(name) {
+                true => out.push(c),
+                false => collect(&c, name, out),
+            }
+        }
+    }
+    let mut out = Vec::new();
+    collect(node, name, &mut out);
+    out
+}
+
+/// The first host variable of Pro*COBOL with something in parentheses after it, in a statement which is no block of PL/SQL: `:T(1)`,
+/// `:V:TI (J)`, `:V(1:2)`. The outer join `:N (+)` is none, nor is what comes after the colon of JSON, `'id' : UPPER(NAME)`: only what the
+/// grammar has as a host variable counts, and in what it does not read, a colon with a name right after it.
+fn subscripted_host(s: &Rc<Tree>) -> Option<String> {
+    let names = nodes_named(s, "hostParameterName");
+    let unread = nodes_named(s, "unknown");
+    let parts: Vec<Rc<Tree>> = names.iter().chain(&unread).cloned().collect();
+    let (text, places) = text_with_places(s, &parts);
+    let (names, unread) = places.split_at(names.len());
+    let of_names = names.iter().flatten().filter_map(|p| Some((p.start, subscript_end(&text, p.end)?)));
+    let of_unread = unread.iter().flatten().filter_map(|p| subscripted_in(&text, p.clone()));
+    of_names.chain(of_unread).min().map(|(start, end)| text[start..end].to_string())
+}
+
+/// Where the parentheses end which come after `at` in `text`, if any do; `None` for the `(+)` of an outer join.
+fn subscript_end(text: &str, at: usize) -> Option<usize> {
+    let inner = text[at..].trim_start().strip_prefix('(')?;
+    if inner.trim_start().strip_prefix('+').is_some_and(|rest| rest.trim_start().starts_with(')')) {
+        return None;
+    }
+    let open = text.len() - inner.len();
+    Some(inner.find(')').map_or(text.len(), |close| open + close + 1))
+}
+
+/// The same in `place` of `text`, which the grammar does not read, such as `VALUES (:V(1:2))`: where it starts and ends.
+fn subscripted_in(text: &str, place: std::ops::Range<usize>) -> Option<(usize, usize)> {
+    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | '$' | '#');
+    let mut quote: Option<char> = None;
+    // Where the last host variable ends, and the character before this one.
+    let (mut last_end, mut before) = (place.start, None);
+    let mut at = place.start;
+    while let Some(c) = text[at..place.end].chars().next() {
+        let next = at + c.len_utf8();
+        match quote {
+            Some(q) => quote = quote.filter(|_| c != q),
+            None if matches!(c, '\'' | '"') => quote = Some(c),
+            // A colon right after a word or a literal is that of JSON, but after a host variable that of its indicator.
+            None if c == ':' && (last_end == at || !before.is_some_and(|b| is_name(b) || matches!(b, '\'' | '"'))) => {
+                let name = text[next..place.end].split(|c: char| !is_name(c)).next().unwrap_or_default().trim_end_matches('-');
+                if !name.is_empty() {
+                    let end = next + name.len();
+                    if let Some(close) = subscript_end(text, end) {
+                        return Some((at, close));
+                    }
+                    (last_end, before, at) = (end, name.chars().next_back(), end);
+                    continue;
+                }
+            }
+            None => {}
+        }
+        (before, at) = (Some(c), next);
+    }
+    None
+}
+
+/// Pro*COBOL: why a statement which begins with FOR is not read, of those which have no FOR (Programmer's Guide 10.2, 7-12, 7-13), or
+/// whose FOR is no host variable or number.
+fn unread_for(exec: &Rc<Tree>) -> Option<String> {
+    let text = upper(exec);
+    let words: Vec<&str> = text.split_whitespace().skip_while(|w| ["EXEC", "SQL"].contains(w)).collect();
+    let words = match words.as_slice() {
+        ["AT", _, rest @ ..] => rest,
+        all => all,
+    };
+    let ["FOR", rest @ ..] = words else { return None };
+    const VERBS: [&str; 6] = ["INSERT", "UPDATE", "DELETE", "EXECUTE", "FETCH", "OPEN"];
+    let verbs = "FOR stands before INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN only (Pro*COBOL Programmer's Guide 10.2, 7-12)";
+    let count = "FOR has a host variable with its colon and without a subscript, which is an integer (Pro*COBOL Programmer's Guide 10.2, 7-13)";
+    // The first word which is the verb of a statement.
+    const OTHERS: [&str; 12] = ["MERGE", "COMMIT", "ROLLBACK", "SAVEPOINT", "CLOSE", "CONNECT", "PREPARE", "DESCRIBE", "LOCK", "DEALLOCATE", "SELECT", "WITH"];
+    let at = rest.iter().position(|w| VERBS.contains(w) || OTHERS.contains(w))?;
+    let verb = &rest[at];
+    let given = rest[..at].concat();
+    let is_count = |t: &str| !t.is_empty() && t.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | '$' | '#'));
+    let is_read = given.strip_prefix(':').is_some_and(is_count) || !given.is_empty() && given.chars().all(|c| c.is_ascii_digit());
+    Some(match *verb {
+        "MERGE" => format!("{verbs}; PREPARE the MERGE, and use FOR with its EXECUTE"),
+        "SELECT" | "WITH" => "FOR cannot be used in a SELECT statement (Pro*COBOL Programmer's Guide 10.2, 7-13); declare a cursor, and use FOR with its FETCH".to_string(),
+        v if OTHERS.contains(&v) => verbs.to_string(),
+        // The rest of the statement is not read.
+        _ if is_read => return None,
+        _ => count.to_string(),
+    })
 }
 
 /// Whether an item is declared `SQL TYPE IS BINARY(n)`, `VARBINARY(n)` or `LONG-VARBINARY(n)` (BINARY SQL 型,

@@ -820,3 +820,47 @@ fn names_of_several_programs_hrlhlhclanu008_hrlhlhpdf902_hrlhlhpdfx02() {
     assert_eq!((code, told.len()), (Some(1), 3), "{by_as}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Groups and FOR of Pro*COBOL: each form which run refuses (Programmer's Guide 10.2, 4-16, 4-17, 7-3, 7-13; USQ137) check
+/// tells for run, compile and java, at its line; the graph has the items of a group in VALUES, those of its indicators and the host
+/// variable of FOR as read. PHV-401 of design/cases/procobol-host-variables.tsv.
+#[test]
+fn groups_and_for_of_pro_cobol_4_17_7_13_usq137() {
+    let data = "       01 GRP.\n          05 GK PIC S9(4) COMP.\n          05 GV PIC X(3).\n       01 GRI.\n          05 GKI PIC S9(4) COMP.\n          05 GVI PIC S9(4) COMP.\n\
+        \x20      01 TBS.\n          05 TK PIC S9(4) COMP OCCURS 3.\n       01 N PIC S9(4) COMP.\n       01 ED PIC Z9.\n\
+        \x20      01 SQLCA.\n          05 SQLCODE PIC S9(9) COMP.\n          05 SQLERRM.\n             49 SQLERRML PIC S9(4) COMP.\n             49 SQLERRMC PIC X(70).\n\
+        \x20         05 SQLERRD PIC S9(9) COMP OCCURS 6.\n          05 SQLWARN PIC X(8).\n          05 SQLEXT.\n             10 SQLSTATE PIC X(5).\n";
+    let options = ["--dialect", "mf", "--sql", "oracle"];
+    let forms = [
+        ("UPDATE T SET K = :GRP", "a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT"),
+        ("INSERT INTO T VALUES (:TK(1))", "7-3)"),
+        ("INSERT INTO T VALUES (:ED)", "as an edited item cannot be a host variable of Pro*COBOL"),
+        ("FOR :N SELECT K INTO :TK FROM T", "FOR cannot be used in a SELECT statement"),
+        ("DELETE FROM T RETURNING K, V INTO :GRP", "USQ137"),
+    ];
+    let statements: String = forms.iter().map(|(form, _)| format!("           EXEC SQL {form} END-EXEC.\n")).collect();
+    let good = "           EXEC SQL INSERT INTO T VALUES (:GRP:GRI) END-EXEC.\n           EXEC SQL FOR :N INSERT INTO T (K) VALUES (:TK) END-EXEC.\n           STOP RUN.\n";
+    let first = program("", "R", data, "").lines().count() as u64 + 1;
+    let dir = folder("groups", &[("R.cbl", program("", "R", data, &(statements + "           STOP RUN.\n"))), ("G.cbl", program("", "G", data, good))]);
+    for asked in ["run", "compile", "java"] {
+        let (all, code) = document(&dir, &[&["check", "--json", "--for", asked], &options[..], &["R.cbl"]].concat());
+        assert_eq!(code, Some(1), "{all}");
+        let told = refusals(&all);
+        assert_eq!(told.len(), forms.len(), "{asked}: {all}");
+        for (i, (form, why)) in forms.iter().enumerate() {
+            let line = first + i as u64;
+            assert!(told.iter().any(|d| d["position"]["line"] == line && (d["text"].as_str().unwrap().contains(why) || d["id"] == *why)), "{asked}: {form}: {all}");
+        }
+        let (all, code) = document(&dir, &[&["check", "--json", "--for", asked], &options[..], &["G.cbl"]].concat());
+        assert!(code == Some(0) && refusals(&all).is_empty(), "{asked}: {all}");
+    }
+    let done = cobaltite(&dir, &[&["analyze", "--compress", "none"], &options[..], &["-o", "out", "G.cbl"]].concat());
+    assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
+    let graph = std::fs::read_to_string(dir.join("out/graph.ndjson")).unwrap();
+    let edges: Vec<Value> = graph.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    for item in ["GRP.GK", "GRP.GV", "GRI.GKI", "GRI.GVI", "TBS.TK", "N"] {
+        let read = edges.iter().any(|e| e["label"] == "USES" && e["end"]["id"].as_str().is_some_and(|id| id == format!("data:G/{item}")) && e["properties"]["access"] == "read");
+        assert!(read, "{item}: {graph}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
