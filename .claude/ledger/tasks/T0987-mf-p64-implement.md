@@ -26,3 +26,7 @@ Evidence and rule proposal: tasks/T0985 and docs/evidence/micro-focus.md#mf-p64-
 ## Result
 
 ## Notes for others
+
+### Research, 2026-12-29
+
+Rows: `design/cases/rules-to-code.tsv`, page `design/rules-to-code.md` (branch t0997-mf-research, ec11c7afc). A row moves with its id into the table of its area, with its case program, when it is coded. MDR-507 to 532; evidence `#mf-p64-default`. The brief is right; the 14 pages of 12.0 are already in reference/. MIF-034 (`P64 SET`, refused) becomes MDR-521.

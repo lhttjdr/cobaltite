@@ -36,3 +36,7 @@ Defects 27 to 29 of T0896: MDR-149 BINLIT"NUMERIC", the default, b"101" is the n
 ### PM, 2026-12-29
 
 Research accepted (17d35b952). The silent points become registered points, refused by default; what is settled is coded.
+
+### Research, 2026-12-29
+
+Rows: `design/cases/rules-to-code.tsv`, page `design/rules-to-code.md` (branch t0997-mf-research, aa8b37f1f). A row moves with its id into the table of its area, with its case program, when it is coded. MDR-533 to 555; evidence `#mf-binlit-acusync-current-date`. ACUSYNC works with NOIBMCOMP too (read from directive ACU and "always"). New points: b"" as text or over 64 digits; ACUSYNC with MFSYNC"2"/"4" and 8 bytes; years of four digits. MDR-437 goes.

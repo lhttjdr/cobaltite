@@ -2,7 +2,7 @@
 id: T0942
 title: Java gives other values than run: national items, COMPUTE and DIVIDE, INIT-BY-TYPE, record too short, rest of the record area
 short: Java 结果不同
-state: running
+state: blocked
 priority: high
 size: L
 estimate_h: 8
@@ -22,7 +22,7 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 
 ## Time
 - 2026-12-29 09:15 → 09:47 runtime-engineer
-- 2026-12-29 09:47 → (open) runtime-engineer
+- 2026-12-29 09:47 → 10:27 runtime-engineer
 
 ## Cases
 Programs in `arithmetic_cases.txt` (NUM) and `file_cases.txt` (FILES), each in run, compiled and Java:
@@ -43,3 +43,4 @@ Programs in `arithmetic_cases.txt` (NUM) and `file_cases.txt` (FILES), each in r
 - 2026-12-29 10:30: #fa325558 is KSUB before KMAIN: `run` starts the first source, Java has a `main` only for the program which nobody calls, so the harness compared two different programs. three_ways now puts the program which nobody calls first (`with_start_first`). #72069a8f and #76d03cee fit the same outputs (GC, MF), but their hashes are not reproduced by hand: to check with COBALTITE_THREE_WAYS on a machine. All three lines are out of differences.tsv.
 - Stopped on the machine from about 10:25 on request; goes into batch 295; next run from 11:40. Passed until then: cobaltite-java, -runtime, -interp, file_cases, the_guide_on_other_results; arithmetic_cases but for the message of NUM-346, changed since and not run.
 - 2026-12-29 10:26: guide has a tested example for each effect (en, zh, ja), evidence `state-before-length`, patch ~/.cobaltite/patches/batch294/t0942-on-calls.patch is against refs/copies/t0942-calls. Waiting for the machine: cargo check, arithmetic_cases, file_cases, three_ways in full, docs_contents, manual_pages, precheck, then commit.
+- The two patches for batch 295 are ~/.cobaltite/patches/batch295/t0942.patch (against refs/copies/t0942-calls) and t1076.patch on it.

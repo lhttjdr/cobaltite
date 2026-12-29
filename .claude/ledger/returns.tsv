@@ -249,3 +249,25 @@ batch	task	first review	cause of each return
 294	T0893	return	ad7c25ff31860ed1b	TABLE-252 red
 294	T1014	return	ad7c25ff31860ed1b	hunks of the fold in the wrong commit
 294	T0980	return	ad7c25ff31860ed1b	USE procedure for IBM, ISO, RM without rows; remedy that RM lacks
+294	T1024	pass	a590a9906d74e9161	
+294	T1036	pass	a590a9906d74e9161	
+294	T1040	return	a590a9906d74e9161	one false sentence in the guide on ASSIGN
+295	T0895	return	rows ok without looking at what they claim; rows citing COPY with a REPLACE program; constant expressions and EVALUATE accepted wrongly have no row
+294	T0896	pass	a605c6c273e8b8cae	
+294	T0967	pass	a605c6c273e8b8cae	
+294	T0993	pass	a605c6c273e8b8cae	table
+294	T0968	return	a605c6c273e8b8cae	one row, MDR-450
+294	T1060	return	a tab in a literal of EXEC SQL is sent without a word outside MF, and 'only Micro Focus pads tabs' is false: cobc does too
+294	T0998	pass	af878afe54076bd6d	
+294	T1021	pass	af878afe54076bd6d	UCA042
+295	T1052	pass	af878afe54076bd6d	
+295	T0876	pass	af878afe54076bd6d	comment name, precheck
+294	T0940	pass	a605c6c273e8b8cae	
+294	T1041	pass	a605c6c273e8b8cae	
+294	T1034	pass	a605c6c273e8b8cae	
+294	T1030	pass	a605c6c273e8b8cae	
+294	T0962	return	a check added to flag() refuses subscripted condition-names in CONVERTING ... BOOLEAN too, which ran before
+294	T0989	pass	ae2d0b6ec01895cef	
+294	T0988	pass	ae2d0b6ec01895cef	part 5253081d9
+295	T0941	return	Java checks a missing parameter before the other operands are evaluated; run names the first error in order
+295	T0960	pass	ad7c25ff31860ed1b	with the corrections on 2871c11e6

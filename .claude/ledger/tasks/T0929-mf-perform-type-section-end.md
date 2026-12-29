@@ -5,13 +5,13 @@ short: MF PERFORM-TYPE 节末尾规则
 state: running
 priority: high
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0929-perform-type
+branch: (detached, on 0e4cf519f)
 depends: [T0927]
 claims: []
 size: S
 estimate_h: 3
-progress: 0
+progress: 70
 ---
 
 ## Brief
@@ -20,8 +20,10 @@ progress: 0
 ## Cases
 
 ## Time
+- 2026-12-29 10:27 → runtime-engineer (code only, no machine until about 11:40)
 
 ## Log
+- 10:32 research commit taken in (d80541fee, README conflict: only its row), code, tests and docs written, not compiled: COBOL370 from 3.0, OS390 from 2.1; MPT rows as 34 programs in directive_cases.txt (new line `--- release`). The old binary fails exactly the rows of MPT-014 to 017.
 
 ## Result
 

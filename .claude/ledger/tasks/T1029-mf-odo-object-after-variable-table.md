@@ -26,3 +26,7 @@ HRLHLHPDF40F general rule 3 forbids an object of DEPENDING ON behind a variable 
 ## Result
 
 ## Notes for others
+
+### Research, 2026-12-29
+
+Rows: `design/cases/rules-to-code.tsv`, page `design/rules-to-code.md` (branch t0997-mf-research, 3bf273d43). A row moves with its id into the table of its area, with its case program, when it is coded. TLK-015 to 026, not NUM: the table for OCCURS is TLK; evidence `#mf-count-item-place`. There is a second rule: the count item must not stand between its own table and the end of the record. run goes on with NOODOSLIDE, check warns.

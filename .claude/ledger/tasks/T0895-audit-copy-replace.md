@@ -2,7 +2,7 @@
 id: T0895
 title: Audit of finished work - COPY, REPLACE, conditional compilation, source formats
 short: 补查：COPY、REPLACE
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0895-audit-copy-replace
@@ -115,3 +115,59 @@ Proposed line for cases.md: "a rule cited from one directive's page (`>>EVALUATE
 ## Answer to the last review (22 points)
 
 Commit cf6c13f8f (on 6392beb6e): 178 rows, 169 programs in `apps/cobaltite-cli/tests/source_cases.json`; 107 hold, 62 give another result and are `defect` rows. All 22 points are in the rows. Rows: 89 ok, 18 refused, 63 defect, 8 unsettled. precheck ok. `forms`, `check` and `graph` were not looked at for all rows and say so.
+
+## Review 2 (RETURN)
+
+Reviewed by reading on 2026-12-29, 10:25 to 10:31. Nothing was built and no test was run. For T0895 I tried a few programs with main's older binary (00:53). No test counts are in the task files for `903f9f0f3..0e4cf519f` or for cf6c13f8f. The T0968 log says "the run found defects … corrected", but not that directive_cases passed afterwards.
+
+A. /home/demo/Workspaces/koopa-rs-join-directives-294
+
+**T0968 b7ff4cf3e: RETURN, for one row. All points of review 1 are answered.**
+- **Must-fix: MDR-450 expects a length that its page contradicts** (`design/cases/mf-directives.tsv:393`, case `mdr-450` in `apps/cobaltite-cli/tests/directive_cases.txt`).
+  - The program writes a record of 16 bytes (`c pic x(4) occurs 2` in `u occurs 2`), reads it, moves `c(1, 0)` and expects `0016`.
+  - HRCDRHCDIR95: the length includes the length field, so it is 4 more than the record. That gives `0020`. MDR-217 follows this (8 bytes give 0012, 4 give 0008).
+  - The code adds 4 too: `cobaltite-interp/src/files.rs:543`, `cobaltite-native/src/lib.rs:1902`.
+  - So either directive_cases is red on this commit, or the composite subscript reads something else. Correct the row to 0020, run directive_cases, and name the counts.
+- **COMP-6"1" and redefinitions: right.**
+  - A redefinition of the item alone starts at the item and has no byte of its own. A group that redefines its group has the byte.
+  - The two unclear forms are refused. Tests: MDR-460 to 464.
+- **$SET within a program: right.**
+  - I compared `COUNTS_BY_PLACE` with every `set = "any"` in `MF.toml`, and looked for each setting at its place of use in IR, semantics and Java. I found none that is still read for the whole program.
+  - CASE, FLAG, FLAGAS, SAA, OOCTRL and P64 are refused with their page and are told in the guide.
+- **BOUND/NOBOUND is there once.** Only `Subscript::within`, made in `numbered` (`cobaltite-ir/src/lower.rs:2704`), is left. `composite_limit`, `BeyondTable` and `Place.reach` are gone. RDW only moves its lower end.
+- Note: `design/mf-directives.md:65` still says OLDNEXTSENTENCE has no effect in Java. MDR-080 and MDR-473 are `ok` there now.
+
+**T0967 d48e0f8a5: PASS.**
+- **Point 1:** `keep_links_to_copies` (`cobaltite-ir/src/programs.rs`) refuses only a program that a copy can reach. MAIN with SUB, ENT and `CALL "PRT" USING "hello"` runs in all three ways (MDR-445). The rest is told in `directive-results.md`.
+- **Point 2:** both refusals for "1" are reached: `compile.rs:1827`, `cobaltite-java/tests/micro_focus.rs:1465`, `mf_run_time_directives.rs:215`.
+- **Point 3:** `a_table_of_tables_is_no_host_table` is at `compile.rs:1855`.
+
+**T0896 32236bfee: PASS.** I checked the rows named in review 2: 146, 147, 149, 169, 281 to 284, 289, 307, 314, 320 and 339 are corrected. No `stops` is without `told`, and the driver enforces it. Every case has a row and every row its case.
+
+**T0993 0e4cf519f: PASS** (table only). The rows I looked at from review 1 (MDV-009, 022, 023, 027, 032 to 035, 039, 040) now say what the review asked. The 15 `no-test` rows say so openly; refusals among them (such as MDV-008, 063, 133, 150) need their test with the code of T0993 and T1000 to T1002.
+
+B. T0895 cf6c13f8f: RETURN (table; ground for T1066 and T1067)
+Files: `/home/demo/Workspaces/koopa-rs-t0895-audit-copy-replace/design/cases/copy-replace.tsv` and `apps/cobaltite-cli/tests/source_cases.json`.
+
+**Must-fix**
+1. **MIF-033 is `ok` but not proven.** It expects `$DISPLAY` to show its text when compiled (HRLHLHCOMP0K), but its program checks only the output `x`. The older binary shows nothing for `$display`. Make it `defect`. `$DISPLAY VCS =` has no row.
+2. **ISC-036** (`V / 2 * 2` = 4): only lhcomp06 (Server Express 4.0 SP1) says each step is truncated. GUID-1B6133F8 (VC 11.0) does not. Split by release, with 11.0 `unsettled`. T1066 depends on it.
+3. **ISC-032:** the row cites GUID-EA3F430A, the case asks for GUID-0A232387.
+4. **MIF-004 and MIF-014** are `ok` only because the condition is always false today. The earlier review asked for that in the row; it is not there.
+5. **PCS-007, 008, 011** are `refused`, though the page has the statement valid. The run stops only because no database description is given, so "it is executed" is not proven.
+6. **CPR-004, 005, 007, 008, 015, 019** cite COPY REPLACING (HRLHLHCOMP02) but their programs test REPLACE. Add the COPY form, and cite HRLHLHCOMP03 for REPLACE.
+
+**Missing rows. The first four are accepted without a word by the older binary:**
+- `>>define v as 1 / 0` runs, and `2 ** 3` is taken but `>>if v = 8` is then false. GUID-1B6133F8 forbids both.
+- `>>define v as n"A"` runs; GUID-1A4F8633 forbids it.
+- `>>evaluate` without `>>end-evaluate` runs; the format in GUID-7829092E requires it.
+- `>>evaluate v` (a number) with `>>when "a"` goes to OTHER; decide it by the page.
+- REPLACE with empty pseudo-text-1, and LEADING with two words or a literal (HRLHLHCOMP03). CPR-020 to 023 have these only for COPY.
+- OLDCOPY; BASIS, INSERT, DELETE; COPY OF/IN library; literal-1 of `$IF` negative or not an integer; `>>`, `*>`, N", G", H" split over two lines (HRLHLHCPRO01U070).
+
+**Note:** `forms` is empty in all 178 rows, so `design/open-forms/copy-replace.txt` still lists forms that have programs (REPLACING, LEADING, EJECT, `$IF <`, DEFINED).
+
+Proposed lines for cases.md
+- "A row on a length or a count: work out the number from the page's rule and compare it with the neighbouring rows of the same rule."
+- "A row about what the compiler shows: the case has to look at the compiler's output, not at that of the program."
+- "A row that is `ok` only because a branch is never taken: say so, and add one where it is taken."

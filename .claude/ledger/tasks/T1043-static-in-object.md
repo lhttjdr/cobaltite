@@ -2,7 +2,7 @@
 id: T1043
 title: Micro Focus classes: STATIC on an item of the OBJECT paragraph is ignored without a word, each object has its own
 short: MF 类：OBJECT 段中的 STATIC
-state: ready-to-merge
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -70,7 +70,7 @@ Other places of the same mistake: STATIC below level 01, and the other words of 
 
 ## Result
 
-Commit 229070ae9 on 563a19c93; patch `~/.cobaltite/patches/batch294/t1043.patch`. UDT065 `unspecified.data.static-in-copies-mf`; also covers items of programs with INITIAL. 54 binaries, 1076 passed, 0 failed, check clean, three_ways STATIC green.
+Commit 229070ae9 on 563a19c93; patch `~/.cobaltite/patches/batch294/t1043.patch`. UDT065 `unspecified.data.static-in-copies-mf`; also covers items of programs with INITIAL. precheck of 229070ae9 ok: 472 passed, 0 failed. Before that 54 binaries, 1076 passed, 0 failed, check clean, three_ways STATIC green.
 
 Affected (Micro Focus): programs with STATIC on such an item ran and are now refused, or run with a warning at `unguaranteed` (docs/using/methods.md, "STATIC on an item").
 

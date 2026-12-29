@@ -2,7 +2,7 @@
 id: T0962
 title: Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused
 short: MF JSON NULL
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -137,3 +137,33 @@ T0962 case table: **RETURN**, by reading only. The examples (JNU-006, 017, 026, 
 11. Both: the condition under a FILLER PIC X; NAME OF the indicated item; an OCCURS DEPENDING ON table with indicators; generic SUPPRESS WHEN SPACE with INDICATING.
 12. Item kinds for CONVERTING: PIC N, numeric-edited, COMP-5, signed DISPLAY, PIC 9 with LOW-VALUE, and PARSE ZERO into PIC X.
 **Java:** refused today in 64 rows; `CobolMarkup.java` already reads the null fields, but holds one indicator and one constant for each item. JNU-010, 021 and 033 need lists there and in Rust. Test each row in run, compiled and Java, the points at both levels.
+
+## Review 2 (RETURN)
+
+Reviewed by reading, 10:27 to 10:33. New code was not run. "Tried" = the old binary `/home/demo/Workspaces/koopa-rs/target/debug/cobaltite` of 00:53. Paths are relative to /home/demo/Workspaces/koopa-rs-t0962-on-t0974.
+
+**T0989 ca212ff33: PASS.** Points of Reviews 1 and 2 are answered. Run and Java agree by reading.
+- Note: JOD-069 (design/cases/json-after-odo.tsv:61) says GENERATE with SUPPRESS of the table runs. Its own test (micro_focus.rs:401) and the design page say it ends with the range message. Correct the row.
+- Note: docs/using/json-tables.md says "when one of these statements uses the table". Add that GENERATE also stops for a suppressed table.
+
+**T0988 part 5253081d9: PASS.** Both Review 2 points are done (the anchor is there, `thread_local!` moved). UXJ030 is tested at the default and at unguaranteed, and at the default in a compiled program.
+
+**T0962 6bf9cb7db: RETURN, one point.**
+1. Confirmed: valid code is refused, and nobody is told. `flag()` in crates/cobaltite-ir/src/markup.rs:898-901 refuses every subscripted condition-name. CONVERTING ... BOOLEAN uses `flag()` too, so Micro Focus programs that ran also stop.
+   - Program: `01 G. 05 T OCCURS 2. 10 F PIC X. 88 F-YES VALUE 'T' FALSE 'F'.` with `JSON GENERATE D FROM T(I) CONVERTING F TO JSON BOOLEAN USING F-YES(I)`.
+   - Tried: it ran for IBM and MF with the right text, and so did `JSON PARSE ... USING F-YES(1)`. `INDICATING F ... USING N-NULL(I)` ran for IBM. By the code, all now end before the run with "cannot have a subscript".
+   - Page: IBM 6.4 Language Reference p. 71: if the conditional variable needs subscripts, a reference to its condition-names "also requires the same combination of subscripting" (also p. 248). The two Micro Focus statement pages forbid subscripts for other identifiers, not for condition-names. JNU-016 rests only on examples without a subscript.
+   - json-null.md does not list it, "Micro Focus: refused before" in Affected is wrong for BOOLEAN, and only INDICATING is tested.
+   - Smallest correction: remove the subscript part of the check (as on main), keep that for reference modification, change JNU-016/037 and the two `TN-NULL(1)` test lines, and add a BOOLEAN test for both dialects.
+
+**IBM programs that stop now: the pages support it.**
+- JSON-STATUS: p. 386 has 32 for nulls that are not ignored and nothing for INDICATING, so the old 0 has no page. A point is right.
+- Short array: open (Programming Guide p. 612, by Review 1; I did not reopen it). Name of the indicator in the text: "shall not" (p. 387).
+- Old, new and remedy are in the guide in en, zh and ja. The JSON-STATUS example is tested; the short array has a test but no guide example.
+
+Notes on T0962, not holding up:
+- json-null.md says the run ends where JSON-STATUS is read. If a contained program reads it, the run ends at the JSON PARSE (AtOnce). Only unspecified-behaviour.md:898 says so; add half a sentence.
+- Doubt: `WRITE ... ADVANCING JSON-STATUS` after such a null. Run does not check the mark there (undefined.rs `uses` has no Write), while Java's `told` stops.
+- Doubt, exotic: Java, `INTO T(2)` with an indicator in a REDEFINES of T's record whose table has another stride. `is_inside` in crates/cobaltite-java/src/markup.rs counts it as in the group, so the offset may differ from run.
+
+Proposed line for cases.md: "A check added to a helper: list every phrase that calls it, and try each on the old binary in each dialect."

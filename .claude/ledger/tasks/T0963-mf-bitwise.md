@@ -7,13 +7,13 @@ priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree: ../koopa-rs-t0963-b293
-branch: t0983-cics-abend-reset
+worktree: ../koopa-rs-t0963-b294
+branch: t0963-b294
 depends: []
 claims: [expressions in crates/cobaltite-ir and runtime]
-progress: 85
+progress: 100
 started: 2026-12-29 06:26
-updated: 2026-12-29 09:04
+updated: 2026-12-29 10:33
 batch: 294
 ---
 
@@ -88,12 +88,18 @@ BIT-030	Level 78 with B-AND, B-OR, B-XOR	done already: LVP-005 of design/cases/m
   - Found besides: `number::with_policy` used a name which is gone since T0877; now `running::with_policy`, that of the running program.
   - 127 bits: reached by `1 B-AND E * E` with 8 bytes (NUM-360). Negative operand at `unguaranteed` and `measured` in three ways: in the guide test.
   - To run: as above, and cli `--test guide_strict`.
+- 2026-12-29 10:33 runtime-engineer: review 2 done, commit 7009540b5 (branch t0963-b294) on batch294 13384fc3d. Computed operands above the largest item used are UAR017 at the statement (NUM-363 to 367; B-AND when its result is); CBL_AND and the like run in the test of the guide.
+  - i-0171194f330866786, that commit: check of the workspace without warnings; cli arithmetic_cases 4, guide_strict 5; all of ir, runtime, rules; interp micro_focus; java unspecified, micro_focus; parser dialects, diagrams: 1151 passed, 0 failed. Docs tests of rules again on the final text: 34 passed. precheck text finds nothing. Not run: golden full (Cobol.kg), flow_trace and three_ways on this commit.
+  - NUM-362: a bitwise operator in a subscript is valid (arithmetic-expression-1, HRLHLHCLANU045F002) and refused, as each arithmetic subscript but name + or - number is, also `E(J * 2)`.
 
 ## Time
 - 2026-12-29 06:26 → 2026-12-29 06:36 runtime-engineer
 - 2026-12-29 09:00 → 2026-12-29 09:04 runtime-engineer (after review 1)
+- 2026-12-29 09:20 → 2026-12-29 10:33 runtime-engineer (with T0983 and T1046: joint tree, tests, review 2)
 
 ## Result
+
+B-AND, B-OR, B-XOR, B-EXOR and B-NOT run in run, compiled and Java; points UAR016 to UAR018. Commit 7009540b5.
 
 ## Notes for others
 - The marks MF<12 in the expressions of `Cobol.kg` and the rows of `names_elsewhere.tsv` are what T0849 asks for; `micro_focus_bitwise_operators_by_version_hrlhlpdf603s002` has names at levels 9 and OC-4.1. Its other versions (2.3, 4.0 as programs that run) are not tried.

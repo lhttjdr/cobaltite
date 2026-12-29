@@ -29,8 +29,14 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 
 ## Result
 
-Code in run, compiled and Java, cases STF-283 to 292, tests, docs in three languages. Patch batch294/t1055.patch, on top of t0892-review1.patch. Never compiled. To run: strings_cases (COBALTITE_WRITE_CASES=1 writes the ways), design_cases, every_form, manual_pages, docs_contents, json, unspecified; packages cobaltite-rules, -runtime, -semantics, -ir, -interp, -java, -llvm, -native; parser diagrams; clippy; precheck. Generated there: crates/cobaltite-java/src/Unspecified.java (COBALTITE_WRITE_UNSPECIFIED=1), crates/cobaltite-rules/tests/options_dump/hashes.tsv (COBALTITE_WRITE_OPTIONS_DUMP=1).
-Not done: a mantissa of more than 16 digits with an exponent in NUMVAL-F.
+Commit 4c865f6b2 on 0bf37efc9 (T0892) on 6392beb6e. Every point of review 1 is done:
+1. A start or length from MAX, MIN, SUM, RANGE, REM, NUMVAL, NUMVAL-C is rounded where the result is no integer (STF-307, design rule 3).
+2. NUMVAL-F is always in floating point (STF-308).
+3. UAR019, refused at every level: search in docs/evidence/README.md, test `unstring_without_delimited_by_into_comp_3_uar019_hrlhlhpdfc0b`, STF-283.
+4. More than 16 digits before an exponent stop NUMVAL-F; TEST-NUMVAL-F gives the place (STF-306, 309; guide in three languages).
+5. YEAR-TO-YYYY names the wrong argument (STF-266 to 271, 305).
+6. A lone COMP-1 start is right in run, compiled and Java (STF-261); UNSTRING of national and DBCS: tests national and micro_focus_dbcs, STF-206.
+The guard `dialect_questions` asked for rules in place of is_micro_focus: run.fractional-position, run.unstring, run.numval-comma (IBM, GnuCOBOL, ISO, RM: not done, evidence open).
 
 ## Notes for others
 

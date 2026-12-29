@@ -27,7 +27,8 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 
 ## Result
 
-Errors of check, and so refusals of run, compile and Java, in crates/cobaltite-semantics/src/types.rs: check.string.receiver, .pointer, .delimited, .argument; only for Micro Focus, at every level, as every edition looked at has the rules. Rows STF-034, 067, 198, 220, 257 to 260 are expected right, STF-293 to 304 new. Guide docs/using/strings-functions.md with a tested example. Patch batch294/t1056.patch, on top of t1055.patch. Never compiled; to run as T1055.
+Errors of check, and so refusals of run, compile and Java: check.string.receiver, .pointer, .delimited, .argument, for Micro Focus alone by the rule run.string-operands. Guide docs/using/strings-functions.md with a tested example, STF-034, 067, 198, 220, 257 to 260, 293 to 304.
+Review: the guide and the design name the editions read; a function of the user named TRIM or REVERSE is not checked (`functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67`); IBM is in the tests of the functions; no history in the guide.
 STF-303 (unsettled): a COMP-5 or COMP-X pointer of 9s which gets more digits than its picture stops the run.
 
 ## Notes for others

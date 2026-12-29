@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1046-string-subscripts
 branch:
 depends: [T0892, T1046]
 claims: [crates/cobaltite-interp (INSPECT), crates/cobaltite-ir, crates/cobaltite-java (INSPECT)]
-progress: 0
-batch: 294
+progress: 70
+batch: 295
 ---
 
 ## Brief
@@ -21,7 +21,12 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 
 ## Log
 
+- 2026-12-29 10:33 runtime-engineer: code, tests, docs (en, zh, ja), design/inspect.md with INS-001 to 013 and evidence written. Compiles without warnings on the machine; no test run. Unstaged in ../koopa-rs-t1046-string-subscripts, patch ~/.cobaltite/patches/batch295/t1054-on-t1046.patch.
+  - Format 3 (STF-242, STF-244) unchanged. Settled for ISO 1985 by X3.23-1985, VI-99, rule 15: once, before the format 1 statement.
+
 ## Time
+
+- 2026-12-29 09:10 → 2026-12-29 10:33 runtime-engineer (between T0963 and T0983)
 
 ## Result
 

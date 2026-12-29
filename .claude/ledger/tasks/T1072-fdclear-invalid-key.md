@@ -2,7 +2,7 @@
 id: T1072
 title: Micro Focus: FDCLEAR clears the record area also after a WRITE that failed with an invalid key
 short: MF：FDCLEAR 在写入失败后仍清空记录
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1072-fdclear
 branch: t1072-fdclear-invalid-key
 depends: [T0978]
 claims: [crates/cobaltite-ir/src/files.rs]
-progress: 0
+progress: 95
 batch: 294
 ---
 
@@ -23,9 +23,16 @@ clear_after_write clears also after a WRITE that fails; record_cleared_after_wri
 
 ## Time
 
-- 2026-12-29 09:55 → (open) runtime-engineer
+- 2026-12-29 09:55 → 10:33 runtime-engineer (38 min, with other checks in between)
 
 ## Result
+
+Commit e1c2cfed0 on 563a19c93; patch `~/.cobaltite/patches/batch294/t1072.patch`. precheck ok: 720 passed, 0 failed; `file_cases` (344 cases, three ways) ok.
+
+- Status 2x and 34 leave the record area, all others clear it (our reading, as decided from 1cd72680a). `leaves_record_area` (runtime), `Condition::AreaKept` (ir), `cbl_area_kept` (native), `leavesRecordArea()` (Java).
+- FILES-336 to 344: 21, 22, 24, USE, WRITE FROM, DEFAULTBYTE"0", 48; a full disk (9/007) in two_runs.rs. 34 only as a unit test: no program with a Micro Focus dialect gets it, a full disk is 9/007.
+- Graph: no change needed, T0978 (563a19c93) has the WRITE as one which may leave the area.
+- Affected: programs with FDCLEAR or DIALECT"ENTCOBOL" which use the record after an invalid key; docs/using/directives.md, "The record after a WRITE with FDCLEAR".
 
 ## Notes for others
 

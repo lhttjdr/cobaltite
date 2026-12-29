@@ -2,7 +2,7 @@
 id: T1060
 title: Pro*COBOL blocks behind a tab missed in IBM and GnuCOBOL
 short: 制表符后的 EXEC SQL 可能漏掉
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -61,3 +61,41 @@ Read only, nothing compiled or run; both patches as of 09:10 and 09:19 (the work
 4. In order: UFI053 and UFI054 are reached at their place at the default and at `unguaranteed`, with rows marked for run, compiled and Java, and decided at lowering, before anything runs. The claim is right: programs from 4.0 on and plain `MF` which ran now stop by UFI053, and the guide says who, why and what to do, with a tested example. BINARY SEQUENTIAL stops nothing that ran.
 
 Line for cases.md: "a point about source text (tabs, columns): search the vendor's samples for the bytes themselves, in every edition, not only for the word".
+
+## Review 2 (RETURN)
+
+Five reviews by reading: **1 RETURN (T1060, small), 4 PASS**. Nothing was compiled and no project tests were run. I only measured one point with the local cobc 3.2.
+
+**T1060, 5b5bf9356: RETURN**
+1. **Must: a tab in a literal of EXEC SQL now runs without a word outside MF, and the reason given is false.**
+   - **Program:** `EXEC SQL DELETE FROM T WHERE N = 'A<TAB>B' END-EXEC.` with the default dialect, IBM or GC sends x"09". Its parent 7f0b5011c refused it with USQ052 in every dialect.
+   - **No page settles it.** LOBDEMO1.PCO has no tab in a literal (`docs/evidence/sql.md:241`). PCL-006 rests only on "ours".
+   - **False statement:** `docs/unspecified-behaviour.md:946` (en, zh, ja) and `crates/cobaltite-rules/src/oracle.rs:302` say only Micro Focus pads tabs itself. cobc 3.2 does too: `VALUE "A<TAB>B"` gives X"41202042", and `cobc -E` prints the EXEC SQL literal as `'A  B'`. This is "must" 2 of review 1, still open.
+   - **Fix:** ask USQ052 for a tab in a literal in every dialect. `unguaranteed` keeps the byte where the dialect keeps it; for GC decide between padding and the byte. Change the condition at `oracle.rs` `if line.in_block && lines.compiler_tab_stops`, PCL-006, the "other dialects" loop in `pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce`, and the guide in three languages. The tab stops of 8 can stay as they are.
+2. **Your question on COPY: yes, it follows from a page.** GUID-0499C071 (2.2.8) says COPY is not parsed and such files must not contain embedded SQL. A block without a tab takes the same path and gets the same message (`pro_cobol_exec_sql_in_a_copybook_of_copy`). The guide names who is affected.
+3. Notes:
+   - `docs/evidence/sql.md:199` and `:986` still say that no page tells how a tab is counted, and that a tab in SQL text is refused.
+   - The IRECLEN message says "column" but now counts bytes.
+   - The other points of review 1 are answered.
+
+**T0998, 4126d5f64: PASS**
+- Review 1 is answered: GUID-C343BC7C is cited (I checked 4.0, 9.0, 10.0 and 11.0), `Unspecified.java` is in, and rows FILES-479 to 483 exist. HRLHLHPDF209 of 3.0, 4.0 and 11.0 supports the boundary at 4.0. UFI053 and UFI054 are tested at their place, at the default and at `unguaranteed`.
+- Please correct with T1060: `docs/unspecified-behaviour.md:884-886` (en, zh, ja). UFI053 and UFI054 were put before the line "All four: indexed files … `indexed_cases.txt`", which now stands under UFI054 and is wrong there. Move them below it.
+
+**T1021, 1bbd7d955: PASS**
+- The point of review 4 is answered. X"8341" with no encoding set gives UCA042; an explicit UTF-8 is treated the same. UTF-8 text still runs, also when the length cuts a character. Rust and Java follow the same rule, with rows at both levels in three ways, and the guide names `--encoding`.
+- The task file says that no precheck was run for this commit.
+
+**T1052, 7a18c039d: PASS**
+- Table 4-2 (PCBL0163) has "−" for every TX call in an MHP except TXBEGIN outside a transaction. The PCBL0180 page forbids that one, so UTP032 is right. PCBL0183 and PCBL0185 leave the state in another branch open, so UTP033 is right. Both are tested at their place.
+- Notes:
+  - The Result has no "Affected". TXINFORM in another branch, and TXOPEN or TXBEGIN in an MHP, now stop a run; the other TX calls and TPCALL in an MHP now give an error status.
+  - `is_mhp` takes any run whose description has `mcf-messages` for an MHP. An SUP or SPP main program sharing that description would get -05.
+
+**T0876, d8d8c5a37: PASS**
+- The three points of the brief are done in run, compiled programs and Java. An empty side file still counts as ours. OpenTP1 looks at the side file after it has the lock.
+- Notes:
+  - Precheck has not been run yet.
+  - The comment in `KeyedFile.java:610` names `warnWithoutRecords`; it should be `warnForeign`.
+
+**Line for cases.md:** "A reason 'only vendor X does this': measure cobc before writing it, and try the case in each dialect."

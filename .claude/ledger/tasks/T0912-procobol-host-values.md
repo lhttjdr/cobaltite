@@ -82,14 +82,12 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 
 ## Result
 
-First step (C18, C22, C23, C27, C28, C30 to C36), only checked by javac, a rustfmt parse, `cobaltite check` of the programs and the check of the table. To run on a machine, in this order:
-1. `cargo check --locked --workspace --tests`, warnings read (the Rust code was never type-checked).
-2. `-p cobaltite-description`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test sql --test descriptions`, `-p cobaltite-rules --test manual_pages`, precheck.sh.
-3. At the database, run, compiled and Java: `oracle.rs` with hostcut, hostlong, hostlong-ansi, hostlong-method4, refused long-*.
-4. `design/probes/procobol-sqlca/m9.py` as the other probes: output to oci-9.txt, README table; settles PHV-221, the DISPLAY of PHV-222, C24 to C26, C29, C37, C38.
+Steps 1, 2 and 3a (PHV-016, PHV-149) are written in Rust and Java, with pages in three languages. The tree is /home/demo/Workspaces/koopa-rs-t0912-on-join, uncommitted, on the join of 1d1f51ee9. Patches in ~/.cobaltite/patches/batch294/join-sql, to be applied in this order: 11-t0912, 12-t0911-points-and-fixes, 13-t0912-step2, 14-t0912-step3a (this one also corrects what Oracle showed in step 2, and two defects of ODPI-C for T0911). Only the tree after 12, 13 or 14 compiles.
+
+@@RESULTS@@
 
 Changed results: a DECIMAL of an SQLDA whose format has fewer decimals than the number stops with USQ128 (PHV-228); a block rounds COMP-3 and DISPLAY.
-Step 4 is done. Measured and used by step 2 (oci-9, oci-10): a double is sent with 15 digits, half away from zero; a double fetched is not always the nearest; STRING has X'00' right after its text; texts into numbers have their codes.
+Measured and used by step 2 (oci-9, oci-10): a double is sent with 15 digits, half away from zero; a double fetched is not always the nearest; STRING has X'00' right after its text; texts into numbers have their codes.
 Left, step 3: C05 to C07 (UNSAFE_NULL and SQL-02112 in compiled programs: PHV-048, 067, 146, 150), C13 to C16 (texts and dates into numbers: PHV-015, 142, 143; ORA-00932 needs the type of the column at `column_define` and in Java), and ORA-01406 of the release 8.0 for a host table.
 
 - From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.

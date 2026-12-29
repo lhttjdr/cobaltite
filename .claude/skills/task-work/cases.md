@@ -4,6 +4,10 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- two errors in one statement: a new check put before the statement must not overtake an error which run finds earlier (subscript, argument order); test one pair in each order
+- a check added to a helper: list every phrase that calls it, and try each on the old binary in each dialect
+- a number in a row (length, count) is worked out from the page's rule and compared with the neighbouring rows of the same rule
+- a row that is ok only because a branch is never taken says so, and another one takes the branch
 - a rule that depends on the encoding of the source is tried with no encoding set and with data in another encoding than the source
 - a rule for edited items is tried with alphanumeric-, numeric- and national-edited ones, each with valid and invalid contents
 - an item which gets its value in two steps (store, then edit or convert) evaluates its subscripts once, also when the first step changes them
@@ -210,6 +214,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- before a reason says 'only vendor X does this', measure cobc and try the case in each dialect
+- a row about what the compiler shows looks at the compiler's output, not at that of the program
 - a limit asked of a literal operand is asked of the same value computed
 - a guard for a column covers every path that writes a line, the EXEC blocks too
 - a rule about a loop condition is tried with TEST BEFORE and TEST AFTER, in line and out of line, with a statement in the body that overwrites what is tested

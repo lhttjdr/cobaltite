@@ -28,6 +28,22 @@ From the review of T0915 (its Review section, "Later"): run accepts a non-zero u
 
 - 2026-12-29 10:22 runtime-engineer: the PM moved T0945 and T0947 to batch 295; no runs on the pool until told (about 11:40). Own run stopped. Code, cases and most docs of T0945 are written in the worktree, not committed and not yet tested; the workspace was checked with the tests once, before the last edits
 
+- 2026-12-29 10:34 runtime-engineer: waiting for the pool; Unspecified.java and design/cases/move-arithmetic.tsv are still to be generated there
+
+## Cases
+
+Gone through cases.md, common part and files/numbers. Each row is a case with its page in run, compiled and Java.
+
+| Case | Row |
+| --- | --- |
+| zero with a sign: edited, S9 DISPLAY, COMP-3, arithmetic, SIZE ERROR and ROUNDED | NUM-262, 264, 265, 370 to 382 |
+| such a zero moved on, to and from edited items, default and accepted | UAR022, NUM-370 to 382 |
+| BINARY-LONG, SHORT, CHAR, DOUBLE to characters, group, edited | binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 |
+| half byte not zero: read, NUMERIC test, default and accepted | UAR020, NUM-370 to 382 |
+| X(8) COMP-X by version | eight_bytes_by_version_hrlhlhpdf40q |
+| rows where run was right | NUM-228, 272, 291 |
+| other dialects unchanged | the rows of the other dialects in arithmetic_cases |
+
 ## Result
 
 ## Notes for others

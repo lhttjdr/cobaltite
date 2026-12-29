@@ -26,3 +26,7 @@ Part B of the table in tasks/T1030-*.md (19 rows). Undefined by the page is a re
 ## Result
 
 ## Notes for others
+
+### Research, 2026-12-29
+
+Rows: `design/cases/rules-to-code.tsv`, page `design/rules-to-code.md` (branch t0997-mf-research, dce94e7d4). A row moves with its id into the table of its area, with its case program, when it is coded. NUM-420 to 445, FILES-520 to 523; evidence `#overlapping-operands`. The rule is wider than the title: arithmetic, READ/RETURN INTO, WRITE/REWRITE/RELEASE FROM. Two defects which are no points: MF STRING within one data description (NUM-422), GC UNSTRING into its own sender (NUM-445). To decide first: for IBM the point also stops `MOVE x(2:) TO x(1:)` and `MOVE x TO x(2:)` (NUM-432). CALLS-580 to 596 and 608 then get the refusal at the default level.

@@ -26,6 +26,26 @@ Rows of design/cases/files.tsv which are `defect` and in no other task: files-30
 
 - 2026-12-29 10:04 runtime-engineer: codes taken: UFI055 (OPEN INPUT in a missing folder), UFI056 (OPEN INPUT of an indexed file which may only be read), UFI057 (what is left of a line after REWRITE by a shorter one). Rows new-1 and new-2 become FILES-490 and FILES-491
 
+- 2026-12-29 10:34 runtime-engineer: UFI009 in place of UFI057 for the rest of the line, as docs/unspecified-inventory.tsv has UFI009 for exactly this point already; UFI057 is free again. Rows FILES-490 to FILES-507
+
+- 2026-12-29 10:34 runtime-engineer: code, points, cases and docs written in the worktree, not committed: nothing has been compiled or tested (no runs until the PM says so). GnuCOBOL READ INTO measured again with cobc 3.2 (default, ibm, mf): the characters of every record, also COMP-3 and COMP-5
+
+## Cases
+
+Gone through cases.md, common part and files/numbers. Each row is a case with its page in run, compiled and Java.
+
+| Case | Row |
+| --- | --- |
+| I-O and EXTEND of a read-only file, each organization | FILES-296, 299 to 302, 496, 497; INPUT 490, 492, 506 |
+| missing folder: made (sequential, line sequential, relative, indexed), not made, OPTIONAL, NOT OPTIONAL | 039, 282, 283, 498 to 500; 281, 493, 504; 495 |
+| part record: READ, next READ, REWRITE after it, SORT USING | 065, 491, 501, 502 |
+| shorter REWRITE: default, accepted, same and longer | 287, 494; unit test mf-rewrite of cobaltite-runtime |
+| SORT and MERGE USING in a missing folder | 503, 507 |
+| other dialects unchanged | unit tests a_part_record, a_folder_which_is_not_there |
+| GnuCOBOL READ and RETURN INTO | 312, 505 |
+| each remedy of the guide runs | 495, 506, file_statuses_as_the_guide_tells |
+| does not apply | NOANS85 9/037: refused before the run |
+
 ## Result
 
 ## Notes for others
