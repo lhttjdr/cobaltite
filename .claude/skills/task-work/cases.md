@@ -434,3 +434,6 @@ Every line comes from a review return. Go through the common part and the part o
 - A walk over definitions (constants, types, LENGTH OF): one `seen` for the whole walk, a cycle and a long chain as rows; and the item which the name with its qualifiers means, not every item of that name.
 - Pieces of a group which are set one after the other: rows where they are side by side hide that the place is found again; put an item between.
 - Text before PROGRAM-ID, before a header, behind an end: a table over each section and paragraph of each division, with and without the division header.
+- A program which runs with a warning: is the warning compared in compiled and Java too?
+- A row for a second dialect: does its page say it, or only the page of the first?
+- 2026-12-30 T1161, claim: a page was cited for an order it does not give, taken from a reviewer's advice without opening it. Open every page before it is cited, whoever names it. After a change of a row, words too, run `design_cases` (it was red in the join: a page inside brackets without its edition).

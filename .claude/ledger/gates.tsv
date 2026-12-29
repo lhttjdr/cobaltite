@@ -569,3 +569,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 08:37	T1137	pass	unit	a4c3cbe01dfbf4793	b2407d84e	
 2026-12-30 08:37	B298	submit	it	a51cb69a03f57039a	pm-20261230-081644 on b2407d84e; b298-nist.log; b298-odbc.log	
 2026-12-30 08:37	B298	pass	it	a4c3cbe01dfbf4793	PASS; case 38 known red (found.md), 33 on GitHub	
+2026-12-30 08:39	T1170	submit	design	a795d6ec0a97f972c	small: 09b541271, one rule When BLANK SCREEN clears	
