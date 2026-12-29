@@ -10476,3 +10476,183 @@ fn a_longer_value_of_the_database_is_refused_by_its_name_4_20() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     let _ = fs::remove_dir_all(&work);
 }
+
+/// INSERT INTO T VALUES (:G) with a group whose packed item of an even number of digits has a digit in the unused half byte: the
+/// statement ends with the point UAR020 and nothing is sent, with the database and with answers, each way.
+#[test]
+#[ignore]
+fn an_unused_half_byte_in_a_group_ends_insert() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-it28-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let options = native::options().unwrap_or_else(|why| panic!("{why}"));
+    for (n, t) in [("make28", r##"       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAKE28.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN PIC X(8).
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 C-ED PIC -(6)9.
+       01 NN PIC S9(9) COMP.
+       01 G.
+          05 GK PIC S9(4) COMP-3.
+          05 GV PIC X(2) VALUE "ab".
+       01 GR REDEFINES G.
+          05 GX PIC X(3).
+          05 FILLER PIC X(2).
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL CREATE TABLE IT28 (K NUMBER, V VARCHAR2(10))
+             END-EXEC.
+           MOVE SQLCODE TO C-ED. DISPLAY "CREATE " C-ED.
+           GOBACK.
+"##), ("case28", r##"       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CASE28.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN PIC X(8).
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 C-ED PIC -(6)9.
+       01 NN PIC S9(9) COMP.
+       01 G.
+          05 GK PIC S9(4) COMP-3.
+          05 GV PIC X(2) VALUE "ab".
+       01 GR REDEFINES G.
+          05 GX PIC X(3).
+          05 FILLER PIC X(2).
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           MOVE X"02345C" TO GX.
+           EXEC SQL INSERT INTO IT28 VALUES (:G) END-EXEC.
+           MOVE SQLCODE TO C-ED. DISPLAY "INSERT " C-ED.
+           EXEC SQL COMMIT END-EXEC.
+           MOVE X"12345C" TO GX.
+           EXEC SQL INSERT INTO IT28 VALUES (:G) END-EXEC.
+           MOVE SQLCODE TO C-ED. DISPLAY "INSERT " C-ED.
+           DISPLAY "AFTER".
+           GOBACK.
+"##), ("mock28", r##"       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MOCK28.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN PIC X(8).
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 C-ED PIC -(6)9.
+       01 NN PIC S9(9) COMP.
+       01 G.
+          05 GK PIC S9(4) COMP-3.
+          05 GV PIC X(2) VALUE "ab".
+       01 GR REDEFINES G.
+          05 GX PIC X(3).
+          05 FILLER PIC X(2).
+       PROCEDURE DIVISION.
+           MOVE X"02345C" TO GX.
+           EXEC SQL INSERT INTO IT28 VALUES (:G) END-EXEC.
+           MOVE SQLCODE TO C-ED. DISPLAY "INSERT " C-ED.
+           MOVE X"12345C" TO GX.
+           EXEC SQL INSERT INTO IT28 VALUES (:G) END-EXEC.
+           MOVE SQLCODE TO C-ED. DISPLAY "INSERT " C-ED.
+           DISPLAY "AFTER".
+           GOBACK.
+"##), ("count28", r##"       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNT28.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN PIC X(8).
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 C-ED PIC -(6)9.
+       01 NN PIC S9(9) COMP.
+       01 G.
+          05 GK PIC S9(4) COMP-3.
+          05 GV PIC X(2) VALUE "ab".
+       01 GR REDEFINES G.
+          05 GX PIC X(3).
+          05 FILLER PIC X(2).
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL SELECT COUNT(*) INTO :NN FROM IT28 END-EXEC.
+           MOVE NN TO C-ED. DISPLAY "ROWS " C-ED.
+           EXEC SQL SELECT MIN(K) INTO :NN FROM IT28 END-EXEC.
+           MOVE NN TO C-ED. DISPLAY "K " C-ED.
+           EXEC SQL DROP TABLE IT28 END-EXEC.
+           MOVE SQLCODE TO C-ED. DISPLAY "DROP " C-ED.
+           GOBACK.
+"##)] { fs::write(work.join(format!("{n}.cbl")), t).unwrap(); }
+    let database = with_database(&work, "case28", false);
+    let mock = work.join("mock.toml");
+    fs::write(&mock, "format = 1\n[[sql]]\nstatement = \"INSERT INTO IT28 VALUES (:G)\"\nsqlcode = 0\nrepeat = true\n").unwrap();
+    let run = |name: &str, input: &Path, log: &str| cobaltite().arg("run").arg("--input").arg(input).args(["--dialect", "mf", "--sql", "oracle"]).arg(work.join(format!("{name}.cbl"))).current_dir(&work).env("COBALTITE_DATABASE_LOG", work.join(log)).output().unwrap();
+    let mf = ["--dialect", "mf"].map(String::from);
+    for (way, name, input) in [("run", "case28", &database), ("compiled", "case28", &database), ("java", "case28", &database), ("run", "mock28", &mock), ("compiled", "mock28", &mock), ("java", "mock28", &mock)] {
+        let real = name == "case28";
+        if real {
+            let made = run("make28", &database, "m.log");
+            assert_eq!(String::from_utf8_lossy(&made.stdout), "CREATE       0\n", "{}", shown(&made));
+        }
+        let log = format!("{name}-{way}.log");
+        let source = work.join(format!("{name}.cbl"));
+        let o = match way {
+            "run" => run(name, input, &log),
+            "compiled" => {
+                let c = cobaltite().arg("compile").args(options).args(["--dialect", "mf", "--sql", "oracle"]).arg(&source).arg("-o").arg(work.join(name)).output().unwrap();
+                assert!(c.status.success(), "{}", shown(&c));
+                Command::new(work.join(name)).env("COBALTITE_INPUT", input).env("COBALTITE_DATABASE_LOG", work.join(&log)).current_dir(&work).output().unwrap()
+            }
+            _ => java_one_logged(name, &source, &mf, input, &work, Some(&work.join(&log))).unwrap(),
+        };
+        let told = format!("{name} {way}: {}", shown(&o));
+        assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains("UAR020"), "{told}");
+        assert_eq!(String::from_utf8_lossy(&o.stdout), "INSERT       0\n", "{told}");
+        if real {
+            let sent = fs::read_to_string(work.join(&log)).unwrap();
+            assert_eq!(sent.matches("INSERT INTO IT28").count(), 1, "{told}\n{sent}");
+            let left = run("count28", &database, "c.log");
+            assert_eq!(String::from_utf8_lossy(&left.stdout), "ROWS       1\nK    2345\nDROP       0\n", "{told}\n{}", shown(&left));
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
