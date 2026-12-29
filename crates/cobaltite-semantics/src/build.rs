@@ -793,6 +793,11 @@ fn collect_rm_implicit(node: &Rc<Tree>, in_assign: bool, out: &mut Vec<(Rc<Tree>
                     }
                 }
             }
+            "valueOfFileId" => {
+                if let Some(n) = c.child_named("dataName").filter(|_| !c.has_child("qualifier")) {
+                    out.push((n, "X(256)", false));
+                }
+            }
             "valueOf" => {
                 for n in all_below(&c, "dataName") {
                     out.push((n, "X(256)", false));

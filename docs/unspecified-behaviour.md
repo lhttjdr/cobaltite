@@ -464,7 +464,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `URR053` | `unspecified.run.cobconfig-screen-lines-mf` | unknown | MF | refuse |
 | `URR054` | `unspecified.run.isam-open-key-check-false-mf` | unknown | MF | refuse |
 | `URR055` | `unspecified.run.nokeycheck-open-mf` | unknown | MF | refuse |
-| `URR059` | `unspecified.run.initialize-depending-odoslide-mf` | unknown | MF | refuse |
+| `URR059` | `unspecified.run.initialize-depending-odoslide-mf` | unknown | MF | refuse, unguaranteed |
 | `URR060` | `unspecified.run.occurs-count-below-first` | undefined | ISO | refuse, unguaranteed |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |

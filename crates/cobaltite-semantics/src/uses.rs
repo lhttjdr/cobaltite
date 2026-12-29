@@ -286,7 +286,7 @@ impl<'a> Finder<'a> {
                 let described = |f: &File| f.description.as_ref().is_some_and(|d| Rc::ptr_eq(d, c) || Rc::ptr_eq(d, node));
                 place.file = p.files.iter().position(described);
             }
-            "recordKeyClause" | "alternateRecordKeyClause" | "relativeKeyClause" | "acuRelativeKey" | "recordIsVaryingClause" | "linageClause" | "fileStatusClause" | "assignClause" | "crtStatusIs" | "cursorIs" | "occursClause" | "reportSection" => {
+            "recordKeyClause" | "alternateRecordKeyClause" | "relativeKeyClause" | "acuRelativeKey" | "recordIsVaryingClause" | "linageClause" | "fileStatusClause" | "assignClause" | "valueOfFileId" | "crtStatusIs" | "cursorIs" | "occursClause" | "reportSection" => {
                 place.clause = &name;
             }
             "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
@@ -392,10 +392,14 @@ impl<'a> Finder<'a> {
                 ("crtStatusIs", _) => self.behind.accept.push((named, Access::Write)),
                 ("cursorIs", _) => self.behind.accept.push((named, Access::ReadWrite)),
                 (clause, Some(f)) => {
+                    let p = &self.model.programs[self.id];
+                    let is_file_id = p.named_by_file_id(&p.files[f]).is_some();
                     let of_file = self.files.entry((self.id, f)).or_default();
                     match clause {
                         "fileStatusClause" => of_file.status.push(named),
-                        "assignClause" => of_file.at_open.push(named),
+                        "assignClause" | "valueOfFileId" if (clause == "valueOfFileId") == is_file_id => of_file.at_open.push(named),
+                        // It does not name the file: the other clause does.
+                        "assignClause" | "valueOfFileId" => {}
                         _ => {
                             let role = match clause {
                                 "recordKeyClause" => Role::Prime,

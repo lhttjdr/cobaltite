@@ -359,6 +359,6 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 
 按 GnuCOBOL 的规则，控制字符不会写入 `LINE SEQUENTIAL` 文件，此时 `FILE STATUS` 为 71，读取含有控制字符的行得到 09。制表符和其他少数几个字符在读取时不算错误。对 IBM，它们与其他字符一样写入和读取。
 
-`RECORD DELIMITER`、`PADDING CHARACTER` 和 `VALUE OF` 不起作用，因为没有块，也没有磁带。只有对 GnuCOBOL，`RECORD DELIMITER IS LINE-SEQUENTIAL` 会使文件成为 `LINE SEQUENTIAL` 文件。
+`RECORD DELIMITER`、`PADDING CHARACTER` 和 `VALUE OF` 不起作用，因为没有块，也没有磁带；只有 [`VALUE OF FILE-ID`](../../using/file-id.md) 可以决定文件名。只有对 GnuCOBOL，`RECORD DELIMITER IS LINE-SEQUENTIAL` 会使文件成为 `LINE SEQUENTIAL` 文件。
 
 对于浮动符号的 PICTURE 放不下的过长数字，情况也一样。cobc 3.2 将 -10156.00 移动到 `PIC +(4)9.99` 时得到 `-0156.00`：丢掉的那一位数字仍然终止了零的消除。`cobaltite run` 则得到 ` -156.00`。

@@ -1183,6 +1183,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 不适用于 `EXTERNAL` 文件，这类文件也不能被读取，程序也不能修改 `LINAGE-COUNTER` |
 | `RECORD CONTAINS`，包括长度与记录不同的情况 | ✔ |
 | `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ |
+| `VALUE OF FILE-ID` | ✔ 对 Micro Focus [决定文件名](../../using/file-id.md)，对 RM/COBOL 仅在 `ASSIGN` 只有设备时如此；其他方言以 `ASSIGN` 中的名称为准。不支持与单独的 `ASSIGN TO PRINTER` 同用 |
 | `CODE-SET` | ✔ 只适用于由 ASCII 字符构成的字母表 |
 | `SAME RECORD AREA` | ✔ |
 | 带 `LOCK`、`REEL`、`UNIT` 和 `NO REWIND` 的 `CLOSE`，带 `NO REWIND` 的 `OPEN` | ✔ 没有磁带，因此 `REEL` 和 `UNIT` 使文件保持打开，`FILE STATUS` 为 07 |

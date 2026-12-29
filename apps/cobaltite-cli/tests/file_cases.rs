@@ -20,6 +20,9 @@ mod native;
 mod parallel;
 
 const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+/// The rules of RM/COBOL have none for these questions of files, which a user has to answer.
+const FILES_OF_RM: &str = "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\n\
+    length-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n";
 
 struct Case {
     title: String,
@@ -151,6 +154,8 @@ fn file_cases() {
     fs::create_dir_all(&runtime).unwrap();
     let rules = work.join("unix-mf.toml");
     fs::write(&rules, RULES).unwrap();
+    let files_of_rm = work.join("files-rm.toml");
+    fs::write(&files_of_rm, FILES_OF_RM).unwrap();
     let cases = cases();
     assert!(cases.len() > 200, "{} cases", cases.len());
     let cobaltite = |command: &str, case: &Case, folder: &Path| {
@@ -158,6 +163,9 @@ fn file_cases() {
         c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect);
         if case.dialect == "MF" {
             c.arg("--rules").arg(&rules);
+        }
+        if case.dialect == "RM" {
+            c.arg("--rules").arg(&files_of_rm);
         }
         c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null()).envs(case.variables.iter().cloned());
         c
@@ -220,7 +228,8 @@ fn file_cases() {
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
         if !made.status.success() {
-            judge("java", &case.java, Some(shown(&made)));
+            // Refused as `run` refuses it, or as not yet.
+            judge("java", &case.java, if case.status == "any" { Some(shown(&made)) } else { differs(case, &made, &java) });
         } else {
             let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !(is_runtime(n) && folder.join(n).exists())).collect();
             let made = javac(&java, Some(&folder), &files);
@@ -723,5 +732,38 @@ fn go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804() {
     for (o, _) in in_the_ways(&work.join("p"), "prices.cbl", &source, &["--dialect", "MF"], &[]) {
         assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == expected, "{}", shown(&o));
     }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/file-id.md`: which file a program with a name in ASSIGN and one in VALUE OF FILE-ID writes (HRLHLHPDF40S), and what
+/// the page says to write.
+#[test]
+fn value_of_file_id_as_the_guide_tells_hrlhlhpdf40s() {
+    let (pages, source) = guide("file-id.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("file-id-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    for (dialect, file) in [("MF", "described.dat"), ("GC", "assigned.dat")] {
+        let named = |p: &String| p.lines().any(|l| l.starts_with(&format!("| `{dialect}`")) && l.ends_with(&format!("| `{file}` |")));
+        assert!(pages.iter().all(named), "{dialect}");
+    }
+    let clause = " value of file-id is \"described.dat\"";
+    assert!(source.contains(clause));
+    let (without, both) = (source.replace(clause, ""), source.replace("assigned.dat", "described.dat"));
+    let programs = [("mf", "MF", &source, "described.dat"), ("2.3", "MF:VC-2.3-U2", &source, "described.dat"), ("gc", "GC", &source, "assigned.dat"), ("without", "MF", &without, "assigned.dat"), ("both", "GC", &both, "described.dat")];
+    for (name, dialect, source, file) in programs {
+        for (o, files) in in_the_ways(&work.join(name), "writes.cbl", source, &["--dialect", dialect], &[]) {
+            assert!(o.status.success(), "{name}: {}", shown(&o));
+            assert_eq!(files, BTreeMap::from([(file.to_string(), b"DONE".to_vec())]), "{name}");
+        }
+    }
+    // The variable of the page.
+    assert!(pages.iter().all(|p| p.contains("`dd_described.dat`")));
+    let here = work.join("mapped");
+    fs::create_dir_all(&here).unwrap();
+    fs::write(here.join("writes.cbl"), &source).unwrap();
+    let mut run = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    let o = run.args(["run", "--dialect", "MF", "writes.cbl"]).current_dir(&here).env("dd_described.dat", "other.dat").stdin(Stdio::null()).output().unwrap();
+    assert!(o.status.success() && here.join("other.dat").exists() && !here.join("described.dat").exists(), "{}", shown(&o));
     fs::remove_dir_all(&work).unwrap();
 }

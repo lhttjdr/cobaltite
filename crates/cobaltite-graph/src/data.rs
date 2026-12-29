@@ -251,10 +251,9 @@ pub(crate) enum Assign {
     Item,
 }
 
-/// By the rule with which the lowering opens the file (`Program::file_name`). `None` without a clause.
-pub(crate) fn assign_of(p: &Program, select: &Rc<Tree>) -> Option<Assign> {
-    let clause = find(select, "assignClause")?;
-    Some(match p.file_name(&clause) {
+/// By the rule with which the lowering opens the file (`Program::name_of_file`). `None` without a clause.
+pub(crate) fn assign_of(p: &Program, file: &cobaltite_semantics::File) -> Option<Assign> {
+    Some(match p.name_of_file(file)? {
         FileName::Literal(raw) => Assign::Literal(raw.trim().trim_matches('"').trim_matches('\'').replace("\"\"", "\"").replace("''", "'")),
         FileName::Word(name) => Assign::Literal(name),
         FileName::Unknown => Assign::Item,
@@ -285,7 +284,7 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
                 props.insert("assign".into(), json!(w[skip..].join(" ")));
             }
             // The SD of a work file of SORT names no file which is opened, and has no File (crate::calls).
-            match Some(select).filter(|_| !file.is_sort_file).and_then(|s| assign_of(p, s)) {
+            match Some(file).filter(|f| !f.is_sort_file).and_then(|f| assign_of(p, f)) {
                 Some(Assign::Literal(name)) => {
                     g.edge("ASSIGNED_TO", ("FileDescription", &fd), ("File", &format!("file:{name}")), places.unit());
                 }

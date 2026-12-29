@@ -32,6 +32,7 @@
 - [程序在带 `OCCURS DEPENDING ON` 的表处停止](using/occurs-count.md)：每种方言允许哪些出现次数、含该表的组项有多长，以及应写什么或设置什么。
 - [程序在对文件的 `SORT` 或 `MERGE` 处停止](using/sort-files.md)：它们不能写在哪里、`USING` 或 `GIVING` 的文件出错时会怎样，以及应写什么。
 - [翻译成 Java 的程序中的 `GO TO`](using/java-go-to.md)：为什么翻译后的程序会在旧版 Java 代码结束的地方继续执行。
+- [带 `VALUE OF FILE-ID` 的文件](using/file-id.md)：程序打开的文件为什么与旧版不同，以及应写什么。
 - [自己的规则文件](using/rule-files.md)：如何添加 Cobaltite 不知道的发行版、随发行版而不同的规则和指令，以及规则来自哪里。
 - [覆盖哪些文件](using/written-files.md)：`-o` 会覆盖哪些文件，以及命令拒绝写入时怎么办。
 - [formatter](using/formatter.md)：只改变版式的 `cobaltite format`。

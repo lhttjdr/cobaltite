@@ -1739,6 +1739,7 @@ code) pin it.
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ not for `EXTERNAL` files, nor can such a file be read, or the program change `LINAGE-COUNTER` |
 | `RECORD CONTAINS`, also with other lengths than the records have | ✔ |
 | `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ |
+| `VALUE OF FILE-ID` | ✔ [names the file](../../using/file-id.md) for Micro Focus, and for RM/COBOL beside a device alone; elsewhere the name in `ASSIGN` counts. Not with `ASSIGN TO PRINTER` alone |
 | `CODE-SET` | ✔ only for an alphabet with the characters of ASCII |
 | `SAME RECORD AREA` | ✔ |
 | `CLOSE` with `LOCK`, `REEL`, `UNIT` and `NO REWIND`, `OPEN` with `NO REWIND` | ✔ there are no tapes, so `REEL` and `UNIT` leave the file open, and the `FILE STATUS` is 07 |

@@ -21,8 +21,7 @@ pub enum AssignedTo {
     /// [MF] The `diskClause` of PRINTER or PRINTER-1 without the name of a file.
     Printer(Rc<Tree>),
     /// [RM] A device without the name of a file (`ASSIGN TO DISC`, `ASSIGN TO SORT-WORK`, ...): the file has the name of its
-    /// SELECT (RM/COBOL Language Reference 12, p. 79 when neither ASSIGN nor VALUE OF gives a file access name; VALUE OF
-    /// FILE-ID is not consulted yet).
+    /// SELECT, when VALUE OF FILE-ID gives no name either (RM/COBOL Language Reference 12, p. 79): [`Program::named_by_file_id`].
     Internal,
     /// [MF] A name and its qualifier, also after a device or DYNAMIC, which is a data item: "All data-names can be qualified"
     /// (HRLHLHPDF209). [RM] RM/COBOL too: "data-name-1 may be qualified" (Language Reference 12, p. 80).
@@ -114,6 +113,15 @@ pub enum FileName {
     Word(String),
     /// Known only when the program runs, or not at all.
     Unknown,
+}
+
+/// What VALUE OF FILE-ID names a file by: see [`Program::named_by_file_id`].
+pub enum FileIdClause {
+    /// A literal, or a data-name and its qualifier.
+    Named { name: Rc<Tree>, qualifier: Option<Rc<Tree>> },
+    /// [MF] The clause beside ASSIGN TO PRINTER without a name, which has a file of its own (HRLHLHPDF209), so that two pages
+    /// name the file.
+    Printer(Rc<Tree>),
 }
 
 /// [MF] What a word stands for which only ASSIGN has: see [`Program::only_assigned`].
@@ -275,6 +283,50 @@ impl Program {
         self.rules_of_assigned(name).run.assigns_to_items
     }
 
+    /// The name in VALUE OF FILE-ID of `file`, where it names the file.
+    ///
+    /// [MF] "The character-string specified in literal-1 or data-name-1 is taken as the external file-name", and "the VALUE OF
+    /// FILE-ID specification overrides the file control entry specification" where ASSIGN has an external file reference, a
+    /// data-name or a literal (gJroH63ppU7bbgresYsPxw of Visual COBOL 12.0, HRLHLHPDF40S); DISK alone has its name from there
+    /// (HRLHLHPDF209). PRINTER alone is none of these: [`FileIdClause::Printer`]. DISK FROM, KEYBOARD and DISPLAY alone are refused by the
+    /// lowering in any case.
+    ///
+    /// [RM] The name of the ASSIGN clause "will take precedence", so FILE-ID counts only beside a device alone (p. 107 of the
+    /// Language Reference 12).
+    pub fn named_by_file_id(&self, file: &crate::File) -> Option<FileIdClause> {
+        if file.is_sort_file {
+            return None;
+        }
+        let clause = crate::syntax::first_below(file.description.as_ref()?, "valueOfFileId")?;
+        let names = nodes(&clause);
+        let id = FileIdClause::Named { name: names.first()?.clone(), qualifier: names.get(1).filter(|q| q.is_node_named("qualifier")).cloned() };
+        let assign = crate::syntax::first_below(file.select.as_ref()?, "assignClause")?;
+        if self.has_rm_assign() {
+            return matches!(self.assigned_to(&assign), AssignedTo::Internal).then_some(id);
+        }
+        if !self.maps_file_names() {
+            return None;
+        }
+        Some(match self.assigned_to(&assign) {
+            AssignedTo::Internal | AssignedTo::External(_) | AssignedTo::Dynamic(_) | AssignedTo::Qualified { .. } | AssignedTo::ExternalQualified(..) => id,
+            AssignedTo::Named(name) if !name.is_node_named("diskClause") => id,
+            AssignedTo::Named(words) if self.device(&assign).is_some_and(|(device, _)| device == Device::Disk) && nodes(&words).is_empty() => id,
+            AssignedTo::Printer(_) => FileIdClause::Printer(clause),
+            AssignedTo::Named(_) | AssignedTo::Other(_) => return None,
+        })
+    }
+
+    /// The name of `file` by its VALUE OF FILE-ID or its ASSIGN clause: see [`Program::named_by_file_id`] and
+    /// [`Program::file_name`]. `None` without an ASSIGN clause.
+    pub fn name_of_file(&self, file: &crate::File) -> Option<FileName> {
+        let clause = crate::syntax::first_below(file.select.as_ref()?, "assignClause")?;
+        Some(match self.named_by_file_id(file) {
+            Some(FileIdClause::Named { name, .. }) if name.is_node_named("literal") => FileName::Literal(text_of(&name)),
+            Some(_) => FileName::Unknown,
+            None => self.file_name(&clause),
+        })
+    }
+
     /// The name of the file which `clause` tells, by the rule with which the lowering opens it: a literal, the external name of a
     /// word, in upper case (HRLHLHCLANU005), or a word which is no item, as it is written.
     ///
@@ -310,7 +362,7 @@ impl Program {
             AssignedTo::External(name) => external(&name),
             AssignedTo::Internal => {
                 // [RM] The file has the name of its SELECT when no other file access name is given (RM/COBOL Language
-                // Reference 12, p. 79; VALUE OF FILE-ID is not consulted yet).
+                // Reference 12, p. 79).
                 let mut around = clause.parent();
                 while let Some(node) = around {
                     if let Some(file) = node.child_named("selectClause").and_then(|s| s.child_named("fileName")) {
@@ -367,7 +419,7 @@ impl Program {
         for file in &self.files {
             let Some(clause) = file.select.as_ref().and_then(|s| crate::syntax::first_below(s, "assignClause")) else { continue };
             let AssignedTo::Named(name) = self.assigned_to(&clause) else { continue };
-            if !matches!(name.name(), Some("name" | "dataName")) || self.assigns_to_items(&name) != Some(true) {
+            if self.named_by_file_id(file).is_some() || !matches!(name.name(), Some("name" | "dataName")) || self.assigns_to_items(&name) != Some(true) {
                 continue;
             }
             if let Some(OnlyAssigned::File(version)) = self.only_assigned(&clause, &name) {

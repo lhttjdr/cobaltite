@@ -1677,6 +1677,16 @@ The pages tell how a pipe is named and opened, and the status 9/042 of a write t
   - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
   - docs.rocketsoftware.com: BKFHFHNAMES015 of Enterprise Developer 8.0: 404.
 
+## Micro Focus: `VALUE OF FILE-ID` beside `ASSIGN TO PRINTER` without a name
+
+No page tells which of the two names the file. The clause is refused there; beside a name in `ASSIGN`, and beside `DISK` alone, the pages name the file of `FILE-ID`.
+
+- HRLHLHPDF40S (Enterprise Developer 2.1 to 11.0; gJroH63ppU7bbgresYsPxw of Visual COBOL 12.0): the clause overrides an external file reference, a data-name or a literal. `PRINTER` is none of them.
+- HRLHLHPDF209: only `DISK` alone takes its name from `VALUE OF FILE-ID`; `PRINTER` alone is the printer.
+- COBCH1658 (GUID-2AE60433 of 2.2): "overriding the external-file-reference already specified in an ASSIGN clause".
+- fhname of Object COBOL 4.1, the assignment by a literal: `VALUE OF FILE-ID` only with `DISK`.
+- The restrictions for programs of RM/COBOL (GUID-DE0AF376 of Visual COBOL 8.0 and 11.0) tell only of the undeclared data-name in `FILE-ID`, which is defined implicitly, against HRLHLHPDF40S, where it "must be defined". Such a name is refused.
+
 <a id="mf-assign-qualified-external"></a>
 
 ## Micro Focus: a qualified name in ASSIGN with ASSIGN"EXTERNAL"

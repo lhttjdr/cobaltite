@@ -249,7 +249,12 @@ impl Resolver<'_> {
                     self.data(&c, &qualifiers, None);
                     continue;
                 }
-                "qualifier" if is("recordKeyDefinition") || is("diskClause") || is("assignToClause") => continue,
+                "dataName" if is("valueOfFileId") => {
+                    let qualifiers = qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
+                    self.data(&c, &qualifiers, None);
+                    continue;
+                }
+                "qualifier" if is("recordKeyDefinition") || is("diskClause") || is("assignToClause") || is("valueOfFileId") => continue,
                 "octalLiteral" => {
                     self.octal_literal(&c);
                     continue;

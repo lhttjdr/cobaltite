@@ -3155,7 +3155,9 @@ def recordingMode =
 end
 
 def valueOfFileId = %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    VALUE OF FILE-ID [IS] (dataName | literal)
+    # Micro Focus: "data-name-1 should be qualified when necessary" (HRLHLHPDF40S). RM/COBOL: "data-name-2 may be qualified"
+    # (p. 107 of the Language Reference 12).
+    VALUE OF FILE-ID [IS] (dataName [%except(IBM ILE TANDEM HITACHI ISO) qualifier] | literal)
 end
 
 def valueOf = %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS)

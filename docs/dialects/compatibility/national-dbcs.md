@@ -653,7 +653,7 @@ the `FILE STATUS` 71, and reading a line which has one gives 09. Tabs and a few 
 error when they are read. For IBM they are written and read like others.
 
 `RECORD DELIMITER`, `PADDING CHARACTER` and `VALUE OF` do nothing, as there are no blocks and
-no tapes. Only for GnuCOBOL `RECORD DELIMITER IS LINE-SEQUENTIAL` makes a file `LINE SEQUENTIAL`.
+no tapes; only [`VALUE OF FILE-ID`](../../using/file-id.md) can name the file. Only for GnuCOBOL `RECORD DELIMITER IS LINE-SEQUENTIAL` makes a file `LINE SEQUENTIAL`.
 
 The same goes for a number which is too long for a picture with floating signs. cobc 3.2
 moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the

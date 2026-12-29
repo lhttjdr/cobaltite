@@ -5101,7 +5101,7 @@ close o display ".".
 --- out
 1B,1D,2C,3A,3E,.
 === table-199 sd-value-of-qualified: SD with VALUE OF FILE-ID and a qualified item (HRLHLHPDF40S)
---- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.

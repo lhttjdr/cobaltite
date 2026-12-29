@@ -1183,6 +1183,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ `EXTERNAL` ファイルは不可。そのようなファイルを読むことも、プログラムが `LINAGE-COUNTER` を変えることもできない |
 | `RECORD CONTAINS`。レコードと異なる長さのものも | ✔ |
 | `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ |
+| `VALUE OF FILE-ID` | ✔ Micro Focus では[ファイルの名前を決める](../../using/file-id.md)。RM/COBOL では `ASSIGN` に装置だけがある場合に限る。ほかの方言では `ASSIGN` の名前が有効。名前のない `ASSIGN TO PRINTER` との併用は不可 |
 | `CODE-SET` | ✔ ASCII の文字を持つアルファベットについてのみ |
 | `SAME RECORD AREA` | ✔ |
 | `LOCK`、`REEL`、`UNIT`、`NO REWIND` 付きの `CLOSE`、`NO REWIND` 付きの `OPEN` | ✔ テープはないので、`REEL` と `UNIT` はファイルを開いたままにし、`FILE STATUS` は 07 になる |

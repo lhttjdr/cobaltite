@@ -8,8 +8,8 @@ use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
 use cobaltite_runtime::{Number, Repr};
-use cobaltite_semantics::assigned::{device_of, AssignedTo, Device, OnlyAssigned};
-use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
+use cobaltite_semantics::assigned::{device_of, AssignedTo, Device, FileIdClause, OnlyAssigned};
+use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target, Usage};
 
 use crate::conditions::relation;
 use crate::lower::Lowerer;
@@ -210,7 +210,10 @@ impl Lowerer<'_> {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
                     is_vsam_sequential = cobaltite_runtime::files::is_vsam_sequential(&word);
                     device = self.program.device(&c).map(|(device, _)| device);
-                    let (to, externally) = self.assigned(&c, select)?;
+                    let (to, externally) = match self.program.named_by_file_id(file) {
+                        Some(id) => (self.file_id(&id, name)?, false),
+                        None => self.assigned(&c, select)?,
+                    };
                     (assigned, assigned_externally) = (Some(to), externally);
                 }
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
@@ -369,6 +372,7 @@ impl Lowerer<'_> {
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
                 "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
+                // FILE-ID names the file: see [`Lowerer::file_id`].
                 "valueOf" | "valueOfFileId" => {}
                 "codeSetClause" if c.children_named("identifier").is_empty() => self.check_code_set(&only(&c)?)?,
                 "externalClause" if !file.is_sort_file && nodes(&c).is_empty() => {
@@ -630,7 +634,7 @@ impl Lowerer<'_> {
         match self.program.assigned_to(clause) {
             AssignedTo::Printer(printer) => self.assigned_to_printer(clause, &printer, select),
             // [RM] A device without the name of a file: the file has the name of its SELECT when no other file access name
-            // is given (RM/COBOL Language Reference Manual, second edition, p. 79; VALUE OF FILE-ID is not consulted yet).
+            // is given (RM/COBOL Language Reference Manual, second edition, p. 79).
             AssignedTo::Internal => {
                 let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
                     return internal(select, "a SELECT without the name of its file,");
@@ -669,6 +673,37 @@ impl Lowerer<'_> {
                 error(&name, format!("ASSIGN TO EXTERNAL {} {}, where a COBOL word names the file, not a data item with a qualifier (HRLHLHPDF209, BKFHFHNAMES006)", upper(&name), upper(&qualifier)))
             }
             AssignedTo::Other(node) => unsupported(&node),
+        }
+    }
+
+    /// The name in VALUE OF FILE-ID, which is mapped as a literal or an item in ASSIGN is ("taken as the external file-name",
+    /// HRLHLHPDF40S). "Data-name-1 must be defined in the Working-Storage Section", can be qualified, and is no index; the literal is
+    /// "a nonnumeric literal and cannot be a figurative constant" (the same page). [RM] p. 107 of the Language Reference 12 has the
+    /// same, but allows a figurative constant, which is not done.
+    fn file_id(&self, id: &FileIdClause, file: &str) -> Result<Operand> {
+        let (name, qualifier) = match id {
+            FileIdClause::Named { name, qualifier } => (name, qualifier),
+            FileIdClause::Printer(clause) => {
+                return error(clause, format!(
+                    "not supported: VALUE OF FILE-ID for {file} with ASSIGN TO PRINTER, as FILE-ID overrides only the name of a file in ASSIGN (HRLHLHPDF40S), and PRINTER without one is the printer (HRLHLHPDF209): write ASSIGN TO DISK for the file, or leave FILE-ID out for the printer"
+                ));
+            }
+        };
+        if name.is_node_named("literal") {
+            return match self.name_with_dbcs(name, || self.literal(name))? {
+                Operand::Text(t) => Ok(Operand::Text(t)),
+                _ => error(name, format!("VALUE OF FILE-ID for {file} has a nonnumeric literal or a data-name (HRLHLHPDF40S)")),
+            };
+        }
+        let word = qualifier.as_ref().map_or_else(|| upper(name), |q| format!("{} {}", upper(name), upper(q)));
+        let target = match self.resolved(name)? {
+            Some(target @ Target { program, definition: Definition::Item(i) }) => self.around(program).map(|(_, l)| (target, l.program.items[i].section)),
+            _ => None,
+        };
+        match target {
+            Some((target, Section::WorkingStorage)) => self.name_in_item(Some(target), name, &word),
+            Some(_) => error(name, format!("{word} in VALUE OF FILE-ID has to be in the WORKING-STORAGE SECTION (HRLHLHPDF40S)")),
+            None => error(name, format!("{word} in VALUE OF FILE-ID is not a data item; declare it in the WORKING-STORAGE SECTION (HRLHLHPDF40S)")),
         }
     }
 
