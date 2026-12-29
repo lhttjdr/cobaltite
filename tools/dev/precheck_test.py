@@ -253,6 +253,32 @@ class OnWindows(unittest.TestCase):
         self.assertEqual(self.found("--- status 255 windows -1 dialect MF\n", cases), [])
 
 
+class Results(unittest.TestCase):
+    def line(self, program, dialect="MF"):
+        return f"changed\t{program}\t{dialect}\toutput\t0 aa - -\t0 bb - -\n"
+
+    def test_a_changed_result_is_told_in_a_commit(self):
+        lines = [self.line("crates/a/tests/a.rs::one#01"), self.line("crates/a/tests/a.rs::one#02"), self.line("crates/b/tests/b.rs::two#03", "GC"), "run results: 3 programs\n"]
+        wrong, told = p.results(lines, "A change\n\nIt is one.\n")
+        self.assertEqual(wrong[0], "crates/a/tests/a.rs::one#01 (MF) and 1 more of it: output changed: 0 aa - - -> 0 bb - -")
+        self.assertEqual((len(wrong), told), (3, []))
+        self.assertIn("for 3 programs", wrong[2])
+        # By a dialect, a test, and a file without its folders.
+        for names in ("MF, GC", "a.rs::one, crates/b/tests/b.rs::two", "a.rs,GC"):
+            wrong, told = p.results(lines, f"A change\n\nChanged-results: {names}: docs/using/calls.md\n")
+            self.assertEqual((wrong, len(told)), ([], 2), names)
+        # Another dialect which nobody thought of.
+        self.assertEqual(len(p.results(lines, "Changed-results: MF: why\n")[0]), 2)
+        self.assertEqual(p.results([], "Changed-results: MF\n")[0], ["Changed-results: MF: the reason is missing"])
+        self.assertEqual(p.results(lines[3:], "")[0], [])
+
+    def test_what_a_program_does_depends_on_code(self):
+        for path in ("crates/a/src/a.rs", "crates/a/kg/Cobol.kg", "crates/a/directives/MF.toml", "apps/a/build.rs", "Cargo.lock"):
+            self.assertTrue(p.is_code(path), path)
+        for path in ("crates/a/tests/a.rs", "docs/a.md", "design/a.md", "tools/dev/a.py", "crates/a/README.md"):
+            self.assertFalse(p.is_code(path), path)
+
+
 class Clippy(unittest.TestCase):
     source = ("fn f(o: &Operation) {\n    match o {\n        Operation::A | Operation::B | Operation::C => 1,\n"
               "        Operation::D => 2,\n        Operation::E => 3,\n        _ => 0,\n    }\n}\n")

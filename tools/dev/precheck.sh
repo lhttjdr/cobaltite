@@ -16,6 +16,9 @@
 #            (name the variants, or put #[allow(clippy::wildcard_enum_match_arm)] with the reason there)
 #   rules    the tests which read the code and docs: dialect_questions, docs_contents, manual_pages, unspecified, old_names,
 #            design_cases, every_form; and precheck_test.py, the tests of this check
+#   results  what `run` does with each program of the tests, where code changed: each one whose result is not that of
+#            apps/cobaltite-cli/tests/three_ways/results.tsv has to be told in a commit message since that list was made, in one line:
+#              Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
 #   tests    the changed test files, and the unit tests of the changed crates; --no-tests leaves them out
 #
 # The block at its end goes into the report: the commit, the state of each step and the counts of the tests. Behind it
@@ -97,6 +100,17 @@ changed_tests() {
   return $code
 }
 
+results() {
+  COBALTITE_RUN_RESULTS=1 "${cargo[@]}" test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture >"$out/results.log" 2>&1
+  local code=$?
+  if [ $code != 0 ] || ! grep '^run results: .* programs' "$out/results.log" >>"$out/counts"; then tail -n 30 "$out/results.log"; return 1; fi
+  python3 "$here/precheck.py" results "$base" <"$out/results.log" >"$out/changed"
+  code=$?
+  grep '^run gives another result, as told' "$out/changed" >>"$out/counts"
+  cat "$out/changed"
+  return $code
+}
+
 step commit committed
 step text python3 "$here/precheck.py" text "$base"
 # The machine from which the pool is used does not compile: only the steps without cargo run there.
@@ -107,6 +121,7 @@ if [ -e "$HOME/.cobaltite/ec2/pool.sh" ]; then
 elif step check check; then
   step clippy clippy
   step rules rules
+  if [ -n "$(python3 "$here/precheck.py" code "$base")" ]; then step results results; fi
   if [ $tests = 1 ]; then step tests changed_tests; fi
 fi
 # The notes are made before the block, which must not say ok without them.

@@ -1,4 +1,4 @@
-"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|crates <base>
+"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates <base>
 
 Everything is told of the difference between HEAD and its merge base with <base>, so what
 was there before is never reported. The tests are in precheck_test.py.
@@ -567,6 +567,57 @@ def clippy(stream, added, read):
     return list(out)
 
 
+# ---- what run did before ----
+
+# The list of what `run` does with each program of the tests, made by the full test of a batch.
+RESULTS = "apps/cobaltite-cli/tests/three_ways/results.tsv"
+TOLD = "Changed-results:"
+
+
+def is_code(path):
+    """Whether what a program does can depend on a file."""
+    return bool(re.match(r"(crates|apps)/[^/]+/(?!tests/)|Cargo\.|vendor/", path)) and not path.endswith(".md")
+
+
+def told_results(messages):
+    """The names of each line `Changed-results: <name>, <name>: <why>`: (names, without a reason)."""
+    names, bare = [], []
+    for line in messages.splitlines():
+        if line.strip().startswith(TOLD):
+            of, _, why = line.strip()[len(TOLD):].strip().partition(": ")
+            (names if why.strip() else bare).extend(n.strip() for n in of.split(",") if n.strip())
+    return names, bare
+
+
+def is_named(name, program, dialect):
+    """Whether a name is that of the dialect, or the beginning of the program's, with or without its folders."""
+    return dialect == name or dialect.startswith(name + ":") or program.startswith(name) or "/" + name in program
+
+
+def results(lines, messages):
+    """What to correct and what to tell, of the lines `changed` of the test results_of_run."""
+    names, bare = told_results(messages)
+    wrong = [f"{TOLD} {name}: the reason is missing" for name in bare]
+    untold, told = {}, Counter()
+    for line in lines:
+        if not line.startswith("changed\t"):
+            continue
+        _, program, dialect, parts, old, new = line.rstrip("\n").split("\t")
+        name = next((n for n in names if is_named(n, program, dialect)), None)
+        if name:
+            told[name] += 1
+        else:
+            untold.setdefault((program.split("#")[0], dialect), []).append((program, parts, old, new))
+    for (place, dialect), all_of in sorted(untold.items()):
+        program, parts, old, new = all_of[0]
+        more = f" and {len(all_of) - 1} more of it" if len(all_of) > 1 else ""
+        wrong.append(f"{program} ({dialect}){more}: {parts} changed: {old} -> {new}")
+    if untold:
+        wrong.append(f"run gives another result for {sum(map(len, untold.values()))} programs. If it is meant, tell in the guide who is affected, and in a"
+                     f" commit message in one line: {TOLD} <dialect, file or file::test>, ...: <why, or the page of the guide>")
+    return wrong, [f"run gives another result, as told: {n} programs of {name}" for name, n in told.items()]
+
+
 # ---- what to build and test ----
 
 
@@ -598,6 +649,14 @@ def main():
     elif what == "notes":
         print(*notes(change), sep="\n")
         return
+    elif what == "code":
+        print("\n".join(p for p in git("diff", "--name-only", change.base, change.head).splitlines() if is_code(p)))
+        return
+    elif what == "results":
+        # The list is as old as its last commit: what was changed since then is told by then.
+        listed = git("log", "-1", "--format=%H", change.head, "--", RESULTS).strip()
+        found, known = results(sys.stdin, git("log", "--format=%B", f"{listed}..{change.head}"))
+        print(*known, sep="\n", end="\n" if known else "")
     elif what == "clippy":
         found = clippy(sys.stdin, change.added, change.new)
     else:

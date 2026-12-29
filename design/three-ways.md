@@ -18,6 +18,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 | `three_ways/corpus.rs` | Finds the programs in the text of the tests |
 | `three_ways/ways.rs` | Runs one program in the three ways, in process and with the real commands |
 | `three_ways/selection.rs` | Which programs `COBALTITE_THREE_WAYS` names |
+| `three_ways/results.rs`, `three_ways/results.tsv` | What `run` did with each program when the list was made (section 5) |
 | `three_ways/generated.rs` | Statements times kinds of operands, from a fixed seed |
 | `three_ways/not_yet.tsv` | What compiled programs and Java refuse and `run` does, with the reason |
 | `three_ways/messages.tsv` | Messages whose words are not the same where all else is, with the reason |
@@ -59,7 +60,18 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 - The programs of the case tables run only when they are selected, as their own tests run them in the three ways. What that test knows is no finding: a way which the case marks (`java no`), and the words of messages.
 - The last line says `<n> of <m> programs, not a whole run`.
 
-## 5. Decisions
+## 5. Whose result a change altered
+
+The test `results_of_run` runs all programs only with `run` and tells each one whose result is not that of `three_ways/results.tsv`. So a change for one dialect which alters another is seen, whoever thought of it.
+
+- **Which programs**: those of the tests, the generated ones each alone, and those of the case tables, each once for each dialect.
+- **The result** is the exit status and six hexadecimal digits each for the output, the messages and the files, or `refused` with those of the messages, `panics`, `no-end`, `varies`. The key is the hash in the id of the program: a changed program is a new one, and only told as new.
+- **The same on each day and machine**: the clock of the program stands at 2024-12-25 13:14:15, which is also the date of compilation, and the names of folders are taken out. A program which is not the same twice has `varies` and is not compared any more.
+- **When**: with `COBALTITE_RUN_RESULTS=1`, which takes about 100 seconds for all programs, or for a part (`COBALTITE_THREE_WAYS`); and in the full test. `tools/dev/precheck.sh` runs it where code changed.
+- **Who writes the list**: the full test of a batch, to `target/tmp/run-results.tsv`; it is committed in the place of the old one. A branch does not touch it, so there is nothing to merge.
+- **What fails**: the test itself does not, as a change can be meant. `precheck.sh` does, unless a commit since the last change of the list has a line `Changed-results: <dialect, file or file::test>, …: <why, or the page of the guide>` for the program.
+
+## 6. Decisions
 
 - Programs are found in the text of the tests, not registered: a list would lack the programs of the next test.
 - Workers, not the commands: the grammars take about three quarters of the time of a command.
@@ -73,15 +85,16 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 - A position in a message of compiled programs or Java is that of `run` or missing. Another one is a difference.
 - A process ends with the thread which started it (`PR_SET_PDEATHSIG`), and a program and what it starts have 60 seconds of a processor at most (`RLIMIT_CPU`): an interrupted run leaves no program without an end. A run holds a lock in its folder; the next run removes the folders whose lock is free.
 
-## 6. Refusals
+## 7. Refusals
 
 None of its own. A program which `run` refuses before it starts is only asked whether Java takes it: that is a difference.
 
-## 7. Known limits
+## 8. Known limits
 
 - Programs whose file is a pipe to a command: the command runs beside the program, so what they show can differ from one run to the next. They run, but only a panic, no end or a program which is not made fails for them; they are counted. The tests of pipes have their expected results.
 - A test whose programs come from what the text does not tell (a file read at run time, a value from another crate) gives none. A test which goes beyond the limit of steps gives those found until then. Both are counted and named in the summary, the first together with the tests which have no COBOL program.
 - A program which is not the same twice, as it shows the time, is not compared further.
 - A refusal which only a source of 20 snippets has is not told; its snippets are compared alone.
 - Versions of a dialect whose storage rules are not known are left out, and counted.
+- `results.tsv` tells that a result is another one, not what it was: the older commit has to be run for that. It has only what a program of the tests does, in the terms of `run`; what differs in another way is in `three_ways`.
 - Linux only, as the workers fork.
