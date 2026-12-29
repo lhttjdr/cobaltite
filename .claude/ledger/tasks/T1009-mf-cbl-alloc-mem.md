@@ -13,10 +13,10 @@ depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
 progress: 75
 batch: 297
-actual_min: 50
+actual_min: 56
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-29 23:16
+updated: 2026-12-29 23:27
 ---
 
 ## Brief
@@ -39,13 +39,14 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:16 runtime-engineer: review 2 corrected by reading, nothing compiled by cargo. (1) `Executed::only_written`: run and compiled skip those arguments (`only_written`, `check_known_given`, `cbl_library_only_writes`), MLM-105 (literal, item, after two failures: that last one also stopped in Java, corrected). (2) `can_allocate` searches the literals of the statements and EBCDIC names; `run` asks `can_arise` once, as compiled does, MLM-009-moved; a name made of parts is UCA072 at the CALL, MLM-106. (3) `Area.fill` without a copy; MLM-102 with -Xmx512m, which failed with the code of before (tried with javac and java). (4) INVOKE which can reach `malloc` sets the limit first, not the start of the run, as `startAgain` resets it, MLM-107. New cases for 024, 044, 060, 062, 076, 099, 100, 103; 104 GETMAIN in cics.rs; 091 to 093 in the graph test; 075, 080 name the tests there are.
   Expected result changed: MLM-093 (the links from before stay, as a CALL which fails keeps the address; `address` is told). Design text changed: order of freed addresses after joining, what is only written, names in literals. New rows 103 to 107.
   First to look at when it is compiled: MLM-093, MLM-103 and MLM-107 in Java, MLM-105-item.
+- 2026-12-29 23:27 runtime-engineer: review 3, **design and rows only; the code is not changed for it**. One table of the bytes which each routine reads and writes: design/mf-library-memory.md, "The bytes which a routine uses" (30 routines, 7 of Pro*COBOL, 4 of unit tests; the input of T1017 was compared with the runtime: names count to their end and split reads only param-length, flag1 and split-buf-len, not the whole group). Rows MLM-108 to 119 (108 to 118 `defect`, 119 `no-test`), 010, 075, 080, 093 corrected; 075 is `no-test` until its case with 0, 1, 2 and CANCEL is there. Limit of Java: a static initializer of each class. `design-review4.patch` has the design alone, `code.patch` all. Checked: precheck.py text. For the code: the table, `library::known`, `CobolLibrary.known`, `Changed` with a start, `Area.part` for `text()`, cases for 075 and 108 to 119.
 
 ## Time
 
 - 2026-12-29 22:15 → 2026-12-29 22:26 runtime-engineer (11 min, step 1, no machine)
 - 2026-12-29 22:32 → 2026-12-29 22:58 runtime-engineer (26 min, step 2 without a machine)
 - 2026-12-29 23:03 → 2026-12-29 23:16 runtime-engineer (13 min, corrections of review 2, no machine)
-- 2026-12-29 23:21 → (open) runtime-engineer
+- 2026-12-29 23:21 → 2026-12-29 23:27 runtime-engineer
 
 ## Result
 
@@ -64,6 +65,9 @@ Step 2 (code, not built): design/mf-library-memory.md has the parts. New: crates
 - The states `ok` in the table are what the tests are to show; none of them ran.
 
 ## Notes for others
+
+- T1017: the table is `Executed::parameters` with `reads` and `writes` (spans, a count names its argument) and `address`; `reaches_behind(argument)` gives the argument of the number, also if its value is not known, and `gives_address(argument)`. Not in the table means "not known".
+- PM: `MQPUT`, `MQGET`, DL/I and OpenTP1 have the same defect (arguments known whole, BufferLength not looked at). It is a known limit of the design; a task of its own is proposed.
 
 - 2026-12-29 07:22 manual-researcher: evidence is in commit c801085f7 in t0997-mf-research (worktree koopa-rs-t0997-mf-research), docs/evidence/micro-focus.md#mf-alloc-mem and #mf-refmod-beyond.
   Cases to pin:
@@ -328,3 +332,40 @@ In order: MLM-103 to 107 (104 is honestly `read` for compiled and Java); the ord
 
 What each library routine does with its arguments is known in pieces (written only, in one list; lengths nowhere). T1017 meets the same gap in lint. Decided: ONE table in the code, per routine and argument: read, written, whose length is in which argument, address given out. T1009 builds it and uses it for the check of known bytes in run, compiled and Java (from one source); T1017 uses it for lint and graph and comes after T1009 in the join.
 The Java limit: set where Java first gives any address, not at single statements.
+
+## Review 4 (RETURN)
+
+T1009, design and rows only (design/mf-library-memory.md, mf-library-memory.tsv in the worktree; read against the ED 7.0 pages and the runtime code, nothing run): **RETURN**. All points of my last review are met; the new table of bytes has one hole and is too wide in three places.
+
+**Must change**
+1. **`ByFlag` does not know quotation marks, so unknown bytes are used without a word.** Without the flag it ends at "a space". CBL_LOCATE_FILE takes names with spaces "in double quotation marks" (HRCLRHCALL2T), CBL_SPLIT_FILENAME "a quoted name, possibly containing embedded spaces" (HRCLRHCALL4D), and `text()` reads them with `name_of`.
+   - Case: `"/a b/c.d"` in memory, known only up to the first space. The span ends there, the check passes, and split reads on into unknown bytes. With all known, the caller of MLM-119 refuses a right read.
+   - Without the flag, split and locate need the end of a name outside quotation marks. x"00" is no end for them: it is UCA061. Only the parts of join end at a plain space.
+   - Row: a quoted name with a space, in split and in locate; whole, and cut after the first space.
+2. **CBL_READ_FILE with flags 128 needs too much.** The table reads file-offset (2) and byte-count (3) always. With 128, file-offset is where the size is returned (HRCLRHCALL3K), and `numbers()` uses neither for the result. A control block in new memory with only handle and flags filled would stop with UCA072. Read 2 and 3 only without 128 (`when` can say it), or write `ours:` why not. Row for it; MLB-042 (file-offset read) then changes too.
+3. **CBL_JOIN_FILENAME needs too much, twice** (HRCLRHCALL2S):
+   - flag2 "is ignored" if flag1 bit 1 is 1: read byte 4 only without that bit.
+   - A part of length 0 has no bytes, and `part()` does not use its offset then. The table still reads all of bytes 1 to 16, so a join without a path stops if its offset is not filled. `when` tests a flag and cannot say "length not 0": the form needs it.
+   - MLM-113 fills all fields of On Entry and does not see either. Add both.
+4. **Lines of the table without a row or test.** MLM-119 is a test of the Rust runtime.
+   - SQLGLM, SQLGLS, SQLNUL, SQLPRC, SQLPR2, SQLROWIDGET and the four MFU routines are executed in the interpreter, not there (`interp/src/sql.rs`, `testing.rs`), and Java has its own code. Only SQLADR has a row.
+   - Add at least: SQLGLM with MSG-TEXT and MSG-LENGTH in unfilled memory (usual, stops today); SQLNUL or SQLPRC with outputs not filled; MFU_ASSERT_FAIL with a filled start and its length, MFU_ASSERT_FAIL_Z with x"00" and the rest unknown.
+   - Say how the lines are held in Java: nothing in MLM-119 shows that Java reads no other byte.
+   - Outputs into unfilled memory have no row for file-handle, file-details, CBL_READ_DIR, CBL_GET_CURRENT_DIR and X"F5". One row for all is enough.
+
+**Samples that are right:** length of the text and logic routines, to the end of the storage; CBL_WRITE_FILE, and `Item` for its buffer (more is UCA055, which no level accepts); X"F4"/X"F5"; names of the other file routines, also one which fills its item; the bytes of the split group, On Entry and On Exit; path-flag of locate only with user-mode 2; SQLADR; ALLOC and FREE. Numbers first, then the spans, is right.
+
+**Rows**
+- 093, 075 (`no-test`), 010, 080: in order. I did not run `check --for` for 010 and 080.
+- 108 to 111, 115 to 118: expected results are right and follow from the pages or are marked `ours`. 112 and 114 are right; they lack the quoted name of point 1.
+
+**Java limit at class load:** right in principle: the main class sets the run-wide size before any statement, `startAgain` keeps it, and MLM-117 and 118 test it.
+
+**T1141** (MQI, DL/I, OpenTP1) is a stated limit and not counted.
+
+**For cases.md:** "A table of read bytes: for each flag and each length 0, which fields does the routine then not use? Does the end of a name know quotation marks?"
+
+## Cause of the second return (pm, 2026-12-29 23:28)
+
+A table that repeats what each routine reads is a second description of the routine, and goes wrong at each flag. Preferred: the check stands where the routine reads. Every routine reads its arguments through one accessor (Rust runtime for run and compiled; its counterpart in Java), which refuses unknown bytes (UCA072) at exactly the bytes asked for; a routine reads everything it needs before it changes anything. Then no hole and nothing too wide is possible. The table keeps only what must be known WITHOUT a run, for lint and graph (T1017): length in which argument, may it go behind the item, address given out.
+If the code speaks against it (a routine that must write before it has read all), the author says where.

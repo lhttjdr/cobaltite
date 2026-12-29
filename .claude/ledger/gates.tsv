@@ -61,3 +61,10 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:25	T1133	submit	code	a5998962d6c1dd601	round4/code.patch	
 2026-12-29 23:25	T1133	pass	code	a8202402fd36e5db0	round 5, by reading	
 2026-12-29 23:25	T1126	return	design	af29aa955037cd918	section 6 (known) only; MOVE, held, refusals, section 7 pass	
+2026-12-29 23:26	T1009	submit	design	a5cee3df765e500a6	t1009/design-review4.patch, uncommitted in t1009-alloc-mem	
+2026-12-29 23:27	T1017	submit	design	a0b3be8e0af3100eb	design-simple-rule.patch, order of questions, LKP-150 to 155	
+2026-12-29 23:28	T1017	pass	design	a9d3ad5529121b558	design-simple-rule.patch 23:27, all sections	
+2026-12-29 23:28	T1126	submit	design	a607cd9c0f37f8700	3d50e85df, section 6 and its rows	
+2026-12-29 23:28	T1009	return	design	a12fa72fa16d51a21	table of read bytes: one hole, three places too wide, lines without a row	
+2026-12-29 23:28	T0886	submit	design	a70b0296274df26c6	patches/batch297/t0886/round6/design.patch	
+2026-12-29 23:29	T1126	pass	design	af29aa955037cd918	3d50e85df, part (a) whole	

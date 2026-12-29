@@ -13,10 +13,10 @@ depends: [T1122, T1046]
 claims: []
 progress: 35
 batch: 297
-commits: [420d9d549, db5729cb4, 10a4f15c2]
+commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df]
 started: 2026-12-29
 updated: 2026-12-29
-actual_min: 58
+actual_min: 60
 ---
 
 ## Brief
@@ -30,11 +30,13 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 22:46 runtime-engineer: review 1 read; slice 1 begun (code before the order of loops).
 - 2026-12-29 23:05 runtime-engineer: stopped the code on the new order. Design and table corrected for points 1 to 11, db5729cb4 (107 rows: 41 defect, 61 no-test, 5 unsettled). precheck.py text main: exit 0; own format check of the table: 0 faults; cargo test design_cases not run. Code of slice 1 as it was, never compiled: ~/.cobaltite/patches/batch297/t1126/slice1-code.patch (on 420d9d549 or db5729cb4), also uncommitted in the worktree; programs of the rows: cases.txt there.
 - 2026-12-29 23:22 runtime-engineer: design of part (a), 10a4f15c2: mechanism, MOVE, TRUNC"ACU", looks of Java (79 rows: 36 defect, 41 no-test, 2 unsettled). precheck.py text main: exit 0; own format check: 0 faults; cargo tests design_cases and manual_pages not run. No code changed. Saved for later in ~/.cobaltite/patches/batch297/t1126/part-b/: part-b.tsv (59 rows), initialize-for-T1137.tsv (8 rows), design-whole.md (the page with all statements), evidence.patch.
+- 2026-12-29 23:28 runtime-engineer: review 3 answered, 3d50e85df: section 6 and what it needs in 3, 5, 9, 10; 5 new rows (84: 38 defect, 44 no-test, 2 unsettled). precheck.py text main: exit 0, own format check 0 faults; cargo tests not run. No code changed.
 
 ## Time
 - 2026-12-29 22:15 → 2026-12-29 22:40 runtime-engineer, 25 min (step 1)
 - 2026-12-29 22:46 → 2026-12-29 23:05 runtime-engineer, 19 min (slice 1 begun, design corrected)
 - 2026-12-29 23:08 → 2026-12-29 23:22 runtime-engineer, 14 min (design part (a))
+- 2026-12-29 23:26 → 2026-12-29 23:28 runtime-engineer, 2 min (section 6)
 
 ## Result
 
@@ -72,7 +74,14 @@ What the saved code does not yet follow in the design: a statement without an an
 
 The saved code does not follow this design yet: function results and arguments, row 100, `known`, `None` as an internal error, the check at the end of the statement.
 
+### Review 3, where it is answered (3d50e85df)
+
+- 1: section 6, table of the two questions; CALLS-1100, 1106, 1110 to 1112 are named. They are on refs/join297/3, not yet in this branch. 2: `Evaluated` in 3 and 6, section 5 steps 2 and 6, section 10, WHN-168. 3: "No look comes before ..." in 6, WHN-169; the same holds between receivers, WHN-170, where Java 296 names SN and run SE.
+- Small: WHN-147 (MOD), 148 and section 5 step 6 (an implied MOVE has one receiver).
+
 ## Notes for others
+
+- T0966, GC: cobc 3.2 gives T(1) for `MOVE F(I) TO T(I)` where F changes I from 1 to 2 (Micro Focus: T(2), MUF-132).
 
 - GC: `MOVE FUNCTION LENGTH(S(1:I)) TO I J`, I = 2: cobc gives 55, `run` 22. GC: `SET IA IB TO IA + 1` runs, cobc refuses it. Neither is in the table.
 
@@ -168,3 +177,23 @@ T1126 part (a), 10a4f15c2: **RETURN**, for section 6 only (points 1 to 3). MOVE,
 ## Decision on section 6 (pm, 2026-12-29 23:25)
 
 `known` gives the EARLIEST moment an operand's place is known (Before, Filled, Turn, and after the sender is evaluated). Whether control comes there at all stays with the rule of T1118 in design/calls.md, which may only make a look later, never earlier. Statements that answer `Unasked` keep T1118's rule. The rows CALLS-1100, 1106, 1110 to 1112 stay true. A user function counts as something that changes what it can reach (unknown = everything). Everything else of part (a) passed: do not touch it.
+
+## Review 4 (PASS)
+
+T1126 part (a), 3d50e85df: **PASS**. I read 10a4f15c2..3d50e85df and tried WHN-169 and 170 with `run` (296, MF and IBM) and Java (296, IBM). Compiled programs were not tried.
+
+**The three points are answered**
+1. **Control:** `known` gives the earliest moment, and the rule of calls.md can only make a look later. `Unasked` leaves the time to that rule. CALLS-1100, 1106 and 1110 to 1112 are named as staying true, so T1118 is not undone.
+2. **User functions:** `Evaluated` lies between `Filled` and `Turn`. What a function can reach counts as changed in steps 2 and 6, and unknown means everything. WHN-168 agrees with MUF-132 and HRLHLHPDFA02. A sent function is still computed once (section 8), so several operations do not call it twice.
+3. **Order:** no look comes before that of an operand `run` uses earlier, and of several table lines the latest moment counts.
+   - WHN-169: `run` and Java both name SE today, as the row says.
+   - WHN-170: `run` says "a subscript of SE is 7" and Java names SN, so the defect is as told.
+
+**WHN-147** is right: tried in the last round, `run` stops and cobc gives 33. **WHN-148** guards the implied MOVE as I asked.
+
+**The rest was not touched.** The diff changes section 6 and what follows from it: the comments and `Evaluated` in section 3, steps 2 and 6 of section 5, the lists of section 9, and the MUF-132 line of section 10. In the table five rows were added and none changed. MOVE, what is held, the refusals and section 7 are as passed.
+
+**For the next designs (nothing to change here)**
+- **T1118:** its calls.md (branch t1133-java-usings) says the looks at unknown or undefined bytes "stay before the statement". Section 6 gives them `Filled`, `Evaluated` or `Turn` (WHN-151, 155, 156, 158). T1118 has to change that sentence.
+- **Merge order:** section 6 points to CALLS-1100 to 1112 and to the control rule of calls.md. Neither is on this branch, only on t1133-java-usings. Join both in one batch, or the page points to rows which are not there.
+- **T0966:** a function in the subscript of a receiver, and what it changes for later receivers, has no rows yet (section 10 says so). Those rows belong to T0966.

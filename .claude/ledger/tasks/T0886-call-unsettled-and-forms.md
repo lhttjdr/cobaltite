@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 113
+actual_min: 117
 progress: 80
-updated: 2026-12-29 23:22
+updated: 2026-12-29 23:28
 ---
 
 ## Brief
@@ -72,7 +72,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 21:39 → 21:42 runtime-engineer (3 min, the two points of review 2; nothing compiled)
 - 2026-12-29 23:07 → 23:13 runtime-engineer (6 min, design and table after review 3, no code)
 - 2026-12-29 23:17 → 23:22 runtime-engineer (5 min, design and table after review 4, no code)
-- 2026-12-29 23:24 → (open) runtime-engineer
+- 2026-12-29 23:24 → 23:28 runtime-engineer (4 min, design and table after review 5, no code)
 
 ## Log
 
@@ -146,6 +146,13 @@ design/cases/calls.tsv; new rows there.
   - Points 1 and 4 to 7 of review 4: 1145 only a row; 6.4 pp. 225, 443 first; the three Java places and rows 1150, 1151; 1148 limited and 1149 for `--for`; 1152, 1153, exact message in 1133.
   - Run with 296: with `USING A B` SET, ALLOCATE and BY REFERENCE ADDRESS OF A move both; ADDRESS OF A = ADDRESS OF B also with two arguments (wrong there); `INVOKE ... BY REFERENCE` is refused.
   - For loop 2: registry entry, inventory, unspecified-behaviour docs, guide and compatibility (en, zh, ja), tests at both levels.
+
+- 2026-12-29 23:28 runtime-engineer: loop 1 after review 5, no code, no cargo test. Patch round6/design.patch (base refs/join297/3), not committed. Rows CALLS-1165 to 1179 are new; the range is used up.
+  - UCA078 is narrower: two or more parameters of one storage, the address of a record there used, and a record of another parameter used too (names after USING and lengths are no use). Each row of the point was asked against it: SET alone with B never named (1165, 1177), a read with B never named (1166), LENGTH (1168, 1170) run now.
+  - MF with one redefining parameter runs as IBM: 946, 1143, 1160. MF twin of 1125 and 1127: refused by HRLHLHPDF307 (1176), as only SET is excepted there.
+  - 1161 has the exact texts, the same at both levels, and not UCA078. If B is never named these forms run (1167).
+  - 1164 (A in the header, B in an ENTRY) stays in the point: with STICKY-LINKAGE both can have an argument, and 949 has A unlinked after the ENTRY.
+  - Run with 296: 1165, 1166, 1168, 1170, 1171, 1172, 1177 and BY REFERENCE of 1167 as expected in run. `LENGTH OF ADDRESS OF A` is refused for each item ("not supported: ADDRESS OF A").
 
 ## Result
 

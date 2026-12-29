@@ -12,7 +12,7 @@ branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 85
-actual_min: 80
+actual_min: 83
 batch: 297
 ---
 
@@ -21,6 +21,7 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-29 23:28 runtime-engineer: review 7: a routine gives its argument away unless the table of T1009 proves that it stays in the item; MQI, DL/I and OpenTP1 are not known until T1141 (then LKP-153, DFL-834 change to no words). LKP-150 to 155, DFL-830 to 834. design-simple-rule.patch renewed.
 - 2026-12-29 23:12 pm: decided: LKP-121 keeps DAT001 with "unless T …" (the remark says what is not known); ADDRESS OF stays in this task (same place in the code, found.md line B is closed by it)
 
 - 2026-12-29 22:18 pm: moved onto main 6ca964923 tonight without a machine.
@@ -58,6 +59,8 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 23:05 → 23:11 runtime-engineer (design after review 4, no code, 6 min)
 - 2026-12-29 23:14 → 23:17 runtime-engineer (design of the simple rule, no code, 3 min)
 - 2026-12-29 23:20 → 23:23 runtime-engineer (library routines in the design, no code, 3 min)
+- 2026-12-29 23:25 → 23:28 runtime-engineer (given away as the default, table of T1009 named, no code, 3 min)
+- 2026-12-29 23:28 → (open) runtime-engineer (code of loop 2, no machine)
 
 ## Result
 
@@ -229,3 +232,20 @@ In other dialects the rule is off (LKP-136), so nothing changes there and such a
 - `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR`, `MFU_ASSERT_FAIL`, `SQLGLM`, `SQLGLS`: they stay in the item. `SQLADR`: gives out the address.
 
 **The rest of what changed is right:** LKP-137 to 145, 147 to 149, DFL-814 to 819, `SAME RECORD AREA`, and the words of DAT003, which now match the message of lint. A user's program with the name of a routine (LKP-148) is told correctly.
+
+## Review 8 (PASS)
+
+T1017, "Library routines" and rows LKP-150 to 155, DFL-830 to 834 (design-simple-rule.patch of 23:27): **PASS**. Read only.
+
+- **My point is met.** An argument is given away unless the table proves that the run stays in the item. A routine or an argument which the table does not have is "not known", never "no". So a half-filled table cannot make a false remark either.
+- **The order of the four questions is right.** Question 4 now needs that the run takes only the bytes of the item, or refuses what does not fit. That is what the run does for `CBL_READ_FILE`, `CBL_READ_DIR`, `SQLGLM` and the others I checked last time.
+- **MQI, DL/I and OpenTP1:** each argument is given away, and such a CALL turns the rule on for all sources (LKP-155). The four rows I asked for are there: LKP-150, 151, 152 and 154, each with its graph row (DFL-830 to 833).
+- **LKP-153 and DFL-834** say that the length is not looked at yet. The words there are too careful, but not false, and both rows change with T1141.
+- **Consistent:** the list under "When the sources can leave an item" agrees with the section, also for a known routine with an unknown argument (its third line).
+
+With the parts I found right in the two rounds before, nothing is left to change in the design and its rows. Loop 1 can be recorded as passed.
+
+For the review of the code, I will look first at:
+- the default for an argument without an answer, and that `Executed::parameters` and `answered` are the only lists that check, lint and graph ask;
+- the remarks which the present code drops (`arguments_before`), which have to come back with the words;
+- `linkage-memory` turned on and off in reused units (DFL-812, DFL-813).

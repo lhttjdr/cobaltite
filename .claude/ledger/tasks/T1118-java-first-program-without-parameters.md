@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -12,7 +12,7 @@ branch: t1133-java-usings
 depends: [T1126]
 claims: []
 progress: 95
-batch: 298
+batch: 297
 ---
 
 ## Brief
@@ -195,3 +195,4 @@ Proposed line for cases.md: "Java: a lambda written around a place: inside `PERF
 ## Cause of the returns (pm, 2026-12-29 23:04)
 
 Three returns, each for the correction of the one before: the look before a statement was changed place by place in the generated text, and no design said how a look evaluates its subscripts (order, bounds, Java locals, conditions). So: design first, one mechanism for all looks (known, defined, SQL, calls), its rules for subscripts, and a row for each kind of place (statement, IF, UNTIL, loop local, parameter, WORKING-STORAGE). No code before its pass.
+- 2026-12-29 23:29 pm: section 6 of design/evaluate-when.md (3d50e85df) passed; T1118 back into batch 297: both join in one batch, as each names rows of the other

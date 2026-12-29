@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 8
@@ -11,7 +11,9 @@ worktree: /home/demo/Workspaces/koopa-rs-t0966
 branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
-progress: 0
+progress: 20
+actual_min: 38
+commits: [1450d6f6c]
 batch: 297
 ---
 
@@ -25,15 +27,25 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 09:12 manual-researcher: table corrected for Review 1, all 16 points, cfc7a55f5. No code.
 - 09:31 manual-researcher: a page says it outright that conditions end when their value is found; added to MUF-080, 108 to 111, 9fc868cae.
 - 2026-12-29 23:18 runtime-engineer: loop 1 started (design page and table for part (a), design files only).
+- 2026-12-29 23:30 runtime-engineer: internal design and table ready for rules-reviewer, 1450d6f6c. No code, nothing compiled.
 
 ## Time
 
 - 2026-12-29 08:31 → 08:41 manual-researcher
 - 2026-12-29 08:55 → 09:12 manual-researcher
 - (in the time of T1003)
-- 2026-12-29 23:18 → (open) runtime-engineer
+- 2026-12-29 23:18 → 23:30 runtime-engineer
 
 ## Result
+
+Loop 1, for review: `design/mf-user-functions.md` (241 lines), `design/cases/mf-user-functions.tsv` (176 rows, MUF-223 to 251 new; 150 to 222 stay reserved for T1047 and T1048, commit b0567461e), three points in `docs/evidence/micro-focus.md#mf-user-functions`. The reviewer also has to read the answers to Review 1, below.
+
+- **Two steps of code.** Step 1 (definition, references in statements, IF with one simple condition) can be coded alone. Step 2: AND/OR/NOT, EVALUATE, UNTIL, SEARCH WHEN, coverage of conditions (MUF-071, 080, 083, 108 to 111, 119, 234, 235, 248 to 250). Until then MUF-251 refuses them.
+- **Changed against the answers to Review 1:** 131 is settled by the pages of ADD and Multiple Results (10); 083 is a point, as vir1742952952903 says "derived separately for each WHEN clause"; 112 is refused at the end of the run by default, as MLB-051; 033 is a point; 021 and 027 are "not yet", as no page excludes them; 081 is compared in the run, so it stops only where the bytes really differ.
+- **Points to register with the code:** eight, in the table "Refusals" of the page.
+- **Weak spots for the reviewer:** 231 (two functions which can both do input or output) refuses before the run also where the DISPLAY is never reached; 235 reads the list "relation, class, condition-name …" of pbj1742953047391 as binding, not as time.
+- **Needed from T1126** (section "What is needed from the design of operands"): `operands` answers for a block end; the check of the finished list goes over the blocks of a statement; `Received` is a turn between two receivers. Its page is not on this branch, so it is named without a link.
+- **Not run:** `design_cases`, `manual_pages`, `every_form`; a script checked columns, ids, page IDs against `editions.tsv`, files and links.
 
 ## Notes for others
 

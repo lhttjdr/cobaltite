@@ -545,3 +545,6 @@ batch	task	first review	cause of each return
 297	T1017	return	design round 7, one line: routines which use bytes behind a short item without a length argument (MQI, DL/I, OpenTP1), or without an answer in the table
 297	T1133	pass	design and code passed in round 5; waits for the pool
 297	T1126	return	part (a), section 6 only: known cannot say whether control comes to the operand; a user function changes items; order of looks sender before receiver
+297	T1017	pass	design passed in round 8
+297	T1009	return	design round 4: table of read bytes: quoted names end too early (unknown bytes used without a word), read_file with 128 and join need too much, lines without a row
+297	T1126	pass	design of part (a) passed in round 5
