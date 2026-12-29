@@ -380,6 +380,34 @@ fn the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501() {
     fs::remove_dir_all(&folder).unwrap();
 }
 
+/// Colours and REVERSE-VIDEO of a group on a terminal, which `script` gives, with `run` and compiled: its item is cyan, the colour 3, on
+/// red, the colour 4 (HRLHLHPDF501, HRLHLHPDF503, HRLHLHPDF50B, HRLHLHPDF50P). DAT-747: the screen of a description tells no colours.
+#[cfg(target_os = "linux")]
+#[test]
+fn colours_of_a_screen_group_on_a_terminal_hrlhlhpdf501_503_50b_50p() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("screen-group-colours-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let items = "01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S FOREGROUND-COLOR 3 BACKGROUND-COLOR 4 REVERSE-VIDEO.\n 05 LINE 2 COL 1 PIC 99 FROM N.\n 05 LINE 3 COL 1 PIC 99 FROM N FOREGROUND-COLOR 2.";
+    fs::write(folder.join("m.cbl"), with_items(items, "DISPLAY S")).unwrap();
+    let arguments = ["--dialect", "MF", "--format", "FREE", "m.cbl"];
+    let mut commands = vec![format!("{} run {}", env!("CARGO_BIN_EXE_cobaltite"), arguments.join(" "))];
+    if let Ok(options) = native::options() {
+        let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(arguments).args(options).args(["-o", "program"]).current_dir(&folder).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        commands.push("./program".to_string());
+    }
+    for command in commands {
+        let on_terminal = format!("stty rows 25 cols 80; {command}");
+        let o = Command::new("script").args(["-qec", &on_terminal, "/dev/null"]).env("TERM", "xterm-256color").current_dir(&folder).stdin(Stdio::null()).output().expect("script of util-linux");
+        let text = String::from_utf8_lossy(&o.stdout);
+        // Cyan is 6, red is 1 and green is 2 for the terminal.
+        for look in ["\x1b[38;5;6m\x1b[48;5;1m\x1b[7m05", "\x1b[38;5;2m\x1b[48;5;1m\x1b[7m05"] {
+            assert!(text.contains(look), "{command}: {look:?} in {text:?}");
+        }
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

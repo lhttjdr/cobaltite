@@ -1065,10 +1065,23 @@ impl<'a> Lowerer<'a> {
         decided.map(|_| ()).or_else(|text| error(clause, text))
     }
 
-    /// Whether the CONTROL clause of an entry is that of a group around it.
-    fn has_control_of_group(e: &Entry) -> bool {
-        let own = nodes(&e.node);
-        e.options.iter().any(|o| o.is_node_named("controlClause") && !own.iter().any(|n| Rc::ptr_eq(n, o)))
+    /// What clears the screen for an entry of a record, by the pages of Micro Focus.
+    fn clearing_of(&self, record: &Range<usize>, i: usize) -> Clearing {
+        if !self.is_by_pages() {
+            return Clearing::InTurn;
+        }
+        if self.screens.get(i + 1).is_some_and(|e| i + 1 < record.end && e.level > self.screens[i].level) {
+            return Clearing::ByItems;
+        }
+        let own = |i: usize| nodes(&self.screens[i].node).into_iter().map(|n| if n.is_node_named("screenEntryPhrase") { only(&n).unwrap_or(n) } else { n });
+        let nearest = |names: &[&str]| {
+            let clause = |i: usize| own(i).find(|n| names.contains(&n.name().unwrap_or_default()));
+            std::iter::once(i).chain(self.groups_around(record, i)).find_map(|i| Some((i, clause(i)?)))
+        };
+        // BLANK LINE is the other form of the same clause (HRLHLHPDF501), so it takes away that of a group.
+        let blank = nearest(&["blankPhrase", "blankClause"]).filter(|(_, n)| upper(n) == "BLANK SCREEN");
+        let place = |i: usize| i - record.start;
+        Clearing::First { blank: blank.map(|(i, _)| place(i)), control: nearest(&["controlClause"]).map(|(i, _)| place(i)) }
     }
 
     /// The entries of the record in which a screen item is, and which of them it is.
@@ -1089,7 +1102,7 @@ impl<'a> Lowerer<'a> {
         Ok((first..end_of(first), i..end_of(i)))
     }
 
-    /// The groups of a record in which an entry is.
+    /// The groups of a record in which an entry is, the nearest first.
     fn groups_around(&self, record: &Range<usize>, entry: usize) -> Vec<usize> {
         let mut level = self.screens[entry].level;
         let mut out = Vec::new();
@@ -1162,13 +1175,10 @@ impl<'a> Lowerer<'a> {
         // The clauses of the groups around it count for what is shown, though the statement does not name them (HRLHLHPDF501). All but
         // BLANK SCREEN are among its own options, and for that the groups have pieces of their own.
         let around = if self.is_by_pages() { self.groups_around(&record, shown.start) } else { Vec::new() };
-        for i in record {
+        for i in record.clone() {
             let e = &self.screens[i];
             if !shown.contains(&i) {
-                let (options, clearing) = match around.contains(&i) {
-                    true => (self.options_of(e)?, Clearing::First { has_control_of_group: Self::has_control_of_group(e), is_around: true }),
-                    false => (Options::default(), Clearing::InTurn),
-                };
+                let (options, clearing) = if around.contains(&i) { (self.options_of(e)?, Clearing::Around) } else { (Options::default(), Clearing::InTurn) };
                 out.push(Piece { size: e.size, clearing, ..piece(self.spot(e)?, What::Nothing, &options) });
                 continue;
             }
@@ -1179,10 +1189,7 @@ impl<'a> Lowerer<'a> {
                 Content::Work { from: None, .. } => What::Nothing,
                 Content::Work { place, .. } => What::Text { from: Operand::Item(place.clone()), size: None },
             };
-            let clearing = match self.is_by_pages() {
-                true => Clearing::First { has_control_of_group: Self::has_control_of_group(e), is_around: false },
-                false => Clearing::InTurn,
-            };
+            let clearing = self.clearing_of(&record, i);
             out.push(Piece { size: e.size, clearing, ..piece(self.spot(e)?, what, &self.options_of(e)?) });
         }
         Ok(out)

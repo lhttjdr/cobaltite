@@ -760,8 +760,9 @@ fn last_pieces_with(screen: &str, rules: std::sync::Arc<Rules>) -> Vec<String> {
         cobaltite_ir::Operation::AcceptOnScreen(form) => Some(format!("{:?}", form.fields.pieces.last().unwrap())),
         _ => None,
     });
-    // Which piece clears for CONTROL is no difference of the item: see `blank_screen_of_a_group_hrlhlhpdf501_505`.
-    all.map(|p| p.replace("has_control_of_group: true", "has_control_of_group: false")).collect()
+    // Which piece has the CONTROL which can clear is no difference of the item: see `blank_screen_of_a_group_hrlhlhpdf501_505`.
+    let without = |p: String| p.split_once("clearing: First").map_or(p.clone(), |(p, _)| p.to_string());
+    all.map(without).collect()
 }
 
 /// HRLHLHPDF501: "A clause that appears in the description of a group screen item applies to all the elementary subordinate items in
@@ -858,6 +859,15 @@ fn blank_screen_of_a_group_hrlhlhpdf501_505() {
     // The words of CONTROL change the clause of a group in it (HRLHLHPDF509).
     assert_eq!(shows(&control("", "BLANK SCREEN"), "DISPLAY S-I"), (1, false, false, true));
     assert_eq!(shows(&control("NO BLANK SCREEN", "BLANK SCREEN"), "DISPLAY S-I"), (0, true, false, true));
+    // BLANK SCREEN at the group and CONTROL at an item: its words decide for this item, and the clause for the other one, of which one
+    // is enough to clear. The colours are those of the group, which has the clause.
+    let at_item = |d: &str, clause: &str| {
+        format!("01 D PIC X(20) VALUE '{d}'.\n01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S BLANK SCREEN BACKGROUND-COLOR 1.\n 05 LINE 1 COL 1 VALUE 'A'.\n 05 S-G {clause}.\n  10 S-I LINE 2 COL 1 PIC 99 FROM N BACKGROUND-COLOR 2.")
+    };
+    assert_eq!(shows(&at_item("NO BLANK SCREEN", "CONTROL D"), "DISPLAY S-I"), (0, true, false, true));
+    assert_eq!(shows(&at_item("NO BLANK SCREEN", "CONTROL D"), "DISPLAY S-G"), (0, true, false, true));
+    assert_eq!(shows(&at_item("NO BLANK SCREEN", "CONTROL D"), "DISPLAY S"), (1, false, true, true));
+    assert_eq!(shows(&at_item("", "CONTROL D"), "DISPLAY S-I"), (1, false, false, true));
     // The other words of CONTROL count at the item, and not at the place of the group around it.
     assert_eq!(shows(&control("ERASE EOS", ""), "DISPLAY 'A' AT 0101 DISPLAY S-I"), (2, false, true, true));
     // The clause is ignored in ACCEPT.

@@ -315,7 +315,7 @@ pub trait Screens: Executes {
             // Where nothing is shown the next one starts there.
             let mut end = start;
             self.clear_first(&s.pieces, &mut screen)?;
-            for (p, &at) in s.pieces.iter().zip(&places).filter(|(p, _)| !matches!(p.clearing, Clearing::First { is_around: true, .. })) {
+            for (p, &at) in s.pieces.iter().zip(&places).filter(|(p, _)| p.clearing != Clearing::Around) {
                 let mut look = self.controlled(p)?;
                 if p.clearing != Clearing::InTurn && look.blank == Some(Blank::Screen) {
                     look.blank = None;
@@ -977,18 +977,22 @@ trait Shared: Executes {
     }
 
     /// [MF] "The BLANK SCREEN clause is executed before DISPLAY of a screen data item, no matter where it appears"
-    /// (HRLHLHPDF505): once for all entries which have it, with the colours of the last one, as its colours stay the default
-    /// "until either another screen item with this combination of options is displayed (whether in the same DISPLAY
-    /// statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
+    /// (HRLHLHPDF505): once, if it takes effect for one of the elementary entries shown. For each of them the clause is its own or
+    /// that of the nearest group (HRLHLHPDF501), and the words of its CONTROL "override any statically defined attributes"
+    /// (HRLHLHPDF509). The colours are those of the entry which has the clause or the CONTROL, of the last one if there are
+    /// several, as they stay the default "until either another screen item with this combination of options is displayed (whether
+    /// in the same DISPLAY statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
     fn clear_first(&self, pieces: &[Piece<Self::Parts>], screen: &mut Screen) -> Done<()> {
-        for p in pieces.iter().rev() {
-            let Clearing::First { has_control_of_group, .. } = p.clearing else { continue };
-            let look = self.controlled(p)?;
-            if look.blank == Some(Blank::Screen) && (!has_control_of_group || p.blank == look.blank) {
-                self.can_clear()?;
-                screen.clear_all(&self.paint(&look.colours, screen, true)?);
-                return Ok(());
+        let mut last = None;
+        for p in pieces {
+            let Clearing::First { blank, control } = p.clearing else { continue };
+            if self.controlled_from(p, blank.map(|_| Blank::Screen))?.blank == Some(Blank::Screen) {
+                last = last.max(blank.or(control));
             }
+        }
+        if let Some(i) = last {
+            self.can_clear()?;
+            screen.clear_all(&self.paint(&self.controlled(&pieces[i])?.colours, screen, true)?);
         }
         Ok(())
     }
@@ -1006,11 +1010,16 @@ trait Shared: Executes {
     /// words in the item of its CONTROL clause (HRLHLHPDF509). Spaces leave the
     /// clauses as they are.
     fn controlled<'p>(&self, p: &'p Piece<Self::Parts>) -> Done<Controlled<'p, Number<Self>>> {
+        self.controlled_from(p, p.blank)
+    }
+
+    /// With this BLANK clause in place of that of the piece.
+    fn controlled_from<'p>(&self, p: &'p Piece<Self::Parts>, blank: Option<Blank>) -> Done<Controlled<'p, Number<Self>>> {
         let field = match &p.what {
             What::Field(input) => input.options,
             _ => FieldOptions::default(),
         };
-        let mut l = Controlled { colours: Tint::of(&p.colours), blank: p.blank, erase: p.erase, has_bell: p.has_bell, field };
+        let mut l = Controlled { colours: Tint::of(&p.colours), blank, erase: p.erase, has_bell: p.has_bell, field };
         let Some(place) = &p.control else { return Ok(l) };
         let name = self.item(place).name;
         let text = String::from_utf8_lossy(&self.bytes(place)?).to_string();

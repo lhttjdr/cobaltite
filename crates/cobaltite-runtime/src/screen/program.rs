@@ -116,13 +116,18 @@ pub enum Clearing {
     /// When its turn comes.
     #[default]
     InTurn,
-    /// Micro Focus: before anything of the screen item is shown, "no matter where it appears" (HRLHLHPDF505).
+    /// An elementary entry of Micro Focus: before anything of the screen item is shown, "no matter where it appears"
+    /// (HRLHLHPDF505), if BLANK SCREEN takes effect for it. The numbers are those of the pieces.
     First {
-        /// CONTROL is that of a group around it, whose own piece clears for all of the group.
-        has_control_of_group: bool,
-        /// It is a group around what is shown: nothing else of its clauses counts.
-        is_around: bool,
+        /// Which has the clause for it, itself or the nearest group around it with a BLANK clause.
+        blank: Option<usize>,
+        /// Which has its CONTROL clause, itself or a group around it, whose words change that.
+        control: Option<usize>,
     },
+    /// A group: its BLANK SCREEN takes effect for the entries in it, which ask for it.
+    ByItems,
+    /// A group around what is shown: nothing is done for it but by the entry in it.
+    Around,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

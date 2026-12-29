@@ -234,7 +234,7 @@ What is given back needs no new code: commas and semicolons are skipped between 
 | USAGE DISPLAY | Nothing. Any other USAGE, SIZE, OCCURS, GLOBAL, GRID, LEFTLINE and OVERLINE are refused at a group as at an item |
 
 - **BELL, ERASE, BLANK LINE and SIGN have two readings.** Their pages allow them "only with elementary items", so at a group they are an error; or "a clause that appears in the description of a group screen item applies to all the elementary subordinate items in that group in whose descriptions it would be allowed", and in those of elementary items they are allowed, so they count for each of them. Neither page names the other. No example has one at a group ([evidence](../docs/evidence/micro-focus.md#mf-screen-group-clauses)).
-- **The rows**: DAT-690 to 727. Each option handed down is compared with the same one at the item (DAT-722), for the pieces of the lowering, which `run` and compiled programs share; DAT-712 and DAT-718 to 720 run in both.
+- **The rows**: DAT-690 to 727 and DAT-740 to 748. Each option handed down is compared with the same one at the item (DAT-722), for the pieces of the lowering, which `run` and compiled programs share; DAT-712, DAT-718 to 720 and DAT-740 to 748 run in both, DAT-747 with colours.
 - **A zero in the field with the cursor is shown**: BLANK WHEN ZERO "has no effect when the cursor is in the field" (HRLHLHPDF506). `FieldOptions::shows_zero`, which `typed_screen` sets, has `Field` of `crates/cobaltite-runtime/src/screen.rs` edit without the clause; `left` and `changed` give the spaces when the cursor is elsewhere and for the item. An item of the data with the clause (ACCEPT at a place) keeps its spaces: the page is that of the Screen Section.
 - **SIZE at a group has no point**: its page has the same words (HRLHLHPDF50S), but every entry with SIZE is refused as not yet done, so no reading runs and no level could accept one.
 - **Only for a source of Micro Focus** (`Lowerer::is_by_pages`, `Rules::source_is_of_micro_focus`). With `--dialect ACU --rules MF`, and so for RM and GC, the options are handed down, JUSTIFIED and SIGN of a group are left out, BELL, ERASE and BLANK LINE act once, BLANK SCREEN clears when its turn comes, and BLANK WHEN ZERO of a group with a number is refused as not yet done (DAT-707, DAT-727; RM and GC: `groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501`).
@@ -243,12 +243,15 @@ What is given back needs no new code: commas and semicolons are skipped between 
 
 ### When BLANK SCREEN clears
 
-DISPLAY of a screen item clears the screen once, before anything of it is shown, if an entry which is shown or a group around it has BLANK SCREEN, as a clause or as a word in the item of CONTROL: "executed before DISPLAY of a screen data item, no matter where it appears" (HRLHLHPDF505).
+DISPLAY of a screen item clears the screen once, before anything of it is shown ("no matter where it appears", HRLHLHPDF505), **if BLANK SCREEN takes effect for at least one elementary entry which is shown**, whether the statement names the whole, a group or one item. For an elementary entry:
 
-- `Piece::clearing` tells it (`crates/cobaltite-runtime/src/screen/program.rs`), and `clear_first` of `crates/cobaltite-description/src/screens.rs` does it. `Clearing::First` is set for a source of Micro Focus; GnuCOBOL and the others keep `InTurn`.
-- A group around the item which the statement names has a piece of its own (`is_around`), of which only BLANK SCREEN counts.
-- CONTROL of a group clears by the piece of the group, with the colours of the group, and not once more for each item which has the clause from it (`has_control_of_group`). NO BLANK SCREEN in it takes the clause away from the entries below.
-- Of several entries the last one gives the default colours, which hold "until either another screen item with this combination of options is displayed (whether in the same DISPLAY statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
+1. The BLANK clause is its own, else that of the nearest group with one, as a clause of a group applies to the elementary items in it and "the lowest level" counts (HRLHLHPDF501). BLANK LINE and BLANK SCREEN are two forms of one clause in the diagram, so BLANK LINE at the item takes away BLANK SCREEN of the group.
+2. Its CONTROL is its own, else that of a group around it; there is never a second one, as CONTROL "must not be nested" (HRLHLHPDF509) and is refused. Its words "override any statically defined attributes": BLANK SCREEN and NO BLANK SCREEN decide, and without either word the clause stays.
+
+So one item with NO BLANK SCREEN does not keep the screen when another one shown has BLANK SCREEN, which clears all of it; if no item is left with it, nothing is cleared. This follows from the pages, which give the clause to the items and not to the group (DAT-710 to 712, DAT-740 to 746, DAT-748).
+
+- `Piece::clearing` has it (`crates/cobaltite-runtime/src/screen/program.rs`): `clearing_of` of the lowering names for each elementary entry the pieces with its clause and its CONTROL, and `clear_first` of `crates/cobaltite-description/src/screens.rs` reads the words. A group shown has `ByItems`, and one around what is shown has a piece of its own, `Around`, for its colours. GnuCOBOL and the other dialects keep `InTurn`.
+- The colours are those of the entry which has the clause, else of the one which has the CONTROL. Of several the last one counts: they hold "until either another screen item with this combination of options is displayed (whether in the same DISPLAY statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
 - After the window syntax it ends the run with `USC038`, as any clearing of a part of the screen (DAT-713).
 
 ## Refusals

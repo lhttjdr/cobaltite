@@ -10078,6 +10078,239 @@ END PROGRAM M.
 --- out
 --- told
 not supported: SECURE for an item of the screen with USING or FROM
+=== DAT-740 01 S CONTROL K with an item in it which has CONTROL D: only one CONTROL can count for an item, as they must not be nested (HRLHLHPDF509 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC X(12) VALUE "BLANK SCREEN".
+01 D PIC X VALUE SPACE.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S CONTROL K.
+ 05 I LINE 2 COL 1 PIC 99 FROM N CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY I
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+CONTROL cannot be in an item of a group which has it
+=== DAT-741 01 S BLANK SCREEN, DISPLAY of its item I with CONTROL D, D = "NO BLANK SCREEN": the words override the clause, and nothing is cleared (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(15) VALUE "NO BLANK SCREEN".
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK SCREEN.
+ 05 LINE 1 COL 1 VALUE "A".
+ 05 I LINE 2 COL 1 PIC 99 FROM N CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY I
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,3 ---
+
+05
+
+
+old
+---
+--- items
+D=15 N=2
+=== DAT-742 the same with spaces in D, which leave the clause as it is: the screen is cleared (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(15) VALUE SPACES.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK SCREEN.
+ 05 LINE 1 COL 1 VALUE "A".
+ 05 I LINE 2 COL 1 PIC 99 FROM N CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY I
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,3 ---
+
+05
+---
+--- items
+D=15 N=2
+=== DAT-743 the same with DISPLAY S: the clause takes effect for the other item, so the screen is cleared (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(15) VALUE "NO BLANK SCREEN".
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK SCREEN.
+ 05 LINE 1 COL 1 VALUE "A".
+ 05 I LINE 2 COL 1 PIC 99 FROM N CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,3 ---
+A
+05
+---
+--- items
+D=15 N=2
+=== DAT-744 01 S BLANK SCREEN with an inner group G CONTROL D, D = "NO BLANK SCREEN": DISPLAY G clears nothing (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(15) VALUE "NO BLANK SCREEN".
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK SCREEN.
+ 05 LINE 1 COL 1 VALUE "A".
+ 05 G CONTROL D.
+  10 LINE 2 COL 1 PIC 99 FROM N.
+  10 LINE 3 COL 1 VALUE "B".
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY G
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 3,2 ---
+
+05
+B
+
+old
+---
+--- items
+D=15 N=2
+=== DAT-745 01 S BLANK SCREEN CONTROL D, D = "NO BLANK SCREEN": it takes effect for no item, and DISPLAY S clears nothing (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(15) VALUE "NO BLANK SCREEN".
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK SCREEN CONTROL D.
+ 05 LINE 1 COL 1 VALUE "A".
+ 05 LINE 2 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,3 ---
+A
+05
+
+
+old
+---
+--- items
+D=15 N=2
+=== DAT-746 01 S BLANK SCREEN, DISPLAY of its item I BLANK LINE: the two are one clause, and the one at the lowest level takes effect (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(15) VALUE "NO BLANK SCREEN".
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK SCREEN.
+ 05 LINE 1 COL 1 VALUE "A".
+ 05 I LINE 2 COL 3 PIC 99 FROM N BLANK LINE.
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY "zzzzzz" AT 0201
+DISPLAY I
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,5 ---
+
+  05
+
+
+old
+---
+--- items
+D=15 N=2
+=== DAT-748 01 S BLANK SCREEN, whose two items both have CONTROL D, D = "NO BLANK SCREEN": the clause takes effect for neither, and DISPLAY S clears nothing (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(15) VALUE "NO BLANK SCREEN".
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK SCREEN.
+ 05 LINE 1 COL 1 VALUE "A" CONTROL D.
+ 05 LINE 2 COL 1 PIC 99 FROM N CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,3 ---
+A
+05
+
+
+old
+---
+--- items
+D=15 N=2
 === DAT-723 GRID at the group 01 S, as at an item (HRLHLHPDF501, HRLHLHPDF50E (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
