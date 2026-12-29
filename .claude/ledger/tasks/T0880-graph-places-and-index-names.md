@@ -3,13 +3,13 @@ id: T0880
 title: Data flow - overlap by place, group writes, INITIALIZE, index-names, screens, DEPENDING ON
 short: 数据流：重叠、INITIALIZE
 after: [T0879]
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0880-overlap
+branch: t0880-overlap
 depends: [T0878]
-claims: []
+claims: [crates/cobaltite-graph/src/data.rs, crates/cobaltite-semantics/src/uses.rs]
 size: L
 estimate_h: 4
 actual_min: 0
@@ -32,6 +32,10 @@ Defects 5, 8, 11, 12, 13, 17, 22, 23, 24, 25 of T0871 (`tasks/T0871-audit-datafl
 design/cases/dataflow.tsv.
 
 ## Log
+
+## Time
+
+- 2026-12-29 11:22 → (open) runtime-engineer
 
 ## Result
 

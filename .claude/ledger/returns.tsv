@@ -317,3 +317,44 @@ batch	task	first review	cause of each return
 295	T0960	pass	
 295	T1058	return	sender with OCCURS DEPENDING ON not read again, guide says so
 295	T1077	return	parameters of an operator become data of the class
+295	T1078	pass	
+295	T1065	return	object references in EXTERNAL records no longer null; java.md outdated
+295	T1080	pass	
+295	T1091	pass	
+295	T1039	return	CLOSE after a COMMIT that closed the cursor loses the release
+295	T1088	return	guide promises more than the code: autonomous block, cursor variable in the block
+295	T1095	pass	
+295	T1046	return	one refusal still asks can_share; helpers only in patch 2; Java refusal without test
+295	T1054	pass	
+295	T1084	pass	
+295	T1058	pass	
+295	T1077	pass	
+295	T1097	pass	
+295	T0912	return	USQ132 contradicted by the probe (1.9 is not the nearest)
+295	T1066	pass	
+295	T1067	pass	
+295	T0921	return	BEFORE n on Windows settled by no page
+295	T0945	pass	
+295	T0947	return	READ INTO of signed and COMP-3 records into numbers not as cobc
+295	T1004	return	stale line on INITIALIZE TO VALUE; two places without test
+295	T1006	return	guide lacks the affected version; b"101" refused with a wrong reason; ACUSYNC with REDEFINES silent
+295	T1045	return	valid UNSTRING and INSPECT refused or reported; check and run differ
+295	T1081	pass	
+295	T1082	return	delimiters read again with their subscripts
+295	T1069	return	OLDINDEX with an unbounded table cuts the index in silence; three refusals without test
+295	T0987	return	BY CONTENT RETURN-CODE not refused; guide omits two affected forms
+295	T1029	pass	
+295	T1039	pass	
+295	T0988	return	search for the currency symbol incomplete; record leaves out the deciding sentence; guide says nothing of EXHIBIT
+295	T0991	pass	by reading; tests not run
+295	T0907	return	a bind of a nested EXECUTE IMMEDIATE refused as a host variable; two Oracle tests not green
+295	T1051	pass	by reading; odbc-test.sh to run
+295	T1053	pass	by reading; odbc-test.sh to run
+295	T0910	pass	five points answered; tests to run
+295	T0935	return	ISO:1985 changes too and is not told; two pages now false; GC+IBM rows missing
+295	T1078	pass	all points answered
+295	T1065	pass	code; java=refused in CALLS-624 to be no
+295	T1080	pass	three_ways to run
+295	T1099	return	EXTERNAL file and SD record have no case; java yes without a test
+295	T1003	pass	a text correction
+295	T0917	return	refused rows rest on the message of another rule

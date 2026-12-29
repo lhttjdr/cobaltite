@@ -2,16 +2,16 @@
 id: T1039
 title: Pro*COBOL: RELEASE_CURSOR=YES needs a new PREPARE before each EXECUTE, and we ignore it
 short: Pro*COBOL：RELEASE_CURSOR=YES
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
 owner: procobol-engineer
-worktree: /home/demo/Workspaces/koopa-rs-join-sql2-294
-branch: join-sql2-294
+worktree: /home/demo/Workspaces/koopa-rs-join-sql4-295
+branch: join-sql4-295
 depends: [T1024]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
-progress: 90
+progress: 95
 batch: 295
 ---
 
@@ -46,7 +46,12 @@ G = Pro*COBOL Programmer's Guide 10.2. Point USQ129 `unspecified.sql.prepared-ex
 - 2026-12-29 10:43 Tested on top of T1040 before the last corrections there: check without warnings, interp and Java sql, input 57 of 57, unspecified_sql, manual_pages; at the database PST-332 to PST-342 in run, compiled and Java. Taken out of batch 294; no new run after it was put on 4ae19bbb7, precheck.py text finds nothing.
 - 2026-12-29 10:50 Review (return): (2) an OPEN which ended with an error counts as an execution, of a statement which is no query, of a query, and of a cursor which was open before (`open_failed`), Rust and Java, cases and PST-346; (3) the guide tells the end of a transaction and an error, case and PST-347 (FOR UPDATE, MODE=ORACLE); (4) DESCRIBE in the table of changed programs. Nothing run yet (javac clean). (1), the web search, comes from the researcher.
 
+- 2026-12-29 11:06 The web result is in docs/evidence/README.md and in `searched` of USQ129 (sql.toml, Unspecified.java); patch renewed: ~/.cobaltite/patches/batch294/t1039/t1039-on-sql2-commits.patch, applies on 251feb905. Points 1 to 4 of the return are done; cargo not run. Waits for the tip of T0912 and a machine.
+
+- 2026-12-29 11:16 Commit 1c0b92299 on 610d76537 (T0912). Return corrected: `no_longer_open` (Rust), `noLongerOpen` (Java) is the only removal of an open cursor, so CLOSE after a COMMIT or ROLLBACK which closed it, and an OPEN which fails on a row fetched ahead, keep the release. Cases in a_prepared_statement_executed_with_release_cursor_usq129_9_4 (MODE=ORACLE with FOR UPDATE, MODE=ANSI, COMMIT and ROLLBACK), PST-360, PST-361. Test lists of USQ129 complete in en, zh, ja. javac and precheck.py text clean; cargo and Oracle NOT run.
+
 ## Time
+- 2026-12-29 11:17 → (open) docs-writer
 
 ## Result
 
@@ -100,3 +105,80 @@ Still open: no test run since it was put on 4ae19bbb7, as the task file says. Th
 I did not have the text of the last review of T1036 and T1040. I checked against your message and the task logs.
 
 Proposed line for cases.md: "A statement which executes through another one (OPEN of a statement which is no query): its error path counts as the execution too."
+
+## Review 2 (RETURN)
+
+T1091: PASS by reading, small notes. T1039, second round: RETURN, one point. I read the code only and ran nothing. Both patches still have to compile and run their tests. I changed nothing in any repository.
+
+**T1039: RETURN**
+1. **CLOSE after a COMMIT which closed the cursor loses the release, and the next OPEN runs without a word.** Confirmed in the code. Missed before.
+   - Program, RELEASE_CURSOR=YES, MODE=ORACLE: PREPARE S1 (query with FOR UPDATE), `OPEN C1`, `FETCH`, `COMMIT`, `CLOSE C1`, `OPEN C1`. With MODE=ANSI any query does it, and its CLOSE gives -2114. This is an ordinary loop.
+   - Cause: that CLOSE is settled in `not_closed`, which calls `closed_settled` (crates/cobaltite-description/src/sql.rs:3603 with the patch applied). It removes the open cursor without putting its statement into `released`, and `not_parsed` then finds neither. `closedSettled` in CobolSql.java (about line 7132) does the same.
+   - Without the CLOSE the same OPEN is USQ129 (PST-347). The guide says that both CLOSE and such a COMMIT count.
+   - Correct it in both languages, with cases for MODE=ORACLE and MODE=ANSI.
+2. **Same cause, narrow; correct it with 1.** An OPEN which fails on a row fetched ahead removes the cursor itself, before `open_failed` can read `releases` (to_database.rs:1001 in the T1091 worktree, CobolSql.java:9436 with the patch). It shows only with the inline option: OPEN with YES, OPEN again with NO which ends so, then a third OPEN. One helper for every removal of an open cursor would cover 1 and 2.
+3. **Small:** the test lists for USQ129 in docs/unspecified-behaviour.md (en, zh, ja) end at PST-342; PST-346 and PST-347 are missing.
+
+The four points of the first round:
+- Web search: done. The record names what was read and what was not, and `searched` agrees with it.
+- OPEN with an error: counted for a statement which is no query, for a query, and for a cursor open before, in Rust and Java. PST-346 and cases.
+- End of a transaction in the guide: in, in three languages, with PST-347 and a case.
+- DESCRIBE in the table of changed programs: in.
+
+**T1091: PASS**
+- The refusal comes before anything is executed, in Rust and Java alike, after -1003, -1012 and USQ126. It is tested at its place at the default, `measured` and `unguaranteed`.
+- Host tables are refused at every level. OPEN of a query and statements which only contain one still run, with tests.
+- The search is recorded. The guide tells old and new behaviour and the remedy in en, zh and ja.
+
+Notes:
+1. sql.rs:1616: `is_query` was inserted between `decide` and its doc comment, so "[`decide_at`] with the levels of `s`" now describes `is_query`. Move it.
+2. `executed_by_open` (sql.rs:3182) keeps its own copy of the same rule; use `is_query` there too.
+3. FOR n with EXECUTE of a query goes through the same branch as host tables, but no case has it. One line in the test is enough.
+
+**For joining the patches**
+- Number of points: 251feb905 has 93. T0912 adds two (USQ128 and USQ132), T1039 one and T1091 one, so all together are **97**. The "95 with T0912" in T1039's task file is out of date.
+- T1039 renames `a_prepared_statement_elsewhere_or_after_commit_3_6_9_10` to `a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10`. T1091's new text on USQ130 (en, zh, ja) names the old one.
+- Both patches change the same lines of `not_parsed`. Keep T1091's `is_query` there and T1039's USQ129 block after it, so that USQ129 is asked before USQ130. design/procobol-statements.md and the USQ130 text should then name USQ127 and USQ129 among what comes first.
+- The PST numbers do not clash: 332 to 342, 346 and 347 in T1039, 348 to 355 in T1091.
+
+Proposed line for cases.md: "A mark kept with an open cursor (option, statement, connection): go through every place which removes the cursor, also the settled CLOSE after COMMIT and the OPEN which fails."
+
+## Review 3 (PASS)
+
+Verdicts: T1069 RETURN (3 points), T0987 round 2 RETURN (2 small points), T1029 round 2 PASS, T1039 round 3 (1c0b92299) PASS. All by reading; I did not compile or run any of the four. Each still needs its compile and test counts. "Old binary" below is `target/debug/cobaltite` of the main checkout. No project file changed.
+
+**T1069: RETURN** (/home/demo/Workspaces/koopa-rs-t1069-occurs-unbounded; Java and guide entry not counted)
+1. **Wrong result without a word: OLDINDEX.** crates/cobaltite-ir/src/lower.rs:1466 refuses an index of 2 bytes only when `occurs.max` is over 65535. For UNBOUNDED `max` is `None`, so nothing is refused.
+   - Failing program: `$SET OLDINDEX`, `E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N INDEXED BY I`, N = 70000, `SET I TO N`, `DISPLAY E(I)`.
+   - `I` should become 4464, and another occurrence is shown. The old binary cuts the index this way with a fixed table of 60000.
+   - HRCDRHCDIR4P: at most 65535 occurrences by index. RM sets OLDINDEX too. Refuse it or check at run time, with a row.
+2. **Three refusals without a test at their place** (no row, no test found):
+   - `CALL ... RETURNING` of such a group, crates/cobaltite-ir/src/calls.rs:734.
+   - `USE FOR DEBUGGING ON` such a group, crates/cobaltite-ir/src/debugging.rs:202.
+   - "has another such table in it", crates/cobaltite-semantics/src/layout.rs:131. TABLE-480 has only the table inside another one.
+3. **MF receiver with the count in it (TABLE-460) is refused before the search is finished.** docs/evidence/README.md says "Not searched yet: the web". Finish the search, then decide whether it becomes a registered unspecified point.
+
+Notes:
+- Storage that ends early is compared in run and compiled, for a parameter (TABLE-470, 471) and for an address. The address message has a general interpreter test (pointers.rs:93), but no row has it with UNBOUNDED. Add one with SET ADDRESS OF and one with storage from ALLOCATE that is too short.
+- Versions agree with the pages: MF from 3.0; IBM not in 4.2. The 5.1.1 manual has the word; I did not read its rules.
+- IBM INITIALIZE refused: supported by p. 360 (6.5).
+- `options_dump/hashes.tsv` is still to be regenerated, by the author's log.
+
+**T0987, round 2: RETURN, small** (t0987.patch). Both points of round 1 are answered: every sender to RETURN-CODE is compared or refused, and the warning and the group refusal are tested. ACCEPT, STRING, UNSTRING and INSPECT of RETURN-CODE and its comparison with characters were refused already (old binary).
+1. **`CALL ... USING BY CONTENT RETURN-CODE` without a platform is neither refused nor told.** crates/cobaltite-ir/src/calls.rs:970 refuses only BY REFERENCE; the next branch copies 4 bytes. Missed before.
+   - With `S9(9) COMP` in the called program and big-endian rules, it gets 7 where P64 gives the high bytes, 0 (your MDR-531 for BY REFERENCE). On little-endian both give the same.
+   - With `S9(18)` the run stops at the parameter's end, without naming P64. Refuse it as BY REFERENCE, with a test.
+2. **The guide omits programs which now stop:** `MOVE` to RETURN-CODE of characters which can be more than 31 (`PIC X(80)`) or of a character function (`FUNCTION TRIM(X)`). Only design/mf-p64.md and MDR-557 say so. Add them to docs/using/directives.md:551 (en, zh, ja) with the remedy.
+
+Note: `cut_comp_5` is applied before the temporary for functions; run the function case in compiled too. MDR-556 has only an interpreter test, and Java has four of its senders.
+
+**T1029, round 2: PASS** (t1029.patch, on top of T0987). TLK-027 tests the count item behind its own table with ODOSLIDE and ODOOSVS, used and unused. The guide tells the old result and the other text in en, zh and ja.
+
+**T1039, round 3: PASS** (1c0b92299)
+- `no_longer_open` / `noLongerOpen` is the only place which removes an open cursor. I searched both languages: 4 callers each, the same ones (settled CLOSE, CLOSE, failed OPEN, error of a row fetched ahead).
+- A statement prepared again meanwhile is not released (`stale`).
+- The returned case is tested with COMMIT and ROLLBACK, MODE=ORACLE and ANSI, each also without the option, and with PREPARE before the CLOSE. PST-360 and PST-361 cover the database.
+- PST-332 to 361 are in an ignored test which needs Oracle: the count must come from a run with the database.
+- Note: the row in docs/using/input/databases.md:469 (en, zh, ja) names tests up to PST347; add PST360 and PST361.
+
+Proposed line for cases.md: "A limit asked from the greatest number of occurrences: what does it do where there is none (UNBOUNDED)?"

@@ -2,7 +2,7 @@
 id: T1029
 title: Micro Focus: a count item behind a variable table is accepted without a word
 short: MF：计数项位于变长表之后
-state: running
+state: review
 priority: medium
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1029-odo
 branch: t1029-count-item
 depends: [T0989]
 claims: [crates/cobaltite-semantics]
-progress: 70
+progress: 80
 batch: 295
 ---
 
@@ -23,10 +23,13 @@ HRLHLHPDF40F general rule 3 forbids an object of DEPENDING ON behind a variable 
 
 - 2026-12-29 10:53 Code, tests, rows and docs written; never compiled (no machine). Only rustfmt read the files and the check of rows and pages ran (0 findings). Patch: ~/.cobaltite/patches/batch295/t1029.patch; it applies on top of T0987.
 - Rows: TLK-015 to 024 and 026 in design/cases/tables-and-linkage.tsv; `yes` and ok are what is expected, not seen. TLK-025 (JSON) stays in rules-to-code.tsv, no-test.
+- 2026-12-29 11:10 Return 1 worked in, still never compiled: test and row TLK-027 for the own table with ODOSLIDE and ODOOSVS; the guide tells the old result and the other text, tested in guide_directives.rs. Patch new.
+- 2026-12-29 11:14 Compiles on top of T0987 with 0 warnings; no test ran. Review 2: PASS.
 
 ## Time
 
 - 2026-12-29 10:49 → 10:53 runtime-engineer
+- 2026-12-29 11:04 → 11:08 runtime-engineer
 
 ## Result
 
@@ -35,7 +38,7 @@ State: code written, nothing built or tested, not committed.
 Commands: `cargo check --locked --workspace --tests`; `-p cobaltite-semantics`; `-p cobaltite-interp`; `-p cobaltite-cli --test check_for --test guide_directives --test json --test lint`; `-p cobaltite-rules --test design_cases --test manual_pages --test docs_contents`; commit; `tools/dev/precheck.sh 5559e3ed1`.
 
 Affected (docs/using/directives.md, "A count item after a variable-length table", example in guide_directives.rs):
-- With ODOSLIDE or ODOOSVS a program with such a count item is refused; the build of 00:53 ran one with elementary uses of the table. Remedy: the count item before the first variable table, or in a record of its own.
+- With ODOSLIDE or ODOOSVS a program with such a count item is refused; before, one ran if no statement used the group or the item's own table, and the count item was shown as a space. Remedy: the count item before the first variable table, or in a record of its own.
 - Without ODOSLIDE: only a warning of check (`check.layout.count-item`); exit code and run as before.
 
 ## Notes for others
@@ -77,3 +80,43 @@ Notes:
 - TLK-023 (two tables, one count before both) and TLK-022 are tested without ODOSLIDE only at `valid_places_…`; the guide test covers one valid order with it.
 - A TYPEDEF copy is told only where it is written; its use is still refused by the older check in lower.rs `count_of`.
 - TLK-025 (JSON of such a group) stays `no-test`.
+
+## Review 2 (PASS)
+
+Verdicts: T1069 RETURN (3 points), T0987 round 2 RETURN (2 small points), T1029 round 2 PASS, T1039 round 3 (1c0b92299) PASS. All by reading; I did not compile or run any of the four. Each still needs its compile and test counts. "Old binary" below is `target/debug/cobaltite` of the main checkout. No project file changed.
+
+**T1069: RETURN** (/home/demo/Workspaces/koopa-rs-t1069-occurs-unbounded; Java and guide entry not counted)
+1. **Wrong result without a word: OLDINDEX.** crates/cobaltite-ir/src/lower.rs:1466 refuses an index of 2 bytes only when `occurs.max` is over 65535. For UNBOUNDED `max` is `None`, so nothing is refused.
+   - Failing program: `$SET OLDINDEX`, `E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N INDEXED BY I`, N = 70000, `SET I TO N`, `DISPLAY E(I)`.
+   - `I` should become 4464, and another occurrence is shown. The old binary cuts the index this way with a fixed table of 60000.
+   - HRCDRHCDIR4P: at most 65535 occurrences by index. RM sets OLDINDEX too. Refuse it or check at run time, with a row.
+2. **Three refusals without a test at their place** (no row, no test found):
+   - `CALL ... RETURNING` of such a group, crates/cobaltite-ir/src/calls.rs:734.
+   - `USE FOR DEBUGGING ON` such a group, crates/cobaltite-ir/src/debugging.rs:202.
+   - "has another such table in it", crates/cobaltite-semantics/src/layout.rs:131. TABLE-480 has only the table inside another one.
+3. **MF receiver with the count in it (TABLE-460) is refused before the search is finished.** docs/evidence/README.md says "Not searched yet: the web". Finish the search, then decide whether it becomes a registered unspecified point.
+
+Notes:
+- Storage that ends early is compared in run and compiled, for a parameter (TABLE-470, 471) and for an address. The address message has a general interpreter test (pointers.rs:93), but no row has it with UNBOUNDED. Add one with SET ADDRESS OF and one with storage from ALLOCATE that is too short.
+- Versions agree with the pages: MF from 3.0; IBM not in 4.2. The 5.1.1 manual has the word; I did not read its rules.
+- IBM INITIALIZE refused: supported by p. 360 (6.5).
+- `options_dump/hashes.tsv` is still to be regenerated, by the author's log.
+
+**T0987, round 2: RETURN, small** (t0987.patch). Both points of round 1 are answered: every sender to RETURN-CODE is compared or refused, and the warning and the group refusal are tested. ACCEPT, STRING, UNSTRING and INSPECT of RETURN-CODE and its comparison with characters were refused already (old binary).
+1. **`CALL ... USING BY CONTENT RETURN-CODE` without a platform is neither refused nor told.** crates/cobaltite-ir/src/calls.rs:970 refuses only BY REFERENCE; the next branch copies 4 bytes. Missed before.
+   - With `S9(9) COMP` in the called program and big-endian rules, it gets 7 where P64 gives the high bytes, 0 (your MDR-531 for BY REFERENCE). On little-endian both give the same.
+   - With `S9(18)` the run stops at the parameter's end, without naming P64. Refuse it as BY REFERENCE, with a test.
+2. **The guide omits programs which now stop:** `MOVE` to RETURN-CODE of characters which can be more than 31 (`PIC X(80)`) or of a character function (`FUNCTION TRIM(X)`). Only design/mf-p64.md and MDR-557 say so. Add them to docs/using/directives.md:551 (en, zh, ja) with the remedy.
+
+Note: `cut_comp_5` is applied before the temporary for functions; run the function case in compiled too. MDR-556 has only an interpreter test, and Java has four of its senders.
+
+**T1029, round 2: PASS** (t1029.patch, on top of T0987). TLK-027 tests the count item behind its own table with ODOSLIDE and ODOOSVS, used and unused. The guide tells the old result and the other text in en, zh and ja.
+
+**T1039, round 3: PASS** (1c0b92299)
+- `no_longer_open` / `noLongerOpen` is the only place which removes an open cursor. I searched both languages: 4 callers each, the same ones (settled CLOSE, CLOSE, failed OPEN, error of a row fetched ahead).
+- A statement prepared again meanwhile is not released (`stale`).
+- The returned case is tested with COMMIT and ROLLBACK, MODE=ORACLE and ANSI, each also without the option, and with PREPARE before the CLOSE. PST-360 and PST-361 cover the database.
+- PST-332 to 361 are in an ignored test which needs Oracle: the count must come from a run with the database.
+- Note: the row in docs/using/input/databases.md:469 (en, zh, ja) names tests up to PST347; add PST360 and PST361.
+
+Proposed line for cases.md: "A limit asked from the greatest number of occurrences: what does it do where there is none (UNBOUNDED)?"

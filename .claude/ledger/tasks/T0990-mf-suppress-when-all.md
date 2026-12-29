@@ -2,17 +2,17 @@
 id: T0990
 title: Micro Focus - SUPPRESS WHEN ALL
 short: MF：SUPPRESS WHEN ALL
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0990-sparse-keys
+branch: t0990-sparse-keys
 depends: [T0921]
 claims: [crates/cobaltite-ir files, runtime files]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -22,6 +22,8 @@ SUPPRESS WHEN ALL of ALTERNATE RECORD KEY (fhmisc, Server Express 4.0 SP2). Evid
 ## Log
 
 ## Time
+
+- 2026-12-29 11:19 → (open) runtime-engineer
 
 ## Result
 

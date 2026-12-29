@@ -133,3 +133,5 @@ Test state, from the task file and not checked by me:
 - The IR change gives every program's end a position. In three_ways and in expected outputs, look for a `0:0` that is now a real place.
 
 The task file still calls the corrections "uncommitted"; its Result needs the commit id and the test counts.
+
+- 11:01 Corrections committed: 06c4c4e13. Green: cobaltite-java whole, three_ways full (411 s), cli compile, file_cases, call_cases, control_cases, calls, unit_test, unspecified, user_rules, with_data, written_files; ir, interp, llvm, native and the rest of the cli in the run before (01:23 UTC, same product code). Precheck against a964a2ebd: ok (108 s).

@@ -32,6 +32,7 @@ STOP RUN and CANCEL execute an implicit CLOSE and no USE procedure (HRLHLHPDFC06
 
 - 2026-12-29 10:28 runtime-engineer: code, tests, docs (en, zh, ja) and design written, uncommitted in ../koopa-rs-t0876-keyed-side-file on d8d8c5a37. First run: 2 of 21 tests of policy_of_file failed: an implicit CLOSE was asked by the policy of the program which ended the run; now by that of the program whose OPEN started the command. The last form was never compiled or tested: runs stopped until about 11:40, batch 295.
 - 2026-12-29 10:57 runtime-engineer: committed 9cad2b306 on d8d8c5a37. policy_of_file 21, file_cases 4, json 26, mf_pipes 22, runtime 215 + 7, rules all, Java micro_focus 144, opentp1 105, unit_test 17 passed; precheck against 6392beb6e ok.
+- 2026-12-29 11:04 runtime-engineer: note of review 1: the refusal of every pipe left open is told, of the run and of its service groups (PRT-031); written in the worktree of T0876 on 9cad2b306, NOT TESTED, not committed (no machine). To run: -p cobaltite-cli --test opentp1 pipes_left_open, --test policy_of_file, precheck.
 
 ## Time
 

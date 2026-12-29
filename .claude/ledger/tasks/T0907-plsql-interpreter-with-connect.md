@@ -5,14 +5,14 @@ short: PL/SQL 解释器连数据库
 state: running
 priority: high
 owner: procobol-engineer
-worktree: ../koopa-rs-t0907-on-join
-branch: detached on tree 1b40d86ae (old: t0907-plsql-db)
+worktree: ../koopa-rs-openesql-layers
+branch: t0907-t1051-on-join (aaa3f319a), on tree 077e8fc8 (join-sql 01 to 11)
 depends: [T0659, T0906]
 claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src/sql/interpreted.rs]
 size: M
 estimate_h: 4
-actual_min: 136
-progress: 90
+actual_min: 249
+progress: 95
 updated: 2026-12-29
 ---
 
@@ -24,6 +24,7 @@ Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all wi
 - 2026-12-29 03:06 → 03:18 procobol-engineer
 - 2026-12-29 03:28 → 05:32 procobol-engineer (T0906 beside it until 03:50)
 - 2026-12-29 09:00 → 09:23 procobol-engineer (review 1, points 2 to 9; no machine)
+- 2026-12-29 09:23 → 11:16 procobol-engineer (reviews of T0907, T1051, T1053; machine from about 10:00 to 11:10)
 
 ## Cases
 
@@ -74,30 +75,39 @@ Java: the interpreter is not there; does not apply.
 - 2026-12-29 06:46 Blocked: waits for a machine with Oracle (05:32 to 06:46 waiting, not counted). HEAD b89bea34f, all work uncommitted; copy with the new files: /home/demo/.cobaltite/t0907/wip.patch, log beside it.
 
 - 2026-12-29 09:23 Points 2 to 9 of review 1 written on tree 1b40d86ae in koopa-rs-t0907-on-join. Nothing compiled or run: only rustfmt as a parse check and `precheck.py text` (clean).
+- 2026-12-29 11:10 Machine i-00fed5add32d3fd2d, Oracle in both sets. The five red tests pass, each alone. The comparisons with Oracle then found five defects, corrected: static SELECT INTO of a column with a time zone refused always; such a column into DATE or TIMESTAMP was ORA-01830 with a whole format; the width of L counted characters; FM left zeros in years; ORA-24344 was told for the next CREATE or DROP too (only where nobody took the warnings).
+- 2026-12-29 11:10 Measured (docs/evidence/plsql.md, plsql-host-variable-in-out): a host variable in USING IN OUT keeps its old value in the program. Refused.
 
 ## Result
 
-Blocked: needs a machine, with Oracle in both character sets. Patch: `~/.cobaltite/patches/batch294/t0907.patch`, on tree 1b40d86ae (join-sql 01 to 07), uncommitted. **Not compiled, no test run.** After join-sql 08 to 11 and the note it conflicts in two files, only by added lines (keep both): `guide_sqlerrd.rs` (end of the file), `sql/database.rs` (`use` lines).
+Blocked: needs about 30 minutes of a machine with Oracle. Commit aaa3f319a; patch `~/.cobaltite/patches/batch294/join-sql/16-t0907.patch`.
 
-Points of review 1:
-1. Open: the five red Oracle tests get their causes on the machine, each alone first by `tools/oracle-test.sh <name>`: `in_java_with_the_database`, `with_the_database_and_with_the_answers`, `a_host_table_which_a_block_only_gives_values_t0656`, `a_host_table_of_raw_in_a_block_t0656`, `an_element_of_a_host_table_sized_to_it_t0569`.
-2. The open transaction is asked for after a failed COMMIT too (PID-034).
-3. ALTER SESSION by the lexer; formats and zones read again after it and after a CALL sent to the database (PID-035, 036).
-4. Without `connect`: refused at the conversion after the program's ALTER SESSION, and at EXECUTE IMMEDIATE (PID-037, 038).
-5. ORA-00955 for a name of the schema; OR REPLACE and a PACKAGE BODY of a unit of the database refused by name (PID-039, 040).
-6. A column with a time zone into DATE or TIMESTAMP, and RETURNING INTO a TIMESTAMP, refused where the format leaves out a part (PID-028, 041 to 044). SYSTIMESTAMP and CURRENT_TIMESTAMP alone are taken, as they are common and their century is known.
-7. Searched, silent: point UPL003, `measured` = no error (PID-024).
-8. `plsqltran` named at six rows; the test of ids finds each T and four digits, in oracle.rs and to_database.rs too.
-9. Guide in three languages: table of who is affected with a tested example.
+Causes of the five red tests:
+1. `a_host_table_which_a_block_only_gives_values_t0656`: passes unchanged; why it was red before is not shown (another suite in the same database is a guess).
+2. `a_host_table_of_raw_in_a_block_t0656`, `an_element_of_a_host_table_sized_to_it_t0569`: task ids taken out of the Rust messages only; the Java messages and the tests follow now.
+3. `with_the_database_and_with_the_answers`: a panic with USING DESCRIPTOR and a refusal of FOR, both of join step 02, corrected there; `plsqltran` had no description of answers and raised ORA-01422, which another step refuses, so it raises ZERO_DIVIDE now (program and expected output changed).
+4. `in_java_with_the_database`: the same two causes.
 
-Affected: programs with `plsql = "interpreter"`: docs/using/input/interpreters.md (en, zh, ja), "Who is affected", eight rows with old, new and what to do.
+Review 2: 1 done (PID-045). 2 above. 3 point UPL004 (PID-049, 050). 4 refused without SYYYY (PID-046, 047).
 
-To run: cargo check --workspace --tests; `-p cobaltite-plsql`, `-p cobaltite-description`, `-p cobaltite-rules`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test unspecified`, `-p cobaltite-cli --test guide_sqlerrd`; with Oracle the description lib and the cli suite; precheck; commit.
+Tested, both character sets:
+- the five tests and `the_territories_of_nls_lang_upl004`: pass.
+- description library with Oracle: 123 of 126; the three failures are the comparisons whose defects are corrected above. After it `create_and_drop_of_units_commit_...` passed; `a_block_which_fails_...` and `conversions_by_the_formats_...` have not passed yet.
+- cobaltite-plsql 85 of 85 (before the last commit); interp sql 387 of 388, the one is `returning_into_descriptor_10_17_10_18` of the base, corrected in the join worktree since; rules, java unspecified, cli guide_sqlerrd, compile, input pass.
 
-Open points:
-- The expected results of the new Oracle cases (failing COMMIT, whole formats, DBMS_SESSION) are compared with Oracle by the test itself; none was measured beforehand.
-- `--preprocess` prints "Could not parse REPLACE PROCEDURE ..." for EXEC SQL CREATE OR REPLACE (seen with the build of main of 2026-12-29 00:53); the program runs. Not of this task.
-- ORA-06512 has no name of the unit. USER_ERRORS lacks the errors of units of the interpreter.
+Not run:
+- FM with YY and RR (last change, not compiled).
+- the two comparisons above; interp, java and guide tests after the refusal of USING IN OUT.
+- the cli suites oracle, sjis, settings as a whole: stopped at 11:10 after 10 tests, all passed.
+- precheck.sh (its text part has no finding).
+
+To run: `cargo test -p cobaltite-plsql`; `COBALTITE_ORACLE_SUITES=plsql bash tools/oracle-test.sh _as_in_the_database`; `-p cobaltite-interp --test sql`; `-p cobaltite-java --test sql --test unspecified`; `-p cobaltite-cli --test guide_sqlerrd`; `COBALTITE_ORACLE_SUITES="oracle sjis settings" bash tools/oracle-test.sh`; `tools/dev/precheck.sh 6bb293871`.
+
+At the merge: copy `~/.cobaltite/patches/batch294/reference/oracle/` (five pages) into reference/ and S3; README and SHA256SUMS have their rows.
+
+Affected: programs with `plsql = "interpreter"`: docs/using/input/interpreters.md (en, zh, ja), "Who is affected". New: a host variable in USING IN OUT is refused.
+
+Open: which SQLCODE Pro*COBOL gives for a CALL ended by NO_DATA_FOUND (UPL003). ORA-06512 has no name of the unit. USER_ERRORS lacks the errors of units of the interpreter. Other Java messages still have task ids (T0605, T0551, T0526).
 
 ## Added by the PM
 
@@ -169,3 +179,48 @@ All nine points of review 3 are answered, with case programs behind the MLT rows
 - Doubt, missed before: UCA042 to UCA044 rest on a web search "in English … no browser" (`docs/evidence/micro-focus.md`, `mf-library-text-logic`). The rule asks for a real browser in English, Japanese and Chinese. The `searched` text of UCA044 also omits HRCLRHCALL74 and 75. No wrong result: the default refuses.
 
 **Not verified:** T0907 `stored.rs`, `oracle.rs`, `functions.rs` and `packages.rs` for the most part; zh and ja sentence by sentence; T1021's test counts, which I took from its task file.
+
+## Review 3 (RETURN)
+
+Verdicts: T0907 (aaa3f319a) RETURN, one small point plus an open test state. T1051 PASS and T1053 PASS (1221a18fc), once their ODBC tests have run. All by reading; I compiled and ran nothing and changed no project file. Counts below are from the task files.
+
+**T0907: RETURN**
+1. **Valid nested code is refused, and the message is false there.** crates/cobaltite-plsql/src/run.rs:5196 refuses every bind in USING IN OUT, at any depth. In a block of EXECUTE IMMEDIATE the bind is not a host variable but the USING argument of the outer block.
+   - Program: `DECLARE V VARCHAR2(99) := :1; BEGIN EXECUTE IMMEDIATE 'BEGIN EXECUTE IMMEDIATE ''BEGIN :B := :B || ''''!''''; END;'' USING IN OUT :A; END;' USING IN OUT V; :1 := V; END;`
+   - It gets "a host variable in USING IN OUT … leaves the old one in the program", though V is a variable of the block, which is the remedy the message gives.
+   - docs/evidence/plsql.md measured only a bind of the program. Measure the nested form on Oracle Free, then refuse only what was measured (or word it for the nested case). Add a row beside PID-051 and a test.
+2. **Not ready by its tests** (from its Result):
+   - The last change (FM with YY and RR) was never compiled.
+   - `a_block_which_fails_leaves_nothing_as_in_the_database` and `conversions_by_the_formats_of_the_session_as_in_the_database` have never passed. 26 or so of the PID rows marked "ok" or "refused" rest on those two.
+   - The interp, java and guide tests have not run since USING IN OUT was refused, and precheck.sh has not run.
+
+Review 2 of T0907:
+- Point 1 (UNION after SYSTIMESTAMP) is answered: PID-045.
+- Point 2 (five red tests): four have a cause. `a_host_table_which_a_block_only_gives_values_t0656` passes unchanged and its cause is a guess. Watch it in the full run.
+- Point 3 (territory formats) is answered by UPL004, refused by default, tested at its place and at `measured`.
+- Point 4 (era) is answered: SYYYY is required, PID-046 and 047.
+
+Notes on T0907:
+- **For your decision:** the manual says a host variable in USING IN OUT gets the new value, and programs relied on that before. Refusing it because Oracle Free differs is the careful choice, and the guide tells old, new and remedy. It is not a registered point, so nobody can choose the manual's behaviour.
+- An element of a host table, `USING IN OUT :1(2)`, still gets the new value (sessions.rs:759). I found no measurement for that form; measure it with point 1.
+- `SET TRANSACTION` as the first statement of a block gets a savepoint before it (interpreted.rs, `Control::of`). Whether Oracle accepts that is shown only by the case "set transaction in a block", in one of the two tests not yet green.
+- Savepoints, failed COMMIT, DDL in a block, ALTER SESSION (no commit) and private temporary tables read right.
+
+**T1051: PASS.** All six points of review 1 are answered, in Rust and Java with the same rules:
+- SET CONNECTION never revives an ended connection, and a missing name is USQ072, or -19702 for DISCONNECT and CONNECT RESET.
+- After the current connection ends: USQ130. A statement prepared before the end: USQ131. Both are tested at the default, `measured` and `unguaranteed`.
+- CLOSE of a cursor closed with its connection is refused, with a test. The compiled program is tested for five of these refusals.
+- The web search is recorded, and says which engines did not answer. The guide tells old, new and remedy in English; zh and ja have the same points (I compared only the point numbers, not the sentences).
+- Note: a statement which succeeds before the first CONNECT counts as another connection. After DISCONNECT of the only named one, the program then stops with USQ130 instead of getting -19701. This is documented (OES-046).
+
+**T1053: PASS.** The points of its review are answered:
+- An answer with `sqlcode = 0` keeps 0 with a NULL under ANSI92ENTRY.
+- The cases of a NULL in a middle row and of no connection are there, and USQ084 names wyi1742952484157 and the web.
+- -19519 stays inferred from the Db2 mapping. The guide says so.
+
+**To run before the merge**
+- T1051 and T1053: `tools/odbc-test.sh`. Without a driver the `through_odbc` tests skip and still pass, so grep for "Skipped".
+- T0907: the commands in its Result, with both Oracle character sets.
+- `returning_into_descriptor_10_17_10_18` was the one failure left in interp and in java. Its Result says the join tree corrects it; confirm it there.
+
+Proposed line for cases.md: "A rule for a host variable in a PL/SQL block: does it also catch the binds of a nested EXECUTE IMMEDIATE, which are variables of the outer block?"

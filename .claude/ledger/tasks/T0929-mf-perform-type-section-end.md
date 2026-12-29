@@ -2,7 +2,7 @@
 id: T0929
 title: Micro Focus - PERFORM-TYPE: the end of a section by release (2.1 to 4.0 against 5.0 and later), and the types without a row
 short: MF PERFORM-TYPE 节末尾规则
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0929-perform-type
@@ -20,14 +20,18 @@ progress: 100
 ## Cases
 
 ## Time
+- 2026-12-29 10:58 → 11:07 runtime-engineer (review 1)
 - 2026-12-29 10:43 → 10:52 runtime-engineer (compile, test, commit, precheck)
 - 2026-12-29 10:27 → 10:33 runtime-engineer (code only, no machine until about 11:40)
 
 ## Log
+- 11:07 review 1 done: 7410454ae on cdef2dbed (worktree koopa-rs-t0929-review, detached). OS390 is taken from level 12 on (rhcdirb9 of REUZE 6.0d), row MPT-025 with three programs, evidence line corrected. i-07b21e4471a5edd82: rules lib 142/142, directive_files 8, micro_focus 206, micro_focus_dialects 31, directive_cases 2/2 (453 cases, three ways). Precheck against cdef2dbed: commit, text, check, clippy, tests ok; rules 38 passed, 2 failed, the two tests the base fails too.
 - 10:52 cdef2dbed on d80541fee (cherry-pick of 23de7b54c). i-07b21e4471a5edd82: rules lib 142/142, micro_focus 206, micro_focus_dialects 31/31, directive_cases 2/2 (run, compiled, Java), java perform_type ok, workspace check without warnings. Precheck: all ok but two tests which 0e4cf519f fails too: design_cases (tables-sort.tsv:437, TABLE-436, a cell with a space at its end) and dialect_questions (environment.rs, lower.rs, strings.rs of cobaltite-ir).
 - 10:32 research commit taken in (d80541fee, README conflict: only its row), code, tests and docs written, not compiled: COBOL370 from 3.0, OS390 from 2.1; MPT rows as 34 programs in directive_cases.txt (new line `--- release`). The old binary fails exactly the rows of MPT-014 to 017.
 
 ## Result
+
+Tip 7410454ae; patch of the correction ~/.cobaltite/patches/batch295/t0929-os390-level-12.patch.
 
 d80541fee and cdef2dbed, detached on 0e4cf519f; patch ~/.cobaltite/patches/batch294/t0929-both-commits.patch. PERFORM-TYPE"COBOL370" is taken from 3.0 on and "OS390" from 2.1 on; the ends of sections stay as they were (right by the English pages).
 

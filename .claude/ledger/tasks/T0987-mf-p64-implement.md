@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0987-p64
 branch: t0987-p64-unix
 depends: [T0985, T0967, T0968]
 claims: [rules of directives (P64, NOP64, RTNCODE-SIZE), layouts of POINTER and PROCEDURE-POINTER, RETURN-CODE]
-progress: 70
+progress: 80
 batch: 295
 ---
 
@@ -23,28 +23,35 @@ Evidence and rule proposal: tasks/T0985 and docs/evidence/micro-focus.md#mf-p64-
 
 - 2026-12-29 10:53 Code, tests, rows and docs written; never compiled (no machine). Only rustfmt read the files and the check of rows and pages ran (0 findings). Patch: ~/.cobaltite/patches/batch295/t0987.patch.
 - Rows: design/cases/mf-p64.tsv (25, MDR-507 to 532 without 521), page design/mf-p64.md. Their `run` = yes and state ok are what is expected, not seen.
+- 2026-12-29 11:10 Return 1 worked in, still never compiled. Every sender to RETURN-CODE is compared or refused (a temporary of 31 digits for characters, edited items, functions, SET, PERFORM VARYING, STOP RUN with RM); groups to and from it refused; INITIALIZE of what redefines a pointer refused. Rows MDR-556 to 559. Existing tests which count 4 bytes changed to NOP64 or a rule file with 4: micro_focus.rs (interp, java), micro_focus_prototypes.rs, sql.rs, files_and_calls.rs, call_cases.rs, compile/hostfd-set-mf.cbl. Patch new; t1029.patch applies on it.
+- 2026-12-29 11:14 The stack of T0987 and T1029 on ae628e5c8 (worktree ../koopa-rs-t0987-stack) compiles: `cargo check --locked --workspace --tests`, 0 warnings (dump.rs needed the two new settings). No test ran.
+- 2026-12-29 11:22 Return 2 worked in after that check, so not compiled: RETURN-CODE BY CONTENT and BY VALUE refused (MDR-560); the guide names long characters and character functions with a remedy (through PIC S9(18) COMP-5, as S9(9) would cut before the comparison); compile programs return-code-untold-{,function-,set-}mf. Patch new.
 
 ## Time
 
 - 2026-12-29 10:41 → 10:49 runtime-engineer
-- 2026-12-29 10:54 → (open) runtime-engineer
+- 2026-12-29 10:54 → 11:10 runtime-engineer
+- 2026-12-29 11:11 → 11:23 runtime-engineer
 
 ## Result
 
 State: code written, nothing built or tested, not committed.
 
-Commands: `cargo check --locked --workspace --tests`; `-p cobaltite-rules -p cobaltite-semantics -p cobaltite-ir -p cobaltite-interp -p cobaltite-java -p cobaltite-graph -p cobaltite-backend`; `-p cobaltite-cli --test guide_directives --test compile --test graph --test graph_cases --test check_for --test call_cases --test library_routines --test rules`; commit; `tools/dev/precheck.sh ae628e5c8`.
+Commands: `cargo check --locked --workspace --tests`; `-p cobaltite-rules -p cobaltite-semantics -p cobaltite-ir -p cobaltite-interp -p cobaltite-java -p cobaltite-graph -p cobaltite-backend`; `-p cobaltite-cli --test guide_directives --test compile --test graph --test graph_cases --test check_for --test call_cases --test library_routines --test rules --test json`; `COBALTITE_GOLDEN=full … -p cobaltite-cli --test three_ways`; commit; `tools/dev/precheck.sh ae628e5c8`.
 
 Affected (docs/using/directives.md, "The size of pointers and RETURN-CODE", example in guide_directives.rs):
 - platform = "unix" without P64, level 16 on or none: pointers and RETURN-CODE have 8 bytes, groups with a pointer are longer, DISPLAY RETURN-CODE has 18 digits, LITVAL-SIZE is refused. 32-bit programs: NOP64.
-- no platform: programs in which the size shows are refused.
+- no platform: programs in which the size shows are refused, also a group moved to RETURN-CODE or RETURN-CODE to a group, characters of more than 31 or of a function moved to it, and INITIALIZE of what redefines a pointer.
+- no platform: a RETURN-CODE beyond 4 bytes stops the run at its statement; it was cut to the low 4 bytes.
+- no platform: DISPLAY RETURN-CODE, MOVE of it to characters and WRITE FROM it go on with a warning in check, run, compile and java; check warns once for each record with a pointer.
+- docs/using/java-calls.md: its example with RETURN-CODE as an argument needs platform = "windows" or NOP64.
 
 Expect to adjust: tests with platform unix which count 4 bytes, and Micro Focus groups with a pointer without a platform (MQ, prototypes, CICS, library, Java).
 
 ## Notes for others
 
 - MDR-521 (`$IF P64 SET`) stays `defect` in rules-to-code.tsv: T1066 changes the same code.
-- Without a platform DISPLAY RETURN-CODE keeps 9 digits (P64: 18), and a pointer passed to a parameter which is no POINTER is not found: Known limits of design/mf-p64.md, no row.
+- Without a platform DISPLAY RETURN-CODE keeps 9 digits (P64: 18) with a warning. A MOVE to characters differs in more than leading zeros: PIC X(9) gets 000000005 with 9 digits and 000000000 with 18. And a pointer passed to a parameter which is no POINTER is not found: Known limits of design/mf-p64.md, no row.
 - The compiled and Java columns say `read`.
 - The SQLCA of HiRDB (semantics resolve.rs) and the pointer size of graph/src/mq.rs take 4 bytes without a platform.
 
@@ -84,3 +91,43 @@ Notes:
 - TLK-023 (two tables, one count before both) and TLK-022 are tested without ODOSLIDE only at `valid_places_…`; the guide test covers one valid order with it.
 - A TYPEDEF copy is told only where it is written; its use is still refused by the older check in lower.rs `count_of`.
 - TLK-025 (JSON of such a group) stays `no-test`.
+
+## Review 2 (RETURN)
+
+Verdicts: T1069 RETURN (3 points), T0987 round 2 RETURN (2 small points), T1029 round 2 PASS, T1039 round 3 (1c0b92299) PASS. All by reading; I did not compile or run any of the four. Each still needs its compile and test counts. "Old binary" below is `target/debug/cobaltite` of the main checkout. No project file changed.
+
+**T1069: RETURN** (/home/demo/Workspaces/koopa-rs-t1069-occurs-unbounded; Java and guide entry not counted)
+1. **Wrong result without a word: OLDINDEX.** crates/cobaltite-ir/src/lower.rs:1466 refuses an index of 2 bytes only when `occurs.max` is over 65535. For UNBOUNDED `max` is `None`, so nothing is refused.
+   - Failing program: `$SET OLDINDEX`, `E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N INDEXED BY I`, N = 70000, `SET I TO N`, `DISPLAY E(I)`.
+   - `I` should become 4464, and another occurrence is shown. The old binary cuts the index this way with a fixed table of 60000.
+   - HRCDRHCDIR4P: at most 65535 occurrences by index. RM sets OLDINDEX too. Refuse it or check at run time, with a row.
+2. **Three refusals without a test at their place** (no row, no test found):
+   - `CALL ... RETURNING` of such a group, crates/cobaltite-ir/src/calls.rs:734.
+   - `USE FOR DEBUGGING ON` such a group, crates/cobaltite-ir/src/debugging.rs:202.
+   - "has another such table in it", crates/cobaltite-semantics/src/layout.rs:131. TABLE-480 has only the table inside another one.
+3. **MF receiver with the count in it (TABLE-460) is refused before the search is finished.** docs/evidence/README.md says "Not searched yet: the web". Finish the search, then decide whether it becomes a registered unspecified point.
+
+Notes:
+- Storage that ends early is compared in run and compiled, for a parameter (TABLE-470, 471) and for an address. The address message has a general interpreter test (pointers.rs:93), but no row has it with UNBOUNDED. Add one with SET ADDRESS OF and one with storage from ALLOCATE that is too short.
+- Versions agree with the pages: MF from 3.0; IBM not in 4.2. The 5.1.1 manual has the word; I did not read its rules.
+- IBM INITIALIZE refused: supported by p. 360 (6.5).
+- `options_dump/hashes.tsv` is still to be regenerated, by the author's log.
+
+**T0987, round 2: RETURN, small** (t0987.patch). Both points of round 1 are answered: every sender to RETURN-CODE is compared or refused, and the warning and the group refusal are tested. ACCEPT, STRING, UNSTRING and INSPECT of RETURN-CODE and its comparison with characters were refused already (old binary).
+1. **`CALL ... USING BY CONTENT RETURN-CODE` without a platform is neither refused nor told.** crates/cobaltite-ir/src/calls.rs:970 refuses only BY REFERENCE; the next branch copies 4 bytes. Missed before.
+   - With `S9(9) COMP` in the called program and big-endian rules, it gets 7 where P64 gives the high bytes, 0 (your MDR-531 for BY REFERENCE). On little-endian both give the same.
+   - With `S9(18)` the run stops at the parameter's end, without naming P64. Refuse it as BY REFERENCE, with a test.
+2. **The guide omits programs which now stop:** `MOVE` to RETURN-CODE of characters which can be more than 31 (`PIC X(80)`) or of a character function (`FUNCTION TRIM(X)`). Only design/mf-p64.md and MDR-557 say so. Add them to docs/using/directives.md:551 (en, zh, ja) with the remedy.
+
+Note: `cut_comp_5` is applied before the temporary for functions; run the function case in compiled too. MDR-556 has only an interpreter test, and Java has four of its senders.
+
+**T1029, round 2: PASS** (t1029.patch, on top of T0987). TLK-027 tests the count item behind its own table with ODOSLIDE and ODOOSVS, used and unused. The guide tells the old result and the other text in en, zh and ja.
+
+**T1039, round 3: PASS** (1c0b92299)
+- `no_longer_open` / `noLongerOpen` is the only place which removes an open cursor. I searched both languages: 4 callers each, the same ones (settled CLOSE, CLOSE, failed OPEN, error of a row fetched ahead).
+- A statement prepared again meanwhile is not released (`stale`).
+- The returned case is tested with COMMIT and ROLLBACK, MODE=ORACLE and ANSI, each also without the option, and with PREPARE before the CLOSE. PST-360 and PST-361 cover the database.
+- PST-332 to 361 are in an ignored test which needs Oracle: the count must come from a run with the database.
+- Note: the row in docs/using/input/databases.md:469 (en, zh, ja) names tests up to PST347; add PST360 and PST361.
+
+Proposed line for cases.md: "A limit asked from the greatest number of occurrences: what does it do where there is none (UNBOUNDED)?"

@@ -13,7 +13,7 @@ size: M
 estimate_h: 6
 progress: 90
 started: 2026-12-29 04:17
-updated: 2026-12-29 10:56
+updated: 2026-12-29 11:19
 commits: [c2f7b4ab8, 02ff8ca15]
 actual_min: 149
 ---
@@ -44,6 +44,7 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - 2026-12-29 04:47 → 2026-12-29 06:44 runtime-engineer
 - 2026-12-29 06:50 → 2026-12-29 07:08 runtime-engineer (review 1, written, not compiled)
 - 2026-12-29 10:50 → 2026-12-29 10:56 runtime-engineer (code; T1079 and T1064 merged into this)
+- 2026-12-29 11:15 → 2026-12-29 11:19 runtime-engineer (review 2, written, not compiled)
 
 ## Log
 
@@ -77,13 +78,14 @@ Review 1 (written, not tested; HRLHLHPDFC04, HRLHLHPDFA01, VII-51):
 
 Second round (written, not compiled, waits for a machine):
 
-- Merged with batch294 at cc1a57c89. The worktree is detached at 06bba9aa7, a throwaway commit that was never compiled and is on no branch; t0921-mf-file-declaratives is still 02ff8ca15. When green: `git commit-tree` of the tree with the parents 02ff8ca15 and the last tip of batch294, and move the branch there. Copies: ~/.cobaltite/scratch-moved/t0921/temp.id, the stash T0921-review1.
+- Merged with batch294 at 0c0a57342. The worktree is detached at b4ca09afb, a throwaway commit that was never compiled and is on no branch; t0921-mf-file-declaratives is still 02ff8ca15. When green: `git commit-tree` of the tree with the parents 02ff8ca15 and the last tip of batch294, and move the branch there. Copies: ~/.cobaltite/scratch-moved/t0921/temp.id, the stash T0921-review1.
 - Row numbers: FILES-336 to 404 of the text above are now FILES-636 to 704, as batch 294 has 336 to 344 and others use up to 507. New: FILES-705 to 707.
 - UFI042: COBOL for UNIX 5.0 (system-reference-2-54) has a delimiter after every record and control characters in addition for every ADVANCING but BEFORE 1. The point stays; its accepted form is now `with-line-ends` instead of `as-printer` (rows 666 to 669).
 - COBOL 3.2 and before: every ADVANCING of a line sequential file is refused (file.1); BEFORE n runs from Object COBOL 4.1 on. Rows 705 to 707. The versions before 3.2 have no page and are taken as 3.2.
-- To weigh by the reviewer: BEFORE n on Windows writes x"0D0A" n times; no page tells whether the lines after the first are x"0D0A" or x"0A".
+- Review 2, point 1: BEFORE n (n of 2 or more) on Windows asks for UFI042, a literal before the run and an item at the WRITE, in the three ways; `unguaranteed` keeps x"0D0A" n times. Rows FILES-708 to 712, unit tests, evidence, execution.md, unspecified-behaviour.md, guide with an example (records of spaces). Point 2: Unspecified.java still has to be regenerated on a machine, before the commit. Notes: the versions before 3.2 are named in execution.md, and zh and ja have "from Object COBOL 4.1 on".
+- mf_indd.rs of batch 294 set URR014, which is retired here: the setting is taken out of that test.
 - The points 18, 19, 12 and 9 "Added by the PM" are in T0947 (rows 065, 282, 283, 287).
-- To run: regenerate Unspecified.java and hashes.tsv, check --workspace --tests, rules, runtime, interp and java whole, cli file_cases, compile, unspecified, rules, three_ways; then precheck.
+- To run: regenerate Unspecified.java and hashes.tsv, check --workspace --tests, rules, runtime, interp and java whole, cli file_cases, compile, unspecified, rules, three_ways, mf_indd, mf_outdd; then precheck.
 
 ## Added by the PM
 
@@ -147,3 +149,50 @@ How checked: by reading the whole diff. Where marked "run", I ran the older main
 - (Files) A status that is given before the file is opened (name not mapped, locked, already open): does the USE for the mode of that OPEN run?
 - (Rules) A point is retired: its long name in a setting gets the same message as its code.
 - (Common) A refusal is lifted: what else did it keep from running (here SORT GIVING with USE for a mode)?
+
+## Review 2 (RETURN)
+
+T0921, second round (06bba9aa7 against cc1a57c89): **RETURN**. One must-fix (BEFORE n on Windows) and one step that was already on your list. All eight points of review 1 are answered. I only read; nothing was compiled or run.
+
+**Must fix**
+
+1. **`WRITE BEFORE ADVANCING n` with n >= 2 on Windows writes bytes that no page settles, without a word.**
+   - Places: `crates/cobaltite-runtime/src/files.rs`, `advanced_line` (`end.repeat(n)`); `CobolFile.java`, `writeBefore`. `docs/evidence/README.md#mf-line-sequential-advancing`, `execution.md`, `unspecified-behaviour.md` and the guide call it settled for every platform.
+   - Program: rules for Windows, `organization line sequential`, `write r before advancing 2 lines`, then `write r`. It now gives `ab 0D0A 0D0A cd 0D0A`.
+   - The pages:
+     - system-reference-2-54 (COBOL for UNIX 5.0): every phrase except BEFORE 1 writes "control characters in addition to the delimiter". That includes BEFORE 2, so it is as open as `AFTER`.
+     - For x"0D0A": the DOS/Windows part of the same page calls the line feed of print records x"0D0A".
+     - For x"0A": fhorgs of Net Express 3.0 (a later book) gives x"0A" for printer files.
+     - HRLHLHPDFC0E settles only that no phrase is usually as BEFORE 1.
+   - A program can see the difference. For DOS/Windows, 2-54 says that only x"0D" ends a record on input and that an additional x"0A" is discarded. So `0D0A 0A` reads back without an empty record, and `0D0A 0D0A` with one.
+   - On UNIX both readings give `0A 0A`, so rows 210 and 654 to 658 stand. BEFORE 1 is settled on both platforms.
+   - Needed:
+     - On Windows, n >= 2 asks for `UFI042` (or a point of its own), for a literal and for an item, in the three ways. The present bytes can stay as the `unguaranteed` value.
+     - Rows with rules for Windows, at the default and at `unguaranteed`. Today only the runtime unit test `advanced_lines_of_micro_focus` has Windows, and its bytes come from our own output.
+     - "Settled" limited to UNIX in the evidence and docs, and both pages named there.
+     - The guide recommends `BEFORE ADVANCING 2`. For Windows it should say: write a record of spaces, which gives a certain x"0D0A".
+
+2. **`crates/cobaltite-java/src/Unspecified.java` is not regenerated (known, on the author's list).** It has the old text of UFI042 with `as-printer`, and neither UFI043 nor UFI044. It has to be in the same commit.
+
+**The eight points of review 1**
+
+| Point | State | Where |
+| --- | --- | --- |
+| 1 USE for files of SORT and MERGE | answered; same logic in run, compiled and Java | rows 670 to 689: by name, by mode, MERGE, GLOBAL, boundary 24, UFI043 at both levels |
+| 2 mode set before the name is looked up | answered; also 38 and 41 | rows 690 to 696; Java refuses the 3.2 mapping (690 to 693, `defect`) |
+| 3 long names of retired points | answered; six names | `old_names_of_retired_points_are_told`, and the guide test |
+| 4 second OPEN with a USE for each mode | answered, UFI044 at both levels | rows 695 to 699 |
+| 5 guide, who is affected | answered in en, zh, ja | GIVING, RELATIVE KEY, older versions refused every ADVANCING |
+| 6 "every version" | answered; the sentence is gone | "from Object COBOL 4.1 on" |
+| 7 `no` rows check their message | answered | 209, 211, 661 to 665 want `(UFI042 ` |
+| 8 missing rows | answered | 700 to 703 (OPTIONAL), 704 (EXTERNAL) |
+
+**The merge, by reading:** no duplicate row ids and no row lost (three titles reworded). No test function is lost; two in `rules/tests/unspecified.rs` are renamed. No conflict markers.
+
+**Notes, not holding up**
+- `ir/src/files.rs:1695` and the docs say "in COBOL 3.2 and earlier" with file.1. That page is of 3.2 only, and the evidence admits there is none for earlier versions. The message should say they are taken as 3.2. Rows 705 and 706 test only 3.2.
+- `docs/zh` and `docs/ja` `execution.md`: the first sentence on ADVANCING lacks "from Object COBOL 4.1 on", which English has.
+
+**Still to run after the fix:** the author's list in the task file. `hashes.tsv` already has the new rows, but still has to be regenerated and compared.
+
+**Line for cases.md:** (Files) Bytes that depend on the platform: does the page settle them for Windows as well as UNIX, and is there a row with rules for Windows? Compare what a READ gives back under each reading.

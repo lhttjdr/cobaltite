@@ -7,11 +7,11 @@ priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0988-rest
-branch: t0988-rest
+worktree: /home/demo/Workspaces/koopa-rs-t0991-on-t0988
+branch: t0988-t0991
 depends: [T0989, T0965, T0708, T0957, T0984, T0916, T0884]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
-progress: 50
+progress: 80
 batch: 294
 ---
 
@@ -45,6 +45,15 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 10:26 Also passed: cli format and graph, semantics uses, runtime, ir (372); precheck text ok. The markup, rules, java and compile runs were on a tree which differs from 6bf9cb7db only in the data of one test of format.rs.
 - 2026-12-29 10:34 Rest, begun in koopa-rs-t0988-rest (on 6bf9cb7db), ~/.cobaltite/patches/T0988-rest.patch, never compiled: EXHIBIT in crates/cobaltite-ir/src/exhibit.rs, lowered to DISPLAY, branches and a hidden EXTERNAL record which survives CANCEL, so run and compiled need no new code; Java has to refuse CHANGED. Codes used: URR065 (name in a group), URR066 (subscripts, parts), URR067 (CHANGED after CANCEL); the registry entries, tests, table and docs are missing. Design of DISK FROM: a new variant in assigned.rs, and a field of `File` with the name after SELECT, taken when the item is all spaces.
 
+- 2026-12-29 11:18 The four other statements are written with tests, table and docs (en, zh, ja), on batch294 (0c0a57342), uncommitted and NOT compiled; no Rust test was run. `precheck.py text` finds nothing. Saved: ~/.cobaltite/patches/T0988-rest-on-batch294.patch.
+- Settled with T0957 (its parts and lengths after RETURNING kept; a shorter alphanumeric item added) and T0708 (EXHIBIT writes to the file of OUTDD). T0984, T0916 and T0884 are not in batch294 and can still conflict (VALUE OF FILE-ID, edited values, giving.tsv).
+- To run: `cargo check --locked --workspace --tests`; cobaltite-interp (mf_statements, currency_signs, micro_focus, micro_focus_dialects); cobaltite-java (mf_statements, micro_focus, unspecified); cobaltite-semantics; cobaltite-runtime; cobaltite-parser; cobaltite-rules; cobaltite-cli (compile, mf_outdd, check_for); golden full (Cobol.kg changed); the diagram overview again.
+- Open point: in a source in UTF-8 the euro without PICTURE SYMBOL counts by its bytes in the length which the analysis gives, though run refuses it (UDT067).
+
+- 2026-12-29 11:25 `cargo check --workspace --tests` on i-07b21e4471a5edd82, two runs: every crate but cobaltite-java got through or was not reached behind it; its one error (data.rs, numeric_editing with the nest's program) and one warning are corrected. The third run was cut when the machine ended at 11:22:45, so cobaltite-java, and what depends on it, is still NOT known to compile.
+- UDT067 is now refused where the pictures are read (semantics): the analysis has no length for the item and its groups, and check tells the point (MFS-143). Written after the last compile.
+- batch294 has moved from 0c0a57342 to 569d9b11d; the patches are for 0c0a57342. A trial merge has 13 conflicts, to be settled when batch294 is final.
+
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
@@ -52,11 +61,11 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 07:50 → 2026-12-29 07:59 runtime-engineer (with T0989)
 - 2026-12-29 09:29 → 2026-12-29 10:23 runtime-engineer (in the time of T0962)
 - 2026-12-29 10:27 → 2026-12-29 10:34 runtime-engineer (the four other statements, code only)
-- 2026-12-29 10:50 → (open) runtime-engineer (the four other statements, code only)
+- 2026-12-29 10:50 → 2026-12-29 11:18 runtime-engineer (the four other statements, code only)
 
 ## Result
 
-WITH DETAIL: commit 5253081d9, tested. The other four statements are open.
+WITH DETAIL: commit 5253081d9, tested. The other four statements are written, not compiled, no test run; they wait for a machine.
 
 Affected: none that ran: JSON PARSE WITH DETAIL was refused.
 
@@ -202,3 +211,36 @@ EXHIBIT, DISK FROM, the euro currency string and RETURNING of a short item are w
 ## Review 2 (RETURN)
 
 WITH DETAIL, by reading: second part of the last review in tasks/T0989-*.md, two short points.
+
+## Review 3 (RETURN)
+
+T0988 (rest): RETURN, short; no wrong result found in the product code. T0991: PASS by reading.
+Basis: patches on 0c0a57342, never compiled when I read them. The worktree /home/demo/Workspaces/koopa-rs-t0991-on-t0988 now also has unstaged edits (editing_of split from numeric_editing, and an unused variable in java calls.rs). They look harmless, but they are in neither patch.
+
+**T0988, holds it up**
+1. **UDT066, search incomplete.** docs/evidence/micro-focus.md#mf-currency-string searched "currency string" and PICTURE SYMBOL, not "currency symbol". Missing:
+   - Directive NLS-CURRENCY-LENGTH (fpk1742953132486_2, VC 12.0; GUID-6508FD4C-B346-4318-B077-0455676A5D6F, VC 2.3 U2 and later): "the number of bytes to allocate for the currency symbol in a PIC field", 1 to 32. It needs NLS.
+   - HRLHLHPDF205 limits the string to 32 bytes in 6.0 to 11.0 ja and 7.0 en, but 2.1 en says "any length". data.toml cites the 32 without the edition.
+   - Both speak for bytes, which our layout already counts. Neither says it outright for a string without NLS. Add the pages; the PM decides between settled as bytes and `unguaranteed` = bytes. Today no level accepts it.
+2. **UCA050, record leaves out the deciding sentences.** HRLHLHPDF907: the program operates "as if a MOVE statement had been executed with identifier-1 as the sending item and the system area as the receiving item". HRLHLHPDF804: for RETURN-CODE the area is a numeric COMP-5 item. An alphanumeric MOVE would give spaces behind the item, a numeric one something else, so the refusal stands. Quote both in the record and calls.toml; "is not told" alone is too strong.
+3. **User guide missing.** docs/using (en, zh, ja) has no word on EXHIBIT. By default URR065 refuses the common `EXHIBIT NAMED item-in-a-group`, and URR067 ends a run. Tell the message and the setting, with a tested example.
+
+**The other points: nothing found settles them, refusals stand**
+- URR065: the only output is the picture urd1742952287901. The tutorials omh1742952288002 (a level 01 item) and kvw1742952960731 (no output) do not help.
+- URR066, URR067: HRLHLHPDF906, HRLHLHDMSO01U902/908/911, HP COBOL 5.0 and the change lists are silent.
+- UDT067: add two pages to its record. CURRENCY-SIGN"integer" (HRCDRHCDIR2B) takes one character code. DBCS literals are not allowed as literal-6 (HRLHLHDBCS0P, HRLHLHEDBC0J), which matters for Shift_JIS.
+- USC048 to USC050: HRLHLHPDF801 (2.1, 11.0, 12.0), SE 4.0 SP2, HP system-reference-1-13 and 1-20, and BKCICIADCFS023 are silent on them.
+
+**T0988, notes (do not hold it up)**
+- crates/cobaltite-ir/src/calls.rs:316 `is_integer_given` decides by the operand's text. By reading, a level 78 constant of value 1 in `EXIT PROGRAM RETURNING` into PIC X is refused, while the literal 1 is taken. Not tried. Test it.
+- Layout and graph give the byte length of a UDT066 or UDT067 item as a fact, while run refuses it. Say it is assumed.
+- EXHIBIT CHANGED compares by the collating sequence. With `ALPHABET ... ALSO`, a change between two characters of equal rank is not seen.
+- national.rs: HRLHLHPDF40Q supports the refusal in national items; cite it.
+
+**T0991**
+- T0991-on-T0988.patch has the same changed lines as T0991.patch (1588, same hash when sorted), so Review 2 holds for them. I did not read its source again in detail.
+
+**Not read:** T0991 tests in full; zh and ja texts; the code for EXTERNAL files with other DISK FROM items (I read its test).
+**Not run by me, needed before the merge:** workspace check; interp, java, semantics, runtime, parser, rules, console and cli tests; golden full (Cobol.kg changed); diagram overview; precheck. T0984, T0916 and T0884 are not in batch294 and may conflict.
+
+**Proposed line for cases.md:** "A search for a point also covers other words for the same thing (currency string, symbol, sign), the directives about it, and general rules with 'as if a MOVE'."

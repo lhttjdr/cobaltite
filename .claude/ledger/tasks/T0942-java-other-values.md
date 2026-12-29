@@ -2,7 +2,7 @@
 id: T0942
 title: Java gives other values than run: national items, COMPUTE and DIVIDE, INIT-BY-TYPE, record too short, rest of the record area
 short: Java 结果不同
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 8
@@ -11,7 +11,7 @@ depends: [T0887]
 claims: [crates/cobaltite-java/src, crates/cobaltite-java/tests, apps/cobaltite-cli/tests/three_ways/differences.tsv, crates/cobaltite-runtime/src/decimal.rs, crates/cobaltite-runtime/src/functions.rs, crates/cobaltite-runtime/src/connection.rs, crates/cobaltite-runtime/src/files.rs, crates/cobaltite-runtime/src/keyed.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/file_cases.txt, design/cases/move-arithmetic.tsv, design/cases/files.tsv, docs/using/other-results.md]
 worktree: ../koopa-rs-t0942-java-values
 branch: t0942-java-values
-progress: 85
+progress: 97
 ---
 
 ## Brief
@@ -21,7 +21,8 @@ Defects 4, 5, 6, 8 to 12, 15 of the list "## Defects" in `tasks/T0887-*.md` (pro
 Done: each has a row in the case table of its area (form: design/README.md) with a program run in every way that supports it; the line of T0887's list of known differences is removed with each correction; docs in en, zh and ja where they say otherwise.
 
 ## Time
-- 2026-12-29 10:37 → (open) runtime-engineer
+- 2026-12-29 11:11 → 11:22 runtime-engineer (with T1076)
+- 2026-12-29 10:37 → 11:10 runtime-engineer
 - 2026-12-29 09:15 → 09:47 runtime-engineer
 - 2026-12-29 09:47 → 10:27 runtime-engineer
 
@@ -34,8 +35,12 @@ Programs in `arithmetic_cases.txt` (NUM) and `file_cases.txt` (FILES), each in r
 - 2026-12-29 09:46 runtime-engineer: code, cases, tests and docs written, not compiled, not committed; patch ~/.cobaltite/patches/batch294/t0942.patch on 6392beb6e. To do on a machine: `COBALTITE_WRITE_CASES=1` for move-arithmetic.tsv (rows NUM-340 to 351 are not in the table yet), arithmetic_cases, file_cases, filled_binaries, gnucobol, national, options, three_ways full, docs_contents, manual_pages.
 - Defect 11: two of the five programs (#947150be, #bc20234c) had one cause, a MOVE to a part of the record area cleared all marks. #72069a8f, #76d03cee and #fa325558 are not explained: their lines are still in differences.tsv; perhaps the harness, as run starts the first source and Java the one with `main`. To be looked at with COBALTITE_THREE_WAYS on a machine.
 - 2026-12-29 10:02: on the joined calls tree (commit objects in refs/copies/t0942-calls and refs/copies/t0942-mine), conflicts resolved, compiles without warnings on i-072d09db42d0c121b; tests run. The rows FILES-420 to 425 of the calls tree broke `every_row_has_its_program` there: the test now takes only the rows which name `file_cases`.
+- 11:10: answers to Review 1. 1: `Rules::cuts_digits` is false for the arithmetic of Micro Focus, VSC2 keeps the size error (NUM-352). 2: `**` of IBM named as not yet (NUM-355): the page does not tell the digits of its internal results. 3: the guide says that Java refuses ARITH(EXTEND), the remedy is tested, NUM-356 has 31 digits. 4: NUM-353 (MF, 534) and NUM-354 (VSC2, 002; no page tells it). 5: web searched in three languages (docs/evidence/README.md#state-before-length); ISO 9.1.12 leaves it to the implementor, so UFI056: refused by default for every dialect but GC, FILES-443, 448 to 455. 6: the three lines were seen to be unneeded in three_ways on their programs; the full run is open. 7: the warning is reset at the start of a run; one JVM is one run.
+- 11:10: patches ~/.cobaltite/patches/batch295/t0942.patch and t1076.patch (commit objects refs/copies/t0942-patch2 and t1076-patch2), base refs/copies/t0942-calls. Not committed on the branch: three_ways in full, cobaltite-interp, docs_contents and precheck are not run on this tree.
+- 11:22: committed baec77194 (T0942) and 2c10dc610 (T1076) on 564441760. cobaltite-interp, cobaltite-java, docs_contents, manual_pages, unspecified_files, dialect_questions and the guide tests: 93 results, 0 failed. baec77194 by itself: check 0 warnings, guide, java lib and unspecified passed. precheck --no-tests of the tree before the last correction: commit, text, check, clippy ok; rules failed on one label (NUM-349 named the wrong edition), corrected, design_cases not run again. three_ways in full is open.
 
 ## Result
+baec77194: defects 4, 5, 6, 8 to 12 and 15, and UFI056.
 
 ## Notes for others
 - REWRITE of a relative file opened I-O with a record shorter than the shortest one: cobc 3.2 gives 00, here 44 in all ways. Not changed.

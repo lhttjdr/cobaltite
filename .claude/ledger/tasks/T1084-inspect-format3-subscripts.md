@@ -2,7 +2,7 @@
 id: T1084
 title: INSPECT TALLYING ... REPLACING evaluates its subscripts late
 short: INSPECT 第三格式下标求值过晚
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.5
@@ -31,3 +31,47 @@ Found in T1054: X3.23-1985 VI-99 rule 15 (and RM/COBOL) say once, before the for
 ## Result
 
 ## Notes for others
+
+## Review 1 (PASS)
+
+**T1046: RETURN (3 points, small). T1054: PASS by reading. T1084: PASS by reading.** Both passes hold only once the stack has compiled and its tests are green; nothing of it is compiled yet.
+
+I read the three patches made at 10:50 on 48bfc4923. I ran one program with main's older binary. cobc 3.2 is also on this machine; it gave one syntax fact (T1084 below).
+
+T1046
+1. **A valid program with ordinary LINKAGE items is still refused: the last place of point 1 of the first review.**
+   - `hold_value` in `held.rs` (patch 1, line 853) asks `can_share`, not `shares`, before it refuses "a function which can have decimals ...".
+   - Program: `PROCEDURE DIVISION USING LS LA.` / `UNSTRING LS DELIMITED BY "," INTO LA L(FUNCTION NUMVAL(X):1)`, where X and L are in WORKING-STORAGE.
+   - X is not LA, so nothing changes it. By reading, IBM, ISO:1985 and MF now refuse it. Main's binary runs it with all three and shows `-b--3`.
+   - Wanted: `shares` for this refusal, and a LINKAGE row. Where the two only might be the same, leave the expression as it is.
+2. **Patch 1 does not compile its tests alone.**
+   - `string_subscripts.rs` in patch 1 calls `program(..)` (lines 473, 485, 497) and `f.show_without_java(..)` (line 440). Both are defined only in patch 2.
+   - As a commit of its own, T1046 would be red. Move the two helpers to patch 1, or commit T1046 and T1054 as one.
+3. **A new refusal of Java has no test, row or line in the design.**
+   - `after_held` in `crates/cobaltite-java/src/strings.rs`: "... of this PICTURE, which the statement changes".
+   - A program should reach it with a scaled item: `01 I PIC 9P`, then `UNSTRING ... INTO I L(I:1)` with MF.
+   - It is missing from "Refusals" in `design/string-subscripts.md` and from "What is refused" in the guide (en, zh, ja).
+
+**The points of the first review**
+- Point 1: the three refusals named there now ask `shares`, with SSC-024 to 026. Only the place above is left.
+- Point 2: the items are held with their decimals. I worked out the expected values of SSC-027 and 028, and they are right.
+- Point 3: GC refuses a function before which several items stand (SSC-031, 032).
+- SSC-015: Java no longer counts a function's arguments with `once`.
+- The guide has the subscript 0 with its message, and the source of STRING for MF.
+
+T1054
+- The refusal of GC asks `shares`, with a LINKAGE row and one by ADDRESS OF. INS-008, 009, 010 and 013 are `refused`.
+- **Note (missed before):** GC programs such as `INSPECT S TALLYING I FOR ALL "A" M FOR ALL P(I)` ran in older versions and now stop. The guide lists the case under "What is refused", but not that it ran before, nor the message. The same goes for the STRING refusal of GC and the RM refusal in T1046. Add one line each, in en, zh and ja.
+
+T1084
+- The holds come before the counting, for the item, the pattern, BEFORE, AFTER and BY. The contents are those after it. I worked out all eight lines for `once` and for GC, and they are right.
+- The refusal of a function which depends on a counter is tested in run, compile and Java. cobc 3.2 has no function after `BY` at all (syntax error), so GC needs no row.
+- **Note:** the source table of the guide names only VI-96, rule 4, for ISO. The REPLACING part rests on VI-99, rule 15: add it.
+- **Note:** for IBM and MF, `once` across both parts is a conclusion from the general sentence, as `design/string-subscripts.md` says. The guide should say so too, as it does for STRING of MF.
+
+For the run
+- All of `string_subscripts`, `compile`, `three_ways`, `flow_trace` and the Java tests, on the whole stack.
+- If the patches become separate commits, run each one's tests at its own commit.
+- Watch SSC-027 in Java: it is the only case with a held item that has decimals (`R PIC 9V9`).
+
+**Proposed for cases.md:** "A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it."

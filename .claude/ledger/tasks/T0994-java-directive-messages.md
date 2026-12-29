@@ -2,13 +2,13 @@
 id: T0994
 title: Java - a stop by division by zero or a subscript has the message of run
 short: Java 报错文字与 run 一致
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: java-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0994-java-error-texts
+branch: t0994-java-error-texts
 depends: [T0968]
 claims: [crates/cobaltite-java]
 progress: 0
@@ -22,6 +22,8 @@ Defect 19 of T0896 (MDR-056 to 061, 131): division by zero and a subscript outsi
 ## Log
 
 ## Time
+
+- 2026-12-29 11:13 → (open) java-engineer
 
 ## Result
 

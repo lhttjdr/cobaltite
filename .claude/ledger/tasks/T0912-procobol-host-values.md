@@ -11,8 +11,8 @@ depends: [T0870, T0911]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
-progress: 75
-actual_min: 146
+progress: 80
+actual_min: 161
 ---
 
 ## Brief
@@ -71,7 +71,8 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 08:20 → 2026-12-29 08:55 procobol-engineer (08:21 to 08:33 were T0911)
 - 2026-12-29 08:55 → 2026-12-29 09:20 procobol-engineer
 - 2026-12-29 09:23 → 2026-12-29 10:52 procobol-engineer
-- 2026-12-29 10:54 → (open) procobol-engineer
+- 2026-12-29 10:54 → 2026-12-29 11:09 procobol-engineer
+- 2026-12-29 11:11 → (open) procobol-engineer
 
 ## Log
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
@@ -81,6 +82,7 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 09:52 Step 2 written in Rust and Java: DISPLAY rounded or cut by its type, ORA-24353, 24355, 1426, the sign of 0, NULL into VARCHAR2, STRING, JUSTIFIED, floating point, PIC N of blanks, USQ038 in the check pass. Measured first: oci-13, oci-14 (only the DISPLAY of type 91 had been measured before, and the other four are rounded)
 - 2026-12-29 10:03 Pages en, zh, ja, design and probes of step 2 written; tests without a database green but for 7 of the join (the same 7 in Java). Patches in join-sql: 12-t0911-points-and-fixes (needed by 11, which does not compile alone), 13-t0912-step2, 14-t0912-step3a (PHV-016 .5 without a 0; PHV-149 a text cut in a host table from 8.1 on)
 - 2026-12-29 10:52 Steps 1, 2 and 3a run at Oracle, by run, compiled and Java. What fails is of the join only (see Result). Logs: ~/.cobaltite/scratch-moved/t0912/log. User T0912P dropped, folders of the machine removed
+- 2026-12-29 11:09 The four points of review-t0912.txt and the table of changed results written; 11 to 14 carried over to 251feb905 with them as one commit, 610d76537 on branch t0912-b295 (worktree ../koopa-rs-t0912-b295). NOT compiled with cargo and not run: only rustfmt parse, javac and the case table (249 rows, 0 faults). Also found: a COMP-1 near the middle of two of its numbers is in doubt too (oci-9.txt:67-68), in USQ132. To run: workspace check; rules; interp and java `sql`; cli `guide_sqlerrd`; oracle with_the_database, in_java_with_the_database, refused_with_the_database, a_cursor_for_update, a_scrollable_cursor, a_longer_value. Next: ~/.cobaltite/patches/batch295/t0912/next-step3-a.patch (UNSAFE_NULL, SQL-02112), its test in compile.rs, the zh and ja sentences, C13 to C16, ORA-01406 of 8.0.
 
 ## Result
 
@@ -99,6 +101,10 @@ Left, step 3: C05 to C07 (UNSAFE_NULL and SQL-02112 in compiled programs: PHV-04
 - From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.
 
 ## Notes for others
+
+- 2026-12-29, web search for USQ132 done (WebSearch/WebFetch, no browser): silent, the point stays. Record: `docs/evidence/README.md#procobol-number-into-floating-point` on branch t0997-mf-research; replace "The web was not searched" of the USQ132 entry in sql.md by a link to it.
+  - New page: OCI guide 9.2 and 19, OCINumberToReal, "only converts NUMBERs up to LDBL_DIG, DBL_DIG, or FLT_DIG digits of precision" (15 for a double). No page says that a fetch into FLOAT uses it.
+  - Calculated from oci-9.txt: the doubles lie within 1.2 units of the number of the first 8 base-100 digits (12/7, 1E125/3, 18014398509481986 too), sometimes cut, sometimes rounded. So `unguaranteed: nearest` is known to be wrong for most of them; its warning should say so.
 
 - USQ128 is taken (DECIMAL of an SQLDA). A client which fetched rows ahead still gives them after COMMIT for a FOR UPDATE cursor (oci-8.txt), against 3-16; nothing ahead is fetched here, so the page holds.
 
@@ -190,3 +196,34 @@ Decimals into DISPLAY, .5 into PIC X, and a cut text in a host table with DBMS=V
 - An answer with `with = { C1 = 0.1 }` for a COMP-1 item may no longer match (doubt, not traced).
 
 For `cases.md`: "A measured rule ('nearest', 'cut') is checked against every line of the probe files, not only the one that led to it."
+
+## Review 4 (RETURN)
+
+Second round, by reading; I built and ran nothing.
+
+**T0912, 610d76537 on 251feb905: RETURN, one point.** It was not visible in round one: the rule is new in this commit.
+1. Confirmed: the new rule of USQ132 is contradicted by the task's own probe. I compared the FLOAT 8 lines of the probes with the nearest double by script.
+   - design/probes/procobol-sqlca/oci-9.txt:153, `block FLOAT 8 1.9`, gives `67 66 66 66 66 66 fe 3f`. The nearest double is `66 66 66 66 66 66 fe 3f`. So a number of 2 digits is one unit off.
+   - We give the nearest one there without a word.
+   - False statements: "Each number of the probes in this range is so" (crates/cobaltite-description/src/sql.rs:1051-1053), the refusal message (sql.rs:6676, CobolSql.java:11456), docs/using/input/sqlca.md:152 (zh and ja :154), the USQ132 text in docs/unspecified-behaviour.md (zh, ja) and sql.toml:993, and the comment of the test at `a_number_of_more_than_15_digits_…_usq132_4_5`.
+   - Doubt: 1.9 was measured from a block only, not by a fetch. `190 * 0.01` in double gives exactly the measured bytes. If the client works that way (my guess, from one value), 13929 of the 99999 numbers 0.01 to 999.99 are not the nearest, for example 0.35, 0.57, 0.7 and 1.13.
+   - To do: measure 1.9, 0.35, 0.57, 0.7, 1.13, 1.1 and 123.45 at Oracle Free, by fetch, CALL and block. Then correct the rule, or tell and register what stays open. Refusing every short decimal by default would stop many valid programs, so that choice should follow the measurement.
+
+The first-round points are corrected: the table of changed results, NULL from a block or CALL, a number below 0 by RETURNING, and the ORA-01426 row.
+
+Notes:
+- `null_into` fills blanks by the local charset, but the SQLDA buffer (`oracle_put_row`) still uses ASCII, so they differ with CHARSET"EBCDIC".
+- By its log the commit was not compiled with cargo or run: workspace check, rules, interp and Java `sql`, guide_sqlerrd, the Oracle suites and precheck are all open. It cannot be merged before that.
+- The worktree now has an uncommitted change in crates/cobaltite-interp/tests/sql/cases.rs, which I did not review.
+- I did not compare the zh and ja docs or the Java code with their counterparts line by line.
+
+**T1066, e6b050d55 + 103031575: PASS.** All three points are corrected and have rows and tests: separate symbols (MIF-035, 036), `AS PARAMETER` (ISC-045, 046), and the guide limited to `>>IF` and `>>EVALUATE`.
+- Note: MIF-037 (`$IF` in a copybook, `$END` in the source) is `unsettled` and is still accepted without a word. It needs a task.
+- Note: the comment of `symbols` says that `--define` counts for IFDEF only, but `with_defines` sets both.
+
+**T1067, c0e4fd871: PASS.** Both points are corrected: USR013 finds replacements which change, make or remove EXEC SQL (PCS-012 to 016, at the default and `unguaranteed`), and the guide and evidence no longer claim more than the page.
+- Doubt: `at_dummy_operand` (preprocessing/replacing.rs, the colon of `(1:2)` as its own text-word) is not limited to MF, while the guide and the rows speak of MF only. Read the golden full output for other dialects. For GC, cobc 3.2 can settle it.
+- Not run by its Result: interp, golden full, three_ways, Java micro_focus, precheck. The batch test must cover them.
+- Open work for the PM: rows RPL-019 to 021 and SRF-043 to 045 are marked `defect`. `GOBACK. END PROGRAM X.` on one line is still a known gap.
+
+Proposed line for cases.md: "A claim 'each measured number is so' is checked by a script over every line of the probe files: query, CALL and block."

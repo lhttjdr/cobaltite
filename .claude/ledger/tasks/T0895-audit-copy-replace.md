@@ -64,6 +64,8 @@ To check: `$DISPLAY` (HRLHLHCOMP0K) shows nothing and the docs do not say so; no
 - A first script for the table was blocked by the check of auto mode: it would have written `ok`, `yes` for all three ways and a test name for rows no test had run. Not done; the table says what was seen.
 - With a machine: cargo check --tests; `-p cobaltite-cli --test source_cases`; then rows which hold become `ok` or `refused` with the test's name and their forms; `design_cases`, `every_form`, `manual_pages`; commit; precheck.
 
+- 2026-12-29 11:10 Review part B answered with T1066 and T1067: MIF-033 is a defect with a check of the message; ISC-036 by release (USR014); ISC-032, MIF-004, MIF-014 corrected; PCS-007, 008, 009, 011 have a description and run to their end; CPR-004, 005, 007, 008, 015, 019 use COPY and REPLACE has rows of its own; the missing rows are there. `forms` stays empty: design/README.md lets a row answer a form only when check and graph were looked at too.
+
 ## Time
 
 - Started 2026-12-29 08:16; interrupted 08:48 to 09:10 and for T0999 and T0996.

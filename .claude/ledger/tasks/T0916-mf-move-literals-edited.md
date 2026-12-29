@@ -59,6 +59,10 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java:
 
 - 2026-12-29 10:47 runtime-engineer: review 2 answered by a commit of docs only (table of older versions, headline, README); docs_contents 3 and manual_pages 3 passed.
 
+- 2026-12-29 11:03 runtime-engineer: merged with batch294 at 134c70be9 (which has 1d73ae95a), commit 296932e28. NUM-312 is ok now. NUM-343 failed by T0892 with T0963 and is corrected in operands.rs (alone).
+
+- 2026-12-29 11:07 runtime-engineer: merged with cc1a57c89 too: 13602f916; check and rules, java unspecified passed; the whole of arithmetic_cases was cut off by the time.
+
 ## Result
 Commit 775de3eff. Defects 4, 5, 6, 7, 9 corrected in run, compiled and Java; the table has 313 rows (new: NUM-297 to 313).
 

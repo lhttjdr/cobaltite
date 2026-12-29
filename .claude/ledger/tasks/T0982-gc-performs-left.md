@@ -2,7 +2,7 @@
 id: T0982
 title: GnuCOBOL: PERFORMs left by GO TO stay active
 short: GnuCOBOL：用 GO TO 离开的 PERFORM
-state: planned
+state: dropped
 priority: medium
 size: S
 estimate_h: 1
@@ -26,3 +26,4 @@ cobc 3.2 keeps PERFORMs left by GO TO active by default and with -std=mf; we end
 ## Result
 
 ## Notes for others
+- 2026-12-29 11:13 pm: dropped, duplicate of T0935.

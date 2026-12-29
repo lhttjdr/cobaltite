@@ -2,11 +2,11 @@
 id: T0924
 title: Graph - special registers, CD items and parameters nowhere told
 short: 图：特殊寄存器等缺失
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: /home/demo/Workspaces/koopa-rs-t0924-graph-registers
+branch: t0924-graph-registers
 depends: [T0923, T0878]
 claims: []
 size: M
@@ -21,6 +21,8 @@ Lines of the corrected defect leave tests/flow/known.tsv and design/flow-trace.m
 ## Cases
 
 ## Time
+
+- 2026-12-29 11:25 → (open) runtime-engineer (code only)
 
 ## Log
 

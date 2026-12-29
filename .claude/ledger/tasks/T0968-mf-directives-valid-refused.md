@@ -2,7 +2,7 @@
 id: T0968
 title: Micro Focus directives - valid code refused, and three wrong messages
 short: MF 指令：有效代码被拒绝
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0968-mf-directives-refused
 branch: t0968-mf-directives-refused
 depends: [T0896]
 claims: [directives in crates/cobaltite-grammars, cobaltite-rules]
-progress: 80
+progress: 95
 batch: 294
 ---
 
@@ -42,13 +42,16 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
 - 2026-12-29 10:50 grammar-engineer: merge of T1049, T0896, T0967, T0968, T0993 with batch294 (01b71fc74) and the tables tree (e328ef310): `cargo check --workspace --tests` clean at 10:48; the case suites run. 11:00 holds if they are green. TABLE-436 and `dialect_questions` are corrected (three rules: types.composite-subscripts, types.initialize-phrases, types.sort-by-ebcdic-alphabet).
 - 2026-12-29 10:53 grammar-engineer: STATE of the merge: compiles, no warnings; red: NUM-362 (B-OR in a subscript is read as a name: stays refused) and call_cases (being looked at); directive, file, graph and table cases still run; not committed yet.
 - 2026-12-29 10:58 grammar-engineer: STATE: with batch294 134c70be9 it does not compile yet (cobaltite-rules tests/probe.rs); the state before (01b71fc74 and tables e328ef310) compiled. Red there and corrected, not run again: NUM-362, nine RETURN-CODE cases of call_cases, every_row_has_its_program; open: graph_cases cases_of_the_table, table_cases. Green: directive_cases. 881366b63 and cc1a57c89 are taken in now.
+- 2026-12-29 11:04 grammar-engineer: STATE: the merge with batch294 cc1a57c89 and tables 881366b63 compiles, no warnings; the six case suites and rules, graph, ir, semantics, runtime run now.
+- 2026-12-29 11:08 grammar-engineer: STATE: merge commit 8b499bf2e (branch join-directives-294; parents cc1a57c89, 168a62865, 881366b63) compiles, no warnings; its case suites still run.
+- 2026-12-29 11:14 grammar-engineer: on 8b499bf2e: rules, graph, ir, semantics, runtime: 50 test binaries ok, 0 failed when stopped (not all had run); graph_cases 8/8; directive_cases 5 of 416 rows differ (Java does them now), arithmetic_cases NUM-343, call_cases calls-589 and 591, table_cases 8 of 453; file_cases not finished. 8815b9a87 corrects all but calls-589, 591, table-051, 347 (STRING INTO a group, which T1056 refuses by HRLHLHPDFC07); it was not compiled or run.
 - Still refused within a program: CASE, FLAG, FLAGAS, SAA, OOCTRL; SWITCH-TYPE and REMAINDER behind the first statement; RETRYLOCK mixed for one file; P64.
 
 ## Time
 - 2026-12-29 06:19 → 06:47 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 06:55 → 06:58 grammar-engineer (writing, 3 min, no machine)
 - 2026-12-29 08:56 → 09:30 grammar-engineer (review 1 and the joined tree, 34 min, no machine)
-- 2026-12-29 09:52 → grammar-engineer (joined tree, i-0171194f330866786)
+- 2026-12-29 09:52 → 11:14 grammar-engineer (joined tree, i-0171194f330866786)
 
 ## Result
 

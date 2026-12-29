@@ -2,13 +2,13 @@
 id: T1003
 title: Micro Focus - MOVE of a floating item to a fixed-point one cuts 8.7 to 8.6
 short: MF：浮点项 MOVE 到定点项
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0916-stack
-branch: t1003-mf-move-floating
+worktree: /home/demo/Workspaces/koopa-rs-t1003-295
+branch: t1003-295
 depends: [T0993]
 claims: [moves of cobaltite-ir, runtime number.rs, Number.java]
 progress: 85
@@ -21,6 +21,9 @@ batch: 295
 
 ## Log
 
+- 2026-12-29 11:25 runtime-engineer: review texts done: prwrit 1.4.4 (Object COBOL 4.1; 1.3.4 in Server Express 2.0) cited in MFL-020, MF-run.toml, micro_focus_probes.rs, number.rs, the design page and the evidence, with a paragraph on storing into COMP-1 and COMP-2.
+- 2026-12-29 11:20 runtime-engineer: on 13602f916 cargo check --workspace --tests exit 0 without warnings, hashes.tsv written anew and its test 1/1. The suites and precheck are left, then the commit.
+- 2026-12-29 11:10 runtime-engineer: carried onto 13602f916 (T0916 in batch 294), staged in /home/demo/Workspaces/koopa-rs-t1003-295 with T0917, NOT COMMITTED, not compiled there. Copy: ~/.cobaltite/patches/batch294/t1003-on-13602f916.patch. On a machine: write hashes.tsv anew (COBALTITE_WRITE_OPTIONS_DUMP=1), cargo check, the suites, precheck, commit. PROBE67 was run with cobc 3.2: cut toward zero in every -std that compiles except gcos (other) and cobol85 (does not compile). IBM is nearest, assumed, as before.
 - 2026-12-29 10:44 runtime-engineer: NOT COMMITTED, not green; batch 295. Newest state: /home/demo/Workspaces/koopa-rs-t0916-stack (detached, with T0917 in the same tree), copy ~/.cobaltite/patches/batch294/t1003-t0917-on-t0916.patch (on 14717a753, the older T0916).
   - New since 09:45: MFL-031 (a COMPUTE of one floating item alone runs, `float_alone` in ir/statements.rs, UAR001 keeps the rest); the table and design of t0997 merged and filled in; the guide with old and new results; the rule `run.moved-floats` (MF nearest, GC and IBM toward-zero) in place of questions for the dialect, with PROBE67.
   - Left: (1) arithmetic_cases.rs does not compile: a quote inside a string of `data_inaccuracies_prwrit`; (2) hashes of options_dump; the lists of files.rs `rules_for_executing` and rm_cobol.rs `run_rules_not_told`; the line of PROBE67 in tests/probe/cobc-3.2-*.txt, which needs a run of cobc: not on the pool machine (`cobc: command not found`), so "measured" in GC-run.toml is not proved yet; (3) crates/cobaltite-java/src/Unspecified.java again (it stands in ~/.cobaltite/t0916/logs/all2.txt between =====U and =====UEND); (4) put onto ca7e10a4b, all suites, precheck, one commit.
@@ -94,3 +97,45 @@ MOVE cuts, it does not round (settled, HRLHLHCLANU036, HRLHLHPDFA02). Which valu
 - COMP-2 counts 15 digits, COMP-1 7: where the value cut from 15 (7) digits and the value cut from the exact binary number differ, it is the registered point (refused by default, unguaranteed gives the digits of the page). COMP-2 with 16 digits is dropped.
 - MFL-020: the nearest value is stored, no point.
 - Code: a33100ee61c3acb74, before the rest of T0917.
+
+## Review 1 (PASS)
+
+T1078-v2: **PASS**. T1065: **PASS on the code** (one word in a row fails a test). T1080: **PASS**. T1099: **RETURN**, small: the page supports the main rule; the EXTERNAL file is the open point.
+By reading, plus 2 small programs with main's binary of 00:53. No test of either patch has run, so all four still need a commit with test counts.
+
+**T1099: the page and the results**
+- HRLHLHCPRO01U052 (ED 2.1) says it plainly: "internal data items in the File Section are initialized in accordance with the setting of the DEFAULTBYTE Compiler directive". This holds at the first call and after CANCEL. INIT-BY-TYPE is for Working-Storage only. So spaces by default are right and bytes 0 were wrong.
+- OPEN: no page says that it changes the area, and the patch does not change it there.
+- READ at end: the area is undefined after it, and it stays as it was. After AT END on an empty file it now shows spaces, not X"00".
+- WRITE of a partly set record: the unset rest is written as spaces (FILES-733).
+
+1. **EXTERNAL files keep bytes 0 without a word, and the reason given does not hold.** Program: `FD F EXTERNAL. 01 R PIC X(4).`, then `IF R = LOW-VALUES`. It is true today, and the patch leaves `first: 0` for `of_file: true` in lower.rs.
+   - The evidence calls this "not settled". But cyadir of Object COBOL 4.1 and Server Express 2.0, cited in the same section, says "each otherwise undefined byte of the **Data Division**". That includes the File Section, EXTERNAL or not.
+   - An older book counts where the current ones are silent. So use the DEFAULTBYTE byte there too, with a row and a test. If you read the pages otherwise, it needs a registered point; a silent 0 is neither.
+2. **FILES-733 has `java` = `yes`, but the only test named is compile.rs, which runs run and compiled.** Add the fixture to a Java test, or name three_ways.
+3. **No row for an SD record.** Main shows LOW-VALUES there, and by the code it becomes spaces. The page says "File Section", so that is right, but it needs a case.
+4. **Guide, docs/using/status.md (en, zh, ja):**
+   - The WRITE row says "`REST` is spaces in the file". Its test is ORGANIZATION SEQUENTIAL only. Say what a LINE SEQUENTIAL file gets, where trailing spaces and X"00" are treated differently, and test it.
+   - Add the test `IF R = LOW-VALUES` after AT END on an empty file: true before, false now.
+5. MF-run.toml, comment at `data-without-value`: it still says "It is for WORKING-STORAGE, with its EXTERNAL records". Add the record areas and HRLHLHCPRO01U052.
+
+**T1065**
+1. **design/cases/calls.tsv, CALLS-624: `java` is `refused`.** That word is not allowed there (`WAYS` in design_cases.rs: yes, read, no, n/a, not looked at), so `design_cases` fails. Write `no`; Java refuses EXTINDEX in places.rs:48.
+2. The points of review 1 are done:
+   - Object references are null in run, compiled and Java, also in tables and at level 01, with a test in each way.
+   - Pointers are in the guide with old, new and what to do.
+   - java.md and national-dbcs.md are corrected in three languages, and `X"202020"` is back.
+   - design/calls.md says that the first program decides.
+3. ISO2002"2" would make pointers null (HRCDRHCDIR3V), but the directive is refused, so nothing is missing.
+
+**T1080**: the line taken out of three_ways/differences.tsv stays unproven until three_ways runs with a javac that has the this-escape lint. The IBM half is T1100.
+
+**T1078: `check_occurrence`**
+- It now checks the subscripts, then the OCCURS DEPENDING ON count, then the part against the occurrences which are there. That is the order of `within` in run (interp lib.rs), with the same text.
+- It also covers an argument which the program reads. My doubt of review 1 is settled, with a compile fixture and Java cases for IBM and MF.
+- An OCCURS DEPENDING ON inside another table is not checked by it, but Java refuses such a group at translation (tried with IBM, and with MF and ODOSLIDE). So nothing is silent there.
+- BY VALUE, INVOKE and WHENEVER ... DO CALL have tests now, and the guide says what to do in three languages.
+
+**For the join:** T1065 rewrites row CALLS-600, and T1078 adds its rows directly behind the old one. Expect a conflict there; keep T1065's text ("IBM: ...").
+
+Proposed line for cases.md: "A new start value or rule for record areas: FD, SD, EXTERNAL file, SAME RECORD AREA, and what each organization writes of it."

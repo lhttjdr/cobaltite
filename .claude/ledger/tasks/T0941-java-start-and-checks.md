@@ -2,7 +2,7 @@
 id: T0941
 title: Java starts or goes on where run refuses: parameters of the first program, RETURNING, number checks, EXITPROGRAM, BY VALUE, USE FOR DEBUGGING
 short: Java 该拒绝而没拒绝
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 5
@@ -55,6 +55,15 @@ Base 2871c11e6. "expected" is what run says; the source is the page of its rule.
 - To do then: refused_when_run, java suite, interp, llvm, compile; three_ways full; remove the corrected lines of differences.tsv (131 + 51 + 14 + 2) and give the rest a cause; precheck against the tip of T0960; commit after T0960 (`git reset --mixed <tip of T0960>` in the worktree keeps the files).
 
 - 10:28 Case 18: rows are there with tests in the three ways, defect 2 = TLK-013, defect 7 = GIV-004, GIV-005, GIV-034, GIV-044. No code left to write before a compile. Rows CALLS-389 to 395 and CTL-190 to 192 say "not looked at" for compiled: look at them in the first run.
+
+- 11:08 Review 1 answered, committed as 5185d8ada on 06c4c4e13.
+  1, 2: `Step` in missing.rs lists what run does up to the use of a parameter; Java does it first where the argument is missing. The arguments of a CALL are looked at in their order, copies before all. Tests first_of_two_errors_*. CALLS-396, 397.
+  3: compile case linage-without-numbers-ibm, CTL-191; guide tells the changed message.
+  4: READ INTO, contained program, [[parameters]] (sql.rs), national digits (Java refuses), EXIT PROGRAM GIVING: tests and rows CALLS-391, 398, 399.
+  5: the guide tells that the words differ. 6: moved.
+  7, 8: rows CALLS-402, 401 and guide, not yet. 9: corrected, main refuses the start (CALLS-400, not yet in the guide's sense).
+  Also: comparing two object references read the second one first in run; compiled and Java the first one. Run does now too.
+- 11:10 three_ways full on the state before found 13 new lines and 195 which are gone; the lists are changed, and the programs concerned are green in a chosen run. Not run on the commit: three_ways full, the step "tests" of precheck (stopped at 11:10).
 
 ## Result
 

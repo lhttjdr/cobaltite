@@ -2,13 +2,13 @@
 id: T1059
 title: Data flow - a CALL sets RETURN-CODE
 short: 数据流：CALL 设置 RETURN-CODE
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1059-t1031
+branch: t1059-t1031
 depends: [T1021]
 claims: [crates/cobaltite-semantics (data flow), crates/cobaltite-graph]
 progress: 0
@@ -22,6 +22,8 @@ From T1021 (row MLT-067 in tasks/T1021-*.md): the data flow of a CALL does not s
 ## Log
 
 ## Time
+
+- 2026-12-29 11:11 → (open) runtime-engineer
 
 ## Result
 

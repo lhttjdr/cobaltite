@@ -26,6 +26,7 @@ Defects 2 and 3 of the audit T0901: TXROLLBACK and TXCOMMIT in an MHP end its tr
 - 2026-12-29 09:47 runtime-engineer: pages of table 4-2, all TX calls, the guide 2.3.1, 2.3.2, 3.7, 5.2 and the X/Open specification read; web searched. TX-PROTOCOL-ERROR is the status for a call in a wrong context, so it is given in an MHP; TXOPEN has none (UTP025 is widened); TXBEGIN in an MHP outside a transaction is a contradiction of the pages (UTP032); the state in another branch is UTP033.
 - 2026-12-29 10:10 runtime-engineer: committed 7a18c039d; opentp1 107 passed, rules and description green; precheck against 6392beb6e ok.
 - 2026-12-29 10:48 runtime-engineer: UTP034 added (fc7c09df9, inventory lines b1d38d240): opentp1 mcf 24 passed; the whole opentp1 suite before the correction of the new test 107 of 108; precheck of b1d38d240 against 6392beb6e ok.
+- 2026-12-29 11:04 runtime-engineer: review 1 written in the worktree, NOT TESTED, not committed (no machine): only a service program of an MHP and what is below it is refused; the main program is not (3.7.1 (5), p. 213). 3.7.1 as a whole is PROG0112 (counted by the headings; the site could not be asked, its certificate does not verify here); PROG0114 is 3.8.1. To run: -p cobaltite-cli --test opentp1 --test mcf (transaction_control_in_an_spp...), -p cobaltite-rules, -p cobaltite-java --test unspecified, precheck.
 
 ## Time
 

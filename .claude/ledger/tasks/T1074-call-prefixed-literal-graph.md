@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1074-call-prefix
 branch: t1074-call-prefix-literal
 depends: [T0965]
 claims: [crates/cobaltite-semantics/src/calls.rs]
-progress: 70
+progress: 95
 batch: 295
 ---
 
@@ -26,6 +26,7 @@ GRF-079 to 086 (graph), LIB-149 (check). Expected names from the pages; `run` of
 ## Log
 
 - 10:40 Code, tests, rows and docs written; only rustfmt's syntax check, never compiled. Waits for a machine.
+- 2026-12-29 11:20 Committed as 938f819da on batch294 (0c0a57342): on the old base 0657ed1d4 `fall_through` of cobaltite-lint fails without this change too, and batch294 has its correction. The list of tests in Result on the new base: check with 0 warnings; 40 binaries, 557 passed, 0 failed. precheck of 938f819da against 0c0a57342: ok (commit, text, check, clippy, rules, tests).
 
 ## Time
 

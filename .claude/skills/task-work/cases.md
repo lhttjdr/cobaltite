@@ -4,6 +4,11 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A refused case whose message is that of another rule: take the other cause out of the program and see whether it is still refused
+- A limit asked from the greatest number of occurrences: what does it do where there is none (UNBOUNDED)
+- Two operands which only receive are no sender and receiver; one item named twice in a statement (two counters, a dummy item) is no overlap
+- A rule which sends an item as characters is tried with a signed and a COMP-3 item into a number, beside cobc
+- A new start value for storage: object references, pointers, indexes and SQL handles in it, each against the rule for own data
 - A sender or receiver whose length depends on OCCURS DEPENDING ON, and whose count an earlier receiver changes
 - a guide page about a changed result has a table: in the program, older versions, now
 - a name or class which changes: did some programs with the old name work before? The guide names them
@@ -144,6 +149,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A new start value or rule for record areas: FD, SD, EXTERNAL file, SAME RECORD AREA, and what each organization writes of it
+- Bytes that depend on the platform: does the page settle them for Windows as well as UNIX, and is there a row with rules for Windows? Compare what a READ gives back under each reading
 - before a branch is dropped, read the sentence its comment cites
 - before a point is registered, read the general rules and tables of the statement's own page, not only the status pages
 - a rule switched on for several dialects has a row for each of them, and the remedy named in the guide exists there
@@ -183,6 +190,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A rule for a host variable in a PL/SQL block: does it also catch the binds of a nested EXECUTE IMMEDIATE, which are variables of the outer block?
+- A claim 'each measured number is so' is checked by a script over every line of the probe files: query, CALL and block
+- A mark kept with an open cursor (option, statement, connection): go through every place which removes the cursor, also the settled CLOSE after COMMIT and the OPEN which fails
 - a measured rule (nearest, cut) is checked against every line of the probe files, not only the one that led to it
 - a statement which executes through another one (OPEN of a statement which is no query): its error path counts as the execution too
 - each statement which names a connection is tried with a live, an ended and an unknown name, with and without another connection left
@@ -226,6 +236,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A value in a rule file changes: which rule files extend it (ISO1985 and the GC+ layers), and does each have a row and a place in the guide?
+- A search for a point also covers other words for the same thing (currency string, symbol, sign), the directives about it, and general rules with 'as if a MOVE'
 - A search below a unit: which nodes with a header of their own (operator, delegate, nested class) are not units, and do their names leak into the class
 - A ban for a kind of program (MHP, SPP): look for the page which excepts its main program
 - a value taken because another directive sets it: look at the lists of all releases, also those before the first product named, and treat equal evidence equally
@@ -263,6 +275,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it
 - Two tasks of a batch touch one directive or rule: compare their rows for the same program before the join.
 - A panic removed from a command that writes files: what does it write now?
 - A graph format that sits in an unpushed batch: does the next batch change its meaning?

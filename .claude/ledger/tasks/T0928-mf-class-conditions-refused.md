@@ -2,11 +2,11 @@
 id: T0928
 title: Micro Focus - NUMERIC of binary and packed items, class conditions in WHEN, SET TO FALSE, 88 of BLANK WHEN ZERO; EXIT SECTION and GO TO without a name in Java
 short: MF 被拒绝的条件写法
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0928-mf-conditions
+branch: t0928-mf-conditions
 depends: [T0927, T0915]
 claims: []
 size: M
@@ -21,6 +21,7 @@ Every corrected row changes from `defect` to `ok` in run, compiled programs and 
 ## Cases
 
 ## Time
+- 2026-12-29 11:22 → (open) runtime-engineer
 
 ## Log
 

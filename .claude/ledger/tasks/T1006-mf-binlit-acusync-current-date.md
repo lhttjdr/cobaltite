@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1006-directives
 branch: t1006-directives
 depends: [T0967, T0968]
 claims: [rules of BINLIT, ACUSYNC, CURRENT-DATE; layouts]
-progress: 0
+progress: 75
 batch: 295
 ---
 
@@ -23,12 +23,19 @@ Defects 27 to 29 of T0896: MDR-149 BINLIT"NUMERIC", the default, b"101" is the n
 
 - 2026-12-29 10:41 runtime-engineer: started without a machine; one worktree and branch for T1004 and T1006
 - 2026-12-29 10:54 codes UDI080 (numeric b"" as text or over 64 digits), UDI081 (ACUSYNC with MFSYNC"2"/"4" and an item of 8 bytes), UDI082 (CURRENT-DATE with four digits of the year) taken. Worktree koopa-rs-t1006-directives (branch t1006-directives, on 920245bf0 of koopa-rs-join-directives-294 with t0997-mf-research), as the table and runner of the directives are only there.
+- 2026-12-29 11:08 runtime-engineer: code, cases, tests, docs (3 languages), design and evidence written, all staged in koopa-rs-t1006-directives, nothing compiled or tested; waits for a machine
 
 ## Time
 
-- 2026-12-29 10:53 → (open) runtime-engineer
+- 2026-12-29 10:53 → 11:08 runtime-engineer
 
 ## Result
+
+`b""` is a number by default, `ACUSYNC` aligns by the boundaries of ACUCOBOL-GT, `MOVE CURRENT-DATE` works with both forms. UDI080 to UDI082 are refused at every level (no value is known). `UDI081` also has items of more than 8 bytes and groups with `OCCURS DEPENDING ON`, which the rows did not name. Server Express 2.0 to 5.1 refuse `"MMDDYY"` and `"DDMMYY"`, which their page does not have; `"MMDDYY"` was taken there before. Two entries of MF.toml are changed, not only added (`ACUSYNC`, `CURRENTDATE`). To generate on the machine: `Unspecified.java`, `tests/options_dump`.
+
+## Cases
+
+The rows MDR-533 to 555, 146, 147, 149, 314 of `design/cases/mf-directives.tsv`; MDR-437 is gone.
 
 ## Notes for others
 
@@ -45,3 +52,37 @@ Research accepted (17d35b952). The silent points become registered points, refus
 ### Research, 2026-12-29
 
 Rows: `design/cases/rules-to-code.tsv`, page `design/rules-to-code.md` (branch t0997-mf-research, aa8b37f1f). A row moves with its id into the table of its area, with its case program, when it is coded. MDR-533 to 555; evidence `#mf-binlit-acusync-current-date`. ACUSYNC works with NOIBMCOMP too (read from directive ACU and "always"). New points: b"" as text or over 64 digits; ACUSYNC with MFSYNC"2"/"4" and 8 bytes; years of four digits. MDR-437 goes.
+
+## Review 1 (RETURN)
+
+Review of T0945 and T0947 (second round), T1004 and T1006. By reading only: nothing compiled, the new cases were not run, and generated files are still open (Unspecified.java, options_dump, move-arithmetic.tsv). What I ran: cobc 3.2, and main's older binary, only where named below.
+
+**T0945: PASS.** All three points are corrected: `filled.rs` with NUM-383, the guide's remedy with 10 digits and a sign, and old/new results in en, zh and ja.
+
+**T0947: RETURN, one point.** The first-round points are corrected: UFI056 is gone, FILES-490 is 00, and a read-only mount gives 37 in Rust and Java.
+1. Wrong result without a word (GC). `crates/cobaltite-ir/src/files.rs:1322` now sends the record as characters, and `docs/using/read-into.md` (3 languages) says "as cobc 3.2 does, for every file". Our MOVE of such characters to a number is not cobc's.
+   - READ INTO `PIC 9(6)`, record holding -12: cobc gives `000000` for `S9(4) COMP-3` and `000001` for `S9(4)`.
+   - Main's older binary, MOVE of the same bytes from a PIC X redefinition: `000023` and `000012`. READ INTO now takes that MOVE (inferred, not run on this branch).
+   - `S9(4)` INTO `---,--9.99`: cobc `0.00`, ours `12.00`.
+   - FILES-492 and 505 only have COMP-3 into PIC X and unsigned digits. Correct the MOVE or refuse, and add signed and COMP-3 records into a number and an edited item. Missed before: my first round only confirmed the cobc side.
+2. Doubt: the evidence (`#mf-status-readonly-folder`) lists the record area after 9/018 as not told, but the design says it stays as it was, and no point or guide line says so.
+
+**T1004: RETURN, small.** The rule, SET TO TRUE/FALSE, the old/new rows and the three languages are right.
+1. Stale at the join: "`INITIALIZE ... TO VALUE` is not executed yet" (`docs/dialects/compatibility/README.md:887`, zh, ja) and NUM-413 `refused`. Commit 8635004dc (T1049), already under T1006's branch, executes it for MF (table-428, 429). Remove the line and set NUM-413 to its result there. The line also gives no reason and stands under SET.
+2. SET TO FALSE now reaches two more places without a test: `FALSE B"0"` of a PIC 1 item (`conditions.rs`, `condition_value`), and `FALSE 0` with BLANK WHEN ZERO (UDT061, default and unguaranteed).
+3. The compatibility line says "the same for IBM and RM/COBOL" for TO FALSE too; the guide row and `set_to_false_by_dialect` have no RM. Test it or limit the sentence.
+
+**T1006: RETURN, small.**
+1. Affected programs not told: with Server Express 2.0 to 5.1, `CURRENT-DATE"MMDDYY"` was accepted and is now refused (MF.toml `CURRENTDATE`). `docs/using/directives.md` (3 languages) never names it; it needs old, new, the message and what to do (remove the directive).
+2. Valid code still refused, with a wrong reason. `INITIALIZE N REPLACING NUMERIC DATA BY b"101"` with a numeric N goes through `operand_or_dbcs_literal` (`strings.rs`, REPLACING) to UDI080 "its size counts", which it does not.
+   - The same path: `GOBACK GIVING b"1"` (`statements.rs:2327`) and `BY VALUE b"1" SIZE 4` (`calls.rs:1051`, where the size is written).
+   - `options.md` (3 languages) and the design say "wherever a numeric literal may be". Use `number_value` there or name the exceptions, with cases.
+3. ACUSYNC with REDEFINES is silent. `05 A PIC X. 05 B PIC X(8). 05 C REDEFINES B COMP-2 SYNC.` leaves C at offset 1, not on 8, yet pads the group to 16 (`layout.rs`, `group`, `largest_alignment`). The old text called REDEFINES not told; the new text drops it without a page, row or test. Add it to UDI081 or cite a page.
+4. UDI081, evidence: BKRFRFDATAS046 has `-Dl4`, which cuts the largest boundary back to 4, the nearest text to `MFSYNC"4"`. Record it in `searched` and say why it does not settle the point.
+
+**For the PM**
+- Join of T1004 and T1006: both change the level-88 loop in `conditions.rs`. T1006's `binary_number` has to move into T1004's `condition_value`, or `FALSE b"101"` of a numeric item is refused. Add that case.
+- The evidence for UDI080 to 082 and UFI055 says "WebSearch/WebFetch, no browser"; the evidence rule asks for a real browser before a point is registered.
+- Proposed line for cases.md: "a rule which sends an item as characters is tried with a signed and a COMP-3 item into a number, beside cobc".
+
+I found no task ids or history wording in the added lines, and the CJK spacing is clean. I changed no repository file.
