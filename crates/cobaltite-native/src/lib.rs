@@ -363,11 +363,11 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         console: (io::stdin().is_terminal() && io::stdout().is_terminal()).then(cobaltite_console::Console::default),
     };
     let mut ctx = Box::new(ctx);
+    ctx.check_communication();
     ctx.needs_description();
     ctx.switches = ctx.first_switches();
     ctx.debugging = ctx.first_debugging(debugging);
     ctx.started = ctx.time_now().ok();
-    ctx.check_communication();
     ctx.load(0);
     Box::into_raw(ctx)
 }
@@ -1882,10 +1882,17 @@ pub const NO_ADVANCING: u32 = 0;
 pub const LINES: u32 = 1;
 pub const PAGE: u32 = 2;
 
+/// `PlainWrite` of cobaltite-ir for [`cbl_write_begin`].
+pub const PLAIN_WRITTEN: u32 = 0;
+pub const PLAIN_POINT: u32 = 1;
+pub const PLAIN_REFUSED: u32 = 2;
+
 /// The start of WRITE: its ADVANCING, with `lines` a decimal for ADVANCING lines. The program
-/// then works out the LINAGE of the file, if it has one, and calls [`cbl_write`].
+/// then works out the LINAGE of the file, if it has one, and calls [`cbl_write`]. `plain`: what it does without
+/// ADVANCING to an EXTERNAL file which another program writes with it, one of [`PLAIN_WRITTEN`] and those after it, as
+/// `program` describes the file.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32, lines: u32, before: bool) {
+pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32, lines: u32, before: bool, plain: u32, program: u32) {
     let ctx = &mut *ctx;
     let advance = match advance {
         NO_ADVANCING => None,
@@ -1895,10 +1902,19 @@ pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32,
             None => ctx.fail("the number of lines to advance is not valid"),
         },
     };
-    let f = &ctx.meta.files[file as usize];
-    let is_print = f.shape.organization == Organization::Print;
     // For IBM the first byte could then be one which tells how to advance.
-    ctx.check_print(file, "writing without ADVANCING to", is_print || f.shape.rules.writes_without_line);
+    let refused = match plain {
+        PLAIN_POINT if ctx.meta.files[file as usize].shape.organization == Organization::Print => {
+            let policy = &ctx.meta.programs[program as usize].unspecified;
+            cobaltite_rules::unspecified::registry().decide("UFI052", policy).noted().err()
+        }
+        _ => None,
+    };
+    if let Some(r) = refused {
+        let text = r.with(&files::print_only_text("writing without ADVANCING to", &ctx.meta.files[file as usize].name));
+        ctx.fail(&text);
+    }
+    ctx.check_print(file, "writing without ADVANCING to", plain != PLAIN_REFUSED);
     ctx.advance = advance.map(|a| (a, before));
 }
 

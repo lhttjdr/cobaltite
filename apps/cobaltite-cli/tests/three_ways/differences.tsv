@@ -46,20 +46,13 @@ java status+out+errors	crates/cobaltite-interp/tests/national.rs::comparisons#7e
 java out	crates/cobaltite-interp/tests/national.rs::comparisons#84a510c9	a comparison of a national item with ZERO or a figurative constant
 java status+out+errors	apps/cobaltite-cli/tests/compile/calls.cbl#b2d60bbe	a numeric item as argument for a parameter with characters: Java stops, as what comes back is no number
 java status+out+errors	crates/cobaltite-interp/tests/national.rs::reference_modification#f9249a2f	a part of a national item which goes beyond its end: Java does not see it
-compiled status+errors	crates/cobaltite-interp/tests/cics.rs::conditions_from_the_description#7a0bc2f6	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
-compiled errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_commareas#b9964560	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
-compiled status+errors	crates/cobaltite-semantics/tests/model.rs::names_which_cics_brings#365fa0ea	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
 java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#0fe002ab	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
 java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#89c8f8d1	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
-compiled status+errors	crates/cobaltite-interp/tests/gnucobol.rs::external_files#f921e5b0	an EXTERNAL file which one program writes with ADVANCING and another without: not refused in compiled code
 java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005#74a21437	an argument of variable length: Java stops, as the item in it is no number
 java not made	crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#76ea2bf9	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#1920ee3d	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#82deab9b	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::pointers_and_any_hhclchcall12_hhclchcall13#88599256	an item given for a pointer: the Java does not compile
-compiled status+out+errors	crates/cobaltite-interp/tests/pointers.rs::arguments_without_address#654d045a	an item which has no address as argument, for GnuCOBOL: compiled code stops
-compiled status+out+errors	crates/cobaltite-java/tests/pointers.rs::address_of_parameters#a76308db	an item which has no address as argument, for GnuCOBOL: compiled code stops
-compiled status+out+errors	crates/cobaltite-java/tests/pointers.rs::address_of_parameters#c6d4980e	an item which has no address as argument, for GnuCOBOL: compiled code stops
 java out	crates/cobaltite-interp/tests/gnucobol.rs::first_values#3699ece0	first values of COMP-5 items with SYNCHRONIZED
 compiled status+out+errors	apps/cobaltite-cli/tests/two_runs.rs::a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07#3d2d2f09	the RELATIVE KEY after a statement which gave no record: compiled code stops as it is no number
 compiled status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::relative_records_which_are_missing#fde86296	the RELATIVE KEY after a statement which gave no record: compiled code stops as it is no number
@@ -254,8 +247,6 @@ java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl371.cbl#6f3e6a
 java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl372.cbl#e062184e	the first program was called without its parameters: Java goes on with empty ones
 java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#7aa365ca	the first value of an index-name with INIT-BY-TYPE
 java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#e5098721	the first value of an index-name with INIT-BY-TYPE
-compiled status+out+errors	crates/cobaltite-java/tests/recursion.rs::recursive_program_with_others_in_it#2501ab20	the parameters of a recursive program seen from a program in it, after the inner run came back
-compiled status+out+errors	crates/cobaltite-java/tests/recursion.rs::recursive_program_with_others_in_it#cc5cef0d	the parameters of a recursive program seen from a program in it, after the inner run came back
 java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area#947150be	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area#bc20234c	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#72069a8f	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on

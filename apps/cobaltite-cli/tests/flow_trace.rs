@@ -57,12 +57,19 @@ const REFUSED: &[&str] = &[
 ];
 
 /// They run, but all they use is what the recorder has no item for: registers, literals, the EIB. Two are refused at
-/// their GOBACK GIVING, before it reads the item: `hostfd-status-part-mf`, `status-size-called-mf`.
-const NOTHING_TO_COMPARE: [&str; 7] = [
+/// their GOBACK GIVING, before it reads the item: `hostfd-status-part-mf`, `status-size-called-mf`. Others end at their first
+/// CALL, or before anything is executed: `needs-description-…`.
+const NOTHING_TO_COMPARE: [&str; 13] = [
+    "called-again-without-parameter-ibm",
     "cics-abcode-ibm",
     "cics-unspecified-ibm",
     "exit-goes-back-giving-mf",
     "hostfd-status-part-mf",
+    "needs-description-both-ibm",
+    "needs-description-cics-ibm",
+    "needs-description-commarea-ibm",
+    "needs-description-dli-ibm",
+    "needs-description-unreached-ibm",
     "returning-part-size-mf",
     "status-size-called-mf",
     "unit-routine-alone-mf",

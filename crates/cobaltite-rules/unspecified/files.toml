@@ -274,3 +274,15 @@ values = ["as-nohostfd"]
 [UFI040.unguaranteed]
 value = "as-nohostfd"
 why = "the record area is the storage as without HOSTFD, not cleared by OPEN: what was in it stays until something fills it"
+
+[UFI052]
+name = "unspecified.files.external-advancing-in-one-program"
+class = "unknown"
+scope = "MF"
+what = "what a WRITE without ADVANCING puts into an EXTERNAL record sequential file which another program of the run unit writes with ADVANCING"
+searched = "docs/evidence/micro-focus.md#mf-external-advancing: HRLHLHPDFC0E of Enterprise Developer 7.0 tells what a WRITE without the phrase does to a line sequential file and to a list device only, and HRLHLHPDF409 has only names and record sizes agree between the programs; no page forbids it, and none tells what is written to another record sequential file"
+values = ["as-after-1"]
+
+[UFI052.unguaranteed]
+value = "as-after-1"
+why = "the record is written as with AFTER ADVANCING 1 LINE, as WRITE without the phrase is to a list device"

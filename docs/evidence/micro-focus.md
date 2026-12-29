@@ -2041,3 +2041,22 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - **Searched without more:**
   - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
   - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
+
+<a id="mf-external-advancing"></a>
+
+## Micro Focus: an EXTERNAL file with ADVANCING in only one of its programs
+
+No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVANCING` if one does, has no counterpart in any edition here. What a record sequential file gets, whose other program writes without the phrase, is not told.
+
+- **What must agree** is the name and the record sizes of the external records. "The file connector associated with this description entry is an external file connector" (`efk1742953037672` of Visual COBOL 12.0, HRLHLHPDF409 of Enterprise Developer 7.0); "In a run unit, there is only one representation of an external item" (`ake1742953031149` of 12.0).
+- **COBRT226** "EXTERNAL file definition inconsistent" names "maximum and minimum record lengths" as its example, not `ADVANCING` (HRERRHRERR4X of 7.0; emrunt of Server Express 2.0).
+- **`LINAGE`:** with `EXTERNAL`, `LINAGE-COUNTER` is an external item too (`tjj1762160089140` of 12.0); a `WRITE` without `ADVANCING` adds one to it (`ojf1742953037937` of 12.0).
+- **A `WRITE` without the phrase** (`eor1742953045181` of 12.0, HRLHLHPDFC0E of 7.0):
+  - line sequential: one line, "usually as if you had specified BEFORE ADVANCING 1 LINE";
+  - "when output is directed to a list device (PRINTER or PRINTER-1)": as `AFTER ADVANCING 1 LINE`.
+- **Printer sequential** is a file with `ASSIGN TO LINE ADVANCING FILE` or `ASSIGN TO PRINTER` (`cbc1742952581665`, `okn1742952580598` of 12.0).
+- **The file control description** has for each file "Line advancing file (record sequential)", "Filename is EXTERNAL", "Set if file is to have WRITE AFTER ADVANCING" and the same for `BEFORE` (`owl1742952587730` of 12.0; fhexfh of Server Express 1.0 and 2.0). So advancing is a property of the file. How the flags of two programs come together is not told.
+- **Compiler messages:** COBCH0167 for `ADVANCING` with `POSITIONING` on one file, COBCH0342 for a phrase that `LINAGE` excludes (HRERRHSERR52, HRERRHSERR9N of 7.0). Neither is about `EXTERNAL`.
+- **Example of the vendor:** EXTFILE, three programs with one external indexed file, without `ADVANCING` (`qyg1742952576447` of 12.0, HHFLCHFILE02 of 7.0).
+- **Searched without result:** all editions here for `EXTERNAL` near `ADVANCING`; the programs of Personal COBOL 1.1.
+- **Web:** searched with WebSearch/WebFetch, no browser: the rule is found for IBM only. A sentence on "print file" and an implied `AFTER ADVANCING 1 LINE`, which search results give as Micro Focus, could not be confirmed on a page.

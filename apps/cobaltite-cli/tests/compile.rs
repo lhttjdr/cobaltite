@@ -223,6 +223,45 @@ fn compiled_programs_do_what_run_does() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// An EXTERNAL file which one program writes with ADVANCING and another without is not translated to Java: IBM, as all have to write it
+/// with the phrase (Enterprise COBOL 6.4 Language Reference, p. 474), and Micro Focus, where no page tells what is written (HRLHLHPDFC0E), UFI052.
+#[test]
+fn external_file_with_and_without_advancing_is_not_translated_to_java() {
+    for (name, dialect, places) in [("external-advancing-ibm", "IBM", ["30:19", "10:19"]), ("external-advancing-mf", "MF", ["28:19", "8:19"])] {
+        let to = std::env::temp_dir().join(format!("cobaltite-{name}-{}", std::process::id()));
+        let program = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", dialect]).arg(program).arg("-o").arg(&to).output().unwrap();
+        let _ = fs::remove_dir_all(&to);
+        let text = String::from_utf8_lossy(&run.stderr).into_owned() + &String::from_utf8_lossy(&run.stdout);
+        assert!(!run.status.success(), "{name}: {text}");
+        for place in places {
+            let message = format!("{name}.cbl:{place}: not supported in Java: the EXTERNAL file F, as whether it is written with ADVANCING is not the same in all programs");
+            assert!(text.contains(&message), "{name}: {text}");
+        }
+        assert_eq!(text.contains(" (UFI052 unspecified.files."), dialect == "MF", "{name}: {text}");
+    }
+}
+
+/// The guide on compiled programs, `docs/using/compiled.md`, in each language: its example is the program `external-advancing-ibm`, its
+/// description that of `needs-description-given-ibm`, and its messages those which these tests want.
+#[test]
+fn guide_on_compiled_programs_has_the_tested_programs() {
+    let read = |name: &str| fs::read_to_string(Path::new(PROGRAMS).join(name)).unwrap().replace("\r\n", "\n");
+    let example: String = read("external-advancing-ibm.cbl").lines().filter(|l| l.get(6..7) != Some("*")).map(|l| format!("{l}\n")).collect();
+    let refused = "writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING";
+    let needs = "EXEC CICS is only executed with a description of the input, which has what it gives";
+    assert!(read("external-advancing-ibm.shows").contains(refused) && read("needs-description-cics-ibm.shows").contains(needs));
+    assert_eq!(read("external-advancing-level-mf.args"), "--dialect MF --unspecified UFI052=unguaranteed\n");
+    assert!(read("external-advancing-all-ibm.cbl").contains("AFTER ADVANCING 1 LINE"));
+    for language in ["", "zh/", "ja/"] {
+        let path = format!("{}/../../docs/{language}using/compiled.md", env!("CARGO_MANIFEST_DIR"));
+        let page = fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+        for part in [&format!("```cobol\n{example}```"), &format!("```toml\n{}```", read("needs-description-given-ibm.toml")), refused, needs, "AFTER ADVANCING 1 LINE", "COBALTITE_INPUT=case.toml", "--dialect MF --unspecified UFI052=unguaranteed"] {
+            assert!(page.contains(part), "{path} does not have {part}");
+        }
+    }
+}
+
 /// HOSTFD (HRCDRHCDIR8S) in compiled programs, as `run` has it: the record area of a file is there only while the file is
 /// open; access outside OPEN and bytes which nothing has filled since OPEN are UFI039 and UFI040, and a closed file keeps
 /// its statuses.

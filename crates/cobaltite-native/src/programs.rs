@@ -280,15 +280,17 @@ pub unsafe extern "C" fn cbl_no_program(ctx: &mut Ctx, name: *const u8, len: u64
     ctx.fail(&statements::no_program(&name))
 }
 
-/// Before the arguments of a CALL of program `id`: notes how a program of IBM is called, unless
-/// it is called through a pointer (`by_name` is false then). If the program has not come back
-/// yet, the run ends unless it is RECURSIVE, as the interpreter's `is_called_again` decides.
+/// Before the arguments of a CALL of program `id` by its name: notes how a program of IBM is called.
 #[no_mangle]
-pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool, by_name: bool) {
+pub extern "C" fn cbl_calls(ctx: &mut Ctx, id: u32, is_dynamic: bool) {
+    ctx.called_as(id as usize, is_dynamic);
+}
+
+/// After the arguments of a CALL of program `id`: if it has not come back yet, the run ends unless
+/// it is RECURSIVE, as the interpreter's `is_called_again` decides.
+#[no_mangle]
+pub extern "C" fn cbl_called_again(ctx: &mut Ctx, id: u32) {
     let id = id as usize;
-    if by_name {
-        ctx.called_as(id, is_dynamic);
-    }
     if ctx.active[id] > 0 {
         let p = &ctx.meta.programs[id];
         if !p.is_recursive {

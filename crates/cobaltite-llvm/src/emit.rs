@@ -83,7 +83,7 @@ declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr)
 declare void @cbl_close(ptr, i32, ptr, i32)
 declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32)
 declare void @cbl_free_record_locks(ptr)
-declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext)
+declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext, i32, i32)
 declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_rewrite(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_delete(ptr, i32, ptr, i1 zeroext)
@@ -138,7 +138,8 @@ declare void @cbl_memories(ptr, ptr, ptr, i64)
 declare zeroext i1 @cbl_described(ptr, i32, ptr, i64, i32, i32)
 declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, i32)
 declare void @cbl_described_given(ptr, ptr, i64, i32, i32)
-declare void @cbl_calls(ptr, i32, i1, i1)
+declare void @cbl_calls(ptr, i32, i1)
+declare void @cbl_called_again(ptr, i32)
 declare i1 @cbl_enter(ptr, i32)
 declare ptr @cbl_activation(ptr, i32, ptr, ptr)
 declare ptr @cbl_local(ptr, i32, ptr)
@@ -719,7 +720,7 @@ impl<'a> Gen<'a> {
         for (g, size) in records.into_iter().enumerate() {
             let _ = writeln!(self.globals, "@x{g} = internal global [{} x i8] zeroinitializer, align 16", size.max(1));
         }
-        self.sql_needs();
+        self.needs_description();
         self.mq_refused();
         for i in 0..programs.len() {
             self.program_function(i);
@@ -2162,7 +2163,15 @@ impl<'a> Gen<'a> {
                     self.refuse("this file");
                     return;
                 };
-                self.line(format!("call void @cbl_write_begin(ptr %ctx, i32 {index}, i32 {kind}, i32 {lines}, i1 {before})"));
+                // As this program describes the file: another one can write an EXTERNAL file with ADVANCING.
+                use cobaltite_ir::externals::PlainWrite;
+                let own = &self.programs[program];
+                let plain = match cobaltite_ir::externals::plain_write(own, &own.files[*file]) {
+                    PlainWrite::Written => cobaltite_native::PLAIN_WRITTEN,
+                    PlainWrite::Point => cobaltite_native::PLAIN_POINT,
+                    PlainWrite::Refused => cobaltite_native::PLAIN_REFUSED,
+                };
+                self.line(format!("call void @cbl_write_begin(ptr %ctx, i32 {index}, i32 {kind}, i32 {lines}, i1 {before}, i32 {plain}, i32 {program})"));
                 if let Some(l) = self.programs[program].files[*file].linage.as_ref() {
                     self.page(l);
                 }
@@ -3843,7 +3852,9 @@ impl<'a> Gen<'a> {
         let callee = &programs[id];
         let by_value = self.rules().by_value;
         let returning_at = self.returning_at.take();
-        self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
+        if by_name {
+            self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic})"));
+        }
         // What the method gives back to a SortedCollection the runtime checks.
         let is_sort = matches!(given, CallArguments::Sort);
         // What it gives back to an iterator method the runtime takes as it is, as it checked it.
@@ -3955,6 +3966,8 @@ impl<'a> Gen<'a> {
         if addressed.is_none() && callee.eib_parameters.iter().any(|f| !matches!(f, Some(b) if b.is_empty())) {
             self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
         }
+        // After the arguments, as the interpreter's `enter_program_at`.
+        self.line(format!("call void @cbl_called_again(ptr %ctx, i32 {id})"));
         let (count, returning) = match shared {
             Some((n, to)) => {
                 // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
@@ -4215,10 +4228,12 @@ impl<'a> Gen<'a> {
         if let Some(n) = passed_on {
             return self.passed_on_argument(a, n, refused);
         }
+        // [GC] The address of an item later in the record is not null for cobc.
+        let is_first = self.rules().has_gnucobol_pointers() && a.place.address == 0;
         let present = match a.place.area {
-            Area::Parameter(n) if is_for_cics || (self.rules().has_gnucobol_pointers() && a.place.address == 0) => Some(self.parameter_if_present(n).2),
-            Area::Based(n) if is_for_cics => Some(self.has_address(self.program, n)),
-            Area::OuterBased(up, n) if is_for_cics => Some(self.has_address(self.outer(up), n)),
+            Area::Parameter(n) if is_for_cics || is_first => Some(self.parameter_if_present(n).2),
+            Area::Based(n) if is_for_cics || is_first => Some(self.has_address(self.program, n)),
+            Area::OuterBased(up, n) if is_for_cics || is_first => Some(self.has_address(self.outer(up), n)),
             _ => None,
         };
         let Some(present) = present else { return self.argument_range(a) };

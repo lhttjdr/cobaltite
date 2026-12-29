@@ -392,6 +392,9 @@ pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
         ctx.not_given(&text);
     }
     ctx.prepare_mq();
+    if let Err(text) = ctx.first_needs_cics() {
+        ctx.fail(&text);
+    }
     ctx.make_parameters();
     ctx.addresses = ctx.parameters.iter_mut().map(|p| p.as_mut_ptr()).collect();
     ctx.lengths = ctx.parameters.iter().map(|p| p.len() as u64).collect();
