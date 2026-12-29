@@ -47,7 +47,7 @@ The lowering, the runtime, Java, check, lint and the graph need no change: `DISC
 2. The names: the current one; `DEFAULT` or the name, if there is a connection of it; or all. None: -19702. The other connections and the current one stay as they are.
 3. The changes of all these connections are asked for. If one has some, it is the point USQ058, decided once for the statement, before any connection ends. Refused, nothing is closed. Accepted, the notice is given once and the changes are rolled back.
 4. Each is disconnected; the first error of the driver ends the loop and is the result (-10000).
-5. The cursors of the connections which are gone get `ended_by = Some(by)` and `closed = true`. Their prepared statements are forgotten and noted with `by`, for USQ131.
+5. Every cursor of the connections which are gone gets `ended_by = Some(by)` and `closed = true`, also one which a `COMMIT`, a `ROLLBACK` or the commit of autocommit mode marked before, and one WITH HOLD. Which cursors these are is taken before step 4: those of `session.open` whose `Odbc::cursor_of` names one of the connections; those which `Odbc::is_open` still has after step 4 are left out. The connection of the session (`Open::connection`) is not asked. Their prepared statements are forgotten and noted with `by`, for USQ131.
 
 After it the current connection is none if it was one of them; else it stays. So `DISCONNECT B` of the current one and then `DISCONNECT A` both give 0.
 
@@ -65,15 +65,18 @@ It is no point, and the statement gives 0:
 
 - after `COMMIT` or `ROLLBACK` with nothing changed since;
 - with AUTOCOMMIT, by the directive, ESQLVERSION=2.0 or TRANSACTION=AUTO;
-- when PostgreSQL says that the transaction wrote nothing: only queries, an `UPDATE` of no row, a statement which failed.
+- when PostgreSQL says that the transaction wrote nothing: only queries, an `UPDATE` of no row, an `INSERT` which failed as its value cannot be converted.
 
 The other servers cannot be asked, so any statement since the last `COMMIT` counts there, a query too, as for `CONNECT RESET`.
+
+A statement which failed is no rule of its own: PostgreSQL is asked whether the transaction has an id. A value which cannot be converted fails before one is given, so it is no point. An `INSERT` which fails on a duplicate key after a query has got one, which the savepoint of the driver does not take back, so it is the point, with the words that it wrote or locked rows.
 
 ## Decisions
 
 - **Refused by default, also for the examples of the vendor which change data and disconnect without COMMIT.** Which of both the program gets decides whether its data are there afterwards.
 - **`commit` is no value of the point.** Only one example speaks for it, and a text of the vendor speaks against it.
 - **One method for both statements**, with the word of the statement as an argument, so that they cannot differ. The pages give them the same effect.
+- **All cursors, also those already marked.** The page closes "all cursors opened for that connection", and with answers it is so already. A cursor which only may have been closed is closed for certain then.
 - **Above the gate of the current connection**, as a name needs no current connection. Left below it, `DISCONNECT A` after `DISCONNECT B` would be refused with USQ130.
 - **The statement is no `Connect` form**: `connect_form` reads `CONNECT`, and its messages name that page.
 
@@ -90,7 +93,13 @@ All when the statement runs, with nothing closed and the SQLCA untouched:
 
 ## What changes for programs
 
-Only programs change which stop today at `DISCONNECT` with "not supported with a database through ODBC yet: this statement": they go on, or stop with USQ058 or USQ130. `DISCONNECT` without any connection stays -19702. `CONNECT RESET` does what it does now, with the same words. No program which runs today stops.
+Only programs change which stop today at `DISCONNECT` with "not supported with a database through ODBC yet: this statement": they go on, or stop with USQ058 or USQ130. `DISCONNECT` without any connection stays -19702.
+
+`CONNECT RESET` keeps its words and its steps but one: step 5 also takes the cursors which were already marked. This shows only with ANSI92ENTRY, at a `FETCH` after `CONNECT RESET` of a cursor which the commit of autocommit mode may have closed: it gives -19519 and 24000, where the program stops today with "which is not open".
+
+After `DISCONNECT` or `CONNECT RESET` of the current connection, `FETCH`, `CLOSE` and `GET NEXT RESULT SET` of a cursor at another one run, by the gate of [openesql-describe-cursor.md](openesql-describe-cursor.md), "Through ODBC", step 1. ODD-031 rests on it: the one of the two designs which is coded first changes the gate.
+
+No program which runs today stops.
 
 ## Tests
 
@@ -98,11 +107,11 @@ Only programs change which stop today at `DISCONNECT` with "not supported with a
 - `not_done_through_odbc_yet_hrdbrhsqlo0b` loses its line of `DISCONNECT ALL`. `statements_without_a_connection_through_odbc_hqm1742952528237` stays as it is.
 - `disconnect_form` has a unit test in `odbc.rs`, without a database.
 - `connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237` also asks that the notice of USQ058 names sbt1742952477048.
-- The rows with "PostgreSQL:" in front need a real PostgreSQL (`tools/odbc-test.sh`); without one they say that they were skipped. What ODD-014 and ODD-016 expect of the server comes from reading psqlODBC, not from a run.
+- The rows with "PostgreSQL:" in front need a real PostgreSQL (`tools/odbc-test.sh`); without one they say that they were skipped. What ODD-014, ODD-016 and ODD-028 expect of the server comes from reading psqlODBC, not from a run.
 
 ## Docs which change with the code
 
-In English, Chinese and Japanese: `docs/using/input/openesql.md` (the list below `CONNECT` in "What runs through ODBC": the operands, the cursors, USQ058 for both statements, and what to do: `COMMIT` or `ROLLBACK` before it, or `SQL(AUTOCOMMIT)`), `docs/unspecified-behaviour.md` (USQ058 and USQ055), and `docs/dialects/compatibility/README.md` (the row of OpenESQL).
+In English, Chinese and Japanese: `docs/using/input/openesql.md` (the list below `CONNECT` in "What runs through ODBC": the operands, the cursors, USQ058 for both statements, and what to do: `COMMIT` or `ROLLBACK` before it, or `SQL(AUTOCOMMIT)`; and the line of `EXECUTE` after `CONNECT RESET` of its connection, USQ131, which gets `DISCONNECT` too), `docs/unspecified-behaviour.md` (USQ058 and USQ055), and `docs/dialects/compatibility/README.md` (the row of OpenESQL).
 
 ## Known limits
 
