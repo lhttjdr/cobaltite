@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::data::{Data, Tag, TokenRef};
-use cobaltite_core::decimal_comma::CommaBetweenDigits;
+use cobaltite_core::decimal_comma::{CommaBetweenDigits, PictureEnd};
 use cobaltite_core::grammar::dsl::{native, not_a_keyword, r};
 use cobaltite_core::grammar::{Gid, GrammarBehavior, GrammarsBuilder, Visibility};
 use cobaltite_core::parse::Parse;
@@ -340,6 +340,29 @@ pub fn define_sql_base(b: &mut GrammarsBuilder, g: Gid) {
     );
 }
 
+/// Whether a token behind a picture is a space. GnuCOBOL takes the ideographic space for a symbol there, which it then refuses
+/// (measured with cobc 3.2): of a token with both kinds the first character decides.
+fn is_blank_behind_picture(text: &str, end: PictureEnd) -> bool {
+    text.trim().is_empty() && !(end == PictureEnd::TwoCommas && text.starts_with('\u{3000}'))
+}
+
+/// Whether the next text is a period with a blank behind it, which is not read here.
+fn is_period_next(parse: &mut Parse<'_>, g: Gid) -> bool {
+    let is_blank = |parse: &Parse<'_>, d: &Data| {
+        !parse.grammars.is_program_text(g, d) || d.as_token().is_some_and(|t| t.has_tag(Tag::SKIPPED) || t.text().trim().is_empty())
+    };
+    parse.bookmark();
+    let mut next = parse.forward();
+    while next.as_ref().is_some_and(|d| is_blank(parse, d)) {
+        next = parse.forward();
+    }
+    let is_period = next.as_ref().and_then(Data::as_token).is_some_and(|t| t.text() == ".");
+    let behind = if is_period { parse.forward() } else { None };
+    let is_it = is_period && behind.as_ref().is_none_or(|d| is_blank(parse, d));
+    parse.rewind();
+    is_it
+}
+
 /// Rules of `CobolBaseGrammar`: `pictureString`, `levelNumber` and
 /// `commentEntry`. `exponent` and `inList` are not from there.
 pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
@@ -375,8 +398,14 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
     b.simple_rule(
         g,
         "pictureString",
+        // A comma or a period with a blank behind it is a separator and ends the string: "PICTURE character-strings are delimited only by
+        // the separators space, comma, semicolon, or period" (HRLHLHCLANU904; Enterprise COBOL 6.4 Language Reference, pp. 50 and
+        // 794; design/data-descriptions.md, "Where a PICTURE ends"). For GnuCOBOL as measured with cobc 3.2
+        // (design/probes/comma-after-picture/cobc-3.2.txt).
         native("pictureString", |parse, g| {
             parse.skip_all(g);
+            let end = parse.picture_end();
+            let mut semicolon = false;
             let mut picture: Vec<Data> = Vec::new();
             loop {
                 let Some(d) = parse.forward() else { break };
@@ -389,16 +418,39 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
                     break;
                 }
                 let text = t.text();
-                if text == ";" || text.trim().is_empty() {
+                if text == ";" || is_blank_behind_picture(text, end) {
+                    semicolon = text == ";";
                     parse.rewind_data(&d);
                     break;
                 }
                 picture.push(d.clone());
             }
-            let Some(last) = picture.last() else { return false };
-            if last.as_token().map(|t| t.text() == ".").unwrap_or(false) {
-                let last = last.clone();
-                parse.rewind_data(&last);
+            if picture.is_empty() {
+                return false;
+            }
+            let ends_with = |picture: &[Data], symbol: &str| picture.last().and_then(Data::as_token).is_some_and(|t| t.text() == symbol);
+            let is_separator = ends_with(&picture, ",") || ends_with(&picture, ".");
+            // How many commas can go, and whether a period can.
+            let (commas, period) = match (end, semicolon) {
+                (PictureEnd::TwoCommas, false) => (2, true),
+                (PictureEnd::TwoCommas, true) => (1, ends_with(&picture, ".")),
+                (_, true) => (0, false),
+                (PictureEnd::BeforePeriod, false) if is_separator && is_period_next(parse, g) => (0, false),
+                (_, false) => (1, ends_with(&picture, ".")),
+            };
+            let mut give_back = |symbol: &str| {
+                let is_last = ends_with(&picture, symbol);
+                if let Some(last) = is_last.then(|| picture.pop()).flatten() {
+                    parse.rewind_data(&last);
+                }
+                is_last
+            };
+            // With a period at the end nothing before it goes.
+            if !(period && give_back(".")) {
+                let taken = (0..commas).take_while(|_| give_back(",")).count();
+                if period && taken > 0 {
+                    give_back(".");
+                }
             }
             true
         }),

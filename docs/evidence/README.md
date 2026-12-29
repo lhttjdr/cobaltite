@@ -2672,3 +2672,16 @@ On the web, in English and Japanese:
 - ACUCOBOL-GT 9.2.5 (BKRFRFDATAS048) and isCOBOL 2020 R1 exclude `S` in rules of their own. COBOL85 V2.3 of BS2000 does not mention it.
 - Of X/Open COBOL (`009680799`) only the contents are there. The VSI COBOL Reference was not reachable.
 - The text of the interpretation was not found. DuckDuckGo, Startpage and Mojeek gave no results, Bing nothing on it. No browser was used.
+
+
+<a id="picture-space-before-period"></a>
+
+## A space between the last symbol of a PICTURE and the period of the entry
+
+In `PIC 99, .`, does the comma belong to the picture? With IBM yes. With ISO from 2002 on and Hitachi it is not settled: the point `UDT076`. With the other dialects the comma is a separator.
+
+- Enterprise COBOL 6.4 Language Reference, p. 794 (6.5, p. 814): "When the last symbol of a PICTURE character-string is a period or a comma, one or more spaces can precede the following separator period".
+- ISO/IEC FCD 1989:2001 speaks against itself: 13.16.38, rule 8 (p. 321), wants the picture "followed immediately by the separator period"; its list of changes, item 101 (p. 837), says that "one or more spaces may precede the following separator period".
+- The draft of 2009 has the rule. The FCD of 2010 adds "without an intervening separator space" (p. 341; 8.3.2, rule 8 d, p. 85).
+- COBOL2002 拡張仕様編 (3021-3-605-60) has the functions of ISO/IEC 1989:2002 and does not tell it.
+- The web: IBM lists the space as implemented (rlstdim); an unofficial copy of a later standard has "immediately (without an intervening separator space)". Neither settles it.

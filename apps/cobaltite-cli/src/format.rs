@@ -546,13 +546,40 @@ fn adjacent(prev: &TokenRef, next: &TokenRef) -> bool {
     e.linenumber == s.linenumber && s.position_in_line == e.position_in_line + 1
 }
 
-/// Whether there is a space between two tokens of a line.
-fn space_between(prev: &TokenRef, next: &TokenRef, next_begins_digits: bool) -> bool {
+/// What stands right behind a `.` or `,`.
+#[derive(Clone, Copy, PartialEq)]
+enum Behind {
+    /// A space, a comment or the end of the line. Also for any other token, where nobody asks.
+    Blank,
+    /// The point of a decimal literal like `.005`, or a comma which must not come next to the number before it.
+    Digits,
+    Other,
+}
+
+/// `following` are the tokens after `t`.
+fn behind<'t>(t: &TokenRef, mut following: impl Iterator<Item = &'t TokenRef>) -> Behind {
+    if !matches!(t.text(), "." | ",") {
+        return Behind::Blank;
+    }
+    const NO_CODE: [Tag; 6] = [Tag::WHITESPACE, Tag::END_OF_LINE, Tag::SEQUENCE_NUMBER_AREA, Tag::INDICATOR_AREA, Tag::IDENTIFICATION_AREA, Tag::COMMENT];
+    match following.find(|u| !u.has_any_tag(&NO_CODE)) {
+        Some(u) if adjacent(t, u) => if u.has_tag(Tag::NUMBER) { Behind::Digits } else { Behind::Other },
+        _ => Behind::Blank,
+    }
+}
+
+/// Whether there is a space between two tokens of a line. `behind` is what stands right behind the next one.
+fn space_between(prev: &TokenRef, next: &TokenRef, behind: Behind) -> bool {
     let np = next.text();
     let pp = prev.text();
-    // A `.` which starts a decimal literal, as in `.005`, is no full stop. And a comma between two numbers with
-    // a digit right behind it, as in `1 ,2`, would make one number of them without its space.
-    let is_apart = next_begins_digits && (np == "." || prev.has_tag(Tag::NUMBER) && !adjacent(prev, next));
+    // A comma or a period with a space behind it ends a picture, and without one it is a symbol of it (HRLHLHCLANU904), so a space
+    // next to it stays where the picture would get another end: `99, .` is not `99,.`, nor `99 ,VALUE` the picture `99,VALUE`.
+    let is_beside_separator = matches!(pp, "," | ".") && matches!(np, "," | ";" | ".") || matches!(np, "," | ".") && behind != Behind::Blank;
+    if is_beside_separator && !adjacent(prev, next) {
+        return true;
+    }
+    // A `.` which starts a decimal literal, as in `.005`, is no full stop.
+    let is_apart = behind == Behind::Digits && np == ".";
     if !is_apart && matches!(np, "," | ";" | "." | ")") {
         return false;
     }
@@ -605,8 +632,7 @@ fn space_between(prev: &TokenRef, next: &TokenRef, next_begins_digits: bool) -> 
 }
 
 enum Unit {
-    /// A token, and whether it is a `.` or `,` with a digit right behind it ([`begins_digits`]).
-    Code(TokenRef, bool),
+    Code(TokenRef, Behind),
     /// The text of a comment at the end of the line, from `*>` on.
     Comment(String),
 }
@@ -627,12 +653,7 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32,
             break;
         }
         if !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::END_OF_LINE) {
-            let digits_follow = matches!(t.text(), "." | ",")
-                && body[i + 1..]
-                    .iter()
-                    .find(|u| !u.has_tag(Tag::WHITESPACE) && !u.has_tag(Tag::END_OF_LINE) && !u.has_tag(Tag::COMMENT))
-                    .is_some_and(|n| n.has_tag(Tag::NUMBER) && adjacent(t, n));
-            units.push(Unit::Code(t.clone(), digits_follow));
+            units.push(Unit::Code(t.clone(), behind(t, body[i + 1..].iter())));
         }
         i += 1;
     }
@@ -643,10 +664,10 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32,
     let mut prev: Option<TokenRef> = None;
     for unit in units {
         match unit {
-            Unit::Code(t, digits_follow) => {
+            Unit::Code(t, behind) => {
                 let tw = width_in_source_columns(t.text(), enc);
                 let (mut sep, mut sep_width) = match &prev {
-                    Some(p) if space_between(p, &t, digits_follow) => (" ", 1),
+                    Some(p) if space_between(p, &t, behind) => (" ", 1),
                     _ => ("", 0),
                 };
                 let mut total = cur_width + sep_width + tw;
@@ -985,30 +1006,6 @@ fn is_marked_in_column_1(text: &str) -> bool {
     (text.starts_with('*') && !text.starts_with("*>")) || text.starts_with(['/', '$']) || matches!(text.split(' ').next(), Some("D" | "d"))
 }
 
-/// Whether the token at `i` is a `.` or `,` with a digit right behind it: the point of a decimal literal like
-/// `.005`, or a comma which must not come next to the number before it.
-fn begins_digits(tokens: &[TokenRef], i: usize) -> bool {
-    let t = &tokens[i];
-    if !matches!(t.text(), "." | ",") {
-        return false;
-    }
-    for j in i + 1..tokens.len() {
-        let u = &tokens[j];
-        if u.has_tag(Tag::WHITESPACE) || u.has_tag(Tag::END_OF_LINE) {
-            continue;
-        }
-        if u.has_tag(Tag::SEQUENCE_NUMBER_AREA)
-            || u.has_tag(Tag::INDICATOR_AREA)
-            || u.has_tag(Tag::IDENTIFICATION_AREA)
-            || u.has_tag(Tag::COMMENT)
-        {
-            continue;
-        }
-        return u.has_tag(Tag::NUMBER) && adjacent(t, u);
-    }
-    false
-}
-
 /// The text of a part of a line, as it was written, from its first character on which is no space.
 fn as_it_was(indices: &[usize], tokens: &[TokenRef]) -> String {
     let text: String = indices.iter().map(|&k| &tokens[k]).filter(|t| !t.has_tag(Tag::END_OF_LINE)).map(|t| t.text()).collect();
@@ -1274,10 +1271,9 @@ fn lay_out_sentence(
             unit_content_width = 0;
         }
         let tw = width_in_source_columns(t.text(), enc);
-        let dp = begins_digits(tokens, i);
         let glued = prev.is_some_and(|p| glued_pair(&tokens[p], t));
         let (mut sep, mut sep_w) = match prev {
-            Some(p) if space_between(&tokens[p], t, dp) => (" ", 1),
+            Some(p) if space_between(&tokens[p], t, behind(t, tokens[i + 1..].iter())) => (" ", 1),
             _ => ("", 0),
         };
         if !glued {

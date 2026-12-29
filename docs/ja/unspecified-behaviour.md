@@ -378,6 +378,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT072` | `unspecified.data.blank-when-zero-with-sign` | unknown | ISO | refuse |
+| `UDT076` | `unspecified.data.space-before-period-of-picture` | unknown | ISO, HI | refuse, unguaranteed |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -980,6 +981,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` はすべての桁を 0 とし、警告を出します。
 - `UDT072`（ISO:1985）：PICTURE に `S` のある項目が `BLANK WHEN ZERO` を持てるか。X3.23-1985 の VI-22 は `S` に触れていません。ISO/IEC FCD 1989:2001 の 829 ページは、この規格がそれを定めていなかったと述べ、以後は禁じています（[証拠](../evidence/README.md#blank-when-zero-with-sign)）。
   - 記録された値がないので、どの段階でもプログラムの実行前に拒否します。[代わりの書き方](using/numbers.md#符号や-usage-のある-blank-when-zero)。
+- `UDT076`（ISO 2002 以降、Hitachi）：`PIC 99, .` のように、`PICTURE` の最後のコンマや終止符と記述項の終止符の間に空白があるとき、その記号が文字列に含まれるか。ISO/IEC FCD 1989:2001 には両方があります。終止符は "immediately" 続く（13.16.38 の規則 8、321 ページ）、"one or more spaces may precede"（変更一覧の 101、837 ページ）（[証拠](../evidence/README.md#picture-space-before-period)）。
+  - 既定ではプログラムの実行前に拒否します。`unguaranteed` は記号を文字列に含め、警告を出します。測定してよい対象がないので、`measured` も拒否します。
+  - `PIC X(3), .` のように、記号を含めると文字列が正しくないときは読み方が 1 つなので、動きます。[代わりの書き方](using/other-results.md#picture-の後のコンマ)。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。

@@ -80,6 +80,8 @@ pub struct Kept {
     pub(crate) decimal_comma: Option<Rc<DecimalComma>>,
     /// See [`Parse::with_placeholders`](crate::parse::Parse::with_placeholders).
     pub(crate) placeholders: bool,
+    /// See [`Parse::with_picture_end`](crate::parse::Parse::with_picture_end).
+    pub(crate) picture_end: crate::decimal_comma::PictureEnd,
 }
 
 impl Kept {
@@ -136,7 +138,7 @@ impl Kept {
                 units.entry((place, p)).or_default().push(unit);
             }
         }
-        Kept { items, units, reused: 0, names: self.names, statements: self.statements, decimal_comma, placeholders: self.placeholders }
+        Kept { items, units, reused: 0, names: self.names, statements: self.statements, decimal_comma, placeholders: self.placeholders, picture_end: self.picture_end }
     }
 }
 

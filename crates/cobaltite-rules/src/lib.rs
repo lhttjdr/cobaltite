@@ -843,6 +843,12 @@ impl Rules {
         matches!(self.syntax.as_deref().unwrap_or_default().split(':').next(), Some("ILE" | "TANDEM"))
     }
 
+    /// Whether a page tells what a comma or a period at the end of a picture is which has spaces and the period of the entry behind it:
+    /// that of IBM (Enterprise COBOL 6.4 Language Reference, p. 794). Else it is the point UDT076 where the parser leaves it.
+    pub fn space_before_period_of_picture_is_told(&self) -> bool {
+        self.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM")
+    }
+
     /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with
     /// COMS85 what the standard of 1985 added to it (atcomm of Server Express 4.0 SP2, cyadir);
     /// later levels do not support it (COBCH1895).

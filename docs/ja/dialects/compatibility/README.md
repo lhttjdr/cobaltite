@@ -730,6 +730,9 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - レベル 88 の `VALUE 1 -1` は、どの方言でも 2 つの定数です。演算子は前後を空白で区切ります（HRLHLPDF603S001）。`VALUE 1 - 1` は式で、レベル 88 には書けません（HRLHLHPDF40R）。`run`、`compile`、`java` は拒否します。
 - Micro Focus の `78 K VALUE 10 -1` も同じ理由で拒否します。`10 - 1` は 9 です。GnuCOBOL は符号を演算子とみなすので、どちらも 9 です。直し方：[利用ガイド](../../using/value.md)。
 - データ項目の `VALUE 1 1` は、どの方言でも拒否します。その書き方の定数は 1 つです（HRLHLHPDF40R、SC27-8713-03 の 245 ページ、X3.23-1985 の VI-48、RM/COBOL Language Reference 12 の PDF 162 ページ）。未対応：GnuCOBOL が受け付ける、表の `VALUES ARE` の並びと、BS2000 COBOL の形。
+- 後に空白のあるコンマは、どの方言でも `PICTURE` を終わらせます。`PIC 99, VALUE 5` は数字です（HRLHLHCLANU904、Enterprise COBOL 6.4 Language Reference の 50 ページ、X3.23-1985 の 4.2.1、RM/COBOL Language Reference 12 の 6 と 27 ページ）。GnuCOBOL は 2 つまで取り除きます（cobc 3.2 での実測）。変わる点：[利用ガイド](../../using/other-results.md#picture-の後のコンマ)。
+  - `PIC 99, .` のように記述項の終止符の前に空白があるとき、IBM ではコンマが項目に含まれます（794 ページ）。ISO 2002 以降と Hitachi では既定で拒否します（[UDT076](../../unspecified-behaviour.md#登録済みの点)）。
+  - 未対応：`REPLACE` と `COPY … REPLACING` の疑似原文の最後のコンマ。失われます。
 - `BLANK WHEN ZERO` を書けるのは、`S` のない数字か、`*` のない数字編集の基本項目で、`USAGE` が `DISPLAY` のもの（IBM では `NATIONAL` も）だけです。Micro Focus は `BWZSTAR` のとき `*` も受け付けます。`*` を除くそれ以外と、`9`、`V`、`P` 以外の記号と `S` のある PICTURE は、データ項目、報告書、画面のどれでも、どの方言でも実行前に拒否します（HRLHLHPDF404、HRLHLHPDF40G、HRLHLHPDF40Q、SC27-8713-03 の 195 と 218 ページ、X3.23-1985 の VI-22 と VI-30、RM/COBOL Language Reference 12 の 117 と 125 ページ、cobc 3.2 での実測）。`ISO:1985` の `S` は [UDT072](../../unspecified-behaviour.md#登録済みの点) です。対処：[利用ガイド](../../using/numbers.md#符号や-usage-のある-blank-when-zero)。
   - まだ拒否しないもの：Micro Focus 以外の方言での、`PIC **9` のように `*` のある項目の句。プログラムは動き、項目はゼロのとき空白になります。
   - 未対応：RM/COBOL のコンパイルオプション S、数の項目を含む Micro Focus の画面節の集団項目に書いた句（HRLHLHPDF501）、数を表示し `PICTURE` のない GnuCOBOL の画面項目に書いた句。

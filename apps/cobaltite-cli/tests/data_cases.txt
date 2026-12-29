@@ -8264,3 +8264,885 @@ END PROGRAM M.
 [     ]
 --- items
 A=5
+=== DAT-580 a separator comma behind PICTURE and between all clauses: VALUE, COMP-3, JUSTIFIED, SIGN, BLANK WHEN ZERO, SYNC, OCCURS, USAGE, REDEFINES, a level 77: `01 G. 05 A PIC 99, VALUE 5. 05 B PIC S99, COMP-3, VALUE 5. 05 C PIC X(3), JUSTIFIED RIGHT. 05 D PIC S9(3), SIGN LEADING SEPARATE, VALUE 5. 05 E PIC 9(3), BLANK WHEN ZERO. 05 F PIC 9(4), SYNC, BINARY. 05 H PIC 9, OCCURS 3, VALUE 1. 05 I PIC X(2), USAGE IS DISPLAY, VALUE "AB". 05 J PIC X(4), VALUE "WXYZ". 05 K REDEFINES J, PIC 9(4), DISPLAY. 77 L PIC IS 99, VALUE IS 5. 77 S PIC S99, VALUE 5. 77 Z PIC -99. 77 N PIC 99.` `MOVE "Q" TO C. MOVE 0 TO E. MOVE 9 TO F. MOVE B TO Z. DISPLAY A Z C D E "/" F H(1) H(3) I J L. MOVE S TO Z. DISPLAY Z. MOVE LENGTH OF G TO N. DISPLAY N.` (HRLHLHCLANU904 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 A PIC 99, VALUE 5.
+ 05 B PIC S99, COMP-3, VALUE 5.
+ 05 C PIC X(3), JUSTIFIED RIGHT.
+ 05 D PIC S9(3), SIGN LEADING SEPARATE, VALUE 5.
+ 05 E PIC 9(3), BLANK WHEN ZERO.
+ 05 F PIC 9(4), SYNC, BINARY.
+ 05 H PIC 9, OCCURS 3, VALUE 1.
+ 05 I PIC X(2), USAGE IS DISPLAY, VALUE "AB".
+ 05 J PIC X(4), VALUE "WXYZ".
+ 05 K REDEFINES J, PIC 9(4), DISPLAY.
+77 L PIC IS 99, VALUE IS 5.
+77 S PIC S99, VALUE 5.
+77 Z PIC -99.
+77 N PIC 99.
+PROCEDURE DIVISION.
+MOVE "Q" TO C. MOVE 0 TO E. MOVE 9 TO F. MOVE B TO Z.
+DISPLAY A Z C D E "/" F H(1) H(3) I J L.
+MOVE S TO Z. DISPLAY Z.
+MOVE LENGTH OF G TO N. DISPLAY N.
+STOP RUN.
+END PROGRAM M.
+--- out
+05 05  Q+005   /000911ABWXYZ05
+ 05
+25
+--- items
+A=2 B=2 C=3 D=4 E=3 F=2 H=1 I=2 J=4 K=4 L=2
+=== DAT-581 the program of DAT-580 with IBM (Enterprise COBOL 6.4 Language Reference, p. 50)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 A PIC 99, VALUE 5.
+ 05 B PIC S99, COMP-3, VALUE 5.
+ 05 C PIC X(3), JUSTIFIED RIGHT.
+ 05 D PIC S9(3), SIGN LEADING SEPARATE, VALUE 5.
+ 05 E PIC 9(3), BLANK WHEN ZERO.
+ 05 F PIC 9(4), SYNC, BINARY.
+ 05 H PIC 9, OCCURS 3, VALUE 1.
+ 05 I PIC X(2), USAGE IS DISPLAY, VALUE "AB".
+ 05 J PIC X(4), VALUE "WXYZ".
+ 05 K REDEFINES J, PIC 9(4), DISPLAY.
+77 L PIC IS 99, VALUE IS 5.
+77 S PIC S99, VALUE 5.
+77 Z PIC -99.
+77 N PIC 99.
+PROCEDURE DIVISION.
+MOVE "Q" TO C. MOVE 0 TO E. MOVE 9 TO F. MOVE B TO Z.
+DISPLAY A Z C D E "/" F H(1) H(3) I J L.
+MOVE S TO Z. DISPLAY Z.
+MOVE LENGTH OF G TO N. DISPLAY N.
+STOP RUN.
+END PROGRAM M.
+--- out
+05 05  Q+005   /000911ABWXYZ05
+ 05
+25
+--- items
+A=2 B=2 C=3 D=4 E=3 F=2 H=1 I=2 J=4 K=4 L=2
+=== DAT-582 the program of DAT-580 with GC (measured: design/probes/comma-after-picture/cobc-3.2.txt)
+--- options --dialect gc
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 A PIC 99, VALUE 5.
+ 05 B PIC S99, COMP-3, VALUE 5.
+ 05 C PIC X(3), JUSTIFIED RIGHT.
+ 05 D PIC S9(3), SIGN LEADING SEPARATE, VALUE 5.
+ 05 E PIC 9(3), BLANK WHEN ZERO.
+ 05 F PIC 9(4), SYNC, BINARY.
+ 05 H PIC 9, OCCURS 3, VALUE 1.
+ 05 I PIC X(2), USAGE IS DISPLAY, VALUE "AB".
+ 05 J PIC X(4), VALUE "WXYZ".
+ 05 K REDEFINES J, PIC 9(4), DISPLAY.
+77 L PIC IS 99, VALUE IS 5.
+77 S PIC S99, VALUE 5.
+77 Z PIC -99.
+77 N PIC 99.
+PROCEDURE DIVISION.
+MOVE "Q" TO C. MOVE 0 TO E. MOVE 9 TO F. MOVE B TO Z.
+DISPLAY A Z C D E "/" F H(1) H(3) I J L.
+MOVE S TO Z. DISPLAY Z.
+MOVE LENGTH OF G TO N. DISPLAY N.
+STOP RUN.
+END PROGRAM M.
+--- out
+05 05  Q+005   /000911ABWXYZ05
+ 05
+25
+--- items
+A=2 B=2 C=3 D=4 E=3 F=2 H=1 I=2 J=4 K=4 L=2
+=== DAT-583 the program of DAT-580 with ISO:1985 (X3.23-1985, 4.2.1, pp. IV-4 and IV-5)
+--- options --dialect iso:1985
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 A PIC 99, VALUE 5.
+ 05 B PIC S99, COMP-3, VALUE 5.
+ 05 C PIC X(3), JUSTIFIED RIGHT.
+ 05 D PIC S9(3), SIGN LEADING SEPARATE, VALUE 5.
+ 05 E PIC 9(3), BLANK WHEN ZERO.
+ 05 F PIC 9(4), SYNC, BINARY.
+ 05 H PIC 9, OCCURS 3, VALUE 1.
+ 05 I PIC X(2), USAGE IS DISPLAY, VALUE "AB".
+ 05 J PIC X(4), VALUE "WXYZ".
+ 05 K REDEFINES J, PIC 9(4), DISPLAY.
+77 L PIC IS 99, VALUE IS 5.
+77 S PIC S99, VALUE 5.
+77 Z PIC -99.
+77 N PIC 99.
+PROCEDURE DIVISION.
+MOVE "Q" TO C. MOVE 0 TO E. MOVE 9 TO F. MOVE B TO Z.
+DISPLAY A Z C D E "/" F H(1) H(3) I J L.
+MOVE S TO Z. DISPLAY Z.
+MOVE LENGTH OF G TO N. DISPLAY N.
+STOP RUN.
+END PROGRAM M.
+--- out
+05 05  Q+005   /000911ABWXYZ05
+ 05
+25
+--- items
+A=2 B=2 C=3 D=4 E=3 F=2 H=1 I=2 J=4 K=4 L=2
+=== DAT-584 RM: `01 PART. 05 A PIC 99, VALUE 5. 05 B PIC 9,999, VALUE "1,234". 05 C PIC 99,.` `MOVE 7 TO C DISPLAY PART "/"` (RM/COBOL Language Reference 12, pp. 6 and 27)
+--- options --dialect rm
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PART.
+ 05 A PIC 99, VALUE 5.
+ 05 B PIC 9,999, VALUE "1,234".
+ 05 C PIC 99,.
+PROCEDURE DIVISION.
+MOVE 7 TO C
+DISPLAY PART "/"
+STOP RUN.
+END PROGRAM M.
+--- out
+051,23407,/
+--- items
+PART=10 A=2 B=5 C=3
+=== DAT-585 DECIMAL-POINT IS COMMA: `01 X PIC 9,99, VALUE "1,00". 01 Y PIC 9V99, VALUE 1,5. 01 Z PIC Z.ZZ9,99, VALUE "    1,50".` `MOVE Y TO X DISPLAY X DISPLAY Z "/"` (HRLHLHCLANU904, HRLHLHPDF205 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+ DECIMAL-POINT IS COMMA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9,99, VALUE "1,00".
+01 Y PIC 9V99, VALUE 1,5.
+01 Z PIC Z.ZZ9,99, VALUE "    1,50".
+PROCEDURE DIVISION.
+MOVE Y TO X
+DISPLAY X
+DISPLAY Z "/"
+STOP RUN.
+END PROGRAM M.
+--- out
+1,50
+    1,50/
+--- items
+X=4 Y=3 Z=8
+=== DAT-586 the comma at the end of a line, a comment line behind it, and VALUE in the line after: `01 X PIC 99,` / `*> text` / `VALUE 5.` `DISPLAY X` (HRLHLHCLANU904 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99,
+*> text
+VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+--- items
+X=2
+=== DAT-587 the item in the Linkage Section: M has `01 A. 05 A1 PIC 99 VALUE 7. 05 A2 PIC X VALUE "Z".` and `CALL "SUB1" USING A DISPLAY A`; SUB1 has `01 P PIC 99, DISPLAY.` and `ADD 1 TO P` (HRLHLHCLANU904 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A.
+ 05 A1 PIC 99 VALUE 7.
+ 05 A2 PIC X VALUE "Z".
+PROCEDURE DIVISION.
+CALL "SUB1" USING A
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUB1.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 99, DISPLAY.
+PROCEDURE DIVISION USING P.
+ADD 1 TO P
+GOBACK.
+END PROGRAM SUB1.
+--- out
+08Z
+--- items
+A=3 data:SUB1/P=2
+=== DAT-588 IBM: a report with `02 COLUMN 1 PIC ZZ9, SOURCE N.` and `02 COLUMN 5, PIC X(3), VALUE "ABC".`, N being 7, PAGE LIMIT 60, one GENERATE; the line sequential file is read again and its first line which is not blank shown with "/" behind PIC X(12) (Enterprise COBOL 6.4 Language Reference, p. 50)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+ SELECT F ASSIGN TO "r.txt" ORGANIZATION LINE SEQUENTIAL.
+ SELECT G ASSIGN TO "r.txt" ORGANIZATION LINE SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+FD F REPORT IS R.
+FD G.
+01 G-LINE PIC X(12).
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 7.
+REPORT SECTION.
+RD R PAGE LIMIT 60 LINES HEADING 1 FIRST DETAIL 1 LAST DETAIL 50 FOOTING 55.
+01 L TYPE DE LINE PLUS 1.
+ 02 COLUMN 1 PIC ZZ9, SOURCE N.
+ 02 COLUMN 5, PIC X(3), VALUE "ABC".
+PROCEDURE DIVISION.
+OPEN OUTPUT F. INITIATE R. GENERATE L. TERMINATE R. CLOSE F.
+OPEN INPUT G. MOVE SPACES TO G-LINE.
+PERFORM UNTIL G-LINE NOT = SPACES
+ READ G AT END MOVE "END" TO G-LINE END-READ
+END-PERFORM.
+DISPLAY G-LINE "/". CLOSE G.
+STOP RUN.
+END PROGRAM M.
+--- out
+  7 ABC     /
+--- items
+N=2
+=== DAT-589 valid before and after: commas and periods within a picture and at the end of an entry, a semicolon, a comma behind a space: lengths of `PIC 9,999`, `PIC Z,ZZ9`, `PIC 9,999,.`, `PIC 99..`, `PIC 99; VALUE 5`, `PIC 99 , VALUE 5` (HRLHLHCLANU904, HRLHLHPDF40G (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC 9,999.
+01 X2 PIC Z,ZZ9.
+01 X3 PIC 9,999,.
+01 X4 PIC 99..
+01 X5 PIC 99; VALUE 5.
+01 X6 PIC 99 , VALUE 5.
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+MOVE LENGTH OF X3 TO N DISPLAY N
+MOVE LENGTH OF X4 TO N DISPLAY N
+MOVE LENGTH OF X5 TO N DISPLAY N
+MOVE LENGTH OF X6 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+05
+06
+03
+02
+02
+--- items
+X1=5 X2=5 X3=6 X4=3 X5=2 X6=2
+=== DAT-590 a space between the comma or the period behind the picture and the period of the entry: `01 X PIC 99, . 01 Y PIC 99. . 01 N PIC 99.` `MOVE LENGTH OF X TO N DISPLAY N MOVE LENGTH OF Y TO N DISPLAY N` (HRLHLHCLANU904, HRLHLHPDF40G (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC 99, .
+01 X2 PIC 99. .
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+02
+02
+--- items
+X1=2 X2=2
+=== DAT-591 IBM: the insertion character at the end, a separator, and another clause: lengths of `PIC 9,999,, VALUE "1,234,"`, `PIC 99., VALUE "12."`, `PIC 99,; VALUE "12,"`, `PIC 99.; VALUE "12."` (Enterprise COBOL 6.4 Language Reference, pp. 50 and 736)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC 9,999,, VALUE "1,234,".
+01 X2 PIC 99., VALUE "12.".
+01 X3 PIC 99,; VALUE "12,".
+01 X4 PIC 99.; VALUE "12.".
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+MOVE LENGTH OF X3 TO N DISPLAY N
+MOVE LENGTH OF X4 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+06
+03
+03
+03
+--- items
+X1=6 X2=3 X3=3 X4=3
+=== DAT-592 the lengths of DAT-591 with Micro Focus (HRLHLHCLANU904, HRLHLHPDF40G (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC 9,999,, VALUE "1,234,".
+01 X2 PIC 99., VALUE "12.".
+01 X3 PIC 99,; VALUE "12,".
+01 X4 PIC 99.; VALUE "12.".
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+MOVE LENGTH OF X3 TO N DISPLAY N
+MOVE LENGTH OF X4 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+06
+03
+03
+03
+--- items
+X1=6 X2=3 X3=3 X4=3
+=== DAT-593 GC: lengths of `PIC 99,, VALUE 5`, `PIC 9,999,, VALUE ZERO`, `PIC 9,999,,, VALUE ZERO`, `PIC 99,; VALUE 5`, `PIC 9,999,,; VALUE ZERO`, `PIC 99,,.`, `PIC 99, , VALUE 5`, `PIC 99.,; VALUE "12."` (measured: design/probes/comma-after-picture/cobc-3.2.txt)
+--- options --dialect gc
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC 99,, VALUE 5.
+01 X2 PIC 9,999,, VALUE ZERO.
+01 X3 PIC 9,999,,, VALUE ZERO.
+01 X4 PIC 99,; VALUE 5.
+01 X5 PIC 9,999,,; VALUE ZERO.
+01 X6 PIC 99,,.
+01 X7 PIC 99, , VALUE 5.
+01 X8 PIC 99.,; VALUE "12.".
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+MOVE LENGTH OF X3 TO N DISPLAY N
+MOVE LENGTH OF X4 TO N DISPLAY N
+MOVE LENGTH OF X5 TO N DISPLAY N
+MOVE LENGTH OF X6 TO N DISPLAY N
+MOVE LENGTH OF X7 TO N DISPLAY N
+MOVE LENGTH OF X8 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+02
+05
+06
+02
+06
+04
+02
+03
+--- items
+X1=2 X2=5 X3=6 X4=2 X5=6 X6=4 X7=2 X8=3
+=== DAT-594 GC: `01 X PIC 99., VALUE "12.".` as line 5, in column 1 (measured: design/probes/comma-after-picture/cobc-3.2.txt)
+--- options --dialect gc
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99., VALUE "12.".
+PROCEDURE DIVISION.
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+Incomplete parse
+=== DAT-595 no space behind the comma: `01 X PIC 99,VALUE 5.` `DISPLAY "RAN" DISPLAY X` (HRLHLHCLANU904 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99,VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+unsupported symbol L in picture 99,VALUE
+=== DAT-596 a text VALUE which had the comma of the clause in it: `01 X PIC 99, VALUE "05,".` `DISPLAY "RAN" DISPLAY X` (HRLHLHCLANU904, HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99, VALUE "05,".
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+a number needs a numeric VALUE
+=== DAT-597 IBM: a space between the last symbol of the picture and the period of the entry: `01 X PIC 99, . 01 Y PIC 99. .` `MOVE 5 TO X MOVE 5 TO Y DISPLAY X DISPLAY Y` (Enterprise COBOL 6.4 Language Reference, p. 794)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99, .
+01 Y PIC 99. .
+PROCEDURE DIVISION.
+MOVE 5 TO X
+MOVE 5 TO Y
+DISPLAY X
+DISPLAY Y
+STOP RUN.
+END PROGRAM M.
+--- out
+05,
+05.
+--- items
+X=3 Y=3
+=== DAT-598 ISO:1985: the lengths of DAT-590 (X3.23-1985, pp. IV-4 and VI-33)
+--- options --dialect iso:1985
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC 99, .
+01 X2 PIC 99. .
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+02
+02
+--- items
+X1=2 X2=2
+=== DAT-599 GC: the lengths of DAT-590 (measured: design/probes/comma-after-picture/cobc-3.2.txt)
+--- options --dialect gc
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC 99, .
+01 X2 PIC 99. .
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+02
+02
+--- items
+X1=2 X2=2
+=== DAT-640 ISO:2002 with the rules ISO1985: `01 X PIC 99, .` `DISPLAY "RAN" DISPLAY X`; the same with `PIC 99. .` (ISO/IEC FCD 1989:2001, 13.16.38 rule 8 (p. 321) against item 101 (p. 837); FCD of 2010, pp. 85 and 341)
+--- options --dialect iso:2002 --rules ISO1985
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99, .
+01 Y PIC 99. .
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the picture 99, with a space between its last symbol and the period of the entry
+=== DAT-641 ISO:2002 with the rules ISO1985 and UDT076=unguaranteed: `01 X PIC 99, . 01 Y PIC 99. .` `MOVE 5 TO X MOVE 5 TO Y DISPLAY X DISPLAY Y` (ISO/IEC FCD 1989:2001, item 101 (p. 837))
+--- options --dialect iso:2002 --rules ISO1985 --unspecified UDT076=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99, .
+01 Y PIC 99. .
+PROCEDURE DIVISION.
+MOVE 5 TO X
+MOVE 5 TO Y
+DISPLAY X
+DISPLAY Y
+STOP RUN.
+END PROGRAM M.
+--- out
+05,
+05.
+=== DAT-643 a tab behind the comma and behind the semicolon: `PIC 99,<tab>VALUE 5`, `PIC 99;<tab>VALUE 5`, both shown (HRLHLHCLANU904 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99,	VALUE 5.
+01 Y PIC 99;	VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY X
+DISPLAY Y
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+05
+--- items
+X=2 Y=2
+=== DAT-644 GC: U+3000 behind the picture and behind its comma: `01 X PIC 99,<U+3000>VALUE 5.` `DISPLAY "RAN" DISPLAY X` (measured: design/probes/comma-after-picture/cobc-3.2.txt)
+--- options --dialect gc
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99,　VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+unsupported symbol
+=== DAT-646 a source in Shift_JIS with $SET NODBSPACE, the double-byte space X"8140" behind the comma: `PIC 99,<X"8140">VALUE 5` (HRCDRHCDIR26, HRCDRHCDIR2J (VC 11.0 ja))
+--- options --encoding Shift_JIS
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET NODBSPACE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99,　VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+--- items
+X=2
+=== DAT-647 a semicolon without a space behind it: `PIC 99;VALUE 5` (ours: a semicolon is no symbol of a picture, so there is one reading; HRLHLHCLANU904 (ED 2.1 en) has it as a separator before a space)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99;VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+--- items
+X=2
+=== DAT-648 GC: `PIC 99;VALUE 5` and `PIC 99,;VALUE 5` (measured: design/probes/comma-after-picture/cobc-3.2.txt)
+--- options --dialect gc
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99;VALUE 5.
+01 Y PIC 99,;VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY X
+DISPLAY Y
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+05
+--- items
+X=2 Y=2
+=== DAT-649 fixed format, the comma in column 72 and VALUE 5 in the next line: `PIC 9(1),`; the same with XYZ in columns 73 to 75 (HRLHLHCLANU904 (ED 2.1 en))
+--- options --format FIXED
+--- status 0 run yes compiled yes java yes check yes graph yes
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC                                                    9(1),
+           VALUE 5.
+       01 Y PIC                                                    9(1),XYZ
+           VALUE 5.
+       PROCEDURE DIVISION.
+       DISPLAY X
+       DISPLAY Y
+       STOP RUN.
+       END PROGRAM M.
+--- out
+5
+5
+--- items
+X=1 Y=1
+=== DAT-650 fixed format, the comma in column 72 and a continued line `-    999 VALUE "1,234".`: `PIC 9(1),` (HRLHLHCLANU904 (ED 2.1 en))
+--- options --format FIXED
+--- status 0 run yes compiled yes java yes check yes graph yes
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC                                                    9(1),
+      -    999 VALUE "1,234".
+       PROCEDURE DIVISION.
+       DISPLAY X
+       STOP RUN.
+       END PROGRAM M.
+--- out
+1,234
+--- items
+X=5
+=== DAT-651 `*>` right behind the comma, VALUE 5 in the next line: `PIC 99,*> text` (HRLHLHCLANU904 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99,*> text
+VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+--- items
+X=2
+=== DAT-652 an edited item whose VALUE has the comma of the clause: `01 X PIC 9,999, VALUE "1,234,".` `DISPLAY "RAN" DISPLAY X` (HRLHLHCLANU904, HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9,999, VALUE "1,234,".
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the VALUE is longer than the item
+=== DAT-653 S in a picture with an insertion comma at its end: `01 X PIC S99,.` `DISPLAY "RAN" MOVE 5 TO X DISPLAY X` (HRLHLHPDF40G (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC S99,.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+MOVE 5 TO X
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the picture S99, of X has S
+=== DAT-656 GC: the comma in the source, the picture by REPLACE: `REPLACE ==:P:== BY ==99==.` `01 X PIC :P:, VALUE 5.` `DISPLAY X` (measured: design/probes/comma-after-picture/cobc-3.2.txt)
+--- options --dialect gc --preprocess
+--- status 0 run yes compiled yes java yes check yes graph yes
+REPLACE ==:P:== BY ==99==.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC :P:, VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+--- items
+X=2
+=== DAT-657 IBM: the same space, the picture valid with the symbol or not: lengths of `PIC X(3), .`, `PIC X(3). .`, `PIC S99, .`, `PIC S99. .`, `PIC 9.99. .`, `PIC 9.99, .` (Enterprise COBOL 6.4 Language Reference, pp. 50 and 794)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC X(3), .
+01 X2 PIC X(3). .
+01 X3 PIC S99, .
+01 X4 PIC S99. .
+01 X5 PIC 9.99. .
+01 X6 PIC 9.99, .
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+MOVE LENGTH OF X3 TO N DISPLAY N
+MOVE LENGTH OF X4 TO N DISPLAY N
+MOVE LENGTH OF X5 TO N DISPLAY N
+MOVE LENGTH OF X6 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+03
+03
+02
+02
+04
+05
+--- items
+X1=3 X2=3 X3=2 X4=2 X5=4 X6=5
+=== DAT-658 ISO:2002 with the rules ISO1985: lengths of `PIC X(3), .`, `PIC X(3). .`, `PIC S99, .`, `PIC S99. .`, `PIC 9.99. .` (ISO/IEC FCD 1989:2001, 8.3.2, and 13.16.38 for the symbols of each category: one reading)
+--- options --dialect iso:2002 --rules ISO1985
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC X(3), .
+01 X2 PIC X(3). .
+01 X3 PIC S99, .
+01 X4 PIC S99. .
+01 X5 PIC 9.99. .
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+MOVE LENGTH OF X3 TO N DISPLAY N
+MOVE LENGTH OF X4 TO N DISPLAY N
+MOVE LENGTH OF X5 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+03
+03
+02
+02
+04
+=== DAT-659 ISO:2002 with the rules ISO1985: `01 X PIC 9.99, .` `DISPLAY "RAN" DISPLAY X`, valid with the comma (ISO/IEC FCD 1989:2001, 13.16.38 rule 8 (p. 321) against item 101 (p. 837))
+--- options --dialect iso:2002 --rules ISO1985
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9.99, .
+PROCEDURE DIVISION.
+DISPLAY "RAN" DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the picture 9.99, with a space between its last symbol and the period of the entry
+=== DAT-660 IBM: CR, a fixed trailing sign or P before the last symbol: lengths of `PIC ZZ9CR. .`, `PIC ZZ9CR, .`, `PIC ZZ9-. .`, `PIC ZZ9-, .`, `PIC 99P, .`, `PIC PP99. .` (Enterprise COBOL 6.4 Language Reference, pp. 211 and 221)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC ZZ9CR. .
+01 X2 PIC ZZ9CR, .
+01 X3 PIC ZZ9-. .
+01 X4 PIC ZZ9-, .
+01 X5 PIC 99P, .
+01 X6 PIC PP99. .
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+MOVE LENGTH OF X3 TO N DISPLAY N
+MOVE LENGTH OF X4 TO N DISPLAY N
+MOVE LENGTH OF X5 TO N DISPLAY N
+MOVE LENGTH OF X6 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+05
+04
+04
+02
+02
+--- items
+X1=5 X2=5 X3=4 X4=4 X5=2 X6=2
+=== DAT-661 ISO:2002 with the rules ISO1985: lengths of `PIC ZZ9CR. .`, `PIC ZZ9CR, .`, `PIC ZZ9-. .`, `PIC ZZ9-, .`, `PIC 99P, .`, `PIC PP99. .` (ISO/IEC FCD 1989:2001, 13.16.38, table 11)
+--- options --dialect iso:2002 --rules ISO1985
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC ZZ9CR. .
+01 X2 PIC ZZ9CR, .
+01 X3 PIC ZZ9-. .
+01 X4 PIC ZZ9-, .
+01 X5 PIC 99P, .
+01 X6 PIC PP99. .
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+MOVE LENGTH OF X3 TO N DISPLAY N
+MOVE LENGTH OF X4 TO N DISPLAY N
+MOVE LENGTH OF X5 TO N DISPLAY N
+MOVE LENGTH OF X6 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+05
+05
+04
+04
+02
+02
+=== DAT-662 IBM: a floating sign before the last symbol, valid with it: lengths of `PIC --, .`, `PIC -(3), .` (Enterprise COBOL 6.4 Language Reference, pp. 211 and 794)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X1 PIC --, .
+01 X2 PIC -(3), .
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF X1 TO N DISPLAY N
+MOVE LENGTH OF X2 TO N DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+03
+04
+--- items
+X1=3 X2=4

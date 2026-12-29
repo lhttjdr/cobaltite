@@ -1035,13 +1035,13 @@ fn the_guide_on_other_results() {
     let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, ..] = &english[..] else {
+    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, comma, parts, ..] = &english[..] else {
         panic!("{english:?}")
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
     let runtimes = Runtimes::default();
-    // The dialect, the program and what it shows; the last text is in its messages once, and only the last two programs stop.
-    let all: [(&str, &str, &str, &str, Option<&str>); 16] = [
+    // The dialect, the program and what it shows; the last text is in its messages once, and only REST and SHORTREC stop.
+    let all: [(&str, &str, &str, &str, Option<&str>); 19] = [
         ("IBM", "RATE", digits, products, Some(warning)),
         ("GC", "TOOSHORT", short, statuses, None),
         ("GC", "SETTING", setting, set, None),
@@ -1058,6 +1058,9 @@ fn the_guide_on_other_results() {
         ("MF", "HUNDREDS", hundreds, "001 534\n", None),
         ("IBM", "REST", area, part, Some(stop)),
         ("IBM", "SHORTREC", behind, suppressed, Some(used)),
+        ("MF", "PARTS", comma, parts, None),
+        ("IBM", "PARTS", comma, parts, None),
+        ("GC", "PARTS", comma, parts, None),
     ];
     for (dialect, name, source, expected, warned) in all {
         let _ = fs::remove_dir_all(work.join("ways"));

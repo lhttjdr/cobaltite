@@ -562,13 +562,69 @@ fn blank_when_zero_of_no_number_hrlhlhpdf404() {
     for picture in ["99", "9V99", "99PP", "+99", "-99", "99DB", "99CR", "$$9", "ZZ9.99", "**9"] {
         assert!(mf(&format!("01 X PIC {picture} BLANK WHEN ZERO.")).is_empty(), "{picture}");
     }
-    for data in ["PIC S9(4)V99", "PIC SPP9", "PIC S9PP", "PIC S99, .", "PIC 99, BLANK WHEN ZERO"] {
-        assert!(mf(&format!("01 X {data}.").replace(" ..", ".")).is_empty(), "{data}");
+    for data in ["PIC S9(4)V99", "PIC SPP9", "PIC S9PP", "PIC S99, .", "PIC S99, COMP", "PIC 99, BLANK WHEN ZERO"] {
+        assert!(mf(&format!("01 X {}.", data.trim_end_matches('.'))).is_empty(), "{data}");
     }
-    let comma = mf("01 X PIC S99, COMP.");
-    assert!(comma.iter().all(|f| f.1 == ids::LAYOUT_LENGTH), "{comma:?}");
+    // Without a space the comma is a symbol of the picture.
+    let comma = mf("01 X PIC S99,.");
+    assert!(ids_of(&comma) == [ids::DATA_PICTURE] && comma[0].2.starts_with("the picture S99, of X has S"), "{comma:?}");
     assert!(mf("01 G COMP.\n    05 X PIC 9(4) DISPLAY BLANK WHEN ZERO.").is_empty());
     assert!(of(Dialect::Ibm, "01 X PIC 99 NATIONAL BLANK WHEN ZERO.").is_empty());
+}
+
+/// The point UDT076: ISO/IEC FCD 1989:2001 wants the period of the entry "immediately" behind a picture which ends with a comma or a
+/// period (13.16.38, rule 8, p. 321), and allows spaces there (item 101, p. 837); COBOL2002 of Hitachi (3021-3-605-60) has its functions.
+/// Enterprise COBOL 6.4 has the symbol in the picture (Language Reference, p. 794), where the picture is valid with it (pp. 211 and 221).
+#[test]
+fn a_space_before_the_period_of_a_picture_udt076() {
+    use cobaltite_parser::Dialect as Syntax;
+    // The issues of the pictures, and the pictures of the items.
+    let of = |name: &str, dialect: Dialect, data: &str, accepted: bool| {
+        let syntax = Syntax::from_name(name).unwrap();
+        let mut rules = (*Rules::of(dialect).with_syntax(&syntax.full_name())).clone();
+        if accepted {
+            rules.unspecified.take("UDT076=unguaranteed").unwrap();
+        }
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: Some(syntax), ..Default::default() }).unwrap();
+        let results = parser.parse_string(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n    STOP RUN.\n"));
+        assert!(results.valid, "{:?}\n{data}", results.errors);
+        let model = analyze(&results.tree.unwrap(), Options { rules: rules.into(), ..Options::of(dialect) });
+        let p = &model.programs[0];
+        let told: Vec<_> = p.issues.iter().filter(|i| i.id == ids::DATA_PICTURE).map(|i| (i.certainty, i.text.clone(), text_of(&i.node))).collect();
+        let pictures: Vec<String> = p.items.iter().filter_map(|i| i.picture.as_ref()).map(|p| p.text.clone()).collect();
+        (told, pictures)
+    };
+    let words = |picture: &str, what: &str| {
+        let without = &picture[..picture.len() - 1];
+        format!("not supported: the picture {picture} with a space between its last symbol and the period of the entry: write PIC {picture}. for an item which shows the {what}, or PIC {without}. for one without it (UDT076 ")
+    };
+    for (name, dialect) in [("ISO:2002", Dialect::Iso1985), ("ISO:2014", Dialect::Iso1985), ("HITACHI", Dialect::Hitachi)] {
+        for (picture, what) in [("99,", "comma"), ("99.", "period"), ("9.99,", "comma"), ("--,", "comma"), ("9(N),", "comma")] {
+            let item = picture.replace('N', "3");
+            for (data, item) in [
+                (format!("78 N VALUE 3.\n01 X PIC {picture} ."), Some(item.as_str())),
+                (format!("01 M PIC 99.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1.\n    05 COL 1 SOURCE M PIC {picture} ."), None),
+                (format!("01 M PIC 99.\nSCREEN SECTION.\n01 S.\n    05 LINE 1 COL 1 FROM M PIC {picture} ."), None),
+            ] {
+                if name == "HITACHI" && data.contains("SCREEN") || data.contains("REPORT") && picture.contains('N') || data.contains("SCREEN") && picture.contains('N') {
+                    continue;
+                }
+                let (told, pictures) = of(name, dialect, &data, false);
+                assert!(told.len() == 1 && told[0].0 == Certainty::Sure && told[0].1.starts_with(&words(picture, what)) && told[0].2 == picture, "{name} {data}: {told:?}");
+                assert_eq!(pictures.last().map(String::as_str), Some(item.unwrap_or("99")), "{name} {data}");
+                assert!(of(name, dialect, &data, true).0.is_empty(), "{name} {data}");
+            }
+        }
+        // Valid without the symbol alone, or with the period right behind it: one reading.
+        for (data, expected) in [("PIC X(3), .", "X(3)"), ("PIC S99. .", "S99"), ("PIC 9.99. .", "9.99"), ("PIC ZZ9CR, .", "ZZ9CR"), ("PIC ZZ9-. .", "ZZ9-"), ("PIC 99P, .", "99P"), ("PIC PP99. .", "PP99"), ("PIC 99,.", "99,"), ("PIC 99.", "99")] {
+            let (told, pictures) = of(name, dialect, &format!("01 X {data}"), false);
+            assert!(told.is_empty() && pictures == [expected], "{name} {data}: {told:?} {pictures:?}");
+        }
+    }
+    for (name, dialect, expected) in [("IBM", Dialect::Ibm, ["99,", "99.", "-(3),", "PP99,"]), ("MF", Dialect::MicroFocus, ["99", "99", "-(3)", "PP99"]), ("ISO:1985", Dialect::Iso1985, ["99", "99", "-(3)", "PP99"])] {
+        let (told, pictures) = of(name, dialect, "01 X PIC 99, .\n01 Y PIC 99. .\n01 Z PIC -(3), .\n01 W PIC PP99, .", false);
+        assert!(told.is_empty() && pictures == expected, "{name}: {told:?} {pictures:?}");
+    }
 }
 
 /// PICTURE "can be specified only at the elementary item level" (HRLHLHPDF40G; Enterprise COBOL 6.4, SC27-8713-03, p. 207): an

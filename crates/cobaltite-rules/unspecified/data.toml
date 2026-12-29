@@ -289,6 +289,18 @@ scope = "ISO"
 what = "whether an item with S in its picture can have BLANK WHEN ZERO in the standard of 1985"
 searched = "docs/evidence/README.md#blank-when-zero-with-sign: X3.23-1985, VI-22 and VI-30, and its amendments of 1989 and 1993 do not name S; ISO/IEC FCD 1989:2001, p. 829, says that the standard did not specify it, and forbids it from then on; the web in English and Japanese; ACUCOBOL-GT 9.2.5 (BKRFRFDATAS048) and isCOBOL 2020 R1 exclude S in rules of their own, COBOL85 V2.3 of BS2000 does not mention it"
 
+[UDT076]
+name = "unspecified.data.space-before-period-of-picture"
+class = "unknown"
+scope = "ISO, HI"
+what = "whether a comma or a period at the end of a picture belongs to it when spaces stand between it and the period of the entry"
+searched = "docs/evidence/README.md#picture-space-before-period: ISO/IEC FCD 1989:2001, 13.16.38, rule 8 (p. 321), wants the separator period immediately, and its list of changes, item 101 (p. 837), says that spaces may precede it; the FCD of 2010 (pp. 85 and 341) forbids the space; COBOL2002 (3021-3-605-60) has the functions of ISO/IEC 1989:2002 and does not tell"
+values = ["symbol"]
+
+[UDT076.unguaranteed]
+value = "symbol"
+why = "the list of changes of ISO/IEC FCD 1989:2001, item 101, allows the spaces"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"
 UDT063 = "the control literal c\"\", without a character: one space, by the messages for an alphanumeric literal without a character (1010, COBCH1178), which is carried out"

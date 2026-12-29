@@ -191,7 +191,8 @@ fn graph(case: &Case, folder: &Path) -> Result<BTreeMap<String, Option<i64>>, St
         let value = case.options.iter().position(|o| o == name).map_or(default, |at| &case.options[at + 1]);
         if value.is_empty() { String::new() } else { format!("{} = \"{value}\"\n", &name[2..]) }
     };
-    let settings = format!("[project]\nname = \"case\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n{}{}", option("--dialect", "mf"), option("--encoding", ""));
+    let format = case.options.iter().position(|o| o == "--format").map_or("free", |at| &case.options[at + 1]);
+    let settings = format!("[project]\nname = \"case\"\nsources = [\"src\"]\n\n[source]\nformat = \"{}\"\n{}{}", format.to_lowercase(), option("--dialect", "mf"), option("--encoding", ""));
     fs::write(folder.join("cobaltite.toml"), settings).unwrap();
     let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project", ".", "-o", "out"]).current_dir(folder).output().unwrap();
     let Ok(lines) = fs::read_to_string(folder.join("out/graph.ndjson")) else { return Err(shown(&o)) };
@@ -261,6 +262,63 @@ fn one_message_of_blank_when_zero_with_sign_hrlhlhpdf404() {
     }
 }
 
+/// What `run`, `compile` and `java` give for a program in free format before Java or the compiled program runs: `compile` only where the
+/// native options are there.
+fn made(name: &str, source: &str, options: &[&str]) -> Vec<Output> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    fs::create_dir_all(folder.join("w")).unwrap();
+    fs::write(folder.join("M.cbl"), source).unwrap();
+    let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
+    let ways = [Some(vec!["run"]), Some(vec!["java", "-o", "."]), native.ok()].into_iter().flatten();
+    let all = ways.map(|way| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.arg(way[0]).args(["--format", "FREE"]).args(options).arg("../M.cbl").args(&way[1..]).current_dir(folder.join("w")).stdin(Stdio::null()).output().unwrap()
+    });
+    let all = all.collect();
+    fs::remove_dir_all(&folder).unwrap();
+    all
+}
+
+fn with_items(items: &str, statements: &str) -> String {
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}\nPROCEDURE DIVISION.\n{statements}\nSTOP RUN.\n")
+}
+
+/// UDT076 (ISO/IEC FCD 1989:2001, 13.16.38 rule 8 against item 101 of p. 837): refused by default at both pictures, and with
+/// `unguaranteed` accepted with a warning (DAT-640, 641); no word of it where the picture is not valid with the symbol (DAT-658, 661).
+#[test]
+fn a_space_before_the_period_udt076() {
+    const ISO: [&str; 4] = ["--dialect", "ISO:2002", "--rules", "ISO1985"];
+    let accepted = [&ISO[..], &["--unspecified", "UDT076=unguaranteed"]].concat();
+    let source = with_items("01 X PIC 99, .\n01 Y PIC 99. .", "DISPLAY \"RAN\"");
+    for o in made("space-refused", &source, &ISO) {
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(!o.status.success() && o.stdout.is_empty() && errors.matches("(UDT076 ").count() == 2, "{}", shown(&o));
+    }
+    for o in made("space-accepted", &source, &accepted) {
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(o.status.success() && errors.contains("warning") && errors.contains("UDT076 "), "{}", shown(&o));
+    }
+    for o in made("space-separator", &with_items("01 X PIC S99, .\n01 Y PIC ZZ9CR. .", "DISPLAY \"RAN\""), &ISO) {
+        assert!(o.status.success() && !String::from_utf8_lossy(&o.stderr).contains("UDT076"), "{}", shown(&o));
+    }
+}
+
+/// No page tells whether the ideographic space behind a picture is a space for Micro Focus with DBSPACE, the default, and for IBM
+/// (HRLHLHCLANU904; Enterprise COBOL 6.4 Language Reference, p. 50): it is taken as one, as everywhere in a source (DAT-645). A period
+/// with a separator behind it ends the entry for GnuCOBOL, and what follows is told at its place (DAT-594).
+#[test]
+fn a_double_byte_space_behind_a_picture_hrlhlhclanu904() {
+    let source = with_items("01 X PIC 99\u{3000}VALUE 5.\n01 Y PIC 99,\u{3000}VALUE 5.", "DISPLAY X\nDISPLAY Y");
+    for dialect in ["MF", "IBM"] {
+        let all = made("double-byte-space", &source, &["--dialect", dialect]);
+        assert!(all.iter().all(|o| o.status.success()), "{dialect}: {}", shown(&all[0]));
+        assert_eq!(String::from_utf8_lossy(&all[0].stdout), "05\n05\n", "{dialect}");
+    }
+    for o in made("period-separator", &with_items("01 X PIC 99., VALUE \"12.\".", "DISPLAY X"), &["--dialect", "GC"]) {
+        assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains(" 5:15: Incomplete parse"), "{}", shown(&o));
+    }
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -321,7 +379,8 @@ fn each_in_every_way(file: &str) {
         });
         let (said, text) = check(case, &run);
         found.push((3, said, text));
-        if case.status.is_some() {
+        // `analyze` does not take `--rules`.
+        if case.status.is_some() && case.marks[4] != "n/a" {
             let graph = graph(case, &here.join("g"));
             let said = graph.as_ref().err().cloned().unwrap_or_default();
             let nodes = graph.unwrap_or_default();
@@ -371,7 +430,7 @@ fn rows_of(file: &str, table: &str) {
         let ways = case.marks.clone().map(|m| if m == "wrong" { "yes".to_string() } else { m });
         assert_eq!([&row[4], &row[5], &row[6], &row[10], &row[11]], [&ways[0], &ways[1], &ways[2], &ways[3], &ways[4]], "{}", case.id);
         assert!(case.marks[..3].iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
-        assert_eq!(case.marks[4] == "n/a", case.status.is_none(), "{}", case.id);
+        assert!((case.marks[4] == "n/a") == case.status.is_none() || case.options.iter().any(|o| o == "--rules"), "{}", case.id);
         assert_eq!(row[7], format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"), "{}", case.id);
         assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
         let is_defect = case.marks.iter().any(|m| m == "no" || m == "wrong");
@@ -385,6 +444,6 @@ fn rows_of(file: &str, table: &str) {
         }
     }
     // A row which only another test holds yet has no program here.
-    rows.retain(|_, row| row[7].contains("data_cases.rs"));
+    rows.retain(|_, row| row[7] == format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"));
     assert!(rows.is_empty(), "rows without a program: {:?}", rows.keys());
 }

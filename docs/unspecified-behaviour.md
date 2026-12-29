@@ -378,6 +378,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT072` | `unspecified.data.blank-when-zero-with-sign` | unknown | ISO | refuse |
+| `UDT076` | `unspecified.data.space-before-period-of-picture` | unknown | ISO, HI | refuse, unguaranteed |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -980,6 +981,9 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `unguaranteed` gives zeros at each position, with a warning.
 - `UDT072` (ISO:1985): whether an item with `S` in its picture can have `BLANK WHEN ZERO`. X3.23-1985, VI-22, does not name `S`; ISO/IEC FCD 1989:2001, p. 829, says that this standard did not specify it, and forbids it from then on ([evidence](evidence/README.md#blank-when-zero-with-sign)).
   - Refused at every level before the program runs, as no value is recorded. [What to write instead](using/numbers.md#blank-when-zero-with-a-sign-or-a-usage).
+- `UDT076` (ISO from 2002 on, Hitachi): whether a comma or a period at the end of a `PICTURE` belongs to it when spaces stand between it and the period of the entry, as in `PIC 99, .`. ISO/IEC FCD 1989:2001 has both: the period follows "immediately" (13.16.38, rule 8, p. 321), and "one or more spaces may precede" it (list of changes, item 101, p. 837) ([evidence](evidence/README.md#picture-space-before-period)).
+  - Refused by default before the program runs. `unguaranteed` takes the symbol into the picture, with a warning. `measured` refuses, as no source may be measured for them.
+  - A picture which is not valid with the symbol, as `PIC X(3), .`, has one reading and runs. [What to write instead](using/other-results.md#a-comma-behind-a-picture).
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.

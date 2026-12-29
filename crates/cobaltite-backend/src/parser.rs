@@ -208,6 +208,7 @@ impl Parser for GrammarParser {
             parse = parse.with_names(|source| dialect.names(grammars, source));
         }
         parse = parse.with_placeholders(|source| opts.copybook || cobaltite_grammars::base::may_have_placeholders(source));
+        parse = parse.with_picture_end(cobaltite_grammars::decimal_comma::picture_end_of(opts.dialect.or(opts.strict)));
         // As cobaltite_parser does: a copybook by itself does not tell the decimal point.
         if !opts.copybook {
             parse = parse.with_decimal_comma(cobaltite_grammars::decimal_comma::decimal_comma_of(opts.dialect.or(opts.strict)));
