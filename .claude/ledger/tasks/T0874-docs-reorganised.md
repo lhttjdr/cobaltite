@@ -43,3 +43,4 @@ What the user docs do not name yet (docs check of batch 292, 2026-12-29); each i
 ## Added by the PM
 
 docs/ai/graph-export/units.md: the example of the manifest has format 9 and the text says 12; `FORMAT` is 21 after batch 291.
+- 2026-12-30 04:24 pm: takes over T0031 (tasks/done/T0031-docs-translations.md): Its method is obsolete (translations go with each commit); what is behind in content is met when T0874 rewrites the docs.

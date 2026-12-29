@@ -2,7 +2,7 @@
 id: T0016
 title: "GnuCOBOL NUMERIC SIGN: only TRAILING SEPARATE"
 owner: grammar-engineer
-state: planned
+state: dropped
 priority: low
 size:
 estimate_h:
@@ -17,7 +17,7 @@ claims:
   - crates/cobaltite-grammars/kg/**
 evidence: []
 commits: []
-updated: 2026-12-21
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -33,3 +33,4 @@ todo.md "Versions of dialects" 6: cobc 3.2 takes only `NUMERIC SIGN TRAILING SEP
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: goes on inside T0022 (backlog check): tried: cobc refuses LEADING, LEADING SEPARATE and TRAILING without SEPARATE; run --dialect GC takes all three

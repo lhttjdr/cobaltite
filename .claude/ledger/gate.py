@@ -63,6 +63,9 @@ PROVED = {'reader', 'valid', 'claim'}
 
 def proof(task, gate, returns):
     """What is missing in the self-check: lines `kind<TAB>what<TAB>evidence`."""
+    points = f'selfcheck/{task}-points.md'
+    P = re.findall(r'^(P\d+)\b', open(points, encoding='utf8').read(), re.M) if os.path.exists(points) else []
+    if not P: return [f'{points} is missing: the reviewer writes the points of the review BEFORE the work begins (lines "P1 ..."); ask the PM']
     f = f'selfcheck/{task}-{gate}.tsv'
     if not os.path.exists(f): return [f'{f} is missing (kinds: {", ".join(KINDS)}; see task-work, "Self-check with proof")']
     rows = [l.rstrip('\n').split('\t') for l in open(f, encoding='utf8') if l.strip() and l[0] != '#']; bad = []
@@ -72,6 +75,8 @@ def proof(task, gate, returns):
             at = [re.sub(r':\d+(-\d+)?$', '', p.strip('`,;()')) for p in r[2].split() if '/' in p]
             here = [p for p in at if any(os.path.exists(os.path.join(b, os.path.expanduser(p))) for b in ('', '../..', *glob.glob('../../../koopa-rs-*')))]
             if not here and not r[2].startswith('none'): bad.append(f'{r[0]}: names no file or log that exists: {r[1][:60]}')
+    told = {p for r in rows if len(r) > 2 and r[2].strip() for p in re.findall(r'\bP\d+\b', r[1])}
+    bad += [f'point {p} of {points} has no line which answers it (name it in the second column)' for p in P if p not in told]
     bad += [f'no line of kind {k}: {w}' for k, w in KINDS.items() if not any(r[0] == k for r in rows)]
     if returns > 1 and sum(r[0] == 'cause' for r in rows) < returns - 1:
         bad.append(f'{returns} returns: a line `cause` for each from the second on: the common cause, found with the PM, and the search that shows no other place has it')
@@ -86,6 +91,8 @@ def record(verb, task, gate, who, what, to=''):
     if verb == 'submit' and gate in ('design', 'code'):
         bad = proof(task, gate, back[gate])
         if bad: sys.exit(f'{task}: not handed over, the self-check is not whole:\n  ' + '\n  '.join(bad))
+    if verb == 'pass' and gate == 'study' and not os.path.exists(f'selfcheck/{task}-points.md'):
+        sys.exit(f'{task}: the checker of the study writes selfcheck/{task}-points.md first: what the reviews of design and code will ask')
     if verb != 'submit':
         if st[gate] != 'submitted': sys.exit(f'{task}: {gate} was not submitted (it is {st[gate]})')
         if who == by[gate]: sys.exit(f'{task}: the author cannot review the own work')

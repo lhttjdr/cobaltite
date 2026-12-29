@@ -34,3 +34,6 @@ todo.md "Data of GnuCOBOL's test suite": @OPTIONS of Fujitsu with -std=default; 
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: takes over T0012 (tasks/done/T0012-gnucobol-unreserved-words.md): Accepts one form more than cobc; no wrong result.
+- 2026-12-30 04:24 pm: takes over T0016 (tasks/done/T0016-gc-numeric-sign.md): Gap still there, half an hour with the other cobc differences.
+- 2026-12-30 04:24 pm: takes over T0474 (tasks/done/T0474-gc-testsuite-data.md): Same list as T0022, which names both items too.

@@ -7,11 +7,12 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: dropped
 worktree:
 branch:
 depends: 
 claims:
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -27,3 +28,4 @@ From docs/todo.md (item group 8 in tasks/T0451-todo-cleanup.md Result). Calls: H
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: goes on inside T0614 (backlog check): tried: every HITACHI program is refused ("no rules for run.arithmetic ... and 81 others")

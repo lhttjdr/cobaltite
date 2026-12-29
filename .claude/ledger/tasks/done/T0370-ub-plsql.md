@@ -7,11 +7,12 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: merged
 worktree: ../koopa-rs-t0370-ub-plsql
 branch: t0370-ub-plsql
 depends: T0359
 claims: see item 12 of the split list in tasks/T0356-unspecified-behaviour-policy.md (Result)
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -32,3 +33,4 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 
 ## Notes for others
 - 2026-12-24 10:53 pm: brief addition (lesson of 2026-12-24 round): every registered point needs a test that drives a program to its refusing place and pins the code (point()/unspecified_text), at the default and a non-default level, test name/comment citing the manual page; an unreachable place is not a point (retire the code). Self-check this before reporting; reviewers reject otherwise.
+- 2026-12-30 04:24 pm: done already, found by the backlog check (studies/backlog-1.tsv): 5 of 5 UPL rows registered; crates/cobaltite-rules/tests/unspecified_sql.rs:283-349, cobaltite-interp/tests/sql/cases.rs:3690-3763, apps/cobaltite-cli/tests/oracle.rs:2363 (upl001). What else is unsettled in PL/SQL is refused as "not supported yet", 2 places name no page (run.rs:7967, 8186).

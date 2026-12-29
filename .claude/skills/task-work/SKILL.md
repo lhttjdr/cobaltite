@@ -42,6 +42,10 @@ Builds, checks and tests run in the pool, never on the development machine (user
 - `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <machine> <worktree> '<command>'` sends the worktree and runs the command in folders of its own. Write no script of your own for it. The PM names the machine.
 - The code of a task and its tests are committed together; nothing untested is committed and nothing red is pushed. With no machine up, go on with code, docs and reading, and tell the PM.
 
+## Review points first
+
+The points of the review are known before the work begins (user, 2026-12-30): `ledger/selfcheck/T####-points.md`, lines `P1 …`, `P2 …`, written by a reviewer from the study, the design, `cases.md` and `returns.tsv` of the same area. Read them before you write the first line; design and code are made to answer them, not checked against them afterwards. A point that does not hold for the task is answered with the reason. Is the file missing, ask the PM for it and do not begin.
+
 ## Self-check with proof
 
 The aim is a pass at the first review (user, 2026-12-30). The bar of the review does not move: the work before it does. Most returns had one of four causes which the author can find alone: another place answers the same question and was forgotten; a refusal stops valid programs; a refusal without a remedy, or with one that was never tried; a sentence about the code or a result which nobody checked.
@@ -58,6 +62,7 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 | `question` | each question of `cases.md` that applies | the row that answers it |
 | `cause` | from the second return on, one for each: the common cause of the points returned, not the points | the search that shows no other place has it |
 
+- Each point `P#` is named in the second column of the line that answers it; `gate.py proof` counts them.
 - Then read your own diff once as the reviewer, with the wish to return it: for each new condition, flag, copy or early return, name the program for which it is wrong, and try it.
 - A change after a return is a change like any other: renew the lines it touches. Many returns came from the correction of the one before.
 - Where two tasks of the batch touch the same function, read the other one's design before you hand in, and say in a `reader` line what you rely on there.
