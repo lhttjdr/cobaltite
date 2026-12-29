@@ -2,7 +2,7 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4

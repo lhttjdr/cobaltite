@@ -14,7 +14,7 @@ size: M
 estimate_h: 5
 actual_min: 121
 progress: 80
-updated: 2026-12-29 23:38
+updated: 2026-12-29 23:40
 ---
 
 ## Brief
@@ -75,6 +75,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 23:24 → 23:28 runtime-engineer (4 min, design and table after review 5, no code)
 - 2026-12-29 23:30 → 23:32 runtime-engineer (2 min, design and table after review 6, no code)
 - 2026-12-29 23:36 → 23:38 runtime-engineer (2 min, design and table after review 7, no code)
+- 2026-12-29 23:40 → (open) runtime-engineer (loop 2, code)
 
 ## Log
 

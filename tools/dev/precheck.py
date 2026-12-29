@@ -3,13 +3,15 @@
 --batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown.
 
 Everything is told of the difference between HEAD and its merge base with <base>, so what
-was there before is never reported. The tests are in precheck_test.py.
+was there before is never reported. With `text`, what is not committed yet counts too. The tests are in precheck_test.py.
 """
 import bisect
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 
 # ---- git ----
@@ -17,6 +19,21 @@ from collections import Counter
 
 def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True).stdout.decode("utf-8", "replace")
+
+
+def with_uncommitted():
+    """HEAD, or a commit on top of it with everything that is not committed yet (new files too); index and branch stay as they are."""
+    if not git("status", "--porcelain").strip():
+        return "HEAD"
+    with tempfile.TemporaryDirectory() as folder:
+        def of_copy(*args):
+            env = {**os.environ, "GIT_INDEX_FILE": os.path.join(folder, "index")}
+            return subprocess.run(["git", *args], check=True, capture_output=True, env=env).stdout.decode().strip()
+
+        of_copy("read-tree", "HEAD")
+        of_copy("add", "-A", ":/")
+        tree = of_copy("write-tree")
+    return git("commit-tree", tree, "-p", "HEAD", "-m", "not committed yet").strip()
 
 
 class Change:
@@ -747,7 +764,7 @@ def main():
     if set(options) - {"--batch", "--old-branches"}:
         sys.exit(__doc__)
     is_batch = "--batch" in options
-    change = Change(base)
+    change = Change(base, with_uncommitted() if what == "text" else "HEAD")
     if what == "text":
         found = text_checks(change, is_batch)
     elif what == "notes":

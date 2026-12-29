@@ -82,3 +82,5 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:39	T1017	return	design	a9d3ad5529121b558	one false sentence: first_there does know SAME RECORD AREA	design
 2026-12-29 23:39	T0886	pass	design	aa2e9b8b674cbe87b	changes since round 7 against the code, rows 1265, 1266	
 2026-12-29 23:40	T1009	submit	design	a5cee3df765e500a6	design-review6.patch; page and rows for review 5	
+2026-12-29 23:41	T1017	submit	design	a0b3be8e0af3100eb	design-simple-rule-round6.diff, 2 lines	
+2026-12-29 23:42	T1017	pass	design	a9d3ad5529121b558	round 6, the two lines; earlier rounds the rest	

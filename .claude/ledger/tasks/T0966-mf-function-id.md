@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 8
@@ -12,8 +12,8 @@ branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
 progress: 20
-actual_min: 39
-commits: [1450d6f6c]
+actual_min: 46
+commits: [1450d6f6c, 8d48ee950]
 batch: 297
 ---
 
@@ -28,6 +28,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 09:31 manual-researcher: a page says it outright that conditions end when their value is found; added to MUF-080, 108 to 111, 9fc868cae.
 - 2026-12-29 23:18 runtime-engineer: loop 1 started (design page and table for part (a), design files only).
 - 2026-12-29 23:30 runtime-engineer: internal design and table ready for rules-reviewer, 1450d6f6c. No code, nothing compiled.
+- 2026-12-29 23:43 runtime-engineer: design corrected for design-review-2, all points, 8d48ee950.
 
 ## Time
 
@@ -35,9 +36,28 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 08:55 → 09:12 manual-researcher
 - (in the time of T1003)
 - 2026-12-29 23:18 → 23:30 runtime-engineer (12 min)
-- 2026-12-29 23:36 → (open) runtime-engineer
+- 2026-12-29 23:36 → 23:43 runtime-engineer (7 min)
 
 ## Result
+
+### After design-review-2 (8d48ee950; replaces the two steps, 231, 083, 249 and the needs from T1126 below)
+
+200 rows, MUF-252 to 275 new. Five slices, listed with their rows in the page: 1 core (63), 2 order (41), 3 forms (76), 4 conditions (15), 5 receivers (5, needs T1126).
+
+1. 231 and 083 look in the run: input and output are noted when done, by channel; 249 is settled (not activated). Rows 252 to 255, 270.
+2. 229: the caller compares nothing of another unit. The run notes which units are entered, with what each keeps (known for the unit): refused at the second entry. Row 256 for the first execution, 257 for the limit of the simple rule.
+3. Table "Functions this design uses": exists with file and line, or new, and the answer when not known.
+4. Arguments have a role of their own; ends, blocks and `known` are in the needs from T1126.
+5. Functions in a receiver's subscript are slice 5; until then MUF-271 refuses them. Rows 271 to 273.
+6. 225: the bytes of the operands are held; in slice 5, as it is a receiver.
+7. Rows 259 to 269. The sent function beside a receiver's subscript in STRING, UNSTRING and INSPECT is the point (268).
+8. Column check corrected for 17 rows. 9. MUF-251 has the subject of EVALUATE and the subscript in a combined condition.
+
+Small points: 239, 124, 028, 084, 089, 103, 104 corrected.
+
+Found outside the task: `PERFORM FUNCTION INTEGER (2.5) TIMES` runs for MF, though xgo1742952254119 (VC 12.0) wants an item of the Data Division (MUF-118 refuses the user function there); `STOP RUN RETURNING 3` is refused for MF, though qki1742952401931 has RETURNING. Both seen with the main binary of 2026-12-29 00:53.
+
+### First hand-over (1450d6f6c)
 
 Loop 1, for review: `design/mf-user-functions.md` (241 lines), `design/cases/mf-user-functions.tsv` (176 rows, MUF-223 to 251 new; 150 to 222 stay reserved for T1047 and T1048, commit b0567461e), three points in `docs/evidence/micro-focus.md#mf-user-functions`. The reviewer also has to read the answers to Review 1, below.
 

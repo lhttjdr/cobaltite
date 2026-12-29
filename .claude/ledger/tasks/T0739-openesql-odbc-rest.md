@@ -2,7 +2,7 @@
 id: T0739
 title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table
 short: ODBC 其余写法
-state: planned
+state: running
 priority: high
 owner: docs-writer
 worktree: /home/demo/Workspaces/koopa-rs-t0739-openesql-odbc-rest

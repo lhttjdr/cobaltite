@@ -185,6 +185,33 @@ class Refusals(unittest.TestCase):
                 os.chdir(before)
 
 
+class Uncommitted(unittest.TestCase):
+    def test_changes_and_new_files_which_are_not_committed_are_checked(self):
+        before = os.getcwd()
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)
+            try:
+                git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+                git("init", "-q")
+                git("config", "user.name", "t")
+                git("config", "user.email", "t@t")
+                with open("a.md", "w") as f:
+                    f.write("one\n")
+                git("add", "a.md")
+                git("commit", "-qm", "a")
+                self.assertEqual(p.with_uncommitted(), "HEAD")
+                with open("a.md", "a") as f:
+                    f.write("two\n")
+                with open("new.md", "w") as f:
+                    f.write("three\n")
+                change = p.Change("HEAD", p.with_uncommitted())
+                self.assertEqual(sorted(change.files), ["a.md", "new.md"])
+                self.assertEqual(change.added["a.md"], {2})
+                self.assertEqual(p.git("diff", "--cached", "--name-only"), "")
+            finally:
+                os.chdir(before)
+
+
 class Guide(unittest.TestCase):
     def test_new_points_which_the_guide_does_not_name(self):
         points = "crates/cobaltite-rules/unspecified/a.toml"
