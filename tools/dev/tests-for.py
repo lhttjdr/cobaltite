@@ -9,6 +9,7 @@ task; the full test of a batch runs everything, without a selection.
 """
 import os
 import re
+import shlex
 import subprocess
 import sys
 from collections import OrderedDict, defaultdict
@@ -390,7 +391,7 @@ class Needed:
                 self.test(root, test, path)
             if path == root:
                 ways = [t.name for t in tests if t.path == path and self.has_program(root, t)]
-                self.ways.update({f"{path}::{t}#": path for t in ways})
+                self.ways.update({f"{path}::{t}": path for t in ways})
         if not roots:
             self.unknown.append(path)
 
@@ -411,13 +412,15 @@ class Needed:
     def data(self, path):
         folder, name = path.rsplit("/", 1)
         stem = name.split(".")[0]
+        if folder.endswith("/tests/three_ways"):
+            return self.list_of_three_ways(path, name)
         if name.endswith("_cases.txt"):
             before, now = blocks(self.old(path)), blocks(self.tree.read(path))
             ids = [i for i in now if i and before.get(i) != now[i]]
             if before.get("", "") == now[""] or not before[""]:
                 return self.of_file(path, name, ids)
         if name.endswith(".cbl") and self.is_compared(path):
-            self.ways[f"{path}#"] = path
+            self.ways[path] = path
         if folder.endswith("/tests/oracle-statements") and self.statement(folder, stem.removesuffix("-after"), path):
             return None
         if self.of_file(path, name, [stem]) or stem != name and self.of_file(path, stem, [stem]):
@@ -469,6 +472,18 @@ class Needed:
             if here:
                 return found + here
         return found
+
+    def list_of_three_ways(self, path, name):
+        """The programs of the lines which came, went or changed. The lines of the other lists are for messages, not for programs."""
+        if name != "differences.tsv":
+            return self.notes.append(f"{path}: its lines name no programs, so name the ones they are for in COBALTITE_THREE_WAYS; the run of all programs judges the list")
+        before, now = (set(text.splitlines()) for text in (self.old(path), self.tree.read(path)))
+        for line in sorted(before ^ now):
+            program = "" if line.startswith("#") else (line.split("\t") + [""])[1]
+            if program:
+                # A comma parts the names in the variable.
+                self.ways[program if "," not in program else program.split(",")[0] + "*"] = path
+        return None
 
     def is_compared(self, path):
         """Whether three_ways takes the program, as `in_files` there: no more files, no options but the dialect."""
@@ -541,7 +556,7 @@ class Needed:
         for command, why in self.others.items():
             yield command, short(why)
         if self.ways:
-            yield f"COBALTITE_THREE_WAYS={','.join(self.ways)} {CARGO} -p cobaltite-cli --test three_ways -- three_ways", "the programs of changed tests"
+            yield f"COBALTITE_THREE_WAYS={shlex.quote(','.join(self.ways))} {CARGO} -p cobaltite-cli --test three_ways -- three_ways", "the programs which changed, or whose lines did"
         for test, why in self.databases.items():
             only = f"COBALTITE_STATEMENTS={os.path.commonprefix(sorted(self.statements))} " if self.statements and test == "statements_of_pro_cobol" else ""
             yield f"{only}COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh {test}", f"needs a database: {short(why)}"
