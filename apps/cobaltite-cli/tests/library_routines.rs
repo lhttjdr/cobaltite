@@ -120,6 +120,22 @@ stop run.
 const RULE: &str = "CAL003";
 const MF: [&str; 4] = ["--format", "FREE", "--dialect", "MF"];
 
+/// `check` tells the routine also where a literal with a prefix names it (HRLHLHCLANU014F001; the control literal of 12.0,
+/// 8kfo6_Dgq24rHRNIhKKfRg), itself, in an item or in a constant, and not that the programs of the item are not known.
+#[test]
+fn check_tells_them_in_literals_with_a_prefix_hrlhlhclanu014f001() {
+    let work = work("library-check-prefix");
+    let source = "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 p pic x(20) value z\"PC_PRINT_FILE\".\n\
+        78 k value c\"PC_PRINT_FILE\".\nprocedure division.\ncall z\"PC_PRINT_FILE\".\ncall c\"PC_PRINT_FILE\".\ncall X\"50435F5052494E545F46494C45\".\ncall p.\ncall k.\nstop run.\n";
+    fs::write(work.join("m.cbl"), source).unwrap();
+    let (all, code) = document(&work, &["check", "--json", "--format", "FREE", "--dialect", "MF:VC-12.0", "m.cbl"]);
+    let found = told(&all, RULE);
+    assert_eq!(found.iter().map(|f| f.2).collect::<Vec<_>>(), [8, 9, 10, 11, 12], "{all}");
+    assert!(found.iter().all(|f| f.3.contains("CALL \"PC_PRINT_FILE\": a routine of the Micro Focus library (HRCLRHCALL5R")), "{all}");
+    assert!(told(&all, "CAL001").is_empty(), "{all}");
+    assert_eq!(code, Some(0), "{all}");
+}
+
 /// `check` tells each CALL with the page of the routine (HRCLRHCALL5R; X"91": prcblr of Object COBOL 4.1), as a remark,
 /// which leaves the exit code; not X"AF" (HRCLRHCALL6W), and nothing about "the name of an item" for a number.
 #[test]

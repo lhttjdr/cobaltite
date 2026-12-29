@@ -390,8 +390,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let literal = name.child_named("alphanumericLiteral").filter(|_| !name.has_child("concatenatedLiteral"));
         // [MF] CALL of a program prototype alone calls the program which that names (HRLHLHPDF804).
         let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| x.program.clone());
-        let by_number = || hexadecimal(&text_of(&name)).filter(|_| p.library().is_some());
-        let to: Vec<String> = literal.and_then(|l| unquoted(&text_of(&l))).or_else(by_prototype).or_else(by_number).into_iter().collect();
+        let to: Vec<String> = literal.and_then(|l| name_in(p, &text_of(&l))).or_else(by_prototype).into_iter().collect();
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
@@ -1121,7 +1120,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     }
     for (step, entry) in entries {
         let Some(entry) = entry else { continue };
-        let Some(name) = entry.child_named("literal").and_then(|l| unquoted(&text_of(&l))) else { continue };
+        // The null of Z"SUB" stays in the name of an entry point, so that no CALL finds it: it is not told.
+        let text = entry.child_named("literal").map(|l| text_of(&l)).filter(|t| !t.trim().starts_with(['Z', 'z']));
+        let Some(name) = text.and_then(|t| name_in(p, &t)) else { continue };
         let names = entry.children_named("dataName");
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
@@ -1195,17 +1196,42 @@ fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
     })
 }
 
-/// The name of a program in a hexadecimal literal, `X"43424C5F"`, upper case; for one byte from X"80" on the literal
-/// itself, `X"91"`, the number of a routine of the library. `None` for other bytes, which are characters of an encoding.
-fn hexadecimal(text: &str) -> Option<String> {
+/// The bytes of a hexadecimal literal with an even number of digits, `X"43424C5F"`.
+fn hexadecimal(text: &str) -> Option<Vec<u8>> {
     let digits = text_in(text.trim().strip_prefix(['X', 'x'])?)?;
-    if digits.is_empty() || digits.len() % 2 != 0 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
+    crate::syntax::hexadecimal_bytes(&digits, crate::syntax::OddDigits::Refused)
+}
+
+/// The name which the literal of a CALL gives, upper case: without the spaces and NULs around it, as the run takes it, so
+/// that `Z"SUB"` is SUB, but `C"SUB\n"` is not. For one byte from X"80" on it is the literal itself, `X"91"`, the number
+/// of a routine of the library. `None` where it is not known.
+fn name_in(p: &Program, literal: &str) -> Option<String> {
+    if let Some(name) = unquoted(literal) {
+        return Some(name);
     }
-    let bytes: Vec<u8> = (0..digits.len()).step_by(2).map(|i| u8::from_str_radix(&digits[i..i + 2], 16).expect("hexadecimal digits")).collect();
-    match bytes[..] {
-        [n] if n >= 0x80 => Some(format!("X\"{n:02X}\"")),
-        _ => String::from_utf8(bytes).ok().filter(|t| t.is_ascii()).map(|t| t.trim_matches([' ', '\0']).to_uppercase()),
+    if let Some([n @ 0x80..=0xFF]) = hexadecimal(literal).as_deref().filter(|_| p.library().is_some()) {
+        return Some(format!("X\"{n:02X}\""));
+    }
+    characters_in(p, literal).map(|t| t.trim_matches([' ', '\0']).to_uppercase()).filter(|t| !t.is_empty())
+}
+
+/// The characters of an alphanumeric literal, also of one with a prefix: `Z"SUB"` with its null (HRLHLHCLANU014F001),
+/// the control literal `C"SUB"` (8kfo6_Dgq24rHRNIhKKfRg) and `X"535542"`. `None` where they are not known: for a literal
+/// which is refused, and for hexadecimal digits which are no ASCII, or of a program whose characters are EBCDIC.
+pub(crate) fn characters_in(p: &Program, literal: &str) -> Option<String> {
+    let literal = literal.trim();
+    let quoted = literal.get(1..).unwrap_or_default().trim_start();
+    match literal.chars().next()? {
+        '"' | '\'' => text_in(literal),
+        'Z' | 'z' => text_in(quoted).filter(|t| !t.is_empty()).map(|t| t + "\0"),
+        'C' | 'c' => {
+            let text = crate::syntax::control_literal(quoted).ok()?;
+            crate::syntax::control_literal_refused(literal, &text, &p.settings.rules).is_none().then_some(text)
+        }
+        'X' | 'x' if p.library().is_some() && p.settings.rules.storage.ebcdic != Some(true) => {
+            String::from_utf8(hexadecimal(literal)?).ok().filter(|t| t.is_ascii())
+        }
+        _ => None,
     }
 }
 
@@ -1240,7 +1266,7 @@ pub(crate) type Found = Result<(Vec<String>, Option<String>), String>;
 pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) -> Vec<Found> {
     let p = &model.programs[id];
     let targets = resolved(p);
-    let name = |text: String| text.trim().to_uppercase();
+    let name = |text: String| text.trim_matches([' ', '\0']).to_uppercase();
     let of = |call: &Call| -> Found {
         let unnamed = || format!("{} is not the name of an item", call.text);
         let target = if call.by_cics {
@@ -1279,6 +1305,16 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) ->
     p.calls.iter().map(|c| if c.to.is_empty() { of(c) } else { Ok((c.to.clone(), None)) }).collect()
 }
 
+/// The name in the literal of a CALL as it is written, upper and lower case: also of `Z"..."` and `C"..."`.
+pub(crate) fn written_name(literal: &str) -> Option<String> {
+    let literal = literal.trim();
+    let text = match literal.strip_prefix(['C', 'c']) {
+        Some(quoted) => crate::syntax::control_literal(quoted.trim_start()).ok(),
+        None => text_in(literal.strip_prefix(['Z', 'z']).unwrap_or(literal).trim_start()),
+    };
+    text.map(|t| t.trim_matches([' ', '\0']).to_string())
+}
+
 /// What is in a literal, as it is written.
 pub(crate) fn text_in(literal: &str) -> Option<String> {
     let quote = literal.chars().next().filter(|c| matches!(c, '"' | '\''))?;
@@ -1301,7 +1337,7 @@ fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
     match of.definition {
         Definition::Constant(c) => {
             let constant = &owner.constants[c];
-            names_of(text_in(&constant.value).map(|t| (vec![t], None)).ok_or_else(|| format!("{} is not a constant with an alphanumeric literal", constant.name)))
+            names_of(characters_in(owner, &constant.value).map(|t| (vec![t], None)).ok_or_else(|| format!("{} is not a constant with an alphanumeric literal", constant.name)))
         }
         Definition::Item(i) if of.program != id => Err(format!("{} is in a program around this one", owner.items[i].name.as_deref().unwrap_or("FILLER"))),
         Definition::Item(_) if !p.flow.complete || !p.gaps.is_empty() => Err("the flow of the program is not known in full".to_string()),
@@ -1314,10 +1350,10 @@ fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
 /// this many; with more, none is told.
 const MOST: usize = 64;
 
-/// The names which values give: without trailing spaces, none empty.
+/// The names which values give: without trailing spaces and NULs, none empty.
 fn names_of(found: Found) -> Found {
     let (values, why) = found?;
-    let mut names: Vec<String> = values.iter().map(|v| v.trim_end().to_string()).filter(|v| !v.is_empty()).collect();
+    let mut names: Vec<String> = values.iter().map(|v| v.trim_end_matches([' ', '\0']).to_string()).filter(|v| !v.is_empty()).collect();
     names.sort();
     names.dedup();
     Ok((names, why))
@@ -1466,7 +1502,7 @@ fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId
         let whole = match upper.as_str() {
             "SPACE" | "SPACES" => " ".repeat(at_size),
             "ZERO" | "ZEROS" | "ZEROES" if at == leaf && kind == Kind::Digits => return Some("0".repeat(size)),
-            _ => match text_in(text.trim()) {
+            _ => match characters_in(p, text) {
                 Some(t) if t.is_ascii() => t,
                 // A number, into an integer item.
                 _ if at == leaf && kind == Kind::Digits && !upper.is_empty() && upper.bytes().all(|b| b.is_ascii_digit()) => return fit(&upper),
@@ -1514,7 +1550,7 @@ fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId
                         None => item_values(p, targets, i, seen),
                     },
                     Some((_, Target { definition: Definition::Constant(c), .. })) => {
-                        text_in(&p.constants[c].value).map(|t| (vec![t], None)).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
+                        characters_in(p, &p.constants[c].value).map(|t| (vec![t], None)).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
                     }
                     _ => Err(format!("{what} is not an item of this program")),
                 };
@@ -2026,7 +2062,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         let library = self.files[f][u].library;
         let names = if call.to.is_empty() { &call.candidates } else { &call.to };
         // The case of a literal is as it is written; that of a name in an item is not known here.
-        let written = text_in(call.text.trim()).map(|t| t.trim_matches([' ', '\0']).to_string());
+        let written = written_name(&call.text);
         let told = names.iter().filter_map(|name| {
             let name = written.as_ref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
             let is_given = self.find(f, u, false, &name.to_uppercase()).is_some();
