@@ -2,15 +2,15 @@
 id: T0789
 title: Micro Focus - USAGE BIT at level 14, part 3: boolean expressions, COMPUTE, EVALUATE, INSPECT, functions
 short: USAGE BIT 其余部分
-state: running
+state: review
 priority: high
 owner: java-engineer
 size: M
 estimate_h: 2.0
-progress: 85
+progress: 100
 depends: [T0788]
 claims: []
-commits: []
+commits: [5da091bc8]
 ---
 
 ## Brief
@@ -27,21 +27,26 @@ Worktree /home/demo/Workspaces/koopa-rs-t0789-mf-bit-expressions, branch t0789-m
 ## Time
 
 - 2026-12-29 11:41 → 12:09 java-engineer (11:43 to 11:46 for T0994)
+- 2026-12-29 12:10 → 13:09 java-engineer, one span for T0789, T0994 and T1116 (T1116 has its own line for it)
 
 ## Log
 
+- 2026-12-29 pm: takes over T0587 (brief: tasks/done/T0587-mf-functions-13-15-chm.md); its points are part of this task.
+
 - 2026-12-27 03:11 pm: created from the report of T0781 and T0774.
 - 2026-12-29 12:09 java-engineer: code, tests, docs written; not compiled (no machine today). Blocked on a pool machine.
+- 2026-12-29 12:33 java-engineer: first run, 13 failures. Real: the interpreter gave a function the packed bytes of a bit item instead of its 0 and 1 (`Machine::characters`). The rest: lists and tests; STF-036, 232, 250 stale on 569d9b11d, right on main.
+- 2026-12-29 13:03 java-engineer: moved onto main ee25a9b97 without conflicts; named tests green; disk of the machine full in between.
+- 2026-12-29 13:09 java-engineer: committed 5da091bc8 (one commit, not two); precheck green.
 
 ## Result
 
-Nothing compiled, nothing committed. Worktree uncommitted on 569d9b11d; the same tree as two patches in /home/demo/.cobaltite/patches/batch294/:
-1. t0789-1-function-levels-on-569d9b11d.patch: the first commit (levels of the two boolean functions).
-2. t0789-2-boolean-expressions-on-1.patch: expressions, COMPUTE, conditions, EVALUATE, both functions, points UDT070 and UDT071, docs.
+5da091bc8 on main ee25a9b97, one commit (the levels of the two functions are in it).
 
-Run: `bash /home/demo/.cobaltite/scratch-moved/t0789.sh <machine>`. Its second step writes crates/cobaltite-java/src/Unspecified.java and the diagram overview: copy them back before the rest. Patch 1 is to be compiled and tested alone too (`-p cobaltite-interp --test programs --test micro_focus_dbcs`, `-p cobaltite-rules --test design_cases`) before it is committed. Then precheck.sh on the committed branch.
-
-INSPECT of a bit item is refused with its page (needs USAGE DISPLAY, HRLHLHPDF90C). Bit items in Java are T0790, compiled T0804.
+- Review 1 answered: `classCondition` is as on main; IBM:6.4 with CLASS B-AND, B-OR, B-XOR, B-EXOR and MF before level 12 with `IF B-AND = 1`, `EVALUATE B-AND`, `WHEN B-NOT` are in `dialects.rs`; counts of UDT 66/60; `has_not` does not look into the arguments of functions, with a test; the ISO drafts are the basis of `zeros` in UDT070.
+- Tests: micro_focus_bits 28, programs 94, micro_focus 221 (5 ignored), micro_focus_dbcs 62, dialects 198, unspecified (Java) 2, strings_cases 3, design_cases 4, dialect_questions 2, manual_pages 3; check without warnings. precheck of 141b4e17a: all ok but two line numbers in the inventory; corrected in 5da091bc8, whose text step is ok (no code changed).
+- Not run, as told: golden (the grammar changed: the batch needs COBALTITE_GOLDEN=full), three_ways, semantics.
+- INSPECT of a bit item is refused with its page (needs USAGE DISPLAY, HRLHLHPDF90C). Bit items in Java are T0790, compiled T0804.
 
 ## Notes for others
 - 2026-12-27 pm: add the test missing from T0788: BINLIT"BOOLEAN" inside a program without PICTURE 1 (literal before it a number, after it boolean).

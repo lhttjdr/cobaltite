@@ -6,6 +6,7 @@
 //! tenth file is formatted; `COBALTITE_GOLDEN=full` formats all.
 
 mod parallel;
+mod selection;
 
 use std::path::{Path, PathBuf};
 
@@ -1792,7 +1793,8 @@ fn case_leaves_the_currency_sign() {
 
 /// The programs of `tests/compile` show the same after `cobaltite format` in five styles: output, exit code, and messages but for
 /// the numbers in them, as lines move; `debugging` shows the numbers of its lines itself (DEBUG-LINE). Each program has one of the
-/// styles, in turn. By default every eighth program; `COBALTITE_GOLDEN=full` does all.
+/// styles, in turn. By default every eighth program; `COBALTITE_GOLDEN=full` does all, and `COBALTITE_CASES` those it names, in the
+/// style which they have when all are done.
 #[test]
 fn the_programs_of_the_compile_tests_run_the_same() {
     const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile");
@@ -1818,7 +1820,10 @@ fn the_programs_of_the_compile_tests_run_the_same() {
     };
     let mut names: Vec<String> = std::fs::read_dir(programs).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
-    let cases: Vec<(String, usize)> = names.iter().step_by(if full() { 1 } else { 8 }).enumerate().map(|(i, n)| (n.clone(), i % STYLES.len())).collect();
+    let is_whole = selection::Selection::given().is_whole();
+    let step = if full() || !is_whole { 1 } else { 8 };
+    let cases: Vec<(String, usize)> = names.iter().step_by(step).enumerate().map(|(i, n)| (n.clone(), i % STYLES.len())).collect();
+    let cases = selection::selected(cases, |(name, _)| name);
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("format-{}", std::process::id()));
     // Whether the file changed, and what differs.
     let results = parallel::each(&cases, || (), |_, (name, style)| -> (bool, Option<String>) {
@@ -1886,6 +1891,6 @@ fn the_programs_of_the_compile_tests_run_the_same() {
     let changed = results.iter().filter(|r| r.0).count();
     let wrong: Vec<String> = results.into_iter().filter_map(|r| r.1).collect();
     assert!(wrong.is_empty(), "{} of {}:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
-    assert!(changed * 2 > cases.len(), "only {changed} of {} files changed", cases.len());
+    assert!(!is_whole || changed * 2 > cases.len(), "only {changed} of {} files changed", cases.len());
     std::fs::remove_dir_all(&work).unwrap();
 }

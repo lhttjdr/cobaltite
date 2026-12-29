@@ -8,6 +8,7 @@ use std::process::{Command, Output, Stdio};
 
 mod library;
 mod parallel;
+mod selection;
 
 use library::{cases, cobaltite, differs, folder, shown, warns, work, Case, Java};
 
@@ -41,6 +42,7 @@ fn library_cases_in_java() {
     let made = javac(&runtime, None, &java_files(&runtime));
     assert!(made.status.success(), "{}", shown(&made));
     fs::remove_file(runtime.join("M.class")).unwrap();
+    let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let here = folder(&work, case);
         let made = translated(case, &here);

@@ -2,7 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0912-procobol-values
@@ -11,8 +11,8 @@ depends: [T0870, T0911]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
-progress: 90
-actual_min: 209
+progress: 95
+actual_min: 249
 ---
 
 ## Brief
@@ -75,8 +75,10 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 11:11 → 2026-12-29 11:34 procobol-engineer
 - 2026-12-29 11:35 → 2026-12-29 11:54 procobol-engineer
 - 2026-12-29 11:58 → 2026-12-29 12:15 procobol-engineer (5 min here, 12 min on T0913)
+- 2026-12-29 12:21 → 2026-12-29 13:07 procobol-engineer (about 5 min of it the table of T0913)
 
 ## Log
+- 2026-12-29 13:07 procobol-engineer: step 3 compiled and run for the first time, both points of its second review done; see Result. No commit, as told: after-review.patch
 - 2026-12-29 12:15 procobol-engineer: m17.py run, the 4 points of the review of step 3 and the notes corrected, both patches rebuilt; waits for a machine
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
 - 2026-12-29 08:16 Cases C22 to C32 for a NUMBER of 39 or 40 digits, with the form proposed and three questions. No code. Stopped for the review of the case table
@@ -114,6 +116,14 @@ Measured with m17.py on i-002808bf7ceabee5f at 12:00, the same at AL32UTF8 and J
 - Left: ORA-01406 of release 8.0 for a text cut in a host table.
 
 ## Result
+
+**After the second review (2026-12-29 13:07).** ~/.cobaltite/patches/batch295/t0912/after-review.patch, against the staged tree b9e9ec7e6 of koopa-rs-join-sql5-295, gives the tree 40f08b858. It holds step 3 AND the corrections: step 3 was in neither koopa-rs-join-sql5-295 nor koopa-rs-t0971-check. On t0971-check (as of 13:03) it has two conflicts, both "keep both sides": the literal of `Executing` in sql.rs (`dates` and `columns`), and two sections of docs/evidence/sql.md.
+- m18.py (oci-18.txt, 434 lines, the same at both databases; also in patches/batch295/t0912/m18). Order of Pro*COBOL: OPEN is no error, each FETCH into a number is -932, also for a NULL and without a row, for a cursor and a cursor variable. The cursor stays at its row: a FETCH into a text gets it, at each number of rows ahead. So -932 is no longer USQ117 (PHV-264). After -3400 the row depends on the rows ahead: USQ117 stays, its text, `what`, guide and change table name it (PHV-265, fetch-after-no-number.cbl).
+- Also measured, and the code follows: '5-', '1E', '1.2.3', X'0D' and bytes which are no character of the set are -3400, a line feed around is as a blank, BFILE is -932. Still refused: a text beyond a NUMBER, BINARY_FLOAT and BINARY_DOUBLE (numbers measured, no rule found), JSON.
+- Changed result found by the run: samecharset-number (X'E38182FF' into a number) was refused and is SQLCODE -3400; it moved to tests/oracle. The CSTOP test used that refusal and has another one.
+- hostmf.cbl did not compile on the joined tree: its literals 1.0E+100 are beyond Micro Focus's range (now 1.0E+30).
+- Tests: description texts_into_numbers 72 lines; interp sql 383; java sql 417; compile null_with_unsafe_null 1; guide_sqlerrd 6; rules unspecified_sql, docs_contents, manual_pages, design_cases 51; java unspecified and texts_into_numbers 3; check without warnings. Oracle, filter with_the_database, whole tables: 133 of 137 programs right by run and compiled, 133 in Java, 63 of 67 refusals; the others (test programs, no code) corrected and run again alone, green; CSTOP green. Not run: the other Oracle suites and tests, ODBC, golden, NIST, precheck (nothing is committed).
+
 
 Step 3 after its review (2026-12-29 12:15): see "Step 3: corrected by its review". Case table 263 rows, 0 faults.
 

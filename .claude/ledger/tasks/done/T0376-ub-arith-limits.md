@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.0
 actual_min: 0
 progress: 0
-state: planned
+state: dropped
 worktree: ../koopa-rs-t0376-ub-arith-limits
 branch: t0376-ub-arith-limits
 depends: T0360, T0375
@@ -21,6 +21,8 @@ Split from T0360 (tasks/T0360-ub-run-rules.md, Result part C). Reads of precisio
 ## Time
 
 ## Log
+
+- 2026-12-29 pm: dropped: joined to T0375, the same cause.
 
 - 2026-12-24 pm: split from T0360.
 

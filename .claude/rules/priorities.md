@@ -16,4 +16,5 @@ In this order, unless the user says otherwise:
 - **high**: a defect with a wrong result in Micro Focus or Pro*COBOL (crash, wrong output or data, a misleading message); valid Micro Focus or Pro*COBOL code refused or misparsed (it blocks use); what the AI loop needs (item 1); anything the user names.
 - **medium**: defects in other dialects; registering and migrating points no manual settles; Java parity with run; refactoring; docs.
 - **low**: other dialects' work that is not a defect; speed; desktop; native.
+- Inside this order the priority is computed: points 0 to 100 from consequence, met again by other tasks, reach, growth and goal (`.claude/ledger/priority.md`, user 2026-12-29); high/medium/low follow from the points.
 - Judge every new task and every follow-up by this when it is created; a task found to block use or to give a wrong result moves up at once.

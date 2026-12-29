@@ -6,12 +6,12 @@ state: running
 priority: high
 size: S
 estimate_h: 1
-owner: grammar-engineer
-worktree:
-branch:
+owner: runtime-engineer
+worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
+branch: t1046-joined
 depends: [T1090]
 claims: []
-progress: 0
+progress: 70
 batch: 295
 ---
 
@@ -21,7 +21,10 @@ batch: 295
 
 ## Log
 
+- 2026-12-29 12:55 Refused in every dialect with the page of its format (CTL-212 to 217); guide docs/using/value.md. BS2000: the directive is refused already, so nothing is lost there either. Note: `VALUE 1 VALUE 2`, two clauses, still runs with the first; cobc refuses it.
+
 ## Time
+- 2026-12-29 12:35 → running runtime-engineer
 
 ## Result
 

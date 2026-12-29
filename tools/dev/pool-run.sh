@@ -50,11 +50,11 @@ exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
 # At most 5 runs at once on a machine: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
 locks=${TMPDIR:-/tmp} last=${TMPDIR:-/tmp}/pool-run-$name.machine
-by_load() { # the machines of $up: first the one of the last run, then those with the fewest runs
+by_load() { # the machines of $up: first the one of the last run unless 3 others run there, then those with the fewest runs
   local machine ip i runs before; before=$(cat "$last" 2>/dev/null || true)
   while read -r machine ip; do
     runs=0; for i in 1 2 3 4 5; do flock -n "$locks/pool-run-place-$machine-$i.lock" true || runs=$((runs + 1)); done
-    echo "$([ "$machine" = "$before" ] && echo 0 || echo 1) $runs $machine $ip"
+    echo "$([ "$machine" = "$before" ] && [ "$runs" -lt 3 ] && echo 0 || echo 1) $runs $machine $ip"
   done <<< "$up" | sort -k1,1n -k2,2n
 }
 if [ "$mode" = run ]; then
