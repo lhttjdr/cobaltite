@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -70,6 +70,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 20:35 → 20:45 runtime-engineer (10 min, cargo check and call_cases on i-09b3a4dcb258c93d6, guide)
 - 2026-12-29 21:16 → 21:36 runtime-engineer (20 min, corrections of review 1, onto main; nothing compiled)
 - 2026-12-29 21:39 → 21:42 runtime-engineer (3 min, the two points of review 2; nothing compiled)
+- 2026-12-29 23:07 → (open) runtime-engineer
 
 ## Log
 
@@ -180,3 +181,34 @@ Met: 1 and 2 (names in the order of the parameters, EIB taken off before `taken`
 No third review needed: the PM can check these two in the diff. The first compile and run have to cover the CICS programs `cics-call-headers-*` and `cics-call-entry-mf`, CALLS-1047 to 1049 compiled, and CALLS-1043 in Java (`areas.with`), which I could only read.
 - 2026-12-29 21:50 pm: both corrections of review 2 read in the diff: accepted. No more review; the compile and the cases of 2026-12-30 decide.
 - 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.
+
+## Review 3 (RETURN)
+
+T0886 round 3, refs/join297/3 (7a0f8e395) and the tip b2e5eb195. By reading only. Programs were tried only with `cobaltite.296`, which lacks the new code.
+
+**(1) Design and case table: RETURN. (2) Code: RETURN.**
+
+Both points of round 2 are met: IBM `SET ADDRESS OF A` (CALLS-1059 to 1061, p. 264) and the CICS refusal (CALLS-1062, 1063), each with test and guide. The joined commit has exactly the lines of after-review-2.patch. I found no fault in the run/compiled path of `redefining_parameter`, and no conflict with the later joins (t0913, t1017).
+
+**Code**
+1. Wrong result without a word: Java, IBM, `USING B C`, B REDEFINES A, **B a group**. Traced, not run.
+   - Cause: crates/cobaltite-java/src/calls.rs:535-560 (`interface`) takes the first item only for an accessor, so for a group the field is the view `b`. `Based.record` is now B, so `tell_addresses` (~:2395-2465) emits `b.pointTo(..)`, which moves the view and not `aArea`.
+   - Effect: before SET, A has no address (`run` shows the argument). After `SET ADDRESS OF A TO ADDRESS OF C`, B still shows the old argument. /tmp/claude-1000/s/124976812947/scratchpad/t886r/g2.cbl should give `123412`; Java would give `1234ab`. Java of 296 stopped with "a record is used, but it has no address".
+   - CALLS-1059 and 1060 say java `yes`, but have only elementary items.
+2. Java, `SET Q TO ADDRESS OF A` in the same program (g3.cbl, g5.cbl): pointers.rs:46-52 and 240-275 look for A, but `based_records()` has only B. It is refused with "the address of A, a parameter … which Java has as a copy", though `run` executes it. The same lookup is at pointers.rs:216 and :445, texts.rs:279, areas.rs:806. Remedy for both: map records to the first item everywhere, or refuse in Java with a row and its own text.
+3. crates/cobaltite-ir/src/taking.rs `redefining_parameter` counts every use of ADDRESS OF A, also a mere read. Design and p. 264 name only the operand of SET ADDRESS OF (and ALLOCATE, BY REFERENCE ADDRESS OF). A program that only reads the address makes A usable, against CALLS-938. Decide it in the design, then align the code.
+
+**Design and table**
+4. Rows missing, each with run, compiled and Java: B a group (the usual redefinition); ADDRESS OF A only read; a further item D redefining A; A passed on by CALL after SET ADDRESS OF (g4.cbl, g6.cbl).
+5. Missed before: design/calls.md, row `USING R1 R2` (two records of one FD), says "not looked at" for IBM and GnuCOBOL. 296 refuses both: "R1 is not in the LINKAGE SECTION" (fd2.cbl). Fill the cells with evidence, and add rows and tests.
+6. Nit: design/calls.md "The EIB is dropped before `taken`" holds for run; compiled calls `taken` first. No effect on results.
+
+**Outside the task, for found.md (I found neither there; scores C/M/R/G/U are my suggestion)**
+- CALLS-1031, IBM `SET C1 TO FALSE C2 TO TRUE` is accepted and runs: 4/1/2/0/2.
+- CALLS-933, `check` gives no warning: 2/1/6/0/6.
+
+To pass: correct 1 to 3, add the rows of 4 and 5 with tests, and run the group case in Java.
+
+## Cause of the returns (pm, 2026-12-29 23:07)
+
+The table had one kind of data (elementary items), and Java finds the record of a parameter in at least five places, each for itself. So the design names ONE function that maps a parameter or any item to its record, used by every place, and the rows cross: kind of item (elementary, group, table) × use (SET ADDRESS OF, ADDRESS OF read, passed on, further redefinition) × run, compiled, Java.

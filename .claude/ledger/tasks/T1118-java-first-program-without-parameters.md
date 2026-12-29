@@ -2,17 +2,17 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 4
 owner: java-engineer
 worktree: ../koopa-rs-t1133-java-usings
 branch: t1133-java-usings
-depends: []
+depends: [T1126]
 claims: []
 progress: 95
-batch: 297
+batch: 298
 ---
 
 ## Brief

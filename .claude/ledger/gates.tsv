@@ -17,3 +17,12 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:04	T1133	return	design	a8202402fd36e5db0	missing row: ALL in a nested argument; policy-at-run-time not true after RM; the code fails the row too	
 2026-12-29 23:04	T1118	return	design	a1ff6e4f9fc6c99ee	how a look reads a subscript which is a Java local is not designed; three known defects without a row	
 2026-12-29 23:05	T1017	return	design	a9d3ad5529121b558	LKP-110 not looked at for check, lint and graph; code gives a false never used there	
+2026-12-29 23:06	T1126	submit	design	a607cd9c0f37f8700	db5729cb4, 107 rows, 11 points worked in	
+2026-12-29 23:07	T0886	return	design	aa2e9b8b674cbe87b	rows only for elementary items: group, address only read, further item, passed on; USING R1 R2 of one FD	
+2026-12-29 23:08	T1126	return	design	af29aa955037cd918	INITIALIZE point without search and too wide; internal error for valid programs; rows not looked at	
+2026-12-29 23:08	T0913	return	design	ab4a86f7e6d170ddd	three small points: wrong test named, cursor not limited, values not looked at	
+2026-12-29 23:08	T1136	submit	design	pm	the brief	
+2026-12-29 23:09	T1136	pass	design	a12c2493da6b5aa05	the brief	
+2026-12-29 23:09	T1136	submit	code	aa2184d9701283947	patches/batch297/t1136/t1136.patch	
+2026-12-29 23:09	T1136	pass	code	a12c2493da6b5aa05	same result, whole copy captured	
+2026-12-29 23:10	T1133	submit	design	a5998962d6c1dd601	patches/batch297/t1133/round3/design.patch on refs/join297/3	

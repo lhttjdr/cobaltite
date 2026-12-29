@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A refusal for items which may lie on one another: does it ask what is certain, so that two ordinary parameters still run?
+- Items of LINKAGE that redefine another: a group as well as an elementary item, a third item, and the item passed on by CALL.
 - Storage passed on by PERFORM of a section with parameters: do lint and graph follow it as they follow a CALL?
 - Java: a lambda written around a place: inside PERFORM VARYING, where the subscript is a local variable.
 - A new kind of unknown bytes: does each CALL which only writes an argument accept them?
@@ -238,6 +240,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A correction of the text of a statement: does the query of a cursor, which OPEN sends, get it too?
 - A message with two texts (the statement and what it executes): is each of them masked and cut, not only the first?
 - A new error of a FETCH: what the next FETCH of that cursor does (refused, or which row), its message, guide line and test; and whether the measurement defined the columns before or after the execute.
 - A family of types or options with one 'only for X' note: read the note of each member

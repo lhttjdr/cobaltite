@@ -526,3 +526,7 @@ batch	task	first review	cause of each return
 297	T1133	return	round 3, design and code: ALL in a nested or second argument not refused, silent wrong result; flag kept after an RM program in one JVM; compatibility table
 297	T1118	return	round 3, design and code: lambda around a look reads a local of PERFORM VARYING, Java does not compile; known defects without a row
 297	T1017	return	round 4, design and code: lint and graph do not follow an argument through PERFORM of a section to a CALL (false never used); row said not looked at
+297	T0886	return	round 3, design and code: IBM group B REDEFINES A, Java still shows the old argument after SET ADDRESS; lookups of the first item in five places; ADDRESS OF only read makes usable; rows only for elementary items
+297	T1126	return	design round 2: INITIALIZE refuses ordinary LINKAGE programs and lacks the search; step 6 stops valid programs; GC sender read again without a row; check, lint and graph not told
+297	T0913	return	round 2, design and code: a name on two lines not joined in the query of a cursor (valid program refused at OPEN); PHV-402/403 claim more than their test; PHV-404 names the wrong test
+297	T1136	pass	design and code passed by reading; waits for 1.91.1 in the pool

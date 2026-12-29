@@ -3,7 +3,7 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
@@ -185,3 +185,45 @@ T0913, review by reading: **RETURN**. 1 valid form is newly refused, 1 test gap,
 No scores: every point belongs in this task. For `cases.md`: "A check on the text of a statement: which other meanings has the character (`:` in JSON_OBJECT, `:=`, `..`)?"
 - 2026-12-29 21:33 pm: the added claims are confirmed. Blocked only by the machine of 2026-12-30.
 - 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.
+
+## Review 2 (RETURN)
+
+T0913, second round, read only, on refs/join297/3 (tip b2e5eb195; T0913 = 83106ab44). Nothing was compiled or run from this tree. Parser checks used the binary of batch 296, whose grammar is the same for these forms.
+
+**(1) design/ and case table: RETURN** (3 points, all small)
+1. `design/cases/procobol-host-variables.tsv`, PHV-404 names the wrong Java test. `raw_route_host_tables_of_blocks_t0358` has no `:V :I(2)`. The case is in `GIVEN_PROBE` (`crates/cobaltite-java/tests/sql.rs:2559`), checked by `binds_a_block_may_give_values_in_java_guid_edb24807` (2607).
+2. `design/procobol-host-variables.md:96` says "a name can be on two lines" without a limit. That does not hold for the query of a cursor (code point 1), and PHV-402 covers only VALUES. Add a row for a cursor, or write "not yet" with the reason.
+3. PHV-402 and PHV-403 say yes for run, compiled and Java, but their only test compares the text in the IR.
+   - PHV-403 expects "each with its indicator … four values"; no test looks at a value. Add `sends` with `(:GRP:GRI, :GRI)` and GVI = -1: 1, NULL, 0, -1.
+   - PHV-402 can also name `hostgroups.cbl`, which has `:GRP.` / `GK`, once that is green.
+
+**(2) code: RETURN** (1 point)
+1. **Valid Pro*COBOL refused with a database, by reading; as on main; missed before.** `crates/cobaltite-ir/src/sql.rs:1099-1103`: `with_items` joins split names only in the statement itself. OPEN sends the query of its cursor as `text_of` gives it.
+   - Program: `DECLARE C CURSOR FOR SELECT A FROM T WHERE K = :GRP.` / `GK`, then OPEN.
+   - `host_name_end` (`database.rs:1296`) stops at the dot, so OPEN ends with "not supported with a database yet: host variables which are not those of the statement" (`to_database.rs`, `to_bind`). Nothing is executed and no data is wrong.
+   - The author's log names it as a note for others. It is the rest of point 4 of round 1, and the design claims it. Join the names in the cursor's query too, with a test.
+
+**Points of round 1**
+- 1, JSON colon: corrected. I parsed 12 subscripted forms in 17 places; each has a `hostParameterName` before the parenthesis or is in unread text, which is what the new code looks for. The one exception was my own line cut at column 72. The JSON forms of PHV-375 have no such node.
+- 2, USQ138 compiled: the test is there, with 9 programs, 3 levels, `run` and compiled. Its texts match the messages in the source, and `may_be_none` covers `:N` and the literal 0.
+- 3, guide: en, zh and ja say the same (before, now, what to do).
+- 4, split names: corrected for statements, not for cursors (above).
+- Both doubts: corrected, and Rust and Java have the same condition for `:V :I`.
+
+**Also checked, no finding**
+- `text_with_places`: byte offsets, continued literals and token identity are right.
+- `hostgroups.out` agrees with the new statements of `hostgroups.cbl`, by hand.
+- In the joined tree: no id twice in this case table, SQL009 used once, no test name twice in `cases.rs`. The PHV-405 test of T1133 reaches Java through `include!`. In what I read of the T1017 join (semantics, lint, llvm, native) nothing touches this code.
+
+**For loop 3, not a finding**: exit code 3 of the compiled program for WHENEVER is by reading.
+
+**Only Oracle can decide**
+- PHV-271: SQLCODE for too few and too many items.
+- PHV-301: SQLERRD(5) behind a replaced group, whose text is longer than the program's.
+- PHV-302: a group with the PL/SQL interpreter beside a database.
+- PHV-324: FOR with a prepared block and a prepared MERGE.
+- PHV-367: `VALUES (:A :B)` in a prepared text.
+- The outputs of `hostgroups` and `hostfor`, with the new JSON_OBJECT and `K = :K:I, V = :K` lines.
+
+No scores: all points belong in this task. I changed nothing in the project.
+For `cases.md`: "A correction of the text of a statement: does the query of a cursor, which OPEN sends, get it too?"

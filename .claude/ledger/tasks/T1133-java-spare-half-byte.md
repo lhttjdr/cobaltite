@@ -2,7 +2,7 @@
 id: T1133
 title: Java: a COMP-3 item with an even number of digits has a spare half byte, which run reads as one more digit and Java stops at
 short: Java：COMP-3 偶数位的多余半字节
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 8
@@ -33,6 +33,7 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 22:02 java-engineer: points 1 to 8 of review 1 done in a new t1133.patch (58 files, on the tree of T1118 with its correction). NOT compiled, no Rust test run (no machine). The GC cases were run with cobc 3.2; javac took the runtime, gc/RuntimeCheck.java has 0 differences. Blocked: waits for a machine.
 - 2026-12-29 22:13 java-engineer: GC comparisons narrowed as the PM decided; new t1133.patch, tomorrow.sh. NOT compiled, no Rust test run. All 54 x 54 pairs of packed integers of up to 18 digits measured with cobc 3.2 (47628 comparisons, also -O2, -debug, -std=ibm, mf): only COMP-6 with the same odd digits counts the half byte (gc/cmp3/).
 - 2026-12-29 22:17 java-engineer: after review 2: MAX(T(ALL)) refused before the run (NUM-678; 679 runs); the GC rule which stays for the JVM is a limit in design/policy-at-run-time.md and docs/translation/java.md, as `run` cannot tell a new run from a CALL. New t1133.patch, tomorrow.sh, commit-message.txt. NOT compiled.
+- 2026-12-29 23:10 java-engineer: design after review 3, against refs/join297/3: ~/.cobaltite/patches/batch297/t1133/round3/design.patch (NUM-680 to 687, PRT-035 to 041, move-arithmetic.md, policy-at-run-time.md, execution.md, guide and java.md in 3 languages). Code apart, not compiled in Rust: code.patch in the same folder (goes after design.patch). PRT-041 is without a CALL: every CALL of RM/COBOL is refused (URR042). The rows PRT-036 to 038 and 041 name tests which are in code.patch, so design.patch alone would make `design_cases` red: commit both together.
 
 ## Time
 
@@ -43,10 +44,11 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 21:42 → 22:02 java-engineer (with T1118, one session)
 - 2026-12-29 22:03 → 22:13 java-engineer
 - 2026-12-29 22:16 → 22:17 java-engineer
+- 2026-12-29 23:04 → 23:10 java-engineer
 
 ## Cases
 
-NUM-594 to 649 without 612, and PHV-268 (which is NUM-612).
+NUM-594 to 687 without 612, PHV-268 (which is NUM-612), PRT-035 to 041.
 
 Rows: `design/cases/move-arithmetic.tsv` NUM-594 to 616 of the worktree.
 
