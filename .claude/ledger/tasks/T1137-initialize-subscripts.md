@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3.5
@@ -42,6 +42,7 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 - 2026-12-30 00:47 → 2026-12-30 00:52 internal-designer (design, after review 1)
 - 2026-12-30 00:59 → 2026-12-30 01:05 internal-designer (design, after review 2)
 - 2026-12-30 04:15 → 2026-12-30 05:29 engineer (code of slices 1 and 2) (74 min)
+- 2026-12-30 05:33 → (open) engineer (after the reviews of code and design)
 
 ## Result
 

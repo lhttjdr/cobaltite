@@ -2,7 +2,7 @@
 id: T1063
 title: Data descriptions - forbidden forms executed
 short: 数据描述：非法写法未报
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -58,6 +58,7 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
 - 2026-12-30 04:15 → 2026-12-30 05:05 runtime-engineer, code of slice 1 (50 min)
 - 2026-12-30 05:09 → 2026-12-30 05:19 runtime-engineer, round 2 of design and code (10 min)
 - 2026-12-30 05:21 → 2026-12-30 05:30 runtime-engineer, round 2, end (9 min)
+- 2026-12-30 05:32 → (open) runtime-engineer, round 3, four points
 
 ## Result
 

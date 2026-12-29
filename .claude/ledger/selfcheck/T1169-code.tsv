@@ -22,3 +22,5 @@ question	P14: other test programs with such text: none	STR-245
 question	P6: each kind of unit behind the text	STR-213 to STR-217, STR-230 (from a COPY), STR-246
 question	P9: several sources, both orders	STR-239
 question	are new words in the inventory of rule questions	dialect_questions.rs green: the condition is a rule, no question for the dialect
+told	the other pages which say what a source without a program, a Procedure Division or PROGRAM-ID does	grep PROGRAM-ID, no program, empty file, Procedure Division, END PROGRAM, exit code over docs and design/cases; corrected in en, zh, ja: dialects/compatibility/README.md:985, execution/semantic-rules.md:783, ai/graph-export/units.md:136, using/json.md (uncertain), using/lint.md (exit code); still true: compatibility-notes/diagrams.md:150 and :265, json.md exit codes, STR-002, STR-003, STR-039, CPL-016
+told	what the rows claim beside their tests	STR-229 names its four texts, STR-246 that functions are not in Java yet; STR-234, STR-235, STR-237 and STR-242 run all ten dialects; gui texts skip in the pool (no npm), run here

@@ -415,3 +415,6 @@ Every line comes from a review return. Go through the common part and the part o
 - A copy is sent instead of the original: which rules write to the original (sign correction of GnuCOBOL) or look at its place (overlap)? They must still see it.
 - An exemption ("implicit", "in a file"): which other statements fall under its condition? Write the narrowest form, and the program just outside of it.
 - After a change of behaviour: which other guide pages and rows tell the state before it? Search the statement in docs/using and in design/cases, also rows which say "once ..." or "not yet".
+- A value which is held: do debugging sections, traces, coverage and messages tell the held one or the one of now? By the page.
+- For each condition of a new rule: which test fails if this condition alone is dropped?
+- A table asked by position or by name: tables of more than one entry (OCCURS), and the same name in another program of the run or under another OF.

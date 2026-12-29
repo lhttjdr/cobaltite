@@ -454,3 +454,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 05:31	T1063	submit	design	a6bc433c5e1a8ec24	small: 6a6d003ed: six points, UDT077, DAT-507 to 509, 525 to 528, 542, 639, 670 to 678	
 2026-12-30 05:31	T1137	submit	design	a27f30c7bd44c778d	small: rows and debugging rule changed while coding	
 2026-12-30 05:31	T1137	return	design	a9f61cc449423208f	two lines of calls.md and three rows of calls.tsv still tell the state before; debugging rule not in the design; row claims dialects it does not test	
+2026-12-30 05:32	T1063	return	design	aea27e57ec4adc81d	small: parameters in the File Section too (narrower than the page); 'no manual tells' untrue for ALL TO VALUE	
+2026-12-30 05:36	B298	submit	itdesign	a4c388e5200c0d562	24 cases, it/B298.md	
+2026-12-30 05:41	B298	return	itdesign	ac6c4bfeef162f7ea	ten points: a case that cannot fail, words of another place, T1170's main point, other dialects missing	
+2026-12-30 05:42	T1132	submit	design	a573ee0d1f8d185cc	small: answers to three questions as rules, rows FLT-044 to 053, DFL-890 to 892; 95cdf1a81	
+2026-12-30 05:43	T1132	return	design	ae7cd6d706f29783a	small: three control rows missing (a condition of the rule which no row would miss)	
