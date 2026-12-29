@@ -6449,7 +6449,7 @@ goback.
 00
 00
 === FILES-225 assign-disk-file-id: ASSIGN TO DISK and VALUE OF FILE-ID (HRLHLHPDF209)
---- status 0 dialect MF run no compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -8335,8 +8335,8 @@ open i-o f display s
 goback.
 --- out
 35
-=== FILES-292 nooptional-file-extend: NOOPTIONAL-FILE: OPEN EXTEND of a file which is not there and is not OPTIONAL: 35 by HRLHLPDF613U907, made by a rule of HRLHLHPDFA07 (HRCDRHCDIR4W HRLHLPDF613U907 HRLHLHPDFA07)
---- status any dialect MF run no compiled no java no
+=== FILES-292 nooptional-file-extend: NOOPTIONAL-FILE: OPEN EXTEND of a file which is not there and is not OPTIONAL: 35 (HRCDRHCDIR4W HRLHLPDF613U907 BKCGCGRMCIS002F015)
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set nooptional-file
 identification division.
@@ -8358,6 +8358,7 @@ procedure division.
 open extend f display s
 goback.
 --- out
+35
 === FILES-293 noans85-missing: NOANS85, the status codes of ANSI'74: OPEN INPUT of a file which is not there: 9/013 (fhfsta HRCDRHCDIR18)
 --- status 0 dialect MF run no compiled no java no
 --- source
@@ -9583,7 +9584,580 @@ close f.
 stop run.
 --- out
     1234.
-=== FILES-336 fdclear-invalid-key: FDCLEAR and WRITE INVALID KEY of a key which is there: the record area is as it was; after a WRITE which went well it is cleared (HRLHLHPDFC0E HRCDRHCDIR35)
+=== FILES-336 file-id-literal: VALUE OF FILE-ID beside a literal in ASSIGN: FILE-ID names the file (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id is "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-337 file-id-item: VALUE OF FILE-ID with an item: its value at each OPEN (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id w.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+move "x.dat" to w open output f move "bbbb" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/00/35
+--- file v.dat aaaa
+--- file x.dat bbbb
+=== FILES-338 file-id-qualified: VALUE OF FILE-ID with a qualified item (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id is w of t2.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 t1.
+03 w pic x(9) value "x.dat".
+01 t2.
+03 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-339 file-id-over-item: VALUE OF FILE-ID beside an item in ASSIGN: FILE-ID names the file (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to w file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "a.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-340 file-id-over-undeclared: VALUE OF FILE-ID beside a word in ASSIGN which is not declared (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to other-name file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-341 file-id-over-external: VALUE OF FILE-ID beside ASSIGN TO EXTERNAL (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to external sys-x-NMFILE file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-342 file-id-over-dynamic: VALUE OF FILE-ID beside ASSIGN TO DYNAMIC (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "a.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-343 file-id-over-printer-name: VALUE OF FILE-ID beside PRINTER with the name of a file, which stays a printer file (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to printer "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat \r\naaaa\r
+=== FILES-344 file-id-disk-item: ASSIGN TO DISK and VALUE OF FILE-ID with an item (HRLHLHPDF209)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disk file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id w.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-345 file-id-mapped: the name in VALUE OF FILE-ID is mapped by its dd_ variable, as an external file name (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- env dd_NMFILE x.dat
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "NMFILE".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file x.dat aaaa
+=== FILES-346 file-id-indexed: VALUE OF FILE-ID of an indexed file: written and read again under that name (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" organization indexed record key r file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input f move spaces to r read f next record end-read display r "/" with no advancing close f
+open input g display s
+goback.
+--- out
+00/aaaa/35
+=== FILES-347 file-id-printer: VALUE OF FILE-ID beside PRINTER alone is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to printer file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told VALUE OF FILE-ID for F with ASSIGN TO PRINTER
+=== FILES-348 file-id-linkage: VALUE OF FILE-ID with an item of the LINKAGE SECTION is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id w.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9.
+linkage section.
+01 w pic x(9).
+procedure division using w.
+display "A" open output f close f
+goback.
+--- out
+--- told W in VALUE OF FILE-ID has to be in the WORKING-STORAGE SECTION
+=== FILES-349 file-id-undeclared: VALUE OF FILE-ID with a word which is not declared is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id nowhere.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told NOWHERE is not defined
+=== FILES-350 file-id-number: VALUE OF FILE-ID with a number is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id 12.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told VALUE OF FILE-ID for F has a nonnumeric literal or a data-name
+=== FILES-351 file-id-rm-device: RM: a device alone and VALUE OF FILE-ID: FILE-ID names the file (RM/COBOL Language Reference 12 pp. 79 107)
+--- status 0 dialect RM run yes compiled yes java no
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disc file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-352 file-id-rm-both: RM: names in ASSIGN and in VALUE OF FILE-ID: ASSIGN takes precedence (RM/COBOL Language Reference 12 p. 107)
+--- status 0 dialect RM run yes compiled yes java no
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/00
+--- file a.dat aaaa
+=== FILES-353 file-id-gc: GC: names in ASSIGN and in VALUE OF FILE-ID: that in ASSIGN counts (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/00
+--- file a.dat aaaa
+=== FILES-354 file-id-index: VALUE OF FILE-ID with an index-name is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id x.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 t.
+ 03 e pic x occurs 3 indexed x.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told X in VALUE OF FILE-ID is not a data item
+=== FILES-355 file-id-numeric: VALUE OF FILE-ID with a numeric item is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id n.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told a file assigned to N, which is not alphanumeric
+=== FILES-356 file-id-rm-undeclared: RM: VALUE OF FILE-ID with a word which is not declared: an item of PIC X(256) names the file (RM/COBOL Language Reference 12 p. 107)
+--- status 0 dialect RM run yes compiled yes java no
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disc file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id nowhere.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+move "v.dat" to nowhere
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+00/35
+--- file v.dat aaaa
+=== FILES-357 file-id-dialect-rm-undeclared: DIALECT"RM": VALUE OF FILE-ID with a word which is not declared is an item (NAM002), and the program is refused for its DIALECT (GUID-DE0AF376)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$SET DIALECT"RM" SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id nowhere.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+move "v.dat" to nowhere
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+--- out
+--- told running a program with DIALECT"RM"
+=== FILES-370 fdclear-invalid-key: FDCLEAR and WRITE INVALID KEY of a key which is there: the record area is as it was; after a WRITE which went well it is cleared (HRLHLHPDFC0E HRCDRHCDIR35)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear
@@ -9619,7 +10193,7 @@ inv[k1efgh]
 [k1efgh]
 [      ]
 k2efgh
-=== FILES-337 fdclear-invalid-key-status: the same with FILE STATUS and no phrase: 22, and the record area is as it was (HRLHLHPDFC0E HRCDRHCDIR35)
+=== FILES-371 fdclear-invalid-key-status: the same with FILE STATUS and no phrase: 22, and the record area is as it was (HRLHLHPDFC0E HRCDRHCDIR35)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear
@@ -9648,7 +10222,7 @@ goback.
 00[      ]
 22[k1efgh]
 inv[k1efgh]
-=== FILES-338 fdclear-invalid-key-relative: the same for a relative file whose record is there (HRLHLHPDFC0E HRCDRHCDIR35)
+=== FILES-372 fdclear-invalid-key-relative: the same for a relative file whose record is there (HRLHLHPDFC0E HRCDRHCDIR35)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear
@@ -9675,7 +10249,7 @@ goback.
 --- out
 00[      ]
 22[k1efgh]
-=== FILES-339 fdclear-out-of-sequence: FDCLEAR and WRITE in sequence of a lower key: 21, and the record area is as it was (HRLHLHPDFC0E HRCDRHCDIR35)
+=== FILES-373 fdclear-out-of-sequence: FDCLEAR and WRITE in sequence of a lower key: 21, and the record area is as it was (HRLHLHPDFC0E HRCDRHCDIR35)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear
@@ -9703,7 +10277,7 @@ goback.
 00[      ]
 inv[k1efgh]
 21
-=== FILES-340 fdclear-use: FDCLEAR and a USE procedure, performed for the invalid key: it sees the record area as it was (HRLHLHPDFC0E HRCDRHCDIR35)
+=== FILES-374 fdclear-use: FDCLEAR and a USE procedure, performed for the invalid key: it sees the record area as it was (HRLHLHPDFC0E HRCDRHCDIR35)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear
@@ -9738,7 +10312,7 @@ goback.
 [      ]
 use[k1efgh]
 [k1efgh]
-=== FILES-341 fdclear-write-from: FDCLEAR and WRITE FROM with an invalid key: the record area has what FROM moved (HRLHLHPDFC0E HRCDRHCDIR35)
+=== FILES-375 fdclear-write-from: FDCLEAR and WRITE FROM with an invalid key: the record area has what FROM moved (HRLHLHPDFC0E HRCDRHCDIR35)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear
@@ -9765,7 +10339,7 @@ goback.
 --- out
 00[      ]
 inv[k1efgh]
-=== FILES-342 fdclear-closed: FDCLEAR and WRITE of a file which is not open: 48, no invalid key, so the record area is cleared as after each WRITE (HRLHLHPDFC0E HRCDRHCDIR35)
+=== FILES-376 fdclear-closed: FDCLEAR and WRITE of a file which is not open: 48, no invalid key, so the record area is cleared as after each WRITE (HRLHLHPDFC0E HRCDRHCDIR35)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear
@@ -9790,7 +10364,7 @@ move "k1abcd" to r write r invalid key display "inv" end-write display s "[" r "
 goback.
 --- out
 48[      ]
-=== FILES-343 fdclear-low-values: FDCLEAR with DEFAULTBYTE"0": LOW-VALUES after a WRITE, and the record area is as it was after an invalid key (HRLHLHPDFC0E HRCDRHCDIR35 HRCDRHCDIR2L)
+=== FILES-377 fdclear-low-values: FDCLEAR with DEFAULTBYTE"0": LOW-VALUES after a WRITE, and the record area is as it was after an invalid key (HRLHLHPDFC0E HRCDRHCDIR35 HRCDRHCDIR2L)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear defaultbyte"0"
@@ -9817,7 +10391,7 @@ goback.
 --- out
 00 cleared
 22[k1efgh]
-=== FILES-344 fdclear-relative-24: FDCLEAR and WRITE of record 10 in sequence with a RELATIVE KEY of one digit: 24, and the record area is as it was (HRLHLHPDFC0E HRLHLPDF613U906 HRCDRHCDIR35)
+=== FILES-378 fdclear-relative-24: FDCLEAR and WRITE of record 10 in sequence with a RELATIVE KEY of one digit: 24, and the record area is as it was (HRLHLHPDFC0E HRLHLPDF613U906 HRCDRHCDIR35)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set fdclear

@@ -475,7 +475,7 @@ impl Lowerer<'_> {
         // [MF] EXIT PROGRAM GIVING in a program which was not called goes on, and evaluates nothing (HRLHLHPDF907), the
         // pointers which its operand dereferences included. With EXITPROGRAM"GOBACK" it is GOBACK (GUID-4C982429).
         let gives = s.is_node_named("exitStatement") && s.has_child("returningPhrase") && self.rules.by_value == ByValue::SystemArea;
-        let goes_on = (gives && !self.program.settings.exit_program_goes_back && !self.is_suite).then(|| {
+        let goes_on = (gives && !self.program.settings_at(&s).exit_program_goes_back && !self.is_suite).then(|| {
             let (called, next) = (self.block(), self.block());
             self.end(End::Branch { condition: Condition::Called, yes: called, no: next }, &s, called);
             next
@@ -502,7 +502,7 @@ impl Lowerer<'_> {
             "displayStatement" => self.display(&s, context),
             "acceptStatement" => self.accept(&s, context),
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
-                self.rounds_all.set(self.program.settings.rounds_after_floating && has_floating_literal(&s));
+                self.rounds_all.set(self.program.settings_at(s).rounds_after_floating && has_floating_literal(&s));
                 self.floats_by_statement.set(self.ibm_arith_extend());
                 let lowered = match s.name().unwrap_or_default() {
                     "addStatement" => self.add_statement(&s, context),
@@ -527,7 +527,7 @@ impl Lowerer<'_> {
             "useStatement" => Ok(()),
             "continueStatement" if upper(&s) == "CONTINUE" => Ok(()),
             // With OLDNEXTSENTENCE of Micro Focus it does what CONTINUE does (HRCDRHCDIR4Q).
-            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => Ok(()),
+            "nextSentenceStatement" if self.program.settings_at(&s).next_sentence_continues => Ok(()),
             "nextSentenceStatement" => {
                 self.leave(End::Jump(context.next_sentence), &s);
                 Ok(())
@@ -944,7 +944,7 @@ impl Lowerer<'_> {
     /// the mainframe for "a subset" of such moves (HRCDRHCDIR8U): what they give is not known.
     fn check_moved(&mut self, from: &Operand, s: &Tree) {
         let Operand::Item(p) = from else { return };
-        if !self.program.settings.host_num_move || !crate::conditions::is_zoned(p) {
+        if !self.program.settings_at(s).host_num_move || !crate::conditions::is_zoned(p) {
             return;
         }
         // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8U, HRCDRHCDIR64).
@@ -1546,7 +1546,7 @@ impl Lowerer<'_> {
         let pairs = self.corresponding(&only(&from)?, &group, s)?;
         // [MF] FP-ROUNDING but "ISO2002": all receivers are rounded if one of the sending items is in floating point, and but
         // "ISO2002" and "OSVS" also if one of the receivers is (HRCDRHCDIR8R), whichever pair it is in.
-        let settings = &self.program.settings;
+        let settings = self.program.settings_at(s);
         let rounded = rounded
             || (settings.rounds_after_floating && pairs.iter().any(|(from, _)| is_floating(from)))
             || (settings.rounds_with_floating_receiver && pairs.iter().any(|(_, to)| is_floating(to)));
@@ -1740,7 +1740,7 @@ impl Lowerer<'_> {
         // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
         // A COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`); a
         // floating-point receiver is rounded in any case, below.
-        let settings = &self.program.settings;
+        let settings = self.program.settings_at(s);
         if (settings.rounds_after_floating && has_floating(&value))
             || (settings.rounds_with_floating_receiver && targets.iter().any(|t| is_floating(&t.place)))
         {
@@ -2201,7 +2201,7 @@ impl Lowerer<'_> {
         }
         // [MF] RESTRICT-GOTO: "a syntax error for GO TO statements that transfer control outside the current
         // section" (GUID-52D8FC04).
-        if self.program.settings.restricts_go_to {
+        if self.program.settings_at(s).restricts_go_to {
             let procedures = &self.program.procedures;
             let section = |p: ProcedureId| if procedures[p].is_section { Some(p) } else { procedures[p].section };
             let here = context.procedure.and_then(section);
@@ -2291,7 +2291,7 @@ impl Lowerer<'_> {
             return error(given, "a program with RETURNING in its header cannot give back anything else");
         }
         // EXIT PROGRAM is only read in a program which was called, unless it is GOBACK there (GUID-4C982429).
-        let first = !s.is_node_named("exitStatement") || self.program.settings.exit_program_goes_back || self.is_suite;
+        let first = !s.is_node_named("exitStatement") || self.program.settings_at(s).exit_program_goes_back || self.is_suite;
         self.system_area_with(given, s, Roles { called: true, first })
     }
 
@@ -2547,7 +2547,7 @@ impl Lowerer<'_> {
     /// program it is the same with both, closing the files with RM.
     fn exit_program(&mut self, given: Option<Place>, s: &Rc<Tree>) {
         let next = self.block();
-        if !self.program.settings.exit_program_goes_back {
+        if !self.program.settings_at(s).exit_program_goes_back {
             self.end(End::Leave { or: Some(next), given }, s, next);
             return;
         }

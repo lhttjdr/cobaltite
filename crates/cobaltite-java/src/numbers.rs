@@ -10,7 +10,7 @@ use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use crate::areas::assigned;
 use crate::data::description_of;
 use crate::functions::{is_approximated, is_random};
-use crate::places::{floating_of, literal, number_of};
+use crate::places::{floating_of, literal, number_of, whole_of_last_digits};
 use crate::rules::has_hexadecimal_floats;
 use crate::statements::is_not_zero;
 use crate::stored::Format;
@@ -521,6 +521,18 @@ impl Translator<'_> {
         let (operator, left, right, form) = match e {
             Expression::Number(n) => return Ok(Num::literal(*n)),
             Expression::Float(_) => return self.no("a floating-point literal"),
+            // [MF] A subscript by NOBOUND with BOUNDOPT.
+            Expression::Item(p) if whole_of_last_digits(self.program, p).is_some() => {
+                let digits = number_of(p).expect("a number").digits;
+                let whole = whole_of_last_digits(self.program, p).expect("one with more digits");
+                let n = self.number(&Expression::Item(whole))?;
+                if n.kind == Type::Big {
+                    return self.no(format!("the last digits of {}, by BOUNDOPT", p.name));
+                }
+                let suffix = if power(digits) > i32::MAX as u128 { "L" } else { "" };
+                let code = format!("{} % {}{suffix}", n.at(MULTIPLICATIVE), power(digits));
+                return Ok(Num::new(code, MULTIPLICATIVE, n.kind, power(digits) - 1, 0, n.can_be_negative));
+            }
             Expression::Item(p) if floating_of(p).is_some() => return Ok(of_floating(format!("Cobol.exact({})", self.path(p)?))),
             Expression::Item(p) if number_of(p).is_some_and(|n| is_scaled(&n)) => {
                 let n = number_of(p).expect("a number");

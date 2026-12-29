@@ -409,7 +409,7 @@ impl<'a> Translator<'a> {
         let Some(table) = &s.element.occurs else { return self.markup_area(&s.place) };
         let Some(item) = s.place.item else { return self.no(format!("{} here", s.place.name)) };
         let mut first = Place { cut: None, ..s.place.clone() };
-        first.subscripts.push(Subscript { value: Expression::Number(Decimal::new(1, 0)), max: table.max, stride: table.stride });
+        first.subscripts.push(Subscript { value: Expression::Number(Decimal::new(1, 0)), max: table.max, stride: table.stride, within: None });
         let first = self.area_of(item, &first)?;
         let size = match &s.place.cut {
             Some(cut) => self.markup_length(&s.place, cut)?,
@@ -434,7 +434,7 @@ impl<'a> Translator<'a> {
     fn markup_length(&mut self, p: &Place, cut: &Cut) -> Result<String> {
         let count = self.integer(&cut.count)?.argument();
         let fixed = self.whole_size(p) - cut.max as usize * cut.stride;
-        Ok(format!("{fixed} + {} * CobolMarkup.occurrences({count}, {}, {})", cut.stride, cut.max, quoted_text(&p.name)))
+        Ok(format!("{fixed} + {} * Cobol.occurrences({count}, {}, {}, {}, {})", cut.stride, cut.least, cut.max, crate::texts::point_of_count(cut.is_point, cut.least), quoted_text(&p.name)))
     }
 }
 

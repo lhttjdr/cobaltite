@@ -189,6 +189,66 @@ fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
     }
 }
 
+/// What a subscript which is an arithmetic expression can have (HRLHLHCLANU045F002; cobc 3.2 by measurement), SORT of a table in a table
+/// (HRLHLHPDFC04), and the places where SORT and MERGE of files cannot be (HRLHLHPDFC04, HRLHLHPDFA01; Enterprise COBOL 6.4 Language Reference,
+/// pp. 396 and 453; LRM p. 410 of RM/COBOL; X3.23-1985, XI-16).
+#[test]
+fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
+    use cobaltite_rules::ComputedSubscripts::{self, OfIntegers, Truncated};
+    let f = Folder::new("subscripts-and-sort");
+    let load = |key: &str, value: &str| {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[types]\n{key} = {value}\n"));
+        f.load(&["x.toml"])
+    };
+    for (value, expected) in [("'none'", Some(ComputedSubscripts::None)), ("'truncated'", Some(Truncated)), ("'of-integers'", Some(OfIntegers)), ("'unknown'", None)] {
+        assert_eq!(load("computed-subscripts", value).unwrap().computed_subscripts, expected, "{value}");
+    }
+    assert!(load("computed-subscripts", "true").unwrap_err().contains("\"none\", \"truncated\", \"of-integers\""));
+    for (value, expected) in [("true", Some(true)), ("false", Some(false)), ("'unknown'", None)] {
+        assert_eq!(load("sort-table-by-indexes", value).unwrap().sort_table_by_indexes, expected, "{value}");
+    }
+    for (value, expected) in [("'restricted'", Some(true)), ("'any'", Some(false)), ("'unknown'", None)] {
+        assert_eq!(load("sort-places", value).unwrap().restricts_sort_places, expected, "{value}");
+    }
+    assert!(load("sort-places", "true").unwrap_err().contains("\"any\", \"restricted\""));
+    for (name, _) in built_in() {
+        let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        if r.syntax.is_none() {
+            continue;
+        }
+        let expected = match name {
+            "MF" => (Truncated, true, true),
+            "GC" => (OfIntegers, false, false),
+            "ISO1985" => (Truncated, false, true),
+            "IBM" | "RM" => (ComputedSubscripts::None, false, true),
+            _ => (ComputedSubscripts::None, false, false),
+        };
+        assert_eq!((r.computed_subscripts, r.sort_table_by_indexes, r.restricts_sort_places), (Some(expected.0), Some(expected.1), Some(expected.2)), "{name}");
+    }
+}
+
+/// The check of all subscripts together (HRCDRHCDIR1H), FILLER, VALUE and DEFAULT of INITIALIZE (HRLHLHPDF90B), and an alphabet which IS
+/// EBCDIC in SORT and MERGE (HRLHLHPDF205): of Micro Focus.
+#[test]
+fn composite_subscripts_initialize_and_ebcdic_alphabets_hrcdrhcdir1h_hrlhlhpdf90b_hrlhlhpdf205() {
+    let f = Folder::new("composite-subscripts");
+    let all = |r: &Rules| [r.composite_subscripts, r.initialize_phrases, r.sort_by_ebcdic_alphabet];
+    for (value, expected) in [("true", Some(true)), ("false", Some(false)), ("'unknown'", None)] {
+        for (i, key) in ["composite-subscripts", "initialize-phrases", "sort-by-ebcdic-alphabet"].into_iter().enumerate() {
+            f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[types]\n{key} = {value}\n"));
+            let mut wanted = [Some(true); 3];
+            wanted[i] = expected;
+            assert_eq!(all(&f.load(&["x.toml"]).unwrap()), wanted, "{key} = {value}");
+        }
+    }
+    for (name, _) in built_in() {
+        let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        if r.syntax.is_some() {
+            assert_eq!(all(&r), [Some(name == "MF"); 3], "{name}");
+        }
+    }
+}
+
 #[test]
 fn lists_of_names() {
     let f = Folder::new("names");
@@ -240,7 +300,7 @@ fn rules_for_executing() {
 
     // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
     // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 78);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 80);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -251,7 +311,7 @@ fn rules_for_executing() {
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 78);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 80);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));

@@ -164,9 +164,9 @@ pub unsafe extern "C" fn cbl_every_begin(ctx: *mut Ctx) {
 
 /// A table with the subscript ALL, from the outermost, whose count is `h`.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_every_table(ctx: *mut Ctx, h: u32, max: u64, stride: u64, name: u32) {
+pub unsafe extern "C" fn cbl_every_table(ctx: *mut Ctx, h: u32, least: u64, max: u64, is_point: bool, stride: u64, name: u32) {
     let ctx = &mut *ctx;
-    match statements::all_occurrences(integer(ctx, h), max, ctx.text(name)) {
+    match statements::all_occurrences(integer(ctx, h), least, max, is_point, ctx.text(name)) {
         Ok(n) => ctx.every = statements::every_offset(&ctx.every, n, stride as usize),
         Err(text) => ctx.fail(&text),
     }

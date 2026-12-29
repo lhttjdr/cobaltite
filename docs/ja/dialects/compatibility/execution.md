@@ -12,7 +12,7 @@
 - `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 - `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
-IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
+IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も、そのファイルの `USE` 手続きがなければ同様です（GnuCOBOL を除く。[sort-files.md](../../using/sort-files.md) を参照）。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
 
 `--input` を付けると、入力はそれを記述したファイルから来ます。[input.md](../../using/input/README.md) を参照してください。そこに書かれていないものはエラーです。`--input` がない場合、与えられたソースにないプログラムの `CALL` も、`ON EXCEPTION` がない限りエラーです。
 
@@ -574,7 +574,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ## Micro Focus で存在しないファイル
 
-既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` では `I-O` は 35 になります。そのときそのようなファイルの `EXTEND` は拒否します。`OPEN` はファイルが作られるとし、指令はエラーとしているからです。
+既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 
 ## IBM のファイルの環境変数
 
@@ -1196,7 +1196,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 
 | | 状態 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ `BY` の後に項目を持つ `INITIALIZE REPLACING` は `OCCURS DEPENDING ON` を持つ集団項目については不可 |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ `OCCURS DEPENDING ON` を持つ集団項目の `INITIALIZE`：Micro Focus の 7.0 以降はありうるすべての反復を設定し、`ODOSLIDE` があると拒否する（HRLHLHPDF90B）。Net Express 4.0 から 6.0 までは現在の回数まで設定し、`ODOSLIDE` があると `URR059` とする。それより前の版と、IBM、X3.23-1985 では拒否する（[影響を受けるプログラム](../../using/initialize-depending.md)）。このような集団項目で `BY` の後に項目を持つ `INITIALIZE REPLACING` は、Micro Focus の 7.0 以降だけで使える。Micro Focus では `FILLER`、`VALUE`、`DEFAULT` も使える（HRLHLHPDF90B）。ポインター、オブジェクト参照、ビットデータ項目を持つ集団項目と Java はまだです。他の方言もまだです。 |
 | `ROUNDED`、`ON SIZE ERROR` を伴う `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ Micro Focus（と RM/COBOL）では、マニュアルが値を未定義とする `ON SIZE ERROR` なしのサイズエラーでプログラムが終わります。`HOSTARITHMETIC`、`TRUNC`、バイトを保つ項目はそのページのとおり実行します（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、定数付きの `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD`、`SUBTRACT` の `CORRESPONDING` | ✔ 項目のどれかが複数存在する名前を持つ場合、または転記のどれかが認められない場合は不可 |
@@ -1213,13 +1213,14 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | 順ファイルと `LINE SEQUENTIAL` ファイル、長さの異なるレコード、`FILE STATUS` | ✔ Micro Focus では、そのマニュアルが記述するヘッダ付きで。ただしファイルの作成時刻は除く。短いレコードはヘッダ込みで 8 バイトを占める（こちらの解釈による）。ディスクがいっぱいのとき、各 `WRITE` が 00 でも `CLOSE` は失敗することがある：[知らせ方](#a-full-disk-and-sequential-files) |
 | 副キーを持つ索引ファイル | ✔ 順ファイルとして保持する；他の製品のものは読めない |
 | 相対ファイル | ✔ GnuCOBOL と同じ形で保持する |
-| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ `RECORD VARYING DEPENDING ON` のある `SD` も使える（HRLHLHPDF40I。GnuCOBOL を除く）。GnuCOBOL を除き、宣言部分や `SORT`、`MERGE` の手続きの中には書けず、`MERGE` に同じファイルを 2 回書くこともできない（[影響を受けるプログラム](../../using/sort-files.md)） |
 | 表の `SORT` | ✔ |
 | `SORT-RETURN` | ✔ IBM では、何が起こるかマニュアルが示していない場合に 16 が入っているときは不可 |
 | プログラム、`SORT`、`MERGE` の `COLLATING SEQUENCE` | ✔ `EBCDIC` は不可、索引ファイルについても不可 |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ `EXTERNAL` ファイルは不可。そのようなファイルを読むことも、プログラムが `LINAGE-COUNTER` を変えることもできない |
 | `RECORD CONTAINS`。レコードと異なる長さのものも | ✔ |
 | `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ Micro Focus 4.0 以降の `RECORD DELIMITER` が別の種類のファイルを示すと拒否：[`UFI053`](../../using/record-delimiter.md) |
+| `VALUE OF FILE-ID` | ✔ Micro Focus では[ファイルの名前を決める](../../using/file-id.md)。RM/COBOL では `ASSIGN` に装置だけがある場合に限る。ほかの方言では `ASSIGN` の名前が有効。名前のない `ASSIGN TO PRINTER` との併用は不可 |
 | `CODE-SET` | ✔ ASCII の文字を持つアルファベットについてのみ |
 | `SAME RECORD AREA` | ✔ |
 | `LOCK`、`REEL`、`UNIT`、`NO REWIND` 付きの `CLOSE`、`NO REWIND` 付きの `OPEN` | ✔ テープはないので、`REEL` と `UNIT` はファイルを開いたままにし、`FILE STATUS` は 07 になる |
@@ -1254,8 +1255,9 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `PIC U` | ✘ 三つの形のページを挙げて拒否（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照）。Micro Focus は 6.0（レベル 21）からそのページを挙げて拒否し、それより前はその版にないものとして拒否。[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照 |
 | `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
-| 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ `LINKAGE SECTION` の外の表で、その個数がその表を持つ集団項目であるものは、どの文も使わなくても実行前に拒否します：`A is not an integer`（HRLHLHPDF40F） |
-| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ Micro Focus の `ODOSLIDE`。省略値の `NOODOSLIDE` では後の項目について、集団項目全体は `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` だけ。✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。GnuCOBOL のそれ以外は不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
+| Micro Focus の添え字、`BOUND`、`NOBOUND`、`BOUNDOPT` | ✔ 表全体で検査するか、レコードやパラメーターの終わりまで（[影響を受けるプログラム](../../using/table-bounds.md)）。Java は `BOUNDOPT` が無視する桁だけ |
+| 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ 値は `OCCURS` の最初の数から 2 番目の数まで。Micro Focus は `1 TO` で 0 も、GnuCOBOL は 0 からのどの値も使える。それ以外の値では実行が終わる。0 以上の小さい値は受け入れられる（`URR060`）（[影響を受けるプログラム](../../using/occurs-count.md)）。`LINKAGE SECTION` の外の表で、その個数がその表を持つ集団項目であるものは、どの文も使わなくても実行前に拒否します：`A is not an integer`（HRLHLHPDF40F） |
+| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。`NOODOSLIDE` の Micro Focus では、レコードの中で表の後に何かが続くと、その表を持つどの集団項目もすべての反復を持ち（HRLHLHPDF40F、[影響を受けるプログラム](../../using/occurs-count.md)）、別の可変長の表の中にある可変長の表には `ODOSLIDE` が要る。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |
 | `EXTERNAL` データ | ✔ IBM では `VALUE` 付きは不可 |
 | `EXTERNAL` ファイル | ✔ すべてのプログラムが同じように記述し（[パスの共有のしかた](#1-つのパスで開いた-2-つの-micro-focus-ファイル)は違っていてもかまいません）、その名前、キー、長さを持つ項目も `EXTERNAL` である場合 |

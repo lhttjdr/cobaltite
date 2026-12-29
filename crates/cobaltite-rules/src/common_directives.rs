@@ -451,7 +451,7 @@ fn has_several(text: &str) -> bool {
     let Ok(all) = settings(text) else { return false };
     let mut names = all.iter().map(|s| s.name.replace('-', ""));
     match names.next().as_deref() {
-        Some("CONSTANT") => all.len() > 2,
+        Some("CONSTANT") => all.len() > if all[0].arguments.is_empty() { 2 } else { 1 },
         Some("PREPROCESS" | "P") => names.any(|n| n == "ENDP") && all.last().is_some_and(|s| s.name != "ENDP"),
         _ => all.len() > 1,
     }

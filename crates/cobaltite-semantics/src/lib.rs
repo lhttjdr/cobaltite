@@ -47,10 +47,12 @@ pub mod picture;
 pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
+mod sort_places;
 pub mod sqlca;
 pub mod storage;
 pub mod water;
 mod syntax;
+mod table_elements;
 mod texts;
 mod types;
 mod uses;
@@ -72,7 +74,7 @@ pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
-pub use uses::{correspond, first_there, share_storage, Access, Use};
+pub use uses::{correspond, first_there, leaves_its_table, share_storage, Access, Use};
 pub use syntax::{at_pointer, control_literal, control_literal_refused, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count};
 
 #[derive(Clone, Debug)]
@@ -237,13 +239,13 @@ pub struct Program {
     /// in the same program, measured with cobc 3.2. The programs in it have the same list. So do ASSIGN-PRINTER and
     /// PRINT-EXT of Micro Focus ("$SET: Any", HRCDRHCDIR1E, HRCDRHCDIR58), for the `diskClause` of ASSIGN TO PRINTER.
     pub assigned: Rc<Vec<(Rc<Tree>, Arc<Settings>)>>,
+    /// [MF] The settings of the statements and descriptions of data after a directive in the program which counts from its place
+    /// on, by the address of their node (`Rc::as_ptr`): see [`Program::settings_at`]. The programs in it have the same.
+    pub turned: Rc<HashMap<usize, Arc<Settings>>>,
     /// [MF] The statements compiled with SPZERO, by the address of their node (`Rc::as_ptr`), such as `moveStatement`:
     /// those after a `$SET SPZERO`, before the program or in it, up to a `$SET NOSPZERO` ("$SET: Any", Phase Both,
     /// HRCDRHCDIR64). The programs in it have the same set.
     pub spaces_zero: Rc<std::collections::HashSet<usize>>,
-    /// [MF] The statements and WHEN phrases compiled with OLDNEXTSENTENCE, by the address of their node: NEXT SENTENCE in
-    /// them does what CONTINUE does ("$SET: Any", HRCDRHCDIR4Q). The programs in it have the same set.
-    pub old_next_sentences: Rc<std::collections::HashSet<usize>>,
     /// [MF] The statements and data description entries compiled with the other setting of DBSPACE than `settings` has,
     /// by the address of their node (`Rc::as_ptr`), such as `moveStatement` and `dataDescriptionEntry`: those after a
     /// `$SET DBSPACE` or `NODBSPACE` in the program, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to
@@ -349,6 +351,25 @@ pub enum LocalRole {
     Returning,
     /// Of this DECLARE statement, with the value it is given, if any.
     Declared { statement: Rc<Tree>, value: Option<Rc<Tree>> },
+}
+
+/// See [`Program::settings_at`]: the settings in `turned` of the innermost node around `node` which has some, or `settings`.
+pub fn settings_around<'a>(settings: &'a Settings, turned: &'a HashMap<usize, Arc<Settings>>, node: &Tree) -> &'a Settings {
+    if turned.is_empty() {
+        return settings;
+    }
+    let at = |node: &Tree| turned.get(&(std::ptr::from_ref(node) as usize));
+    if let Some(settings) = at(node) {
+        return settings;
+    }
+    let mut up = node.parent();
+    while let Some(n) = up {
+        if let Some(settings) = at(&n) {
+            return settings;
+        }
+        up = n.parent();
+    }
+    settings
 }
 
 impl Program {
@@ -768,6 +789,25 @@ impl Program {
         select.child_named("selectClause").map_or(&self.settings, |clause| self.settings_of_assigned(&clause))
     }
 
+    /// [MF] The settings with which the statement or the description of data around this node is compiled, for the directives with
+    /// "$SET: 任意" which change them within a program: APOST and QUOTE (HRCDRHCDIR19, HRCDRHCDIR5E), FP-ROUNDING (HRCDRHCDIR8R),
+    /// ZEROLENGTHFALSE (HRCDRHCDIR7G), FILETYPE and IDXFORMAT (HRCDRHCDIR37, HRCDRHCDIR3N), and the others which `counts_by_place` of
+    /// cobaltite-rules names. A directive in a later $SET counts for
+    /// what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3).
+    pub fn settings_at(&self, node: &Tree) -> &Settings {
+        settings_around(&self.settings, &self.turned, node)
+    }
+
+    /// [MF] RDW (HRCDRHCDIR95), by the place of the FD: "$SET: 任意", see [`Program::settings_at`].
+    pub fn has_record_words(&self, file: usize) -> bool {
+        self.files[file].description.as_ref().map_or(&*self.settings, |d| self.settings_at(d)).record_words
+    }
+
+    /// All settings with which something of the program is compiled, see [`Program::settings_at`].
+    pub fn all_settings(&self) -> impl Iterator<Item = &Settings> {
+        std::iter::once(&*self.settings).chain(self.turned.values().map(|s| &**s))
+    }
+
     /// An item's name with that of the items and the file containing it, for
     /// display: `A OF B OF C`.
     pub fn qualified_name(&self, item: ItemId) -> String {
@@ -984,6 +1024,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.oracle = options.oracle;
     model.source_bytes = options.source_bytes.clone();
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
+    table_elements::to_elements(&model);
     skipped_clauses(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
     let mut areas_comp5 = Vec::new();
@@ -1006,6 +1047,8 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {
         flow::analyze(p, whenevers.as_ref());
+        sort_places::check(p);
+        p.check_file_ids();
     }
     if let Some(all) = &whenevers {
         pro_cobol::check_whenever_targets(&mut model, all);
