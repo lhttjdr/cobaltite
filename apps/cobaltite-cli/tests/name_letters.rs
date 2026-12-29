@@ -52,6 +52,18 @@ impl Folder {
         run
     }
 
+    /// The program M translated to Java, with this description of the input: whether it ended well, what it shows and tells.
+    fn java(&self, program: &str, described: &str) -> (bool, String, String) {
+        let made = self.cobaltite(&["java", "--dialect", "MF", "-o", "java", program]);
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        let folder = self.0.join("java");
+        let files: Vec<String> = std::fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let built = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn"]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
+        assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        let o = Command::new("java").args(["-cp", "java", "M"]).env("COBALTITE_INPUT", described).current_dir(&self.0).output().unwrap();
+        (o.status.success(), String::from_utf8_lossy(&o.stdout).replace('\r', ""), String::from_utf8_lossy(&o.stderr).to_string())
+    }
+
     fn java_refuses(&self, program: &str) {
         let o = self.cobaltite(&["java", "--dialect", "MF", "--unspecified", "UCA082=unguaranteed", "-o", "out", program]);
         let errors = String::from_utf8_lossy(&o.stderr);
@@ -121,15 +133,16 @@ fn description_which_answers_the_name_hrcdrhcdir1r() {
     assert!(!ended && out.is_empty() && errors.contains("CALL of SUB, which finds the program sub only if its name is SUB and not sub") && errors.contains("UCA082"), "{errors}");
 }
 
-/// With a description of the input which does not tell of the name, a CALL with ON EXCEPTION which finds no program ends the run: so only one
+/// CALLS-1358: with a description of the input which does not tell of the name, a CALL with ON EXCEPTION which finds no program ends the run: so only one
 /// reading lets it go on, and it settles the name as a CALL without the phrase does.
 #[test]
 fn description_without_the_name_and_a_phrase_hrcdrhcdir1r() {
     let f = Folder::with("not-told", &["second.cbl"]);
     std::fs::write(f.0.join("empty.toml"), "format = 1\n").unwrap();
-    let (ended, out, errors) = f.both(&["--input=empty.toml"], "second.cbl");
-    assert_eq!((ended, out.as_str()), (false, "sub N=1\nsub N=2\n"), "{errors}");
-    assert!(errors.contains("there is no program \"SUB\", and nothing about it in the description of the input") && !errors.contains("UCA082"), "{errors}");
+    for (way, (ended, out, errors)) in [("run and compiled", f.both(&["--input=empty.toml"], "second.cbl")), ("java", f.java("second.cbl", "empty.toml"))] {
+        assert_eq!((ended, out.as_str()), (false, "sub N=1\nsub N=2\n"), "{way}: {errors}");
+        assert!(errors.contains("there is no program \"SUB\", and nothing about it in the description of the input") && !errors.contains("UCA082"), "{way}: {errors}");
+    }
 }
 
 /// CALLS-1332: a warning for each statement which can end the run, none for a CALL which settles the name, and none where the policy accepts it.
