@@ -331,3 +331,4 @@ T1162	5	2	2	2	5	valid CALL by the vendor page, stays as it is today
 T1163	8	5	5	4	8	a program runs without its copybook text, without a word; T0964 rests on it
 T1164	8	2	3	3	6	a cursor of another connection lost at COMMIT; T0739 C rests on it
 T1165	7	2	4	2	8	accepted here, refused by the precompiler; sample programs may stop
+T1166	9	4	6	3	9	valid, common way of writing refused in every dialect; crash in MF
