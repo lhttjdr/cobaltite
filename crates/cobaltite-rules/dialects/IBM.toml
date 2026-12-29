@@ -2,6 +2,8 @@
 
 format = 1
 
+# Pp. 101 and 233 (PDF) of the Language Reference of 6.4: a table element is subscripted, and a name in the clause cannot be.
+elements-as-numbers = "refused"
 # ARITH(EXTEND): what p. 800 of the Programming Guide of 6.4 allows.
 arith-extend-in-floating-point = true
 # p. 129-130 of the Language Reference of 6.4.

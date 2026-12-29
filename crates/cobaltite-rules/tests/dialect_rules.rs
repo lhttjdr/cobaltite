@@ -42,6 +42,12 @@ fn values_are_those_of_the_questions_for_the_dialect() {
                 "GC" => OmittedArguments::GnuCobol,
                 _ => OmittedArguments::Refused,
             },
+            elements_as_numbers: match name {
+                "IBM" | "RM" => ElementsAsNumbers::Refused,
+                "GC" => ElementsAsNumbers::WithoutSubscripts,
+                "MF" => ElementsAsNumbers::FixedPlace,
+                _ => ElementsAsNumbers::NotTold,
+            },
             omitted_and_instance_conditions: !up_to(11),
             commas_in_subscripts: if is(&["", "MF"]) { CommasInSubscripts::Separates } else { CommasInSubscripts::Decimal },
             concatenation: match name {

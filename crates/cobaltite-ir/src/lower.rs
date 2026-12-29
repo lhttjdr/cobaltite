@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::of_dialect::OmittedArguments;
+use cobaltite_rules::of_dialect::{ElementsAsNumbers, OmittedArguments};
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
 use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
@@ -2540,7 +2540,7 @@ impl<'a> Lowerer<'a> {
     /// number is the item itself again, by whatever way: such a place has no end.
     fn fixed_enough(&self, id: ItemId, on: &Tree, has_subscripts: bool) -> Result<()> {
         let is_even = self.after_table() == Some(AfterTable::Stays) || !self.tables(id)?.iter().any(|t| self.varies(t.0));
-        if is_even || has_subscripts && !self.is_micro_focus() && !self.is_placed_by_itself((self.id, id), &mut Vec::new()) {
+        if is_even || has_subscripts && self.dialect().elements_as_numbers != ElementsAsNumbers::FixedPlace && !self.is_placed_by_itself((self.id, id), &mut Vec::new()) {
             return Ok(());
         }
         error(on, format!("{} cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON", upper(on)))
@@ -2550,10 +2550,10 @@ impl<'a> Lowerer<'a> {
     /// clause "cannot be subscripted or indexed" (Enterprise COBOL 6.4 Language Reference, PDF pp. 101, 233). RM: "must not be table element" (RM/COBOL 12
     /// Language Reference, message 0438, PDF p. 527). cobc 3.2 has a syntax error for a subscript there, with each `-std`.
     fn is_table_element(&self, id: ItemId, has_subscripts: bool) -> Result<bool> {
-        let is_refused = match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
-            Some("IBM" | "RM") => true,
-            Some("GC") => has_subscripts,
-            _ => false,
+        let is_refused = match self.dialect().elements_as_numbers {
+            ElementsAsNumbers::Refused => true,
+            ElementsAsNumbers::WithoutSubscripts => has_subscripts,
+            ElementsAsNumbers::FixedPlace | ElementsAsNumbers::NotTold => false,
         };
         Ok(is_refused && !self.tables(id)?.is_empty())
     }

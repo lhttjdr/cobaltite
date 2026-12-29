@@ -49,6 +49,18 @@ named! {
     OmittedArguments { Refused = "refused", MicroFocus = "micro-focus", GnuCobol = "gnucobol", }
 }
 named! {
+    /// Which item in a table DEPENDING ON can name.
+    ElementsAsNumbers {
+        NotTold = "not-told",
+        /// None.
+        Refused = "refused",
+        /// Only one which needs no subscript.
+        WithoutSubscripts = "without-subscripts",
+        /// One whose place is fixed.
+        FixedPlace = "fixed-place",
+    }
+}
+named! {
     /// What a comma between digits in subscripts is with DECIMAL-POINT IS COMMA.
     CommasInSubscripts { Separates = "separates", Decimal = "decimal", }
 }
@@ -144,6 +156,7 @@ of_dialect! {
     entry_points: bool = "entry-points", yes_or_no;
     call_conventions: bool = "call-conventions", yes_or_no;
     omitted_arguments: OmittedArguments = "omitted-arguments", OmittedArguments::read;
+    elements_as_numbers: ElementsAsNumbers = "elements-as-numbers", ElementsAsNumbers::read;
     omitted_and_instance_conditions: bool = "omitted-and-instance-conditions", yes_or_no;
     commas_in_subscripts: CommasInSubscripts = "commas-in-subscripts", CommasInSubscripts::read;
     concatenation: Concatenation = "concatenation", Concatenation::read;

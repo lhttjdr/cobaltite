@@ -10,6 +10,8 @@ entry-points = false
 call-conventions = false
 # The omitted-argument condition: "refused", "micro-focus" or "gnucobol".
 omitted-arguments = "refused"
+# Which item in a table DEPENDING ON can name: "not-told", "refused" (none), "without-subscripts" (one which needs none) or "fixed-place".
+elements-as-numbers = "not-told"
 # The release can have the omitted-argument and the instance-of condition: whether they are executed is told elsewhere.
 omitted-and-instance-conditions = true
 # With DECIMAL-POINT IS COMMA, 1,2 in subscripts: "decimal", one literal (ISO/IEC 1989:2002 12.2.6, general rule 14; Enterprise

@@ -9,6 +9,8 @@ entry-points = true
 call-conventions = true
 # HRLHLHPDF60L.
 omitted-arguments = "micro-focus"
+# HRLHLHPDF40F: it "must have a fixed location".
+elements-as-numbers = "fixed-place"
 # lrpdf6 of Object COBOL 4.1, Net Express 3.1 and Server Express 2.2 SP1 does not have them; since level 12.
 omitted-and-instance-conditions = false
 # NODPC-IN-SUBSCRIPT is the default (HRCDRHCDIRCG).
