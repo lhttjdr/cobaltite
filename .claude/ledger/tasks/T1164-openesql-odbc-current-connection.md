@@ -2,7 +2,7 @@
 id: T1164
 title: OpenESQL through ODBC: the session follows the current connection
 short: ODBC：COMMIT 误关别的连接的游标
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-odbc298
 branch: odbc298
 depends: [T0913]
 claims: []
-progress: 95
+progress: 100
 batch: 298
 ---
 

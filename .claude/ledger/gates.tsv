@@ -316,3 +316,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:59	T1017	pass	code	a84bc5504af56a694	code unchanged since round 7; one case row added	
 2026-12-30 01:59	T1017	submit	unit	aa06fdb4a1cbc3f03	r15: LKP-079 in both crates, LKP-100	
 2026-12-30 01:59	T0966	submit	code	ac6940401f71b0696	code-slice1.patch, 8 points, 97 rows	
+2026-12-30 01:59	T1017	pass	unit	aaaafc39e35f158cb	r15; whole tables with the join	
+2026-12-30 01:59	T1164	pass	unit	aaaafc39e35f158cb	prove.log red before, green since	

@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1017-on-296
 branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 95
+progress: 100
 actual_min: 175
 batch: 297
 ---
