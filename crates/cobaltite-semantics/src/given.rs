@@ -55,9 +55,13 @@ pub struct Way {
 
 /// The arguments of a CALL, by their places, in which the routine `name` of the library is proved to stay, by the table of
 /// `cobaltite_rules::libraries`: its address is not given out, and it uses no more bytes than the item has, which for a number of bytes
-/// has to be known before the run. `None` if the table does not have the routine.
+/// has to be known before the run. `None` if the table does not have the routine, and for one of SQLLIB in a program without Pro*COBOL, where
+/// the run takes its name for that of a program.
 pub(crate) fn stays_in(model: &Model, library: Option<Library>, targets: &HashMap<*const Tree, Target>, name: &str, arguments: &[Argument]) -> Option<Vec<usize>> {
-    libraries::parameters(library, name)?;
+    let parameters = libraries::parameters(library, name)?;
+    if libraries::executed(library, name).is_none() && !fits_answered(model, name, parameters, arguments) {
+        return None;
+    }
     let stays = |a: usize| {
         let of = libraries::gives_address(library, name, a).zip(libraries::reaches_behind(library, name, a));
         match of {
@@ -70,6 +74,18 @@ pub(crate) fn stays_in(model: &Model, library: Option<Library>, targets: &HashMa
         }
     };
     Some((0..arguments.len()).filter(|&a| stays(a)).collect())
+}
+
+/// Whether the run answers a CALL of a routine of SQLLIB or of the unit tests with these arguments: `misused` looks only at those of the
+/// libraries. An omitted argument does not count, but for SQLROWIDGET, whose runtime context can be a null address (4-27).
+fn fits_answered(model: &Model, name: &str, parameters: &[libraries::Parameter], arguments: &[Argument]) -> bool {
+    if !libraries::is_of_sqllib(name) {
+        // The length BY VALUE, and the message not (GUID-4F11D926).
+        let fits = |(p, a): (&libraries::Parameter, &Argument)| !a.is_omitted && (p.usage == libraries::Usage::Length) == (a.passing == Passing::Value);
+        return arguments.len() == parameters.len() && parameters.iter().zip(arguments).all(fits);
+    }
+    let counts = |a: &&Argument| !a.is_omitted || name.trim().eq_ignore_ascii_case("SQLROWIDGET");
+    model.pro_cobol && arguments.iter().filter(counts).count() == parameters.len()
 }
 
 /// The number in an argument if it is known before the run: a literal, a constant of level 78, or LENGTH OF an item whose size does not

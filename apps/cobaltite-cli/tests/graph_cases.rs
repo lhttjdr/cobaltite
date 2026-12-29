@@ -417,6 +417,19 @@ fn functions_of_sql_are_no_user_functions() {
     assert_eq!(linkage_memory_of("user-function", "ora", &[&main("DISPLAY F(Z).\n"), s]), ["data:MA/R.D", "statement:MA//#2"]);
 }
 
+/// LKP-202 (Pro*COBOL Programmer's Guide 10.2, 11-15): SQLNUL gives nothing away with Pro*COBOL and its three arguments; without Pro*COBOL it
+/// is a program which is not in the project, and with one argument the run refuses the CALL.
+#[test]
+fn sqlnul_of_pro_cobol_10_2_page_11_15() {
+    let source = |arguments: &str| {
+        let data = "01 Q.\n05 QA PIC S9(4) COMP-5.\n05 QD PIC X.\n01 TC PIC S9(4) COMP-5.\n01 NS PIC S9(4) COMP-5.\n";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\nCALL \"SQLNUL\" USING {arguments}.\nSTOP RUN.\n")
+    };
+    assert!(linkage_memory_of("sqlnul", "ora", &[&source("QA TC NS")]).is_empty());
+    assert_eq!(linkage_memory_of("sqlnul-one", "ora", &[&source("QA")]), ["data:MA/Q.QD", "statement:MA//#1"]);
+    assert_eq!(linkage_memory_of("sqlnul-program", "mf", &[&source("QA TC NS")]), ["data:MA/Q.QD", "statement:MA//#1"]);
+}
+
 /// LKP-172 (HRLHLHCLANU008): a program in another one is in the project only for a CALL which can name it.
 #[test]
 fn contained_program_of_another_file_hrlhlhclanu008() {
