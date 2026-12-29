@@ -146,9 +146,9 @@ The fields of a CD are items already. Their uses are `implicit`, and those of a 
 - The page names these three as examples ("such as"). For ROLLBACK, OPEN and CLOSE it settles nothing: they are taken as statements which may save it, so that no edge is missing, and tell `oraca-text` (DFL-708).
 - A descriptor of ANSI dynamic SQL is no item and has no vertex. SET DESCRIPTOR reads the items and copies their values, GET DESCRIPTOR sets items. With REF it has the address: the statements which use the descriptor use the items then, where its name is a literal; else `address` is told.
 - That a value goes from SET DESCRIPTOR to EXECUTE, and from FETCH to GET DESCRIPTOR, is not shown.
-- The SQLDA of Method 4 is a group of the program: DESCRIBE is `u`, OPEN and FETCH read it. The buffers are behind its addresses: `address`. That of Db2 and OpenESQL: [below](#what-a-statement-does-with-a-place-that-has-a-value-before-dfl-836-to-879).
+- The SQLDA of Method 4 is a group of the program: DESCRIBE is `u`, OPEN and FETCH read it. The buffers are behind its addresses: `address`. That of Db2 and OpenESQL: [below](#what-a-statement-does-with-a-place-that-has-a-value-before-dfl-836-to-887).
 
-### What a statement does with a place that has a value before (DFL-836 to 879)
+### What a statement does with a place that has a value before (DFL-836 to 887)
 
 Four kinds of statements read an item which they also change, or can. `check`, `lint`, the graph and `cobaltite uses` ask one place for each.
 
@@ -157,8 +157,9 @@ Four kinds of statements read an item which they also change, or can. `check`, `
 | `INVOKE A AS C "m"` (Micro Focus) | A, an item which is no object reference | `Any` with `in_out`, in the graph `update` | `uses.rs`: `Finder::is_sent_to` |
 | the same with an object reference | A | `Read` | the same |
 | DESCRIBE and PREPARE ... INTO an SQLDA | the SQLDA | `Any` for `check`; `Update` in the graph | `embedded.rs`: `sql`; `areas.rs`: `names_of_descriptors` |
-| OPEN, FETCH and EXECUTE with an SQLDA | the SQLDA | `Any` for `check`; `Read` in the graph, with `address` | the same |
-| SELECT, FETCH, VALUES, RETURNING INTO a locator or SQL-ROWID (Pro\*COBOL) | the locator | `Update` | `uses.rs`: `Finder::embedded` |
+| OPEN, FETCH and EXECUTE with an SQLDA, after USING or INTO | the SQLDA | `Any` for `check`; `Read` in the graph, with `address` | the same |
+| SELECT INTO, FETCH INTO and RETURNING INTO a locator or SQL-ROWID (Pro\*COBOL) | the locator | `Update` | `uses.rs`: `Finder::embedded` |
+| any other statement which gives a value to a locator or SQL-ROWID, but ALLOCATE and the LOB statements | the locator | `Any` | the same |
 
 **INVOKE ... AS.** The method has the item as its instance data: "setValue" sets it (clintr0k; 18.2.2 of opfwin, Server Express 2.0).
 
@@ -167,19 +168,25 @@ Four kinds of statements read an item which they also change, or can. `check`, `
 - `Finder::is_sent_to(node, target)`: the path of the node starts with `invokeStatement`, the second node has AS behind it, no `subscript`, `referenceModifier`, `addressOf` or `pointedAt` is between that and the name, and the name is not one before `::`. For an item with `Usage::ObjectReference` the finder adds `Read`, else `Any` with `in_out`. It is asked before `is_passed`.
 - The object reference: in `INVOKE OB AS KC "m"` of NetCOBOL AS names the class of the object (Language Reference V12.2, 11.3.3.3; DFL-844). Micro Focus has AS OBJECT inside of the identifier, so it does not come here (DFL-843).
 - `invoke_phrase` stays `None` for this item: it is no operand of USING, GIVING or RETURNING, and others rely on that.
+- This use with `in_out` is the one answer to what the method gets by AS. Who asks what a statement gives away takes it from there, and does not look for AS in the tree again.
+- The method has the storage of the item twice if it is an argument or the item of RETURNING too: `INVOKE X AS C "m" USING X`. `twice` in `shared.rs` then tells `alias`, as for `USING X X`, without a change of its own. Not for BY VALUE, and not for occurrences or parts which literals say to be apart (DFL-880, 881).
 - What follows without a further change: `texts.rs` takes the item as set by something it does not know, so the programs which `CALL A` names are not known (`call-target`, CAL001; DFL-845, 873). `cobaltite uses` has the item under "set or used".
 
 **SQLDA.** DESCRIBE and PREPARE INTO fill it and keep SQLN, which the program has set; the other three read it (SC27-8859-02, pp. 1981, 1985, 2165). `Update` does not end the earlier writes, so SQLN keeps its writer (DFL-846).
 
-- A name without a colon is the same item (p. 1948; DFL-849). `embedded.rs` takes the bare word of `descriptorName` in Pro\*COBOL everywhere, and for the others where an SQLDA stands: in `prepareInto`, `describeInto`, `parameterList` and `fetchUsingDescriptor`, and there only without `SQL`, `GLOBAL` or `LOCAL` before the name. In ALLOCATE, DEALLOCATE, GET and SET DESCRIPTOR and in DESCRIBE ... USING DESCRIPTOR it is the name of a descriptor (DFL-878). `names` is asked by the resolver too, so an SQLDA which is not described is told as with a colon (DFL-877).
+- A name without a colon is the same item, and has the same access and the same words (DFL-849, 882). For COBOL no page gives this form: p. 233 of SC27-8859-02 demands the colon, and the example on p. 1948 is of a PL/I program. It is ours, as `run` executes it. `embedded.rs` takes the bare word of `descriptorName` in Pro\*COBOL everywhere, and for the others where an SQLDA stands: in `prepareInto`, `describeInto`, `parameterList` and `fetchUsingDescriptor`, and there only without `SQL`, `GLOBAL` or `LOCAL` before the name. `parameterList` is that of EXECUTE and OPEN, after USING and after INTO. In ALLOCATE, DEALLOCATE, GET and SET DESCRIPTOR and in DESCRIBE ... USING DESCRIPTOR it is the name of a descriptor (DFL-878). `names` is asked by the resolver too, so an SQLDA which is not described is told as with a colon (DFL-877).
 - `names_of_descriptors` runs for each model with EXEC SQL. In Pro\*COBOL an SQLDA is a group, and an elementary item has the name of a descriptor. For the others each item at these four places is an SQLDA, an elementary one too (DFL-852).
+- In `sql_access` the arm of `descriptorName` stands before that of `executeInto`: in EXECUTE ... INTO DESCRIPTOR the item is `Any` for `check`, and `Read` in the graph with `address`, with and without a colon. `run` refuses this form for Db2 and OpenESQL; the graph has it all the same. In Pro\*COBOL an elementary item there has the name of a descriptor, which is read (10-17, 10-18; DFL-883).
+- After `SQL DESCRIPTOR`, `GLOBAL` or `LOCAL`, and in DESCRIBE ... USING DESCRIPTOR, a host variable stays `any` for Db2 and OpenESQL: their pages do not have these forms, so nothing says whether it is an SQLDA or has a name (DFL-884).
 - `address` is told for OPEN, FETCH and EXECUTE. For Db2 and OpenESQL it is not told for DESCRIBE and PREPARE: the program sets SQLDATA after them (p. 1985), so they use nothing there. Pro\*COBOL tells it for DESCRIBE too, whose SQLDA has the addresses of the buffers for names (DFL-680).
 
-**Locators and SQL-ROWID.** ALLOCATE puts the locator there, and INTO needs it (13-5, E-7; for SQL-ROWID 4-25, 4-26): `run` refuses INTO without it.
+**Locators and SQL-ROWID.** ALLOCATE puts the locator there (13-5, E-7), and the examples have it before SELECT INTO (13-19, 13-24; for SQL-ROWID 4-26), FETCH INTO (SQL-ROWID, 5-13) and RETURNING INTO (13-6). `run` refuses INTO without it.
 
-- The rule: a host variable of an EXEC SQL statement with `Write`, whose item has `SqlPseudo::Rowid`, `Blob`, `Clob`, `Nclob` or `Bfile`, gets `Update`. Not in ALLOCATE and not in a LOB statement, whose own table says it.
+- The rule: a host variable of an EXEC SQL statement with `Write`, whose item has `SqlPseudo::Rowid`, `Blob`, `Clob`, `Nclob` or `Bfile`. In `into`, `fetchInto` and `returningInto` outside of a block of PL/SQL it gets `Update`. Elsewhere it gets `Any`, without `in_out`: no page tells whether the statement needs the locator which is there. These are GET DESCRIPTOR, EXECUTE ... INTO, CALL ... INTO, and in a block `:CL := ...`, an OUT bind and each INTO (DFL-857, 885 to 887).
+- `Any` has no flow in the graph: from these statements no edge goes to what reads the locator later.
+- ALLOCATE, and a LOB statement, whose own table says it, stay as they are.
 - `SqlPseudo::Cursor` and `Context` stay `Write`: no page of the guide has them as a target of INTO. An indicator and a character item for a ROWID stay `Write` (DFL-854, 855).
-- INTO a group writes the group. For each locator in it, at any depth, there is an `Update` more, which is `implicit` (DFL-856).
+- INTO a group writes the group. For each locator in it, at any depth, there is an `Update` more (`Any` where the rule gives that), which is `implicit` (DFL-856).
 - `Update` and not `Any`, so that a remark on the group stays (DFL-879). `check` has no remark for an item of a pseudotype itself.
 - The edges READS and WRITES of the statement have the locator under `from` too, and not only under `into`; an implicit one is under neither.
 
