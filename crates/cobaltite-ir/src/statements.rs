@@ -2197,7 +2197,11 @@ impl Lowerer<'_> {
         fn sum_of(e: &Expression) -> Option<Decimal> {
             match e {
                 Expression::Number(d) => Some(*d),
-                Expression::Binary { operator: Operator::Add, left, right, .. } => sum_of(left)?.plus(sum_of(right)?, Form::default()).ok(),
+                Expression::Binary { operator: Operator::Add, left, right, .. } => {
+                    let (left, right) = (sum_of(left)?, sum_of(right)?);
+                    // Room for all digits: the exact sum.
+                    left.plus(right, Form { integer: 38, decimals: left.scale.max(right.scale).max(0) as u32 }).ok()
+                }
                 _ => None,
             }
         }

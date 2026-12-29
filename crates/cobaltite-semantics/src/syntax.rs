@@ -450,7 +450,7 @@ impl NotUnderstood {
         if self.within.is_node_named("connectStatement") || self.within.ancestor("connectStatement").is_some() {
             return "***".into();
         }
-        let text = join(&self.tokens);
+        let text = join(&self.tokens, &mut |_, _| {});
         if self.within.is_node_named("execSQLStatement") || self.within.ancestor("execSQLStatement").is_some() {
             return cobaltite_core::password::in_statement(&text).into_owned();
         }

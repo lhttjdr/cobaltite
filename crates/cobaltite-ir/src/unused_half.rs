@@ -45,11 +45,11 @@ fn sources(e: &Expression) -> (Vec<Source<'_>>, bool) {
     match kept(e) {
         Expression::Item(p) => (source(p, false), false),
         Expression::Function(f) if matches!(f.function, Absolute | Maximum | Minimum | Mean | Median) => {
-            let of_argument = |g| match g {
+            let arguments = f.numbers.iter().flat_map(|g| match g {
                 Given::One(e) => sources(e).0,
                 Given::Every(e) => source(&e.place, true),
-            };
-            (f.numbers.iter().flat_map(of_argument).collect(), true)
+            });
+            (arguments.collect(), true)
         }
         _ => (Vec::new(), false),
     }

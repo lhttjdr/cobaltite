@@ -219,6 +219,6 @@ pub(crate) fn only_adds(unchecked: Unchecked) -> Unchecked {
 }
 
 /// Whether the program has a packed item with such a half byte.
-pub(crate) fn has_item(program: &cobaltite_semantics::Program) -> bool {
+pub(crate) fn has_item(program: &crate::nest::Program) -> bool {
     (0..program.items.len()).filter_map(|i| number_of_item(program, i)).any(|n| has_unused_half(&n))
 }
