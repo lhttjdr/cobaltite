@@ -2,7 +2,7 @@
 id: T1157
 title: MOVE to a signed or binary item with BLANK WHEN ZERO panics (PIC S99, PIC 99 COMP)
 short: BLANK WHEN ZERO：带符号或二进制数字项 MOVE 时崩溃
-state: running
+state: merged
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,10 +11,11 @@ worktree: /home/demo/Workspaces/koopa-rs-t1157-blank
 branch: t1157-blank
 depends: []
 claims: []
-progress: 95
+progress: 100
 batch: 297
 actual_min: 79
-commits: [006bdfa42, 9af34dde5]
+commits: [006bdfa42, 9af34dde5, c5ff6e98f]
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -127,6 +128,10 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - In the repository: only DAT-074 and DAT-109 (a scan over `crates`, `apps`, `testdata`, `tools`, `docs`, the Pro*COBOL samples and Personal COBOL 1.1; one-line entries). Commit message: `Changed-results:` lines for them if `results_of_run` names them.
 
 ## Log
+- 2026-12-30 01:53 runtime-engineer: return 1 of the code review worked in, c5ff6e98f, ready for its second look:
+  1. `*`: compatibility README and guide (en, zh, ja) say that it is not refused yet outside Micro Focus; one line under Known limits.
+  2. The guide row tells what `cobaltite java` did (`S05`; `PIC 99 COMP` refused by javac). 3. Row DAT-476, RM `9(4)+`: run, compiled and graph right, Java `not yet` (it translates no RM/COBOL).
+  Tests: data_cases 5/5, docs and design 11/11, the guide 1/1.
 - 2026-12-30 01:44 runtime-engineer: commits 006bdfa42 and the guide line on UDT072; precheck of 006bdfa42 ok; its one remark (UDT072 not in docs/using) is answered by the second commit.
 - 2026-12-30 01:16 runtime-engineer: pages confirmed (IBM p. 218 = PDF 246, FCD 13.16.38.3 rule 12, ILE p. 188, BKRFRFDATAS041): no S among the symbols of a numeric-edited item. Code, 46 programs, tests, docs written; first runs green but for `--dialect IBM` in cobaltite.toml of the graph (lower case needed). Suites of tests-for.py running (r3).
 - 2026-12-30 00:59 runtime-engineer: started the code from the passed design (011714e1e)
@@ -192,3 +197,4 @@ T1157 code 006bdfa42 + 9af34dde5: **RETURN**, to the design. Point 1 decides it.
 **Late pages:** all four opened and they say it: IBM p. 218, FCD 13.16.38.3 rule 12, ILE p. 188, BKRFRFDATAS041. None lists S for a numeric-edited item. The coder's three design corrections are fine.
 **Not run:** no build of the branch here, so its test results are the coder's. `PIC S99, VALUE 5` still panics in MF (old binary); that is T1166.
 **Proposed line for `cases.md`:** when a page is cited for a refusal, every symbol and condition in that sentence gets a row or a "does not apply", for each dialect.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

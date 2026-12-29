@@ -3,7 +3,7 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: running
+state: merged
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
@@ -13,7 +13,8 @@ claims: [apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syn
 size: M
 estimate_h: 5
 actual_min: 128
-progress: 88
+progress: 100
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -101,6 +102,7 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 - 2026-12-29 21:18 → 21:25 procobol-engineer: returned by the review, corrected without compiling; worktree on main
 - 2026-12-29 23:08 → 23:13 procobol-engineer: design and table after review 2; the code patch prepared, not compiled (5 min)
 - 2026-12-29 23:15 → 23:17 procobol-engineer: points of review 3 (2 min)
+- 2026-12-30 01:17 → 01:58 procobol-engineer: points 6 to 10 of the unit test review (with T0922)
 
 ## Log
 - 2026-12-29 12:15 procobol-engineer: case table written; base of the worktree renewed (joined SQL tree and step 3 of T0912, tree a95cc0b06, staged). No code yet. phv039.cbl and phv042.cbl in tests/oracle-defects have `PIC C17-A(5)` and `PIC C20-X(2)` by an error of their generator: correct them when they move
@@ -138,6 +140,7 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
     3. Oracle, each as `$R M $W 'until [ -e /run/oracle-ready ]; do sleep 2; done; COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh <name>'` with <name> = with_the_database_and_with_the_answers, in_java_with_the_database, defects_with_the_database, refused_with_the_database, samples_of_the_guide, statements_of_pro_cobol, refused_programs_share_no_object_with_the_others.
     4. The settled programs of oracle-defects go to tests/oracle or tests/oracle-refused, their rows to ok or refused; PHV-271 and 324 get hostgroups and hostfor as test; PHV-367: measure `PREPARE S FROM 'INSERT INTO T VALUES (:A :B)'` with EXECUTE USING one and two host variables.
     5. results_of_run against the new list of main; one commit; `$R M $W tools/dev/precheck.sh`; hand over.
+- 2026-12-30 01:58 procobol-engineer: 9a2778b5c on unit297-sql, points 6 to 10 and the command of tests-for.py. Oracle: with_the_database 9/9, statements_of_pro_cobol, samples_of_the_guide green. Rows PHV-408, 409 new; the 17 defect rows are ok. The design said that the graph has the items of a group in VALUES as read; the guide of the graph and the code have the group: design, PHV-401 and test corrected.
 
 ## Result
 
@@ -348,3 +351,6 @@ Counts: 125 + 18 results, 3869 + 214 passed, 6 + 4 failed. Both commands togethe
 - T1138: FILES-1025, FLT-022 and CALLS-257 need a green Windows run; their Linux parts passed.
 - Skipped: `a_read_only_file_system…` (needs COBALTITE_TEST_SUDO=1); no row names it. No JA16SJIS database in the Oracle suite.
 No failure is an environment fault.
+
+- 2026-12-30 02:02 PM: design review of the changed rows (PHV-401, 408, 409 and the 17 rows): PASS by acb5f587ae670a44f (docs/ai/graph-export README 522-526, dataflow.md step 6: storage, not names). `FOR :CTL.N` is a defect of main, corrected on branch procobol-for-qualified for the second push.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

@@ -300,3 +300,97 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:46	T0886	return	code	a9309021332d35963	guide on STICKY-LINKAGE false for the NULL test; warning tested only in run	
 2026-12-30 01:48	T1157	return	code	adfc7c464d1f4bb9f	docs claim the clause for every numeric-edited item, the pages exclude *	
 2026-12-30 01:48	T1001	submit	code	a7ef68c1d8e7f806d	0ae76dfb2	
+2026-12-30 01:51	T1001	pass	code	afb0a7eeae7f5f659	0ae76dfb2	
+2026-12-30 01:51	T1001	submit	unit	a7ef68c1d8e7f806d	precheck 7 steps, 717 directive cases, three_ways	
+2026-12-30 01:52	T1017	submit	code	aa06fdb4a1cbc3f03	patches saved again: STF-123, 423, LKP-186 to 198, guide	
+2026-12-30 01:53	T1001	pass	unit	aaaafc39e35f158cb	0ae76dfb2; diagrams and the 59 programs at the join	
+2026-12-30 01:53	T1017	return	code	a84bc5504af56a694	guide: a part of a numeric item is refused in Java	
+2026-12-30 01:54	T1017	submit	code	aa06fdb4a1cbc3f03	the sentence on numeric items, three languages, tested	
+2026-12-30 01:54	T1017	pass	code	a84bc5504af56a694	code.patch 01:53, design.patch 01:52	
+2026-12-30 01:54	T1017	submit	unit	aa06fdb4a1cbc3f03	r8 to r14; whole tables with the join of 297b	
+2026-12-30 01:56	T1017	return	unit	aaaafc39e35f158cb	LKP-079 not run on this tree; LKP-100 compiled not run	code
+2026-12-30 01:59	T1153	submit	code	a08799a9bd39987c5	c9f8cda18: ODD-032 to 034	
+2026-12-30 01:59	T0739	submit	code	a08799a9bd39987c5	slice C 81fcab8a3	
+2026-12-30 01:59	T1164	submit	unit	a08799a9bd39987c5	PostgreSQL 85/85, interp and Java sql	
+2026-12-30 01:59	T1017	submit	code	aa06fdb4a1cbc3f03	only a case for LKP-100	
+2026-12-30 01:59	T1017	pass	code	a84bc5504af56a694	code unchanged since round 7; one case row added	
+2026-12-30 01:59	T1017	submit	unit	aa06fdb4a1cbc3f03	r15: LKP-079 in both crates, LKP-100	
+2026-12-30 01:59	T0966	submit	code	ac6940401f71b0696	code-slice1.patch, 8 points, 97 rows	
+2026-12-30 01:59	T1017	pass	unit	aaaafc39e35f158cb	r15; whole tables with the join	
+2026-12-30 01:59	T1164	pass	unit	aaaafc39e35f158cb	prove.log red before, green since	
+2026-12-30 02:00	T0913	submit	design	a8ec36a7f98d9068d	9a2778b5c: PHV-401, 408, 409, 17 rows	
+2026-12-30 02:00	T0913	pass	design	acb5f587ae670a44f	the group itself is right; entered late by the PM	
+2026-12-30 02:00	T0913	submit	code	a8ec36a7f98d9068d	9a2778b5c	
+2026-12-30 02:00	T0922	submit	code	a8ec36a7f98d9068d	e04ffb635	
+2026-12-30 02:00	T1153	pass	code	a89bcbcb11ea39f5d	c9f8cda18	
+2026-12-30 02:00	T1153	submit	unit	a08799a9bd39987c5	ODD-001 to 034	
+2026-12-30 02:00	T1153	pass	unit	aaaafc39e35f158cb	82/82 with PostgreSQL	
+2026-12-30 02:00	T0739	return	code	a89bcbcb11ea39f5d	slice C: a cursor whose second OPEN failed	
+2026-12-30 02:00	T0886	submit	code	afde0684d071ea0c8	patches of 02:00, commit-message.txt	
+2026-12-30 02:00	T0966	return	code	ab9b595b79d78229a	ENTCOBOL: a function of the source counts as before	
+2026-12-30 02:01	T0886	pass	code	a9309021332d35963	patches of 02:00	
+2026-12-30 02:01	T0886	submit	unit	afde0684d071ea0c8	t3 to t8, res-*	
+2026-12-30 02:02	T0886	return	unit	aaaafc39e35f158cb	UCA066/067: six reds are its own tests, the warning is looked for in the wrong place	code
+2026-12-30 02:03	T0913	pass	code	a24a31a7449bc059c	9a2778b5c	
+2026-12-30 02:03	T0922	pass	code	a24a31a7449bc059c	e04ffb635	
+2026-12-30 02:03	T0913	submit	unit	a8ec36a7f98d9068d	Oracle 9/9, file_cases, sql suites	
+2026-12-30 02:03	T0922	submit	unit	a8ec36a7f98d9068d	Oracle 9/9, file_cases, sql suites	
+2026-12-30 02:04	T0922	pass	unit	aaaafc39e35f158cb	89f5e10d2	
+2026-12-30 02:04	T0913	pass	unit	aaaafc39e35f158cb	89f5e10d2	
+2026-12-30 02:04	T1157	submit	code	a20c14360e2d83b9e	c5ff6e98f: docs, RM row	
+2026-12-30 02:05	T1157	pass	code	adfc7c464d1f4bb9f	c5ff6e98f	
+2026-12-30 02:05	T1157	submit	unit	a20c14360e2d83b9e	415/415, 3146 passed, precheck	
+2026-12-30 02:05	T1157	pass	unit	aaaafc39e35f158cb	c5ff6e98f	
+2026-12-30 02:10	T0886	submit	code	afde0684d071ea0c8	patches of 02:09: check_repeated without the function branch	
+2026-12-30 02:10	T0966	submit	code	ac6940401f71b0696	patch saved again: ENTCOBOL, SIGN of groups, MUF-281 in three	
+2026-12-30 02:10	T0886	pass	code	a9309021332d35963	patches of 02:09	
+2026-12-30 02:10	T0886	submit	unit	afde0684d071ea0c8	t10, t11: six reds green, call_cases 841/841	
+2026-12-30 02:11	T0966	pass	code	ab9b595b79d78229a	patch of 02:10	
+2026-12-30 02:11	T0886	return	unit	aaaafc39e35f158cb	dialect_questions: own questions for a dialect in taking.rs and calls.rs	code
+2026-12-30 02:12	T0966	submit	unit	ac6940401f71b0696	user_function_cases 21/21, prototypes 43/44, three_ways 0 differ	
+2026-12-30 02:20	T0739	submit	code	a08799a9bd39987c5	slice C: 81fcab8a3, caac30234	
+2026-12-30 02:20	T1009	submit	code	ae11c621a23555bd5	code-loop2.patch, design-loop2.patch on 507ad680f	
+2026-12-30 02:21	T0739	return	code	a89bcbcb11ea39f5d	an answer -19516 leaves the cursor open	
+2026-12-30 02:22	T0886	submit	design	afde0684d071ea0c8	late rows and CALLS-929	
+2026-12-30 02:22	T0886	pass	design	aa56e840088377ecc	CALLS-1137 to 1272 changed late, CALLS-929; entered late by the PM	
+2026-12-30 02:22	T0886	submit	code	afde0684d071ea0c8	patches of 02:22: questions for the dialect are rules	
+2026-12-30 02:23	T0886	pass	code	a9309021332d35963	patches of 02:22	
+2026-12-30 02:23	T0886	submit	unit	afde0684d071ea0c8	t12, t13: dialect questions are rules	
+2026-12-30 02:23	T0886	pass	unit	aaaafc39e35f158cb	t12, t13	
+2026-12-30 02:24	T0739	submit	code	a08799a9bd39987c5	slice C: 53a20e324	
+2026-12-30 02:24	T0739	pass	code	a89bcbcb11ea39f5d	slice C 53a20e324	
+2026-12-30 02:25	T1009	return	code	a052537e29e83ae5d	ACCEPT with INDD and of the command line does not mark new memory as known; graph and the literal 128	
+2026-12-30 02:36	T1118	submit	code	ab43c5320f79d2476	t1118-on-t1126: 5bdb132cf, 2c732db52	
+2026-12-30 02:42	T1126	submit	code	a56a171227c3a6266	code.patch, design-rows.patch on a743dbf69	
+2026-12-30 02:43	T1118	return	code	a717ebf9fa5ba5399	SET with several pointers; marks of INITIALIZE; guide on compiled programs false	
+2026-12-30 02:43	T1163	submit	code	afa22e902d9fa4208	2a5dd1862: CPL-033 to 036	
+2026-12-30 02:43	T0964	submit	code	afa22e902d9fa4208	39f6cf077 (oldcopy298)	
+2026-12-30 02:45	T1163	pass	code	ae6bf878b12be4fcd	2a5dd1862	
+2026-12-30 02:45	T1163	submit	unit	afa22e902d9fa4208	precheck 7 steps, golden full, three_ways 92 programs	
+2026-12-30 02:45	T1163	pass	unit	aaaafc39e35f158cb	2a5dd1862	
+2026-12-30 02:47	T0964	return	code	ada95ab7883100612	remedies that name what the copybook does not have	
+2026-12-30 02:47	T1166	submit	code	a20c14360e2d83b9e	comma298: 5c6f9e4da, 1a1d342a4	
+2026-12-30 02:48	T1126	return	code	a51cb69a03f57039a	might share taken for shares: right programs stop; size check on the whole item; guide	
+2026-12-30 02:49	T1118	submit	code	ab43c5320f79d2476	09b54e1fb: CALLS-1367 to 1369	
+2026-12-30 02:50	T1118	return	code	a717ebf9fa5ba5399	marks of a MOVE behind the statement: wrong result in Java	
+2026-12-30 02:51	T1166	return	code	a47098ffa51aa5121	UDT076 asks the syntax of the rules, the parser the dialect; constant repeat count	
+2026-12-30 02:57	T1017	submit	code	aa06fdb4a1cbc3f03	patches of 02:57: LKP-199, 200, uses of A in INVOKE A AS C	
+2026-12-30 02:58	T1017	return	code	a84bc5504af56a694	national group: bytes taken for characters; a sentence on DAT014	
+2026-12-30 03:01	T1118	submit	code	ab43c5320f79d2476	4ff0d4790: CALLS-1370	
+2026-12-30 03:01	T1118	return	code	a717ebf9fa5ba5399	place of the EXEC SQL marks taken after the store	
+2026-12-30 03:02	T0964	submit	code	afa22e902d9fa4208	749849422	
+2026-12-30 03:02	T0964	return	code	ada95ab7883100612	R8 with REPLACING of digits elsewhere in the member	
+2026-12-30 03:04	T1166	submit	code	a20c14360e2d83b9e	89497fb48: DAT-663 to 666	
+2026-12-30 03:06	T1166	pass	code	a47098ffa51aa5121	round 2: PASS at 89497fb48, no new finding; design after the code PASS (ab05594eaff884c8f)	
+2026-12-30 03:06	T1017	submit	code	aa06fdb4a1cbc3f03	small: national group in characters of two bytes; DAT014 sentence (since-0255.patch)	
+2026-12-30 03:06	T1118	submit	code	ab43c5320f79d2476	small: area for the marks before the store, ea45da2f1, CALLS-1370	
+2026-12-30 03:06	T1118	pass	code	a717ebf9fa5ba5399	PASS at ea45da2f1; CALLS-1235/1236 wait for T1009 in the join	
+2026-12-30 03:06	T1017	pass	code	a84bc5504af56a694	PASS, review 9; since-0255.patch	
+2026-12-30 03:07	T0886	submit	code	afde0684d071ea0c8	small: RETURN-CODE of a MF class shared again in the graph and told as unknown (DFL-821), since-join.patch	
+2026-12-30 03:08	T0886	pass	code	a9309021332d35963	since-join.patch PASS	
+2026-12-30 03:08	T0886	submit	unit	afde0684d071ea0c8	small: s4.log: flow_trace 12, graph 86, graph_cases 14; seen again in the join	
+2026-12-30 03:14	T1118	submit	code	ab43c5320f79d2476	small: coverage jacoco takes a phrase's place for its statement, 7b29daf6c	
+2026-12-30 03:15	T0964	submit	code	afa22e902d9fa4208	small: takes_entry takes the first two words, cd6b47fd6, OLC-101	
+2026-12-30 03:15	T1126	submit	design	a56a171227c3a6266	small: late rows 290 to 298	
+2026-12-30 03:15	T1126	return	design	a9f61cc449423208f	small: sentence 'never stops a statement' untrue for WHN-100, 185, 188, 292: named exceptions by the PM's decision, wording only	
+2026-12-30 03:15	T1118	return	code	a717ebf9fa5ba5399	coverage jacoco: text from a copybook inside the statement; one copybook copied twice	

@@ -2,7 +2,7 @@
 id: T1136
 title: The check with the oldest Rust (1.91.1) is red on main; our full test does not run it
 short: 最旧 Rust 版本编译失败
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 0.7
@@ -12,9 +12,9 @@ branch: t1136-oldest-rust
 depends: []
 claims: []
 progress: 100
-updated: 2026-12-29
 actual_min: 3
 batch: 297
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -50,3 +50,4 @@ T1136 review by reading; nothing was compiled. The patch equals the worktree dif
 - Tests: all_versions is covered in crates/cobaltite-parser/tests/dialects.rs: `micro_focus_versions_of_reserved_words` (:224) pins the full MF list and order, `lists_of_reserved_words` (:192) runs over every dialect, `versions_of_reserved_words` (:350) covers FUJITSU. None compares the other fields one by one; the whole copy makes that unnecessary.
 - Open for loop 3: an ICE can hide later ones, also in dependent crates. Needed: `cargo +1.91.1 check --locked --workspace` to exit 0 (the command of test.yml:150; it needs apps/cobaltite-gui/dist/index.html), then `cargo test --locked --no-fail-fast -p cobaltite-parser --test dialects`.
 - Not reviewed: the proposal for pool-merge.sh; it is only in the author's report, not in the patch.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

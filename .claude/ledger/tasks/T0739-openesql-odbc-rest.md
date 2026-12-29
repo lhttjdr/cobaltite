@@ -53,12 +53,16 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 | F | a missing table with SQL Server and Db2 (42S02) for USQ113 | done already: the error of the statement; unit test only | hqm1742952528237 |
 
 ## Time
-- 2026-12-30 01:19 → (open) procobol-engineer (slice C, code; worktree ../koopa-rs-odbc298)
+- 2026-12-30 01:59 → 02:20 procobol-engineer (slice C, review answered)
+- 2026-12-30 01:19 → 01:58 procobol-engineer (slice C, code; worktree ../koopa-rs-odbc298)
 - 2026-12-30 00:05 → 00:22 internal-designer (slice C; T1153 in the same session)
 - 2026-12-30 00:25 → 00:31 internal-designer (review points of C and T1153)
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 02:24 procobol-engineer: 53a20e324: -19516 of an answer closes nothing (Rust, Java); OES-058.
+- 2026-12-30 02:20 procobol-engineer: review of slice C answered, caac30234: a failed OPEN of OpenESQL ends the old entry (`closed_by_failed_open`, Java alike); OES-057, ODD-035, ODC-076. PostgreSQL 86/86, interp sql 467/467, Java sql 508/508. Precheck to its end: also red are `compile::a_table_of_tables_is_no_host_table` (red on be4a2960f too, run there) and `results`, 15 programs without EXEC SQL (not run on the base).
+- 2026-12-30 01:58 procobol-engineer: 81fcab8a3, slice C done, ready for the code review.
 - 2026-12-30 01:41 procobol-engineer: the trial on PostgreSQL 16 confirms the design in every case (first sizes 0, 0, 7, 28, 40, 0; X 28,6; X + 0 scale 0, then 3; UnknownSizes restored): no fallback. Code (run, Java), 8 tests with answers, 3 with PostgreSQL, compiled program, graph test, guide and points in three languages written; first test run on.
 - 2026-12-30 01:19 procobol-engineer: slice C started in koopa-rs-odbc298 (branch odbc298); first the trial.
 - 2026-12-30 00:33 internal-designer: round 2, item 1 corrected, 6928c252c; T1164 before C.
@@ -72,6 +76,10 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-26 18:40 pm: created from the pass of T0724.
 
 ## Result
+- Slice C: 81fcab8a3 on odbc298 (worktree koopa-rs-odbc298). DESCRIBE CURSOR with answers (run, compiled, Java) and through ODBC (run). All 62 rows ODC have a test. Slices A, B, E are open.
+- Trial: the design holds, no fallback; its measured values are in the design.
+- Rows changed against the passed design: ODC-021 (COMMIT closes for certain; "may have closed" comes only where the name of the connection is not known, CONNECT ... AS :NAME:I); numeric_precision has the server as an argument.
+- Tests: PostgreSQL 85/85, interp sql 465/465, Java sql 506/506, description lib odbc 34/34, compiled_programs_do_what_run_does ok, graph test ok. Red only by the base: PHV-405, PHV-407 twice, UAR020.
 
 ## Review 1 (RETURN)
 
@@ -99,3 +107,18 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 5. The other points of round 1 are answered: the gate by `at_its_cursor()`, AUTOCOMMIT, the ended connection both ways, the CAST. The trial stays the coder's first step; T1164 comes before C (ODC-074).
 **T1153** (`design/openesql-odbc-disconnect.md`): all three points are answered. Step 5 can be coded as written: `Odbc::cursor_of` and `is_open` exist. ODD-028 to 031 are right by reading. ODD-031 needs the shared gate, and the design says that whichever is coded first changes it.
 **Vendor examples:** the evidence of `t1153-disconnect` settles what they prove, not the rule. Of the five, four show nothing about commit or rollback; only bmh1742952517431 needs its changes to stay, and no text supports that. The 10.0 release note and sbt1742952477048 point to a rollback, but no page says it of DISCONNECT. So `rollback` as the only value, refused by default, is right. At the default the examples still stop at USQ058, which the design says. Join that branch before the code, as the texts of USQ058 and USQ055 rest on it.
+
+## Review 3 (RETURN)
+
+Read only, nothing run.
+
+**T1153, c9f8cda18: PASS.** Cursors are now selected by `Open::connection`, so CLOSE is refused and FETCH is -19519 after a failed second OPEN. ODD-032 to 034 each reach their place, after DISCONNECT and CONNECT RESET. A driver error in the middle of ALL marks the right cursors.
+
+**T0739 slice C, 81fcab8a3: RETURN, to design (one missing case) and code. Small.**
+1. Confirmed by reading: a cursor whose second OPEN failed. NOCHECKDUPCURSOR, the default, "automatically closes the cursor and then re-opens it" (ssm1742952490517), so it is closed then. `answered` returns at `ending.code < 0` and keeps the old `Open` with `ended_by` None and its `query`.
+   - With answers (run and compiled; Java by the same steps): DESCRIBE CURSOR gives SQLCODE 0 and the old columns of a closed cursor.
+   - Through ODBC it is refused, but as "the cursor 0 C1 is not open", with the internal key instead of the design's words.
+   - Add a row for both ways. Best at the root: a failed OPEN of OpenESQL ends the old entry. FETCH and CLOSE have the same fault from the base (CLOSE through ODBC gives 0), so decide whether they go with it.
+2. Trivial: a leftover blank line from the trial in `driver.rs`, `mod tests`.
+
+**No other finding:** UnknownSizes is set back after every error of the question, with no way out in between; a failed restore is an error of OPEN or GET NEXT RESULT SET. Otherwise answers, ODBC and Java agree. Every other ODC row has a test that reaches it. Guide, USQ074/USQ130 texts and version tables are changed in en, zh, ja. ODC-021 and the `server` argument look right to me; the design reviewer decides.

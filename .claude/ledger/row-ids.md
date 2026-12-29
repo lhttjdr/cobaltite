@@ -8,10 +8,10 @@
 | CALLS | 1106 to 1113 | T1118 |
 | CALLS | 1114 to 1179 | T0886 |
 | CALLS | 1180 to 1199 | T1140 |
-| LKP | 114 to 198 | T1017 |
+| LKP | 114 to 200 | T1017 |
 | NUM | 680 to 699 | T1133 |
 | PRT | 035 to 049 | T1133 |
-| PHV | 401 to 409 | T0913, T1133 (405) |
+| PHV | 401 to 411 | T0913, T1133 (405) |
 | MLM | 103 to 119 | T1009 |
 | FILES | 1021 to 1024 | T0922 |
 | FILES | 1025 to 1029 | T1138 |
@@ -21,7 +21,7 @@
 | WHN | 270 to 299 | T1118, T1126 |
 | NUM | 688 to 690 | T1133 (done) |
 | NUM | 691 | T1133 (defect, corrected by T1168) |
-| NUM | 692 to 695 | T1133 (done) |
+| NUM | 692 to 699 | T1133 (done) |
 | SHS | 001 to 099 | T1127 |
 | CALLS | 1200 to 1249 | T1118 |
 | MLM | 120 to 139 | T1009 |
@@ -35,7 +35,7 @@
 | UDI | 084 (point) | T1001 |
 | ODC | 001 to 099 | T0739 |
 | ODD | 001 to 049 | T1153 |
-| OLC | 001 to 099 | T0964 |
+| OLC | 001 to 119 | T0964 |
 | DAT | 430 to 479 | T1157 |
 | UDT | 072 (point) | T1157 |
 | DFL | 836 to 887 | T1132 |
@@ -54,4 +54,4 @@
 | UDT | 076 (point) | T1166 |
 | DAT | 660 to 669 | T1166 |
 | STF | 400 to 422 | T1133 (counters of GnuCOBOL) |
-| STF | 423, 424 | T1017 |
+| STF | 423 | T1017 |

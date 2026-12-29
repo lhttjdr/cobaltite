@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 227
-progress: 95
-updated: 2026-12-30 01:45
+actual_min: 269
+progress: 100
+updated: 2026-12-30 03:07
 ---
 
 ## Brief
@@ -81,8 +81,16 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-30 00:43 → 01:41 runtime-engineer (58 min, taken over: check against review 9 and the sticky design, row tests, corrections)
 - 2026-12-30 00:21 → 00:22 runtime-engineer (1 min, design for STICKY-LINKAGE after its review)
 - 2026-12-30 01:44 → 01:45 runtime-engineer (1 min, two rows of the design review of the late rows)
+- 2026-12-30 01:46 → 02:00 runtime-engineer (14 min, code review 2, form of 11 rows, results of run, commit message)
+- 2026-12-30 02:02 → 02:09 runtime-engineer (7 min, unit gate: tests of UCA066 and UCA067)
+- 2026-12-30 02:11 → 02:22 runtime-engineer (11 min, questions for the dialect made rules)
+- 2026-12-30 02:57 → 03:07 runtime-engineer (10 min, two reds of the join)
 
 ## Log
+- 2026-12-30 03:07 runtime-engineer: flow_trace was of T0886 (7a0f8e395): the RETURN-CODE of a class of Micro Focus was no longer shared by its methods in the graph, nor told as `register`. Corrected with DFL-821, docs in three languages: `code/since-join.patch`, on c570f07ff. coverage jacoco is of T1118 (03bbb9a65): `at_part` gives the head of a PERFORM loop in Java the place of UNTIL or VARYING, and coverage looks for the place of the statement. Logs s1 to s6.
+- 2026-12-30 02:22 runtime-engineer: rules `repeated-parameters`, `most-parameters` and `call-program` in dialects/*.toml take the place of the questions in taking.rs and calls.rs. dialect_questions is red only for lines of 78df6b241 (T1017): graph/src/calls.rs, semantics/src/parts.rs and uses.rs. TABLE-504 and 508 are green on 7a0f8e395 (T0886 without T1017), so they are not of T0886; options_do_what_they_did differs only in checks_part_ends (T1017). Logs t12, t13, table-j.
+- 2026-12-30 02:09 runtime-engineer: unit gate: the tests ask `cobaltite_interp::reached()` after the run, and `warnings` of cli unspecified.rs takes a warning without a place. entries 13/13, micro_focus_prototypes 43/43, cli unspecified 22/22 (t10, t11.log). CALLS-929: every user-defined function is refused as "F is not a program", so the words "or a function" in taking.rs were never reached and are gone; row and test follow. Fujitsu: no program is executed, the test says so.
+- 2026-12-30 02:00 runtime-engineer: review 2 carried out: guide (en, zh, ja) and design/calls.md on STICKY-LINKAGE, four cases of CALLS-1271 (null, passed-b, two-null, two-passed-b), warning of UCA078 asserted for compile and java, "a record is used" only for java. CALLS-846, 850, 888 cited HRLHLHPDF60RU031, which is no page: it is HRLHLHDPF60RU031 (overlapping operands). design_cases: left are LKP-079 (corrected in the patch of T1017) and PHV-405. results_of_run: 80 programs differ from results.tsv, the same on b2e5eb195 with the four fixes; 22 of them come from the join of T0886 (7a0f8e395 against its parent). Logs t7, t8, res-*.log.
 - 2026-12-30 01:45 runtime-engineer: design review of the late rows: calls-1264-mf passes two arguments with UCA067 accepted and still ends with "A is used, but it has no address"; compiled refuses that CALL. CALLS-1160 names the second refusal of Java. call_cases and address_cases with COBALTITE_CASES of the two rows ok (t6.log). Patches written again.
 - 2026-12-30 01:41 runtime-engineer: the same tests fail on the base alone: linkage_part_cases (lkp-076, 085, 087, 098), semantics calls parts_beyond_a_parameter, table_cases (504, 508), arithmetic_cases, the_table_has_the_cases, the_guide_on_numbers, check_for groups_and_for, compile a_table_of_tables, java first_without_parameters (4), java unspecified (2: UAR020 and UAR027 are not generated), interp entries (4), cli unspecified two_storages, rules options_do_what_they_did, dialect_questions, design_cases, every_point_is_asked_for (UAR020). Not run on the base: micro_focus_prototypes examples_of_the_guide_on_calls, which stops at the missing warning of UCA066, as entries does. Logs: ~/.cobaltite/scratch-moved/t0886/logs (base*.log, t2 to t5.log).
 - 2026-12-30 PM: STICKY-LINKAGE"1": the page (HRCDRHCDIR6S) holds, an item that is not in USING keeps its link. Where that puts two items of one storage at two addresses, the design decides between own links and the point, never a silent value.
@@ -490,3 +498,12 @@ T0886 code review, round 2, by reading. Old behaviour tried with `cobaltite.296`
 **UCA078:** default and `unguaranteed` are reached at its place in all three ways, with nothing printed before the refusal. Unspecified.java differs from the registry only in UAR020/027. I ran the row programs with 296: apart from point 1, the guide names every kind that changed.
 **Logs:** call_cases, address_cases and address_beside_parameters are green. The other reds are also in the base logs, except `examples_of_the_guide_on_calls`: not run on the base, it stops at the UCA066 warning you listed. No vendor comparison.
 **Proposed line for cases.md:** "A guide table that says 'uses only B': is reading, testing or passing the address of A a use of A? Try the first-CALL test with NULL."
+
+## Review 11 (RETURN)
+
+T0886 unit gate: **RETURN (code, its own tests).** Rows CALLS-1114 to 1179 and 1250 to 1275 are fine: each `yes` is green after its last change (address_cases 128/128 in t4, then the 34 selected of 132 in t7; address_beside_parameters 7/7). Only 1145 has no test (`defect`). No skip shows; passing tests hide "Skipped".
+1. **UCA066 and UCA067 are not of the base: T0886 made them** (first in 7a0f8e395 "join297: t0886", absent from main 4df51b4d7). So six reds are its own: four in interp entries.rs, `a_parameter_with_two_storages…` (cli unspecified.rs) and `examples_of_the_guide_on_calls`.
+2. **Five of them look for the warning in the wrong place** (by reading). The point is decided at the CALL while the program runs. entries.rs:221 and `accepted` (micro_focus_prototypes.rs:67) ask `cobaltite_rules::unspecified::take_reached()`; ask `cobaltite_interp::reached()` after the run. cli `warnings` (:125) wants `: warning: `, but run prints `warning: UCA066 …` at the start of the line, and does give it.
+3. **`names_after_using_which_are_refused` (entries.rs:270):** a FUNCTION-ID with `USING A A` gives "F is not a program", not the text of the test. Compare with the row and decide: the message, or the test.
+4. **Run again:** these three files. The guide test stops at its first UCA066, so what follows in it has not run since the change.
+**For the join:** four tests of java first_without_parameters are red here and on the base, two with a panic at cobaltite-java/src/numbers.rs:605. Your list lacks them, and they need an owner (the file came with T1118).

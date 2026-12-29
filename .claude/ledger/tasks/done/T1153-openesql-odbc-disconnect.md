@@ -2,7 +2,7 @@
 id: T1153
 title: OpenESQL through ODBC: DISCONNECT is refused though the vendor's examples end with it
 short: ODBC：DISCONNECT 被拒
-state: running
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -12,7 +12,8 @@ branch: odbc298
 depends: [T0913]
 claims: []
 progress: 100
-batch: 298
+batch: 297
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -32,6 +33,7 @@ Found by studies/T0739.md, section 8. Check which forms (CURRENT, ALL, a name) t
   2. CLOSE and GET NEXT RESULT SET after DISCONNECT and CONNECT RESET, with ANSI92ENTRY and without: ODD-034 with its test.
   3. PostgreSQL 82/82, Java sql 497/497, manual_pages 3/3; design_cases red only by PHV-405 and PHV-407 of the base.
   4. Affected: nothing beyond the first commit; CLOSE after CONNECT RESET is refused again as on main. DESCRIBE CURSOR goes on.
+- 2026-12-30 02:20 procobol-engineer: 2252d1dd4, ODD-012 and ODD-022 say what is only read.
 
 ## Time
 - 2026-12-30 01:03 → 01:19 procobol-engineer
@@ -76,3 +78,4 @@ Read only, nothing run. Compared: both commits, the design and case tables, the 
 
 **Your questions:** ODD-021 to 024 are right: NULL comes only from the indicator, and SET AUTOCOMMIT is refused through ODBC, so ODD-023 cannot be reached. ODD-009, 012, 022: the refusal returns before the first `disconnect`, and the message "connections A, B" shows both were still there when asked. A direct test needs a stub of the `Odbc` trait (35 methods); I do not ask for it.
 **No other finding:** ALL, CURRENT, DEFAULT and names; WITH HOLD; -19701/-19702; USQ055, 058, 130 at the default and another level; compatibility rows. After a driver error the handle stays listed and `Drop` frees it.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

@@ -929,3 +929,9 @@ Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median fac
 - The full test was green on two wrong GnuCOBOL results. The comparison of the results of run with the old command found them, and about 170 programs which were compared only as refused. Changed: every changed result gets its cause and task before the push, not after it.
 - Two tasks counted for the batch were not in it, or only in part (T1017, T1123): seen when the join list was compared with the ledger at the end. Changed: that comparison belongs before the join.
 - Case tables reviewed before the code (T0922, T0886, T0913, T1133) found wrong briefs and wrong expectations before anything was compiled. From batch 297 on this is the rule for every task with new behaviour; after a second return the PM splits the task or gives it to another author.
+
+### Batch 297, first part (pushed 2026-12-30 03:13, 6a6b5bda6; 8 tasks closed, 32.2 h estimated)
+
+- Pushed 6 hours after batch 296, while six other tasks of the batch were still returned: what was through no longer waits for the last. Kept as a rule (README, "Convergence").
+- Full test 20 minutes on 3 machines (31 before) with the cache of javac. It found one defect which the unit test did not run: a packed MOVE of GnuCOBOL in Java (T1133), seen only by three_ways. Changed: a change of a number's bytes in Java runs three_ways for all dialects in its unit test.
+- The correction after the full test cost 20 minutes more, as the rest ran after three_ways and on one shared machine.

@@ -23,7 +23,7 @@
 001d09e5	refused - 7310cc -
 001d1178	0 dc1760 - -
 001d5a8b	0 70be60 - -
-001d626f	refused - 91c0d9 -
+001e6dbf	3 06f961 ce38b4 -
 002103be	0 735692 - -
 0022a0d9	refused - 693f21 -
 0025e0f0	0 d0bf8e - -
@@ -39,12 +39,14 @@
 0035ccda	0 1121cf - -
 0037625d	0 444706 - -
 0039d8df	0 b3493b - -
+003a862f	refused - 616f0c -
 003b03bc	refused - df2aa3 -
 003d449e	0 - - -
 003d94a6	0 - - -
 003dc8cb	0 da10b5 - -
 003df9d0	refused - 664c3c -
 003e5762	refused - 52498c -
+003ffab9	refused - 01d204 -
 0041dc18	refused - e77027 -
 0044885c	0 41ae19 - -
 004593ed	refused - 1f740f -
@@ -79,6 +81,7 @@
 007d0ea7	refused - d6725b -
 007ef1ec	0 8855c6 - -
 007f6dfb	3 971fe3 e2b291 -
+0080f738	0 379d95 - f6c5d4
 00814c52	0 283526 - f59434
 008298be	0 0b507c - -
 008341c7	3 3dad4a 277f6f -
@@ -102,6 +105,7 @@
 00a02146	0 5bba99 - -
 00a84905	0 - - 9a8daf
 00a9683c	3 971fe3 e2b291 -
+00a9e43b	refused - 616f0c -
 00aae418	0 796fbf - -
 00abacec	refused - 18b303 -
 00acfc34	refused - df50b9 -
@@ -166,6 +170,7 @@
 0104c4df	refused - df042b -
 01052612	refused - 8f6d13 -
 0105332b	0 1bc9ed - -
+0106360a	0 - - -
 0106b156	3 - 67fe0c -
 010773f7	refused - 3d048f -
 0108ff99	refused - 846b11 -
@@ -177,6 +182,7 @@
 010f3b02	0 a5cbf3 - -
 010f93c2	0 a12b7c - -
 010fd721	refused - e1bcfd -
+010ff8b3	refused - 693f21 -
 011313d4	0 74aa0c - -
 01157d78	0 1e8a91 - -
 01159868	6 06f961 - -
@@ -302,6 +308,7 @@
 01dc8267	refused - bc3b0b -
 01e41bed	0 - - -
 01e65cbf	0 1121cf - -
+01e87320	refused - f48d0d -
 01ec2b38	0 - - -
 01ee1063	3 30f0b8 2b2c1b 344d5b
 01ef5c31	3 - ddd780 -
@@ -358,6 +365,7 @@
 023aa7f9	0 cfe720 - -
 023c8a0d	refused - f697ed -
 023d0673	0 7cb250 - -
+023d2fcb	3 7aa397 16c618 -
 023d3033	0 a8cadd - -
 023f0e0a	0 a115e9 - -
 023f429e	refused - 875c47 -
@@ -399,16 +407,18 @@
 028360d0	refused - 742c54 -
 0283e4b0	refused - aa5e06 -
 0287c119	0 406181 - -
-02887697	refused - afffd7 -
+02887697	0 - - b97de7
 0288d610	refused - 32f7e7 -
 028a2409	0 663206 - -
 028c0a8b	0 6aa958 - -
 028ce3dd	refused - 644001 -
 028ddb5d	refused - a70268 -
 028eefbf	refused - fd0af2 -
+02903f47	refused - 7f59ea -
 0294a822	refused - 498bd0 -
 02989cad	0 fbb3aa - -
 02a26f8d	refused - 8e4a61 -
+02a32213	refused - a9879d -
 02a44ac0	0 012c8f - ecd2a4
 02a6b02f	0 074c62 - -
 02a99e87	3 - f053ba -
@@ -508,11 +518,12 @@
 03444d92	3 - f302c1 -
 0346ac67	3 06f961 9aaa6c a87c44
 0349089e	refused - c6230f -
+034d72e4	3 bb2e8e 559d49 -
 034dee18	0 5895ea - -
 034ff7df	0 f4472a - -
 0350cb8b	refused - bfb4d6 -
 0351144e	3 3dad4a cc50f7 -
-03512f24	0 6e57ed - 15b475
+03512f24	3 be9351 6a4a35 15b475
 0354d118	0 8ad269 - -
 035649aa	7 06f961 - -
 035697c2	refused - 256d14 -
@@ -706,12 +717,14 @@
 045e8a80	0 dbe20a - -
 045f2669	refused - cf282c -
 04611d7d	refused - df042b -
+046151be	0 10933e - -
 046165bb	3 - 882f97 -
 0464b127	refused - 735c36 -
 04651400	refused - cb8cc7 -
 04661d23	0 3316bd - -
 04668d95	3 3dad4a 4f33f4 -
 046a87f4	0 1cf387 - -
+046e45b4	refused - 7abfbf -
 046e500e	0 440ab4 - -
 04735f3e	0 10159b - -
 04758e23	refused - e20e4f -
@@ -753,6 +766,7 @@
 04a0f144	0 65b812 - d71c23
 04a386f6	refused - 7bec29 -
 04a451b9	0 012c8f - 1de406
+04a514e8	refused - 6b241f -
 04a61a45	refused - 38ebf9 -
 04a85785	refused - 91c0d9 -
 04a89eb9	0 a12b7c - -
@@ -841,6 +855,7 @@
 0521613c	refused - 19b10e -
 0521ef2a	refused - 99dca2 -
 052831a5	0 2e87ae - -
+052a3a70	3 - 8ddfbb -
 052b21a9	0 8966d1 - -
 05308d5b	0 012c8f - ecd2a4
 053185a4	refused - 10b1a7 -
@@ -893,7 +908,6 @@
 057cacbe	refused - 94d708 -
 0584a967	refused - a61426 -
 0585985d	0 829db3 - -
-0586846d	refused - 5eb987 -
 0586e608	0 d9b2ae - bcf920
 0586e62e	0 8470d5 - -
 058908b6	0 ea0e5a - -
@@ -1100,6 +1114,7 @@
 069ca3a7	refused - 42ab16 -
 069db929	0 - - -
 069e2265	0 030583 - -
+069f854f	3 06f961 893d6d -
 06a076f7	0 - - -
 06a1617d	0 879180 - 14d62e
 06a40e54	0 3aa5e6 - -
@@ -1116,6 +1131,7 @@
 06b1cfb3	refused - e43433 -
 06b446db	3 15fd60 b58d61 0187db
 06b66bf6	0 - - 948f1c
+06babffc	0 071919 - 2b04ab
 06bb5436	refused - e77d98 -
 06bbd9fd	0 52c5d7 - -
 06bc550b	refused - 65b4e8 -
@@ -1128,12 +1144,12 @@
 06c36a4d	0 42433a - -
 06ca30f0	0 465a43 - -
 06cb5e5e	4 - - -
-06cd07ea	refused - 46166d -
 06cd4484	0 90e588 - -
 06d0bacf	0 a6a44b - -
 06d16433	0 cc3290 - -
 06d26208	3 971fe3 8ecfdf -
 06d28bdd	3 6d7dbe c3f497 -
+06d318e2	0 ce2112 - -
 06d66945	refused - 0a560f -
 06d85be3	refused - c2efc8 -
 06de5187	0 bbba79 - -
@@ -1148,6 +1164,7 @@
 06ed26dc	refused - 2dde62 -
 06ed436d	3 b782ed d769b2 -
 06ed4b35	3 840f8c 6a01e3 -
+06ed58e8	0 - - -
 06ef9ce1	0 - - -
 06f1305d	0 dad348 - -
 06f364f4	refused - 91c0d9 -
@@ -1163,6 +1180,7 @@
 07061e40	0 a4e80b - 8f6cac
 07071e1c	refused - cd5bbc -
 070d2939	0 bb8ea4 - -
+070e5835	0 606453 - -
 0710c6e2	refused - 48cdff -
 0711f986	0 a6328a - -
 0712b753	0 0f3e36 - -
@@ -1172,6 +1190,7 @@
 0717176b	refused - ad1c70 -
 0717eb35	0 70854c - -
 0719e60f	0 e16f15 - -
+071aa35a	refused - a8756c -
 071b5879	refused - 8cb701 -
 071c8663	refused - 6c2237 -
 0721b83f	0 10159b - -
@@ -1249,6 +1268,7 @@
 079c66ad	0 63c75e - -
 079d0ccc	0 13d737 - 287a25
 079d513e	0 436536 - -
+079f9cc0	refused - 693f21 -
 07a0b0f3	0 c8637d - -
 07a2644b	0 10e175 - -
 07a35bf4	0 9547a3 - -
@@ -1263,6 +1283,7 @@
 07b3fc8d	refused - e7d50c -
 07b4a681	refused - 2446d6 -
 07b672b7	0 d89a78 - -
+07b6a23f	0 43876d - -
 07b82f52	refused - 5e0927 -
 07b8bfcb	0 22462f - -
 07b9ac97	3 - 2650e5 -
@@ -1310,6 +1331,7 @@
 07f25e7b	0 f5e420 - -
 07f265f4	3 ab5080 c41e94 -
 07f3b816	refused - 1b8eae -
+07f61112	refused - e576e0 -
 07f8e89a	0 945e48 - -
 07fa05ef	3 - 4e5e65 -
 07fa5a84	refused - 34943d -
@@ -1362,6 +1384,7 @@
 084a51dc	0 3fd73c - -
 084f6ad4	0 7d3323 - -
 084fb93c	refused - c0dfb6 -
+085039dc	0 915e12 - bfeae4
 0850bf16	refused - c22216 -
 08521316	refused - 8bc5cc -
 0852421b	refused - f4d768 -
@@ -1426,6 +1449,7 @@
 089e5a15	refused - b256f4 -
 089f0a1d	0 - - -
 08a14b45	refused - 400638 -
+08a36f93	refused - 616f0c -
 08a520f8	0 e56275 - -
 08a6290b	refused - 81a185 -
 08a75b96	refused - 17cd04 -
@@ -1443,6 +1467,7 @@
 08ba44e9	0 10159b - -
 08bb1f2c	refused - 4ce9fc -
 08bbea55	0 - - -
+08bd5a69	refused - 02902f -
 08bd8fbc	refused - 3ce14b -
 08c4e634	0 49cdf4 - -
 08c72601	0 7cbebb - -
@@ -1512,6 +1537,7 @@
 092c60ed	3 - 5c4171 -
 092e7a72	3 - 4c6aba -
 092ed8d8	0 - - -
+093040b6	refused - 91c0d9 -
 0936fba2	refused - 7a0cb2 -
 0937f1af	0 c44603 - -
 0939972a	refused - b70a0f -
@@ -1603,6 +1629,7 @@
 09b79eda	refused - 11f93e -
 09b93115	refused - fab393 -
 09ba04a4	refused - 478466 -
+09bb9d83	3 06f961 b9482f 8d39b7
 09bf553c	refused - 567164 -
 09c11945	refused - b068ca -
 09c444e0	0 8d955f - -
@@ -1612,6 +1639,7 @@
 09c8f983	0 2106c3 - -
 09c90218	0 - - -
 09ce660a	0 3df312 - -
+09cef58e	refused - 616f0c -
 09cf34db	0 bb0f94 - -
 09cfb201	refused - 6da1de -
 09d134ba	3 - febecc -
@@ -1687,12 +1715,14 @@
 0a40f7a1	3 - 732c23 -
 0a41c081	0 96d1ac - -
 0a42a03a	0 1dc462 - -
+0a4383fe	refused - 693f21 -
 0a442518	0 541589 - -
 0a4785ee	3 - aa862d -
 0a4881b8	0 - - -
 0a4a9882	refused - 6881a4 -
 0a4ac81e	refused - 6b870d -
 0a4c3115	0 516ca3 - -
+0a4d7f6d	3 - f2f08b -
 0a4db9af	0 a72743 - -
 0a50006e	0 edd46a - -
 0a500c1b	refused - b903f9 -
@@ -1722,6 +1752,7 @@
 0a6f11c6	3 - 1d3614 8d51cb
 0a6f7a11	3 be9351 1f6b14 -
 0a6fe052	refused - 7abfbf -
+0a70e0bb	3 d9b2ae 03480c 9586eb
 0a70f560	0 e04488 - -
 0a71483b	refused - 889ace -
 0a78f47b	refused - 336ffd -
@@ -1750,6 +1781,7 @@
 0a9779de	0 8f19da - b8f0cf
 0a981fb8	refused - bcacb5 -
 0a9b4f3e	0 e3de0f - 43c2d6
+0a9cb0e0	refused - 7abfbf -
 0aa47c1d	0 012c8f - bcf920
 0aa68a6c	0 10b373 - 7a5714
 0aa84f3d	refused - 2016b6 -
@@ -1868,6 +1900,7 @@
 0b47b4cd	refused - 3ea9ab -
 0b48e973	0 a5d881 - d59e57
 0b496a20	0 ce16e9 - -
+0b498c55	3 - 5b7a93 -
 0b4bddc4	0 b3493b - -
 0b506584	3 - a177ff -
 0b5157ab	refused - 636a43 -
@@ -1879,6 +1912,7 @@
 0b5cb4ad	0 3b2ff8 - -
 0b5dd859	refused - e8395e -
 0b5df3c2	refused - 773e2e -
+0b5e0f82	refused - 01d204 -
 0b5f1a42	0 665c24 - -
 0b5fb0aa	3 - e31e55 -
 0b5fc3f7	refused - e8d34a -
@@ -1891,6 +1925,7 @@
 0b643c6a	0 012c8f - 1de406
 0b66159f	3 - e5ec44 -
 0b6753b6	0 a883da - -
+0b678b5e	0 6ba3bb - -
 0b67f58a	refused - 218a52 -
 0b68caa8	3 46210d f4009d -
 0b6a7235	0 53c234 - -
@@ -1926,6 +1961,7 @@
 0b897c88	refused - 4ee88a -
 0b8b9e2a	0 48505b - -
 0b8e7620	refused - c763f9 -
+0b9358ea	refused - e85c60 -
 0b9526fc	0 10e2d3 - -
 0b95923a	0 09dd49 - -
 0b97a732	refused - b2038c -
@@ -1973,7 +2009,6 @@
 0bd89409	3 - ee2f56 -
 0bdb69cc	3 3dad4a 83ba62 -
 0bde62ae	0 1f23ad - -
-0be0e179	refused - 91c0d9 -
 0be23590	refused - 894d2a -
 0be2ff00	0 1a5ca4 - -
 0be3e03a	3 - 378adf -
@@ -2107,6 +2142,7 @@
 0ca033ff	0 76c6c7 - -
 0ca14d24	3 - 3ed0b7 -
 0ca2d84d	3 89e7e7 90779d -
+0ca509cc	refused - 616f0c -
 0ca54d9f	refused - d68597 -
 0ca55246	3 - 4655cc -
 0cab8784	0 a12b7c - -
@@ -2181,9 +2217,10 @@
 0d266bf1	refused - 35c541 -
 0d270ce0	0 37f16c - -
 0d29648d	0 13d737 - dc2d13
+0d2a947a	0 d00be6 - -
 0d2b7a13	3 3dad4a db8eec -
+0d2cea20	3 9160d4 2f947f -
 0d2f3712	refused - 7a2dda -
-0d304631	refused - e36fe1 -
 0d33edf8	0 879180 - 52def0
 0d34275a	refused - f87c9b -
 0d35068b	refused - 325c59 -
@@ -2218,6 +2255,7 @@
 0d5c9172	3 - 1d3614 8d51cb
 0d5d9120	refused - 5858f3 -
 0d5e07e2	refused - 509dfd -
+0d602c0c	refused - 77fac2 -
 0d618a9d	refused - 18e62a -
 0d634430	0 8d42e1 - -
 0d6391c4	0 67ebbd - -
@@ -2282,6 +2320,7 @@
 0da3d5bc	0 eb0b8c - 65b726
 0da40819	0 281a6e - -
 0da45987	refused - 250231 -
+0da493fc	refused - 91c0d9 -
 0da6733a	3 - 3cd125 -
 0da67f2e	0 78f4cd - -
 0dabbef3	refused - f2961a -
@@ -2307,6 +2346,7 @@
 0dca6ca9	3 - 3f2643 -
 0dcb231a	3 - 61cb41 -
 0dccae28	refused - d35054 -
+0dcf1f7f	0 be3f8b - a6ed73
 0dcffafb	refused - 12c426 -
 0dd0ddb0	refused - 8ab4e7 -
 0dd384e8	refused - 630344 -
@@ -2354,6 +2394,7 @@
 0e310ad2	3 - ace28c -
 0e329adf	0 1471f5 - -
 0e3378ba	0 0f1302 - -
+0e36246a	3 06f961 47ee74 -
 0e3d1072	refused - a6db88 -
 0e3df91a	refused - 56f10b -
 0e3f06f5	0 62a54f - 872037
@@ -2390,6 +2431,7 @@
 0e6f9273	0 a12b7c - -
 0e717699	3 3dad4a 815bc5 -
 0e732ffe	0 6d36fe - -
+0e741085	3 06f961 e768f6 -
 0e7a932d	0 0a03e7 - a87c44
 0e7d44a9	3 - d16247 -
 0e7dbcf2	refused - 93ca5b -
@@ -2409,6 +2451,7 @@
 0e95df01	3 - 678fad -
 0e97e71b	3 - ace28c -
 0e99dc71	refused - d28b0e -
+0e9f7cc2	0 3ab54f - -
 0ea70051	0 - - -
 0ea8ce64	0 7b5ff5 - 95dc96
 0ea942c3	3 - b169d7 -
@@ -2419,6 +2462,7 @@
 0eb03e74	3 - 4a43ea -
 0eb1c092	refused - 2223d2 -
 0eb3a02e	3 - c33e61 -
+0eb57d94	3 9160d4 41b59d -
 0eb5fb6b	0 879180 - 52def0
 0eb77626	0 6c2823 - -
 0eba4294	3 - cca0cc -
@@ -2430,6 +2474,7 @@
 0ec988d3	0 18ee45 - -
 0ec9edb8	refused - 375746 -
 0ecbd59c	0 6b8300 - -
+0ecd4e94	0 992c45 - -
 0ecdad2c	0 63ad8e - -
 0ece1448	0 - - -
 0ed016a3	refused - 839b92 -
@@ -2441,6 +2486,7 @@
 0ee0ce59	0 d16842 - -
 0ee358ae	0 10159b - -
 0ee4543e	refused - 2f573d -
+0ee8535e	0 8b8f21 - -
 0ee9ac15	refused - ec7eca -
 0eea7d6c	0 14e376 - -
 0eed33b7	3 776444 217bf2 -
@@ -2484,6 +2530,7 @@
 0f29f82c	refused - 03af76 -
 0f2ab826	0 d7b674 - -
 0f2b69de	refused - a27495 -
+0f2ba420	refused - 91c0d9 -
 0f2c929d	0 - - -
 0f33bc16	0 3f9132 - -
 0f36a0df	0 b58a3d - -
@@ -2511,6 +2558,7 @@
 0f651992	refused - 18e62a -
 0f657f98	refused - d0d2a2 -
 0f65c5ee	3 ab5080 40db9f -
+0f667865	0 db831b - -
 0f66e5cf	0 05133f - -
 0f69fe7e	0 0def80 - -
 0f6ba237	0 dd2300 - -
@@ -2556,7 +2604,7 @@
 0fb07cef	refused - 8b4a9f -
 0fb18ee8	refused - caff80 -
 0fb25ffb	0 2106c3 - -
-0fb4eb67	refused - 1d46f7 -
+0fb4eb67	0 90d7ec - -
 0fb708c5	refused - 3be91e -
 0fb89599	refused - 464ebf -
 0fb8e3d3	refused - e3717c -
@@ -2589,6 +2637,7 @@
 0fe002ab	0 f58471 - -
 0fe0d41d	refused - 24e6c9 -
 0fe1400b	3 - b2f32a -
+0fe4d1ff	refused - 01d204 -
 0fe65ce3	0 d1884a - -
 0fe769d8	0 2352ce - -
 0fe9e608	0 18e60e - -
@@ -2669,6 +2718,7 @@
 1047eeac	0 9ec311 - -
 104ac2b3	refused - 968ff4 -
 104bd993	0 d9b2ae - eff13e
+104de21b	0 ab0bde - -
 104ed49a	0 21892c - -
 105140b9	refused - ced8de -
 10515c10	0 926554 - -
@@ -2679,9 +2729,11 @@
 105e709f	refused - c4a6be -
 105f98f7	3 - a7f4a5 -
 10600652	3 - cfa62f -
+10600b8c	3 06f961 6c42bf -
 10602b58	0 - - -
 10606f54	refused - c7c0e5 -
 10613b03	0 389694 - -
+1061c3dc	0 504062 - -
 1061c46c	refused - 797421 -
 106303c7	refused - 839a19 -
 10637f01	refused - e37c7b -
@@ -2689,9 +2741,10 @@
 106595d8	0 - - -
 106669d4	0 b8de71 - -
 106a5c68	0 2ac0e9 - -
+106ab33c	0 8b2034 - -
 106bf867	0 cfe720 - -
 106d5e8a	0 888f08 - -
-106e23d2	refused - 9d0489 -
+106e23d2	3 - d74870 -
 1070361a	refused - ea98f7 -
 1070bea7	0 091482 - -
 10740f02	0 06f961 - -
@@ -2748,7 +2801,7 @@
 10bfd35c	0 879180 - ecd2a4
 10c15ace	0 aaada7 - -
 10c48877	refused - 8617e9 -
-10c8b08e	refused - 4003a8 -
+10c8b08e	refused - 98b7db -
 10c9f1b8	refused - c54a7d -
 10cbb23e	refused - a06abd -
 10cc6dc9	refused - 614619 -
@@ -2852,6 +2905,7 @@
 115560c9	0 a12b7c - -
 1155cf09	0 461e00 - -
 1157ef94	refused - fd399d -
+11589546	refused - e32aba -
 115a804c	0 7b5ff5 - 7b5710
 115b37a5	refused - cfe97e -
 115b7066	refused - e3ea55 -
@@ -2861,6 +2915,7 @@
 116190ba	refused - acfede -
 116261e0	0 10159b - -
 11637e0e	0 35d270 - -
+116423b6	refused - 69d2d2 -
 11646ea4	0 bf6b06 - -
 11655bb3	3 0b4d9b 649e0a 61c548
 1166ea88	0 2ac0e9 - -
@@ -3000,6 +3055,7 @@
 12371a71	3 - 89ac9d -
 123b314b	refused - ed8680 -
 123c79dc	refused - 2df748 -
+123d648a	0 533bb1 - -
 1240fb3b	refused - 4d74af -
 12449b39	0 122ece - -
 1244b68d	0 95596d - -
@@ -3045,6 +3101,7 @@
 12856d09	0 a6daf5 - -
 12866e8b	refused - 34beb9 -
 128cfda4	0 8fb314 - -
+128d4734	0 38b69b - -
 128e2922	0 06f961 - -
 128ea363	refused - 7b466c -
 128fd8c0	refused - bf65c0 -
@@ -3055,6 +3112,7 @@
 12952d1e	0 62b03c - 24d86b
 1295b216	3 - f11181 -
 12972107	refused - 6f776e -
+12985f3a	0 d9b2ae - ae5b46
 129b132d	0 9bf2bd - -
 129ce198	0 - - -
 129fbf7d	0 edd46a - -
@@ -3115,6 +3173,7 @@
 130448e0	0 879180 - d693fe
 13049420	0 656063 - -
 1304caee	refused - 616f0c -
+13064989	0 - - 962676
 1307d0bc	0 0b2e2e - cf5dc0
 13087425	0 6e57ed - -
 130a0b86	refused - 45cdfd -
@@ -3164,7 +3223,7 @@
 1347a3eb	3 - 8de9eb -
 1348bebb	0 ef4723 - -
 134c84f7	3 - 970d1f -
-134d13c2	3 - 5f1160 -
+134d13c2	3 - c0289b -
 134debd6	refused - 6f5ff4 -
 13505fcc	refused - cf9f85 -
 1351c7eb	0 - - -
@@ -3211,6 +3270,7 @@
 1391addb	refused - d50360 -
 1394067a	refused - 616f0c -
 1396802b	0 - - -
+1397248e	refused - 9703b0 -
 139a9fff	0 - - -
 139b6a6a	0 f218e2 - -
 139fdac3	3 46210d 4415fa -
@@ -3291,6 +3351,7 @@
 1416e4ba	0 19656c - -
 14173960	refused - 54fa03 -
 1417d441	0 d08c5f - -
+1419163e	refused - a8756c -
 14197c1c	3 - 9df6eb -
 141ad7da	3 ab5080 792f84 -
 141b303d	0 10f3de - -
@@ -3309,6 +3370,7 @@
 142dadae	0 57f0bf - -
 142e8125	0 630928 - -
 142f71d9	refused - 23bf75 -
+142fbb63	refused - 12e02c -
 14331b06	0 c32822 - -
 1433fc96	0 35ac5a - -
 14344b8a	0 - - a87c44
@@ -3321,10 +3383,12 @@
 143f9052	0 f19e73 - -
 14418b77	0 47c78f - -
 14426443	0 04e4f5 - -
+14433c24	refused - 693f21 -
 1444c627	refused - 8f973f -
 1445a0e3	refused - 64ef8d -
+1445ad46	0 125a75 - -
 144d16b4	0 5f75fe - -
-144e2d68	3 - 6e8520 -
+144e2d68	3 - 7efb08 -
 144e8fb6	3 - e68d05 -
 144ea339	0 ec39b6 - -
 144f42c6	refused - 2e8fae -
@@ -3400,7 +3464,6 @@
 14bd2d9d	refused - 459368 -
 14bd4237	0 e16f15 - -
 14be51fa	0 26a9b4 - -
-14bf21a3	refused - a3a0df -
 14c4b78e	0 9a9fdd - 6a5c00
 14c5c7cc	0 863d03 - -
 14c634f6	0 - - -
@@ -3474,6 +3537,7 @@
 15273f23	refused - e028a5 -
 15279d47	refused - 6f776e -
 1527ffbd	0 0826d2 - -
+1528f6a4	refused - 51f966 -
 152a3bd6	3 - 12c1d4 -
 152af5db	0 31820f - 5ba18e
 152c6127	refused - b44c10 -
@@ -3571,7 +3635,7 @@
 15bdbc29	0 bbb11b - -
 15c13219	refused - e54721 -
 15c2fe85	refused - 9387f6 -
-15c727fa	refused - 1abafd -
+15c727fa	refused - cfbae3 -
 15c73d7d	refused - cf6b39 -
 15c8ca16	3 46210d 532eba -
 15cc433c	7 - - -
@@ -3783,6 +3847,7 @@
 171fc2a3	0 7aa397 - -
 172099ad	3 - 30232c a5b537
 1720a81c	0 daee1c - -
+172187a7	refused - 91c0d9 -
 172638e4	refused - a3d75a -
 172bef93	refused - d1d389 -
 172fd5b7	3 - e86ab2 -
@@ -3800,6 +3865,7 @@
 174085fb	3 - 9734fd -
 1741f36e	refused - 7abfbf -
 174225be	3 3dad4a 38ef15 -
+174287a5	0 73f7ad - -
 1742d236	0 57539b - -
 1743a865	refused - 91c0d9 -
 174546fd	3 - 8f2f95 -
@@ -3836,6 +3902,7 @@
 17764caa	refused - 627dc0 -
 1778406c	0 dc1760 - -
 1779c76f	3 be9351 cf789e -
+177ad10c	0 e095cb - -
 177b34f4	3 - 829784 -
 177ced51	refused - 88e5d6 -
 177e96ea	refused - 6faacb -
@@ -3882,8 +3949,9 @@
 17bdc7b1	0 - - -
 17bf526f	refused - 995d0e -
 17c18613	refused - 3bee17 -
+17c437ad	0 504062 - 738a43
+17c47d23	0 - - -
 17c57415	0 13d737 - 04da37
-17caa5ba	refused - 91c0d9 -
 17cc2a27	0 9431ee - -
 17ccf865	0 10159b - -
 17d270b9	0 46213c - -
@@ -3905,6 +3973,7 @@
 17f02db8	0 853efc - -
 17f2f768	0 2836bc - -
 17f5c357	refused - aab281 -
+17f7989c	refused - 616f0c -
 17f7ada5	refused - 6319e1 -
 17fa4f6c	0 13d737 - 287a25
 17fadad5	refused - db9504 -
@@ -3955,6 +4024,7 @@
 18401612	refused - 940d2b -
 1842d92e	0 2b1f25 - -
 18438ce7	3 - d907cf -
+184555ba	0 b5c3ea - bfeae4
 1849d523	0 6e3e51 - -
 184a40e2	3 d9b2ae d2d1ef 52def0
 1852cb7f	0 da59e1 - -
@@ -4170,6 +4240,7 @@
 199460c5	0 395065 - -
 19950c41	refused - ef73c7 -
 199552b5	0 f7d3d9 - -
+1995e80a	3 d9b2ae 947c33 bfeae4
 1995f396	0 ba5db3 - -
 199621ee	refused - bb82df -
 1996525f	refused - a0a3ee -
@@ -4225,6 +4296,7 @@
 19e2fc6a	refused - 9fb5e8 -
 19e370bc	0 26a903 - -
 19e3f199	refused - ca732b -
+19e8d6d4	refused - ad7f46 -
 19eb6e8a	refused - 18e62a -
 19edbe5c	refused - abe89f -
 19efeb59	0 0305e1 - -
@@ -4242,7 +4314,9 @@
 1a01183f	refused - f24b1a -
 1a03909d	3 - 5b9bcf -
 1a03dba9	0 a46283 - -
+1a0617cf	refused - a8f39a -
 1a06e3b1	refused - c9950c -
+1a094eb6	0 90d7ec - -
 1a09b147	3 - 6e5f85 -
 1a0ae92b	refused - ebe4bb -
 1a0c20f0	0 6837b9 - -
@@ -4322,6 +4396,7 @@
 1ab0965d	3 - 965135 -
 1ab34f73	refused - 8e4a61 -
 1ab3a913	refused - 9783fe -
+1ab497ac	refused - 077f63 -
 1ab63774	refused - 40577d -
 1ab8f34a	0 70be60 - -
 1ab9decd	0 - - -
@@ -4361,6 +4436,7 @@
 1af0fb2a	0 852a47 - -
 1af60b25	0 63d6dc - -
 1af712e8	3 - 500a01 83a6b2
+1af83c13	refused - 616f0c -
 1af9fc1d	0 4ba4f1 - -
 1afa020d	0 1313d8 - -
 1afab1fd	0 d60e8b - -
@@ -4429,6 +4505,8 @@
 1b621f75	0 452c40 - -
 1b64dcd9	3 b3eacf f4038a -
 1b66d393	0 269f76 - -
+1b673ab4	0 7f3749 - -
+1b69a71e	refused - 264b70 -
 1b69f50f	refused - 66b739 -
 1b6ba7ea	0 cf2c2f - -
 1b6cd99f	0 df9916 - -
@@ -4454,6 +4532,7 @@
 1ba004e0	refused - a20dae -
 1ba20995	3 a9b0ad 497b2f 9300d9
 1ba2f535	0 ca75d5 - -
+1ba3474f	refused - a3a0df -
 1ba6a5aa	0 - - -
 1ba6bb93	0 - - -
 1ba8b263	0 90a53d - -
@@ -4490,7 +4569,7 @@
 1bc6508a	0 74da1c - -
 1bc6c4f9	0 2e0ac8 - -
 1bc745a0	0 a115e9 - -
-1bc777b4	refused - c2cb49 -
+1bc777b4	refused - 31ea91 -
 1bc7d382	0 - - -
 1bc80227	refused - c51a76 -
 1bc8cf83	5 175e16 - -
@@ -4705,6 +4784,7 @@
 1d06b677	0 - - -
 1d071c8b	0 a24e40 - -
 1d0b952d	0 a12b7c - -
+1d0c5313	0 430389 - -
 1d0d367d	refused - 1defd5 -
 1d0f5a9e	0 b4f270 - -
 1d1024c1	0 85ab6b - -
@@ -4747,6 +4827,7 @@
 1d41eb52	0 cf6720 - -
 1d48cc4d	refused - 4d93d9 -
 1d4904b0	refused - 101fb8 -
+1d4aa27d	0 9927e7 - -
 1d4dac5a	refused - c6aded -
 1d4de73b	refused - be5078 -
 1d4f2b25	0 130e7a - -
@@ -4801,6 +4882,7 @@
 1dac36b7	refused - 7abfbf -
 1daebb5c	0 e2eb91 - -
 1db1bf49	0 53c234 - -
+1db3db20	refused - 03c6c2 -
 1db465e7	refused - 10897c -
 1db61168	0 8ff2da - 85f364
 1db95b0c	3 - 1c650c -
@@ -4838,6 +4920,7 @@
 1deab2b8	3 - 4e5e65 -
 1ded05e9	0 4437f7 - -
 1deeb788	3 a883da 9e6745 -
+1deecc07	refused - 4f8808 -
 1defdfa6	refused - 7abfbf -
 1df04a5e	3 3dad4a ed1fff -
 1df673ef	refused - 81dd61 -
@@ -5005,6 +5088,7 @@
 1eefcbb2	3 - 99a2a9 -
 1ef12c5d	0 - - -
 1ef155ac	0 2936fb - -
+1ef15f00	3 f4d35d 60f4af -
 1ef1a055	refused - cda943 -
 1ef24c8c	3 - 628d42 -
 1ef2989c	refused - fd2be9 -
@@ -5027,6 +5111,7 @@
 1f07c2e6	0 c4b488 - -
 1f07f67e	3 - df9425 -
 1f0a1147	refused - 7abfbf -
+1f0c103b	3 - 5b7a93 -
 1f0cf4ae	0 bc75ab - -
 1f0e6cd8	0 97263d - -
 1f0ec88b	0 68b80d - -
@@ -5042,6 +5127,7 @@
 1f248273	0 b1771a - -
 1f25a699	3 06f961 6519f3 -
 1f25ed2f	0 3f6850 - -
+1f2c29fa	3 06f961 e76b65 -
 1f2cb432	3 - 63550a 4591a4
 1f2cc548	0 2afedd - 52def0
 1f2d2861	0 d4a246 - -
@@ -5120,6 +5206,7 @@
 1fa8d3d5	refused - 616f0c -
 1fabe1fb	0 31a2e6 - -
 1fac0305	0 - - -
+1fac5b04	3 ab5080 7584d5 -
 1fad2823	refused - 69c67e -
 1fad61fd	refused - d78b68 -
 1fb10350	3 - e15790 -
@@ -5154,6 +5241,7 @@
 1fe11c44	refused - fe973a -
 1fe4ebcf	refused - 52498c -
 1fe5a7be	0 - - -
+1fe75969	0 - - -
 1ff31dba	0 f124e4 - -
 1ff52a1c	3 692607 c1c878 -
 1ff7bc8b	0 97ff8e - 570bae
@@ -5297,6 +5385,7 @@
 20dd8d56	refused - ace8df -
 20dedfb6	0 dc1760 - -
 20df6940	0 d135a0 - -
+20e16d71	0 - - -
 20e453da	0 6fa215 - -
 20e650a0	refused - 322b75 -
 20e83efa	0 - - -
@@ -5337,7 +5426,6 @@
 211fdf62	refused - 8100b9 -
 21205543	3 - e18e4d b96727
 21207de9	refused - d0db3c -
-21208d92	refused - 91c0d9 -
 2123198c	refused - 91c0d9 -
 21236b8d	3 - 0eb2f2 -
 2123e420	refused - 2e42a3 -
@@ -5356,6 +5444,7 @@
 21329322	0 625335 - -
 2133cc83	3 46210d 073237 -
 21351965	refused - 989e29 -
+21359e3d	0 0fdcf7 - f879a7
 21363d7c	refused - eb50c7 -
 2138b55d	refused - 1e0ca7 -
 21398e4f	0 9e9900 - -
@@ -5445,7 +5534,9 @@
 21b24c24	refused - 422b5c -
 21b35d7d	3 a44d4a 9b77d8 -
 21b6d7d2	0 dc51b8 - -
+21b859dd	refused - d45539 -
 21bcfefc	refused - 91c0d9 -
+21bf029a	refused - 12e02c -
 21c63af4	refused - 0e409c -
 21c6c9b9	3 9ccbd3 ee129e -
 21cc15a5	3 d9cd81 83b42c -
@@ -5453,6 +5544,7 @@
 21ce1851	3 - c97442 -
 21d0e094	refused - 65b4e8 -
 21d1e217	3 - 192a30 -
+21d25d43	refused - 693f21 -
 21d26f0b	refused - 402622 -
 21d2d2ba	0 c31552 - -
 21d3d26d	0 - - -
@@ -5497,6 +5589,7 @@
 22057500	0 - - -
 220931a2	refused - 97b09e -
 22094f62	refused - 8e088f -
+220b8383	refused - 91c0d9 -
 220e1761	0 5c99b7 - -
 220ee1cb	0 05e224 - -
 2210ce56	refused - a42016 -
@@ -5530,6 +5623,7 @@
 224407d7	0 - - -
 2245fe93	refused - cb74b8 -
 2247973c	refused - 84119a -
+22493733	0 322b1c - -
 224cdca5	refused - 7f1c4f -
 224ea91f	refused - 2a88f2 -
 224f4d46	0 9eea54 - 4ed775
@@ -5547,6 +5641,7 @@
 2263afd7	3 - 2fea4d -
 2264cc73	0 f780da - -
 22668a38	refused - b242b6 -
+2266c629	refused - 0dc50c -
 22672666	0 7ad322 - e80e16
 2267289e	0 98097c - 97781c
 2268fec2	0 b5c3ea - 2ace23
@@ -5574,6 +5669,7 @@
 22833a44	0 29cfd2 - -
 2286f6a4	0 06f961 - -
 228ad114	3 46210d 0ff8ab -
+228adae5	0 8f578d - -
 228af6d6	0 8991dd - -
 228b2515	refused - 7abfbf -
 228b72bc	0 dc1760 - -
@@ -5609,6 +5705,7 @@
 22b51660	refused - 2ba2f0 -
 22b7e941	refused - f25577 -
 22b8c2c7	0 - - -
+22c00397	refused - 0b0512 -
 22c1267d	3 ab5080 53f3b9 -
 22c48537	3 60ae0c 7e72b9 -
 22c7432e	0 60bb63 - -
@@ -5664,7 +5761,6 @@
 23092881	refused - e8a473 -
 2309854f	0 9f74f4 - 3708c7
 230b83e3	0 1c1e10 - -
-230c4c36	refused - 91c0d9 -
 230d8fcb	0 617fc7 - -
 23114f42	refused - 468824 -
 23121d90	0 2f344d - -
@@ -5721,6 +5817,7 @@
 236d7754	0 - - -
 23700af4	0 e5472a - -
 2370e86a	0 68ca3f - -
+2371981f	refused - 616f0c -
 2372baee	0 5a7d43 - -
 2373f124	3 - 3cd0e5 -
 23740d1e	0 - - d028d0
@@ -5729,7 +5826,6 @@
 23772def	refused - 616f0c -
 237781b5	0 b6e70f - -
 237876cd	refused - 020d4a -
-2378c3a1	refused - 91c0d9 -
 237b33a8	0 - - -
 237bc77d	0 d02848 - -
 237c66cc	0 86f7a9 - -
@@ -5739,7 +5835,7 @@
 23847f2c	3 - 4f8029 -
 238b24bd	refused - c86c0c -
 238c9f4a	3 - f6c84e -
-238d17d3	refused - 8f10e4 -
+238d17d3	0 012c8f - 33b252
 238eb6c6	0 80ef33 - a1c2c8
 238f807f	3 - 9c18b4 -
 238f8d35	0 f4ccd0 - -
@@ -5834,6 +5930,7 @@
 241235e1	refused - 9114bd -
 241a1bcb	refused - f30f86 -
 241c4a8c	refused - 4dc9f4 -
+241f79d3	3 - bf37dc -
 24209a4b	3 - 4e5e65 -
 24213543	refused - 461e62 -
 2422d7fa	0 57cf6e - 9a3f3c
@@ -5874,6 +5971,7 @@
 24562b6e	refused - 49c8b7 -
 245637b5	0 ee15e6 - -
 24564b31	0 - - -
+24591c0e	0 04f5b1 - 9586eb
 24595d9d	refused - 085059 -
 245bceb2	refused - 91c0d9 -
 245ce1fc	refused - fa67ed -
@@ -6129,6 +6227,7 @@
 25eac040	refused - bc3b0b -
 25ee3195	refused - f29051 -
 25f04503	refused - da156f -
+25f18ece	refused - 5a8868 -
 25f340a9	refused - cd5a2e -
 25f481ed	3 3dad4a eead96 -
 25f4a50d	0 1e0745 - -
@@ -6186,10 +6285,12 @@
 262ad4a4	3 - 83a495 -
 262d15b8	0 68b80d - -
 263209a6	refused - 944bd2 -
+2635dc3b	refused - 879c47 -
 2636179a	3 354d32 5c210a 538861
 26379cf7	refused - 77bccb -
 2638c234	3 - 085742 -
 263917f3	0 b08ae8 - -
+263941ba	refused - d507a4 -
 2639c834	0 b41d63 - -
 263aa0c9	refused - 4dc9f4 -
 263c044b	0 fb1055 - c3eb32
@@ -6239,11 +6340,13 @@
 26983e5a	refused - 89beb9 -
 2698d96b	0 1e0e3f - -
 26990fd5	refused - 2df181 -
+269a3c05	0 d00be6 - -
 269b49ce	0 21726c - -
 269b51de	refused - f33ba7 -
 269c2245	0 4c40d4 - -
 269cd6bc	3 - 4e5e65 -
 269de2c9	refused - a819e8 -
+269e777b	refused - 616f0c -
 26a1885f	refused - 4fd4d4 -
 26a1f044	0 3b25a5 - 4b9b0e
 26a22a4a	refused - 3d533d -
@@ -6282,6 +6385,7 @@
 26ceb78e	3 be9351 e76b96 -
 26d04838	0 73ab95 - -
 26d2f882	refused - 7abfbf -
+26d3499f	0 d9b2ae - e34a78
 26d34c70	0 34ada1 - -
 26d37634	0 430d5c - 55daa8
 26d48620	0 07715a - -
@@ -6337,6 +6441,7 @@
 27129e1c	3 - 5998d5 -
 27144da4	0 - - -
 2715b888	0 - - 33d124
+2717601a	refused - 91c0d9 -
 271887ef	0 3b9688 - -
 2718cc0e	3 be9351 f4f984 -
 271b77d1	refused - b3837b -
@@ -6403,7 +6508,6 @@
 2786a9ac	0 e0e914 - -
 2787e2a8	refused - 755b83 -
 278949a8	3 - 4e5e65 -
-27896f7b	refused - 46166d -
 278a836a	0 2afedd - 52def0
 278b02ae	3 - 71e6f4 -
 278b4b26	refused - 7486cc -
@@ -6428,6 +6532,7 @@
 27a03b94	refused - 9b5693 -
 27a22825	refused - fed7f7 -
 27a267e3	0 - - -
+27a289cf	0 7e4fa2 - -
 27a453e2	3 - a07329 -
 27a47af7	0 80935d - -
 27a58662	refused - a744cf -
@@ -6484,16 +6589,18 @@
 27eab494	3 - 2ea961 -
 27ed7a7c	3 971fe3 e2b291 -
 27ee6c5c	refused - 96fcf7 -
+27efc8e2	0 90d7ec - -
 27f3e7ce	0 e7a849 - -
 27f54049	refused - 38ed20 -
 27f7a794	0 6aa958 - -
 27f82666	refused - d64b9d -
 27fba67c	refused - 43692f -
 27fc67c0	refused - ae41dd -
-27fdf4c3	refused - 31598f -
+27fdf4c3	refused - f120ff -
 28006868	0 4da75e - -
 28008af9	refused - 252770 -
 28034fcf	0 cb2fdc - -
+2804b5b1	0 b5c3ea - f6c5d4
 28072c86	0 725c0a - 6e3886
 2807cbe3	3 ab5080 a3c184 -
 28086e2e	refused - 9e497d -
@@ -6529,6 +6636,7 @@
 283a3b74	0 62a111 - -
 283a63a0	3 60ae0c 087401 -
 283c2f17	refused - 126158 -
+28401f27	0 - - -
 2841f7e4	3 840f8c 460a4c -
 28458c52	refused - 496819 -
 2845ffde	0 31086c - -
@@ -6552,6 +6660,7 @@
 2862a3ce	refused - 96c72b -
 2862bd74	0 73d3a9 - -
 28641abb	3 - da0ba5 -
+28641cd8	refused - 930b5c -
 28664420	refused - 377ae7 -
 2866d136	0 bd32a6 - -
 28674020	refused - 590e95 -
@@ -6562,6 +6671,7 @@
 2870ce11	0 0c1a10 - -
 28712c34	0 13d737 - dc2d13
 2874eec4	0 86d99d - -
+28757fc9	refused - c56565 -
 2875b605	0 f66df6 - -
 28768ea1	0 189605 - -
 28770f6c	refused - 12e02c -
@@ -6592,6 +6702,7 @@
 2896e757	0 - - -
 28982d70	refused - 58f32c -
 28985b3d	0 d12645 - -
+28988b0c	0 37d07e - -
 289c0ba6	refused - ce26f7 -
 289da57a	refused - 77dd92 -
 289f21a0	0 bdec2b - -
@@ -6762,6 +6873,7 @@
 29a37570	0 - - -
 29a3e205	0 05ad74 - -
 29a629b6	0 - - -
+29a6d508	refused - 616f0c -
 29a73c87	0 444706 - -
 29a7c3cf	0 2b47f6 - -
 29a88c94	refused - 05b2ac -
@@ -6772,6 +6884,7 @@
 29ac097a	refused - c3b895 -
 29b1b885	0 b8a955 - -
 29b6ce0f	0 678f81 - -
+29b80064	3 87428f a5bc32 -
 29ba8a49	0 - - d9f092
 29bb1bd8	refused - fc5c7a -
 29bc4e05	refused - 91c0d9 -
@@ -6833,7 +6946,7 @@
 2a1cd943	0 f0f348 - -
 2a245cf9	refused - d82282 -
 2a25d9a9	0 d2ce0d - -
-2a263582	3 - bb5a2d -
+2a263582	3 - 43e5b7 -
 2a283b15	3 605244 52e13e 00e52a
 2a29418d	refused - 6caf9c -
 2a2c4259	refused - 7f77a7 -
@@ -6912,6 +7025,7 @@
 2a8eabb2	refused - 0d9650 -
 2a8f8a1e	0 - - -
 2a90c994	refused - 1956a7 -
+2a91c2f0	refused - a3a0df -
 2a95958c	refused - 853f80 -
 2a95b1fd	3 - 9132f3 e82bab
 2a9614de	refused - 0b4a72 -
@@ -6998,6 +7112,7 @@
 2b11c386	refused - 158f5c -
 2b124683	0 90f67a - -
 2b1277d9	3 - d9cec7 -
+2b131776	3 ab5080 81b0b3 -
 2b16086a	0 48fedf - -
 2b163100	0 a0c458 - -
 2b16e443	refused - 8af51f -
@@ -7030,6 +7145,7 @@
 2b455f96	3 - 07c213 -
 2b481da8	0 c273fd - -
 2b48b19e	0 05c093 - -
+2b498c2e	0 af1f8d - -
 2b4c2fa2	3 ab5080 6606ba -
 2b4c3676	3 be9351 6bcdb8 -
 2b4cdead	0 54982f - -
@@ -7044,6 +7160,7 @@
 2b60f1d6	refused - b1ba49 -
 2b671eb8	0 7aa397 - -
 2b6b3c2e	refused - 2f8182 -
+2b6cca25	refused - 7f760a -
 2b6f8262	refused - 042b7e -
 2b714533	0 9ac73b - -
 2b725dca	0 eea82b - -
@@ -7056,6 +7173,7 @@
 2b7fd596	refused - 591d93 -
 2b7fd9c0	refused - 1a804a -
 2b7feca5	0 1905ea - 20e08c
+2b819d83	3 06f961 69c36e -
 2b820eb3	refused - 6eb066 -
 2b8392ba	0 fa6ce3 - -
 2b8468cb	0 - - -
@@ -7115,6 +7233,7 @@
 2bcd2f2e	0 e19f09 - -
 2bce8a4d	0 10c012 - -
 2bce8dd3	0 2ebd3c - 00e52a
+2bcfabcf	refused - 4ecaae -
 2bd017c1	refused - 307958 -
 2bd11ab2	refused - ba4f99 -
 2bd13e5b	refused - 09132d -
@@ -7123,7 +7242,6 @@
 2bd80604	0 90d7ec - -
 2bd84931	0 333ecd - -
 2bd84bee	0 cfe720 - 2d552a
-2bda2359	refused - 46166d -
 2bda3fc6	refused - 7e5212 -
 2bdd0376	refused - cc05ee -
 2bdd20ba	refused - cd9481 -
@@ -7154,6 +7272,7 @@
 2c019ba7	refused - 0526c9 -
 2c0754f9	0 7e83dc - -
 2c0a08b0	0 beadd5 - ae5b46
+2c0af1ba	refused - 0c2224 -
 2c0b80ba	refused - 1e0ca7 -
 2c0cda23	0 637a3a - -
 2c0d711a	0 - - -
@@ -7172,6 +7291,7 @@
 2c2b0468	3 - f43f22 -
 2c2fc55e	0 6e328b - -
 2c2fd95e	0 10159b - -
+2c307ae2	3 ab5080 5e7bab -
 2c31a921	refused - 6881a4 -
 2c31f83b	3 3dad4a c5db91 -
 2c32d6bf	refused - be073e -
@@ -7304,7 +7424,7 @@
 2cd2177d	0 604673 - -
 2cd3604f	0 - - -
 2cd4e77c	3 - 854a89 -
-2cd5f818	refused - 9f06b4 -
+2cd5f818	3 - e3d886 -
 2cd72c5b	0 7075ed - -
 2cd87fab	0 7aeadb - -
 2cd94a47	refused - 2446d6 -
@@ -7316,6 +7436,7 @@
 2cdfd216	3 7c3b34 44a760 -
 2ce079cd	0 7167a2 - -
 2ce1eab0	0 aa3548 - -
+2ce6b395	3 - 659be6 -
 2cea37ff	0 4e18ca - -
 2ceaa8b6	0 38000f - -
 2cec7095	3 - a37332 -
@@ -7367,7 +7488,7 @@
 2d3da4e6	0 6aa958 - -
 2d3dec75	refused - 165b30 -
 2d3efdb0	refused - 8cc00f -
-2d3f56e0	refused - 48720d -
+2d3f56e0	refused - e89d31 -
 2d3fa976	0 53c234 - -
 2d407c2a	0 e150a1 - -
 2d40b45c	refused - 1e0ca7 -
@@ -7423,6 +7544,7 @@
 2da33acf	refused - a50fda -
 2da38ea7	refused - 459368 -
 2da481e0	refused - b16d15 -
+2da5c18f	3 7aa397 04d0cb -
 2daa1881	3 - 862686 -
 2dabca4b	0 a12b7c - -
 2dac446b	0 c3f9c8 - 1de830
@@ -7431,7 +7553,6 @@
 2daeee1a	refused - e84a16 -
 2daf2f2d	0 - - 460ee5
 2db087e1	0 a6e2b7 - -
-2db1ddce	refused - 5eb987 -
 2db4397f	0 - - -
 2db50510	refused - ec241f -
 2db5d228	3 - c7875b -
@@ -7441,6 +7562,7 @@
 2db97896	refused - 2cd51b -
 2db99f18	refused - ff3b16 -
 2dba28dc	0 53d19a - -
+2dbd49f7	refused - 616f0c -
 2dbda2ee	0 - - 330ba7
 2dc17b12	refused - 97e602 -
 2dc2f1cc	0 148fe0 - -
@@ -7463,6 +7585,7 @@
 2dd94389	0 a2d387 - -
 2ddb5fe2	refused - 27bf70 -
 2ddd5e1f	refused - f84a63 -
+2ddf3b1d	0 - - -
 2ddfa593	0 5cfca0 - -
 2ddfd901	refused - f26ff3 -
 2de03c20	0 59ca9b - -
@@ -7492,6 +7615,7 @@
 2e0ab0ad	0 f65ba6 - -
 2e0af202	0 4b26c7 - -
 2e0b1c59	0 d9b2ae - b49a1a
+2e0bb153	refused - 91c0d9 -
 2e0c7ac1	0 0c8bd0 - -
 2e0c7e53	0 262447 - -
 2e0dcc75	refused - 693f21 -
@@ -7511,6 +7635,7 @@
 2e263569	0 53c234 - -
 2e26ec4d	0 007175 - -
 2e289c45	refused - 2fd6c5 -
+2e2a2f6a	refused - 616f0c -
 2e2ce269	0 b883b3 - 537f4b
 2e2d5ad6	0 eb5909 - -
 2e2db8f7	refused - c2bbbb -
@@ -7564,6 +7689,7 @@
 2e75a258	refused - 9e2f96 -
 2e771f77	refused - 616f0c -
 2e774f51	0 633bfc - -
+2e7aa336	3 - 1eed63 -
 2e7b446e	0 197ac8 - -
 2e7bdc7f	0 e83678 - b3d152
 2e7cb9f9	refused - e80c8c -
@@ -7654,6 +7780,7 @@
 2efb4d70	0 4b0cee - -
 2efc25ec	0 ab9e39 - -
 2eff0fa3	refused - 6931df -
+2f004784	0 - - -
 2f0151d2	0 16fbd7 - -
 2f030179	0 f5f475 - -
 2f064fd6	refused - 64ef8d -
@@ -7701,6 +7828,7 @@
 2f50ec7b	refused - 10b85b -
 2f51e70b	refused - 11f93e -
 2f532d9a	refused - f73a9a -
+2f53ab75	0 03bc3f - bfeae4
 2f548b7c	refused - 6ce685 -
 2f55448a	0 - - -
 2f564e01	0 d4735e - -
@@ -7709,7 +7837,6 @@
 2f58abe0	3 - 3f57bb -
 2f5aa149	refused - c7c0e5 -
 2f5aad15	0 b464dd - -
-2f5cd6ec	refused - 91c0d9 -
 2f5f628a	refused - be83a8 -
 2f65d5c5	0 f68c35 - -
 2f66d35e	0 - - -
@@ -7785,6 +7912,7 @@
 2fe23818	0 45b39a - -
 2fe30250	refused - 73226d -
 2fe3db78	0 3faf17 - -
+2fe58dac	0 87af03 - -
 2fe873e8	refused - cecf67 -
 2fe9bd65	refused - 0d0108 -
 2feaafdd	3 - 163eca -
@@ -7844,6 +7972,7 @@
 30358609	refused - 93761f -
 3036290d	0 5467de - -
 3037977f	0 - - -
+30389342	refused - c01e3f -
 303985d1	0 00d286 - -
 303a180d	0 bd6f68 - -
 303c5c41	0 4c679d - -
@@ -7852,7 +7981,7 @@
 30446895	3 - b15ba8 -
 30449f8c	refused - 3cba7e -
 3045ca78	3 be9351 df05bd -
-304b6a9d	refused - e156da -
+304b6a9d	0 03bc3f - bfeae4
 30505fd6	0 012c8f - ecd2a4
 30508b7a	0 bf4b7b - -
 3056fe44	0 - - -
@@ -7938,6 +8067,8 @@
 30ba2036	refused - 6dd3bf -
 30ba2f7a	refused - 9cbcd6 -
 30ba6f97	refused - 8297d9 -
+30bb8f21	0 613fdb - -
+30bc268b	refused - b83c62 -
 30bc4c83	refused - 27bfed -
 30c171c9	refused - d0c4fe -
 30c1f951	refused - 9d4595 -
@@ -7976,6 +8107,7 @@
 30f34666	3 - a8c94d -
 30f3e2b1	refused - ed5ad4 -
 30f83342	refused - 6887b7 -
+30f9ed77	refused - 693f21 -
 30fc2b6a	0 - - 8bbcb8
 30fe2f47	refused - c3eec8 -
 3100a5ac	0 838b03 - -
@@ -8082,6 +8214,7 @@
 31a52da9	refused - 1e14f2 -
 31a68b80	refused - be47ac -
 31a6c125	0 e16f15 - -
+31a73294	refused - 693f21 -
 31a7fefa	3 840f8c 523f0a -
 31a9f387	refused - abb3f5 -
 31aa4529	refused - 6f6a9b -
@@ -8127,6 +8260,7 @@
 31f9d295	0 5562f8 - -
 31fa1830	0 1af3db - -
 31fa26e9	refused - d6cfe3 -
+31fe297a	refused - 0e0276 -
 3200409e	refused - 2d7536 -
 32019aa5	refused - 107bed -
 32030ef4	3 46210d 3c9092 -
@@ -8141,6 +8275,7 @@
 3214cf88	refused - 742c54 -
 3215ce06	3 - 7cb541 -
 3215e476	refused - c774f9 -
+32170d88	0 827b12 - -
 321865ef	refused - 846ac2 -
 321905e1	refused - 502093 -
 321c78cc	refused - 4f9379 -
@@ -8215,6 +8350,7 @@
 3284d209	0 d1ed61 - -
 32854483	refused - 9e550c -
 3285c071	refused - 4f0e2e -
+32869521	refused - da5cbd -
 328b3df3	0 - - 5fae2b
 328b833e	refused - 770700 -
 328c0397	0 a12b7c - -
@@ -8369,6 +8505,7 @@
 337cd29f	0 14c5e7 - -
 337e6ea0	refused - d88326 -
 33800c5d	3 - e5ec44 -
+338097b8	3 - bcb8b0 -
 3383aecd	0 926554 - -
 3388a294	refused - bc9851 -
 3389e645	refused - df8300 -
@@ -8397,6 +8534,7 @@
 33b58afc	refused - 138cdd -
 33b80d5d	3 - 163eca -
 33b9716b	refused - ca6dfd -
+33bac37e	refused - 693f21 -
 33bf5a18	refused - 6b84a7 -
 33bfc49f	0 e24829 - 5f8e93
 33c00ea8	refused - 148079 -
@@ -8411,6 +8549,7 @@
 33ce3eb5	refused - 518eb6 -
 33cfe7d9	0 e74572 - -
 33d4886d	0 - - -
+33d4ebfc	refused - 0c84b1 -
 33d766a2	0 - - -
 33d8b63c	0 5d32a4 - -
 33da1ee8	0 2aedb5 - -
@@ -8576,7 +8715,9 @@
 34c4b455	3 - 2813fb -
 34c4d535	refused - 47a2b5 -
 34c54fc8	3 - b7ab5c -
+34c598d5	0 2dd2da - -
 34c7044b	refused - 8cb701 -
+34c75637	refused - 63d99b -
 34c7d90c	0 23fd6b - -
 34c9241e	0 b6e485 - -
 34c9b139	0 - - -
@@ -8652,9 +8793,11 @@
 352fc111	3 840f8c 146a08 -
 352fee19	0 73f3a7 - -
 353097e0	refused - 4aa835 -
+3531d197	refused - b83c62 -
 35335a42	refused - 1e0ca7 -
 3533f692	3 - 825b26 -
 35347b60	refused - 490073 -
+35352e9a	refused - d90eac -
 35356fc9	0 9a9fdd - 7ea596
 3535a373	refused - 3a0e81 -
 35368773	0 - - -
@@ -8673,6 +8816,7 @@
 3548ac63	3 - 7e9bfb 1de406
 35504644	0 4355a4 - -
 3550e726	0 a12b7c - -
+3550f85f	refused - 12e02c -
 35522876	0 f71665 - -
 35526a9a	0 a2a8e8 - -
 35536c51	3 3dad4a d55e56 -
@@ -8706,6 +8850,7 @@
 357d8220	3 - 8d359f -
 357e5a52	0 757d22 - -
 3580f946	0 f1ab9e - -
+35822fb9	refused - 51f966 -
 3582fe38	refused - 12e02c -
 35853afe	3 - 5f9494 -
 358bea10	refused - 5754e2 -
@@ -8740,6 +8885,7 @@
 35bc338c	refused - 9fb59b -
 35bcbf65	refused - 39293b -
 35bec14b	refused - e827cd -
+35c4cb72	3 06f961 e8e6ff -
 35c572e6	3 9160d4 b9403c -
 35c7fd7c	0 e3de0f - 13ff82
 35c9b779	refused - 7abfbf -
@@ -8783,6 +8929,7 @@
 360d7efd	refused - 6516c8 -
 360d8c8b	3 - 554c08 -
 360df232	refused - 70997e -
+360e3718	refused - 8ecdba -
 360ec767	refused - 12e02c -
 360fd60c	0 - - -
 3613ad85	3 8796f4 - -
@@ -8862,7 +9009,7 @@
 367f0ef4	refused - 8c3bd4 -
 3680afa4	refused - e2a2fa -
 3681fb53	3 - 7d9bce df042d
-3683a9fd	3 - 5f1160 -
+3683a9fd	3 - c0289b -
 36873fb0	0 ba7816 - -
 36879247	0 bc2f36 - 537f4b
 3688a8dd	3 - 05840b -
@@ -8924,6 +9071,7 @@
 36ef0b11	0 a2bdc4 - -
 36f09900	0 3df312 - -
 36f1d014	0 f0b5c2 - -
+36f3614f	3 - 5b7a93 -
 36f36216	refused - 8f862b -
 36f568a9	0 befd0a - -
 36f60305	refused - 52498c -
@@ -9068,10 +9216,10 @@
 37d93acf	3 - 5db062 -
 37d9727e	0 - - -
 37da4c10	refused - 9b5620 -
-37dbb29f	refused - b06ae5 -
 37dbb907	0 d7c09d - -
 37de8d6d	refused - 30464d -
 37e0cb32	refused - 2506f2 -
+37e21cbd	refused - 12e02c -
 37e437f7	refused - d82282 -
 37e507b3	0 2260ee - 13ff82
 37e5a97d	refused - 679acf -
@@ -9123,7 +9271,7 @@
 382c5138	refused - 5923b5 -
 382c6ee6	0 edd46a - -
 382e2192	3 - afed59 -
-382e3660	refused - 31598f -
+382e3660	refused - a09b24 -
 382eca6e	3 - 437d46 71ae1a
 383021b9	refused - 616f0c -
 3831a797	0 387d42 - -
@@ -9145,6 +9293,7 @@
 3847c86a	0 - - -
 3848aac9	refused - b90321 -
 384af998	0 f6eb93 - -
+384d734f	refused - 91c0d9 -
 384df6a3	0 a5cbf3 - -
 3853389b	refused - b4b9ca -
 3853dbcf	3 ab5080 bfc0a2 -
@@ -9177,6 +9326,7 @@
 3885530c	0 - - -
 38872064	0 b157d4 - -
 3888fffb	3 - b6460c -
+388990fc	0 - - -
 388a8c78	refused - ce2f5b -
 388ce3ea	refused - 693f21 -
 388daa44	refused - 693f21 -
@@ -9194,6 +9344,7 @@
 389cc872	refused - 612df5 -
 389fb51e	0 - - -
 38a25bf6	refused - 6f5cda -
+38a27da6	refused - 12e02c -
 38a362f8	refused - 18e62a -
 38a762d5	refused - f89f97 -
 38a8c199	refused - b6a7be -
@@ -9255,10 +9406,12 @@
 38f05c0c	refused - 1b39a4 -
 38f081e5	0 a12b7c - -
 38f0f911	0 - - -
+38f41abb	refused - 3fc2f2 -
 38f535d4	0 e2c686 - -
 38f6bcfb	0 - - 8399e6
 38f78960	refused - 91c0d9 -
 38f9be46	0 62fb20 - -
+38ff480e	0 504062 - -
 38ff9e74	0 2c8b08 - 93ae69
 3900fe1c	refused - d2f752 -
 39028353	0 926554 - -
@@ -9370,6 +9523,7 @@
 39c36b75	refused - 785e04 -
 39c3cfe9	0 - - -
 39c43f66	3 - 5f21f7 -
+39c51946	0 919ff5 - 8236b3
 39c59144	refused - f90429 -
 39c65aa2	3 - 882f97 -
 39c71760	0 6aa958 - -
@@ -9388,13 +9542,14 @@
 39db9262	3 46210d d60dc9 867b09
 39dc3013	3 - c4b55a -
 39dec4cc	0 757d22 - -
+39e006ff	refused - ca1828 -
 39e2129d	refused - 916d40 -
+39e4d170	refused - 18e62a -
 39e7a539	refused - d587c5 -
 39e87426	refused - 97f314 -
 39e8bb77	0 2ae522 - -
 39e9323e	3 ab5080 e95863 -
 39e9caab	0 998fb5 - -
-39ec9966	refused - 91c0d9 -
 39ecfd1e	0 347bf4 - -
 39ed5538	0 69d736 - -
 39efd23d	refused - 70c914 -
@@ -9414,7 +9569,7 @@
 39fb8c69	refused - 31ed17 -
 39fc5c10	refused - caafd1 -
 39fdecea	0 d9b2ae - b6bb1c
-39fe1337	refused - 1abafd -
+39fe1337	refused - cfbae3 -
 39fea181	refused - ba63c4 -
 39fead26	refused - 5cdbdd -
 3a01899b	0 d9b2ae - b9ecc0
@@ -9452,10 +9607,12 @@
 3a39c680	0 3845b1 - -
 3a3ed613	0 946047 - -
 3a3f448f	3 3dad4a abb4e0 -
+3a41c94e	refused - 18e080 -
 3a42232e	1 - - -
 3a4335d8	0 d60255 - -
 3a447e3f	3 - 500a01 83a6b2
 3a45b4f9	3 840f8c a023d0 -
+3a46b531	refused - 0dc50c -
 3a477b70	0 e05528 - 516f07
 3a47b73a	refused - 8fb8e6 -
 3a47c133	0 b20261 - -
@@ -9572,6 +9729,7 @@
 3aee3e62	3 dbcae5 59ee25 -
 3aef492e	3 178ce0 efe3b7 4c4b02
 3af0eed8	3 - ddc109 -
+3af10afc	refused - 33e02b -
 3af1c2a0	3 - 2650e5 -
 3af22209	refused - 04a255 -
 3af4fb6e	refused - 18e62a -
@@ -9619,7 +9777,6 @@
 3b284ba5	refused - b253d4 -
 3b288226	3 - 19045a -
 3b28fec6	0 - - -
-3b29d046	refused - 326937 -
 3b2b83b2	0 - - d9f092
 3b2e8b39	0 1a71ab - -
 3b2f25b3	refused - 5af5de -
@@ -9693,6 +9850,7 @@
 3baa6aff	refused - 073a41 -
 3bab2d77	refused - 2df181 -
 3babca8a	3 - 01a801 -
+3baec438	0 82f09a - -
 3baf8813	refused - 8567d3 -
 3bb2f5df	refused - 905978 -
 3bb4e01b	0 6317e7 - 410688
@@ -9755,6 +9913,7 @@
 3c0b61eb	0 13d737 - 04da37
 3c0b9c51	refused - 18e62a -
 3c0cc715	0 90ca35 - -
+3c0d46d7	3 06f961 13cb10 -
 3c0f14c6	refused - 0d0108 -
 3c11d961	0 d74c6f - 00406d
 3c123c8e	refused - 0d6c0e -
@@ -10004,6 +10163,7 @@
 3d62b78f	refused - 18e62a -
 3d62e55e	refused - bf6b86 -
 3d6461a0	0 - - -
+3d651187	refused - 12e02c -
 3d65bba5	3 3dad4a abb4e0 -
 3d66b474	3 - 566ec5 -
 3d67203a	refused - 484e95 -
@@ -10064,7 +10224,6 @@
 3da8fa89	3 9160d4 afd5bd -
 3da97bff	refused - 5cf2f6 -
 3da9e56f	refused - acf68c -
-3daa7032	refused - d75000 -
 3dac6106	refused - 2959fd -
 3dac79fb	0 - - -
 3dad6ec0	0 68b80d - -
@@ -10126,6 +10285,7 @@
 3e17192a	0 669cf0 - -
 3e1be52d	refused - e9107e -
 3e1c39ca	refused - 8aa16f -
+3e21b21a	refused - 7abfbf -
 3e21face	3 - 546ad4 -
 3e228d5a	0 2c118e - -
 3e246915	refused - 4b9218 -
@@ -10171,6 +10331,7 @@
 3e60a6d9	refused - c8b62f -
 3e62671a	3 46210d 41657d 288383
 3e62be35	0 b2c7dc - -
+3e654175	refused - 693f21 -
 3e66f64f	0 b3493b - -
 3e6a79b4	refused - 459368 -
 3e6aeceb	0 efa1ad - -
@@ -10285,6 +10446,7 @@
 3f238766	refused - 417b58 -
 3f23eaa3	refused - 91c0d9 -
 3f2465e0	refused - 34d091 -
+3f246e35	refused - 18e62a -
 3f25ce78	0 756e4e - -
 3f25eef4	0 - - -
 3f261fd4	3 57fd17 1dc082 753b13
@@ -10295,6 +10457,7 @@
 3f31611c	0 - - -
 3f322fbf	0 - - 60aaf0
 3f34a02e	0 d9b2ae - 23285b
+3f34ea33	3 87428f 522f3e a87c44
 3f35c1b6	0 a12b7c - -
 3f362230	refused - 7b1187 -
 3f3667d7	refused - cb4bfd -
@@ -10319,6 +10482,7 @@
 3f5cef64	0 81166c - -
 3f5ed9ea	0 10159b - -
 3f6158f0	refused - 985c0a -
+3f62beda	refused - 616f0c -
 3f634485	0 d9b2ae - 3e62b5
 3f67513d	refused - 169bef -
 3f6774e2	0 3ded83 - 90ccf0
@@ -10347,6 +10511,7 @@
 3f81581c	refused - 1c0753 -
 3f83207b	refused - 7cbd66 -
 3f841bb5	3 - 7c1711 -
+3f866ce9	0 18e90b - -
 3f867dff	refused - 12e02c -
 3f8b25df	refused - 05fe32 -
 3f8ecb39	0 fac89b - -
@@ -10369,6 +10534,7 @@
 3fa622ab	3 - bbc2d0 -
 3fa6fab5	refused - b3e188 -
 3fa76a13	0 e602b8 - -
+3fa9b8d1	0 b5c3ea - f6c5d4
 3fae1e4a	refused - 39293b -
 3fb0ea63	0 3e65e3 - -
 3fb3c726	refused - 612692 -
@@ -10422,6 +10588,7 @@
 400ecdc2	0 - - eb3876
 4011d026	3 - 37058c -
 4013483c	0 4db236 - -
+40153bf8	0 d552ad - -
 4016309b	0 dc1760 - -
 4016cdda	3 - 7e9bfb 1de406
 401a9c0e	refused - 081844 -
@@ -10444,6 +10611,7 @@
 403870d2	refused - 0bc717 -
 403a5739	refused - a0d71f -
 403acb9d	refused - 7abfbf -
+403bcff7	refused - 91c0d9 -
 403eee3c	refused - 86620c -
 40426dbf	0 c35033 - -
 4043b780	refused - e8a473 -
@@ -10485,7 +10653,6 @@
 40830db4	refused - 8d688c -
 40853e88	0 879180 - bcf920
 408996ac	0 3459e1 - -
-408cd332	refused - 91c0d9 -
 408e1ff8	refused - f2f041 -
 408e45dc	3 - c59f38 -
 408f7bb4	3 - 58c1c3 -
@@ -10502,7 +10669,7 @@
 40a27b7c	3 - 42bfa2 -
 40a2ad05	refused - 679a8b -
 40a2dc66	0 4355a4 - -
-40a2f716	refused - 7fa861 -
+40a2f716	refused - 18291b -
 40a4a779	refused - f1db64 -
 40a564ba	refused - a02775 -
 40a5b2fa	0 - - -
@@ -10525,8 +10692,9 @@
 40cb487f	refused - 0bfcb8 -
 40cd67fa	0 c104b8 - -
 40cff381	refused - 7abfbf -
+40d689be	refused - 616f0c -
 40d6d089	refused - d82282 -
-40d76172	refused - e36fe1 -
+40d81f14	0 63b14c - -
 40db3099	3 - 95b86e -
 40db61cc	0 d08c5f - -
 40dec8e0	refused - 258236 -
@@ -10784,8 +10952,9 @@
 42479043	3 87428f - -
 4247eda1	0 7e44c3 - b19fd5
 42489fd4	refused - 09e2bc -
+42490a0f	refused - 616f0c -
 424986eb	0 7e71d4 - d45ae1
-424a6267	refused - 1abafd -
+424a6267	refused - cfbae3 -
 424ac64a	refused - 616f0c -
 424b5c81	0 0abc27 - -
 424c75e5	24 06f961 - -
@@ -10822,6 +10991,7 @@
 4286ee48	3 - 8d2186 -
 42894e67	0 a12b7c - -
 4289dbe1	refused - cddb42 -
+428b0c42	0 - - -
 428c78e6	refused - 392a95 -
 428d48d8	refused - 042b7e -
 428de230	0 4fc82b - -
@@ -10897,6 +11067,7 @@
 42fdfc1d	3 3dad4a b06db2 -
 42ffb804	0 90d7ec - -
 430033cf	0 f70645 - -
+4300b3b5	0 ca35c0 - -
 4300cdae	0 879180 - ecd2a4
 4301b346	refused - 521c8e -
 4304735f	refused - c27f5b -
@@ -10962,6 +11133,7 @@
 43722fd4	0 82dc38 - -
 43726b2b	0 - - -
 4373bb22	3 - 566ec5 -
+4374ce9a	refused - 47e095 -
 437964bd	refused - 6f776e -
 437aa7ce	0 - - -
 437c8b88	0 e7940a - a077eb
@@ -11058,6 +11230,7 @@
 44071be6	0 - - -
 44082d43	0 - - -
 440d2acb	refused - 693f21 -
+440fff52	3 06f961 c27bae -
 44123182	3 - e31e55 -
 4412dba3	refused - c95538 -
 441354da	3 - cf2efc -
@@ -11065,6 +11238,7 @@
 44147632	refused - 01a72a -
 4415af7b	refused - 739a18 -
 4415b851	0 - - -
+4419c733	refused - 1f7186 -
 441c4d7f	refused - d1f8d7 -
 44218f44	0 - - -
 442330d6	refused - 770700 -
@@ -11195,10 +11369,12 @@
 44e190ca	0 678f81 - -
 44e5623d	refused - 7abfbf -
 44e90bbd	refused - 6881a4 -
+44e96766	refused - a8756c -
 44ea9266	0 4fa4bf - -
 44eb19c0	refused - e7caa8 -
 44ebfdf7	3 06f961 5ef49c -
 44ec568f	refused - 2c0c83 -
+44efbc97	3 87428f 4b211b -
 44f1e428	refused - 7bec29 -
 44f36b2b	3 840f8c f08144 -
 44f40c50	0 9589f5 - -
@@ -11281,6 +11457,7 @@
 45606f76	0 678f81 - -
 4560c516	0 818994 - -
 4560f6be	0 091482 - -
+45618d26	0 eb4f2e - -
 4564b6c5	refused - 671c20 -
 45669fa1	3 3dad4a 79eee2 -
 45670071	3 0dccf1 350614 -
@@ -11312,6 +11489,7 @@
 458b82bc	0 10159b - -
 458f9677	refused - 2c1fe2 -
 4590fb58	0 4cced2 - -
+45920551	refused - 8b93d0 -
 45923b9e	0 012c8f - ecd2a4
 459407c2	refused - df8300 -
 4594feeb	refused - 2efdf6 -
@@ -11335,6 +11513,7 @@
 45af65b9	refused - 7a5758 -
 45b8d80f	refused - 70081a -
 45bad6df	3 3dad4a b3c0a7 -
+45bf91e9	3 b3eacf 145254 -
 45c175ca	0 6a4624 - -
 45c42642	3 1b9581 0f6ab3 -
 45c689b6	refused - 035dac -
@@ -11343,6 +11522,7 @@
 45cb47d6	refused - 495285 -
 45cc1c57	3 3dad4a 4f33f4 -
 45cd26be	refused - 410c34 -
+45ce68e2	3 06f961 db2dcd -
 45d00782	0 a15010 - -
 45d3861f	0 f027db - 337d8b
 45d5f941	0 f8b849 - -
@@ -11396,11 +11576,13 @@
 4609d180	3 971fe3 6d4cd4 -
 4609fc85	0 - - -
 460a435b	refused - ca91da -
+460b38a5	3 06f961 743739 -
 460d94e7	0 31156f - -
 460dbefb	refused - 4c91f4 -
 4613bdfa	refused - 62c618 -
 4618ae5b	refused - 958ac4 -
 4619217b	refused - 4f9541 -
+461c4020	refused - 616f0c -
 461c7c2a	3 44bbe4 e7ea13 7a026b
 461ca949	0 1a2524 - -
 461d6eb4	0 faf540 - abe999
@@ -11409,6 +11591,7 @@
 462b91af	refused - 189743 -
 46308ba9	0 a12b7c - -
 463184e1	refused - 1c8a19 -
+463221f8	refused - f552d6 -
 4634f41c	refused - 5be298 -
 46354338	0 03f43e - -
 46364b7b	refused - 9b8ab2 -
@@ -11479,7 +11662,7 @@
 46a5fde1	0 - - -
 46a6948a	0 13d737 - dc2d13
 46aa0157	refused - 686ce0 -
-46adbebc	refused - da73d5 -
+46adbebc	0 d07dcc - 9091c7
 46ae7733	refused - 89957c -
 46ae9dd9	3 - 405435 -
 46b05b64	refused - 187b64 -
@@ -11498,7 +11681,9 @@
 46c3659a	0 521dc2 - -
 46c47e6e	refused - 7bec29 -
 46c4e257	0 cdf822 - -
+46c5e164	0 - - -
 46c785ef	refused - 5e0927 -
+46c99398	0 64df95 - 60c50e
 46cb237c	0 566139 - -
 46d49753	3 - 70ae23 -
 46d6a377	0 - - -
@@ -11552,7 +11737,6 @@
 472cf554	refused - de614b -
 472e4798	0 c0cde7 - -
 472ef6f6	0 1b5379 - -
-4730ff2d	refused - e36fe1 -
 4734e17d	0 1776e6 - -
 473516f9	3 - ace28c -
 47354dc0	3 - 357097 00e52a
@@ -11561,6 +11745,7 @@
 473c6d35	3 ab5080 e95863 -
 473c8ee9	0 - - -
 473cd4da	0 55046e - -
+473f8e82	0 53b9a5 - -
 47408e0c	0 4417d3 - -
 4742d286	3 - bc12b1 -
 4746d614	refused - 67e43f -
@@ -11590,6 +11775,7 @@
 477b963b	0 50a72b - -
 477e9443	0 aeced1 - -
 4784676c	0 7167a2 - -
+47858bda	0 43876d - -
 4787893b	0 - - -
 4788bc91	refused - 5e6c01 -
 478a9544	0 d6f11d - -
@@ -11633,12 +11819,13 @@
 47cea23f	0 5a5d51 - -
 47cfd4b7	refused - c074da -
 47d1e5d3	refused - b31f49 -
-47d3a8ca	refused - 91c0d9 -
+47d3ae95	3 06f961 5c0928 ce81b0
 47d423ba	refused - 90990d -
 47d551ab	0 48718d - -
 47db1eb1	0 d9b2ae - ea0044
 47dbb8b3	0 39b8dc - -
 47dd03e8	refused - 04b660 -
+47df0faa	0 953d54 - -
 47e1c7e8	0 1b6820 - -
 47e29107	refused - 58480f -
 47e50a27	refused - 916974 -
@@ -11661,6 +11848,7 @@
 4802b8c8	refused - 6eded6 -
 48036243	0 16d278 - -
 480406e2	3 - edc7f0 -
+4804e317	refused - 91c0d9 -
 48065855	refused - 6ea85b -
 4807be39	3 - 7875e0 -
 4808c53b	0 - - -
@@ -11688,6 +11876,7 @@
 482aad16	refused - a3d21f -
 482dfa11	refused - 3f9986 -
 482e4374	0 7be31e - -
+48323566	3 daee1c d5238f -
 4832af74	0 f8e78f - -
 4832d1b5	refused - f762b5 -
 48336894	3 - 085742 -
@@ -11760,6 +11949,7 @@
 489e2f38	refused - 693f21 -
 489edea1	0 8bddb9 - -
 489fb661	0 48718d - -
+48a0e4e7	refused - 7abfbf -
 48a3aea7	0 d9b2ae - -
 48a56ad3	0 cdb2e8 - -
 48a7668c	refused - 105e6d -
@@ -11842,6 +12032,7 @@
 492c640b	0 26f535 - -
 492c7d77	refused - 3056d0 -
 492dc868	0 926554 - -
+492f1c2f	3 - bf37dc -
 492f3d36	refused - c16bd4 -
 493021e7	0 fa59f2 - -
 49343080	refused - 9c6d39 -
@@ -11852,6 +12043,7 @@
 493f7603	refused - c69a7a -
 49422ad2	3 - 69af47 -
 4942a052	refused - f2f041 -
+4943fcbe	0 6aa958 - -
 4945186f	3 - 0b5ad4 -
 4945fa83	3 - 6e9641 -
 4946e8bf	0 - - -
@@ -11875,7 +12067,6 @@
 4966f6e5	refused - 27ffe7 -
 4969504d	0 ab5080 - -
 49695f08	refused - 06ccbc -
-496a3e31	refused - b06ae5 -
 496fde00	0 e19bf3 - -
 497002f4	0 a61ff6 - -
 49709763	3 d9b2ae fff5ae 1de406
@@ -11896,6 +12087,7 @@
 498907dd	0 256dfe - -
 49893a20	refused - 250231 -
 4989b573	refused - 639dcb -
+498bab61	0 97c1cd - -
 49900cb0	3 ab5080 792f84 -
 49908c3f	refused - 069e24 -
 49918335	refused - 30d18d -
@@ -11931,6 +12123,7 @@
 49b6bef2	refused - fa22b2 -
 49b7dc13	3 840f8c ce868f -
 49b81b1b	refused - d93a24 -
+49b8dc78	0 1559b5 - daa6c7
 49b99db8	0 7a6a2f - -
 49ba6318	refused - ce51d6 -
 49ba78ce	0 d9b2ae - b49a1a
@@ -11958,6 +12151,7 @@
 49dc7939	0 83d454 - -
 49dc8048	refused - 747876 -
 49de5943	3 46210d 0e4a77 -
+49dfb488	0 cec2dc - -
 49e33bb2	3 605244 522198 00e52a
 49e46ded	refused - aa5735 -
 49e8963f	3 - 475d0d -
@@ -11973,7 +12167,6 @@
 49f28d7c	0 1567f5 - -
 49f3c54b	0 d129b7 - -
 49f3faa9	refused - e02b14 -
-49f6a158	refused - 46166d -
 49f8966a	refused - deaf85 -
 49f99b0a	0 89231b - -
 49fb0541	0 fbbeb0 - -
@@ -11991,7 +12184,7 @@
 4a0f6160	refused - 06a61f -
 4a0fe62b	0 44ca25 - -
 4a101ac5	3 - ba31a6 -
-4a10c76c	refused - 5f0e76 -
+4a10c76c	refused - 310c63 -
 4a12ce61	refused - 8b4a9f -
 4a166b5b	3 971fe3 7f989f -
 4a178b62	0 8855c6 - -
@@ -12041,6 +12234,7 @@
 4a493968	no-end - - -
 4a4b0af3	3 - 2f974c -
 4a4b5a8d	refused - 1e0ca7 -
+4a4bce6d	refused - 12e02c -
 4a50505f	0 71718a - -
 4a5354fa	0 f14b49 - -
 4a535d8f	refused - 1cc082 -
@@ -12095,6 +12289,7 @@
 4aa4c695	0 52f96c - -
 4aa5f4d7	3 06f961 41d32b -
 4aa92c28	3 f25161 c6e6a8 -
+4aaac140	0 1a9f39 - -
 4aab3e6f	0 5d90ef - -
 4aafba80	refused - 040485 -
 4ab0447e	refused - 899e14 -
@@ -12111,13 +12306,15 @@
 4ac6b07d	0 93754b - -
 4acb3b99	refused - ffb274 -
 4acd22e0	0 - - -
-4acd6888	refused - 9d0489 -
+4acd2c9f	0 322b1c - -
+4acd6888	3 - d74870 -
 4acd7c4c	0 - - -
 4acdbd2a	3 3dad4a 45bbf5 -
 4ace129d	refused - 91c0d9 -
 4ad870b7	refused - 68c320 -
 4ad94005	refused - 17a9ac -
 4ada1182	9 06f961 - -
+4add8a23	refused - 7abfbf -
 4add8e77	0 4866a0 - -
 4ade401c	0 39b8dc - -
 4adf108a	refused - 257bad -
@@ -12170,6 +12367,7 @@
 4b21a164	3 - 8caed9 -
 4b21eabd	3 - f54864 -
 4b23135c	0 bac18d - -
+4b231eb7	refused - 7abfbf -
 4b2894c7	3 043a71 9e6412 -
 4b2b64b1	3 - dd7129 -
 4b2bbf8f	refused - ec55a3 -
@@ -12203,6 +12401,7 @@
 4b50c065	refused - 49a305 -
 4b53e577	3 - 9e4b62 -
 4b55722c	refused - aa9994 -
+4b56a57b	0 2c09f6 - -
 4b598d62	refused - 667458 -
 4b5ad657	0 01ba47 - -
 4b5deb17	0 3247b9 - 7a99da
@@ -12223,6 +12422,7 @@
 4b76e46b	0 27624f - -
 4b7b4d98	refused - ee59c1 -
 4b7be06e	0 5c1e4b - -
+4b7e31c7	0 - - -
 4b7e6cda	0 c876a9 - 3de7fc
 4b81358a	refused - 1e0ca7 -
 4b843742	3 - ba27b2 -
@@ -12266,6 +12466,7 @@
 4bb49da0	0 3a9d99 - -
 4bb69be0	refused - d82282 -
 4bba37be	refused - 5e0927 -
+4bba7f8d	3 06f961 daab22 -
 4bbc321b	0 bfe3fd - -
 4bbce751	refused - aea5c8 -
 4bbd1038	0 d82a09 - -
@@ -12282,6 +12483,7 @@
 4bd68335	refused - c773e2 -
 4bd83224	refused - 36a590 -
 4bdc4fd6	0 - - 680d94
+4bdeb7a4	refused - b307db -
 4be0fb6d	refused - fa2b9f -
 4be30c4d	0 - - f3363b
 4be334d2	0 - - -
@@ -12315,6 +12517,7 @@
 4bfa6f50	refused - 9b5620 -
 4bfba6d9	refused - 5f9ac8 -
 4bfc5590	0 8982b0 - -
+4bfd0ddd	refused - 12e02c -
 4bfeb029	refused - 6e6cf9 -
 4c005341	refused - 129da1 -
 4c011e78	0 81158c - -
@@ -12333,6 +12536,7 @@
 4c12457f	refused - b51880 -
 4c12666b	0 2f6544 - -
 4c129120	refused - 693f21 -
+4c12ea92	refused - 48e482 -
 4c1329c2	refused - 72a2fd -
 4c1510b2	refused - a0d71f -
 4c159d05	0 631e21 - -
@@ -12454,6 +12658,7 @@
 4cbb7d14	0 de29b5 - -
 4cbba783	refused - e98981 -
 4cbd1390	0 3ad79c - -
+4cbefe05	refused - f2b72f -
 4cbf2d32	0 d36f36 - -
 4cc1517b	0 24aaff - -
 4cc1ed3b	0 074ef0 - e18659
@@ -12611,6 +12816,7 @@
 4d962602	refused - 505673 -
 4d9bb897	refused - 62bdef -
 4d9be74e	3 - 08862f 78559a
+4d9cf8e3	refused - 91c0d9 -
 4d9d4c4f	0 10159b - -
 4d9d9ffa	0 2af3a9 - -
 4d9da03f	0 - - -
@@ -12660,6 +12866,7 @@
 4de1f954	0 - - c77fee
 4de2cd6a	refused - 329e5c -
 4de325ff	0 006e10 - -
+4de361ba	0 be9351 - -
 4de36c22	refused - bc66eb -
 4de7ebf4	3 - c93ff7 670ea2
 4de9065e	3 5a7f92 c8481d -
@@ -12707,7 +12914,7 @@
 4e1d3104	refused - 562d8a -
 4e24acfd	0 eb365b - -
 4e25baae	0 13d737 - 04da37
-4e282e98	refused - 91c0d9 -
+4e286046	3 d9b2ae bd3813 7383db
 4e29b71d	0 79ee72 - -
 4e2b1ae6	refused - 3e0f3c -
 4e2b49d7	0 - - c3f938
@@ -12781,6 +12988,7 @@
 4e8f6c2f	3 be9351 fb7403 -
 4e90f5b3	3 3dad4a e53b13 -
 4e91375f	refused - 5d7752 -
+4e916888	refused - 693f21 -
 4e93dd45	refused - 7b6d7b -
 4e942363	refused - a4de7f -
 4e944349	refused - 859eda -
@@ -12841,6 +13049,7 @@
 4eeb2f43	3 - f23384 -
 4eed31ff	refused - 787268 -
 4ef5ad86	refused - 6bafc1 -
+4ef6e579	3 06f961 345170 -
 4ef88e08	0 8142c3 - -
 4ef8f69b	0 - - -
 4efa69ee	refused - af73ee -
@@ -12892,7 +13101,6 @@
 4f525ad2	refused - 0c1b06 -
 4f53863d	3 - bfc869 -
 4f552191	refused - d82282 -
-4f596064	refused - e36fe1 -
 4f5b2765	3 9160d4 299839 47ce2e
 4f5f6b7a	0 0dccf1 - -
 4f60b7a2	3 - d8be0f -
@@ -12916,6 +13124,7 @@
 4f704bc7	0 8470d5 - -
 4f710ea4	0 2e03c1 - -
 4f7194af	0 e16f15 - -
+4f72c03e	refused - 97fb41 -
 4f73b24c	3 840f8c 38fa6c -
 4f75e73c	refused - aeb144 -
 4f761f40	refused - 755b83 -
@@ -12935,6 +13144,7 @@
 4f8a32af	refused - f1eb37 -
 4f8b217a	refused - 728cca -
 4f8bf362	3 - 9ca2f6 -
+4f8ebf81	0 96380a - -
 4f8fb401	refused - 373aed -
 4f8fbe9b	0 295e57 - -
 4f913a08	refused - c052e9 -
@@ -12999,7 +13209,7 @@
 50037306	refused - 75fe20 -
 5004d0ef	0 46210d 6f1e33 c26b6d
 5009db9f	3 81a84f 1410c1 71ecc1
-500a5b76	refused - 71a6f2 -
+500a5b76	3 - fed4c6 -
 500aa2ef	0 a77a40 - -
 500cc522	3 - 9e1046 -
 500f15f9	refused - 0d8e12 -
@@ -13132,6 +13342,7 @@
 50c788f9	refused - 616f0c -
 50c7b07a	refused - 468824 -
 50c8947e	refused - a997f2 -
+50c8ce35	3 - 3fdc6f -
 50c9b68f	refused - 8834c4 -
 50cf7880	refused - 2f573d -
 50d306a5	0 0e6487 - -
@@ -13253,9 +13464,11 @@
 51804410	3 d9b2ae 24452f c57fbe
 51819ecf	refused - ff1bfd -
 518335d0	refused - de1364 -
+5189e7fc	0 c94abc - 117192
 518a738b	0 24148c - -
 518ac6d7	refused - ec241f -
 518cbce2	refused - bbd397 -
+518d4d2b	0 90d7ec - -
 518de0c1	0 53c932 - -
 518f1dda	refused - c92c13 -
 51904d80	0 d135a0 - -
@@ -13288,6 +13501,7 @@
 51bdace8	0 6fa215 - -
 51beb515	refused - 6ac36c -
 51bf3827	refused - eb249d -
+51c37adc	refused - 616f0c -
 51c4f0d2	refused - 81d5c6 -
 51c8f9ed	refused - 7abfbf -
 51c94454	refused - e9f272 -
@@ -13345,11 +13559,13 @@
 521325a7	0 - - 793c5e
 52140e6c	0 7de93a - -
 5214cf60	refused - bde739 -
+5215727e	refused - 9ac64c -
 5216cb8a	0 daee5c - -
 5218cb46	3 - 8f2f95 -
 521af258	refused - f2f041 -
 521b1516	refused - ec241f -
 5221bc2b	0 - - 99b135
+522303f8	0 db25bb - -
 5224c207	refused - 5d9310 -
 522863d0	refused - 4e295b -
 52297cfb	3 - cbcf5b -
@@ -13443,7 +13659,6 @@
 52b74d05	refused - ba57a6 -
 52b7a1a3	0 4f2cdc - -
 52b7d749	0 - - -
-52b81718	0 e16f15 - -
 52b9fd7a	refused - 8f5153 -
 52bb2030	refused - 310388 -
 52bbb61e	0 - - -
@@ -13513,6 +13728,7 @@
 53236961	3 - 4415fa -
 5323f7b1	0 21726c - -
 532587f1	refused - 063cb8 -
+5325a335	0 63b14c - -
 53284793	refused - f33ba7 -
 53285f1d	0 17f034 - -
 5328a81a	0 3d21e3 - -
@@ -13634,6 +13850,7 @@
 53cd6964	refused - 2f8c13 -
 53ce2ad1	refused - a06abd -
 53d17b1b	3 - e31e55 -
+53d31338	0 480c23 - -
 53d4b35d	0 b4abcd - -
 53d61191	3 - a3b854 -
 53d686ff	0 8682da - -
@@ -13652,6 +13869,7 @@
 53e9f164	3 - 4ac19b -
 53ee148a	refused - 33fb06 -
 53ef7d44	0 13d737 - 04da37
+53ef8ce6	0 443452 - -
 53f12509	refused - 9dbc9b -
 53f4129b	0 67ebbd - -
 53f49c21	3 3dad4a fbfe2f -
@@ -13664,6 +13882,7 @@
 53ffdeb8	refused - 040485 -
 540046b6	3 - 2ea93f -
 54020089	0 e8a4e4 - -
+5408f61a	3 - f2f08b -
 540a1b41	refused - 8eea31 -
 540afad6	0 f4472a - -
 540be43b	refused - f30f61 -
@@ -13769,6 +13988,7 @@
 54a51aa0	refused - 62c618 -
 54a5ec20	0 06f961 - -
 54a6314a	0 207b6e - -
+54a70b0d	refused - 9bc92a -
 54ace5f1	0 926554 - -
 54acf2f1	3 - 4e5e65 -
 54ae2666	0 80b6d0 - -
@@ -13803,6 +14023,7 @@
 54d03475	refused - 82aadf -
 54d283d1	3 3dad4a 45bbf5 -
 54d3a30e	0 958087 - -
+54d50bdf	refused - b83c62 -
 54d57571	0 - - -
 54d8feb6	3 948121 - -
 54dc8080	refused - 616f0c -
@@ -13932,9 +14153,9 @@
 55b01efb	3 06f961 44fbe5 -
 55b0f1d1	0 025563 - -
 55b26a0f	refused - 81b72d -
+55b3c820	3 - 1eed63 -
 55b407d4	0 fd8631 - -
 55b62316	3 ab5080 e95863 -
-55b6eed2	refused - 91c0d9 -
 55b8ff80	0 0e8b91 - -
 55bad18d	refused - c8c662 -
 55c07591	0 cac5a2 - -
@@ -13968,6 +14189,7 @@
 55ea3886	refused - 8a64b7 -
 55ea943b	refused - 6881a4 -
 55eaaf35	3 - d0da1a -
+55eae708	0 43876d - -
 55eb525e	3 - fb7403 -
 55edff23	0 6e57ed - -
 55f3684f	0 832df0 - -
@@ -14079,6 +14301,7 @@
 567ee242	0 879180 - 52def0
 5682d80a	refused - 524a1a -
 56832457	refused - bf094f -
+56848359	0 154f5e - -
 568954b7	0 84331b - -
 568e1ac9	refused - 72e822 -
 568e91ec	0 aa8ca3 - -
@@ -14104,6 +14327,7 @@
 56b1c22c	3 4cf08b c70cfd -
 56b23c59	0 a272ed - -
 56b23d8b	0 - - -
+56b262e3	0 bcdbcc - 5af873
 56b44bb2	0 974061 - -
 56b4ac94	refused - a40ad8 -
 56b6330e	0 08053a - -
@@ -14113,6 +14337,7 @@
 56bbeaad	refused - 54a985 -
 56bc9044	0 00108e - -
 56bd3acb	0 5ccba3 - -
+56bde1e6	refused - f7c5a3 -
 56be816c	refused - 6f33f0 -
 56c1190d	3 a5efda e6dba6 e48cb4
 56c865a1	refused - 2df181 -
@@ -14291,6 +14516,7 @@
 57d4580b	refused - 616f0c -
 57d66741	0 ef5683 - -
 57d6acca	3 - 405435 -
+57d6b0a4	refused - c56565 -
 57d73395	refused - 1bcf80 -
 57dc9ed5	0 dfcd2b - e14584
 57ddf39e	3 840f8c 4b8d66 -
@@ -14367,7 +14593,6 @@
 58556fcf	refused - 0c9b90 -
 5859dcec	0 ddf966 - -
 585a810c	refused - 9a94f0 -
-585c8d0e	refused - d75000 -
 585e17e2	0 - - 8eeed8
 585eb373	3 - 212bda -
 586010c5	refused - 3ccc55 -
@@ -14545,9 +14770,11 @@
 5968fcdc	0 6800fb - -
 596db7b4	0 bfb257 - -
 596e0a48	refused - 775219 -
+596e65d0	3 bb2e8e 0839e9 -
 596e7b18	0 6aa1d3 - -
 596f348a	0 a89c0a - -
 59702180	0 73324e - -
+5972bbad	refused - e45172 -
 59736c53	3 - fe75da -
 59769baf	0 e23703 - -
 59778ac3	refused - ceea17 -
@@ -14570,6 +14797,7 @@
 5993f7e2	refused - c5d32c -
 599696bf	0 11ecf0 - -
 59973ed6	0 7166a4 - -
+59990f9d	refused - 616f0c -
 59994c4a	refused - 3067ae -
 59995bfa	0 eff4c1 - -
 599b9e2b	0 bd7e66 - -
@@ -14580,6 +14808,7 @@
 59a0820b	0 024bf2 - -
 59a1250a	0 d0fb6b - -
 59a1c8d8	refused - 39c055 -
+59a363aa	3 ab5080 dafa5e -
 59a38de2	0 713fea - -
 59a4a8e1	0 72cfd7 - -
 59a53df6	0 898f81 - c57fbe
@@ -14609,6 +14838,7 @@
 59d0e085	refused - a5f382 -
 59d5c0d2	refused - a8f018 -
 59d66fd6	0 a1fb50 - -
+59d85128	0 144afd - bfeae4
 59d853e2	refused - 446257 -
 59da6f1a	3 - 42569c ff2e0e
 59e0c91a	0 db1a5c - 53be95
@@ -14622,6 +14852,7 @@
 59e844c5	0 - - 793c5e
 59e917c7	0 6e3312 - -
 59ea7173	refused - 2959fd -
+59ecb625	refused - a8756c -
 59ecc395	3 - 916a92 -
 59f289e3	0 53c234 - -
 59f3b3a2	3 - 464117 -
@@ -14633,6 +14864,7 @@
 59fb86cb	0 89e7e7 - -
 59fb93e4	0 1ad355 - -
 59fc0a18	0 7c78d6 - -
+59fc4a05	0 18e90b - -
 59fc4e27	0 90a4ef - -
 59fc7fb4	0 bc7aca - -
 59fca106	refused - 2380c1 -
@@ -14650,6 +14882,7 @@
 5a16fb94	0 735ed5 - -
 5a17c2e8	3 - 085742 -
 5a1b16d7	0 a12b7c - -
+5a1c35a2	refused - 90ab98 -
 5a1cd431	3 - cbcf5b -
 5a1e61ed	refused - 95baef -
 5a231a78	0 - - 8eeed8
@@ -14765,6 +14998,7 @@
 5ae87c5e	3 ab466d 67195d 190e61
 5ae903b3	refused - 2dde62 -
 5aea98a6	refused - 12e02c -
+5aeb5f58	3 - 41aee7 -
 5aebe9c3	0 539008 - -
 5aec6015	refused - 2f573d -
 5aec977f	0 d11ab6 - d693fe
@@ -14790,6 +15024,7 @@
 5b122127	refused - b875c9 -
 5b12ef99	refused - 91c0d9 -
 5b151433	refused - f1e504 -
+5b153ecb	0 a4bcf6 - 7383db
 5b162593	3 57fd17 9d62c3 500372
 5b16357e	3 - 305a27 -
 5b1669d4	0 012c8f - ecd2a4
@@ -14800,6 +15035,7 @@
 5b1d5762	0 77f4bd - -
 5b1e721a	3 - 506972 -
 5b1ec8b4	3 - 12ccf6 -
+5b2071a9	3 06f961 1f51d8 -
 5b23ef1b	3 - 12966d -
 5b24804a	0 b806fb - -
 5b24c817	0 - - -
@@ -14838,6 +15074,7 @@
 5b76bd8f	refused - 6bf8ae -
 5b781f75	0 879180 - 1de406
 5b78287b	0 - - -
+5b790825	refused - 0dc50c -
 5b7a1934	0 79a26a - -
 5b7a5002	0 54fd6f - -
 5b7f3127	3 3dad4a 36b56f -
@@ -14923,6 +15160,7 @@
 5bf6e18d	refused - ed0d08 -
 5bf72b3b	0 fa074c - -
 5bf75f25	refused - d67fd9 -
+5bf7ba09	refused - 91c0d9 -
 5bfad1e7	0 - - -
 5bfdbbb2	refused - 98a325 -
 5bff3863	refused - 713a81 -
@@ -15018,6 +15256,7 @@
 5c8d6ac2	refused - a64a75 -
 5c934e1a	3 - e2000e -
 5c954f21	refused - e2de39 -
+5c95a4da	3 7aa397 98413d -
 5c95c109	0 a43d56 - -
 5c968ffe	refused - 71752f -
 5c97f149	refused - b0c76e -
@@ -15128,6 +15367,7 @@
 5d348fba	3 - 6c3d48 -
 5d35dc4a	refused - fa4abc -
 5d35fe57	refused - ef9318 -
+5d379721	3 06f961 9e1e59 -
 5d391f21	0 5c9ae8 - -
 5d392d5f	0 c169e0 - -
 5d3a081c	0 09279d - -
@@ -15280,6 +15520,7 @@
 5dfe8047	refused - 138cdd -
 5e008066	refused - 9f2eb3 -
 5e0158ae	refused - 6f776e -
+5e045366	refused - 9eff50 -
 5e056279	refused - e5440f -
 5e07161c	refused - 693f21 -
 5e0774ce	0 - - -
@@ -15316,6 +15557,7 @@
 5e29e914	3 840f8c 9cd9eb -
 5e29f4e9	refused - acfa90 -
 5e2d7ac3	refused - 755b83 -
+5e2f2d9d	refused - 8efc76 -
 5e2f8a23	3 3dad4a faa948 -
 5e31a30c	refused - 266d9a -
 5e333120	0 7b5ff5 - 7b5710
@@ -15330,7 +15572,6 @@
 5e42e7fd	refused - 7939fa -
 5e449987	3 - 0a7890 -
 5e44aef1	0 8e8edb - -
-5e451f9d	refused - 91c0d9 -
 5e453181	0 eb2922 - -
 5e45d216	0 - - -
 5e4754dc	0 a63d80 - -
@@ -15385,6 +15626,7 @@
 5e7ed566	3 - 503a46 -
 5e8114fb	0 192a1f - -
 5e82eb7d	0 22579b - -
+5e8300af	3 ab5080 748c20 -
 5e86ac8d	refused - 77e907 -
 5e875b57	0 e319bf - -
 5e8879b0	0 - - -
@@ -15413,6 +15655,7 @@
 5eb42ea9	refused - 22e0b8 -
 5eb4917c	3 3dad4a 7f025e -
 5eb5155d	refused - dca05e -
+5eb59e2c	refused - 67692f -
 5eb71624	refused - ee5ff2 -
 5eb7b43c	refused - 17b5d8 -
 5eb7d2a8	0 879180 - ecd2a4
@@ -15470,7 +15713,7 @@
 5f08f84e	0 971fe3 - 02138f
 5f0aa9bd	0 3a36d1 - -
 5f0d63a7	refused - 18e62a -
-5f0fd398	0 6aa958 - -
+5f0fd398	refused - 893d93 -
 5f123d92	0 241364 - -
 5f124c9b	3 - 153610 -
 5f154c7a	0 757eae - -
@@ -15557,10 +15800,12 @@
 5f8e75f4	refused - 89beb9 -
 5f918d5a	0 d48abe - -
 5f929e83	refused - 1acf22 -
+5f946e57	3 06f961 55728b 11d048
 5f964f19	3 d9b2ae 7d0b6e ecd2a4
 5f9b6332	0 c80be3 - -
 5f9bb74f	refused - 5e6c01 -
 5f9d289e	0 a12b7c - -
+5f9df273	refused - 91c0d9 -
 5f9e18cc	refused - c63733 -
 5f9fb9cc	0 f72c71 - -
 5fa04fb3	refused - 54a985 -
@@ -15568,7 +15813,9 @@
 5fa2adf9	refused - f526f8 -
 5fa37e1e	3 b3eacf 48868f 08bce4
 5fa434f8	refused - 4da2ec -
+5fa5bf69	refused - 693f21 -
 5fa6e13b	3 - 5419d2 -
+5fa9a2c2	3 fbf9ee 6028d5 -
 5fa9cfcc	refused - 11a291 -
 5faffb86	0 - - -
 5fb0685a	0 848558 - -
@@ -15636,6 +15883,7 @@
 601849e9	0 ce3780 - -
 6018b9d9	0 0e323f - -
 60195b5f	0 60bd54 - -
+601a0c93	0 b5c3ea - f6c5d4
 601b8045	refused - 18e62a -
 601bfdf2	refused - 144cea -
 601d284d	3 - 2a03b6 -
@@ -15710,7 +15958,8 @@
 608ae2c4	refused - a3136c -
 608c221b	0 bfee18 - -
 608e41a9	3 840f8c 172aed -
-6095e45f	3 - 6e8520 -
+609366ed	refused - 326937 -
+6095e45f	3 - 7efb08 -
 60977093	refused - 711476 -
 609861bd	0 b09f29 - -
 6099036a	refused - 1f740f -
@@ -15718,6 +15967,7 @@
 609b0219	0 - - -
 609bb7ef	0 ae7e86 - -
 609ee170	0 dc1760 - -
+609ef416	refused - 187952 -
 609f0a45	0 - - -
 60a01072	3 3dad4a 4f33f4 -
 60a2432a	0 6b283a - 59a095
@@ -15839,6 +16089,7 @@
 6148c944	0 - - -
 614a0779	3 - 5a6f23 -
 614aa512	0 - - -
+614b27a6	refused - a8756c -
 614b3d08	7 06f961 - -
 614bb319	refused - 57dbe3 -
 614e7290	refused - ca387c -
@@ -15895,6 +16146,7 @@
 61941349	3 - febecc -
 6197f95c	0 d9b2ae - d8faaf
 619a93b2	0 72792f - -
+619c2a00	3 87428f 704777 -
 619cd8e8	3 06f961 ee9d67 -
 619eb8cc	refused - 99cdc6 -
 619f0713	0 a1fb50 - -
@@ -15919,7 +16171,6 @@
 61bffd78	refused - 337fbd -
 61c04c0f	0 f29371 - -
 61c30875	refused - c8450f -
-61c43478	refused - 91c0d9 -
 61c524c5	refused - 29a6ba -
 61c88ece	refused - 96b750 -
 61c99581	0 ef5683 - -
@@ -15985,6 +16236,7 @@
 6214a61b	0 - - -
 621f72fd	refused - dc6c30 -
 621fd14d	refused - 58d891 -
+6222324e	3 06f961 2a7d80 e6e333
 6222ce93	refused - 1b39a4 -
 6222df78	refused - 1e0ca7 -
 62267735	0 - - -
@@ -16022,6 +16274,7 @@
 62546ae0	0 678f81 - -
 62583a11	refused - 451cda -
 6258d049	refused - d70a5b -
+6259efe5	3 - f93417 -
 625a55b6	0 92d4f3 - -
 625dd614	3 - 296188 -
 625f452e	0 10159b - -
@@ -16063,7 +16316,6 @@
 628bd7e8	refused - 1d8ebe -
 628d9736	0 dc1760 - -
 628ed45e	3 - f821ef -
-62916cd6	refused - 91c0d9 -
 6291a1a1	3 - 551f9b -
 6292b176	3 3dad4a ae1bee -
 629324fa	3 3dad4a 4c6c2b -
@@ -16103,6 +16355,7 @@
 62d4e6a5	0 3fd73c - -
 62d5815c	refused - 144cea -
 62d8a899	refused - 4aa0ce -
+62d9b903	0 - - 4ce1be
 62daaa43	0 06f961 - -
 62db81dd	0 10159b - -
 62dcba6c	0 - - -
@@ -16150,6 +16403,7 @@
 631562af	0 926554 - -
 6316a924	refused - 18e62a -
 6319c6cd	0 a85040 - 7983d3
+631a4988	refused - 616f0c -
 631b57b2	refused - 0e48c2 -
 631f72ba	refused - e67ad1 -
 6320ae83	3 57fd17 4c8948 643474
@@ -16228,6 +16482,7 @@
 638da4f0	refused - 68cd20 -
 638daba8	3 - 6d9561 -
 638decad	refused - bf6b86 -
+638e47e1	3 7aa397 fedb1a -
 63900225	refused - b3c76a -
 63906be9	refused - 2df181 -
 63910815	refused - b5f66f -
@@ -16304,6 +16559,7 @@
 63feba19	refused - 37f5c3 -
 640000c8	0 - - -
 6402e35d	0 68cd81 - -
+6403dc8d	refused - 616f0c -
 6404aad2	3 971fe3 7f989f -
 6404ed1d	refused - a06abd -
 6406518a	0 698b1f - 0c6d78
@@ -16423,6 +16679,7 @@
 64d65052	3 - 27c0a1 -
 64d73d81	0 - - -
 64d7f7fd	refused - 3a540c -
+64d8be8b	refused - f3b8a0 -
 64d9f9b9	0 977f36 - -
 64dbc047	3 5bd21b 7c72de -
 64df3a55	refused - dad7e1 -
@@ -16501,6 +16758,7 @@
 65458650	0 eac671 - -
 65477150	0 - - -
 6549ef94	3 - 5893db -
+654ac5f1	refused - 12e02c -
 654b5dec	0 80cc4e - -
 654b97ec	refused - a3136c -
 654d045a	0 51cfd4 - -
@@ -16511,7 +16769,7 @@
 6551d783	0 - - -
 6551ecc4	3 - 2cf112 -
 65554921	0 20bf56 - -
-65566afa	refused - 31598f -
+65566afa	refused - f120ff -
 6559a689	3 - afdc32 -
 655bc558	0 7a00e8 - 47b2c8
 655d3c30	3 - f21e99 -
@@ -16536,6 +16794,7 @@
 657f9e26	0 c14292 - -
 657f9eb1	refused - 197152 -
 65813a93	4 7aa397 - -
+65815209	0 06f961 - -
 65818429	refused - 4f1144 -
 6581db18	0 d61c2e - -
 65824bec	0 d9b2ae - bcf920
@@ -16553,7 +16812,9 @@
 65944ae4	0 - - -
 6596f2e8	0 917df3 - -
 6598bc1f	0 032934 - -
+65996077	refused - 7abfbf -
 659abadd	refused - 7cbd66 -
+659b4530	refused - 396be8 -
 659fb5b0	0 a115e9 - -
 659feab0	refused - d6784c -
 65a356ea	0 70a86a - -
@@ -16598,6 +16859,7 @@
 65d7afd8	0 350403 - -
 65dc64d3	refused - 1e7546 -
 65dd6b17	3 840f8c 460a4c -
+65ddab27	3 ab5080 08b20c -
 65de2a75	0 1a1ec2 - -
 65dfc6b0	refused - c22717 -
 65dff7c1	0 b82614 - -
@@ -16705,6 +16967,7 @@
 6689c48f	refused - 735fc9 -
 668acd66	refused - f20c63 -
 668de2e3	3 - 1a5025 -
+66909aeb	0 ad7931 - -
 6691a261	0 - - -
 669298e9	0 - - d9f092
 6693db27	refused - 0daa56 -
@@ -16796,6 +17059,7 @@
 673938bc	0 c51b6e - -
 673aa886	0 28941e - -
 6740c778	refused - aacc06 -
+6741db4b	0 e4426b - -
 67430dbf	0 086c3e - -
 67436af2	0 e02c20 - fcd2eb
 6745b893	3 - 214ca0 -
@@ -16862,6 +17126,7 @@
 679ce97e	refused - 43cc00 -
 679d36dd	refused - 8c7c64 -
 679e39ea	refused - 1f1f68 -
+679edc73	refused - 18e62a -
 67a1039e	3 3dad4a b02a22 -
 67a11201	0 56c574 - -
 67a1a88f	refused - ce51d6 -
@@ -16884,13 +17149,14 @@
 67b8c02a	refused - 9a7039 -
 67b9167e	0 879180 - ecd2a4
 67b9f850	0 a115e9 - -
-67babfd6	refused - 71a6f2 -
+67babfd6	refused - 8576c0 -
 67bad095	3 06f961 36d41d -
 67bbc40d	refused - 5052da -
 67bd9e8d	3 - 69af47 -
 67bef05d	0 647eb7 - -
 67c0efac	0 - - 24c3f4
 67c1d559	0 - - -
+67c320b7	refused - 4593ba -
 67c34807	0 - - 8399e6
 67c61fbc	3 - 027827 -
 67ca43b2	refused - ef5553 -
@@ -16909,6 +17175,7 @@
 67dabb85	refused - 45881e -
 67dbcd3e	0 3d1637 - -
 67dbd9b4	0 - - -
+67dc0165	refused - 91c0d9 -
 67dd50b2	refused - c68056 -
 67dd52f0	0 90d7ec - -
 67ddd1d0	0 13d737 - 287a25
@@ -16966,6 +17233,7 @@
 68397360	refused - 8b0517 -
 683a4a2e	refused - b16d15 -
 683f4506	3 - b8d802 -
+683f5888	refused - 18e62a -
 683f7bc9	refused - 7abfbf -
 6844590c	0 - - -
 6847c413	0 13d737 - dc2d13
@@ -17059,6 +17327,7 @@
 68d304de	0 a115e9 - -
 68d388d9	0 205143 - -
 68d7dd1c	0 377a8c - -
+68d87c18	3 bb2e8e 0839e9 -
 68d8e9d5	refused - d01487 -
 68da783f	0 e381a7 - -
 68db7855	0 07a5d2 - -
@@ -17092,6 +17361,7 @@
 690da1a0	3 3dad4a 4f858c -
 690e64b9	3 - 5e0cbf -
 690f139d	refused - 10b229 -
+690fdcd1	refused - d6783f -
 69127999	0 6ef907 - e148bf
 69143dce	refused - 2ee9b5 -
 691663c0	refused - 1963d0 -
@@ -17134,6 +17404,7 @@
 693ed211	refused - 2aec62 -
 693f8787	0 - - -
 6940481c	0 - - -
+69405f5c	refused - 67692f -
 694083fa	3 - 7cbee4 -
 6941a4f2	refused - 2f573d -
 6941d8ff	refused - 224ea3 -
@@ -17159,6 +17430,7 @@
 696a1f2d	0 6ad6e8 - -
 696df9db	0 ff7e48 - -
 696e4fd3	0 d9b2ae - -
+696ed8b1	3 - 5e6eee -
 69704e44	0 38faf0 - -
 6972e303	3 9ccbd3 d81d97 -
 6973a68a	0 b1ba6e - -
@@ -17166,6 +17438,7 @@
 697735c4	0 521d69 - -
 697782c0	0 04dc72 - -
 6977c69e	refused - 12e02c -
+6977d3e4	refused - 616f0c -
 697aa484	0 485b68 - -
 697ba94e	refused - 8b0b65 -
 697e023c	0 6d24d4 - -
@@ -17178,6 +17451,7 @@
 69896508	3 - 22165b -
 6989a83b	0 35c581 - -
 698c4459	0 37aebe - bcf920
+698c564c	3 bb2e8e 0839e9 -
 698def8a	3 - 9c2f1e -
 699176c1	0 2afedd - 410688
 6991961b	0 091482 - -
@@ -17211,6 +17485,7 @@
 69c00597	refused - 461e62 -
 69c030da	refused - 8b0517 -
 69c0b013	0 de6950 - -
+69c15411	0 - - -
 69c1616c	0 66c1e4 - -
 69c2ad8d	0 - - -
 69c3c02a	0 02e279 - dfe326
@@ -17234,6 +17509,7 @@
 69f7027a	0 90efe6 - d06eda
 69fd04c5	refused - bf6b86 -
 69fdb987	0 - - -
+69fe9306	3 - 3d73f7 7383db
 69ff05f0	0 - - -
 6a02adb4	refused - b88ba7 -
 6a035d8b	refused - c0517b -
@@ -17244,6 +17520,7 @@
 6a0e051c	0 e90d86 - -
 6a0f532d	0 718991 - -
 6a0fb74d	3 d9b2ae 1b2cc9 ecd2a4
+6a10076e	0 e4426b - -
 6a12b678	3 3dad4a ed1fff -
 6a1499cc	3 - b0669a -
 6a16f0a0	0 8470d5 - -
@@ -17277,7 +17554,7 @@
 6a484fbf	refused - 26b110 -
 6a489184	refused - 59a626 -
 6a489965	refused - ddb124 -
-6a495bdd	refused - 6d7ad9 -
+6a495bdd	refused - f18a9e -
 6a49919c	refused - 68d67b -
 6a4b03ea	0 57a615 - -
 6a508be0	0 - - -
@@ -17392,6 +17669,7 @@
 6b067239	refused - 5cac24 -
 6b0a0868	0 10159b - -
 6b0da441	0 6227f2 - -
+6b0db11d	0 504062 - -
 6b0f16db	0 a12b7c - -
 6b110afa	0 a8bac4 - -
 6b119a80	refused - 9283a6 -
@@ -17404,7 +17682,6 @@
 6b1a340e	refused - 1f1e0e -
 6b1b134f	0 8590c8 - -
 6b1dc872	refused - ebaac6 -
-6b2021db	refused - 91c0d9 -
 6b214c3d	refused - 16add4 -
 6b22a94c	3 - ace28c -
 6b22ff48	0 - - -
@@ -17420,6 +17697,7 @@
 6b2ca96b	0 - - 2f0c13
 6b2ccdc3	refused - 2eaf2f -
 6b2e6c3a	0 3fd8b2 - -
+6b33cfb4	refused - 693f21 -
 6b3442f8	0 6e250f - -
 6b358079	refused - 151eb4 -
 6b3800eb	0 2dfc09 - -
@@ -17447,6 +17725,7 @@
 6b616cd7	refused - d09190 -
 6b6279ca	0 9a171b - -
 6b652dd1	refused - 4e00ea -
+6b6534fd	refused - 12e02c -
 6b675179	0 90d7ec - -
 6b682f82	3 - 500a01 83a6b2
 6b6a6c28	0 29ec2f - -
@@ -17618,6 +17897,7 @@
 6c7ecc7e	refused - 9a22fa -
 6c7ed0d1	0 85589a - 020a5b
 6c7f6c6a	0 d3987b - -
+6c823a21	refused - 91c0d9 -
 6c84f812	0 4d0aeb - -
 6c88336e	3 46210d 86ec57 -
 6c8aa137	3 - c6ba0d -
@@ -17705,6 +17985,7 @@
 6d080b76	0 8a6e70 - -
 6d0a0e6e	0 012c8f - ecd2a4
 6d0c4d8a	0 - - -
+6d0ef456	refused - 844fcb -
 6d106c1f	0 ef5683 - -
 6d10bad0	0 7f3d90 - -
 6d111657	3 - dd5643 -
@@ -17714,6 +17995,7 @@
 6d15452d	refused - e53712 -
 6d17f8d3	refused - daa740 -
 6d19a704	0 851af5 - -
+6d1c4695	3 06f961 f48312 -
 6d1c4772	0 5467de - -
 6d1c4c92	0 c7094a - -
 6d1cfbca	refused - 4b19bc -
@@ -17733,6 +18015,7 @@
 6d2bf641	3 - e78042 -
 6d2fd505	refused - 040485 -
 6d306abf	0 f7110e - -
+6d334764	3 87428f 883f92 -
 6d3425d9	3 - 6335cb -
 6d34f632	0 99680c - -
 6d3613c4	refused - 1dd6c7 -
@@ -17821,11 +18104,13 @@
 6da8bee6	refused - b95197 -
 6da8c887	0 3d17d5 - -
 6daad0ef	refused - 43d135 -
+6db01142	refused - 12e02c -
 6db0c62e	refused - 6626e1 -
 6db3496d	refused - 5946cf -
 6db7ea79	0 da9d94 - -
 6db99a45	refused - 62c618 -
 6db9c8b2	3 840f8c cf9490 -
+6dba186e	refused - 998df8 -
 6dbc1289	refused - 05089d -
 6dbd2130	0 b2a664 - -
 6dbeb7c6	refused - ab4b61 -
@@ -17883,6 +18168,7 @@
 6df960f7	0 - - -
 6dfa6b2b	refused - 645890 -
 6dfb3355	0 7eb9d1 - -
+6dfb421c	0 a57b98 - -
 6dfd18a1	0 86f7a9 - -
 6dfe39c2	refused - 6f8528 -
 6e0035ca	0 - - -
@@ -17980,6 +18266,7 @@
 6e97d181	refused - a348ef -
 6e9851f9	refused - 50c1e4 -
 6e9b998a	3 - 3814bf -
+6e9c6a58	refused - 75bea6 -
 6e9ce0fc	0 c81e63 - -
 6ea2bc5c	0 e72b3e - -
 6ea5a97b	refused - b4fb3b -
@@ -18031,7 +18318,6 @@
 6ef02aae	refused - 7abfbf -
 6ef1a527	3 d9cd81 5482d5 -
 6ef30fc9	0 45caa9 - -
-6ef4e843	refused - e36fe1 -
 6ef5a92f	0 6f976a - -
 6ef6a9de	refused - b4e96b -
 6ef85366	0 - - 8eeed8
@@ -18057,11 +18343,13 @@
 6f1db97b	0 5cb83c - -
 6f209a0f	0 06f961 - -
 6f210c77	0 10159b - -
+6f2229c8	0 - - -
 6f267d6e	3 3791cd 8523d3 3e99d0
 6f26a038	0 bc7aca - -
 6f29868e	0 e866f7 - -
 6f2d5fb5	refused - 7abfbf -
 6f2fe34c	0 06ba5b - -
+6f32e943	3 ab5080 5e7bab -
 6f344ad8	refused - db575d -
 6f36e23f	0 - - -
 6f389a07	0 - - -
@@ -18080,6 +18368,7 @@
 6f476d90	refused - 12e02c -
 6f4bbe56	3 - acd460 -
 6f4f2463	0 7bc5e4 - -
+6f502818	refused - 01d204 -
 6f50b0be	0 bc20f6 - -
 6f52232f	0 30b215 - -
 6f524e8d	0 82c3f5 - e5d96f
@@ -18206,6 +18495,7 @@
 7009ff63	3 - 673463 -
 700cb7b0	0 13d737 - 287a25
 70122940	refused - c6af78 -
+7013d330	refused - 946c0d -
 70147bb0	refused - 4f9541 -
 7014abc5	4 - - 1a29a1
 7014e9a5	0 - - -
@@ -18230,6 +18520,7 @@
 702d2576	3 - ccf361 -
 70301326	0 - - 859028
 70302fb7	3 06f961 d37af0 -
+70318a2d	0 423455 - 2e8926
 7032b111	0 f9d551 - -
 7033015f	3 8c3a0c 45dc1c ceceb6
 7037acf7	3 - 2ab5c0 -
@@ -18271,6 +18562,7 @@
 70647ddb	0 - - -
 706563e3	refused - 616f0c -
 7066210b	0 61ad58 - -
+7066dfbd	refused - 930b5c -
 706f5bcb	0 89e7e7 - -
 70739f8a	refused - ec241f -
 70742140	refused - 311907 -
@@ -18281,6 +18573,7 @@
 707b1522	3 - efe601 -
 707b1a0d	refused - 17cd04 -
 707e9b2b	refused - 36dd94 -
+707f9d32	refused - 5c39aa -
 708339e4	3 ab5080 bfc0a2 -
 7084045a	3 ab5080 2d7bf9 -
 7086714b	3 ab5080 f61de6 -
@@ -18400,7 +18693,7 @@
 7147a066	refused - 18e62a -
 7148b818	0 af32e1 - -
 714b3c70	refused - 70ec2d -
-714c08c0	0 6e57ed - 9dd4b0
+714c08c0	3 be9351 6a4a35 9dd4b0
 7150c48a	0 bf82da - -
 7151e495	refused - 9fc6e8 -
 7152533f	6 - - -
@@ -18408,6 +18701,7 @@
 71543345	0 6e91b6 - -
 7154c719	0 9f74f4 - -
 71550eb9	0 2ee91d - -
+7155952b	refused - 616f0c -
 71575850	3 840f8c 511a43 -
 715acaae	0 9cc0d4 - -
 715c6bc7	refused - 9e3bd6 -
@@ -18555,7 +18849,7 @@
 7238cae8	refused - 4c8a4d -
 723903f2	0 cb2fdc - -
 723c830a	0 ee6b11 - -
-723d5da9	3 - 6e8520 -
+723d5da9	3 - 7efb08 -
 723dfc8d	3 3dad4a c5a8f5 -
 7240f2ab	0 509547 - -
 72410c5b	0 21892c - -
@@ -18623,6 +18917,7 @@
 72a863a2	0 3576ce - -
 72a9d8e3	refused - ab4de5 -
 72abb493	refused - 048abc -
+72abd38b	refused - acb320 -
 72ac8e73	0 56294c - -
 72b1517e	refused - 18b303 -
 72b29a74	0 7cbebb - -
@@ -18695,6 +18990,7 @@
 7314d944	0 867357 - -
 73151214	0 f0b5c2 - -
 731797c7	refused - 8f973f -
+7318b4c4	refused - 616f0c -
 7318b8ee	refused - f92352 -
 73198562	0 4355a4 - -
 731a0ca7	3 840f8c 64e108 -
@@ -18703,7 +18999,8 @@
 7320d097	3 3dad4a d38887 -
 7322f4f1	0 89e7e7 - -
 73239d9b	refused - 4ea6bc -
-73274873	0 6e57ed - 4a3c7b
+7323a126	0 90d7ec - -
+73274873	3 be9351 6a4a35 4a3c7b
 7329a019	0 01016e - 52def0
 732a09d7	refused - 8080e4 -
 732a7d81	0 879180 - 52def0
@@ -18736,6 +19033,7 @@
 7349eb9d	0 - - -
 734cfedb	0 135b80 - -
 734e1aaf	refused - 41914c -
+734f3dc1	refused - 616f0c -
 734f5c9a	3 - 96948b -
 73537a5c	refused - 23158d -
 735484c0	0 90d7ec - -
@@ -18750,6 +19048,7 @@
 735c0a2f	refused - ff48d0 -
 735d0fea	0 570e6a - -
 7360086f	3 9160d4 b06d44 -
+736472cb	3 d9b2ae 5ff90c bfeae4
 7365134c	0 874f15 - -
 73655494	3 7aa397 2e1fc2 -
 7365a5a0	refused - 12e02c -
@@ -18768,6 +19067,7 @@
 73764edd	0 0b466b - -
 7377939c	refused - 1964cc -
 7378e91b	refused - e8a473 -
+7379bb45	refused - 18e62a -
 7379d8f9	refused - 18e62a -
 737e5310	0 cd5c3c - -
 737e7f92	refused - 6f776e -
@@ -18802,6 +19102,7 @@
 73a4d62c	3 06f961 - -
 73a8ad65	0 13d737 - 04da37
 73a90499	refused - 1b39a4 -
+73a90b7b	0 1ab855 - -
 73ab3018	refused - 9aedfa -
 73adca1f	3 21726c a98167 -
 73af0b32	0 f75929 - -
@@ -18821,6 +19122,7 @@
 73c7adb5	0 56d9ce - -
 73c8b544	0 - - -
 73cb1d15	0 a12b7c - -
+73cb3b3e	refused - 91c0d9 -
 73cbe868	refused - 52327a -
 73cc2658	9 06f961 - -
 73d0c976	refused - ec99de -
@@ -18929,7 +19231,7 @@
 746379cd	refused - 21b54a -
 74654808	0 - - -
 74665f2d	3 - fed4c6 -
-7466b499	3 - 6e8520 -
+7466b499	3 - 7efb08 -
 74678482	3 - d9a288 -
 7467ddc7	0 7e63b4 - -
 74690220	refused - 6cc0f6 -
@@ -18999,14 +19301,15 @@
 74c5503a	0 8470d5 - -
 74c60c8f	0 012c8f - ecd2a4
 74c6b71e	refused - 7abfbf -
-74c6f72f	refused - 643ef7 -
 74c7ca34	0 7961d1 - -
 74c7e328	refused - e6179f -
 74c810f1	3 - e7b98e -
 74c988a1	0 9bf2bd - -
 74c9998c	refused - 1f740f -
 74cd3089	refused - 5f9ac8 -
+74ce4c30	refused - 91c0d9 -
 74ce4d11	3 - 566146 -
+74ce4d64	0 4cfdb4 - 03219d
 74cfecc7	3 - 68d27c -
 74cff84e	0 9a271f - -
 74d172af	0 - - -
@@ -19094,6 +19397,7 @@
 754bbc49	0 2afedd - 52def0
 754c4a4c	0 73490b - -
 754cb7b4	0 13d737 - 04da37
+754d3a6d	0 63b14c - -
 754fd786	3 - 17ad46 -
 7550840b	0 db4a23 - -
 7550eb9f	refused - 98f97a -
@@ -19123,6 +19427,7 @@
 7579a4d1	refused - f33ba7 -
 757a5557	refused - 00032b -
 757b9f59	0 df90a0 - -
+7581f68b	0 ad7931 - -
 758294b1	refused - 693f21 -
 7582b9aa	0 4355a4 - -
 75837dfc	3 - 749ab1 -
@@ -19159,6 +19464,7 @@
 75b47c66	0 - - -
 75b4ddc0	0 - - -
 75b6208e	refused - bdd30d -
+75b65999	0 bd90a1 - -
 75b7dd6b	refused - 123952 -
 75b985d1	refused - ed96f7 -
 75ba3abc	0 - - -
@@ -19237,6 +19543,7 @@
 76339a0c	0 - - -
 7634f330	refused - 12e02c -
 7635e42d	refused - ce4a2b -
+763743fb	refused - 0dc50c -
 7639b27e	0 e21acd - e148bf
 763aa238	0 9431ee - -
 763ee447	0 1dc462 - -
@@ -19274,6 +19581,7 @@
 76699eae	refused - e0f591 -
 766bbee8	0 - - -
 767017ac	0 13d737 - 287a25
+7670aa4d	refused - 7abfbf -
 7672b796	refused - e2d55f -
 7672f7cf	3 - 7e9bfb 1de406
 7673a41a	0 ddb0cc - -
@@ -19345,6 +19653,7 @@
 76d7ab8a	0 - - -
 76dbd472	3 - 900ec5 -
 76dd0fb5	3 - fed4c6 -
+76dfc5ea	refused - 70c95b -
 76e09a70	0 ce5210 - -
 76e8cdbd	3 - ff7412 -
 76e8d4bb	0 8183bb - -
@@ -19378,6 +19687,7 @@
 76fd90b3	refused - 9f1083 -
 76ff3293	refused - 82f588 -
 76ff38d4	refused - dde429 -
+76ff53cd	refused - 616f0c -
 76ffe259	refused - a28e95 -
 7701b2f9	0 1dcede - -
 77027c86	3 - a85098 -
@@ -19442,6 +19752,7 @@
 775456cb	refused - 459368 -
 775548c9	refused - c336ae -
 77565825	3 - 1c5c71 -
+7756b1ec	0 - - -
 775708bb	refused - a01616 -
 775c65a5	0 bc3a6e - -
 775c968b	refused - e1dd7d -
@@ -19451,7 +19762,6 @@
 776340e3	0 678f81 - -
 7763891d	refused - 44b86b -
 77643348	0 - - -
-776973ac	0 f0775c - 320c95
 776fd80a	refused - 7abfbf -
 77712e21	0 3325e7 - -
 7772c74c	0 c501d1 - -
@@ -19536,8 +19846,10 @@
 77f4285a	0 1e27f2 - -
 77f4f7ae	0 871e07 - -
 77f6737c	0 5ebab3 - -
+77fb7978	refused - defeb4 -
 77fb9bd0	3 - 15ae11 -
 77feb6cd	0 a24759 - -
+7800dab9	refused - f3577e -
 780106fe	0 08a42d - -
 780468b0	0 5467de - -
 7807172b	refused - aee10c -
@@ -19575,6 +19887,7 @@
 783a0451	1 - - -
 783b4da6	3 - b115e1 -
 783b8c96	refused - 91c0d9 -
+783c24cd	3 - f93417 -
 783ea806	3 3dad4a 74e87b -
 783f558a	refused - aa486b -
 78402e44	refused - f10f3e -
@@ -19680,10 +19993,12 @@
 78d43fd0	3 - 779cd5 -
 78d55709	0 b09f29 - -
 78d5dfd8	3 32ed17 5d7859 -
+78d6327a	0 - - 8cae29
 78da6d93	5 b7645b - -
 78db57f6	3 - 2c73e6 -
 78ddaa36	0 024285 - -
 78de5f65	3 - e78042 -
+78e01a79	refused - 18e62a -
 78e2cce3	refused - fdf0f1 -
 78e57e9b	3 9160d4 755f98 -
 78e60baf	0 5a5b7e - -
@@ -19804,6 +20119,7 @@
 79b18738	0 440317 - -
 79b227c3	0 14c5e7 - -
 79b8b476	3 - cfc6f7 -
+79b8d180	refused - c0a385 -
 79bada3b	3 - d3bfe6 -
 79bafdb6	0 - - -
 79bc65e7	refused - d25360 -
@@ -19837,6 +20153,7 @@
 79ee5b8c	0 9add48 - -
 79f078c4	refused - 6d7628 -
 79f2f9d2	refused - ec36b2 -
+79f38838	0 69187c - -
 79f38c79	0 53c234 - -
 79f573fd	refused - 119cd8 -
 79f79e5d	refused - c4407a -
@@ -19960,6 +20277,7 @@
 7ac1172e	refused - f274c6 -
 7ac1ea69	3 30f0b8 828fb1 790384
 7ac2de2c	3 99d1c4 fbc1ce -
+7ac2f494	refused - 12e02c -
 7ac397d5	3 - 7e9bfb 1de406
 7ac40bbe	0 75058a - -
 7ac55424	0 acf992 - -
@@ -19971,6 +20289,7 @@
 7ad04dc7	0 b33519 - -
 7ad1a9ea	3 - 749178 -
 7ad1b08c	0 bd5202 - -
+7ad2b699	3 - 3d73f7 7383db
 7ad2e27b	3 840f8c 069455 -
 7ad3155e	3 - a5aa0e -
 7ad47883	3 - 1af1c9 -
@@ -20030,6 +20349,7 @@
 7b2767e8	0 a12b7c - -
 7b2b1480	0 73324e - -
 7b2d92e7	refused - d5c501 -
+7b2da2ea	refused - 18e62a -
 7b2e33e5	refused - 7abfbf -
 7b2e6aa1	3 be9351 cc58ca 9b023b
 7b305bfa	0 51869f - -
@@ -20080,6 +20400,7 @@
 7b819574	0 eef6e8 - -
 7b81a24b	0 347fac - -
 7b81fc64	3 096845 3b5d63 -
+7b85bd21	0 9251e0 - -
 7b8a5966	3 3dad4a 68aafa -
 7b8cef84	0 212f2d - -
 7b8d36e7	0 392deb - -
@@ -20185,6 +20506,7 @@
 7c342492	refused - 459368 -
 7c34f664	3 - e78042 -
 7c382d89	refused - bab027 -
+7c384a63	3 06f961 ab873c -
 7c38c563	0 5f75fe - -
 7c394595	0 5749f8 - -
 7c396d83	refused - 3a172e -
@@ -20229,6 +20551,7 @@
 7c6f80fa	3 - 3fcf36 -
 7c6fdcef	0 - - -
 7c733e7f	refused - 5b0766 -
+7c763985	0 - - -
 7c790ce1	0 86e1d5 - -
 7c7a987e	0 1701f3 - 410688
 7c7b55c4	refused - ee0e64 -
@@ -20291,6 +20614,7 @@
 7ccfa644	refused - b90d2d -
 7cd16ed3	refused - ebf32f -
 7cd23afc	3 - 754c4b -
+7cd245e8	refused - 17b0f5 -
 7cd29b0a	0 cfe720 - 89c3b8
 7cd2f084	refused - b6f6d2 -
 7cd416fc	refused - a6da60 -
@@ -20340,6 +20664,7 @@
 7d101f81	refused - 2dd995 -
 7d109163	0 dc1d8c - -
 7d116aa7	0 3557e7 - -
+7d13540d	0 42054b - -
 7d15dbac	0 70be60 - -
 7d17aa84	refused - 06dd48 -
 7d183f5f	no-end - - -
@@ -20432,6 +20757,7 @@
 7d9fd5aa	refused - ec241f -
 7da2942b	0 cf4118 - -
 7db10e36	3 - 26b0dc -
+7db19394	refused - 428ec4 -
 7db2d3a4	0 - - -
 7db563ff	3 - 0a9ebc -
 7db6d8de	refused - 62c618 -
@@ -20488,6 +20814,7 @@
 7df90a46	refused - d33390 -
 7dfb84ac	0 aeced1 - -
 7dfbd9b9	refused - aac1c9 -
+7dfcf280	0 41565a - -
 7dfd9296	refused - 7fea1a -
 7dfdf582	refused - 630fda -
 7e08a7d3	refused - 88db38 -
@@ -20501,7 +20828,6 @@
 7e162d19	refused - a32e88 -
 7e16b375	3 ab5080 56e23d -
 7e1a3463	0 06984e - -
-7e1b317f	refused - 91c0d9 -
 7e1d858b	refused - fb5ae9 -
 7e1d88c8	0 - - -
 7e1dd4a7	0 70be60 - -
@@ -20516,6 +20842,7 @@
 7e2de727	3 - 1af1c9 -
 7e2f517a	3 be9351 d1c94e 9b023b
 7e2fc00e	3 971fe3 6d4cd4 -
+7e2ff4e6	refused - 102527 -
 7e34c5d1	refused - 90be40 -
 7e35182a	0 da8b86 - -
 7e3639fd	0 8991dd - -
@@ -20691,6 +21018,7 @@
 7f3785ab	0 46769c - -
 7f378f20	0 07e4ba - -
 7f37ca6a	0 a6e2b7 - -
+7f3832b1	refused - 91c0d9 -
 7f389a3f	0 879180 - ecd2a4
 7f3a471b	3 - 6ef650 -
 7f3a7104	0 d135a0 - -
@@ -20698,8 +21026,9 @@
 7f3d1be8	refused - ac2dda -
 7f3d6ac6	refused - 801a82 -
 7f40b1e6	0 d097fe - -
-7f441d44	0 d9b2ae - a87c44
+7f441d44	3 - 9c6fb6 a87c44
 7f46639c	3 043a71 9e6412 -
+7f46943c	3 06f961 29f6fe -
 7f48fb6c	3 - 027a5a -
 7f49e28c	0 - - -
 7f4aa91a	0 d9b2ae - aa0222
@@ -20814,6 +21143,7 @@
 7fe6ad45	0 49c0a1 - -
 7fe6e07c	0 5b1c7d - -
 7fea16a3	refused - ec241f -
+7feaab68	refused - 91c0d9 -
 7feac11e	refused - 00a530 -
 7feb5513	refused - 5936ee -
 7febdc81	0 fe4479 - -
@@ -20835,6 +21165,7 @@
 8005c30a	0 - - 08ac16
 8006d62b	6 06f961 - -
 80079d55	refused - f22d07 -
+80090112	refused - a76fe3 -
 800b5233	0 b5cb39 - -
 800d55dc	0 879180 - 1de406
 8011227b	refused - 693f21 -
@@ -20847,6 +21178,7 @@
 801d0392	0 67ebbd - -
 801d135b	refused - 91c0d9 -
 801d2f5c	0 b58db2 - abe21e
+801d4bc0	0 b5c3ea - f6c5d4
 801e047f	refused - 590935 -
 802b2005	3 - 5fe0a5 -
 802dc7f6	0 5a1cb0 - -
@@ -20861,6 +21193,7 @@
 80414221	0 de5f26 - -
 804574c9	refused - c7b4c7 -
 8046dcd8	3 840f8c b7a6b7 -
+80478c8f	refused - b83c62 -
 8048ab69	refused - 9aadde -
 804977c5	3 46210d 63d125 058326
 804a30b4	0 3a1ef9 - -
@@ -20873,6 +21206,7 @@
 80512dcd	0 - - -
 8052d627	refused - 9fc6e8 -
 80539725	refused - 1db7b8 -
+8053c1c5	3 - 0dbe33 -
 80549a07	0 e16f15 - -
 8054a288	0 37f16c - -
 80558112	refused - ea9754 -
@@ -20917,6 +21251,7 @@
 8090b6f6	refused - d587c5 -
 8090c969	3 - 1b05a4 -
 80937c38	0 f4472a - -
+8093de22	refused - dc9812 -
 80949065	refused - 76f5e6 -
 8096e124	3 - 1b05a4 -
 80972561	refused - bc3b0b -
@@ -20949,7 +21284,7 @@
 80c6b12f	refused - 6cd380 -
 80c8dc54	refused - 8635ad -
 80ca78cc	0 35bb0f - -
-80cd207f	3 - bb5a2d -
+80cd207f	3 - 43e5b7 -
 80cd40be	0 30da28 658c01 b3f05b
 80cd4590	refused - ff1a67 -
 80cd827f	refused - 665d0b -
@@ -20977,10 +21312,10 @@
 80f2203b	3 - 2a7507 -
 80f47fb7	0 68563b - 00e52a
 80f55844	3 - fed4c6 -
-80f68e00	refused - 91c0d9 -
 80f7a943	0 6e57ed - -
 80f8133c	refused - d37535 -
 80fa5708	0 edbc7a - -
+80fb0d0a	refused - c4128d -
 80fba3fa	refused - deaf85 -
 80fcf696	0 46bf47 - -
 810297c4	refused - 7704e2 -
@@ -21008,6 +21343,7 @@
 81217812	3 3dad4a a80f5a -
 8121f372	refused - f6cb49 -
 812363e7	3 03374f a947b1 -
+8123c3bc	refused - cd0ffe -
 8128ac70	refused - 6ded83 -
 81293bcb	refused - 6f776e -
 812a4927	0 8d44ce - -
@@ -21041,7 +21377,9 @@
 81549a57	3 - 1b05a4 -
 8154a3bf	0 16fbd7 - -
 81552db4	0 c73bd2 - -
+8156b8d3	0 866265 - -
 8159be39	0 195afa - -
+815b8aa3	3 57ef50 efabb7 -
 815c01be	refused - 094b0f -
 815dd223	3 3dad4a 08d947 -
 815e7779	0 7b5ff5 - 7b5710
@@ -21069,6 +21407,7 @@
 81914d5e	0 b9bdea - -
 81928bae	0 6734c5 - -
 8194dda0	0 b07324 - -
+81950d15	refused - 86b5c4 -
 81954d58	3 3dad4a 0939f3 -
 8195a4fb	3 971fe3 d15683 -
 8198ebaf	3 - 1b05a4 -
@@ -21157,6 +21496,7 @@
 8225dad8	3 06f961 f60917 -
 8225dcf4	0 f2c7d5 - -
 82278461	0 43979b - -
+82286eb2	refused - 91c0d9 -
 822b6364	3 - 986bc7 2b8fa8
 822b8963	0 f3b368 - -
 822bf796	0 5f6d66 - -
@@ -21313,10 +21653,12 @@
 830fc0e3	3 3dad4a c18101 -
 831190bb	0 13d737 - 04da37
 8313be76	3 840f8c d1c275 -
+8313ff89	0 - - -
 83146b03	0 - - -
 831525fb	refused - 2cf547 -
 831581ef	0 dc1760 - -
 83175fc6	refused - 7abfbf -
+831892f9	0 63b14c - -
 831a3de9	0 4bb5fa - -
 831ae163	refused - 93af65 -
 831b880b	3 c80390 c6c05a -
@@ -21424,6 +21766,7 @@
 83a9dbe4	0 879180 - 52def0
 83aaf8a2	3 - 765ee3 -
 83ab5565	refused - 75873e -
+83aee5fa	refused - 693f21 -
 83b0563d	refused - a35ef9 -
 83b0a597	0 e7d0c1 - -
 83b3336e	refused - 4523da -
@@ -21489,11 +21832,12 @@
 842377f4	refused - 506581 -
 84238ac9	refused - 128b21 -
 84241ea4	refused - 4775c8 -
-842573d3	refused - 7c7a6a -
+842573d3	refused - 2f8922 -
 8425ad8b	0 3c6830 - -
 84273eed	0 - - 53752e
 842761e0	3 - 4f8029 -
 842845fd	0 f03da4 - -
+842db815	3 ab5080 5e7bab -
 842e624b	refused - 778ecc -
 84320624	refused - 62c618 -
 8432374a	0 c73bd2 - -
@@ -21508,11 +21852,13 @@
 8446fb1a	refused - 12e02c -
 844b084a	0 879180 - ecd2a4
 844c279c	0 e71519 - -
+844e179d	refused - a8756c -
 84528013	refused - f92352 -
 8453988b	refused - e6c7f1 -
 845610bf	0 06f961 - -
 845781c2	0 7ab2c9 - 955d8b
 845c6c8b	0 - - -
+845eac88	refused - 616f0c -
 845fbe3f	0 720b66 - -
 84619b83	0 d723ce - -
 8462c548	refused - 7d655b -
@@ -21579,6 +21925,7 @@
 84b971f0	0 - - -
 84b97b14	0 631771 - -
 84bc0024	0 1c274f - -
+84bc8f86	refused - 616f0c -
 84bcb1a0	0 - - c1d57a
 84be4b13	refused - c887ee -
 84beb67e	0 01ba47 - -
@@ -21613,6 +21960,7 @@
 84e15ecc	refused - 51b88b -
 84e1e0b4	refused - 4408d3 -
 84e2919a	refused - c40c68 -
+84e35c29	refused - f06efe -
 84e44a1b	refused - e8c37b -
 84e49941	0 d303bc - -
 84e7613e	refused - ac2616 -
@@ -21671,7 +22019,7 @@
 8531b4e6	refused - 7abfbf -
 8533f1f0	0 d70ec1 - -
 8534bb4d	0 8bbfeb - -
-85375895	refused - 31598f -
+85375895	refused - a09b24 -
 8538e351	0 4515bb - -
 853d7dbb	0 3e1a30 - -
 853d7fd4	refused - cb7111 -
@@ -21688,6 +22036,7 @@
 8547de24	refused - 1a02da -
 8549222a	3 - 9ab82b -
 854978ad	0 - - -
+85499873	refused - 4ea843 -
 854b228e	0 250d65 - -
 854d7a89	refused - 768f30 -
 854e39ed	0 0c6ad7 - -
@@ -21697,8 +22046,9 @@
 8554ff23	refused - 9e77cc -
 8556baee	refused - aee10c -
 8559a9d6	3 - 566146 -
-855a7fe0	refused - 31598f -
+855a7fe0	refused - f120ff -
 855b1769	refused - 360830 -
+855b6d2a	0 - - -
 855f9255	0 - - -
 8560ef6b	refused - 38ab90 -
 8561f80e	refused - 1e5f5a -
@@ -21766,6 +22116,7 @@
 85c99623	0 7b7632 - -
 85ccc1a2	refused - 1241c8 -
 85ceb43a	refused - f0c553 -
+85d1974a	refused - 12e02c -
 85d2f0d9	0 6d25e1 - -
 85d30e5a	0 63ad8e - -
 85d39162	0 755d4f - -
@@ -21843,6 +22194,7 @@
 866bd81f	0 11e287 - -
 866c6977	3 - 851881 -
 866d315a	3 3dad4a cae2bb -
+866eb3ea	refused - 846ce6 -
 866efa40	0 23b09d - -
 866f1d7f	0 e595ed - -
 866f63d0	0 d8ae02 - -
@@ -21851,6 +22203,7 @@
 8673daac	refused - 158ef5 -
 86740e9d	refused - bdd0a0 -
 8675606d	refused - 5eb468 -
+86771ba4	3 06f961 c6b818 -
 8677b8ec	refused - e8d5ed -
 867a70c8	0 19b785 - -
 867cb7aa	0 31a2e6 - -
@@ -21898,6 +22251,7 @@
 86afab85	0 e83678 - 52def0
 86b1c46c	refused - 51b610 -
 86b1d48f	refused - 91c0d9 -
+86b2ba80	0 d552ad - -
 86b38b72	0 54daa4 - -
 86b3b33a	0 c0cde7 - -
 86b3c008	0 4aea38 - -
@@ -21967,8 +22321,9 @@
 870271e3	3 - 05840b -
 87031e6f	refused - 12e02c -
 8703ceea	0 - - -
+87075454	refused - 693f21 -
 870855bc	0 2ac0e9 - -
-8708f010	refused - c7aa0f -
+8708f010	refused - ac3dc1 -
 87099e78	0 465ac7 - -
 870ba2bd	3 - 2c3e1a -
 870d2286	3 178ce0 6db350 e95a45
@@ -22140,7 +22495,6 @@
 87f57753	refused - 459368 -
 87f763fe	0 3ad8c0 - -
 87f7a057	0 29d3ad - 00e52a
-87f811db	refused - 58e17e -
 87fae9ef	0 9ad2cb - -
 87fbfab5	0 091482 - -
 87fd1486	0 - - -
@@ -22226,6 +22580,7 @@
 8865a60e	0 af2eb7 - -
 8865b4ef	0 985eae - -
 886a4438	0 ab0a9d - -
+886c05e7	refused - b2022f -
 886eb0b0	refused - ec241f -
 8870877e	0 67e630 - -
 8870b0d1	0 fc3a6a - -
@@ -22251,6 +22606,7 @@
 88906c84	0 - - -
 88917c93	0 - - -
 8891c8f0	0 99d653 - -
+889249b1	0 c33348 - -
 88925cf1	refused - 37e89e -
 889334bc	0 d9b2ae - -
 8895b6c5	0 f8f24a - -
@@ -22285,8 +22641,10 @@
 88c75d5d	0 7a7bc1 - -
 88c9a81b	0 91185b - -
 88caa2b9	0 a1e908 - -
+88cc7185	refused - 49467e -
 88cde1c1	0 6e7bcc - -
 88cfaf51	0 0fbf04 - -
+88d023a7	0 a2c6c1 - 7383db
 88d1487f	refused - 7ffa99 -
 88d1519b	3 840f8c 8e4bfb -
 88d2d529	0 a60e70 - -
@@ -22427,6 +22785,7 @@
 897f0263	0 a857e8 - -
 898057bb	0 bacc96 - -
 898062bb	refused - aa5fd2 -
+89807a47	refused - 91c0d9 -
 89841f57	0 cf2945 - -
 89844350	refused - bcbba6 -
 8984b95a	refused - df8300 -
@@ -22470,7 +22829,6 @@
 89c8f8d1	3 654ee9 3e2f5c -
 89ca50e4	0 - - 859028
 89d023c2	refused - 9fc6e8 -
-89d0e936	refused - 91c0d9 -
 89d15d57	refused - a3a829 -
 89d3401d	0 - - -
 89d3df5c	3 dbcae5 3b5d63 -
@@ -22568,6 +22926,7 @@
 8a6b159d	refused - 18b303 -
 8a6b8647	0 b99741 - -
 8a6db0bc	3 - 73655d -
+8a6e870c	refused - 616f0c -
 8a6ea1c2	refused - 2304ce -
 8a704f3c	3 - d9a288 -
 8a71ac47	0 - - -
@@ -22678,6 +23037,7 @@
 8b00db49	refused - ffaa0d -
 8b048108	0 f192bf - -
 8b04ab2c	3 - 16c99f -
+8b056172	0 e4426b - -
 8b06f513	refused - 126528 -
 8b08dc3d	0 34c78f - -
 8b09011a	refused - 5cf2ae -
@@ -22729,6 +23089,7 @@
 8b3ad56d	refused - eb58f5 -
 8b3d19c2	0 8221ac - -
 8b3ee548	refused - b0d3c6 -
+8b419689	0 - - 8cae29
 8b44a0d0	0 - - -
 8b45d84a	refused - 67feac -
 8b4646a7	refused - 92b0e1 -
@@ -22756,6 +23117,7 @@
 8b63f80b	refused - de10df -
 8b6457f7	0 09d0e8 - -
 8b64f691	0 9a31dc - -
+8b677701	3 d9b2ae fc3762 a87c44
 8b683ffc	refused - d1f8d7 -
 8b6864eb	refused - 64dbc4 -
 8b6a9fad	0 dc2e22 - -
@@ -22778,6 +23140,7 @@
 8b80fe97	3 - df89e3 -
 8b835756	3 be9351 b1ea4c 62a6a2
 8b85f7c5	refused - 68d4d8 -
+8b865ded	refused - 2b18a8 -
 8b8676e0	refused - 57a221 -
 8b868cf3	3 a93391 f6363b -
 8b875a04	refused - 537951 -
@@ -22797,6 +23160,7 @@
 8b91680a	refused - 18cfe1 -
 8b91d3de	0 3395e1 - -
 8b91def0	0 54fd6f - -
+8b920279	0 461fa0 - -
 8b92c1c6	0 6e562f - -
 8b93a792	refused - 376836 -
 8b95d05c	refused - 987b3e -
@@ -22869,6 +23233,7 @@
 8c01819c	0 4cf08b - aa1579
 8c07226c	0 97b74e - -
 8c07e8f4	3 - 753f1f -
+8c0975bc	refused - 12e02c -
 8c09dc4b	0 - - -
 8c0b75c3	3 3dad4a e2a24c -
 8c0bf4d8	0 35cd7b - -
@@ -22909,6 +23274,7 @@
 8c492678	0 - - -
 8c499bc6	3 - 71e6f4 -
 8c4a8e7e	0 45faef - -
+8c4b4fb6	3 15fd60 aee0a5 33d715
 8c4d96df	refused - 900859 -
 8c4e81a6	refused - 060f49 -
 8c4f6dd9	refused - 981ad2 -
@@ -22924,6 +23290,7 @@
 8c60f36e	refused - bc7559 -
 8c629e5f	0 b7a550 - 6619a7
 8c63f538	0 00ba61 - -
+8c648036	refused - 3df7b3 -
 8c66a6df	0 b9cc77 - -
 8c67698a	3 - 2c10b7 -
 8c681db8	3 46210d bb6274 -
@@ -22932,12 +23299,14 @@
 8c6b137e	refused - 8aa949 -
 8c6e0bbc	refused - b44455 -
 8c6e3d9d	0 69f91d - -
+8c6fe326	3 87428f f663d8 -
 8c70c570	refused - ec8f95 -
 8c7372aa	0 01ba47 - -
 8c7450e9	0 - - -
 8c747b2a	0 3b803f - -
 8c778582	0 e193ad - -
 8c7ab9f5	refused - 1338f1 -
+8c7b6795	refused - 264b70 -
 8c7b88c8	refused - 1adbbb -
 8c7ba1c0	0 ebcc57 - -
 8c7c0295	0 3a2d8c - -
@@ -22960,6 +23329,7 @@
 8c9525c7	refused - 82ef82 -
 8c97c1bd	3 - 46f29b -
 8c98d766	refused - 694cde -
+8c9933fb	refused - 077f63 -
 8ca0b3ce	0 74ee42 - bf8f4f
 8ca0bb03	0 10159b - -
 8ca0bbda	refused - 18e62a -
@@ -22967,6 +23337,7 @@
 8ca2d457	3 d9b2ae 1b2cc9 ecd2a4
 8ca3161c	0 2f32fc - -
 8ca3549c	refused - 377ae7 -
+8ca3c6d9	refused - 693f21 -
 8ca446e1	0 - - -
 8ca56605	3 3dad4a b0a8a7 -
 8ca606b2	0 9d89ba - 963c45
@@ -22986,11 +23357,13 @@
 8cb60206	0 b14ab0 - -
 8cb6ef81	0 10b81f - -
 8cb77277	0 acdfce - -
+8cb997c7	refused - 8228c5 -
 8cbf458e	0 c3daf8 - -
 8cc05766	refused - 289592 -
 8cc0b344	refused - 616f0c -
 8cc0c2ff	refused - 63adaa -
 8cc2f567	refused - eca251 -
+8cc4db82	0 63b14c - -
 8cc56bb4	3 9160d4 8cdd3b -
 8cc737a3	0 b1197a - -
 8cc843c1	refused - 376836 -
@@ -23031,6 +23404,7 @@
 8cefb584	0 - - -
 8cf0f82d	refused - 7abfbf -
 8cf1c859	3 be9351 bf599e -
+8cf25a01	refused - 91c0d9 -
 8cf263b8	0 94a363 - -
 8cf2b696	refused - 0f23b5 -
 8cf2ea3b	0 4cbbb1 - -
@@ -23098,18 +23472,22 @@
 8d73576e	0 81f020 - -
 8d743186	0 055b69 - -
 8d7511fa	0 a4724d - -
+8d756d5e	refused - 91c0d9 -
 8d76c20d	refused - 750822 -
 8d77c557	0 879180 - 52def0
 8d780355	3 - c68e0b 2ae38a
 8d79ec6c	0 8a80aa - b29e86
 8d7b00a8	refused - 7a0869 -
 8d7b6e16	0 e6b125 - -
+8d7d3a8b	refused - 12e02c -
 8d7dbaa0	3 - 21c4cc -
 8d7fcfed	refused - 5645a2 -
 8d8230b0	refused - 9d7edf -
 8d83353b	refused - d7da5d -
+8d835ec2	refused - 18e62a -
 8d83ce15	3 840f8c 6062ab -
 8d87aff4	3 - ac8f8c -
+8d896e25	0 0f08f0 - -
 8d8aa363	0 54b3dd - -
 8d8ac8b7	refused - f33d58 -
 8d8c1e04	0 f480f5 - -
@@ -23176,6 +23554,7 @@
 8dfbb6ac	refused - e21f7f -
 8dfca154	refused - d18294 -
 8dfed7b6	3 - 5db6c9 f35fb8
+8e005ee6	3 ab5080 748c20 -
 8e011a0b	0 - - -
 8e01a0d6	refused - 5fec23 -
 8e029e7f	refused - f20c63 -
@@ -23308,6 +23687,7 @@
 8ebb0c7a	0 4355a4 - -
 8ebcbec7	0 f349e2 - -
 8ebd5dcd	0 d67d2b - -
+8ec08867	0 fa123a - -
 8ec0ca30	0 - - -
 8ec206f1	0 7eb95f - -
 8ec258b2	3 - 151f3f -
@@ -23335,6 +23715,7 @@
 8ed560be	refused - c72fd9 -
 8ed78635	refused - d16143 -
 8ee3cbfe	0 - - d9f092
+8ee77538	0 a6ef04 - -
 8ee8d050	refused - c33cb9 -
 8ee987db	3 - fed4c6 -
 8eea0eb9	refused - 7bc5a8 -
@@ -23367,6 +23748,7 @@
 8f0e30b0	refused - e37892 -
 8f103508	0 852a87 - -
 8f10f8e7	0 3a7b17 - 5dd9d3
+8f12240a	refused - 693f21 -
 8f124b22	0 8ee9a4 - -
 8f12a30f	0 879180 - ecd2a4
 8f14b52d	refused - 0d6eed -
@@ -23425,7 +23807,8 @@
 8f639a92	refused - 467a2a -
 8f63f693	3 - 3daebc -
 8f64f8a5	0 - - -
-8f65f30f	3 fbf9ee 52668a -
+8f65e5eb	0 e2c551 - -
+8f65f30f	3 fbf9ee e48b54 -
 8f66098d	3 - 5ede95 -
 8f6613a0	refused - 12f49a -
 8f66604b	0 d74c6f - dcd124
@@ -23631,6 +24014,7 @@
 90a5aa54	refused - 5588e4 -
 90a6b930	refused - 2959fd -
 90a76535	0 ef5683 - -
+90a7952b	0 7ccc00 - -
 90a85026	refused - 650c54 -
 90aab620	3 - ac12a5 -
 90ab669e	0 ef5683 - -
@@ -23701,6 +24085,7 @@
 9112c56b	refused - a227c3 -
 91136635	refused - 0a781e -
 911389c3	0 8cdcf4 - -
+91168d2b	3 06f961 9212b9 -
 9116c946	refused - bbcedd -
 9117a6d8	0 10159b - -
 9117fff2	0 012c8f - ecd2a4
@@ -23724,6 +24109,7 @@
 91308372	refused - 7abfbf -
 9130b3c0	refused - 4f9541 -
 91329d6d	3 - 16c99f -
+9139675c	0 43876d - -
 913ac9ac	0 - - 677475
 913f2835	3 - 37867b -
 9141f881	3 - 977391 -
@@ -23787,7 +24173,6 @@
 9197388a	0 c0cde7 - -
 91977ac2	3 - a59d34 -
 9199a395	refused - ea5de9 -
-919c35ea	refused - 91c0d9 -
 919cdde3	0 37f16c - -
 919f5563	refused - f16ece -
 91a43e67	3 - cc0539 -
@@ -23838,6 +24223,7 @@
 91f20fea	0 9c593d - -
 91f354de	0 9b5627 - -
 91f4395a	refused - 4838b2 -
+91f74806	3 87428f daef27 -
 91f7606b	0 3dd6f1 - -
 91f7e166	refused - e0cd4b -
 91f8c78c	0 - - -
@@ -23852,6 +24238,7 @@
 92082040	0 - - 201494
 92097a42	refused - 797421 -
 920a2aed	6 06f961 - -
+920bcd60	refused - 04c490 -
 920c1f89	0 346b50 - -
 920ca8f0	refused - f2f041 -
 920d0b70	refused - 83286e -
@@ -23902,6 +24289,7 @@
 9260a16f	refused - 8b1d80 -
 92662a94	0 - - -
 92677056	3 ab5080 bfc0a2 -
+92684aff	refused - 428ec4 -
 92689b2d	0 449ea6 - -
 92697391	3 06f961 f490b2 -
 926a939a	0 0cd003 - -
@@ -23975,6 +24363,7 @@
 92dae672	0 6d4763 - -
 92dbc528	refused - 118b6d -
 92df5d48	0 485dd4 - -
+92e1347e	refused - 42eb87 -
 92e20bd4	refused - 981ad2 -
 92e21dbc	refused - 4f2b35 -
 92e46dca	refused - 55b1ae -
@@ -24182,6 +24571,7 @@
 941700c8	0 - - -
 9419bbc4	3 - 2b57d5 -
 941a5b10	refused - 1f0abf -
+941b45b2	3 ab5080 5e7bab -
 941ea8a3	refused - 0f61cb -
 941fee0a	3 537f0e 648116 52def0
 9420aeff	0 13ed84 - 020a5b
@@ -24224,7 +24614,6 @@
 9452195d	refused - 082fd5 -
 945841c5	3 - 506972 -
 9458ede8	3 - 5be0b4 -
-945b04e0	refused - 5cbbc4 -
 945b49bc	refused - df3448 -
 945eec47	0 62b03c - dc0fbd
 945f55d7	refused - c608f4 -
@@ -24294,6 +24683,7 @@
 94d349f1	refused - a65e4f -
 94d40d8c	0 ea91d2 - -
 94dca855	refused - f4e91e -
+94df5722	refused - 7abfbf -
 94e3cbd1	0 879180 - ecd2a4
 94e8014e	refused - 9beb5b -
 94e9d975	refused - f68e97 -
@@ -24313,6 +24703,7 @@
 95029245	0 90d7ec - -
 950332a7	0 - - -
 95038313	0 a115e9 - -
+9504e1ad	0 f5ff74 - -
 9505da3f	refused - df50b9 -
 95067ec7	0 283438 - -
 95093729	0 2ae522 - -
@@ -24436,6 +24827,7 @@
 95dbc5bf	refused - 4dcd9b -
 95dc453e	0 666425 - -
 95ddb351	0 44e830 - -
+95e0827c	3 - bcb8b0 -
 95e2fca1	refused - 2cf547 -
 95e4a7d6	0 8bb37a - -
 95e4ce90	refused - 9b53a3 -
@@ -24484,6 +24876,7 @@
 9630072c	0 - - -
 96302a07	refused - af4925 -
 96335448	3 - ccd05f -
+9633b9f9	refused - 4ffcc9 -
 963603d2	6 06f961 - -
 9637c37a	0 48fedf - -
 963cd085	0 - - 859028
@@ -24570,6 +24963,7 @@
 96ceaa62	3 - 297f0d -
 96d06b49	0 - - bf4c8e
 96d2820e	0 b912c8 - -
+96d346e8	0 e5b782 - -
 96d5c472	refused - d7f93d -
 96d653f1	0 879180 - ecd2a4
 96d682a7	refused - 84607e -
@@ -24577,6 +24971,7 @@
 96d79cda	refused - fe4318 -
 96da2bb6	0 dc1760 - -
 96da3b09	0 cf77ca - -
+96daeb92	refused - c80a79 -
 96dc74b4	0 dc51b8 - -
 96decaf3	refused - 0156a3 -
 96decc23	refused - a7fc6e -
@@ -24601,6 +24996,7 @@
 9707e07d	refused - 4efefe -
 97087597	0 768d13 - -
 97099da4	0 97ead1 - -
+970b97d7	0 764bb0 - -
 970f291e	0 f01ced - -
 971422d0	3 95091d 1b5263 5715ca
 971640e8	refused - 2fd9fb -
@@ -24623,7 +25019,7 @@
 97335f50	refused - ddabd9 -
 9735873e	0 - - 4f2115
 97382a4c	3 ad69b0 6d69ad -
-97392a13	refused - a8fedc -
+97392a13	refused - a71067 -
 973967a6	0 3eaf1c - -
 973b14ca	3 - f6cc89 -
 973da9bb	refused - 8cc8b4 -
@@ -24749,6 +25145,7 @@
 97f90380	0 7c447a - -
 97fe7050	refused - d1cfa2 -
 98002d85	0 879180 - ecd2a4
+98003f25	3 06f961 4cef95 96e0b5
 980123f2	0 c0359d - -
 9801cf97	3 - 6c9539 -
 9802e92f	0 8eebc4 - -
@@ -24792,7 +25189,8 @@
 98340dfe	refused - 68f7e5 -
 9834643a	refused - 9e6743 -
 98361712	refused - 62c618 -
-98394e4b	refused - 31598f -
+983948c4	refused - 09b041 -
+98394e4b	refused - a09b24 -
 9839b625	0 edd3a8 - -
 9839f7fd	0 b3eacf - -
 983b3f85	refused - 7d8479 -
@@ -24825,6 +25223,7 @@
 986d8725	0 b2b1e6 - -
 986ecad2	0 465ac7 - -
 98724ee6	refused - e60652 -
+9873587d	refused - 07ae53 -
 9874a700	0 - - -
 9875441b	0 d7400a - -
 98766fcf	0 0c65f1 - -
@@ -24863,7 +25262,7 @@
 98a9c0ba	refused - b673e0 -
 98abe969	refused - 46a879 -
 98af5b28	refused - fb5ae9 -
-98b238db	refused - 8cab8e -
+98b238db	refused - 6863ee -
 98b3807b	0 b236fd - -
 98b3bf6e	0 - - -
 98b3de89	3 - b9c831 -
@@ -24890,6 +25289,7 @@
 98c53e90	3 - 9ca2f6 -
 98c562a7	refused - 898cd7 -
 98c8f405	refused - 4e295b -
+98caafbb	refused - 2811a0 -
 98cd4fe1	0 a19688 - -
 98cef831	0 fd7d14 - -
 98cf5d5e	refused - 81a141 -
@@ -24904,6 +25304,7 @@
 98d808db	0 21adcd - -
 98d8ce1d	0 f6b4fd - -
 98da48d1	0 c0f58d - -
+98dcdadc	refused - dca2e4 -
 98de2fbc	refused - 85a551 -
 98e2d633	0 44d785 - -
 98e3b86c	3 - 9949b3 edc390
@@ -24915,6 +25316,7 @@
 98f0fb6b	refused - 284e46 -
 98f32a6a	0 - - -
 98f445c0	0 3cc324 - -
+98f4762d	0 43876d - -
 98f5823e	refused - e2bc77 -
 98f6c88a	0 8470d5 - -
 98f78a9d	refused - 953140 -
@@ -24927,6 +25329,7 @@
 98fce85b	0 ebd138 - -
 98fe1652	0 315e87 - -
 98ff4167	refused - 1b3b85 -
+98ff8167	0 37a4f5 - 0e9f06
 990039db	refused - 0fa7c3 -
 990077ab	0 - - -
 99008d98	0 c503c7 - -
@@ -24954,6 +25357,7 @@
 991e7fcd	0 56ed16 - -
 99221e67	refused - 8a2fc8 -
 992512af	0 8e80ba - -
+992651ba	0 e9aca7 - -
 99280503	0 b43e8c - -
 992a8420	refused - d09798 -
 992c9b8f	0 - - -
@@ -24975,7 +25379,7 @@
 994cea3f	0 1fb9e9 - -
 994d3e72	refused - 09bf09 -
 994ec4ca	0 879180 - ecd2a4
-994ef75b	0 b1ce0a - f1b513
+994ef75b	3 - b77bd6 f1b513
 995129c6	refused - 6881a4 -
 9952e0a5	refused - 18e62a -
 9953a93e	refused - df4344 -
@@ -24986,6 +25390,7 @@
 995826c0	refused - 5ea40c -
 995aad3b	0 561709 - -
 995cced9	refused - 40626a -
+995cf214	0 - - -
 995cf224	refused - 151eb4 -
 995f0655	3 3dad4a 83ba62 -
 995fb684	3 - 04ca2b -
@@ -25024,6 +25429,7 @@
 999af4d1	refused - 770700 -
 999baba9	3 d69325 961e6b 79d19a
 999bddc7	refused - d7f344 -
+999c6600	3 06f961 7270e5 -
 999fa173	refused - a64a75 -
 99a02dbd	0 f8d509 - -
 99a30584	0 cfe720 - -
@@ -25066,6 +25472,7 @@
 99d9533c	0 - - -
 99dc3060	0 10159b - -
 99dda368	3 - 83e46b -
+99e05254	3 ab5080 08b20c -
 99e167ae	0 879180 - ecd2a4
 99e3b6cb	refused - f56b1e -
 99e61533	refused - 3756e2 -
@@ -25092,6 +25499,7 @@
 9a07d038	3 3dad4a da8898 -
 9a08ed43	refused - 94fe7c -
 9a09cbc7	0 - - 17f06b
+9a0b8995	0 d6d166 - -
 9a0b9c81	0 6ce823 - -
 9a0c4bca	refused - bc3b0b -
 9a0ec9fe	refused - bf6b86 -
@@ -25120,6 +25528,7 @@
 9a2c7fde	3 - ee57e4 -
 9a2c900a	refused - db3dd9 -
 9a2e61ca	refused - d531c9 -
+9a2f7ce6	refused - 7abfbf -
 9a30e634	refused - 7abfbf -
 9a313a4b	refused - 7abfbf -
 9a320693	refused - f9240f -
@@ -25184,6 +25593,7 @@
 9a918600	0 - - -
 9a91d898	0 da0a76 - -
 9a921ad4	refused - 1e0ca7 -
+9a9249ed	3 06f961 1b740c -
 9a930a66	0 02cadb - -
 9a9348f3	0 5883ec - -
 9a936533	refused - 35a72e -
@@ -25240,6 +25650,7 @@
 9ae9f42b	0 ef73fa - -
 9aec77a3	refused - e8527e -
 9af07a44	3 - 653979 -
+9af12561	0 - - -
 9af2406a	refused - d389ec -
 9af30c91	3 - 401964 e09633
 9af32227	refused - 2df181 -
@@ -25302,17 +25713,18 @@
 9b49dc3e	0 879180 - 52def0
 9b4c465d	0 - - -
 9b50d93c	0 - - -
-9b559e14	0 6e57ed - 4a3c7b
+9b559e14	3 be9351 6a4a35 4a3c7b
 9b55b567	0 10159b - -
 9b57580a	refused - 7abfbf -
 9b5d7c97	refused - 85fade -
 9b5e6a55	refused - f1df46 -
 9b5e7892	0 26ee4f - 998721
-9b5eee82	refused - 31598f -
+9b5eee82	refused - f120ff -
 9b62c6e3	0 7c447a - -
 9b62fcd4	3 - 83848b f5dd96
 9b6346cf	refused - 13cd5c -
 9b64b62d	0 c3f9c8 - 6fb386
+9b6555c1	0 e5b782 - -
 9b6be502	refused - 1e0ca7 -
 9b6c1268	0 7d263f - -
 9b6c4e04	0 b66417 - 058326
@@ -25325,6 +25737,8 @@
 9b74cb7e	refused - 94e3b5 -
 9b77f617	3 - 3fccbf 37c38f
 9b7b9b7b	0 849ecd - -
+9b7cfc44	3 - f2f08b -
+9b7d4e4c	refused - c17070 -
 9b7fa68a	0 - - -
 9b812a43	3 ab5080 adeaf6 -
 9b822273	0 6584a7 - 81d1ed
@@ -25380,6 +25794,7 @@
 9bb44395	refused - 3a3981 -
 9bb6ad90	3 840f8c 388391 -
 9bb7d841	refused - 187c4e -
+9bb7f42e	refused - 616f0c -
 9bb8db99	0 5f51a8 - -
 9bbbd897	refused - 616f0c -
 9bbc77b6	refused - a7b122 -
@@ -25404,6 +25819,7 @@
 9bd1c92a	refused - 957ac6 -
 9bd2e9f4	refused - 7f6461 -
 9bd48139	0 cec110 - -
+9bd61cb5	0 18e90b - -
 9bd719fb	0 - - -
 9bd88786	refused - db965d -
 9bdbba33	refused - 103419 -
@@ -25412,7 +25828,6 @@
 9bdf49e7	3 3dad4a aad7ae -
 9bdfb2a9	refused - b6e294 -
 9be096ee	0 a12b7c - -
-9be0ef74	refused - 91c0d9 -
 9be1f03f	3 - 1a5025 -
 9be4e600	3 3dad4a 74d9c9 -
 9be52a81	refused - be3f21 -
@@ -25459,6 +25874,7 @@
 9c15a6c6	refused - 0c3074 -
 9c174be6	0 f58471 - -
 9c17d12d	refused - b68ab4 -
+9c1a9b22	refused - 7f760a -
 9c1b8150	0 - - -
 9c1ba057	0 - - -
 9c1f4a4f	refused - 52327a -
@@ -25561,6 +25977,7 @@
 9cc977df	0 1c32bb - -
 9cca4f3d	0 66c7a4 - -
 9ccaf676	0 dc1760 - -
+9ccc4228	0 - - -
 9cccc2ca	0 00b045 - -
 9ccdd8f5	0 34360f - -
 9cd07ebe	refused - cba8e0 -
@@ -25607,6 +26024,7 @@
 9d0a9daa	3 - 61042e -
 9d0c7f95	0 a39dfa - -
 9d0d5e37	refused - d2c230 -
+9d0e2895	refused - 616f0c -
 9d0fd361	refused - 18e62a -
 9d120014	refused - b00d99 -
 9d12a134	refused - e6057a -
@@ -25614,6 +26032,7 @@
 9d16f6f8	refused - 9d4e3a -
 9d1ad6a5	0 - - 8b2bd2
 9d1b6921	0 a1b118 - -
+9d1ccf2b	refused - 76dc23 -
 9d1eafeb	3 - 5cb6ca -
 9d2206dd	0 13ed84 - 020a5b
 9d22ac20	3 3dad4a a9ae0d -
@@ -25656,9 +26075,11 @@
 9d635ba0	refused - c7c0e5 -
 9d649805	3 - 2769a9 -
 9d64cbf7	refused - 37991d -
+9d6598f6	refused - 30b25a -
 9d66671e	refused - a997f2 -
 9d66cda5	refused - 7080fc -
 9d67270f	0 - - -
+9d67551f	refused - e61bd8 -
 9d6abd95	0 4c86d3 - -
 9d6bd76b	refused - 840d68 -
 9d6da651	0 272fad - -
@@ -25683,7 +26104,7 @@
 9d7f1ebc	refused - e29893 -
 9d802217	refused - ec241f -
 9d81c8eb	refused - 91c0d9 -
-9d82e5c6	refused - 444c71 -
+9d82e5c6	refused - 1adbbb -
 9d84f495	0 d9b2ae - ea0044
 9d863aa4	3 87428f 08c6ed -
 9d869c60	0 e1c7a9 - -
@@ -25819,6 +26240,7 @@
 9e57a832	refused - a8c2f5 -
 9e5957be	0 - - -
 9e59d90c	refused - 8f8da8 -
+9e5b0a1a	refused - 825db6 -
 9e5b0f5f	3 - 176472 -
 9e5b6cb5	0 10159b - -
 9e5c7cea	refused - 4639d9 -
@@ -25857,6 +26279,7 @@
 9e864b3c	0 5b47a7 - -
 9e865254	0 81c6ff - 00e52a
 9e897c4f	refused - 006425 -
+9e8b2a77	0 ee993a - -
 9e8f39c1	refused - c19bf1 -
 9e8fd25a	0 - - -
 9e97200b	0 9cdb92 af0c1f -
@@ -25902,7 +26325,7 @@
 9ee3b8e8	0 - - -
 9ee3c739	0 - - -
 9ee6e57f	0 ed62b6 - -
-9ee6e9c7	refused - ebcda9 -
+9ee6e9c7	refused - d65700 -
 9ee87260	0 54f764 - -
 9eebedcd	0 5494f7 - d83971
 9eedf591	0 25e136 - -
@@ -25912,6 +26335,7 @@
 9ef21478	refused - fd710c -
 9ef2233c	refused - 83278d -
 9ef37c76	3 - 4655cc -
+9ef43440	refused - c83197 -
 9ef61f0a	0 c3fd41 - -
 9ef8ac06	0 a8fbc7 - -
 9ef9a84c	0 06f961 - -
@@ -25995,6 +26419,7 @@
 9f834ea6	3 46210d 0eac38 -
 9f84347a	refused - 14b552 -
 9f874dff	refused - 6729d8 -
+9f89aa4b	0 c39da0 - -
 9f8baf85	refused - 6881a4 -
 9f8bf91d	refused - f87269 -
 9f8c4024	refused - 0bfcb8 -
@@ -26039,6 +26464,7 @@
 9fd623a5	refused - d5e469 -
 9fd6d1d1	0 be5e31 - -
 9fdb899a	3 - 405435 -
+9fdbef3e	refused - 790922 -
 9fdd3664	refused - 17ccee -
 9fdff52e	refused - 4fd4d4 -
 9fe2a6b5	refused - 3018e2 -
@@ -26162,6 +26588,7 @@ a0b1858d	0 818073 - -
 a0b20739	3 b93b1c f468f8 -
 a0b23865	3 - d9a288 -
 a0b26d0b	3 68b80d c1a01a -
+a0b5ad67	refused - 1adb78 -
 a0b5ef8c	3 - faccea -
 a0b61746	refused - 9da881 -
 a0b6b3c7	0 99fa22 - -
@@ -26189,6 +26616,7 @@ a0e34e0f	0 879180 - ecd2a4
 a0e36108	0 1135d7 - -
 a0e3f9f1	refused - b55036 -
 a0e4df7c	refused - 1224b5 -
+a0e5b554	0 - - -
 a0e793cd	6 - - -
 a0e9182f	refused - bde739 -
 a0e938e7	refused - 5524d9 -
@@ -26222,6 +26650,7 @@ a111f2b0	refused - 18e62a -
 a1127d08	3 cbc80b 5c4d5e -
 a112a8d4	3 - f11181 -
 a113329c	refused - e4776f -
+a1142a40	3 - f93417 -
 a1166aa7	refused - 45881e -
 a1176ded	refused - bd7d6c -
 a1178a47	0 - - -
@@ -26263,6 +26692,7 @@ a150888e	0 a31ffb - -
 a151dfa2	0 da1542 - -
 a152021b	0 70be60 - -
 a1528592	refused - 9f73cf -
+a1529a30	refused - 693f21 -
 a156a936	0 0ee088 - -
 a157e9be	refused - a7ed2d -
 a158932d	0 432be1 - 085589
@@ -26287,6 +26717,7 @@ a174a628	refused - fb7455 -
 a177bc87	refused - 63056b -
 a17b5e9b	0 - - -
 a17bb5ad	3 - 176472 -
+a17d56fa	refused - f6f84d -
 a17e7a55	refused - 677ebc -
 a18156e2	refused - 0b6144 -
 a18293ff	refused - 078df8 -
@@ -26470,11 +26901,13 @@ a29adaf9	0 c92243 - -
 a29e6506	refused - d93a24 -
 a2a0ba9d	0 537f0e - 020a5b
 a2a19fa6	refused - 3ded03 -
+a2a45a59	0 18b3f3 - -
 a2a5c4b8	0 ab7052 - -
 a2a63972	refused - 55f3e1 -
 a2a77d3d	refused - f483e8 -
 a2a7efe9	0 9bbf3f - -
 a2a9c5d3	3 ab5080 40db9f -
+a2aa3020	0 780fbe - -
 a2aea5af	0 8b1583 - -
 a2aeed2d	0 0e7cee - -
 a2b0328d	refused - 6cfb87 -
@@ -26547,6 +26980,7 @@ a31ce5be	refused - 590935 -
 a31cf386	refused - 5e0927 -
 a31edb5b	0 aeced1 - -
 a31f7dd5	0 - - -
+a3215a01	refused - 12e02c -
 a32178f7	0 89cfd4 - -
 a324732c	refused - 35c541 -
 a3274efe	refused - 7f6234 -
@@ -26672,7 +27106,7 @@ a3ec7f30	0 13d737 - 04da37
 a3ee3c0d	refused - 91c0d9 -
 a3ef90de	3 3dad4a 1a8131 -
 a3f1694a	0 - - -
-a3f2204d	refused - c2cb49 -
+a3f2204d	refused - 31ea91 -
 a3f3720e	refused - 663086 -
 a3f5773a	refused - 798120 -
 a3f72116	0 6b2593 - -
@@ -26764,6 +27198,7 @@ a46467cb	3 - 4ac19b -
 a466dbf3	3 3dad4a 8258a4 -
 a467c872	refused - ca3c59 -
 a46a11d9	0 b04f09 - -
+a46c46c3	refused - 693f21 -
 a46c8d4d	0 879180 - ecd2a4
 a46f41f6	0 e424de - -
 a47275de	refused - 312260 -
@@ -26823,6 +27258,7 @@ a4dd2638	refused - 91c0d9 -
 a4df9f6b	refused - 0f3537 -
 a4dfb3aa	0 2ac0e9 - -
 a4e14b07	0 2afedd - 410688
+a4e33aa3	0 dd37bd - -
 a4e564ed	refused - b8aca2 -
 a4e6a6e9	refused - 7cbd66 -
 a4e80ea0	refused - 138cdd -
@@ -26865,6 +27301,7 @@ a524a814	refused - 9a96d8 -
 a5277d50	0 e83678 - 52def0
 a527bc0b	0 - - -
 a52bcc1a	3 3dad4a 128dea -
+a52d2b72	0 2afedd - 2f544a
 a530161e	3 840f8c 2dde62 -
 a532efe6	refused - d476bc -
 a5339331	refused - 3629f7 -
@@ -26894,6 +27331,7 @@ a5518178	3 - 5fe0a5 -
 a554a775	3 - 506972 -
 a5556a6d	0 deb76b - -
 a556d2b1	refused - f7b7f3 -
+a55872f1	refused - 91c0d9 -
 a559f68d	0 550392 - -
 a55c96be	0 c34eba - -
 a55ee5d2	refused - 8d8a06 -
@@ -26921,7 +27359,7 @@ a57e6193	0 a12b7c - -
 a57f7cce	0 - - -
 a581c927	0 5e2e58 - -
 a5827fae	refused - 7a0869 -
-a582adc2	refused - 2a950e -
+a582adc2	refused - 32e8b5 -
 a5836170	refused - 3ac8f7 -
 a583a0fa	refused - c62d4b -
 a589e90a	0 166e05 - -
@@ -26943,6 +27381,7 @@ a5a19bcd	3 - 8e9d90 -
 a5a1e341	refused - 7de473 -
 a5a5e1e8	0 3b3b31 - -
 a5a9fa36	refused - 1ad0f0 -
+a5aa76fa	refused - cd0ffe -
 a5ad5e93	refused - ec241f -
 a5ada030	0 dc1760 - -
 a5ae7578	3 - b6553f -
@@ -26981,6 +27420,7 @@ a5dd9689	0 64f277 - -
 a5de878b	3 f25c58 1e66d4 -
 a5e0885f	3 - 98d6a1 -
 a5e1fba6	0 daee1c - -
+a5e41bcb	refused - 647693 -
 a5e67255	3 - 1790cf ab8b64
 a5e73fb9	0 8a76ae - -
 a5e7c49b	refused - 4d276d -
@@ -27015,6 +27455,7 @@ a619f700	0 1243b8 - -
 a61a122d	refused - 960b7e -
 a61b4de4	0 67ebbd - -
 a61d7e8f	3 - 401964 e09633
+a620c07b	refused - d71082 -
 a620e32f	0 - - -
 a6223697	0 75365f - -
 a623701f	0 ec4d14 - 288383
@@ -27150,6 +27591,7 @@ a6f1c1e8	refused - 98a5f8 -
 a6f25248	refused - 6dec69 -
 a6f3cfc0	refused - 18e62a -
 a6f3e128	refused - 91c0d9 -
+a6f3fe06	refused - 693f21 -
 a6f4a364	0 f272d0 - -
 a6f59dd3	0 663688 - -
 a6f5bfbd	0 a115e9 - -
@@ -27171,6 +27613,7 @@ a7091a1c	0 d06d1e - -
 a70bcae7	0 aeced1 - -
 a7109a0f	refused - 01b8d6 -
 a7115c76	0 - - 16cf75
+a712ced0	0 e42422 - -
 a7160663	refused - c81391 -
 a716ac5b	refused - 38062f -
 a71b0887	refused - fb159f -
@@ -27268,6 +27711,7 @@ a79d42e8	0 f0b158 - 1a4f8b
 a79f660a	0 c1560d - -
 a79fe919	3 - 558daf -
 a7a0a474	refused - f1533b -
+a7a0d77a	0 - - -
 a7a13347	0 9675a8 - ef342c
 a7a255b1	refused - b075ef -
 a7a30c7b	0 a115e9 - -
@@ -27345,6 +27789,7 @@ a800340e	0 - - -
 a8010bbb	refused - b7dd25 -
 a80189ee	refused - b5f66f -
 a801aefd	0 5b9bac - 570f7e
+a8041ccc	0 b169f5 - -
 a8071103	3 - 1a5025 -
 a8088009	3 - bb42e0 -
 a8089f4f	0 013619 - -
@@ -27360,6 +27805,7 @@ a817355f	refused - 84bbf6 -
 a817dd1a	refused - 06f33f -
 a818f6f7	0 - - -
 a81a1b03	refused - 873de3 -
+a81bee7a	refused - 91c0d9 -
 a81c2866	refused - 7a2460 -
 a81e6f82	0 bf1e2c - 00e52a
 a81f9487	0 ba4b09 - -
@@ -27398,7 +27844,6 @@ a84b19ad	refused - dc8a01 -
 a84c1fb9	0 57f24e - -
 a84d63ca	0 aaada7 - -
 a84da08f	3 971fe3 d15683 -
-a84ecdb9	refused - a3a0df -
 a84ef75e	refused - 0adc85 -
 a84fbc97	refused - 7b6d7b -
 a8513bb1	refused - 404234 -
@@ -27459,6 +27904,7 @@ a8ab1341	0 b75161 - 410688
 a8ab2ea5	0 ee5479 - -
 a8ad42ef	0 - - -
 a8ad5b27	refused - 38d3cd -
+a8ae2b83	0 f0775c - 320c95
 a8aed281	refused - 8617e9 -
 a8b04a9f	refused - ef0160 -
 a8b18430	0 012c8f - 1de406
@@ -27521,6 +27967,7 @@ a91c96f7	0 - - -
 a91ec8fa	refused - 419fc6 -
 a91f83db	0 678f81 - -
 a923dbea	refused - 571960 -
+a924c22f	refused - 91c0d9 -
 a924c533	0 - - -
 a925100b	0 f6df1e - c98067
 a9260c2f	3 - 91716d -
@@ -27573,6 +28020,7 @@ a973a0c7	0 - - -
 a97482a1	0 b445b2 - -
 a974ce0d	0 bf537f - -
 a97564b4	0 e19f09 - -
+a9789198	refused - 3dbb18 -
 a97a9258	refused - 899e14 -
 a97b48a3	0 ae5b21 - -
 a97d9408	refused - 616f0c -
@@ -27598,6 +28046,7 @@ a99bf1d7	3 e51b95 f490d9 288383
 a99c4a77	3 - 212bda -
 a99d6467	refused - a64a75 -
 a99dadb9	0 d9b2ae - c570a5
+a99db596	0 - - -
 a9a2515c	3 ca9781 48b800 -
 a9a34d0a	refused - c09867 -
 a9a6ab1d	0 843386 - 6e6ee3
@@ -27606,6 +28055,7 @@ a9b2c955	refused - 6f5ff4 -
 a9b345cc	refused - 5838ff -
 a9b8c0f4	0 - - -
 a9b92488	refused - 2446d6 -
+a9b980de	0 508db0 - -
 a9c14d87	0 879180 - ecd2a4
 a9c2eb47	refused - 0c7db0 -
 a9c7b602	3 89e7e7 92c482 e90f9e
@@ -27630,6 +28080,7 @@ a9e5532a	3 3dad4a 07f5b5 -
 a9e634b9	3 06f961 414020 -
 a9e6d5da	refused - 5d192d -
 a9e781a3	0 46bcb9 - -
+a9e7edc2	0 6ca377 - 64cc76
 a9e9a53f	refused - 47cd49 -
 a9ec8d19	refused - fe0cde -
 a9ecb475	3 - 35d024 -
@@ -27639,6 +28090,7 @@ a9f2c5b9	refused - f20c63 -
 a9f36d18	refused - e157fd -
 a9f4189f	refused - f36625 -
 a9f6255c	0 57a615 - -
+a9f75405	0 882af0 - 54c121
 a9f7e707	0 1701f3 - 410688
 a9fab674	refused - e77d98 -
 a9fb4b69	refused - 438b06 -
@@ -27650,7 +28102,7 @@ aa002f96	refused - fb5ae9 -
 aa0030cc	0 92ddc8 - -
 aa0527c7	3 - 288c8c -
 aa055970	3 - c244d2 -
-aa0983c3	refused - 71a6f2 -
+aa0983c3	refused - 8576c0 -
 aa0dcf37	0 546415 - -
 aa126db1	refused - 8d813d -
 aa12913a	0 71af9c - -
@@ -27941,6 +28393,7 @@ abb4b264	0 db4f87 - -
 abb50c32	refused - c7b4d0 -
 abb60fe0	refused - b76438 -
 abb6fc1f	refused - 73ebd2 -
+abbba2fc	refused - fc85b3 -
 abbd53d6	0 1e0e3f - -
 abbd71d1	0 434fe6 - -
 abbea442	refused - 4bb44c -
@@ -27990,6 +28443,7 @@ abfe7681	refused - 9e5e30 -
 abff9071	0 8231a1 - -
 abffa5c2	refused - 12e02c -
 ac00c44c	refused - 76dbf6 -
+ac013cc1	0 - - -
 ac03e10c	refused - ff1760 -
 ac04c258	refused - 61d1be -
 ac0882c5	0 d1d8cc - -
@@ -28032,6 +28486,7 @@ ac49acfc	0 c6e8b2 - -
 ac4cb184	0 - - 804bbf
 ac4d5257	refused - 9ac6af -
 ac50e38b	0 e4cd5c - -
+ac530add	3 ab5080 5e7bab -
 ac540b1b	0 2398a9 - -
 ac551785	3 840f8c b6e233 -
 ac55da04	0 - - -
@@ -28158,6 +28613,7 @@ acffb6f2	0 2374c3 - -
 ad00c823	0 d9b2ae - 3dfcaa
 ad04f604	3 6b8fdb ddec48 -
 ad068ad3	refused - 6e768d -
+ad08f197	0 - - -
 ad0b95a0	refused - 45881e -
 ad0c141e	0 28312e - -
 ad0df281	refused - 589331 -
@@ -28241,7 +28697,7 @@ ad7c9704	refused - ec241f -
 ad7ef18a	0 b4722f - -
 ad7f81f1	3 - 69af47 -
 ad801f3c	refused - 616f0c -
-ad80d8f9	refused - 71a6f2 -
+ad80d8f9	refused - 8576c0 -
 ad81e415	0 7b8457 - -
 ad824445	0 3877e0 - d22300
 ad831858	0 - - 6738fb
@@ -28269,6 +28725,7 @@ ada961f0	3 - 2f974c -
 adaa5a0d	0 dc1760 - -
 adab4b40	refused - aebdf9 -
 adabeb43	refused - 91c0d9 -
+adadc030	refused - b3e1a5 -
 adae822b	refused - ec241f -
 adb0e8fd	refused - 52327a -
 adb3bfb3	0 e7d050 - 72fe52
@@ -28287,6 +28744,7 @@ adc262fa	refused - d5bea5 -
 adc29511	refused - e382f1 -
 adc4955f	0 210695 - -
 adcaedee	0 f4472a - -
+adcb9b2e	refused - 91c0d9 -
 adcfce04	refused - 3b6206 -
 add13925	0 9a5ea7 - -
 add1e1f9	0 68ca3f - -
@@ -28327,6 +28785,7 @@ ae05bd89	3 - 480b39 00e52a
 ae0682ab	0 13d737 - 04da37
 ae0759fb	0 52c83d - -
 ae07995e	0 eff4c1 - -
+ae08a2d8	refused - df3c9c -
 ae0a0ec9	0 b6159b - -
 ae0c05c6	3 - 196e77 -
 ae0c50ef	refused - 6a6150 -
@@ -28373,6 +28832,7 @@ ae3ffacf	0 9231f4 - -
 ae41e37a	refused - 8b0517 -
 ae456595	refused - 5f9ac8 -
 ae47a55a	0 444bde - -
+ae481971	refused - c2f5ba -
 ae4a4c92	0 971fe3 9a4246 02138f
 ae4b4df2	refused - 2ad292 -
 ae4e11df	0 0a09e3 - -
@@ -28395,6 +28855,7 @@ ae6a8d53	0 ce8aa1 - -
 ae6b011f	refused - 29eb88 -
 ae6c403a	0 aa2f71 - 53b1ec
 ae6e8e25	refused - 9144ba -
+ae703b95	0 bb2e8e - -
 ae71ad2a	0 092499 - -
 ae74238c	refused - fe3d27 -
 ae762901	0 316470 - -
@@ -28404,6 +28865,7 @@ ae7bd819	0 c03644 - -
 ae7c5cc5	0 35d4e4 - -
 ae7d70c3	3 - fed4c6 -
 ae7df0ca	refused - 2e0db9 -
+ae7e129a	0 - - -
 ae82c015	refused - eecc4d -
 ae82d8d9	refused - 71130e -
 ae831b0a	refused - 105e6d -
@@ -28411,6 +28873,7 @@ ae8355c7	3 - c59f38 -
 ae83d123	0 917df3 - -
 ae87f276	0 c3c626 - -
 ae8c2aa2	0 d3a06d - -
+ae8db93a	3 06f961 e73644 -
 ae8e48e9	refused - 326937 -
 ae8e5714	3 - 7bc178 -
 ae9323d0	refused - 0ed7eb -
@@ -28425,6 +28888,7 @@ aea19de8	refused - 91c0d9 -
 aea1f87e	0 73091b - -
 aea678d1	3 - bf0a97 7259d4
 aea92df0	refused - 8b60e0 -
+aeab8fc1	refused - acb320 -
 aeadc98e	0 493f59 - -
 aeae6764	3 9ccbd3 710cb9 -
 aeaf8022	refused - 02f81c -
@@ -28465,6 +28929,7 @@ aee16f69	3 - 6f96a4 -
 aee2afbe	refused - f93520 -
 aee2cd53	0 - - -
 aee4a0c6	refused - f3b505 -
+aee69949	refused - e79eb2 -
 aee7ab1a	0 98097c - a46088
 aee7b987	refused - e426be -
 aee7cefc	refused - 1c0d3f -
@@ -28563,6 +29028,7 @@ af7f8b6d	refused - 6b2ac6 -
 af801fa0	0 e7940a - a44b9c
 af81392d	0 - - -
 af820d0f	0 13d737 - 04da37
+af83aef4	0 5c4566 - -
 af84f933	0 - - -
 af85cc5f	0 ef672b - -
 af864110	refused - 1517d9 -
@@ -28610,6 +29076,7 @@ afca1621	0 57a615 - -
 afceb0cc	0 fbacdb - -
 afcf52ea	refused - f93520 -
 afd2d42d	refused - b36154 -
+afd39b4e	0 4951b5 - -
 afd6ec2d	3 - ac12a5 -
 afd87d64	0 10159b - -
 afd8c80c	0 d32c7f - -
@@ -28689,6 +29156,7 @@ b043a716	0 - - -
 b0452a4a	refused - bf7855 -
 b045ab60	0 46dffb - -
 b04654b0	refused - 2a50d6 -
+b0469e42	refused - 7abfbf -
 b04788b0	refused - 9bd685 -
 b047914f	0 - - -
 b04c47f9	0 8155c7 - b0b05d
@@ -28735,7 +29203,6 @@ b08e1ddb	3 - 0cb1c3 -
 b08eb15a	refused - f3af69 -
 b08f9e72	3 3dad4a da8d17 -
 b0935fe3	refused - e8a473 -
-b09408f8	refused - 91c0d9 -
 b097d90b	0 d9b2ae - 624bf4
 b098a5da	0 44feae - -
 b09a7215	refused - b34496 -
@@ -28863,6 +29330,7 @@ b15f7cfe	refused - 18b303 -
 b15fc53b	0 10f208 - -
 b1634081	refused - 419fc6 -
 b1680c39	0 a0d4c1 - a87c44
+b1686413	refused - 12e02c -
 b16b0bf4	0 926554 - -
 b16b5283	3 - 7367fe -
 b16d77f8	0 90d7ec - -
@@ -28913,6 +29381,7 @@ b1b8979f	refused - 6adf45 -
 b1bd6f09	refused - 2e104d -
 b1bdff0a	refused - 5465fc -
 b1be38fa	refused - eca462 -
+b1be50c7	0 3f2759 - -
 b1bf2dd0	0 d9b2ae - d8fb56
 b1c11839	refused - 731aef -
 b1c248a2	refused - 785e04 -
@@ -28977,11 +29446,15 @@ b20a42e2	0 90d7ec - -
 b210a9a0	0 b1c121 - -
 b2123603	refused - 7abfbf -
 b2166405	0 879180 - ecd2a4
+b217f31b	0 504062 - -
 b2197c8d	refused - 358b19 -
 b21ae413	0 - - -
 b21b4642	3 - 4e7ca1 -
 b21bee6c	0 2afedd - 52def0
+b22607fa	0 - - -
+b227b665	0 843372 - -
 b227d0ee	3 7eb42e db8a7a -
+b227f143	3 7aa397 04d0cb -
 b2293bb4	refused - e8e19b -
 b229807a	refused - 1b39a4 -
 b229a078	0 2e94aa - -
@@ -28997,6 +29470,7 @@ b2328176	0 074ef0 - 6f1250
 b2332b36	refused - 6ed881 -
 b233550c	refused - e4e102 -
 b233ee94	3 - b7ab5c -
+b23bec42	0 699263 - -
 b23cf8ad	0 a38c77 - -
 b23d8812	0 3fa838 - -
 b2445692	0 - - -
@@ -29020,6 +29494,7 @@ b25acb41	refused - d82282 -
 b25b0398	3 - ace28c -
 b25c4106	0 6603cd - -
 b25c9661	0 - - -
+b2601786	refused - e9b2e5 -
 b26021a5	refused - 77bccb -
 b2604109	0 db3077 - -
 b2604b70	0 e573c8 - e2cd03
@@ -29039,6 +29514,7 @@ b26d134b	refused - e94812 -
 b26d9605	refused - 36c369 -
 b26e7663	0 926554 - -
 b275dff9	3 3dad4a 4fac24 -
+b2768623	0 - - -
 b2776203	0 - - -
 b278d7e4	refused - 616f0c -
 b27b3411	3 - 66bb37 -
@@ -29083,7 +29559,6 @@ b2bf976e	3 - ee573f -
 b2bfd9ca	8 - - -
 b2c632eb	refused - dade9c -
 b2c8e0c4	3 - c7875b -
-b2c8ff5a	refused - 46166d -
 b2c95a70	3 - 7a63ba -
 b2cabdf0	refused - dade9c -
 b2cb2d2d	0 695098 - -
@@ -29106,7 +29581,7 @@ b2d7e983	0 2d2225 - -
 b2d8aab1	refused - e52eae -
 b2da259d	0 9e70d8 - -
 b2db8a65	refused - 616f0c -
-b2dde1c7	refused - 71a6f2 -
+b2dde1c7	3 - fed4c6 -
 b2e01613	refused - 8f48d2 -
 b2e0c072	3 4cf08b 2211e7 -
 b2e3582c	0 10159b - -
@@ -29162,7 +29637,9 @@ b347d732	0 - - -
 b3494232	0 4c6076 - -
 b34a13e7	0 312b2e - -
 b34c61ce	0 d0911d - -
+b34cd4de	0 529382 - -
 b352a547	0 e6a8b9 - -
+b3547f7b	3 ab5080 08b20c -
 b358a5ec	0 - - -
 b35a741c	0 d4334b - -
 b35ea81d	refused - 1574ac -
@@ -29309,6 +29786,7 @@ b4384173	refused - 7abfbf -
 b43dcaa1	0 be1638 - 15b475
 b4412bce	refused - 666e20 -
 b44869e4	0 f118a5 - 6f99a0
+b44a8d20	refused - 269fb3 -
 b44aac24	refused - 909f85 -
 b44aef0c	refused - ebaac6 -
 b44bc29b	refused - 7abfbf -
@@ -29435,6 +29913,7 @@ b510a6ed	3 - e94c08 2b8fa8
 b511d66f	3 be9351 e8c669 -
 b51219db	3 46210d 34a695 -
 b51649b8	refused - a1db40 -
+b51754c8	0 d9b2ae - e34a78
 b517c70e	0 f2abf0 - -
 b51873a3	0 57262e - -
 b5189857	0 - - -
@@ -29479,12 +29958,14 @@ b562bb11	0 eacfc3 - -
 b5652d47	3 - eea884 -
 b5655179	0 0e1b38 - -
 b565810e	0 10159b - -
+b5678901	refused - 639fc3 -
 b567e6c3	refused - 5d742d -
 b567fe99	refused - 13d7bc -
 b56b9604	0 f12b5c - -
 b56e5a5b	0 ba5db3 - -
 b56f1573	0 432be1 - a06333
 b56fcd4e	refused - f848a4 -
+b570d808	0 bb2e8e - -
 b5735a8e	3 96f42a 350698 -
 b5770025	0 04eeaa - -
 b57a9c21	refused - 5abea2 -
@@ -29548,7 +30029,6 @@ b5c9e9bb	refused - 27bf70 -
 b5ce7dbb	3 3dad4a 36b56f -
 b5d01176	refused - ef107b -
 b5d01771	3 - 34bbe2 -
-b5d216ca	refused - 643ef7 -
 b5d4cc1a	3 - 1af1c9 -
 b5d61e57	3 ab5080 4abefa -
 b5d8cbf2	0 - - -
@@ -29556,6 +30036,7 @@ b5dd3962	refused - 21a6ca -
 b5de6d1d	refused - ceb19f -
 b5e09a18	0 4a5272 - -
 b5e1179c	refused - dab994 -
+b5e19f6a	0 481433 - -
 b5e27d4b	0 029c88 - -
 b5e38ce6	0 2f6544 - -
 b5e4f480	0 c0cde7 - -
@@ -29604,6 +30085,7 @@ b6195379	3 d9b2ae b96d5e 1de406
 b619ce5c	0 - - -
 b61d1d8c	refused - ec241f -
 b61deed6	3 - 2bec48 -
+b61e4469	0 - - -
 b61f0321	3 - e35a92 -
 b61ffd91	3 - 69af47 -
 b62009b7	refused - 21e07f -
@@ -29621,6 +30103,7 @@ b632e704	refused - 12e02c -
 b634f247	0 8953af - -
 b6394090	0 32a7f7 - 5b1af1
 b63a1a3a	0 - - -
+b63b4eae	0 b870eb - -
 b63b63b9	0 dd2300 - -
 b63e4fc6	0 243f78 - -
 b63f2b1d	0 b1ca7e - -
@@ -29660,6 +30143,7 @@ b67f237b	0 65f4d3 - -
 b683efc3	0 10159b - -
 b684af7e	0 444706 - -
 b6852b86	refused - 257bad -
+b689c165	refused - 4f3dc7 -
 b68bee93	3 - 006009 -
 b68c321a	refused - 2c4b26 -
 b6900a5f	3 - a7f4a5 -
@@ -29699,6 +30183,7 @@ b6c2411d	refused - ec241f -
 b6c4afa3	0 d9b2ae - 373c71
 b6c67a42	refused - 9e497d -
 b6c81740	0 - - -
+b6c8c948	3 06f961 c27bae -
 b6c9da80	0 e712f0 - -
 b6c9e8bb	refused - df5ecb -
 b6cb9947	0 10159b - -
@@ -29728,6 +30213,7 @@ b6ec9e5f	0 - - -
 b6ee7253	refused - 5845a1 -
 b6f0ccf8	refused - 5e0927 -
 b6f20576	0 51c3d6 - -
+b6f3605a	3 87428f 81e2e8 -
 b6f40251	refused - 590935 -
 b6f42d68	3 - b15e03 -
 b6f52bce	3 - 5a74d2 -
@@ -29816,6 +30302,7 @@ b7642d80	refused - 5bdca0 -
 b765656f	0 2afedd - 52def0
 b76683ff	3 - dbdfcb -
 b7691022	0 c5da0f - d5e735
+b769851a	0 7df751 - a87c44
 b76be2a2	0 af34e7 - -
 b76c2e4e	refused - 2f573d -
 b76e7f22	refused - e05442 -
@@ -29925,6 +30412,7 @@ b7f628ab	0 2afedd - 52def0
 b7f6e255	0 - - -
 b7f959e0	0 f7110e - -
 b7fdd056	refused - c77585 -
+b7fece25	0 d9b2ae - 8c98ab
 b800b5d9	refused - c8ef35 -
 b800d1bf	refused - 556b15 -
 b8019a0a	refused - 12c426 -
@@ -30007,6 +30495,7 @@ b8883a53	refused - 9c001a -
 b8899d74	refused - ec241f -
 b88ab549	0 a8d27a - -
 b88b83f7	0 48718d - -
+b88d7ebf	0 2f4f7b - 9586eb
 b88edf85	0 - - -
 b8907ba7	refused - 2efe81 -
 b8922542	refused - f85d0e -
@@ -30020,6 +30509,7 @@ b8a00c3e	refused - 063cb8 -
 b8a075b5	3 be9351 cf789e -
 b8a1cdef	refused - e902a0 -
 b8ac24ae	refused - 29d0d9 -
+b8ac4481	refused - e5d57e -
 b8aebb1d	0 347fac - -
 b8b2649d	0 - - 5fae2b
 b8b2ebf4	0 9a271f - -
@@ -30065,6 +30555,7 @@ b8f4253a	0 - - -
 b8f435f4	refused - 951418 -
 b8f50ef1	0 4fc9d9 - -
 b8f535ef	refused - ea295a -
+b8f5db06	0 - - -
 b8f6405e	0 - - -
 b8f766ae	0 653f73 - -
 b8f7e0df	3 3dad4a df2fd7 -
@@ -30133,6 +30624,7 @@ b9444f50	0 5a7653 - -
 b9456729	3 3dad4a 74e87b -
 b948d5c8	0 863d03 - -
 b9496c74	refused - 14ed00 -
+b94a368c	refused - 602471 -
 b94aac2a	0 13d737 - 287a25
 b94b7aea	0 5cee1d - -
 b94ca8e6	0 57539b - -
@@ -30217,7 +30709,7 @@ b9e055bf	3 - 4e5e65 -
 b9e05b70	3 - b15ba8 -
 b9e07756	0 7bb572 - -
 b9e183c3	0 f0a53a - -
-b9e1a914	refused - 31598f -
+b9e1a914	refused - f120ff -
 b9e3983c	0 dc3085 - -
 b9e44be4	0 74a0b6 - -
 b9e6d789	0 0777cf - 8adff0
@@ -30285,6 +30777,7 @@ ba33db4b	refused - 8c8734 -
 ba36271d	3 - 9fc240 -
 ba364424	refused - 40c3be -
 ba36cd4b	3 - e96180 -
+ba38ab0e	0 - - 0339c1
 ba3aa0b9	0 fb1055 - 53be95
 ba3ba2b4	3 - 4d9296 -
 ba3d23f9	3 - ce40c6 -
@@ -30328,6 +30821,7 @@ ba66a28b	refused - 44d6ee -
 ba676208	0 13d737 - 04da37
 ba67ff84	0 48cc6f - -
 ba69402e	0 28312e - -
+ba6c032c	0 d9b2ae - 4572e5
 ba6ebc98	3 3dad4a ecc596 -
 ba6f2a0f	3 - 795329 -
 ba6fdeed	3 - 538fa7 00e52a
@@ -30342,6 +30836,7 @@ ba77c117	0 35e3e5 - -
 ba7b12ec	refused - 18e62a -
 ba7b9096	refused - f6a3d4 -
 ba7eb3fd	3 - 5998d5 -
+ba804355	0 8814ad - -
 ba8313d9	refused - c92c13 -
 ba862b6b	refused - 0202e8 -
 ba885ffc	refused - 2c0b6e -
@@ -30368,6 +30863,7 @@ baa8451b	3 - 3dc595 -
 baa97776	0 63ad8e - -
 baa9c7b3	refused - a9f42b -
 baad7b21	0 9341c8 - -
+baaef7db	0 - - -
 bab05a4e	0 5b96ea - -
 bab29e02	0 - - -
 bab31a0d	3 60ae0c c0e71f -
@@ -30387,6 +30883,7 @@ baca5fc2	0 7d442b - -
 baca7bbd	refused - 63b14b -
 baceeb1c	refused - 6c8ec2 -
 bacffb44	0 2afedd - 410688
+bad210a7	refused - e5c89c -
 bad2c4b2	0 - - -
 bad37dc4	refused - 8ab4e8 -
 bad3cdf6	3 b3eacf f4038a -
@@ -30413,6 +30910,7 @@ bae6aacf	refused - 406b5f -
 bae71ea6	0 - - -
 bae9b3dc	refused - a2eab6 -
 baea203e	refused - 83c759 -
+baea992c	0 6f3171 - -
 baee706a	0 - - 8eeed8
 baf21c53	0 2e5413 - e148bf
 baf67ac4	0 d9b2ae - 23285b
@@ -30478,6 +30976,7 @@ bb558ce6	refused - 2f0d27 -
 bb58a2a3	0 c576b7 - -
 bb591ca4	refused - 3e0478 -
 bb593d75	refused - a8800b -
+bb5b4c70	refused - e4d7d3 -
 bb5b85cd	0 07c8a5 - -
 bb5d2bbc	3 - 367bb6 -
 bb5e76e1	0 183a49 - -
@@ -30525,7 +31024,7 @@ bba34dd3	refused - 8aa949 -
 bba572e2	refused - 4ffba6 -
 bba59d03	0 5432cb - -
 bba5c850	0 e7940a - 51b55b
-bbabc755	refused - 0cb739 -
+bbabc755	refused - df58b6 -
 bbad7424	refused - 62c594 -
 bbadcbd7	0 720b66 - -
 bbae153c	refused - b51248 -
@@ -30658,7 +31157,7 @@ bc6a9a08	refused - ee0e30 -
 bc6b2d90	0 ba5db3 - -
 bc6d2bbf	3 - 4ac19b -
 bc6e483d	refused - 040485 -
-bc6e638f	refused - 71a6f2 -
+bc6e638f	3 - fed4c6 -
 bc6e785c	0 f5e105 - -
 bc6f8a91	0 74f198 - -
 bc6fcd24	0 fdf110 - -
@@ -30687,6 +31186,7 @@ bc9adc20	refused - 8b0517 -
 bc9b7119	refused - 12e02c -
 bc9b8a4e	0 - - -
 bc9c086b	3 46210d 5e358e 058326
+bc9c236e	3 bb2e8e 559d49 -
 bc9ce51b	refused - 2f573d -
 bc9deb97	0 563fa0 - -
 bca2d3ab	refused - 3735ca -
@@ -30700,16 +31200,22 @@ bcad2fe7	refused - c95a81 -
 bcad9801	0 678f81 - -
 bcaddf12	0 ed62b6 - -
 bcb0a3c5	0 - - -
+bcb13925	refused - 90d7d1 -
 bcb32f49	refused - 8ac13c -
 bcb39238	0 e16f15 - -
 bcb40dec	refused - d85b24 -
 bcba8395	3 - 95d010 -
 bcbd66e4	0 - - -
+bcbef2ee	3 06f961 e73644 -
 bcc15ad3	0 20c543 - -
 bcc2414b	refused - 89768e -
 bcc37482	0 99238a - -
 bcc4b421	refused - 43a3c1 -
+bcca0275	refused - 67692f -
 bccaf757	refused - e9252d -
+bccba599	0 0fdcf7 - d4bb72
+bccc2216	refused - 616f0c -
+bccd0f6a	0 43876d - -
 bccdb2ea	0 dd2300 - -
 bccdcb89	3 46210d a805b7 -
 bccdeff0	refused - 0ddc4d -
@@ -30794,6 +31300,7 @@ bd57a30f	refused - 05301e -
 bd59430a	0 - - -
 bd5b1986	refused - 0f61cb -
 bd5d11e1	0 30c4e9 - -
+bd5e042d	refused - 01d204 -
 bd5f332f	0 6f20cb - -
 bd60f671	0 879180 - 52def0
 bd62cf58	refused - d67744 -
@@ -30845,6 +31352,7 @@ bdad0975	refused - 276db9 -
 bdaefc6b	refused - bec4cf -
 bdb111a1	3 - 69af47 -
 bdb2c3d6	0 85f7d8 - -
+bdb2d75a	refused - 75da1b -
 bdb43597	0 7ec6f0 - -
 bdb4844c	0 - - -
 bdb63b60	0 61e591 - 064b06
@@ -30967,6 +31475,7 @@ be6f4d1c	refused - 8b6b52 -
 be6fd540	0 bb0f94 - -
 be711c8e	0 dc1760 - -
 be742ba8	3 3dad4a 834ab6 -
+be76035c	refused - 6de925 -
 be7cde72	0 f4472a - -
 be7d8ec6	refused - fe3d27 -
 be7f0667	refused - b749f5 -
@@ -30975,6 +31484,7 @@ be8219d2	0 84f7b3 - -
 be82daac	0 - - -
 be839d3e	3 - 75d91d -
 be860126	0 d9b2ae - 358a89
+be865c60	0 - - 0766e9
 be875e86	refused - 7abfbf -
 be888b35	0 - - c8ae00
 be8b9008	refused - 74da41 -
@@ -30983,9 +31493,10 @@ be8bbc63	0 - - -
 be8d7b5c	refused - 18e62a -
 be8f8c94	refused - 1f740f -
 be8fcd6e	0 720d11 - -
-be927efe	refused - 31598f -
+be927efe	refused - f120ff -
 be9457da	0 - - 780ac8
 be95a460	3 - a85098 -
+be97e66d	refused - 01d204 -
 be995cf2	0 4dddd9 - -
 be9b940c	0 a8d0cd - 52def0
 be9c6e82	0 - - -
@@ -31006,7 +31517,7 @@ beab0974	0 d135a0 - -
 beab1925	refused - b8e716 -
 beac6400	refused - 95e76c -
 beadf9f9	0 - - -
-beb08216	3 - 5f1160 -
+beb08216	3 - c0289b -
 beb1ec36	0 233c92 - -
 beb303bf	0 ef5683 - -
 beb3178e	refused - 2cf547 -
@@ -31082,6 +31593,7 @@ bf2281f6	0 - - -
 bf24f77a	refused - 76e40e -
 bf25fe6c	0 7d4dba - -
 bf275e34	refused - 839b92 -
+bf29ab5c	0 2add12 - -
 bf2b8824	0 377a8c - -
 bf2c0aa8	0 cde06b - -
 bf2c3a24	0 7c6713 - b8d476
@@ -31099,6 +31611,7 @@ bf341f1d	refused - ac8eb6 -
 bf399b47	refused - df291a -
 bf3c2913	0 - - -
 bf3d7603	0 a95d28 - -
+bf3f0c86	0 469809 - -
 bf451897	refused - 5b4fc2 -
 bf452d48	refused - dffc45 -
 bf46c227	0 - - -
@@ -31140,10 +31653,12 @@ bf75292b	0 8470d5 - -
 bf761ff9	0 efc2e0 - -
 bf78691d	0 3bf017 - -
 bf78c136	3 - 176472 -
+bf7919fe	refused - 616f0c -
 bf799701	3 - 176472 -
 bf7dbe8a	0 09cc83 - -
 bf7e39f0	0 82ee96 - -
 bf82a434	refused - 20a839 -
+bf842d41	refused - a8756c -
 bf84f8bd	refused - e69320 -
 bf857cfd	refused - 040d6a -
 bf85eef1	0 - - -
@@ -31195,7 +31710,7 @@ bfdf0dd2	3 be9351 d1c94e c63c2b
 bfe03b0f	refused - e3dea6 -
 bfe78804	refused - 8e0e57 -
 bfe7d3ba	refused - 971e96 -
-bfe7ebd2	refused - 4fd28f -
+bfe7ebd2	refused - 085c19 -
 bfea3934	refused - f2f041 -
 bfeb78aa	3 - e3c00f -
 bfef682c	3 - 0fac44 -
@@ -31212,7 +31727,9 @@ bffc93a6	3 - b18595 -
 bfff3f02	0 50bfcb - -
 c002dfd8	0 c4b663 - c7723a
 c003127e	3 b3eacf b792b4 -
+c003badd	refused - ddd06b -
 c0079383	3 - a24aa1 -
+c008126f	refused - 396be8 -
 c008ac8b	3 3dad4a d4f24a -
 c008b4fc	0 d6dae7 - -
 c0098eb6	refused - 77c653 -
@@ -31380,6 +31897,7 @@ c11dd000	refused - 9f3466 -
 c11e0a2f	0 eedb85 - f79727
 c11e39bc	0 2aa3db - -
 c11e6d9a	0 d08c5f - -
+c11febf4	3 ab5080 81b0b3 -
 c12099e6	0 fe8d33 - fb5a9a
 c120e632	refused - fae3fd -
 c1223953	0 2e0ac8 - -
@@ -31540,6 +32058,7 @@ c200b5a7	0 454858 - 1a7915
 c20108f1	0 678f81 - -
 c202a834	0 a48179 - -
 c202d959	refused - 688d73 -
+c20571bf	refused - 91c0d9 -
 c2058fa3	3 b3eacf f4038a -
 c206539d	refused - e9d8ac -
 c206e652	0 15b271 - -
@@ -31603,6 +32122,7 @@ c26575fc	0 678f81 - -
 c265f417	0 28a1a2 - -
 c26abd3d	0 f81a7b - -
 c26c2d1f	refused - 616f0c -
+c26cde15	refused - 693f21 -
 c26e40cd	0 a393d0 - -
 c26f20ea	refused - e3b33e -
 c2706e27	refused - 09132d -
@@ -31613,9 +32133,10 @@ c2761628	0 879180 - 52def0
 c276f242	0 8ef5fa - -
 c2785832	refused - f861dc -
 c278d8d5	refused - 2db8b1 -
-c27980ea	0 6aa958 - -
+c27980ea	refused - 801513 -
 c27a30d5	refused - ec241f -
 c27cbc5b	3 be9351 1c1dca -
+c27d0efe	refused - 67692f -
 c28109bb	refused - ec241f -
 c2813404	3 3dad4a 78b56d -
 c281bb4a	0 c4eb36 - -
@@ -31819,6 +32340,7 @@ c3b91e77	refused - e2afbc -
 c3ba7b8d	refused - 02df90 -
 c3bc844c	refused - 151eb4 -
 c3bef8df	0 f64c60 - -
+c3c1ce67	0 282afd - 333f2d
 c3c23ec1	0 d49d0a - 00e52a
 c3c2c676	0 97d74c - -
 c3c44477	refused - 85a551 -
@@ -31852,6 +32374,7 @@ c3f305d8	varies - - - the message of the pipe `lp`, which is not there, comes be
 c3f4d22a	0 cad31d - -
 c3f56afc	0 8383b7 - -
 c3f79dec	0 3df873 - -
+c3f9aeb2	0 3d155e - -
 c3fefdaf	0 8ed063 205143 -
 c3ff4c54	refused - eacc60 -
 c3ff52c0	3 06f961 149f14 -
@@ -31970,6 +32493,7 @@ c4c466f4	0 01ce91 - -
 c4c581c1	0 dc1760 - -
 c4c903ac	0 d8b914 - -
 c4cbcbd3	0 d3a06d - -
+c4cc6673	refused - b83c62 -
 c4cd197c	refused - 868c03 -
 c4cd5ad6	3 - 6a8e01 -
 c4cf9ae8	refused - ac2dda -
@@ -31984,6 +32508,7 @@ c4d7e044	3 - 2ef3c3 -
 c4d9b61c	0 030abb - -
 c4db769d	3 - 71e6f4 -
 c4dd109b	0 - - -
+c4de2c32	0 03bc3f - bfeae4
 c4de94ba	refused - e1dd7d -
 c4deb6fa	refused - 93c096 -
 c4e18257	refused - 7080fc -
@@ -32118,6 +32643,7 @@ c59e6942	refused - c70fc3 -
 c59fcfaa	refused - 12e02c -
 c5a2f4dd	refused - 7abfbf -
 c5a990e6	0 b47057 - -
+c5aa23de	refused - 90ab98 -
 c5aad422	0 43c8db - -
 c5adf15d	refused - 11c988 -
 c5ae0213	0 f6533c - -
@@ -32165,6 +32691,7 @@ c5e7e528	0 d8122d - -
 c5e84016	3 be9351 cc58ca 62a6a2
 c5e94bd9	0 9316a1 - -
 c5e9795f	refused - 797421 -
+c5e9a509	3 bb2e8e 559d49 -
 c5e9cdc4	refused - 40e427 -
 c5e9ea01	0 - - -
 c5eba632	0 be85ad - -
@@ -32188,6 +32715,7 @@ c60372dd	refused - 70081a -
 c6054bc6	refused - 95f3b1 -
 c605cd85	0 2afedd - e148bf
 c608d5d3	refused - d28f49 -
+c609fe59	0 edeffd - 9155e0
 c60a1759	3 - e5ec44 -
 c60a9058	3 - 0843e2 -
 c60f440c	0 3e7307 - -
@@ -32258,6 +32786,7 @@ c67aea9f	refused - e84808 -
 c67f39c1	refused - 01d2ed -
 c680a9a2	0 - - -
 c68312aa	refused - 913102 -
+c6839bb8	refused - 18e62a -
 c68644cc	3 3dad4a 2eddc1 -
 c6865b17	3 2287f9 b466cd -
 c6876e03	refused - 3f988e -
@@ -32294,6 +32823,7 @@ c6ae325b	0 7b90b6 - -
 c6b162d0	0 402da4 - -
 c6b2b789	refused - 23e8c1 -
 c6b38aef	0 07305c - -
+c6b4aad9	0 8834f6 - f6c5d4
 c6b5ad3a	refused - db2aba -
 c6b73245	0 dc1760 - -
 c6b81b8c	0 63ad8e - -
@@ -32377,11 +32907,11 @@ c737eafb	0 - - -
 c737f52d	refused - 95f3b1 -
 c7385b91	0 10159b - -
 c739589f	0 926554 - -
-c73a370d	refused - 91c0d9 -
 c73aa170	0 - - -
 c73b62f1	refused - 7fa07c -
 c73ba5a7	0 bb2658 - e59b9c
 c73cbc90	3 06f961 47bc9d -
+c73cbf47	3 ab5080 5e7bab -
 c7418bac	refused - 3bee7e -
 c7439eca	refused - 3307a4 -
 c74642df	3 be9351 f6b121 -
@@ -32396,6 +32926,7 @@ c758b344	0 13d737 - 287a25
 c7590371	refused - 081af8 -
 c75a18b8	0 6513dd - -
 c75a476c	0 ed3990 - -
+c75ad03a	refused - 4f8808 -
 c75b0928	0 cc7dae - -
 c75d28db	0 ecb51d - -
 c7601e4f	3 eae841 b2fed1 00e52a
@@ -32509,7 +33040,9 @@ c7ec67c4	0 - - -
 c7ecaa0b	3 - ff7412 -
 c7ecb589	refused - e1dbb0 -
 c7effdbc	3 - 9934b5 -
+c7f42521	refused - d1553c -
 c7f4fda2	0 209a7e - -
+c7f5357c	3 - a0458d -
 c7f54d23	refused - 8c8734 -
 c7f6e9ba	0 ffaf89 - -
 c7f7a9d2	0 012c8f - 1de406
@@ -32521,7 +33054,6 @@ c805d873	refused - 05e2d8 -
 c805f85e	refused - 12e02c -
 c8062395	0 - - -
 c8089192	0 156009 - -
-c808f1e1	refused - 91c0d9 -
 c8090515	3 - 792530 -
 c809f787	refused - 36e654 -
 c80a66f6	0 c44603 - -
@@ -32553,6 +33085,7 @@ c838283c	0 f7d8cd - -
 c838561f	0 a8d0cd - 52def0
 c839f0fa	refused - 916d40 -
 c83cd033	0 c6998e - -
+c841fb8e	0 b81eca - -
 c84201e6	0 - - -
 c8435995	0 d08c5f - -
 c84406fb	3 - 500a01 83a6b2
@@ -32685,6 +33218,7 @@ c9038a84	refused - 770700 -
 c906d747	0 677ff1 - -
 c9075ffb	refused - dc3ef8 -
 c907750b	0 - - -
+c9095f44	0 - - -
 c90ac5bb	0 - - -
 c90b54eb	refused - de5547 -
 c90be5ab	refused - 4d5455 -
@@ -32864,6 +33398,7 @@ c9f7f261	0 - - -
 c9f8e217	refused - 18e62a -
 c9f9f7cf	0 e2a6bd - -
 c9fb7c2f	refused - 2c3dea -
+c9fc1ca1	refused - 616f0c -
 ca00f74d	0 9ca171 - e81e4c
 ca0299b8	0 - - -
 ca03ad88	refused - 945150 -
@@ -32886,6 +33421,7 @@ ca1c8e1c	3 3dad4a 4f33f4 -
 ca1e922c	0 205143 - -
 ca1fcb33	0 e16f15 - -
 ca216517	3 - 176472 -
+ca220889	3 - bf37dc -
 ca226912	3 - 91c72b -
 ca22e8f9	3 - 1c3273 -
 ca231c7e	3 - c9c5c0 -
@@ -32893,7 +33429,6 @@ ca2349ad	0 eca559 - -
 ca23819d	0 b3493b - -
 ca266f91	refused - 62bdef -
 ca2672c0	0 - - -
-ca272bc2	refused - c4428f -
 ca28d090	0 7c89e8 - -
 ca28d789	refused - a97d18 -
 ca2a4a8e	refused - bc3b0b -
@@ -32939,6 +33474,7 @@ ca5c6e4c	0 5214cb - -
 ca603622	refused - a2dcf5 -
 ca6107c2	refused - 3d02ab -
 ca617122	3 - e9444a -
+ca62984e	refused - cf4052 -
 ca62c05b	0 - - -
 ca6415bf	refused - 854c69 -
 ca67d65a	refused - 559af5 -
@@ -33034,7 +33570,9 @@ caefe0fe	refused - fb5ae9 -
 caf486cf	0 ef2596 - -
 caf48cde	refused - 590371 -
 caf6135b	0 552305 - -
+caf8e771	0 - - 738a43
 cafc126a	0 - - -
+cafcd15e	refused - 91c0d9 -
 cb002202	refused - ee3824 -
 cb02d0df	refused - 717254 -
 cb0363f1	3 be9351 379692 -
@@ -33082,6 +33620,7 @@ cb525d33	3 - 7e9bfb 1de406
 cb538161	refused - bf6b86 -
 cb55fcfb	0 - - -
 cb56fa91	3 ab5080 b7236c -
+cb57c270	0 6aa958 - -
 cb581538	refused - 82b15d -
 cb5b096e	0 1818d6 - -
 cb5c2ffd	0 b59bec - -
@@ -33091,6 +33630,7 @@ cb61d232	refused - 929a37 -
 cb641a90	0 f26a24 - -
 cb68fdfe	0 0bab87 - -
 cb694277	0 065590 - -
+cb696826	0 43876d - -
 cb6b8045	refused - f74685 -
 cb6b9a50	0 - - -
 cb6c508a	refused - 693f21 -
@@ -33108,6 +33648,7 @@ cb7b95f2	0 705829 - -
 cb7c9f2e	3 - 6cefca -
 cb7f01a7	refused - 533806 -
 cb83de3d	refused - eeb73c -
+cb86ce9d	refused - 2811a0 -
 cb8718dc	refused - df4615 -
 cb886598	0 e16f15 - -
 cb887996	3 - 4ff92b -
@@ -33192,6 +33733,7 @@ cbfd2635	0 - - -
 cbfe8c87	refused - f20c63 -
 cbfef9a5	refused - d75349 -
 cbff5974	refused - 4b2b92 -
+cc0257ce	0 c8dc6f - -
 cc0521f1	0 5eea71 - -
 cc054688	refused - dc57ee -
 cc078adb	0 012c8f - ecd2a4
@@ -33235,6 +33777,7 @@ cc534570	refused - 18e62a -
 cc53e47b	3 - a7f4a5 -
 cc549df1	0 7566ef - 628133
 cc56cea9	refused - 2cf547 -
+cc571af1	3 ab5080 08b20c -
 cc594578	refused - af9277 -
 cc596516	3 3dad4a b7181d -
 cc5a2902	0 30ab9a - -
@@ -33301,6 +33844,7 @@ ccb67c8e	refused - d33d0b -
 ccb86329	refused - 0e690e -
 ccb9fdb5	0 37a394 - -
 ccba4a8b	0 012c8f - ecd2a4
+ccbe8898	0 81010c - -
 ccc1c5f7	3 - 9981f6 -
 ccc2d7ba	refused - 5fd397 -
 ccc4750a	0 5b47a7 - -
@@ -33367,6 +33911,7 @@ cd175b2a	refused - 0560e1 -
 cd18c7a9	0 5f56f2 - -
 cd1c12aa	refused - 599e87 -
 cd1d9836	0 ec39b6 - -
+cd1fd5a0	refused - 0dc50c -
 cd20596f	0 f1cc72 - -
 cd234742	refused - 3fa409 -
 cd24cc4d	refused - 0057d7 -
@@ -33470,6 +34015,8 @@ cdb1c24c	0 - - -
 cdb2c836	refused - 250231 -
 cdb45357	3 - 2dfed2 -
 cdb6daf5	refused - efaa0e -
+cdba9efe	0 - - d7ac11
+cdbb6af4	refused - a8756c -
 cdbca1f0	0 70ca3f - -
 cdbdf2e1	0 d9b2ae 658c01 b3f05b
 cdbe484f	0 - - -
@@ -33806,7 +34353,7 @@ cfa1b278	0 - - -
 cfa482c7	0 8a9578 - 1830ae
 cfa5c555	refused - 858ff8 -
 cfa7b16d	0 b1ce0a - f1b513
-cfa97c45	refused - 6b9a59 -
+cfa97c45	refused - c51832 -
 cfaab0fe	refused - 0a7675 -
 cfabc738	0 e7a769 - -
 cfad9c5c	refused - 734efd -
@@ -33839,7 +34386,6 @@ cfceec79	refused - 19f2b4 -
 cfd0175c	0 10159b - -
 cfd107b1	0 ae21cc - -
 cfd24802	0 102e74 - -
-cfd3b89e	0 927b29 - a87c44
 cfd6e378	0 074ef0 - b0b0c8
 cfd8573a	0 b8a955 - -
 cfd93e0e	refused - 2a9291 -
@@ -33859,6 +34405,7 @@ cfec92ec	13 d117fa - -
 cfed642c	0 5b96ea - -
 cfef1731	3 - febecc -
 cfef3e94	refused - ec241f -
+cfef48ec	3 06f961 3353ef -
 cfefbc46	3 3dad4a ceeeb1 -
 cfefed14	0 - - -
 cff0c976	3 3dad4a 6b88ef -
@@ -33879,7 +34426,7 @@ d000a96a	0 3e6301 - -
 d0020c7e	refused - ca6dfd -
 d0027ef1	refused - 295efc -
 d002b64e	3 06f961 414020 -
-d0043d28	refused - 1abafd -
+d0043d28	refused - cfbae3 -
 d0048003	0 a225cc - -
 d004cfb1	0 1bbb5a - -
 d009b712	0 - - -
@@ -33923,6 +34470,7 @@ d03e3066	0 a0ee2c - -
 d03e952e	5 d9b2ae - a87c44
 d03f537d	0 07ff2a - -
 d0415dbf	0 - - -
+d0433094	3 9160d4 69b411 -
 d043bc29	0 96f7e6 - -
 d0444bf5	refused - 18e62a -
 d044e5bc	3 - febecc -
@@ -34001,6 +34549,7 @@ d0aab959	0 - - -
 d0ac1e00	refused - 456374 -
 d0ad93f7	refused - 64ef8d -
 d0b0a907	0 - - -
+d0b2bccd	0 - - -
 d0b3ba72	0 47dcd0 - -
 d0b7ffb9	0 60f923 - -
 d0ba8cab	refused - 7ec171 -
@@ -34010,6 +34559,7 @@ d0c1601a	refused - 83faad -
 d0c5b855	refused - 616f0c -
 d0c5f9be	refused - ec3e7f -
 d0c6a312	refused - 567332 -
+d0c760a2	0 fca81b - bfeae4
 d0c80b8b	0 639dd9 - 755756
 d0c879bc	refused - 459368 -
 d0c9524d	0 63ad8e - -
@@ -34027,6 +34577,7 @@ d0d64f2b	0 fd8631 - -
 d0d67bd8	0 f8b552 - -
 d0d67e27	3 - efd915 -
 d0d79ad0	refused - 742c54 -
+d0d7aef3	3 06f961 55728b 45e479
 d0d8e5b9	0 - - -
 d0db1184	refused - 5e0927 -
 d0dc8613	3 be9351 b69b67 -
@@ -34044,6 +34595,7 @@ d0f25690	0 b0f365 - -
 d0f28487	0 - - -
 d0f43f7d	refused - 5e6c01 -
 d0f7fdee	refused - 3a986b -
+d0f91be3	0 7c9d36 - -
 d0f92d80	refused - a23274 -
 d0f967dc	refused - e6f1ae -
 d0f9f872	0 10159b - -
@@ -34094,6 +34646,7 @@ d14909cc	0 f9f314 - -
 d14914f1	refused - 790c87 -
 d149f1bd	refused - b5f66f -
 d14a0bc3	3 46210d 2b6810 -
+d14cee69	refused - 01f83a -
 d14d7635	3 - 98eea5 -
 d150cdd8	3 dbcae5 c8e06f -
 d1515a64	3 3dad4a 0651ff -
@@ -34113,6 +34666,7 @@ d1636f98	0 3a6e14 - -
 d165e7c7	refused - d1bddb -
 d166363f	0 5432cb - -
 d1663d2b	refused - 94e3b5 -
+d1665d1e	3 516d92 8d7116 -
 d167f977	3 87428f 2f25ef -
 d16a0e40	refused - ab5e55 -
 d16a23a5	refused - b2afe5 -
@@ -34149,6 +34703,7 @@ d19ebd1c	0 - - -
 d19f40db	0 89e7e7 - -
 d19fb496	0 5ff26f - -
 d1a0d2aa	refused - 0a7cf3 -
+d1a2b548	refused - 08b41a -
 d1a3366b	refused - 984377 -
 d1a5020f	refused - 0a5a9e -
 d1a59d49	refused - f87a90 -
@@ -34163,6 +34718,7 @@ d1b55d48	0 264499 - -
 d1b8f623	0 343281 - -
 d1bdb88d	3 840f8c 8ce9b4 -
 d1c02fed	refused - 7abfbf -
+d1c15f55	refused - 12e02c -
 d1c2c1e6	refused - 456374 -
 d1c31748	0 eecd26 - -
 d1c43669	0 - - -
@@ -34189,6 +34745,7 @@ d1e02b4c	3 - 862686 -
 d1e12de2	0 f72c71 - -
 d1e331ac	3 - b28461 -
 d1e33822	0 9771b5 - -
+d1e4d643	refused - 157f9c -
 d1e59bbc	refused - c280cc -
 d1e80758	0 - - -
 d1ea6230	refused - 486f5b -
@@ -34209,7 +34766,7 @@ d20235ed	3 - b1c790 -
 d203c151	0 678f81 - -
 d2073c35	refused - 38deba -
 d2081b3d	refused - 4fd10d -
-d20996d0	3 - 5f1160 -
+d20996d0	3 - c0289b -
 d2099e14	refused - 3ad8dc -
 d20a3660	refused - 1a04dc -
 d20d37d1	0 8855c6 - 38258a
@@ -34254,6 +34811,7 @@ d24101a3	0 13a0bc - f9be15
 d241e187	refused - 488a82 -
 d242465c	refused - 33b9f5 -
 d242c73f	0 de29b5 - -
+d243f016	3 - 7856b4 -
 d2482b36	3 - 2748af -
 d24a25d5	0 24efa1 - -
 d24b2357	refused - 461e62 -
@@ -34334,7 +34892,8 @@ d2c28b3e	refused - d584a7 -
 d2c35499	refused - ac2616 -
 d2c4a47a	0 - - -
 d2c579bd	refused - 7248a8 -
-d2c66c63	0 095e8f - -
+d2c66c63	3 852a47 99c8d8 -
+d2c6f8f2	0 - - -
 d2c92816	0 81b112 - -
 d2c9eb48	refused - f750c9 -
 d2ca260e	refused - 4e295b -
@@ -34434,8 +34993,10 @@ d359485b	0 a70454 - -
 d3595389	0 4b175b - -
 d359f699	0 3a07b7 - -
 d35e60d6	0 2cf153 - -
+d35f09e6	refused - 845992 -
 d35f33e9	3 3dad4a 35daf4 -
 d3607390	0 9befd7 - -
+d361958d	refused - 91c0d9 -
 d361e47a	refused - 0e2446 -
 d3634277	refused - d995d1 -
 d364d609	refused - 785e04 -
@@ -34469,6 +35030,7 @@ d38af660	3 - ece6c6 -
 d38be589	refused - cd44f4 -
 d38e9877	0 4355a4 - -
 d38fd6c8	3 - 93b9f9 -
+d39059ee	0 d9b2ae - -
 d392aa3c	0 631e21 - -
 d394ffd0	0 - - 492b25
 d396aa80	0 - - -
@@ -34480,6 +35042,7 @@ d3a181bf	refused - 79a565 -
 d3a3c980	refused - d9b7fb -
 d3a7772a	3 - 97878d -
 d3a7be52	0 c5da0f - 0a2833
+d3a9283a	3 06f961 ec9456 -
 d3a99df5	refused - 5615e6 -
 d3ab066e	3 840f8c 8ce9b4 -
 d3b07285	refused - a40c8d -
@@ -34526,7 +35089,6 @@ d40d8ba2	0 e64b2a - -
 d40dda38	0 f61059 - -
 d40ddd76	0 205143 - -
 d40e8265	refused - ff27af -
-d40eb716	refused - 46166d -
 d410eb49	0 2980e8 - -
 d4134e15	0 40af68 - -
 d413ee6f	0 4dddd9 - -
@@ -34589,7 +35151,6 @@ d4764c82	0 31c21b - -
 d476ad2a	3 840f8c c96752 -
 d47b50d0	refused - e79258 -
 d47de28e	refused - 68659c -
-d47e3555	refused - 91c0d9 -
 d4845be2	0 917df3 - -
 d4850ea9	0 - - -
 d485ea74	3 - 418058 8d51cb
@@ -34612,7 +35173,6 @@ d49f842b	refused - fe868e -
 d4a18314	3 3dad4a 72fd67 -
 d4a63579	0 202991 - -
 d4a7528d	refused - a227c3 -
-d4a799c8	refused - b06ae5 -
 d4ab2239	refused - 01aed9 -
 d4acd819	refused - 7abfbf -
 d4acdd99	refused - 1f740f -
@@ -34637,6 +35197,7 @@ d4cd9206	refused - 7c1d6f -
 d4cdfd70	0 24d9b3 - -
 d4cf3733	refused - 693f21 -
 d4d0b136	0 8470d5 - -
+d4d0dfa8	refused - e16ddf -
 d4d25f25	refused - 797421 -
 d4d276a3	0 5899ba - -
 d4d38fb4	refused - 0e2961 -
@@ -34729,6 +35290,7 @@ d5554751	0 ab9a32 - -
 d5565ac2	0 879180 - ecd2a4
 d557f150	refused - 7a4ad2 -
 d55c67db	refused - 8ae4d7 -
+d55d8739	0 1b5379 - -
 d55f6dcb	0 bc1cfd - b5f217
 d561fe7f	0 0962c7 - 993f77
 d564b4d0	refused - 4e76af -
@@ -34787,6 +35349,7 @@ d5adf090	refused - 2df181 -
 d5aed2eb	refused - ec241f -
 d5af11f9	0 - - -
 d5afaa2b	0 - - -
+d5b02f4b	0 533bb1 - -
 d5b37d97	refused - e05442 -
 d5b54fb7	0 c50793 - -
 d5b75c49	refused - 8b0517 -
@@ -34829,6 +35392,7 @@ d5f71210	0 dfcd2b - 51a102
 d5f81be4	refused - af1195 -
 d5fa228c	0 - - 4aaace
 d5fa4fd1	0 df20d1 - -
+d606d6ae	0 46e71d - f9fa7d
 d6070553	0 669689 - -
 d60735c5	0 83a69e - -
 d6097178	3 - 602aa5 -
@@ -34973,6 +35537,7 @@ d6f4d0ed	0 209168 - -
 d6f5416f	refused - 397e08 -
 d6f74379	0 e1d5c4 - -
 d6f7912c	0 56d9ce - -
+d6f7d8fc	refused - 616f0c -
 d6fd4d8e	3 - a7f4a5 -
 d701f115	0 1121cf - -
 d702ee48	0 - - -
@@ -34982,6 +35547,7 @@ d703b263	0 926554 - -
 d70577d2	refused - 95c12c -
 d707936a	refused - 0d9392 -
 d7083d74	refused - 4f3c83 -
+d70ad77b	refused - b83c62 -
 d70d3a9b	refused - b44fe7 -
 d70ea633	0 62bb03 - -
 d710cf6d	refused - eca251 -
@@ -35040,7 +35606,6 @@ d7600bf4	0 51cfd4 - -
 d7604729	3 5b5cfe af95b5 -
 d761d09c	0 - - f88dfb
 d761f3fd	refused - eeb73c -
-d76a45f8	refused - 91c0d9 -
 d76a5ba9	3 - 2f974c -
 d76ab7d2	refused - 039de2 -
 d770240d	refused - 18e62a -
@@ -35098,6 +35663,7 @@ d7c5a95d	0 c92e06 - -
 d7c60dc1	0 ef5683 - -
 d7c84d9b	0 2ae522 - -
 d7c91209	refused - 30d18d -
+d7c9afd4	refused - 12e02c -
 d7ca376e	0 e1b660 - -
 d7cd5461	3 3dad4a 06f58a -
 d7cf2c89	0 eadf2b - -
@@ -35108,7 +35674,7 @@ d7d9bb3e	3 46210d b3113a -
 d7db4cae	refused - f24c98 -
 d7db76c6	0 cf77ca - -
 d7dd27b5	0 - - -
-d7dd9187	refused - 9d0489 -
+d7dd9187	3 - d74870 -
 d7dd9c2c	refused - af4925 -
 d7de7d40	3 840f8c 714ff6 -
 d7e0bffb	0 - - -
@@ -35117,6 +35683,7 @@ d7e27ec7	refused - a8664f -
 d7e2b127	0 fc5f37 - -
 d7e70c36	0 0ffe1a - -
 d7e732d3	3 - 4f8029 -
+d7e81574	refused - c7a479 -
 d7ee20ce	refused - 99cdc6 -
 d7ef6692	refused - 0a37f8 -
 d7f1b431	refused - 6766fc -
@@ -35146,6 +35713,7 @@ d81c5a40	3 - ac6b8d -
 d8202a49	refused - 2959fd -
 d821873a	0 53c234 - -
 d824ef6e	refused - ace8df -
+d82750d0	3 - bcb8b0 -
 d8277ae4	0 3fd8b2 - -
 d82a16ad	0 22504b - -
 d82a54b1	0 87428f - -
@@ -35234,6 +35802,7 @@ d8a57618	0 0afb88 - -
 d8a5e93e	0 012c8f - 59e833
 d8a5fe85	refused - 0523da -
 d8a7a9e7	0 - - -
+d8ae33db	3 - 5b7a93 -
 d8ae8043	0 63288b - -
 d8ae8659	3 - 9ca2f6 -
 d8aeafd9	0 7cd01c - -
@@ -35287,6 +35856,7 @@ d8ee24dc	refused - 9a4f75 -
 d8ee43df	6 d6c36b - -
 d8ee8639	refused - 66d76f -
 d8f1ef89	refused - b5f66f -
+d8f663c3	0 6d52d8 - -
 d8f9f132	0 16d278 - -
 d8fb1af2	0 89c102 - -
 d8fbfb46	0 06f961 - -
@@ -35316,6 +35886,7 @@ d92c9d95	0 73e98f - -
 d92e1709	refused - 7abfbf -
 d935e9c1	0 - - -
 d93a0e2a	refused - 18e62a -
+d93b0711	refused - cb96d9 -
 d93ba442	refused - 83e0a0 -
 d93c20db	refused - 8e4a61 -
 d93d1dea	3 d9b5c5 7367f9 -
@@ -35362,7 +35933,9 @@ d97aab05	0 33a33a - -
 d97b642c	refused - 616f0c -
 d97e3056	refused - 33262f -
 d982d14e	refused - 12e02c -
+d983a756	refused - 43cfb3 -
 d983f703	3 - e5ec44 -
+d987741c	0 975e88 - -
 d987e963	0 53224d - -
 d98d86e7	0 ae21cc - -
 d991f7e1	refused - ba57a6 -
@@ -35557,6 +36130,7 @@ dab7a6b0	refused - e5fe56 -
 dab7c920	refused - e8a473 -
 dab7e5a0	0 fb7efb - -
 daba740f	0 b06903 - -
+dabd98c2	0 e045c8 - -
 dabe3495	3 3dad4a 89c508 -
 dabe9fd9	0 7aa397 - -
 dabea3db	refused - c30820 -
@@ -35590,10 +36164,12 @@ dadc022c	3 3dad4a 120982 -
 dadc23fd	refused - bf390b -
 dadeb9cf	refused - 18e62a -
 daea685d	0 8179a3 - -
+daec7dc3	refused - 18e080 -
 daeccb91	refused - 543d3b -
 daf2c216	0 90d7ec - -
 daf3a190	0 - - -
 daf5867c	0 8a7d2a - -
+daf78194	0 - - -
 daf92887	3 - 0cbdfe -
 daf9cae0	0 a55275 - -
 dafa030c	0 ad0fad - -
@@ -35712,7 +36288,7 @@ db9a6e3d	refused - 78b490 -
 db9b7008	3 - 085742 -
 db9c6efc	refused - 2fe4cf -
 db9f8dbe	0 99ff92 - -
-dba025e5	refused - 607528 -
+dba025e5	refused - 7588ee -
 dba1e59e	refused - ca2348 -
 dba24658	3 - 3aaf69 -
 dba6b8d1	refused - 0d6c0e -
@@ -35790,6 +36366,7 @@ dc22812b	refused - 2df181 -
 dc24f3a5	0 1d204b - -
 dc255d3e	0 0c4b61 - -
 dc264768	0 f986ee - 125a02
+dc2721d8	3 9160d4 41b59d -
 dc273c1e	0 156c92 - -
 dc27bb21	0 753893 - -
 dc2a3ea8	3 - 88a56c -
@@ -35902,6 +36479,7 @@ dcd5e517	0 - - -
 dcd65b07	refused - 902e5d -
 dcd66d95	0 08b38e - -
 dcd78faf	refused - 655a61 -
+dcdc0784	refused - d97f1d -
 dcdea16e	0 a7fd35 - -
 dce00474	0 edd3a8 - -
 dce10bc9	refused - 373aed -
@@ -35976,6 +36554,7 @@ dd51eb66	0 2004b3 - -
 dd5203d2	refused - 1ad33b -
 dd5acb24	refused - 99ee20 -
 dd5b9f9f	refused - f0186d -
+dd6173fd	3 06f961 83d660 -
 dd66aab1	refused - 806791 -
 dd67e190	refused - 5d8303 -
 dd68fdcb	3 57fd17 c5224a db969e
@@ -35996,6 +36575,7 @@ dd7f9fdb	3 - 0d21ed -
 dd7fc66f	0 42b661 - -
 dd80e0a1	0 a01de3 - -
 dd8106d2	refused - 353436 -
+dd8427ea	3 d9b2ae 3ce593 a87c44
 dd864a65	0 974061 - -
 dd874f95	3 - fa9e57 a183b9
 dd884d45	refused - c92c13 -
@@ -36035,6 +36615,7 @@ ddc072db	0 705829 - -
 ddc8dd3e	refused - ba82d3 -
 ddc8e8cf	0 ca21c5 - -
 ddc8f676	refused - 347c3a -
+ddca8d25	refused - b83c62 -
 ddcb2c9e	3 - 912dec -
 ddcbd7ab	0 39bb77 - -
 ddcc0893	0 8e4e8f - -
@@ -36050,6 +36631,7 @@ dddfe55b	refused - 196259 -
 dde01c90	0 4355a4 - -
 dde1c492	0 6aa958 - -
 dde2c281	13 d117fa - -
+dde3b4ff	3 ab5080 08b20c -
 dde51aa7	0 945e48 - -
 dde7df8b	0 - - -
 dde7ee60	refused - f90c54 -
@@ -36158,8 +36740,9 @@ de82c375	3 - 0c39ec -
 de83f9b6	0 - - -
 de8490c1	refused - d42b8c -
 de8570d9	refused - f667fb -
+de8976ee	0 3db85c - -
 de8c9b4d	refused - da3531 -
-de8cf2c8	refused - 71a6f2 -
+de8cf2c8	3 - fed4c6 -
 de8e2e78	0 9804ca - -
 de8eab6a	0 cb71e5 - -
 de8ee92b	0 2dde5a - -
@@ -36321,7 +36904,6 @@ df9866f6	0 68ca3f - -
 df9a58b8	3 - 8d359f -
 df9b545d	3 ab5080 f61de6 -
 df9bdbbd	3 - 83e46b -
-df9d073a	refused - 91c0d9 -
 df9e7074	refused - e6c99f -
 df9eab34	refused - d7a461 -
 df9f1f10	refused - 08be06 -
@@ -36394,7 +36976,6 @@ dffa9ce8	refused - 9b81c3 -
 dffb7344	0 879180 - c57fbe
 dffc1544	0 3fc01b - -
 dffe1777	3 dbcae5 c8e06f -
-dffeec6b	0 90d7ec - -
 e000ca39	refused - 91c0d9 -
 e004af43	3 - 1a5025 -
 e007a862	0 8aec94 - -
@@ -36414,6 +36995,7 @@ e01ad4e8	refused - f437ea -
 e01b452f	refused - 9fbfe5 -
 e01c56a5	0 1d8480 - -
 e01cdd87	0 5fcf4f - -
+e0204b10	refused - 01f83a -
 e0214e33	refused - 005d11 -
 e02ece07	3 67ebbd 197c03 -
 e02f6587	0 77d14e - -
@@ -36425,6 +37007,7 @@ e03aef74	refused - 0936aa -
 e03b354d	0 - - -
 e03c1c16	refused - fda8fe -
 e03d06ee	0 f330ba - -
+e041eecd	refused - 91c0d9 -
 e042568c	3 - acaa93 -
 e043d74a	refused - 749514 -
 e04406de	refused - dac8c0 -
@@ -36474,10 +37057,12 @@ e0875bb7	0 - - 8eeed8
 e0882515	refused - d9892e -
 e0891a5e	refused - 1b39a4 -
 e08ca132	0 18ee45 - -
+e08cab94	0 - - -
 e08dcfa2	refused - 1e0ca7 -
 e08f75ad	0 39dbe7 - -
 e090a4b0	refused - 693f21 -
 e091f0ef	refused - a64a75 -
+e092f84b	0 e4426b - -
 e093b727	0 150c0e - -
 e0955c48	3 - 65f07c -
 e09770c6	refused - 2cf547 -
@@ -36526,6 +37111,7 @@ e0c8e83e	refused - 465079 -
 e0ca1465	refused - 693f21 -
 e0caf3b8	0 33b68e - -
 e0cc785c	refused - 38abda -
+e0cfc1f9	refused - 616f0c -
 e0d27102	refused - 7abfbf -
 e0d302b9	3 06f961 414020 -
 e0d3e613	0 993767 - -
@@ -36544,6 +37130,7 @@ e0e3f308	refused - 1f1697 -
 e0e4546c	3 - 22f04b -
 e0e571d5	0 31bf0a - -
 e0e76ff7	refused - 232bc0 -
+e0e9864c	refused - da5cbd -
 e0e9c485	0 - - -
 e0ec7ce5	refused - 8d19ab -
 e0ed2663	0 4f4a3d - 1a835c
@@ -36558,6 +37145,7 @@ e0f3b464	refused - 12e02c -
 e0f4bcef	0 663206 - -
 e0f5946f	0 6fc385 - -
 e0fa17a8	refused - a8ab7d -
+e0fa7797	refused - 18e62a -
 e0fc342f	refused - 6ff3f6 -
 e0fe42c9	0 a115e9 - -
 e0feb0ed	0 6f980c - -
@@ -36617,7 +37205,7 @@ e147409c	0 5a4b3a - -
 e14aec55	0 46ed0a - -
 e14ba9a2	0 90d7ec - -
 e14f205e	refused - be2793 -
-e14ff134	refused - 3f4038 -
+e14ff134	0 ad42ef - -
 e1500387	0 d9b2ae - 42c5e7
 e1509bc9	0 88f9e6 - -
 e1544f2d	0 7215a8 - -
@@ -36696,12 +37284,13 @@ e1cbf78a	0 - - -
 e1d2ad1f	refused - ea2911 -
 e1d5133e	3 - 5a74d2 -
 e1d98784	0 fb1055 - 7681a0
+e1da4621	0 f98e96 - -
 e1db5d6d	refused - 7abfbf -
 e1dc5246	3 - cda40b -
 e1dcc301	0 09be6c - -
 e1dd8e8d	refused - 726725 -
 e1e215a2	refused - 9340c2 -
-e1e23122	refused - 1abafd -
+e1e23122	refused - cfbae3 -
 e1e2e925	refused - 24fc17 -
 e1e306d9	refused - b90321 -
 e1e52d71	3 - e3212b -
@@ -36754,7 +37343,7 @@ e23799e4	refused - 616f0c -
 e23852f9	0 8183bb - -
 e238f98a	0 - - -
 e2397fbe	0 012c8f - ecd2a4
-e23b2c9e	3 7aa397 97a635 -
+e23b2c9e	3 7aa397 33aa1a -
 e23ef5fa	refused - 8d1539 -
 e23f1cb4	3 3dad4a 83ba62 -
 e240d4d9	refused - 541f84 -
@@ -36810,6 +37399,7 @@ e292a824	0 - - -
 e2944116	refused - f1b6db -
 e299fd2c	refused - 8dac1a -
 e29b51a7	0 10159b - -
+e29bd9ff	0 735c90 - -
 e29cb2cf	no-end - - -
 e29ea046	refused - 567d02 -
 e29f3bca	refused - 4ec549 -
@@ -36865,6 +37455,7 @@ e2e3c348	3 - fed4c6 -
 e2e4c8d4	0 a9e85c - -
 e2e4fbaf	0 a2effe - -
 e2e50402	refused - ecc9aa -
+e2e57af1	0 63b14c - -
 e2e68396	refused - dd0b01 -
 e2e72c16	refused - 91c0d9 -
 e2e759da	0 385baf - -
@@ -36969,6 +37560,7 @@ e3712050	3 - 912dec -
 e371524b	0 - - -
 e3719b11	0 8ebd85 - -
 e37383fe	refused - 867702 -
+e37457f5	refused - 828766 -
 e374a2da	refused - 24cbb3 -
 e3765ac9	0 7f3100 - -
 e377f10a	3 - 5c6d69 2ae38a
@@ -36985,6 +37577,7 @@ e38b4199	refused - ca3425 -
 e38c4d6f	0 06f961 - -
 e38d584e	0 8470d5 - -
 e38f92ec	0 30d5bc - -
+e390157e	0 9858e4 - -
 e390a6e8	refused - 616f0c -
 e390ccb8	3 - c95af4 -
 e391977b	0 36bbe5 - -
@@ -37027,6 +37620,7 @@ e3cfaeb9	0 ab76ea - -
 e3cff1ad	0 971fe3 - 02138f
 e3d06bbb	0 dc51b8 - -
 e3d0886a	0 ab1917 - -
+e3d1e689	refused - c0a385 -
 e3d21138	refused - cfa39d -
 e3d38da2	refused - cbc6b5 -
 e3d44691	3 - 71e6f4 -
@@ -37036,7 +37630,9 @@ e3d723cb	refused - 0d19e9 -
 e3d7f562	3 - 224d92 -
 e3d97355	refused - cc05ee -
 e3da4634	0 622bcd - -
+e3db7fde	refused - 616f0c -
 e3ddad31	3 3dad4a b40871 -
+e3e171ad	refused - 693f21 -
 e3e35b66	0 887a55 - -
 e3e670ba	0 d11ab6 - d693fe
 e3e771fd	refused - 6d6ce2 -
@@ -37072,6 +37668,7 @@ e41324ba	3 b3eacf b792b4 -
 e4147cb3	refused - f1db64 -
 e414b35d	0 530988 - 4a7514
 e417e8ee	0 - - -
+e418681a	refused - 01d204 -
 e419926e	refused - 81060e -
 e41cf06c	refused - b5ea00 -
 e41e0f89	0 97056b - -
@@ -37079,7 +37676,7 @@ e41fc2d7	0 43fd56 - -
 e4217b47	refused - ac2dda -
 e424a852	refused - 8e4a61 -
 e425695e	0 13d737 - 287a25
-e4259aa2	refused - 1abafd -
+e4259aa2	refused - cfbae3 -
 e427a54e	refused - 8100b9 -
 e427ce18	refused - a40c8d -
 e428ec3e	refused - 5a502a -
@@ -37156,6 +37753,7 @@ e4983fd5	0 76c4dc - -
 e499a280	refused - eff413 -
 e49aa0ee	0 - - -
 e49b48a2	0 8b5562 - -
+e49ca977	0 - - -
 e49f55fb	3 - 894dce -
 e49fd2a3	3 - 693835 -
 e49fef4b	3 ab5080 e9d209 -
@@ -37186,7 +37784,7 @@ e4c25ab0	refused - 60c157 -
 e4c58f3c	3 - 4beec9 -
 e4c7ffae	refused - 81e307 -
 e4c801b9	refused - f2f041 -
-e4c90587	refused - 5a6743 -
+e4c90587	refused - d69770 -
 e4c939ae	3 - 0ccecd -
 e4c97b41	3 - 4e5e65 -
 e4c9f70d	refused - fc8704 -
@@ -37209,6 +37807,7 @@ e4d90956	3 - 6cda47 -
 e4d9ca3b	0 993767 - -
 e4daec71	0 11861e - -
 e4e8fc6d	refused - 91c0d9 -
+e4ea09fc	3 ab5080 7584d5 -
 e4ebdd95	refused - 91c0d9 -
 e4ec6291	4 7aa397 - bc6977
 e4ecd406	5 475c1e - -
@@ -37220,6 +37819,7 @@ e4ef9227	3 - b645e7 -
 e4f0ed15	0 e9720d - -
 e4f3f422	0 012c8f - ecd2a4
 e4f52317	0 - - -
+e4f5ace5	3 ab5080 691b2b -
 e4f69541	refused - c24d54 -
 e4f9f1a4	0 - - -
 e4fbdf7d	3 06f961 3830ab -
@@ -37250,13 +37850,16 @@ e51be7ea	0 b7a550 - b594cd
 e51e4ff7	0 - - -
 e51f7544	0 - - -
 e51fc618	3 3dad4a 5dd770 -
+e524ca41	refused - 466caa -
 e52633f0	0 78af24 - -
 e5265d66	3 - 42330e -
 e528976c	refused - 34d3d6 -
 e52b9438	refused - b38521 -
 e52e5008	0 13d737 - 287a25
+e52e75b5	refused - 91c0d9 -
 e52eaad0	refused - 7bec29 -
 e52fd9bb	0 53c234 - -
+e5307c5d	0 1559b5 - daa6c7
 e530c2a8	0 - - -
 e5320e48	refused - 91c0d9 -
 e53277e4	0 09afad - -
@@ -37433,11 +38036,13 @@ e64290a3	3 - fb109f -
 e64479c7	3 46210d bb39b3 -
 e645097e	refused - 7c53d7 -
 e645a414	3 3dad4a 53d8d5 -
+e645c5cf	refused - 12e02c -
 e6477785	0 - - -
 e648f7b8	0 879180 - ecd2a4
 e65179cd	refused - cacd69 -
 e6519458	refused - c2b40b -
 e651ae19	refused - be6a71 -
+e65225fd	refused - d4d5fa -
 e65241b2	3 840f8c 84f493 -
 e653f953	3 - 779cd5 -
 e6540757	0 879180 - ecd2a4
@@ -37475,6 +38080,7 @@ e6812a82	0 - - -
 e6836201	0 746037 - -
 e68445f3	refused - 72982e -
 e6848b93	0 ec3ddb - -
+e6850a53	refused - a8756c -
 e68541c5	0 - - -
 e686bc40	0 1edcad - -
 e68792a9	0 - - -
@@ -37537,6 +38143,7 @@ e6e3fefb	0 71840b - -
 e6e4524f	refused - 9e5179 -
 e6e50fe2	0 - - -
 e6e619a5	0 206396 - -
+e6e6b771	0 df645f - 9586eb
 e6e9be58	refused - 8bd33d -
 e6ecb2fc	3 043a71 9e6412 -
 e6eece34	0 074ef0 - 6f1250
@@ -37623,6 +38230,7 @@ e7720173	0 06f961 - -
 e7727fc7	0 - - -
 e772cd3d	refused - bf6b86 -
 e7733ee9	0 8f8a7f - e59b9c
+e773b700	refused - 18e62a -
 e778c55c	0 - - -
 e77aae26	refused - 7bf013 -
 e77d6e98	0 4eca7e - -
@@ -38163,6 +38771,7 @@ eaab04d6	refused - 1be7e7 -
 eaad7b62	refused - 50b5b9 -
 eaaf40e6	refused - 0315ed -
 eab10178	refused - bf65c0 -
+eab21199	refused - 128991 -
 eab25f6b	0 f5bde7 - -
 eab5aad1	refused - cf2ffd -
 eab5f105	0 - - -
@@ -38203,6 +38812,7 @@ eae39617	refused - 679acf -
 eae55ede	0 b7aad4 - -
 eae79fa2	refused - 393bd1 -
 eae83b99	0 - - -
+eae9a3d4	refused - c933f8 -
 eae9be81	refused - f26960 -
 eaed3d3e	refused - a8f018 -
 eaed9acb	3 - 019752 -
@@ -38224,12 +38834,12 @@ eb0b0dc9	refused - 9e7ab5 -
 eb0de849	3 - 656e47 -
 eb0ded79	3 be9351 dcf23f -
 eb1080c0	refused - ef0982 -
-eb10af99	refused - b06ae5 -
 eb11b8ff	0 879180 - ecd2a4
 eb139e4c	0 - - b14cf9
 eb145786	refused - 1ab47b -
 eb1460f8	0 0d3adb - -
 eb181468	3 - dd7129 -
+eb19a479	0 d35598 - -
 eb1c0554	3 - 1f6988 -
 eb209c56	3 605244 09ac60 00e52a
 eb2146cc	refused - 5be298 -
@@ -38249,8 +38859,10 @@ eb29e3e0	refused - dd4f14 -
 eb2bf972	0 943379 - -
 eb2c98fc	0 - - 948f1c
 eb2ce350	refused - 968442 -
+eb2f4331	0 - - -
 eb342776	refused - 40c23d -
 eb344f07	0 4aa0da - -
+eb3897d6	0 2febd3 - a87c44
 eb39e7da	0 def34d - -
 eb3bf2a3	0 64155a - -
 eb3f2249	refused - d9f59d -
@@ -38317,6 +38929,7 @@ eba6ac40	refused - 4bef2f -
 ebab4321	0 - - -
 ebac9b59	0 10159b - -
 ebb527af	refused - 31fb1d -
+ebb6d069	3 daee1c d2f52b -
 ebbaa808	refused - 468824 -
 ebbbca5f	refused - d621a3 -
 ebbc6e04	refused - 873694 -
@@ -38390,6 +39003,7 @@ ec2bcafa	refused - 459368 -
 ec2d93b6	refused - 14ed00 -
 ec302cde	0 8d9cef - -
 ec30fcf5	refused - 65964f -
+ec325ac5	0 775456 - b92c48
 ec378f85	3 be9351 bf599e -
 ec3b86d6	refused - 86513c -
 ec3b8e29	0 - - -
@@ -38402,6 +39016,7 @@ ec4ba72a	0 06fb3c - -
 ec4bb6b3	refused - b4549a -
 ec4e3d40	0 - - -
 ec4ec149	0 d777db - -
+ec4ffb63	0 b99c8f - -
 ec50d51f	0 d09b44 - -
 ec5511cf	refused - db3dd9 -
 ec5665ad	3 - 0843e2 -
@@ -38545,6 +39160,7 @@ ed2d1fda	refused - a1db40 -
 ed2d91ce	refused - 9e7679 -
 ed2e14ba	3 3dad4a 83ba62 -
 ed2ecdf1	0 879180 - a61b8b
+ed2f1330	3 06f961 bf2e67 -
 ed308ab8	0 e0d082 - -
 ed30c26c	0 d11ab6 - b023f7
 ed3412de	refused - 040485 -
@@ -38588,6 +39204,7 @@ ed65bb0f	0 - - -
 ed671b50	9 06f961 - -
 ed676855	0 64f06c - -
 ed67d6fa	0 6aa958 - -
+ed68a355	0 563b92 - -
 ed6a5f37	0 20af36 - -
 ed6b1282	0 80ef33 - a1c2c8
 ed6bcc0a	0 e1fec8 - -
@@ -38614,6 +39231,7 @@ ed90d035	0 e548dd - -
 ed9213a4	0 8613f0 - -
 ed95c374	refused - a8f018 -
 ed983fbf	0 b07324 - -
+ed99e7ef	refused - 9bc92a -
 ed9ab1b9	refused - 2ef2f1 -
 ed9b98e4	0 - - -
 ed9bbe02	refused - 7bec29 -
@@ -38621,6 +39239,7 @@ ed9c3eb3	0 f46274 - -
 ed9c8b58	3 - e32065 -
 ed9eda2a	refused - b92a10 -
 eda00609	0 250863 - -
+eda00cba	0 - - -
 eda0c7e7	3 3dad4a 8258a4 -
 eda0fe4e	refused - 60fafa -
 eda539fb	0 d1d6ad - -
@@ -38628,6 +39247,7 @@ eda57d83	refused - c1f6de -
 edad9587	3 605244 522198 00e52a
 edadd9f4	3 21726c a98167 -
 edaefd57	refused - 8e4a61 -
+edaf07c0	0 - - -
 edafba41	0 2afedd - 52def0
 edb09102	3 - 3e2500 -
 edb118a4	refused - 3ce14b -
@@ -38645,6 +39265,7 @@ edbf4495	0 fb1055 - 53be95
 edc19a95	0 9422b9 - -
 edc23340	0 1f2b05 - 69237e
 edc23633	0 89af5a - -
+edc361d9	refused - 8d13c9 -
 edc79132	0 a2a3a0 - -
 edc91145	0 dfff4e - -
 edc97c3c	0 a6e2b7 - -
@@ -38660,6 +39281,7 @@ edd53d75	refused - 2b0bfb -
 edd8dcba	0 64558e - -
 edda8d23	3 - 75dba5 -
 eddbec6c	refused - e1dd7d -
+eddc1fd5	3 - 5b7a93 -
 edddcb5a	0 10159b - -
 edddf616	refused - b87d98 -
 ede085b3	refused - cf7aa3 -
@@ -38687,6 +39309,8 @@ ee0088c0	0 a54945 - -
 ee00e172	refused - ceb226 -
 ee0321e8	refused - 672ccb -
 ee03a770	0 16342f - -
+ee052641	refused - 91c0d9 -
+ee06f55c	0 - - -
 ee0838cb	0 12f37a - -
 ee0af51c	0 e2ca27 - -
 ee0ba846	refused - 600c2f -
@@ -38718,6 +39342,7 @@ ee33b1c4	refused - ec29ad -
 ee34d939	0 a2bdc4 - -
 ee35853e	0 - - -
 ee37c1b4	3 - e086b9 -
+ee37ea73	0 43876d - -
 ee39920a	0 1b5efd - -
 ee3a7247	0 - - -
 ee3b710b	refused - 807f5e -
@@ -38747,7 +39372,8 @@ ee5eb4fd	refused - 12e02c -
 ee5ede75	refused - 616f0c -
 ee5f4c16	refused - e6eea3 -
 ee614153	0 - - -
-ee64f7e4	refused - 71a6f2 -
+ee62c5c5	0 - - -
+ee64f7e4	refused - 8576c0 -
 ee65a890	0 971fe3 - 02138f
 ee661d70	3 52ee82 cd7178 -
 ee66a520	0 25649b - -
@@ -38770,6 +39396,7 @@ ee820288	0 53c234 - -
 ee82b538	refused - d1bea7 -
 ee834573	3 - fed4c6 -
 ee841ca4	refused - e77584 -
+ee84318a	0 - - -
 ee84e578	3 - 401964 56862c
 ee8530e1	0 4da6b9 - -
 ee88397f	0 eca924 - -
@@ -38876,6 +39503,7 @@ ef35ff16	0 - - -
 ef36fdc4	0 - - 8eeed8
 ef392525	refused - 7abfbf -
 ef3f396b	3 3dad4a e2adf8 -
+ef43161c	0 d9b2ae - ae5b46
 ef431769	0 890d03 - -
 ef43672b	refused - 65bf2c -
 ef43faa3	3 - 27c0a1 -
@@ -38889,6 +39517,7 @@ ef4b3efa	0 bd32a6 - d399b8
 ef4e18b4	refused - 7f51fd -
 ef50be17	0 64e211 - -
 ef53b8a1	refused - a3a212 -
+ef549adb	refused - 67692f -
 ef54fa17	refused - f20c63 -
 ef558c0d	0 f4ec5a - -
 ef5cb568	3 - 5c8d2f -
@@ -39006,7 +39635,6 @@ f026c29f	refused - 677ebc -
 f0284e83	refused - e34067 -
 f029845a	no-end - - -
 f029dd01	refused - bb099f -
-f02a828c	refused - 46166d -
 f030880d	3 - ab00bb -
 f031b11f	0 - - -
 f03210bc	refused - bc3b0b -
@@ -39058,6 +39686,7 @@ f07208d3	refused - 7abfbf -
 f0734a2f	refused - c93065 -
 f075aeb8	refused - 77dd0b -
 f076e695	3 3dad4a f109ce -
+f07c55ed	refused - 616f0c -
 f07da57e	refused - c5092e -
 f07dce18	0 - - -
 f07e0cc0	0 898f81 - d1795d
@@ -39077,6 +39706,7 @@ f08f62dd	0 - - -
 f0901a5e	3 - 01a819 -
 f09081ee	refused - ac8eb6 -
 f0912875	refused - fb159f -
+f091efe1	refused - 12e02c -
 f0946f2a	refused - 04f525 -
 f098c5f3	0 f72c71 - -
 f0a0952a	0 879180 - 1de406
@@ -39095,6 +39725,7 @@ f0ba7c06	0 74f073 - -
 f0bbe6b5	0 10159b - -
 f0bc3f89	refused - b76438 -
 f0bf1634	0 10159b - -
+f0c3ddfe	refused - 12e02c -
 f0c4c26b	0 da99fa - -
 f0c4e1ba	0 eb0b8c - 820c85
 f0c9c7db	3 d9b2ae 2d0813 ecd2a4
@@ -39141,6 +39772,7 @@ f10194ee	0 13d737 - 287a25
 f104c0ba	0 c75e67 - -
 f1067aa8	0 - - -
 f109582d	3 - b15e03 -
+f10bccb5	0 6aa958 - -
 f10c0bf5	0 - - -
 f10c7638	refused - 4c05e5 -
 f10cd842	3 - 25631b -
@@ -39251,6 +39883,7 @@ f1b7e818	3 - 506972 -
 f1b8b1ee	0 4515e9 - -
 f1ba7de1	0 e16f15 - -
 f1bbf452	refused - 616f0c -
+f1bccd39	refused - bd4d0b -
 f1bd49dc	0 32a7f7 - cf5dc0
 f1bed3ea	3 3dad4a 5dd770 -
 f1bf1875	0 - - -
@@ -39285,6 +39918,7 @@ f204c25b	0 879180 - 1de406
 f2050c04	refused - 18e62a -
 f2071962	refused - f01537 -
 f2081b80	refused - 55b413 -
+f2097e1f	0 d9b2ae - ee089c
 f20a65ac	0 - - 5fae2b
 f20b00ae	refused - 12e02c -
 f20b3606	0 7bf0cc - bf4c8e
@@ -39446,7 +40080,6 @@ f3006def	0 - - -
 f3008a72	0 6cdc60 - 020a5b
 f300db61	0 - - -
 f302f835	0 b32980 - -
-f3035416	refused - 91c0d9 -
 f304a466	0 f1cc72 - -
 f305a849	0 - - -
 f30616f4	refused - 9250f9 -
@@ -39482,6 +40115,7 @@ f33815c4	0 - - -
 f33943b8	0 5ffe72 - -
 f33a9f1c	refused - 18e62a -
 f33b07fe	3 - 0fac44 -
+f33b3107	0 8b2a17 - -
 f33c06c5	0 15d2f1 - -
 f33e7791	0 - - -
 f341320b	0 dc1760 - -
@@ -39651,6 +40285,7 @@ f435d79b	3 - e8a070 -
 f43664e1	3 3dad4a 4059d4 -
 f4374719	refused - 17637c -
 f437bd04	0 a115e9 - d261b2
+f4382d27	refused - 71fb05 -
 f4394b9f	refused - 49fd4e -
 f43979d2	refused - 92fea9 -
 f43c669d	refused - cbe233 -
@@ -39912,7 +40547,6 @@ f5b370a6	0 926554 - -
 f5b3eb86	0 7e53c1 - -
 f5b88d54	refused - c6b008 -
 f5b9ca17	3 - 022550 -
-f5bb603e	refused - 91c0d9 -
 f5bbfc59	0 cc876c - -
 f5bde00a	3 - 1af1c9 -
 f5c0501c	0 979585 - -
@@ -39930,6 +40564,7 @@ f5d8022b	0 - - -
 f5d8f6d7	refused - 682e80 -
 f5d92519	3 - b15e03 -
 f5db8166	0 ef5683 - -
+f5dc7093	refused - 199cd8 -
 f5de00f1	0 ef5683 - -
 f5dfbde5	0 2d86a4 - 09a7ea
 f5e0a79b	0 a1fb50 - -
@@ -39956,6 +40591,7 @@ f5fce9f0	3 d9b2ae d13d9a 52def0
 f5ff3e32	3 - ea7802 373c71
 f5ffca6c	refused - 00e83b -
 f600196f	0 4a057b - 893166
+f6009cee	0 f0f1fe - -
 f601909c	3 - 8e9eac -
 f6033209	refused - 31691b -
 f60787fc	refused - 58ca2c -
@@ -39963,12 +40599,14 @@ f609af08	3 - 8fd13e d45ae1
 f60a41bd	3 - 95f534 -
 f60d2911	0 e16f15 - -
 f60eeff3	refused - 9fd10c -
+f6103984	refused - 616f0c -
 f6119bee	0 3abf62 - 7d3782
 f611a23b	refused - 15fb24 -
 f618fd1a	refused - 256e90 -
 f61a1076	refused - cb30f2 -
 f61a5afa	0 dfff4e - -
 f61db47f	0 - - -
+f61f3123	0 bd17f0 - -
 f61fb879	refused - 147e50 -
 f620102c	0 - - -
 f62119ce	0 e74fc2 - -
@@ -39976,7 +40614,7 @@ f6251071	refused - 18e62a -
 f6284970	refused - 91c0d9 -
 f629c196	refused - fa3f79 -
 f62ac8e0	0 631e21 - -
-f62f780f	3 - 5f1160 -
+f62f780f	3 - c0289b -
 f630412d	0 f56226 - -
 f6324f50	3 - 2f974c -
 f633efa9	refused - 2c0c83 -
@@ -40008,6 +40646,7 @@ f64e4b15	refused - 62c618 -
 f64e508b	refused - 0e3b97 -
 f64e6475	0 f34fe6 - -
 f651702e	0 012c8f - ecd2a4
+f6522304	refused - 616f0c -
 f65423e6	3 - 882f97 -
 f6550136	refused - 735c36 -
 f6567570	refused - 7cbd66 -
@@ -40024,6 +40663,7 @@ f66ba1fd	refused - 22dd92 -
 f66ec640	0 24aaff - -
 f67294d8	refused - b0f84e -
 f6739ffb	0 d71db0 - -
+f674d844	refused - f864fd -
 f6757931	refused - 443e04 -
 f6778e24	refused - 7bd549 -
 f678092c	0 012c8f - ecd2a4
@@ -40101,6 +40741,7 @@ f6f3daf5	refused - cf060c -
 f6f5653e	refused - 7a0869 -
 f6f9179c	0 cf5dc6 - 2e393a
 f6fa4e2e	refused - 8617e9 -
+f6fc2eb1	refused - 12e02c -
 f6fd5457	0 926554 - -
 f6fd9305	0 - - -
 f7038f75	0 - - -
@@ -40178,6 +40819,7 @@ f76276b5	refused - 35b6b5 -
 f765cd45	3 840f8c c796d1 -
 f7675bc2	0 10159b - -
 f76b8835	0 f16a69 - -
+f76c046f	0 d9b2ae - 1c3c08
 f76db989	0 fb6e1c - 3b5970
 f76f2720	refused - 08d2e2 -
 f770479a	0 d713b4 - -
@@ -40209,12 +40851,14 @@ f79b3e70	0 154b01 - -
 f79d2bad	refused - fa84bb -
 f79f633d	0 23f1cc - -
 f79f99a4	refused - a23998 -
+f7a0c7db	0 587680 - -
 f7a2efbb	0 d9f55c - -
 f7a633cc	refused - df8ff1 -
 f7a78622	3 - b3ecd3 -
 f7a94ddb	refused - 12295b -
 f7aa4276	refused - 2814c0 -
 f7ac77a2	refused - d584a7 -
+f7ae7e6f	0 eedb85 - a78131
 f7aea7f6	3 - fb7403 -
 f7b02a02	refused - 1f0245 -
 f7b13a37	refused - 13f315 -
@@ -40391,6 +41035,7 @@ f8a38902	refused - 18e62a -
 f8a5ebcc	0 ef5683 - -
 f8a64649	3 3dad4a 2f14cf -
 f8a8f5c5	0 e2e236 - 8993c1
+f8abad7a	0 c39da0 - -
 f8abcf97	3 - ace28c -
 f8ac2346	0 6aa958 - -
 f8adbd39	3 3dad4a 4f33f4 -
@@ -40414,6 +41059,7 @@ f8cc0572	0 001381 - -
 f8cc3649	refused - 211bf7 -
 f8d08d72	0 3bf3f3 - -
 f8d08f71	3 - fed4c6 -
+f8d0b73d	0 7f17b3 - 3de3fb
 f8d21a68	0 81ca2b - -
 f8d2d71e	refused - 111e68 -
 f8d30da6	refused - 0ba404 -
@@ -40439,7 +41085,6 @@ f8eaca08	3 - 405435 -
 f8f03ab7	0 998fb5 - -
 f8f4eb19	0 9a9fdd - 6a5c00
 f8fa3930	refused - 679acf -
-f8fb30b1	refused - b06ae5 -
 f8fe5af2	refused - d03ac2 -
 f9057597	refused - e559c5 -
 f9059f13	refused - 5d321a -
@@ -40449,7 +41094,6 @@ f9075c68	0 97698e - -
 f90789c5	0 eae815 - -
 f909979e	0 e4426b - -
 f90cc2dc	refused - a40c8d -
-f90de54a	refused - 10e320 -
 f9110f0b	0 - - -
 f9157a90	0 24024e - -
 f916b841	0 a12ff0 - -
@@ -40459,7 +41103,7 @@ f91bdae3	3 - b017bd -
 f91e361e	0 a5cbf3 - -
 f92021ce	refused - 55b36f -
 f921e5b0	3 - e554a7 -
-f922381a	refused - 0c1666 -
+f922381a	refused - 5b8218 -
 f9235c26	refused - 501cc1 -
 f924350d	0 68ca23 - -
 f924648c	0 - - 634954
@@ -40515,6 +41159,7 @@ f969935b	0 e14c1d - -
 f96a8023	refused - f28fbd -
 f96ae438	refused - d2f752 -
 f96c2e67	0 001f43 - -
+f96dbd27	0 ab5080 - -
 f96ee961	refused - f8a0ce -
 f970ea35	0 - - -
 f9716482	refused - 5b0766 -
@@ -40546,6 +41191,7 @@ f99f0cf8	3 - 7e9bfb 1de406
 f9a07b12	refused - 411456 -
 f9a0d7af	3 - 999b03 -
 f9a15771	refused - 5e6c01 -
+f9a2ca6d	refused - 7abfbf -
 f9a30f16	0 9980a8 - -
 f9a3c502	3 b3eacf f4038a -
 f9a3d889	refused - 6cc84d -
@@ -40569,7 +41215,6 @@ f9bcf7fc	3 a93391 4f2a86 -
 f9bdc991	0 - - -
 f9c2bb73	0 046ecd - -
 f9c8af9d	refused - 30d18d -
-f9cb9166	refused - 91c0d9 -
 f9cc01a0	0 459b73 - -
 f9ce7107	0 7a3ac6 - -
 f9d0074b	0 45c621 - aa12f2
@@ -40578,6 +41223,7 @@ f9d42045	3 - 2f974c -
 f9dd451b	0 8470d5 - -
 f9dd936d	3 ab5080 e4d100 -
 f9ddc0de	refused - 0b128d -
+f9dee618	0 bb2e8e - -
 f9df81d6	0 5a5807 - -
 f9e1ebe7	3 - 69af47 -
 f9e4753a	refused - ed0d08 -
@@ -40682,7 +41328,7 @@ fa7946f2	0 ea52ea - -
 fa7afa89	3 - 1fd901 -
 fa7bf75c	0 2dc147 - b7e591
 fa7c7ce1	refused - 5e16d7 -
-fa7de650	3 - 5f1160 -
+fa7de650	3 - c0289b -
 fa7f7aa8	0 - - -
 fa80003a	refused - b34d40 -
 fa80e48c	0 fac864 - -
@@ -40703,6 +41349,7 @@ fa9788b3	3 - 4bef01 -
 fa99bdb4	refused - fe973a -
 fa9cee68	0 9904b7 - -
 fa9d8a87	refused - 0b4a72 -
+faa3a565	refused - c2f5ba -
 faa4d4be	3 f3559f 2e197a -
 faa9bf00	0 - - -
 faac020e	refused - 150123 -
@@ -40717,6 +41364,7 @@ fab9efe0	0 979d9c - -
 faba3d47	3 - e66f4a -
 faba6f98	refused - 2839f1 -
 fac0c050	0 8a9578 - 7d039c
+fac0f433	3 9160d4 2f947f -
 fac11436	refused - 10fc40 -
 fac1694b	0 - - -
 fac1994b	refused - d69f12 -
@@ -40788,7 +41436,8 @@ fb1e886e	refused - 600542 -
 fb1ed350	0 a12b7c - -
 fb1f1002	3 - 71e6f4 -
 fb1f36a9	refused - a51629 -
-fb1fe0c3	refused - 44bb0b -
+fb1fe0c3	refused - c957d8 -
+fb201f6d	0 ab5080 - -
 fb218059	0 - - -
 fb2393d1	refused - 31baa5 -
 fb23e970	0 275f8f - -
@@ -40904,6 +41553,7 @@ fbcdd33e	0 6dd795 - -
 fbcf104e	refused - 64cd0d -
 fbd41daa	0 fd00af - -
 fbd52d70	refused - 6eaac9 -
+fbd57fb9	0 b09fcc - a78131
 fbd92c7d	3 - 2191a0 -
 fbdba6e3	refused - 2d4471 -
 fbdc5f6f	0 c509c5 - -
@@ -40919,6 +41569,7 @@ fbe7b63f	refused - ec55a3 -
 fbe7c220	0 7d5ad3 - -
 fbeaef3a	0 879180 - ecd2a4
 fbecda42	0 318866 - -
+fbee5ee9	0 355d0e - -
 fbf134dc	0 ce4eb3 - -
 fbf21641	refused - 3e0478 -
 fbf27ba3	0 3d8599 - -
@@ -40955,7 +41606,6 @@ fc17b778	0 - - -
 fc1937d4	7 06f961 - -
 fc1b5b84	refused - af937d -
 fc1bfa64	refused - d5c501 -
-fc1dcf5b	refused - 91c0d9 -
 fc1e130a	6 d6c36b - -
 fc1f3ec1	0 b9c5cb - -
 fc2101e2	refused - 128a0c -
@@ -40973,7 +41623,7 @@ fc33eaa5	refused - 863ae6 -
 fc342b10	refused - 81a61d -
 fc3d5857	refused - a40ad8 -
 fc3f259f	refused - 18e62a -
-fc4096f1	0 - - -
+fc4096f1	refused - 10b2e2 -
 fc42a31e	refused - 18e62a -
 fc43c138	3 3dad4a 5b4bc4 -
 fc46b7de	0 90d7ec - -
@@ -40999,6 +41649,7 @@ fc599a72	0 4b84ae - -
 fc5bc60b	refused - 8b0517 -
 fc5f1686	refused - 47f7cf -
 fc5fcc65	refused - 70f855 -
+fc607720	0 e2c551 - 34a61a
 fc645215	refused - 14ed00 -
 fc65f1e1	refused - e63675 -
 fc6c0475	0 62c9b0 - -
@@ -41022,6 +41673,7 @@ fc7d3fa0	refused - b831c6 -
 fc7fbb4d	refused - 5b8a73 -
 fc80c08a	0 f5fae2 - -
 fc846816	0 90d7ec - -
+fc8be5b1	0 437d57 - d613ae
 fc8c3426	refused - ba0e52 -
 fc8db24f	3 d9b2ae 20a4fd f59434
 fc8e4959	refused - 71040d -
@@ -41033,6 +41685,7 @@ fc97262e	0 - - 24c3f4
 fc9c09d3	refused - 00d790 -
 fc9c6a20	0 092499 - -
 fc9ee56b	refused - b00282 -
+fca40132	3 06f961 d2c8bd -
 fca4403b	0 2e5413 - 410688
 fca58312	refused - 046506 -
 fca6a8ba	refused - 12e02c -
@@ -41048,8 +41701,10 @@ fcb8a71b	0 ae6dca - -
 fcb8ce27	0 13d737 - 287a25
 fcb9fae5	refused - bf7855 -
 fcba24d5	0 64c7ea - -
+fcbe62a3	refused - b83c62 -
 fcc03d6d	0 3b25a5 - 62284b
 fcc08d3e	0 18ee45 - -
+fcc39a5d	refused - cea572 -
 fcc49b74	refused - 25b8e0 -
 fcc56cbf	3 1abd16 d76d33 288383
 fcc57734	refused - 1be708 -
@@ -41330,6 +41985,7 @@ fe7cc290	0 - - -
 fe7e6e6f	refused - ec241f -
 fe7e85a0	0 d129b7 - -
 fe7ed40a	0 a8d0cd - 52def0
+fe800fef	refused - 18e62a -
 fe815ef5	0 7a00e8 - 7ab6e6
 fe81aae8	3 840f8c 9b6494 -
 fe81e0e9	refused - 67b153 -
@@ -41426,6 +42082,7 @@ fefa8590	refused - 40d491 -
 fefba467	0 7fab81 - -
 fefe85ae	3 - 7a6773 -
 feff1ac7	3 - f02d76 -
+ff01479a	refused - 693f21 -
 ff01af3b	0 a115e9 - -
 ff01e094	3 - 405435 -
 ff057f54	0 076320 - baabe2
@@ -41442,6 +42099,7 @@ ff17263d	0 712b42 - -
 ff1914d8	0 9fb4c5 - -
 ff19f7e0	3 840f8c cf9490 -
 ff1a59c2	refused - 518a1a -
+ff1cc2b9	refused - b83c62 -
 ff1e7b3f	3 - 3dc595 -
 ff20a95f	0 ea498a - -
 ff212fd4	refused - 4c05e5 -
@@ -41495,6 +42153,7 @@ ff5ed812	0 4960a9 - -
 ff5fe250	refused - ff0ab5 -
 ff60ce2a	refused - 701952 -
 ff629aa4	0 9c3ff0 - -
+ff6708ca	3 - 5b7a93 -
 ff67557f	0 dc1760 - -
 ff6a9276	refused - 871e0e -
 ff6ac931	refused - 262b20 -
@@ -41512,6 +42171,7 @@ ff7fb0b8	0 d2a7aa - -
 ff814d9c	refused - c82253 -
 ff824c5e	0 0abfb6 - -
 ff8298b1	3 - 9167f3 -
+ff8572d1	refused - 91c0d9 -
 ff875772	refused - f38e73 -
 ff8888f4	0 4dddd9 - -
 ff8cb104	refused - 5cd7ef -
@@ -41536,6 +42196,7 @@ ffa010ae	0 73a257 - -
 ffa54532	3 - 98bfee -
 ffa5b556	0 4c96a6 - -
 ffa5cd4a	0 6edd64 - -
+ffa81564	refused - 12e02c -
 ffa859d7	0 926554 - -
 ffa85b56	3 - 176472 -
 ffa930d9	0 eb75cd - -
