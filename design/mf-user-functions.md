@@ -45,7 +45,7 @@ What a function defined by `FUNCTION-ID` does, and a reference to it, where both
 - **The first program of the source is started,** never a function in front of it.
 - **A condition stops where its value is known.** The operands of `AND` and `OR` are evaluated from left to right, and the rest is not evaluated once the left side decides. One rule holds for functions, subscripts and reference modifiers, and for `IF`, `PERFORM UNTIL`, `EVALUATE` and `SEARCH`.
   - The pages: "in the order in which they occur. Therefore, put the conditions that are most likely to produce a false result before others" (`vir1742952952903`), and "until the final truth value is determined" (`pbj1742953047391`).
-  - It follows from the two; no page has it as one sentence, and the first names `IF` only.
+  - The feature table of the vendor's Compatibility Guide has both rules: "evaluated left-to-right" and "evaluation ends when value found" (compatibility-guide-97, HP MPE/iX 5.0). It names no statement, so they hold for all.
 - **`RETURN-CODE` counts where the program looks at it.** A program that never names it runs to its end. If the function set it, the exit status is the value from before the reference, with a warning that names the point.
 - **An integer operand takes a function whose result is described without decimals.** One with decimals is refused, whatever its value: "even though a particular reference ... might yield an integer value" (HRLHLHCLANU045F004).
 - **A phrase whose page excludes a function is an error in the source; one whose page is silent is "not yet".** `CALL` excludes identifier-7 to identifier-10, and wants data items for identifier-4 and identifier-6 (HRLHLHPDF804).

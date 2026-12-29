@@ -1869,19 +1869,20 @@ These places were searched for the four sections above.
 
 ## Micro Focus: MOVE of COMP-1 and COMP-2 to fixed-point items
 
-A `MOVE` cuts the decimals which the receiver does not have; it does not round. Which decimal value is cut is not told: the exact binary value of the item, or its 7 (COMP-1) or 16 (COMP-2) accurate digits. The result is settled only where both give the same.
+A `MOVE` cuts the decimals which the receiver does not have; it does not round. Which decimal value is cut is not told: the exact binary value of the item, or its accurate digits, 7 for COMP-1 and 15 or 16 for COMP-2. The result is settled only where all give the same.
 
-| Item | Exact binary value | To `PIC 9V9` from the exact value | To `PIC 9V9` from 7 or 16 digits |
+| Item | Exact binary value | To `PIC 9V9` from the exact value | To `PIC 9V9` from the accurate digits |
 | --- | --- | --- | --- |
 | COMP-1 or COMP-2 with 12.5 to `PIC 99V9` | 12.5 | 12.5 | 12.5 |
 | COMP-1 with 8.7 | 8.69999980926513671875 | 8.6 | 8.7 |
-| COMP-2 with 8.7 | 8.699999999999999289… | 8.6 | 8.7 |
+| COMP-2 with 8.7 | 8.699999999999999289… | 8.6 | 8.7 from 15 digits, 8.6 from 16 |
 | COMP-1 or COMP-2 with 8.68 | near 8.68 | 8.6 | 8.6 |
 
 The two right-hand columns are worked out from the rules below; no page shows them.
 
 - **Cut, not rounded:**
   - Standard Alignment Rules, HRLHLHCLANU036 (Enterprise Developer 2.1; the same up to 11.0): a numeric receiver is "aligned by decimal point and is moved to the receiving character positions with zero fill or truncation on either end as required"; a numeric-edited one "aligned by decimal point with zero fill or truncation at either end as required".
+  - The same words are in Visual COBOL 12.0 (`yvw1742953020775`, `ipv1742952255825`) and in every version from HP MPE/iX 5.0 on.
   - `MOVE`, HRLHLHPDFA02: these rules hold for numeric and numeric-edited receivers, and "Any necessary conversion of data from one form of internal representation to another takes place during legal elementary moves". Conversion to internal floating-point is told only for a floating-point receiver and for external floating-point items.
   - `TRUNC`, HRLHLHCLANU940: the directive "has no effect on the truncation of low-order digits in non-integer data. This always conforms with the behavior specified in ANSI COBOL".
   - [`FP-ROUNDING`](#mf-fp-rounding) speaks of calculations only, and the page of `MOVE` does not name it among its directives.
@@ -2195,7 +2196,7 @@ No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVA
 
 ## Micro Focus: user functions, FUNCTION-ID
 
-The pages settle definition, reference, arguments and state. They also settle, by consequence, that a function behind a decided condition is not activated. They do not tell whether `RETURN-CODE` changes, what the returning item has before it is set, nor which value an item has beside a function that changes it.
+The pages settle definition, reference, arguments and state. They also settle that a function behind a decided condition is not activated. They do not tell whether `RETURN-CODE` changes, what the returning item has before it is set, nor which value an item has beside a function that changes it.
 
 - **Definition:** HRLHLHPDFX08, HRLHLHPDF101 and HRLHLHDPF602 of Enterprise Developer 7.0; `bja1742953035079` and `rxe1765796229471` of Visual COBOL 12.0. "The RETURNING phrase must be specified in a function definition"; up to 62 parameters.
 - **The name:** "must be either the name of the containing function definition or declared in the Repository paragraph of that or a containing source element" (HRLHLHCLANU013; `yga1742953018859`). HRLHLHPDF206 wants the definition "specified previously in this compilation group", else the external repository.
@@ -2206,8 +2207,9 @@ The pages settle definition, reference, arguments and state. They also settle, b
 - **State:** HRLHLHCPRO01U052, HRLHLHCPRO01U955; `lyz1742953030681` and `wcf1742953030910` of 12.0. "Several instances of a function, method or program may be active at once."
 - **End:** HRLHLHPDF907 and HRLHLHPDF908: `GOBACK` in a function is `EXIT FUNCTION`.
 - **Conditions:** "Values are established for arithmetic expressions and functions if and when the conditions containing them are evaluated" (`pbj1742953047391` of 12.0). The evaluation goes on "until the final truth value is determined". Optimizing Conditional Statements (HHPFCHPERF0H of Enterprise Developer 7.0, `vir1742952952903` of 12.0; the same words in prwrit of Server Express 2.0 and Object COBOL 4.1): conditions "are evaluated in the order in which they occur. Therefore, put the conditions that are most likely to produce a false result before others". This helps only if the rest is left out once the value is known.
+  - The feature table of the Compatibility Guide (compatibility-guide-97 of HP MPE/iX 5.0, features since LEVEL II COBOL) says it outright: "Conditional expressions evaluated left-to-right" and "Conditional exps: evaluation ends when value found".
   - The class library of Personal COBOL 1.1 (1996) relies on it: `until i = zero or instancedata(i:j) not = space` in picx.cbl, and the same form in behavior.cbl, comp5.cbl and systemd.cbl.
-  - No page has it as one sentence. "Short-circuit Evaluation" of Enterprise Developer is about Open PL/I and is no evidence.
+  - "Short-circuit Evaluation" of Enterprise Developer is about Open PL/I and is no evidence.
 - **Releases:** the same rules are in the Japanese manual of Visual COBOL 2.3 U2 (HRLHLHCLANU045F004, HRLHLHPDF206, HRLHLHPDFX08, HRLHLHDPF602, HRLHLHPDF620, HRLHLHPDF907, HRLHLHPDFA02, HRLHLHPDF804). The paragraph is in lrpdfx of Net Express 3.1 and Server Express 2.0, not in that of Net Express 3.0, Server Express 1.0 or Object COBOL 4.1.
 - **Examples of the vendor:**
   - `usedef` (`qve1742953075164`) prints "Current balance = 000.010" for `PIC 999V999`, which has no point in `DISPLAY`. No second example shows a result.
