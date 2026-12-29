@@ -855,7 +855,7 @@ impl Translator<'_> {
             };
             let body = self.call_procedure(section).map_or("{}".into(), |c| format!("{{ {c} }}"));
             // For a contained program it is as a call of this one: it has PERFORMs of its own, and those active here do not come
-            // back in it, and counts of TIMES of its own (measured with cobc 3.2: CTL-242 to CTL-250).
+            // back in it, and counts of TIMES of its own (measured with cobc 3.2: CTL-242 to CTL-249, CTL-280).
             let mut kept: Vec<(String, String)> = self.any_end.iter().map(|p| (format!("Object active = {p}.saved();"), format!("{p}.restore(active);"))).collect();
             kept.extend(self.counters.iter().enumerate().map(|(n, (kind, name))| (format!("{kind} count{n} = {name};"), format!("{name} = count{n};"))));
             let is_apart = !kept.is_empty() && own.iter().any(|d| d.last == section && d.outer > 0);

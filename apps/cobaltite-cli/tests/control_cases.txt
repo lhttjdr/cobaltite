@@ -6148,7 +6148,7 @@ END PROGRAM S.
 END PROGRAM M.
 --- out
 dgdgggfhscggf/
-=== CTL-250 GnuCOBOL with -std=ibm: a PERFORM TIMES in a GLOBAL declarative for a contained program has a count of its own, when the same one is active outside, and it can also come to itself (cobc 3.2 -std=ibm)
+=== CTL-280 GnuCOBOL with -std=ibm: a PERFORM TIMES in a GLOBAL declarative for a contained program has a count of its own, when the same one is active outside, and it can also come to itself (cobc 3.2 -std=ibm)
 --- status 0 dialect GC,GC+IBM run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
