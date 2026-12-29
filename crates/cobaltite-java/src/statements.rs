@@ -372,6 +372,7 @@ impl<'a> Translator<'a> {
             Operation::Outside(what) => self.outside(what)?,
             // Of statements which have a translation of their own, or none.
             Operation::Count(..)
+            | Operation::CheckOccurrences { .. }
             | Operation::Compute { .. }
             | Operation::Divide { .. }
             | Operation::Accept { .. }
