@@ -10,6 +10,8 @@
        FD F1 REPORT IS R1.
        WORKING-STORAGE SECTION.
        01 A PIC 99 VALUE 1.
+       01 B PIC 99.
+       01 C PIC 99.
        REPORT SECTION.
        RD R1
            PAGE LIMIT IS 12 LINES
@@ -22,10 +24,13 @@
        DS SECTION.
            USE BEFORE REPORTING D1.
        DP.
-           MOVE 7 TO A.
+           MOVE 7 TO B.
+           MOVE B TO A.
        END DECLARATIVES.
        MS SECTION.
        M1.
+           MOVE 3 TO C.
+           DISPLAY C.
            OPEN OUTPUT F1.
            INITIATE R1.
            GENERATE D1.

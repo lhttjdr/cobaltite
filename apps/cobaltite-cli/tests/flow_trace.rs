@@ -453,13 +453,30 @@ impl Record {
 
     /// The same without the `REACHES` of an item from one line to another.
     fn without_edge(&self, item: &str, from: u64, to: u64) -> Vec<String> {
-        let (from, to) = (self.statement(from), self.statement(to));
-        let lines = self.lines();
-        let writers = |definitions: &Value| lines.iter().any(|l| l["label"] == "DEFINES_INTO" && l["end"]["id"] == *definitions && l["start"]["id"] == from);
-        let is_of = |definitions: &Value| lines.iter().any(|l| l["labels"][0] == "Definitions" && l["id"] == *definitions && l["properties"]["item"].as_str().unwrap().ends_with(item));
-        let is_it = |l: &Value| l["label"] == "REACHES" && l["end"]["id"] == to && is_of(&l["start"]["id"]) && writers(&l["start"]["id"]);
-        assert!(lines.iter().any(is_it), "the graph has {item} from {from} to {to}");
+        let is_it = self.edge(item, &self.statement(from), &self.statement(to));
         self.wrong(|l| !is_it(l))
+    }
+
+    /// Which line is the `REACHES` of an item from one statement to another.
+    fn edge(&self, item: &str, from: &Value, to: &Value) -> impl Fn(&Value) -> bool + use<> {
+        let lines = self.lines();
+        let writers = |definitions: &Value| lines.iter().any(|l| l["label"] == "DEFINES_INTO" && l["end"]["id"] == *definitions && l["start"]["id"] == *from);
+        let is_of = |definitions: &Value| lines.iter().any(|l| l["labels"][0] == "Definitions" && l["id"] == *definitions && l["properties"]["item"].as_str().unwrap().ends_with(item));
+        let is_it = |l: &&Value| l["label"] == "REACHES" && l["end"]["id"] == *to && is_of(&l["start"]["id"]) && writers(&l["start"]["id"]);
+        let all: Vec<Value> = lines.iter().filter(is_it).cloned().collect();
+        assert!(!all.is_empty(), "the graph has {item} from {from} to {to}");
+        move |l| all.contains(l)
+    }
+
+    fn block_of(&self, statement: &Value) -> Value {
+        let has = |l: &Value| l["properties"]["statements"].as_array().is_some_and(|all| all.contains(statement));
+        self.lines().into_iter().find(has).unwrap()["id"].clone()
+    }
+
+    /// A block and those to which it goes without a statement between, as that of a branch with a GO TO alone.
+    fn blocks_from(&self, block: &Value) -> Vec<Value> {
+        let next = self.lines().into_iter().filter(|l| l["label"] == "FLOWS_TO" && l["start"]["id"] == *block).map(|l| l["end"]["id"].clone());
+        std::iter::once(block.clone()).chain(next).collect()
     }
 
     fn right(&self) -> std::collections::BTreeMap<&'static str, usize> {
@@ -524,7 +541,7 @@ fn a_global_item_is_asked_for_below_the_call() {
     let right = r.right();
     assert!(right["inside"] > 0 && right["inside, pairs"] > 0, "{right:?}");
     // At the statement and at the CALL, none for the IF of the same program. The CALL has the read of the IF by that statement, so
-    // it is the DISPLAY, the uppermost one of its own way, which counts.
+    // it is the DISPLAY, which names the item on its own way.
     assert_eq!(r.without_uses(21, "/G"), ["read - CALL - global:working-storage G at 10:12", "read - DISPLAY - working-storage G at 21:12"]);
     // The one edge between the two programs, though the IF has one too.
     let lost = r.without_edge("/G", 15, 21);
@@ -739,7 +756,7 @@ fn what_lies_at_the_addresses_of_an_sqlda_is_told() {
 fn an_exit_program_which_is_entered_again_is_told() {
     let r = Record::of("reset", PROGRAMS, "cics-abend-exit-reset-ibm");
     assert_eq!(r.wrong(|_| true), NOTHING);
-    let is_reset = |l: &Value| l["properties"]["text"].as_str().is_some_and(|t| t.contains("HANDLE ABEND RESET"));
+    let is_reset = |l: &Value| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with("EXEC CICS HANDLE ABEND RESET"));
     let untold = |l: &mut Value| {
         if is_reset(l) {
             l["properties"]["unknown"] = json!([]);
@@ -870,7 +887,7 @@ fn only_the_excused_side_of_a_pair_is_replaced() {
     r.done();
 }
 
-/// FLT-042 and 043. The uppermost statement below the CALL which names the item counts, also one which passes it on.
+/// FLT-042 and 043. The innermost statement below the CALL which names the item counts, also one which passes it on.
 #[test]
 fn a_call_which_passes_the_item_on_is_asked() {
     for (program, inner, at_outer) in [("giving-global", 18, true), ("giving-external", 21, false)] {
@@ -920,25 +937,96 @@ fn through_a_use_global_procedure_no_edge_is_asked_for() {
     let lost = r.without_edge("/G", 25, 24);
     assert_eq!(lost.len(), 2, "{lost:?}");
     assert!(has(&lost, "reaches - MOVE ADD working-storage G ", "from 25:12 to 24:12") && has(&lost, "reaches later-call MOVE ADD working-storage G ", "from 25:12 to 24:12"), "{lost:?}");
+    // 048, without the way of the GO TO too: in one execution the OPEN of the contained program is no answer, only from one to the next.
+    let (add, read) = (r.statement(25), r.statement(24));
+    let (from, to) = (r.block_of(&r.statement(26)), r.block_of(&read));
+    let is_edge = r.edge("/G", &add, &read);
+    let is_way = |l: &Value| l["label"] == "FLOWS_TO" && r.blocks_from(&from).contains(&l["start"]["id"]) && l["end"]["id"] == to;
+    assert!(r.lines().iter().any(is_way), "the GO TO goes to the start of the procedure");
+    let lost = r.wrong(|l| !is_edge(l) && !is_way(l));
+    assert_eq!(lost, ["reaches no-path MOVE ADD working-storage G from 25:12 to 24:12"]);
     r.done();
 }
 
 /// FLT-050. What a USE BEFORE REPORTING procedure leaves for its group is told by `use-reporting` of a statement for that report
-/// (HRLHLHRWRI11).
+/// (HRLHLHRWRI11), not what has no side in the section, and not where a way is open.
 #[test]
 fn through_a_use_before_reporting_procedure_no_edge_is_asked_for() {
     let r = Record::of("use-reporting", CONTROLS, "use-reporting");
     assert_eq!(r.wrong(|_| true), NOTHING);
     let lost = without_word(&r, "use-reporting", |_| false);
-    assert!(lost.len() == 1 && lost[0].starts_with("reaches no-path GENERATE MOVE working-storage A from 25:12 to "), "{lost:?}");
-    let of_another = r.wrong(|l| {
-        let text = l["properties"]["text"].as_str().unwrap_or_default().to_string();
-        if text == "GENERATE D1" {
-            l["properties"]["text"] = json!("GENERATE D9");
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches no-path GENERATE MOVE working-storage A from 28:12 to "), "{lost:?}");
+    // Neither side in the section, without the edge and without a way: DISPLAY C is in no block.
+    let (gives, shows) = (r.statement(32), r.statement(33));
+    let is_edge = r.edge("/C", &gives, &shows);
+    let apart = r.wrong(|l| {
+        let stays = !is_edge(l);
+        if let Some(statements) = l["properties"]["statements"].as_array_mut() {
+            statements.retain(|s| *s != shows);
         }
-        true
+        stays
     });
-    assert_eq!(of_another, lost);
+    assert_eq!(apart, ["reaches no-path DISPLAY MOVE working-storage C from 32:12 to 33:12"]);
+    // Both in the section, and the way is open.
+    assert_eq!(r.without_edge("/B", 27, 28), ["reaches - MOVE MOVE working-storage B from 27:12 to 28:12"]);
+    r.done();
+}
+
+/// FLT-054. Two programs of one run have a group D1: the word at the GENERATE of the one tells nothing of the other (HRLHLHRWRI11).
+#[test]
+fn use_reporting_is_of_the_program_of_the_report() {
+    let r = Record::of("reporting-two", CONTROLS, "reporting-two-programs");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    for (own, line) in [("FIRSTR", 25), ("SECONDR", 60)] {
+        let lost = without_word(&r, "use-reporting", |l| !l["id"].as_str().unwrap().starts_with(&format!("statement:{own}/")));
+        assert!(lost.len() == 1 && lost[0].starts_with(&format!("reaches no-path GENERATE MOVE working-storage A from {line}:12 to ")), "{own}: {lost:?}");
+    }
+    r.done();
+}
+
+/// FLT-055. A group of one name in two reports: `D1 OF R2` is that of R2 (HRLHLHRWRI17: "can be qualified by a report-name"). The parser does not
+/// take that form, so the names are put into the record.
+#[test]
+fn use_reporting_respects_the_report_after_of() {
+    let r = Record::of("reporting-of", CONTROLS, "reporting-of");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let one_name = |of: &'static str| {
+        move |l: &mut Value| {
+            if l["type"] == "run" {
+                l["programs"][0]["reports"].as_array_mut().unwrap().iter_mut().for_each(|x| x["names"][1] = json!("D1"));
+                return true;
+            }
+            // Only the GENERATE keeps its word.
+            if let Some(verb) = l["properties"]["verb"].as_str().map(String::from) {
+                match verb.as_str() {
+                    "GENERATE" if l["properties"]["unknown"].is_array() => l["properties"]["text"] = json!(format!("GENERATE D1 {of}")),
+                    "TERMINATE" => l["properties"]["unknown"] = json!([]),
+                    _ => {}
+                }
+            }
+            true
+        }
+    };
+    assert_eq!(r.wrong(one_name("OF R2")), NOTHING);
+    assert_eq!(r.wrong(one_name("IN R2.")), NOTHING);
+    let lost = r.wrong(one_name("OF R1"));
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches no-path GENERATE MOVE working-storage B from 35:12 to "), "{lost:?}");
+    r.done();
+}
+
+/// FLT-056. Each destination of an output CD is asked for (The Communication Module, SEND, as DFL-670).
+#[test]
+fn each_destination_of_a_cd_is_asked_for() {
+    let r = Record::of("cd-table", CONTROLS, "cd-table");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    for line in [18, 19] {
+        let of = r.statement(line);
+        let lost = r.wrong(|l| l["label"] != "DEFINES_INTO" || l["start"]["id"] != of);
+        assert!(lost.len() == 1 && lost[0].starts_with("reaches ") && lost[0].ends_with(&format!(" SEND MOVE communication O from {line}:12 to 20:12")), "{lost:?}");
+    }
+    // One for each destination: the bytes of the second one are between those of the other item of the table.
+    assert_eq!(r.without_uses(20, ".ODEST"), ["read - SEND - communication DESTINATION of O at 20:12", "read write SEND - communication DESTINATION of O at 20:12"]);
+    assert_eq!(r.without_uses(20, ".OERR"), ["write - SEND - communication ERROR of O at 20:12", "write read SEND - communication ERROR of O at 20:12"]);
     r.done();
 }
 
@@ -948,14 +1036,16 @@ fn a_generate_does_not_reach_itself() {
     let r = Record::of("lines-twice", CONTROLS, "lines-twice");
     assert_eq!(r.wrong(|_| true), NOTHING);
     let run = r.run();
-    let (once, looped) = (r.site(26), r.site(28));
+    let (once, looped) = (r.site(38), r.site(40));
     let from = |site: usize| run["reaches"].as_array().unwrap().iter().filter(|p| p["of"]["name"] == "LINE-COUNTER" && p["by_writer"] == site && p["by_reader"] == site).count();
+    // Also behind the procedure of USE BEFORE REPORTING; what that one gives to the group is a pair.
     assert_eq!(from(once), 0);
+    assert!(run["reaches"].as_array().unwrap().iter().any(|p| p["of"]["name"] == "A" && p["by_writer"] == r.site(32) && p["by_reader"] == once));
     assert!(from(looped) > 0);
     // Its USES are there all the same.
     let uses = |site: usize| run["uses"].as_array().unwrap().iter().filter(|u| u["of"]["name"] == "LINE-COUNTER" && u["by"] == site).count();
     assert!(uses(once) >= 4, "a read and a write at each of the two lines: {}", uses(once));
-    let lost = r.without_edge("LINE-COUNTER", 28, 28);
+    let lost = r.without_edge("LINE-COUNTER", 40, 40);
     assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with("reaches ") && w.contains(" GENERATE GENERATE register LINE-COUNTER ")), "{lost:?}");
     r.done();
 }
@@ -977,5 +1067,184 @@ fn a_global_name_without_an_item_is_asked_for_below_the_call() {
     let read = r.statement(28);
     let lost = r.wrong(|l| l["label"] != "USES" || l["start"]["id"] != read);
     assert!(lost.contains(&"write - CALL - global:file F at 19:12".to_string()) && lost.contains(&"write - READ - file F at 28:12".to_string()), "{lost:?}");
+    r.done();
+}
+
+// -- one control for each condition ------------------------------------------
+
+/// FLT-057. An index-name is the one of its name and of its program, and it ends a write as an item does.
+#[test]
+fn an_index_name_is_of_its_name_and_program() {
+    let r = Record::of("two-indexes", SMALL, "two-indexes");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert_eq!(r.without_uses(12, "/IX"), ["read - MOVE - index IX at 12:12"]);
+    // The pair of the first SET, which the second one ends.
+    let (first, second, reader) = (r.site(9), r.site(10), r.site(12));
+    let ended = in_run(|l| {
+        for p in l["reaches"].as_array_mut().unwrap().iter_mut().filter(|p| p["writer"] == second && p["reader"] == reader) {
+            (p["writer"], p["by_writer"]) = (json!(first), json!(first));
+        }
+    });
+    assert_eq!(r.wrong(ended), ["reaches ended MOVE SET index IX from 9:12 to 12:12"]);
+    r.done();
+    let r = Record::of("index-of-each", SMALL, "index-of-each");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let set = r.statement(20);
+    let of_the_other = r.wrong(|l| {
+        if l["label"] == "USES" && l["start"]["id"] == set {
+            l["end"]["id"] = json!("data:OUTX/IX");
+        }
+        true
+    });
+    assert!(of_the_other.contains(&"write - SET - index IX at 20:12".to_string()), "{of_the_other:?}");
+    r.done();
+}
+
+/// FLT-058. The innermost statement below a CALL which names the item itself is asked: not one which has only its bytes or names it as a
+/// subscript, and what is passed is so in its own storage only (HRLHLHPDF40A).
+#[test]
+fn the_innermost_statement_with_the_name_is_asked() {
+    // Correct graphs. MIDN names G as a subscript, and MIDQ passes what is at the same place of its own storage.
+    for program in ["giving-nested", "passed-beside", "passed-area", "global-group", "global-indexes", "global-passed-too"] {
+        let r = Record::of(program, SMALL, program);
+        assert_eq!(r.wrong(|_| true), NOTHING, "{program}");
+        r.done();
+    }
+    // Into DEEP and out of it: the edges are those of its ADD, though the CALL above it names G too.
+    let r = Record::of("nested", SMALL, "giving-nested");
+    for (from, to, pair) in [(25, 11, "DISPLAY CALL working-storage G from 10:12 to 11:12"), (9, 25, "CALL MOVE working-storage G from 9:12 to 10:12")] {
+        let lost = r.without_edge("/G", from, to);
+        assert!(lost.iter().any(|w| w.starts_with("reaches ") && w.ends_with(pair)), "{pair}: {lost:?}");
+    }
+    r.done();
+    // MIDG passes the group and has the USES of it; the ADD of its part is the one which counts for the CALL above.
+    let r = Record::of("group", SMALL, "global-group");
+    let lost = r.without_uses(25, ".G1");
+    assert!(lost.contains(&"write - CALL - global:working-storage G1 at 11:12".to_string()), "{lost:?}");
+    r.done();
+    // MIDI writes another index-name by the same CALL.
+    let r = Record::of("indexes", SMALL, "global-indexes");
+    let lost = r.without_edge("/IX", 27, 11);
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches ") && lost[0].ends_with(" DISPLAY CALL index IX from 10:12 to 11:12"), "{lost:?}");
+    r.done();
+    // The CALL has the USES itself, so the edge is asked for from it, though SG names G too.
+    let r = Record::of("passed-too", SMALL, "global-passed-too");
+    let lost = r.without_edge("/G", 9, 10);
+    assert!(lost.len() == 1 && lost[0].ends_with(" DISPLAY CALL working-storage G from 9:12 to 10:12"), "{lost:?}");
+    r.done();
+}
+
+/// FLT-059. An EXTERNAL item which the contained program has by its GLOBAL name is asked for there.
+#[test]
+fn an_external_item_by_its_global_name_is_asked_for() {
+    let r = Record::of("external-global", SMALL, "external-global");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    let lost = r.without_uses(15, "/X");
+    for w in ["write - ADD - working-storage X at 15:12", "write - CALL - global:working-storage X at 9:12"] {
+        assert!(lost.contains(&w.to_string()), "{w}: {lost:?}");
+    }
+    r.done();
+}
+
+/// FLT-060. The pair of the caller excuses a pair of a later call, of a parameter, with the same two statements only.
+#[test]
+fn only_a_later_pair_of_a_parameter_is_that_of_the_calls() {
+    let r = Record::of("later-each", PROGRAMS, "calls");
+    let of_x = |p: &Value| p["later"] == true && p["of"]["name"] == "X";
+    assert!(r.run()["reaches"].as_array().unwrap().iter().any(of_x));
+    let each = |change: &dyn Fn(&mut Value)| r.wrong(in_run(|l| l["reaches"].as_array_mut().unwrap().iter_mut().for_each(change)));
+    let x = |lost: Vec<String>, what: &str| assert!(!lost.is_empty() && lost.iter().all(|w| w.starts_with("reaches ") && w.contains(" linkage X ")), "{what}: {lost:?}");
+    x(each(&|p| if of_x(p) { p["later"] = json!(false) }), "not a later one");
+    x(each(&|p| if of_x(p) { p["of"]["area"] = json!("Based(0)") }), "not a parameter");
+    let (first, second, other) = (r.site(11), r.site(13), r.site(31));
+    for path in ["writer_path", "reader_path"] {
+        let lost = each(&|p| {
+            if p["writer"] == first && p["reader"] == second {
+                p[path] = if path == "writer_path" { json!([other]) } else { json!([{ "by": other }]) };
+            }
+        });
+        x(lost, path);
+    }
+    r.done();
+}
+
+/// FLT-061. What SEND sends is no CD, whatever its length, and ENABLE with TERMINAL reads the source (as DFL-669, 670).
+#[test]
+fn only_the_area_of_the_cd_is_asked_for_by_its_fields() {
+    let r = Record::of("cd-sent", CONTROLS, "cd-table");
+    // 33 bytes, as a CD for I-O.
+    assert_eq!(r.without_uses(20, "/X"), ["read - SEND - working-storage X at 20:12"]);
+    r.done();
+    let r = Record::of("cd-terminal", CONTROLS, "cd-kinds");
+    let line = r.lines().iter().find(|l| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with("ENABLE INPUT TERMINAL"))).unwrap()["properties"]["line"].as_u64().unwrap();
+    assert_eq!(r.without_uses(line, ".ISRC"), [format!("read - ENABLE - communication SOURCE of I at {line}:12")]);
+    r.done();
+}
+
+/// FLT-062. `use-global` counts at the file statement whose procedure is in a program around its own, and where each way is ended too.
+#[test]
+fn use_global_is_of_a_program_around() {
+    let r = Record::of("use-global-at", CONTROLS, "use-global");
+    let call = r.statement(32);
+    let at_the_call = r.wrong(|l| {
+        if l["labels"][0] == "Statement" {
+            l["properties"]["unknown"] = if l["id"] == call { json!(["use-global"]) } else { json!([]) };
+        }
+        true
+    });
+    assert!(at_the_call.iter().any(|w| w.ends_with(" DISPLAY CALL working-storage N from 32:12 to 33:12")), "{at_the_call:?}");
+    r.done();
+    let r = Record::of("use-global-ended", CONTROLS, "use-global-ended");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    assert_eq!(without_word(&r, "use-global", |_| false), ["reaches later-call MOVE MOVE working-storage P from 24:12 to 23:12"]);
+    r.done();
+}
+
+/// FLT-063. `use-reporting` at a statement for another report of the program tells nothing.
+#[test]
+fn use_reporting_at_another_report_tells_nothing() {
+    let r = Record::of("reporting-other", CONTROLS, "reporting-of");
+    let lost = r.wrong(|l| {
+        if l["labels"][0] == "Statement" {
+            l["properties"]["unknown"] = if l["properties"]["text"] == "GENERATE D1" { json!(["use-reporting"]) } else { json!([]) };
+        }
+        true
+    });
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches no-path GENERATE MOVE working-storage B from 35:12 to "), "{lost:?}");
+    r.done();
+}
+
+/// FLT-064. HANDLE ABEND RESET tells only a pair without a way, of an item of LINKAGE.
+#[test]
+fn a_reset_tells_only_what_has_no_way() {
+    let r = Record::of("reset-each", PROGRAMS, "cics-abend-exit-reset-ibm");
+    let in_working = r.wrong(|l| {
+        if l["labels"][0] == "DataItem" && l["id"].as_str().unwrap().starts_with("data:CXPC/") {
+            l["properties"]["section"] = json!("working-storage");
+        }
+        true
+    });
+    assert!(in_working.len() == 1 && in_working[0].starts_with("reaches no-path DISPLAY MOVE working-storage DFHCOMMAREA from "), "{in_working:?}");
+    // The word at a statement which is no RESET, as it is at HANDLE ABEND PROGRAM.
+    let elsewhere = r.wrong(|l| {
+        if l["labels"][0] == "Statement" && l["id"].as_str().unwrap().starts_with("statement:CXPC/") {
+            let is_abend = l["properties"]["text"].as_str().unwrap().starts_with("EXEC CICS ABEND");
+            l["properties"]["unknown"] = if is_abend { json!(["abend-program"]) } else { json!([]) };
+        }
+        true
+    });
+    assert!(elsewhere.len() == 1 && elsewhere[0].starts_with("reaches no-path DISPLAY MOVE linkage DFHCOMMAREA from "), "{elsewhere:?}");
+    // With a way from the block of the RESET, which ends in an abend, to the start of the program.
+    let entry = |l: &Value| l["labels"][0] == "Statement" && l["properties"]["text"].as_str().is_some_and(|t| t.starts_with("EXEC CICS ASSIGN ABCODE")) && l["id"].as_str().unwrap().starts_with("statement:CXPC/");
+    let reset = |l: &Value| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with("EXEC CICS HANDLE ABEND RESET")) && l["id"].as_str().unwrap().starts_with("statement:CXPC/");
+    let of = |is_it: &dyn Fn(&Value) -> bool| r.block_of(&r.lines().into_iter().find(|l| l["labels"][0] == "Statement" && is_it(l)).unwrap()["id"]);
+    let (from, to) = (of(&reset), of(&entry));
+    let open = r.wrong(|l| {
+        if l["label"] == "FLOWS_TO" && l["start"]["id"] == to {
+            (l["start"]["id"], l["end"]["id"]) = (from.clone(), to.clone());
+        }
+        true
+    });
+    assert!(open.iter().any(|w| w.starts_with("reaches - DISPLAY MOVE linkage DFHCOMMAREA from ")), "{open:?}");
     r.done();
 }

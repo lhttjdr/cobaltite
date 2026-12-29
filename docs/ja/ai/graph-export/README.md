@@ -646,6 +646,11 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | `CALL`、メソッド、参照渡しの節、利用者関数に渡した項目、または `ADDRESS OF` を取った項目の記憶域にほかの項目があり、項目を越えることのあるものがプロジェクトにある場合（Micro Focus） | 何も示さない | その文とほかの項目の `unknown` に `linkage-memory` |
 | ユーザー関数、すなわち `FUNCTION-ID` の参照（Micro Focus） | 何も示さない | 文の `unknown` に `user-function`、参照渡しの引数は `update` |
 | `INVOKE A AS C "m"`、A はオブジェクト参照でない（Micro Focus） | `read` | `update`。A が引数か RETURNING の項目でもあれば `unknown` に `alias` |
+
+結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 25 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
+
+| ソースにあるもの | 古い版の Cobaltite | 現在 |
+| --- | --- | --- |
 | Db2 か OpenESQL の EXEC SQL の SQLDA | `any`、コロンがなければ `USES` なし | DESCRIBE と PREPARE は `update`、OPEN、FETCH、EXECUTE は `read` と `unknown` の `address`。コロンがなくても同じ |
 | INTO の先がロケーターか SQL-ROWID の `SELECT`、`FETCH`、`RETURNING`（Pro\*COBOL） | `write` | `update` |
 | ほかのプログラムの出口プログラムになりうるプログラムの HANDLE ABEND RESET | 何も示さない | `unknown` に `abend-program` |

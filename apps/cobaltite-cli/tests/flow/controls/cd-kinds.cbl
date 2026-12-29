@@ -26,6 +26,7 @@
            MOVE "ORDERS" TO IQ.
            MOVE "T1" TO ISRC.
            ENABLE INPUT I WITH KEY "KEY1".
+           ENABLE INPUT TERMINAL I WITH KEY "KEY1".
            MOVE 1 TO OCNT.
            MOVE 5 TO OLEN.
            MOVE "ORDERS" TO ODEST.

@@ -1,4 +1,5 @@
-      * A GENERATE which prints two lines, once and in a loop.
+      * A GENERATE which prints two lines, once and in a loop; the first
+      * one prints the heading of the page before.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. TWICE.
        ENVIRONMENT DIVISION.
@@ -15,12 +16,23 @@
        RD R1
            PAGE LIMIT IS 22 LINES
            HEADING 1 FIRST DETAIL 3 LAST DETAIL 19 FOOTING 20.
+       01 TYPE IS PAGE HEADING.
+          05 LINE 1.
+             10 COLUMN 1 PIC X VALUE "H".
        01 D1 TYPE IS DETAIL.
           05 LINE PLUS 1.
              10 COLUMN 1 PIC 99 SOURCE A.
           05 LINE PLUS 1.
              10 COLUMN 5 PIC 99 SOURCE A.
        PROCEDURE DIVISION.
+       DECLARATIVES.
+       DS SECTION.
+           USE BEFORE REPORTING D1.
+       DP.
+           MOVE 8 TO A.
+       END DECLARATIVES.
+       MS SECTION.
+       M1.
            OPEN OUTPUT F1.
            INITIATE R1.
            GENERATE D1.

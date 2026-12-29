@@ -346,8 +346,9 @@ impl Recorder {
                 self.report_runs += 1;
                 (level.report, level.report_run) = (site, self.report_runs);
             }
-            Kind::Entry | Kind::BeforeReporting => {}
-            Kind::Statement | Kind::Other => level.report_run = 0,
+            Kind::Statement => level.report_run = 0,
+            // Also the start and the end of a procedure of USE BEFORE REPORTING, where no statement stands.
+            Kind::Entry | Kind::BeforeReporting | Kind::Other => {}
         }
         level.by = if kind == Kind::Entry && level.report != NONE { level.report } else { site };
         level.own_run = if matches!(kind, Kind::OfReport | Kind::Entry) { level.report_run } else { 0 };
