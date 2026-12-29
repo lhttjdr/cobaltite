@@ -150,7 +150,7 @@ fn cases() -> Vec<Case> {
         let way = if preprocess { "missing" } else { "not read" };
         let one = |name: &str, source: String, why: &str, told: Told, status: i32| Case { preprocess, status, ..case("CPL-014", &format!("{name}, {way}"), source, refused(&[why]), told) };
         all.push(one("SELECT", file("SELECT F ASSIGN \"f.dat\" COPY NOTHERE.", "<FD F.\n<01 R PIC X."), "not understood: ", if preprocess { MISSING } else { Told::Nothing }, 1));
-        all.push(one("88 without VALUE", working("<01 X PIC X.\n88 T1 COPY NOTHERE."), "not understood: ", if preprocess { MISSING } else { Told::Nothing }, 0));
+        all.push(one("88 without VALUE", working("<01 X PIC X.\n88 T1 COPY NOTHERE."), "not understood: ", if preprocess { MISSING } else { Told::NotRead }, 0));
         all.push(one("88", working("<01 X PIC X.\n88 T1 VALUE \"A\" COPY NOTHERE."), "Incomplete parse", Told::NoParse, 1));
     }
     let procedure = |lines: &str| program("", lines);
@@ -201,6 +201,14 @@ fn cases() -> Vec<Case> {
     // The procedure division is in the copybook.
     let end = text("<IDENTIFICATION DIVISION.\n<PROGRAM-ID. T.\n<DATA DIVISION.\n<WORKING-STORAGE SECTION.\n<01 X PIC X.\nCOPY PROCDIV.");
     all.push(Case { dialect: "ibm", ..case("CPL-030", "PROCEDURE DIVISION", end, Does::Refused(vec![missing("COPY PROCDIV."), "T has no PROCEDURE DIVISION".to_string()]), Told::NotRead) });
+    // USE FOR DEBUGGING without WITH DEBUGGING MODE: its section is a comment for the statements, but not for COPY and REPLACE.
+    let debugging = |statement: &str| program("", &format!("<DECLARATIVES.\n<D SECTION.\nUSE FOR DEBUGGING ON ALL PROCEDURES.\n<E.\n{statement}\n<END DECLARATIVES.\n<M SECTION.\n<P.\n{RAN}"));
+    for dialect in ["mf", "ibm", "gc"] {
+        for c in both("CPL-033", &format!("COPY, {dialect}"), &debugging("COPY NOTHERE.")) {
+            all.push(Case { dialect, ..c });
+        }
+        all.push(Case { dialect, ..case("CPL-033", &format!("REPLACE, {dialect}"), debugging(REPLACE), Does::Refused(vec![missing(REPLACE)]), Told::NotRead) });
+    }
     all
 }
 
@@ -344,8 +352,7 @@ fn programs_with_a_copy_left() {
                 Told::NoParse => told.contains("Incomplete parse") && !told.contains(NOT_KNOWN),
             };
             // Where nothing is told of a statement as not read, what refuses it is told of its place.
-            // Not yet for text which the grammar skips in an entry of level 88: check has no word for it, whatever it is.
-            let is_told = case.told != Told::Nothing || matches!(case.does, Does::Shows(_)) || ["NOTHERE", "was not understood"].iter().any(|t| told.contains(t)) || case.name.starts_with("88 without VALUE");
+            let is_told = case.told != Told::Nothing || matches!(case.does, Does::Shows(_)) || ["NOTHERE", "was not understood"].iter().any(|t| told.contains(t));
             // lint has rules for other things in some of these programs.
             if !fits || !is_told || command == "check" && code != Some(case.status) {
                 wrong.push(format!("{command}: {code:?}\n{told}"));
@@ -509,7 +516,7 @@ fn the_graph_tells_of_the_copy() {
     assert!(!told.contains("not read") && flows(&graph) == of_the_rest && of_the_rest > 0, "{told}{of_the_rest}");
 }
 
-/// CPL-027 to CPL-029, CPL-031 and CPL-032: what is certain without the text of the copybook stays certain, and nothing else is.
+/// CPL-027 to CPL-029, CPL-031, CPL-032, CPL-034 and CPL-035: what is certain without the text of the copybook stays certain, and nothing else is.
 #[test]
 fn what_stays_certain() {
     let folder = Folder::new("certain");
@@ -533,14 +540,19 @@ fn what_stays_certain() {
         ("CPL-032", format!("{LEFT}\n{EMPTY}"), LENGTH, false),
         ("CPL-032", EMPTY.to_string(), LENGTH, true),
     ];
-    let expect = |id: &str, source: &str, text: &str, is_certain: bool| {
+    let expect_with = |id: &str, dialect: &'static str, source: &str, text: &str, is_certain: bool| {
         for command in ["check", "lint"] {
-            let (code, lines) = told(&folder, command, &[], source);
+            fs::write(folder.0.join("a.cbl"), source).unwrap();
+            let (code, out, errors) = folder.runs(&[command, "--dialect", dialect, "a.cbl"]);
+            let lines: Vec<String> = messages(&(out + &errors)).into_iter().map(String::from).collect();
             let line = lines.iter().find(|l| l.contains(text)).unwrap_or_else(|| panic!("{id} {command}: {text}\n{source}{lines:#?}"));
             let word = if is_certain { ": problem: " } else { ": uncertain: " };
-            assert!(line.contains(word) && code == Some(i32::from(is_certain)), "{id} {command}: {code:?}\n{source}{lines:#?}");
+            // A REPLACE between two programs makes a unit without END PROGRAM, which lint tells as a finding of its own (SCP002).
+            let is_status = code == Some(i32::from(is_certain)) || command == "lint" && !is_certain && has(&lines, "[SCP002]") && !has(&lines, ": problem: ");
+            assert!(line.contains(word) && is_status, "{id} {command}: {code:?}\n{source}{lines:#?}");
         }
     };
+    let expect = |id: &str, source: &str, text: &str, is_certain: bool| expect_with(id, "MF", source, text, is_certain);
     for (id, data, text, is_certain) in rows {
         expect(id, &working(&data), text, is_certain);
     }
@@ -549,4 +561,39 @@ fn what_stays_certain() {
     expect("CPL-029", &undefined("<01 X PIC X COPY NOTHERE."), NOPE, false);
     expect("CPL-029", &undefined("REPLACE ==A== BY ==B==.\n<01 X PIC X."), NOPE, false);
     expect("CPL-029", &undefined("<01 X PIC X."), NOPE, true);
+
+    // In a sentence: a REPLACE changes what comes behind it, and a copybook can have an END PROGRAM or a REPLACE.
+    let in_sentence = |statement: &str| program("", &format!("<P.\n{statement}\nDISPLAY NOPE.\nGOBACK."));
+    for dialect in ["MF", "IBM", "GC"] {
+        for statement in ["REPLACE ==NOPE== BY ==\"x\"==.", "COPY NOTHERE."] {
+            expect_with("CPL-034", dialect, &in_sentence(statement), NOPE, false);
+        }
+        expect_with("CPL-034", dialect, &in_sentence("CONTINUE."), NOPE, true);
+    }
+    // REPLACE holds for the program behind it and one nested in that, up to the end of the separately compiled program (HRLHLHCOMP03).
+    let named = |name: &str, shown: &str| text(&format!("<IDENTIFICATION DIVISION.\n<PROGRAM-ID. {name}.\n<PROCEDURE DIVISION.\nDISPLAY {shown}.\nGOBACK."));
+    let end = |name: &str| text(&format!("<END PROGRAM {name}."));
+    let replace = text("REPLACE ==NOPE== BY ==\"x\"==.");
+    let ran = "\"x\"";
+    for dialect in ["MF", "IBM", "GC"] {
+        expect_with("CPL-035", dialect, &(named("T", ran) + &end("T") + &replace + &named("U", "NOPE") + &end("U")), NOPE, false);
+        expect_with("CPL-035", dialect, &(named("T", ran) + &end("T") + &replace + &named("U", ran) + &named("N", "NOPE") + &end("N") + &end("U")), NOPE, false);
+        expect_with("CPL-035", dialect, &(named("T", "NOPE") + &end("T") + &replace + &named("U", ran) + &end("U")), NOPE, true);
+        expect_with("CPL-035", dialect, &(replace.clone() + &named("T", ran) + &end("T") + &named("U", "NOPE") + &end("U")), NOPE, true);
+    }
+}
+
+/// CPL-036: with IGNOREEXEC an EXEC SQL INCLUDE of the procedure division is a comment (GUID-BD48A3B0), of which nothing is told. One of
+/// the data division stays, and so does each without the directive.
+#[test]
+fn an_include_which_is_a_comment_guid_bd48a3b0() {
+    let folder = Folder::new("ignoreexec");
+    let of_procedure = |set: &str| text(set) + &program("", "EXEC SQL INCLUDE NOTHERE END-EXEC.\nDISPLAY \"RAN\".\nGOBACK.");
+    let of_data = |set: &str| text(set) + &working("EXEC SQL INCLUDE NOTHERE END-EXEC.");
+    for (source, is_told) in [(of_procedure("$SET IGNOREEXEC"), false), (of_procedure(""), true), (of_data("$SET IGNOREEXEC"), true)] {
+        for command in ["check", "lint"] {
+            let (_, lines) = told(&folder, command, &[], &source);
+            assert_eq!(has(&lines, NOT_KNOWN), is_told, "{command}\n{source}{lines:#?}");
+        }
+    }
 }

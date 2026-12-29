@@ -873,7 +873,7 @@ impl CobolParser {
         // lowering refuses the program at each of them, and the formatter has no use for it.
         if accepts && !self.executing && !self.as_written && !self.project.is_preprocessing(file) {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
-            preprocessing.extend(tree.as_ref().and_then(statements_not_read));
+            preprocessing.extend(tree.as_ref().and_then(|t| statements_not_read(t, self.dialect)));
         }
         let preprocessing_problems: Vec<String> = preprocessing.iter().map(|p| p.text.clone()).collect();
 

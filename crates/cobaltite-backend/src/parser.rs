@@ -382,7 +382,7 @@ impl Parser for GrammarParser {
             source_bytes.add(Some(path), read.codes.clone());
         }
         // As `CobolParser` tells them without preprocessing.
-        let not_read = tree.as_ref().filter(|_| !opts.executing).and_then(cobaltite_parser::preprocessing::statements_not_read);
+        let not_read = tree.as_ref().filter(|_| !opts.executing).and_then(|t| cobaltite_parser::preprocessing::statements_not_read(t, opts.dialect));
         let preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));

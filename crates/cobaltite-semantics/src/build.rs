@@ -232,6 +232,12 @@ fn program(
     if let Some(n) = part(unit, "classIdParagraph").and_then(|i| first_below(&i, "typeParameterizedName")) {
         p.other(&n, "class");
     }
+    // Those of the programs around it, whose text would be another one here too.
+    if let Some(around) = parent.map(|p| &before[p]).filter(|p| !p.gaps.is_empty()) {
+        let inherited = around.gaps.iter().filter(|g| g.is_node_named("replaceStatement") && !std::iter::successors(g.parent(), |n| n.parent()).any(|n| Rc::ptr_eq(&n, &around.node)));
+        p.gaps.extend(inherited.cloned());
+        p.gaps.extend(crate::syntax::replaces_before(&around.node, unit));
+    }
     for d in directives {
         let Some((name_node, value)) = constant_of_directive(d) else { continue };
         let name = name_node.all_text().trim().to_uppercase();
@@ -379,8 +385,9 @@ fn pictures(settings: &Settings) -> PictureSettings {
 }
 
 impl Program {
-    /// The COPY and REPLACE statements left in the text which nothing above came to, as in an FD, a report or a screen, so
-    /// that no place of the grammar is forgotten. After all others, as `gaps` tells what is certain by its order.
+    /// The COPY and REPLACE statements left in the text which nothing above came to, as in an FD, a report, a screen or a
+    /// sentence, so that no place of the grammar is forgotten: the lowering does not look at every sentence, as those of USE FOR
+    /// DEBUGGING without WITH DEBUGGING MODE. After all others, as `gaps` tells what is certain by its order.
     fn left_in_text(&mut self) {
         for left in left_below(&self.node) {
             if !self.gaps.iter().any(|g| Rc::ptr_eq(g, &left)) {

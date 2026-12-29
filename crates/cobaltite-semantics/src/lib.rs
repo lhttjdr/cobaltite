@@ -357,7 +357,7 @@ pub struct Program {
     pub untold: Vec<(Rc<Tree>, &'static str)>,
     pub issues: Vec<Issue>,
     /// Places where definitions may be missing: COPY and REPLACE statements which were left in the text
-    /// ([`is_left`]), but for those in sentences, and source text the grammar did not understand. In the order
+    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. In the order
     /// in which the program is read: what is found wrong before the first one is certain.
     pub gaps: Vec<Rc<Tree>>,
     pub(crate) names: HashMap<String, Vec<Definition>>,

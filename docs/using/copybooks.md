@@ -68,7 +68,8 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | --- | --- | --- |
 | `COPY` behind a clause of a data description entry, as above, run without `--preprocess` or with `expand = false` | the item without what the copybook has, such as its `VALUE` or `OCCURS` | give `--preprocess`; in a project remove `expand = false` |
 | the same with `--preprocess`, where the copybook is not found, copies itself or is refused | the same, with a message about the copybook | what that message says |
-| `REPLACE` outside the sentences of the PROCEDURE DIVISION, run without `--preprocess` | the text as it was before `REPLACE` | give `--preprocess`, or take the `REPLACE` out where it changes nothing. `REPLACE OFF` alone does not stop a program |
+| `REPLACE` outside the sentences of the PROCEDURE DIVISION, or in a section of `USE FOR DEBUGGING` in a program without `WITH DEBUGGING MODE`, run without `--preprocess` | the text as it was before `REPLACE` | give `--preprocess`, or take the `REPLACE` out where it changes nothing. `REPLACE OFF` alone does not stop a program |
+| `COPY` in such a section of `USE FOR DEBUGGING`, run without `--preprocess`, or with a copybook which is not found | the program, which does not execute the section | give `--preprocess`, or do what the message about the copybook says; or take the section out |
 | `++INCLUDE` in a comment line with `PANVALET"2"`, run without `--preprocess` | the program without the file | give `--preprocess`, or set `NOPANVALET-INCLUDES-IN-COMMENTS` where it is only a comment |
 
 **`check` and `lint` go on, and tell once for each file that something was not read.** What the copybook could change is then uncertain and not a problem. With no certain problem left the exit status is 0; `check --json --for` ends with 1, as the program cannot run.
@@ -79,7 +80,7 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | a name which is not defined | uncertain: it may be in the copybook |
 | a mistake in the order of the entries, such as a level 05 without a level 01, before the `COPY` | problem, exit status 1 |
 | the same behind the `COPY` | uncertain |
-| a `PICTURE` of a group, or an item without a length, before or behind the `COPY` | uncertain |
+| a `PICTURE` of a group, or an item without a length, before or behind a `COPY` of the DATA DIVISION | uncertain |
 | an item which is never used (`DAT010`), and others which need the whole program | not told |
 
 ## Which letters are looked for

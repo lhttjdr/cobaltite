@@ -615,6 +615,20 @@ fn strict_warns_about_the_syntax_of_others() {
     assert_eq!(warnings(false, Dialect::Ibm, true), []);
 }
 
+/// The parser of the desktop without preprocessing, which keeps the statements that IGNOREEXEC makes comments (GUID-BD48A3B0), tells
+/// nothing of an EXEC SQL INCLUDE among them.
+#[test]
+fn an_include_which_is_a_comment_guid_bd48a3b0() {
+    let program = |set: &str| format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           EXEC SQL INCLUDE M END-EXEC.\n           GOBACK.\n");
+    let b = CobaltiteBackend::new();
+    for (set, count) in [("", 1), ("      $SET IGNOREEXEC\n", 0)] {
+        let f = Folder::new("ignoreexec", &[("A.CBL", program(set).as_bytes())]);
+        let settings = cobaltite_api::ParserSettings { dialect: Dialect::Mf, preprocessing: false, ..Default::default() };
+        let r = b.parse(&ParseRequest { path: f.0.join("A.CBL").to_string_lossy().into_owned(), settings }).unwrap();
+        assert_eq!(r.messages.iter().filter(|m| m.text.contains("was not read")).count(), count, "{set}: {:?}", r.messages);
+    }
+}
+
 /// Calls by the name in an item, as far as the program itself tells the name.
 #[test]
 fn names_of_programs_in_items() {

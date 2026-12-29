@@ -411,19 +411,45 @@ pub fn is_copied(copy: &Tree) -> bool {
 }
 
 /// The COPY and REPLACE statements in a node which were left in the text ([`is_left`]), in their order, but not those of a
-/// unit in it, which are its own, nor those in a sentence, which the statements around them refuse.
+/// unit in it, which are its own.
 pub(crate) fn left_below(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
     fn walk(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
         for c in node.children() {
             if is_left(&c) {
                 out.push(c.clone());
-            } else if !is_unit(&c) && !c.is_node_named("sentence") {
+            } else if !is_unit(&c) {
                 walk(&c, out);
             }
         }
     }
     let mut out = Vec::new();
     walk(node, &mut out);
+    out
+}
+
+/// The REPLACE statements left in the text of `around` before `unit`, which is in it. REPLACE holds up to the end of the
+/// separately compiled program (HRLHLHCOMP03), so also in `unit`. One before or between programs makes a unit without a heading,
+/// which has all programs behind it: there it ends with the first of these.
+pub(crate) fn replaces_before(around: &Rc<Tree>, unit: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    /// Whether the unit was reached. `is_program`: whether the units in it are contained programs.
+    fn walk(node: &Rc<Tree>, unit: &Rc<Tree>, is_program: bool, out: &mut Vec<Rc<Tree>>) -> bool {
+        node.children().iter().any(|c| {
+            if Rc::ptr_eq(c, unit) {
+                return true;
+            }
+            if c.is_node_named("replaceStatement") && is_left(c) {
+                out.push(c.clone());
+            }
+            let is_reached = walk(c, unit, is_program, out);
+            if !is_reached && !is_program && is_unit(c) {
+                out.clear();
+            }
+            is_reached
+        })
+    }
+    let mut out = Vec::new();
+    let is_program = ["programIdParagraph", "procedureDivision"].into_iter().any(|n| crate::build::part(around, n).is_some());
+    walk(around, unit, is_program, &mut out);
     out
 }
 
