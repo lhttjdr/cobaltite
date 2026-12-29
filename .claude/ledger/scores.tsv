@@ -1,0 +1,24 @@
+task	C	M	R	G	U	ground
+T1122	6	10	10	10	10	85 returns name guide/affected or another dialect; every correction needs it
+T1125	10	10	6	8	6	37 returns, 33 tasks; Java differs from run
+T1123	8	10	8	8	8	16 returns, 38 defects; uses missing without a word
+T1124	10	8	6	6	6	9 tasks; DLI LOG writes the maximum
+T1126	10	10	6	4	6	24 returns, 23 tasks
+T1127	10	10	6	4	6	11 returns, 10 tasks
+T1094	2	10	4	2	6	every full test
+T1008	2	10	2	2	2	every full test at high load
+T1012	8	1	2	0	2	one report; IBM table with its count inside
+T1115	0	10	10	10	10	every run tested too much
+T1047	2	1	6	4	6	T1048 waits for it
+T1048	2	1	6	0	6	told as not yet
+T0062	2	1	4	0	2	needs a real Db2
+T0117	2	1	2	0	2	mode of its own for MQ
+T0874	0	3	8	2	10	the user asked whether the docs need order
+T1109	10	2	2	2	2	Java goes elsewhere after EXIT SECTION
+T1089	10	1	2	0	2	tab in a literal, GnuCOBOL
+T0849	6	1	6	0	6	valid data name refused
+T0504	6	1	6	0	6	file-name mapping of Micro Focus
+T0881	8	6	8	4	8	graph loses reads of CICS
+T1108	6	3	10	2	6	valid descriptions refused
+T1063	4	3	10	2	6	invalid descriptions not told
+T0733	0	0	0	0	2	release numbers

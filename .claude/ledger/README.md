@@ -99,18 +99,9 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
 - Every finding gets its severity and a decision, now or later, from the PM in the turn its report arrives. A line in a list is not a decision (user, 2026-12-29).
-- **Severity** is the highest mark of three sides (user, 2026-12-29: whether other tasks meet it again is a side of the severity):
-
-  | Mark | Consequence for a user | Met again by other tasks | Grows if left |
-  | --- | --- | --- | --- |
-  | A, now | data lost, a crash, a wrong result without a word, a secret shown | a common cause of several findings, or met twice; a test that fails at times, a missing tool or an unclear rule which every agent pays for | running or planned tasks build on the wrong place, or copy it |
-  | B, next batch | valid code refused, a misleading message, a wrong result which is told | a planned task touches the place | the place is changed soon, then it costs more |
-  | C, may wait | wording; refused and told in a form hardly used | nobody works there | stays as it is |
-
-  - Look before marking: `grep` the place and the cause in `returns.tsv`, `found.md` and the task files.
-  - The hours to correct it are not severity. They order the findings of one mark: (hours others lose until it is solved) / (hours to solve it), highest first; with equal figures Micro Focus and Pro*COBOL first, then the forms used most.
-  - A common cause is corrected once at its place, not at each symptom; the tasks it causes are joined to it. Work that would meet it waits for it.
-  - A C says why it may wait, and is marked again when it is met again.
+- Priority is computed, not felt: five marks (consequence, met again, reach, grows if left, goal), points 0 to 100, order by `score.py`. Rule and thresholds: `priority.md`; marks with their ground: `scores.tsv`. In `found.md`: A = 75 and more (now), B = 55 to 74 (next batch), C = below (may wait, with the reason).
+- Look before marking: `grep` the place and the cause in `returns.tsv`, `found.md` and the task files.
+- A common cause is corrected once at its place, not at each symptom; the tasks it causes are joined to it. Work that would meet it waits for it.
 - Cheap (under half an hour while the author has the place open): corrected at once, whatever its class.
 - A and what is not corrected at once stand in `found.md` with class and cause. The PM goes through the list at each batch: no A may be left when a batch closes, and any line met a second time becomes an A at once (column "Met": the tasks which met it).
 - A wrong result is never closed as a note only: it stays open in `found.md` or a task, and is counted in the reports.
