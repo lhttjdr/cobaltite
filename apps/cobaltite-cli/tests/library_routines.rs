@@ -1,0 +1,463 @@
+//! CALLs of routines of the run-time libraries of the compilers which Cobaltite does not have (design/library-routines.md):
+//! `run` and compiled programs name them before the first statement and end where one is reached, `check`, `lint`,
+//! `test` and the graph tell them. Java is in `library_routines_java.rs`.
+
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
+
+use serde_json::{json, Value};
+
+mod library;
+mod native;
+mod parallel;
+
+use library::{cases, cobaltite, differs, folder, shown, warns, work, WARNING};
+
+/// The rows of the table which a program can show, each with its page: PC_PRINT_FILE (HRCLRHCALL5R), PC_FIND_DRIVES
+/// (HRCLRHCALL5Q), the numbers (HRCLRHCALL6Q, HRCLRHCALL70, HRCLRHCALL73), ON EXCEPTION
+/// (HRLHLHPDF804), CANCEL (HRLHLHPDF805). Each way out which a message names is a case, written as the message has it. And
+/// the rows of design/cases/mf-library-text-logic.tsv: the text routines (HRCLRHCALL53, HRCLRHCALL52), the logic routines
+/// (HRCLRHCALL0E, HRCLRHCALL1E, HRCLRHCALL3I, HRCLRHCALL5H, HRCLRHCALL1T, HRCLRHCALL2Q, HRCLRHCALL3F), X"F4" and X"F5"
+/// (HRCLRHCALL74, HRCLRHCALL75) and their status (HRCLRHCALL18), with CHARSET"EBCDIC" (HRCLRHCALL13), in lower case
+/// (HRCLRHCALL79), with LENGTH OF ... SIZE 4 (HRCLRHCALL2C), and PC_WIN_SET_CHARSET (HRCLRHCALL7P); at the default level
+/// and accepted.
+#[test]
+fn library_cases() {
+    let work = work("library-cases");
+    let cases = cases();
+    assert!(cases.len() > 180, "{} cases", cases.len());
+    let options = native::options();
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
+        let here = folder(&work, case);
+        let mut wrong = Vec::new();
+        let mut run = cobaltite("run", case, &here);
+        if case.input.is_some() {
+            run.args(["--input", "in.toml"]);
+        }
+        let ran = run.output().unwrap();
+        if differs(case, case.told.as_ref(), &ran) || !warns(case.warned.as_ref(), &ran) {
+            wrong.push(format!("run: {}", shown(&ran)));
+        }
+        if let Ok(options) = options {
+            let made = cobaltite("compile", case, &here).args(options).args(["-o", "program"]).output().unwrap();
+            // The description of the input is not known when the program is compiled: the warning is there also for a CALL
+            // which it answers.
+            if !case.compiled {
+                let why = case.told.as_ref().expect("it is told why it is refused");
+                // An answer of `[[calls]]` is known only to the program: that ends before anything runs.
+                let refused = if made.status.success() {
+                    Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_INPUT").output().unwrap()
+                } else {
+                    made
+                };
+                if refused.status.success() || !refused.stdout.is_empty() || !shown(&refused).contains(why.as_str()) {
+                    wrong.push(format!("compile: {}", shown(&refused)));
+                }
+                return (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")));
+            }
+            if !made.status.success() || (case.input.is_none() && !warns(case.warned.as_ref(), &made)) {
+                wrong.push(format!("compile: {}", shown(&made)));
+            }
+            if made.status.success() {
+                let mut program = Command::new(here.join("program"));
+                program.current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_INPUT");
+                if case.input.is_some() {
+                    program.env("COBALTITE_INPUT", here.join("in.toml"));
+                }
+                let ran = program.output().unwrap();
+                if differs(case, case.told.as_ref(), &ran) {
+                    wrong.push(format!("compiled: {}", shown(&ran)));
+                }
+            }
+        }
+        (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+fn command(folder: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(folder).stdin(Stdio::null()).env_remove("COBALTITE_INPUT").output().unwrap()
+}
+
+/// The document of a command with `--json`, and its exit code.
+fn document(folder: &Path, args: &[&str]) -> (Value, Option<i32>) {
+    let out = command(folder, args);
+    (serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{args:?}: {e}: {}", shown(&out))), out.status.code())
+}
+
+/// The diagnostics with an ID: the severity, the kind, the line and the text.
+fn told<'a>(document: &'a Value, id: &str) -> Vec<(&'a str, &'a str, i64, &'a str)> {
+    let all = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == id);
+    all.map(|d| (d["severity"].as_str().unwrap(), d["kind"].as_str().unwrap(), d["position"]["line"].as_i64().unwrap(), d["text"].as_str().unwrap())).collect()
+}
+
+/// Line 9: a literal; 10: an item whose value is known; 11: a number; 12: X"AF", of which Cobaltite has functions
+/// (HRCLRHCALL6W); 13: a name on no list.
+const SEVERAL: &str = "identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value \"PC_PRINT_FILE\".
+01 k pic x comp-x value 1.
+01 g pic x(4).
+procedure division.
+call \"PC_PRINT_FILE\" on exception display \"E\" end-call
+call n on exception display \"E\" end-call
+call x\"91\" using k g on exception display \"E\" end-call
+call x\"AF\" using k g end-call
+call \"CBL_MYPROG\" on exception display \"E\" end-call
+stop run.
+";
+
+const RULE: &str = "CAL003";
+const MF: [&str; 4] = ["--format", "FREE", "--dialect", "MF"];
+
+/// `check` tells each CALL with the page of the routine (HRCLRHCALL5R; X"91": prcblr of Object COBOL 4.1), as a remark,
+/// which leaves the exit code; not X"AF" (HRCLRHCALL6W), and nothing about "the name of an item" for a number.
+#[test]
+fn check_tells_them() {
+    let work = work("library-check");
+    fs::write(work.join("m.cbl"), SEVERAL).unwrap();
+    let (all, code) = document(&work, &[&["check", "--json"][..], &MF, &["m.cbl"]].concat());
+    let found = told(&all, RULE);
+    assert_eq!(found.iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [("info", "remark", 9), ("info", "remark", 10), ("info", "remark", 11)], "{all}");
+    assert!(found[0].3.contains("CALL \"PC_PRINT_FILE\": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0)") && found[0].3.contains(WARNING), "{all}");
+    assert!(found[2].3.contains("CALL X\"91\": a routine of the Micro Focus library (prcblr, Object COBOL 4.1)"), "{all}");
+    assert_eq!(code, Some(0), "{all}");
+    assert!(told(&all, "CAL001").iter().all(|f| f.2 != 11 && f.2 != 12), "{all}");
+    // As text.
+    let out = command(&work, &[&["check"][..], &MF, &["m.cbl"]].concat());
+    assert_eq!(shown(&out).lines().filter(|l| l.contains("[CAL003]")).count(), 3, "{}", shown(&out));
+    // A program of that name in another file takes the place of the routine.
+    fs::write(work.join("p.cbl"), "identification division.\nprogram-id. PC_PRINT_FILE.\nprocedure division.\ngoback.\n").unwrap();
+    let (all, _) = document(&work, &[&["check", "--json"][..], &MF, &["m.cbl", "p.cbl"]].concat());
+    assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [11], "{all}");
+    // For GnuCOBOL it does not (measured, docs/evidence/README.md).
+    fs::write(work.join("g.cbl"), "identification division.\nprogram-id. G.\nprocedure division.\ncall \"CBL_GC_NANOSLEEP\"\nstop run.\nend program G.\nidentification division.\nprogram-id. CBL_GC_NANOSLEEP.\nprocedure division.\ngoback.\nend program CBL_GC_NANOSLEEP.\n").unwrap();
+    let (all, _) = document(&work, &["check", "--json", "--format", "FREE", "--dialect", "GC", "g.cbl"]);
+    assert!(told(&all, RULE).iter().any(|f| f.2 == 4 && f.3.contains("cobc 3.2 takes it and not the given program")), "{all}");
+    // RM/COBOL (User's Guide 12, C$Delay, p. 608 of the PDF) and ACUCOBOL-GT (Appendices 8.1.3, C$SLEEP, p. 551), in any case.
+    for (dialect, name, page) in [("RM", "c$delay", "RM/COBOL 12 User's Guide"), ("ACU", "c$sleep", "ACUCOBOL-GT 8.1.3 Appendices")] {
+        fs::write(work.join("o.cbl"), format!("identification division.\nprogram-id. O.\nprocedure division.\np1.\ncall \"{name}\".\nstop run.\n")).unwrap();
+        let (all, code) = document(&work, &["check", "--json", "--format", "FREE", "--dialect", dialect, "o.cbl"]);
+        assert!(told(&all, RULE).iter().any(|f| f.2 == 5 && f.3.contains(page)) && code == Some(0), "{dialect}: {all}");
+    }
+    // The rules of Micro Focus or IBM stand in for those of a dialect without any, not their library; named ones bring it.
+    let of = |args: &[&str], name: &str| {
+        fs::write(work.join("o.cbl"), format!("identification division.\nprogram-id. O.\nprocedure division.\np1.\ncall \"{name}\".\nstop run.\n")).unwrap();
+        let (all, _) = document(&work, &[&["check", "--json", "--format", "FREE"][..], args, &["o.cbl"]].concat());
+        told(&all, RULE).len()
+    };
+    assert_eq!([of(&["--dialect", "ACU"], "PC_PRINT_FILE"), of(&["--dialect", "ACU", "--rules", "MF"], "PC_PRINT_FILE")], [0, 1]);
+    assert_eq!([of(&["--dialect", "ISO:2002"], "CEEDAYS"), of(&["--dialect", "IBM"], "CEEDAYS")], [0, 1]);
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// A program of the user with the name of a routine which Cobaltite has.
+const OWN_TOUPPER: &str = "identification division.\nprogram-id. CBL_TOUPPER.\nprocedure division.\ndisplay \"own\"\ngoback.\n";
+
+/// The examples of docs/using/library-routines.md, the same in the three languages (HRCLRHCALL5R; X"91": prcblr of Object
+/// COBOL 4.1): what the program shows, and each way out as the page has it, in `run` and compiled; in Java:
+/// `library_routines_java.rs`.
+#[test]
+fn examples_of_the_guide_on_library_routines() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let blocks = |page: &str| -> Vec<String> { fs::read_to_string(docs.join(page)).unwrap().replace('\r', "").split("```").skip(1).step_by(2).map(str::to_string).collect() };
+    let all = blocks("using/library-routines.md");
+    assert_eq!(all, blocks("zh/using/library-routines.md"));
+    assert_eq!(all, blocks("ja/using/library-routines.md"));
+    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty] = &all[..] else { panic!("{} blocks", all.len()) };
+    let work = work("library-guide");
+    let write = |name: &str, block: &str| fs::write(work.join(name), block.split_once('\n').unwrap().1).unwrap();
+    write("PRINTIT.cbl", program);
+    write("PC_PRINT_FILE.cbl", stub);
+    write("in.toml", answer);
+    write("number.toml", number);
+    write("missing.toml", missing);
+    fs::write(work.join("N.cbl"), program.split_once('\n').unwrap().1.replace("\"PC_PRINT_FILE\"", "x\"91\"")).unwrap();
+    let run = |more: &[&str]| command(&work, &[&["run"][..], &MF, more].concat());
+    // The warning, what is displayed and the reason, in this order.
+    let lines: Vec<&str> = shown_of_it.lines().skip(1).collect();
+    let out = run(&["PRINTIT.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((String::from_utf8_lossy(&out.stdout).trim_end(), out.status.success()), (lines[1], false), "{}", shown(&out));
+    assert!(errors.lines().any(|l| l == lines[0]) && errors.lines().any(|l| l == lines[2]), "{}", shown(&out));
+    for (what, more, displayed) in [
+        ("a program", &["PRINTIT.cbl", "PC_PRINT_FILE.cbl"][..], "start\nprinted\nend\n"),
+        ("an answer", &["--input", "in.toml", "PRINTIT.cbl"], "start\nend\n"),
+        ("an answer for a number", &["--input", "number.toml", "N.cbl"], "start\nend\n"),
+        ("missing = true", &["--input", "missing.toml", "PRINTIT.cbl"], "start\nno printer\nend\n"),
+    ] {
+        let out = run(more);
+        assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), (displayed.to_string(), Some(0)), "{what}: {}", shown(&out));
+    }
+    // A routine which is executed (HRCLRHCALL53), and the answer which takes ON EXCEPTION.
+    write("TEXTS.cbl", texts);
+    let out = run(&["TEXTS.cbl"]);
+    assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), (shown_of_texts.split_once('\n').unwrap().1.to_string(), Some(0)), "{}", shown(&out));
+    fs::write(work.join("no-texts.toml"), missing.split_once('\n').unwrap().1.replace("PC_PRINT_FILE", "CBL_TOUPPER")).unwrap();
+    let out = run(&["--input", "no-texts.toml", "TEXTS.cbl"]);
+    assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), ("no routine\nabcdef\n".to_string(), Some(0)), "{}", shown(&out));
+    // A program of the user in another file (HRLHLHPDF804), and a CALL which the page does not allow, which is not reached.
+    fs::write(work.join("CBL_TOUPPER.cbl"), OWN_TOUPPER).unwrap();
+    let out = run(&["TEXTS.cbl", "CBL_TOUPPER.cbl"]);
+    assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), ("own\nabcdef\n".to_string(), Some(0)), "{}", shown(&out));
+    write("FAULTY.cbl", faulty);
+    let out = run(&["FAULTY.cbl"]);
+    let told_of_faulty = told_of_faulty.trim();
+    assert!(!out.status.success() && out.stdout.is_empty() && String::from_utf8_lossy(&out.stderr).lines().any(|l| l == told_of_faulty), "{}", shown(&out));
+    let out = run(&["--input", "no-texts.toml", "FAULTY.cbl"]);
+    assert_eq!((String::from_utf8_lossy(&out.stdout).trim_end(), out.status.code()), ("start", Some(0)), "{}", shown(&out));
+    // Compiled, the description comes from COBALTITE_INPUT.
+    match native::options() {
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+        Ok(options) => {
+            let compiled = |files: &[&str], input: Option<&str>| {
+                let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(MF).args(options).args(["-o", "program"]).args(files).current_dir(&work).output().unwrap();
+                assert!(made.status.success(), "{files:?}: {}", shown(&made));
+                let mut program = Command::new(work.join("program"));
+                program.current_dir(&work).stdin(Stdio::null()).env_remove("COBALTITE_INPUT");
+                input.map(|i| program.env("COBALTITE_INPUT", work.join(i)));
+                (made, program.output().unwrap())
+            };
+            let (made, out) = compiled(&["PRINTIT.cbl"], None);
+            assert!(String::from_utf8_lossy(&made.stderr).lines().any(|l| l == lines[0]), "{}", shown(&made));
+            assert_eq!((String::from_utf8_lossy(&out.stdout).trim_end(), out.status.success()), (lines[1], false), "{}", shown(&out));
+            assert!(String::from_utf8_lossy(&out.stderr).lines().any(|l| l == lines[2]), "{}", shown(&out));
+            for (files, input, displayed) in [
+                (&["PRINTIT.cbl", "PC_PRINT_FILE.cbl"][..], None, "start\nprinted\nend\n"),
+                (&["PRINTIT.cbl"], Some("in.toml"), "start\nend\n"),
+                (&["N.cbl"], Some("number.toml"), "start\nend\n"),
+                (&["PRINTIT.cbl"], Some("missing.toml"), "start\nno printer\nend\n"),
+                (&["TEXTS.cbl"], None, "ABCdef\n"),
+                (&["TEXTS.cbl"], Some("no-texts.toml"), "no routine\nabcdef\n"),
+                (&["TEXTS.cbl", "CBL_TOUPPER.cbl"], None, "own\nabcdef\n"),
+                (&["FAULTY.cbl"], Some("no-texts.toml"), "start\n"),
+            ] {
+                let (_, out) = compiled(files, input);
+                assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), (displayed.to_string(), Some(0)), "{files:?}: {}", shown(&out));
+            }
+        }
+    }
+    // A description without the date: the program needs it from there.
+    fs::write(work.join("D.cbl"), "identification division.\nprogram-id. D.\ndata division.\nworking-storage section.\n01 d pic 9(6).\nprocedure division.\naccept d from date\ndisplay \"end\"\nstop run.\n").unwrap();
+    assert_eq!(run(&["D.cbl"]).status.code(), Some(0));
+    assert!(!run(&["--input", "in.toml", "D.cbl"]).status.success());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// A program of IBM which calls one of Micro Focus: the number of a routine is read by the dialect of the program which makes
+/// the CALL (X"91": prcblr of Object COBOL 4.1), interpreted and compiled, and `[[calls]]` answers it.
+#[test]
+fn programs_of_two_dialects() {
+    let work = work("library-dialects");
+    fs::write(work.join("cobaltite.toml"), "[project]\nname = \"p\"\n\n[source]\nformat = \"free\"\ndialect = \"ibm\"\n\n[[override]]\nfiles = \"sub.cbl\"\ndialect = \"mf\"\n").unwrap();
+    // DYNAM (Enterprise COBOL 6.4 Programming Guide): a run has one rule for CALL.
+    fs::write(work.join("m.cbl"), "cbl dynam\nidentification division.\nprogram-id. M.\nprocedure division.\n    display \"start\"\n    call \"SUB\"\n    display \"end\"\n    stop run.\n").unwrap();
+    let sub = |data: &str, name: &str| format!("identification division.\nprogram-id. SUB.\ndata division.\nworking-storage section.\n{data}procedure division.\ndisplay \"sub\"\ncall {name} on exception display \"E\" end-call\ngoback.\n");
+    fs::write(work.join("in.toml"), "format = 1\n[[calls]]\nprogram = 'X\"91\"'\nreturn-code = 0\n").unwrap();
+    let options = native::options();
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    for (what, source) in [("literal", sub("", "x\"91\"")), ("item", sub("01 n pic x value x\"91\".\n", "n"))] {
+        fs::write(work.join("sub.cbl"), source).unwrap();
+        let checks = |way: &str, plain: Output, answered: Output| {
+            let all = shown(&plain);
+            assert_eq!((String::from_utf8_lossy(&plain.stdout).replace('\r', ""), plain.status.success()), ("start\nsub\n".to_string(), false), "{what}, {way}: {all}");
+            assert!(all.contains("CALL X\"91\", a routine of the Micro Focus library (prcblr, Object COBOL 4.1)"), "{what}, {way}: {all}");
+            assert_eq!((String::from_utf8_lossy(&answered.stdout).replace('\r', ""), answered.status.code()), ("start\nsub\nend\n".to_string(), Some(0)), "{what}, {way}: {}", shown(&answered));
+        };
+        checks("run", command(&work, &["run", "--project", ".", "m.cbl", "sub.cbl"]), command(&work, &["run", "--project", ".", "--input", "in.toml", "m.cbl", "sub.cbl"]));
+        if let Ok(options) = options {
+            let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["compile", "--project", "."]).args(options).args(["-o", "program", "m.cbl", "sub.cbl"]).current_dir(&work).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            let program = |input: bool| {
+                let mut c = Command::new(work.join("program"));
+                c.current_dir(&work).stdin(Stdio::null()).env_remove("COBALTITE_INPUT");
+                if input {
+                    c.env("COBALTITE_INPUT", work.join("in.toml"));
+                }
+                c.output().unwrap()
+            };
+            checks("compiled", program(false), program(true));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `check --for`: a finding of the severity of its rule, which makes the command fail as in lint; the settings of
+/// `[lint]` and the comments of the source count (HRCLRHCALL5R).
+#[test]
+fn check_for_gives_them_their_severity() {
+    let work = work("library-for");
+    let one = "identification division.\nprogram-id. M.\nprocedure division.\ncall \"PC_PRINT_FILE\" on exception display \"E\" end-call\nstop run.\n";
+    let allowed = one.replace("end-call\n", "end-call *> cobaltite-lint: allow CAL003\n");
+    let project = |rules: &str| format!("[project]\nname = \"p\"\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n{rules}");
+    let set = |severity: &str| format!("\n[lint]\nrules = {{ CAL003 = \"{severity}\" }}\n");
+    for (what, source, rules, severity, exit) in [
+        ("by default", one, String::new(), Some("warning"), 1),
+        ("error", one, set("error"), Some("error"), 1),
+        ("info", one, set("info"), Some("info"), 0),
+        ("off", one, set("off"), None, 0),
+        ("allowed by a comment", allowed.as_str(), String::new(), None, 0),
+    ] {
+        fs::write(work.join("m.cbl"), source).unwrap();
+        fs::write(work.join("cobaltite.toml"), project(&rules)).unwrap();
+        for asked in ["run", "run,compile,java"] {
+            let (all, code) = document(&work, &["check", "--json", "--for", asked, "--project", ".", "m.cbl"]);
+            assert_eq!(told(&all, RULE).iter().map(|f| f.0).collect::<Vec<_>>(), Vec::from_iter(severity), "{what}: {all}");
+            assert_eq!((code, &all["exit"]), (Some(exit), &json!(exit)), "{what}: {all}");
+            // The commands do not refuse the program: it runs until the CALL is reached.
+            assert_eq!(all["for"]["run"]["refused"], 0, "{what}: {all}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The rule `lint.call.library-routine` (HRCLRHCALL5R): a warning, with another severity, off, and allowed by a comment.
+#[test]
+fn lint_rule_cal003() {
+    let work = work("library-lint");
+    fs::write(work.join("m.cbl"), SEVERAL).unwrap();
+    let lint = |more: &[&str]| document(&work, &[&["lint", "--json"][..], &MF, more, &["m.cbl"]].concat());
+    let (all, code) = lint(&[]);
+    assert_eq!(told(&all, RULE).iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [("warning", "lint", 9), ("warning", "lint", 10), ("warning", "lint", 11)], "{all}");
+    assert_eq!(code, Some(1), "{all}");
+    let (all, code) = lint(&["--rule", "lint.call.library-routine=info"]);
+    assert_eq!((told(&all, RULE).iter().filter(|f| f.0 == "info").count(), code), (3, Some(0)), "{all}");
+    let (all, code) = lint(&["--rule", "CAL003=off"]);
+    assert_eq!((told(&all, RULE).len(), code), (0, Some(0)), "{all}");
+    fs::write(work.join("m.cbl"), SEVERAL.replacen("end-call\n", "end-call *> cobaltite-lint: allow CAL003\n", 1)).unwrap();
+    let (all, _) = lint(&[]);
+    assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [10, 11], "{all}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `run --json`: a warning of kind `library` at the CALL, and the failure where the run ends (HRCLRHCALL5R).
+#[test]
+fn run_json_has_the_warning_and_the_failure() {
+    let work = work("library-json");
+    fs::write(work.join("m.cbl"), "identification division.\nprogram-id. M.\nprocedure division.\ndisplay \"start\"\ncall \"PC_PRINT_FILE\" on exception display \"E\" end-call\nstop run.\n").unwrap();
+    let (all, code) = document(&work, &[&["run", "--json"][..], &MF, &["m.cbl"]].concat());
+    let found = told(&all, "run.call.library-routine");
+    assert_eq!(found.iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [("warning", "library", 5)], "{all}");
+    assert!(code != Some(0) && all.to_string().contains("so ON EXCEPTION is not taken"), "{all}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The graph of a routine which is executed: its page, and what it reads and writes of its arguments (HRCLRHCALL53,
+/// HRCLRHCALL3I, HRCLRHCALL74); X"AF" and those which Cobaltite does not have are above. And check, which tells a fault of the
+/// CALL with its line and fails, and nothing of a right one.
+#[test]
+fn graph_and_check_of_executed_routines() {
+    let work = work("library-executed");
+    let source = "identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(8) value \"abcdefgh\".
+01 t pic x(8) value \"abcdefgh\".
+01 b pic x comp-x value 1.
+procedure division.
+call \"CBL_TOUPPER\" using s by value 8
+call \"CBL_OR\" using s t by value 8
+call x\"F4\" using b t
+stop run.
+";
+    fs::create_dir_all(work.join("p/src")).unwrap();
+    fs::write(work.join("p/src/m.cbl"), source).unwrap();
+    fs::write(work.join("p/cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let out = command(&work, &["analyze", "--compress", "none", "--project", "p", "-o", "out"]);
+    assert_eq!(out.status.code(), Some(0), "{}", shown(&out));
+    let lines = |file: &str| fs::read_to_string(work.join("out").join(file)).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect::<Vec<Value>>();
+    let graph = [lines("graph.ndjson"), lines("links.jsonl")].concat();
+    for (name, page) in [("CBL_TOUPPER", "HRCLRHCALL53"), ("CBL_OR", "HRCLRHCALL3I"), ("X\"F4\"", "HRCLRHCALL74")] {
+        let of = graph.iter().find(|v| v["id"] == format!("routine:{name}")).unwrap_or_else(|| panic!("{name}"));
+        assert_eq!((&of["properties"]["page"], &of["properties"]["executed"]), (&json!(page), &json!(true)), "{of}");
+        // The statement which calls it, and what it uses.
+        let call = graph.iter().find(|v| v["label"] == "CALLS" && v["end"]["id"] == format!("routine:{name}")).unwrap();
+        let mut uses: Vec<(String, String)> = graph
+            .iter()
+            .filter(|v| v["label"] == "USES" && v["start"]["id"] == call["start"]["id"])
+            .map(|v| (v["end"]["id"].as_str().unwrap().rsplit(['/', '.']).next().unwrap().to_string(), v["properties"]["access"].as_str().unwrap().to_string()))
+            .collect();
+        uses.sort();
+        let expected: &[(&str, &str)] = match name {
+            "CBL_TOUPPER" => &[("S", "update")],
+            "CBL_OR" => &[("S", "read"), ("T", "update")],
+            _ => &[("B", "write"), ("T", "read")],
+        };
+        assert_eq!(uses.iter().map(|(i, a)| (i.as_str(), a.as_str())).collect::<Vec<_>>(), expected, "{name}");
+    }
+    let check = |source: &str| {
+        fs::write(work.join("m.cbl"), source).unwrap();
+        document(&work, &[&["check", "--json"][..], &MF, &["m.cbl"]].concat())
+    };
+    let (all, code) = check(source);
+    assert_eq!((told(&all, RULE).len(), code), (0, Some(0)), "{all}");
+    let (all, code) = check(&source.replace("using s by value 8", "using s"));
+    let found = all["diagnostics"].as_array().unwrap().iter().find(|d| d["text"].as_str().unwrap().contains("with 1 of the 2 parameters of its page")).unwrap_or_else(|| panic!("{all}"));
+    assert!(found["severity"] != "info" && found["position"]["line"] == 9, "{all}");
+    assert_ne!(code, Some(0), "{all}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// A suite whose second test case reaches the CALL (HRCLRHCALL5R): the warning is told once before the first test case, the
+/// other one passes, and this one ends the run with exit code 42, as all that is not supported, interpreted and compiled.
+#[test]
+fn test_of_a_suite() {
+    let work = work("library-suite");
+    fs::write(work.join("suite.cbl"), library::suite()).unwrap();
+    fs::write(work.join("given.cbl"), "       identification division.\n       program-id. PC_PRINT_FILE.\n       procedure division.\n       goback.\n").unwrap();
+    let mut ways: Vec<Vec<&str>> = vec![Vec::new()];
+    match native::options() {
+        Ok(options) => ways.push(["--compiled"].into_iter().chain(options.iter().map(String::as_str)).collect()),
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    for way in ways {
+        let out = command(&work, &[&["test", "-report:noprintfile"][..], &way, &["suite.cbl"]].concat());
+        library::check_suite(&out);
+        // A program of the name, given with the suite, takes its place.
+        let out = command(&work, &[&["test", "-report:noprintfile"][..], &way, &["suite.cbl", "given.cbl"]].concat());
+        assert!(out.status.success() && String::from_utf8_lossy(&out.stdout).contains("2 run, 2 passed, 0 failed, 0 errored"), "{}", shown(&out));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The graph has a `Routine` for each with its page (HRCLRHCALL5R), and no program which is missing; X"AF" (HRCLRHCALL6W)
+/// is one which is executed.
+#[test]
+fn graph_has_them_as_routines() {
+    let work = work("library-graph");
+    fs::create_dir_all(work.join("p/src")).unwrap();
+    fs::write(work.join("p/src/m.cbl"), SEVERAL).unwrap();
+    fs::write(work.join("p/cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let out = command(&work, &["analyze", "--compress", "none", "--project", "p", "-o", "out"]);
+    assert_eq!(out.status.code(), Some(0), "{}", shown(&out));
+    let lines = |file: &str| fs::read_to_string(work.join("out").join(file)).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect::<Vec<Value>>();
+    let graph = [lines("graph.ndjson"), lines("links.jsonl")].concat();
+    let vertex = |id: &str| graph.iter().find(|v| v["id"] == id).cloned().unwrap_or_default();
+    for (name, page, book, executed) in [("PC_PRINT_FILE", "HRCLRHCALL5R", "Enterprise Developer 11.0", false), ("X\"91\"", "prcblr", "Object COBOL 4.1", false), ("X\"AF\"", "HRCLRHCALL6W", "Enterprise Developer 11.0", true)] {
+        let of = vertex(&format!("routine:{name}"));
+        let has = |key: &str, value: Value| assert_eq!(of["properties"][key], value, "{name}: {of}");
+        assert_eq!(of["labels"], json!(["Routine"]), "{name}: {of}");
+        has("kind", json!("mf-library"));
+        has("page", json!(page));
+        has("book", json!(book));
+        // `false` is left out, as everywhere in the graph.
+        has("executed", if executed { json!(true) } else { Value::Null });
+        assert!(vertex(&format!("program:{name}")).is_null(), "{name}");
+        assert!(graph.iter().any(|v| v["label"] == "CALLS" && v["end"]["id"] == format!("routine:{name}")), "{name}");
+    }
+    assert_eq!(vertex("program:CBL_MYPROG")["properties"]["found"], json!(false));
+    fs::remove_dir_all(&work).unwrap();
+}

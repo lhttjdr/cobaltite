@@ -142,6 +142,10 @@ fn invoked_outside_a_method_of_an_external_class_is_an_error_hrlhlhooxt08() {
         (class("INVOKED AS ==ADDIT <SELF> <L1>=="), "INVOKED in the PROCEDURE DIVISION header of the method M1 of the class C1, which is not external"),
         (class("INVOKED ==ADD2 <L1>=="), "INVOKED in the PROCEDURE DIVISION header of the method M1 of the class C1, which is not external"),
     ];
+    // The name of the class is whole, however CLASS-ID goes on.
+    let named = |head: &str| class("INVOKED ==ADD2 <L1>==").replace("CLASS-ID. C1.", &format!("CLASS-ID {head}.")).replace("END CLASS C1.", "END CLASS Acc-1B.");
+    let whole = "INVOKED in the PROCEDURE DIVISION header of the method M1 of the class ACC-1B, which is not external";
+    let cases = cases.into_iter().chain([(named("Acc-1B AS \"x.y\""), whole), (named("Acc-1B INHERITS FROM Base"), whole)]).collect::<Vec<_>>();
     for (source, unit) in &cases {
         for levels in [&[][..], &["unguaranteed"], &["measured"]] {
             let (model, noticed) = analyzed(source, levels);

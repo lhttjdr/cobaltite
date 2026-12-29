@@ -407,6 +407,52 @@ For a program with `EXEC CICS` it is in `cics.commarea` instead.
 
 The table `cics` has what `EXEC CICS` gives: files, queues, what comes from the terminal, and more. See [cics.md](../../execution/cics.md).
 
+A program which cancels its abend exit and then says `HANDLE ABEND RESET` gets the next abend at that exit; the task does not end with it. `RESET` reactivates an exit which `HANDLE ABEND CANCEL` canceled, or which CICS made inactive because an abend went there (SC34-7402-00, p. 315). For an exit which has to stay off, leave out the `RESET`: this program shows `exit after LATE`, and without the `RESET` it ends with `the task ends with the abend LATE`.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. RESETS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND LABEL(ABEND-EXIT) END-EXEC
+    EXEC CICS HANDLE ABEND CANCEL END-EXEC
+    EXEC CICS HANDLE ABEND RESET END-EXEC
+    EXEC CICS ABEND ABCODE('LATE') END-EXEC
+    GOBACK.
+ABEND-EXIT.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'exit after ' CODE-OF-ABEND
+    GOBACK.
+```
+
+The same holds in the program which `HANDLE ABEND PROGRAM` names: after its `RESET` the next abend starts it again, with new WORKING-STORAGE (SC34-7401-00, p. 372). So let such a program say `RESET` only under a condition, as here with the code of the abend, or it runs without end. This one shows `cleanup after ORD1` and `cleanup after CLN1`; without the `RESET` it ends with `the task ends with the abend CLN1`.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDERS.
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND PROGRAM('CLEANUP') END-EXEC
+    EXEC CICS ABEND ABCODE('ORD1') END-EXEC
+    GOBACK.
+END PROGRAM ORDERS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. CLEANUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'cleanup after ' CODE-OF-ABEND
+    IF CODE-OF-ABEND = 'ORD1'
+        EXEC CICS HANDLE ABEND RESET END-EXEC
+        EXEC CICS ABEND ABCODE('CLN1') END-EXEC
+    END-IF
+    EXEC CICS RETURN END-EXEC.
+END PROGRAM CLEANUP.
+```
+
 ## IMS
 
 The table `ims` has what DL/I gives to `EXEC DLI`, `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'`: the PCBs, the databases with their
@@ -934,7 +980,7 @@ The locks for records are in a file beside the data, `<name>.cobaltite-records`.
 - With `INPUT` and `EXTEND`, and `I-O` of a `LINE SEQUENTIAL` file, the run goes on together with others and warns: `warning: the file F (data) is open without the locks between runs`. A `READ` can then give a part of a record which another run writes, or an old one.
 - If the message has `is of a later version of Cobaltite and can have changes which are not in the file yet`, for any file and in any dialect, open the file with that version. Do not delete `<name>.cobaltite-records`: the changes in it would be lost.
 
-A relative or indexed file which another run has open `I-O` with `LOCK MODE IS MANUAL` or `AUTOMATIC` (or `AUTOLOCK`, `FILESHARE`, `MS`, `RM`) opens together with it, with locks for its records. Two runs which describe the records differently end with exit code 3 and a message which begins with `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`. `SHARING` without a `LOCK MODE` clause on a file open `I-O` beside another run is the point `UFI033`: refused by default, and `unguaranteed` makes it lock nothing. A side file which a run left behind and which described the records in another way is refused with `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`. A sequential file which `SORT` reads by `USING` while another run has it open `I-O` still ends with exit code 3 and `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`.
+A relative or indexed file which another run has open `I-O` with `LOCK MODE IS MANUAL` or `AUTOMATIC` (or `AUTOLOCK`, `FILESHARE`, `MS`, `RM`) opens together with it, with locks for its records. Two runs which describe the records differently end with exit code 3 and a message which begins with `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`. An indexed file which [has the record of its keys](../indexed-files.md) gives 39 to the one whose keys are others. `SHARING` without a `LOCK MODE` clause on a file open `I-O` beside another run is the point `UFI033`: refused by default, and `unguaranteed` makes it lock nothing. A side file which a run left behind and which described the records in another way is refused with `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`. A sequential file which `SORT` reads by `USING` while another run has it open `I-O` still ends with exit code 3 and `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`.
 
 What to set:
 
@@ -1047,11 +1093,50 @@ A run which ends with exit code 3 and one of these messages:
 | `as it is not known whether another file of the run unit still has it locked` | no manual tells whether the lock is still there after `UNLOCK` of the other file, after a statement which failed, or after `WITH IGNORE LOCK` in a file with `LOCK MODE IS AUTOMATIC`. End the lock with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI036=unguaranteed`: the record then counts as free |
 | `as it is not known whether another run still has it locked` | the same between two runs: no manual tells whether the lock is still there after `UNLOCK` of another file of that run on the same path, or after a statement which failed. End the lock there with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI035=unguaranteed`, to the run which is refused: the record then counts as free |
 | `UFI033` | the file has `SHARING` and no `LOCK MODE`: add `LOCK MODE IS MANUAL` or `AUTOMATIC` |
-| `as its RELATIVE KEY has another number` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT`. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
+| `no page tells whether its RELATIVE KEY has the number of that record` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT` with 9/068, and the statement uses the item. The `READ` and the statements up to this one are done, also what they wrote. Put a number into it before, or read until the record is free. Or add `--unspecified UFI037=unguaranteed`: the item stays as it was |
+| `as its RELATIVE KEY has another number` | the same, at the `READ` itself, as the later uses of the item are not followed there: another program, a pointer or a statement for the screen can reach it. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
 | `with locks for each record, which are not done here` | there are no locks for records in this case: two files of different organizations, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
 | `the two do not describe its records in the same way` | two sequential files: give both the same `ORGANIZATION`, the same `RECORDING MODE` and the same record length |
 | `they are gone, as something else removed the file` | `<name>.cobaltite-records` was deleted while programs had the relative or indexed file open: it has the changes which are not in the data file yet. Do not delete or move the files `<name>.cobaltite-…` while a program runs; restore the data file if changes are missing |
+| `which had them, and the file was opened or changed without them since` | a warning at `CLOSE`, with the status 30: `<name>.cobaltite-records` was deleted while this program and others had the relative or indexed file open, and the changes of these programs were in it. Another program has gone on with the data file without them. They are not in the data file. Run the program again, and do not delete or move the files `<name>.cobaltite-…` while a program runs |
 | `the system does not tell whether these are two names, hard links, of one file` | on Windows, for a drive whose files have no index, such as some network drives: two files are open at once and one of them can be changed. Copy one of the files to a local drive and run the program with that copy |
+
+**A loop which uses the `RELATIVE KEY` after `READ NEXT`** stops at a locked record, after what it has written. If the second order is locked, this one has written the lines of the first and of the second order to the report and displayed `0001`. It stops at the second `DISPLAY ORDER-NUMBER`, with exit code 3:
+
+```cobol
+       SELECT ORDERS ASSIGN TO "orders.dat"
+           ORGANIZATION RELATIVE ACCESS DYNAMIC
+           RELATIVE KEY ORDER-NUMBER
+           LOCK MODE IS MANUAL
+           FILE STATUS IS ORDER-STATUS.
+      *> ...
+       01 ORDER-NUMBER PIC 9(4).
+       01 ORDER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               IF ORDER-STATUS NOT = "10"
+                   WRITE REPORT-LINE FROM ORDER-RECORD
+                   DISPLAY ORDER-NUMBER
+               END-IF
+           END-PERFORM
+```
+
+Ask for the status before you use the number. This loop writes the first order, displays `0001` and `the order is in use`, and ends well:
+
+```cobol
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               EVALUATE ORDER-STATUS
+                   WHEN "00"
+                       WRITE REPORT-LINE FROM ORDER-RECORD
+                       DISPLAY ORDER-NUMBER
+                   WHEN X"3944"
+                       DISPLAY "the order is in use"
+                       MOVE "10" TO ORDER-STATUS
+               END-EVALUATE
+           END-PERFORM
+```
 
 ## A full disk (Micro Focus)
 
@@ -1137,10 +1222,10 @@ After `READ NEXT` came to the end of the file, `READ PREVIOUS` has the status 46
 <a id="record-areas-of-files-while-open-micro-focus"></a>
 ## Record areas of files while open (Micro Focus)
 
-With `HOSTFD` the record area of a file is there only while the file is open (HRCDRHCDIR8S); EXTERNAL and SORT files and files of `SAME RECORD AREA` are not affected. Using the area before `OPEN` or after `CLOSE` stops a run with exit code 3 and `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`, and bytes of it which nothing has filled since `OPEN` stop it with `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)`: no page tells that COBRT203 or COBRT114 always come, nor what the area holds after `OPEN`. There are two ways to go on:
+With `HOSTFD` the record area of a file is there only while the file is open (HRCDRHCDIR8S); EXTERNAL and SORT files and files of `SAME RECORD AREA` are not affected. Using the area before `OPEN` or after `CLOSE` stops a run with exit code 3 and `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`, and bytes of it which nothing has filled since `OPEN` stop it with `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)`: no page tells that COBRT203 or COBRT114 always come, nor what the area holds after `OPEN`. After a `READ` which gives a record shorter than the area, using what is after the record stops it with `not supported: FB is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02)`, as `READ` calls it undefined; `READ INTO` moves only the record. There are two ways to go on:
 
 - Compile the program without the directive: put `$SET NOHOSTFD` in the first line of the source.
-- Without a change of the program: add `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed`. Both points are then accepted with a warning, and the area is used as without `HOSTFD`.
+- Without a change of the program: add `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed`. The points are then accepted with a warning, and the area is used as without `HOSTFD`.
 
 ```cobol
            MOVE 'XYZ' TO FR
@@ -1148,6 +1233,8 @@ With `HOSTFD` the record area of a file is there only while the file is open (HR
            DISPLAY '[' FB ']'
            CLOSE F
 ```
+
+Without `HOSTFD`, the default, what is after a record shorter than the area is spaces, and no message tells of it. `READ` calls these bytes undefined there too (HRLHLHPDFB02 of Enterprise Developer 2.1), so a program should not rely on the spaces.
 
 The rules are in [the directive HOSTFD](../../dialects/compatibility/option-effects.md#hostfd).
 
@@ -1204,6 +1291,9 @@ be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
 `return-code` goes into `RETURN-CODE`; it is 0 if it is not there, as for a program which does
 not set it. If the `CALL` has `RETURNING` with an item, `returning` has the value for that, and there is no
 `return-code`, as `RETURN-CODE` is not set then. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
+
+A routine of the compiler's library which is called by number has its number as in the source, with capital digits:
+`program = 'X"91"'`. [Routines of the compiler's library](../library-routines.md) tells when an answer is needed.
 
 ## Messages
 

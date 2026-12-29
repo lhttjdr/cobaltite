@@ -12,7 +12,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 
 ²⁷ The directives of Micro Focus which change what programs do:
 `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALPHA-LIT-CONT`, `ALPHASTART`, `ALTCOMMENT`, `APOST`, `AREACHECK`,
-`ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`,
+`ARITHMETIC`, `ASSIGN`, `BOUND`, `BOUNDOPT`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECK`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`,
 `COMMAND-LINE-LINKAGE`, `COMP`, `COMP-1`, `COMP-2`, `COMP-5`, `COPYEXT`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`,
 `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`,
 `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `EXTINDEX` (up to level 12),
@@ -149,9 +149,11 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - `NESTCALL`, `NOCOBOLDIR` and
       `SWITCH-TYPE"2"` are refused without a reason, and were not looked into, as each comes only with directives
       which are refused for one (`ODOOSVS`, `BS2000`).
-- `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
-  of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
-  leaves out. `FDCLEAR"2"`, which clears the area after
+- `FDCLEAR` of Micro Focus (HRCDRHCDIR35): `FDCLEAR` or `FDCLEAR"1"` fills the record area
+  of a file with the byte of `DEFAULTBYTE` after each `WRITE`. It counts for the `SELECT` clauses after it, so with
+  `$SET FDCLEAR` before and `$SET NOFDCLEAR` after a `SELECT` it is for that file only. Not for files in `SAME RECORD AREA`, which the page
+  leaves out. A `WRITE` with an invalid key, or beyond the boundaries of a sequential file (status 34), leaves the area as it
+  is (HRLHLHPDFC0E). That other failures, such as 48 and 9/007, clear it is our reading: no page names them. `FDCLEAR"2"`, which clears the area after
   the first `OPEN` as well, is refused, as the page does not tell whether that is the first `OPEN` of the file or of
   the run, and so is `FDCLEAR"3"`, as it does not tell which files are print files. Of the copies here only Visual COBOL
   11.0 has the page with the numbers; Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 (cyadir) have `FDCLEAR` without
@@ -253,7 +255,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   the notes of 12.0, which tell that from then on a `MOVE` to a `COMP-5` item cuts the number in decimal (page 23 of
   the Cumulative Changes).
   - It sets `run.comp-5-moves = "picture"`: a `MOVE`, also `MOVE CORRESPONDING` and the `MOVE`
-    of a function, cuts the number to the digits of the picture of a `COMP-5` item; arithmetic does not.
+    of a function, cuts the number to the digits of the picture of a `COMP-5` item; arithmetic does not. `cobaltite java`
+    does not translate such a `MOVE` yet; the message names the item and the rule.
   - For `COMP`,
     `BINARY` and `COMP-4` no page of Micro Focus tells what it does. ACUCOBOL-GT without truncation options has "full
     ANSI COBOL rules", each item holding numbers up to its picture (Truncation Options, BKUSUSCOMPUS2.2.10.1 of extend
@@ -266,9 +269,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   picture, "the behaviour of ACUCOBOL-GT and RM/COBOL" (GUID-45C29E5B; the rule `storage.comp-1 = "s9(4)-comp"`);
   an item with a `PICTURE` in a `COMP-1` group is so too, two bytes and signed, which sets the layout of its record
   ([what to check](../../using/directives.md#comp-1-groups-with-dialectacu); test `comp_1_group_with_dialect_acu_guid_45c29e5b`);
-  `COMP6"1"`, `"2"` and `"3"` change only `COMP-6` items (HRCDRHCDIR21), which are refused for Micro Focus; and with
+  `COMP6"1"`, `"2"` and `"3"` change only `COMP-6` items (HRCDRHCDIR21), whose format they give; and with
   `DISPLAY"CRT"` a `DISPLAY` without `UPON` is as with `UPON CRT` (GUID-4A9B6F3D), until `DISPLAY"CONSOLE"`. Its page
-  lets `$SET DISPLAY` be anywhere; within a program it is refused, as the other directives which count for a whole program.
+  lets `$SET DISPLAY` be anywhere: within a program it counts for the statements after it.
   With `IDENTIFIERLEN"n"` only the first 30 or 31 characters, or 62 or 128 bytes, of a name count (GUID-E0DE015B;
   128 is the default), so that names which differ only after them would be one: a longer name of an item, condition,
   index, constant, file, paragraph or section, or another name, is refused rather than cut. The parser takes words of
@@ -331,16 +334,16 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `MFSYNC`, `SYNC` since Visual COBOL 11.0,
     puts `COMP`, `COMP-X` and `COMP-5` items with `SYNC` of 2, 4 and 8 bytes on a boundary of their size, up to its
     value: 2, 4 (also without one) or 8 (HRCDRHCDIR83, which only Visual COBOL 11.0 has; `NOMFSYNC` is the default). It
-    does not tell the other sizes, nor how it goes with `NOIBMCOMP`, under which the clause is documentary only, so with
-    it such items are uncertain (the rules `storage.sync.binary` and `storage.sync.comp-x` are unknown), up to
-    `NOMFSYNC` for `COMP-X` and `IBMCOMP` or `NOIBMCOMP` for the others.
+    names no other size, so an item with `SYNC` of another one, such as `PIC 9(6) COMP` with its 3 bytes, is refused; one of 1 byte is where
+    it is. With `IBMCOMP`, which aligns `COMP` and `COMP-5` by their size too, only `MFSYNC"8"` says the same; `"2"` and `"4"` are
+    refused with it.
   - `ACUSYNC`, which `DIALECT"ACU"` sets, "changes
     SYNC to match ACU programs": a group is aligned on its most restrictive item with `SYNC` and padded to a multiple of
     it, so that one with a `DOUBLE SYNC` item is always on 8 bytes (GUID-363C40C7 of Visual COBOL 11.0, its only page).
     It tells neither the boundary of each usage nor how it goes with `IBMCOMP` or `REDEFINES`, so with it all items with
     `SYNC` but `DISPLAY`, national and packed ones are uncertain (the rule `storage.sync.groups` is unknown).
   - The tests
-    `micro_focus_sync_is_documentary_by_default`, `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain`
+    `micro_focus_sync_is_documentary_by_default`, `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_hrcdrhcdir83`
     and `micro_focus_acusync_is_uncertain` in `crates/cobaltite-semantics/tests/model.rs` give the offset and length of
     each usage with `SYNC`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs` runs them.
 - Addresses of Micro Focus have 4 bytes where `P64` is not given, as in its 32-bit environment: `POINTER`, `PROCEDURE-POINTER` ("at least 4
@@ -379,7 +382,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
         above, which changes how many digits numbers can have, is refused: give it with `--directives`. A lower one and
         `NOINTLEVEL` are taken with the warning `PRT003` (tests `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` and
         `intlevel_in_set_hrcdrhcdir3t`).
-      - From level 18 on every value is ignored, and there are 38 digits.
+      - From level 18 on every value is ignored, and there are 38 digits. Up to 2.3 Update 2 the page still does not let it be
+        in `$SET`, so each value there is taken with `PRT003` (tests `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` and `intlevel_in_set_hrcdrhcdir3t`).
     - Tests: `micro_focus_run_time_directives` in `crates/cobaltite-rules/src/options.rs`, and the tests of
       `RTNCODE-SIZE"8"` below.
   - `COBOL370`
@@ -478,7 +482,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `return-code-8-mf` and `return-code-8-area-4-mf` in `apps/cobaltite-cli/tests/compile`.
 - `RTNCODE-TYPE"COMP5"` of Micro Focus (GUID-A34A0AD2 of Visual COBOL 11.0) makes `RETURN-CODE` `COMP-5` in the size
   which `RTNCODE-SIZE` gives, so that with `RTNCODE-SIZE"2"` it holds what 2 bytes do with `TRUNC` too; `"COMP"` is
-  the default. The page says it is for native COBOL only, so Java refuses `"COMP5"`.
+  the default. A program which gets `RETURN-CODE` `BY REFERENCE` sees the bytes: the highest one first with `"COMP"`,
+  the order of the machine with `"COMP5"` ([what to do](../../using/directive-results.md#return-code-as-a-parameter)).
+  The page says it is for native COBOL only, so Java refuses `"COMP5"`.
 - `SORT-RETURN` of Micro Focus is `PIC S9(4) COMP` whatever size `RETURN-CODE` has: with `TRUNC` it holds 4 digits, without `TRUNC` what its 2 bytes do. This holds in the interpreter and in compiled programs; Java refuses `SORT-RETURN`.
   - Sources: HRLHLHCLANU020 of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0, and lrclan of Net Express 3.0 to 4.0, Mainframe Express 2.5 SP1 and 3.0 and Object COBOL 4.1.
   - Note 5 of that page, on `XOPEN`, `RTNCODE-SIZE` and `RTNCODE-TYPE`, is on `RETURN-CODE` alone.
@@ -521,7 +527,10 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `RM"ANSI"` sets the same, but `SEQUENTIAL"RECORD"` and not `DISPLAY"CRT"`, and the sign is trailing and
     not separate. `NORM` gives back the sign there was before.
   - `SEQUENTIAL"LINE"` makes files whose organization is
-    sequential, told or not, line sequential (HRCDRHCDIR5X).
+    sequential, told or not, line sequential (HRCDRHCDIR5X). `ORGANIZATION RECORD SEQUENTIAL` stays record sequential, as the
+    directive counts "without the qualifier LINE or RECORD" (fhdfed of Net Express 3.0); so it does with `SEQUENTIAL"ADVANCING"`.
+  - `ORGANIZATION BINARY SEQUENTIAL` is line sequential with `RM"ANSI"` (HRLHLHDRMF01U904) and record sequential with `RM`
+    and `SEQUENTIAL"LINE"` (compatibility-guide-102 of COBOL for UNIX 5.0). With `SEQUENTIAL"ADVANCING"` it is the point `UFI054`.
   - With `OLDINDEX` an index and a `USAGE INDEX` item have
     2 bytes, a binary subscript without a sign up to 65535, and an index of a longer table is refused (HRCDRHCDIR4P).
   - `RETRYLOCK` has a `READ` wait for a locked record, see
@@ -636,10 +645,10 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `FILETYPE"21"` (HRCDRHCDIR37) is taken from 2.2 Update 2 on ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)).
     Tests: `filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334` (options.rs),
     `filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`,
-    `filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`,
+    `filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`,
     `file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456` and `filetype_in_a_program_hrcdrhcdir37`
     (cobaltite-interp), `filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003` (cobaltite-java), and
-    `filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`, `filetype-21-mf` and
+    `filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`, `filetype-21-mf` and
     `filetype-0-extfh-mf` (compile tests of cobaltite-cli).
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused
   without a reason, each from its page (the test `micro_focus_rest_of_the_list` in options.rs pins each,
@@ -653,11 +662,13 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
     are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL` (but for the number of digits, above), `LOCALCOUNT`,
     `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
-    call the program. Those which only count for what is refused in any case: `SHARE-OUTDD` (threads on `OUTDD`),
+    call the program. `SHARE-OUTDD`, with which several threads can write to the file
+    of `OUTDD` (HRCDRHCDIR82): a program has one thread here, and another run which writes to the file at the same time gets the status 9/065 with it
+    as without it. Those which only count for what is refused in any case:
     `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
-    `IDXFORMAT` without a value and `"2"` (the others but `"0"` and `"8"` where an indexed file is opened, see
+    `IDXFORMAT` without a value and `"2"` (the others but `"0"`, `"8"` and `"21"` where an indexed file is opened, see
     [execution.md](execution.md#the-file-handler-configuration-of-micro-focus)), `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
     those forms or with those blocks here; `ACTUAL-PARAMS`, `NCHAR"1"`, `JAPANESE"1"`
     and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
@@ -668,7 +679,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted).
 - `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program.
   - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"`. Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
-  - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). `COMP-6` items stay refused for Micro Focus.
+  - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). `COMP-6` items, with `ADDRSV"COMP-6"`, are as `COMP-3`.
   - Its page lets a `$SET` anywhere count for the whole program: here it counts for the whole source, the last one counting.
   - `NATIVE-FLOATING-POINT` (HRCDRHCDIRBD) makes `COMP-1` and `COMP-2` IEEE whatever `MAINFRAME_FLOATING_POINT` or the tuner `mainframe_floating_point` says (HCOMCMFLTPS002, HCOMCMFLTPS007). IEEE is the only format here, so what it changes is that a run whose programs all have it starts when those ask for the hexadecimal format (see the run-time configuration below).
   - Its "$SET: Initial" keeps it before the first program; a later `$SET` is refused.
@@ -705,7 +716,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     of the address in the machine; `ENSUITE` and `OLDFILEIO`, for internal use only; `EXPANDDATA`, with which
     `IS INITIAL` and `CANCEL` do not set the first values again, and `OBJLITE`, which does not tell when `CANCEL` does
     not; `ISO2000`, which does not tell which behaviours it changes (Server Express 2.2 SP1); `OLDSTRSUB`, which does
-    not tell after which of the moves of the statement each subscript is evaluated; `SYSIN`, as for `INDD`; and
+    not tell after which of the moves of the statement each subscript is evaluated; `SYSIN`, which does not tell what `ACCEPT` does at
+    the end of the file nor what becomes of a line which no `DISPLAY` ended (`UDI026`; [`INDD`](#accept-from-the-file-of-indd) and
+    [`OUTDD`](#display-to-the-file-of-outdd) run up to these two); and
     `EARLY-RELEASE`, which does not tell which syntax it adds.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation. A class condition of a
@@ -750,8 +763,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   clears them. With `PERFORM-TYPE"MF"` it has no effect.
 - `STICKY-LINKAGE` of Micro Focus (HRCDRHCDIR6S): without it each call unlinks the records of the linkage section which
   are not parameters, so that what `SET ADDRESS` gave them is gone in the next call. `STICKY-LINKAGE"1"` unlinks only the
-  parameters of the entry point which is called, and the others keep their address; as `ENTRY` with `USING` is refused,
-  those are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
+  parameters of the entry point which is called, and the others keep their address: a call of an `ENTRY` without `USING`
+  leaves the parameters of the header linked, unless the call before passed them `BY CONTENT`, which `run` refuses at the
+  `CALL`, and compiled programs and Java before the run, where a copy can reach that program. `ENTRY` with `USING` is refused. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
   not pass either, keeps all links but in the initial state (see "Run-time directives, second batch"). Java refuses records which are
   unlinked in a program which is called.
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
@@ -771,8 +785,55 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `HOSTCONTZERO` of Micro Focus (HRCDRHCDIRCT): with `RECORD CONTAINS 0` the length of the records comes from the
   catalog of Enterprise Server, so such a file is refused with it.
 - `RDW` of Micro Focus (HRCDRHCDIR95): the 4 bytes before the record area of a file have the length of the record which
-  `READ` gave. They are not kept here: a subscript which reaches them, 0 or less, ends the program as any subscript out
-  of range does, and pointers cannot go up or down with it, as one could point to them.
+  `READ` gave, as a number in the first two of them. Subscript 0 of a table at the start of the record reaches them, as in
+  the example of the page. They are there for a sequential file with records of varying length which is not `EXTERNAL`; for
+  another file such a subscript is refused. Pointers cannot go up or down with it, as they do not reach these bytes. Not yet in Java.
+- `COMP-6` of Micro Focus (HRCDRHCDIR21), a word which `ADDRSV"COMP-6"` or a dialect reserves:
+
+  | Value | An item without `S` | An item with `S` |
+  | --- | --- | --- |
+  | `"2"`, the default | two digits in each byte, no sign: `PIC 99 VALUE 87` is `x"87"` | as `COMP-3`: `PIC S99 VALUE 87` is `x"087C"` |
+  | `"3"`, also by `DIALECT"ACU"` and `"RM"` | the same as with `"2"` | refused, as this form has no sign |
+  | `"1"`, binary | as `COMP` (HRLHLHDRMF01U909 of Enterprise Developer 2.1) | as `COMP` |
+
+  With `"1"` an item of up to 10 digits has a byte for two digits, as in RM/COBOL: 1 in `PIC 9(7)` is `x"00000001"`. From 11 digits on `COMP` has a
+  byte less, and a null byte is before the item, which its groups have and a redefinition of the item alone has not
+  (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0). So `C REDEFINES B PIC 9(11) COMP-6` has the bytes of `B`, and a group which redefines the
+  group of `B` has the null byte too. The byte is zero from the start in the storage of the program; in the records of files and in `EXTERNAL` items it is
+  what is there. Refused, as the page does not have them:
+
+  - such an item with `OCCURS` or as the record of a file;
+  - such an item which redefines another kind of item, and a group which starts with one and redefines such an item alone;
+  - more than 18 digits.
+
+- `NOBOUND` of Micro Focus (HRCDRHCDIR1H), which `NOCHECK` and the dialects of the mainframe set, and `BOUNDOPT` (HRCDRHCDIR1I):
+  [what a subscript outside its table does](../../using/table-bounds.md). `BOUND`, `CHECK` and `SSRANGE` set `BOUND`.
+- Directives of Micro Focus which their pages allow anywhere count from their `$SET` on, also within a program:
+
+  | Directive | For |
+  | --- | --- |
+  | `APOST`, `QUOTE` (HRCDRHCDIR19, HRCDRHCDIR5E) | `QUOTE` in the statements and data descriptions after it; a constant of level 78 keeps that of its definition |
+  | `FP-ROUNDING` (HRCDRHCDIR8R), `ZEROLENGTHFALSE` (HRCDRHCDIR7G) | the statements after it |
+  | `IGNOREEXEC` (GUID-BD48A3B0) | the `EXEC` statements after it |
+  | `ASSIGN` (HRCDRHCDIR1D), `FDCLEAR` (HRCDRHCDIR35) | the `SELECT` clauses after it |
+  | `FILETYPE` (HRCDRHCDIR37), `IDXFORMAT` (HRCDRHCDIR3N) | the `SELECT` clauses after it. An `OPEN` of an indexed file with another format than its `SELECT` has is refused, and so is `FILE STATUS` with `FILETYPE"21"` after the `SELECT`: no page tells which of the two counts |
+  | `RESTRICT-GOTO` (GUID-52D8FC04), `EXITPROGRAM` (GUID-4C982429), `OLDNEXTSENTENCE` (HRCDRHCDIR4Q), `IOCONV` (HRCDRHCDIR3U), `INTDATE` (HRCDRHCDIR3S), `DECLARE` (GUID-7A717371), `DISPLAY` (GUID-4A9B6F3D) | the statements after it |
+  | `BWZSTAR` (HRCDRHCDIR1L) | the `PICTURE`s after it |
+  | `QUAL` (HRCDRHCDIR5B), `QUALPROC` (HRCDRHCDIR5C) | the names in the statements and data descriptions after it |
+  | `HOST-NUMMOVE` (HRCDRHCDIR8U), `HOST-NUMCOMPARE` (HRCDRHCDIR8T) | the statements after it which move or compare numbers |
+  | `DBCSSOSI` (HRCDRHCDIR8M) | the literals after it |
+  | `AREACHECK` (HRCDRHCDIR8F) | the paragraph names and sections after it |
+  | `OLDBLANKLINE` (HRCDRHCDIR4O) | the statements and screen items after it |
+  | `PRESERVECASE` (HRCDRHCDIRC9) | the data names after it, in `XML GENERATE` and `PROPERTY` |
+  | `LITVAL-SIZE` (HRCDRHCDIR47), `PROTOTYPE` (HRCDRHCDIR7K), `DEFAULTCALLS` (HRCDRHCDIR2M) | the `CALL`s after it; `DEFAULTCALLS` also for a `PROCEDURE DIVISION` header |
+  | `RDW` (HRCDRHCDIR95) | the `FD` entries after it |
+  | `KEYCHECK` (HRCDRHCDIR3Z) | the `SELECT` clauses after it. A statement which opens the file with another setting than its `SELECT` has is refused, as no page tells which of the two counts |
+  | `RETRYLOCK` (HRCDRHCDIR5P) | the `READ` statements after it. `READ` statements with and without it for one file are refused: not yet |
+  | `SWITCH-TYPE` (HRCDRHCDIR6V), `REMAINDER` (HRCDRHCDIR96) | the whole program, if it is before the first statement; behind it refused: not yet |
+
+  `CASE` (HRCDRHCDIR1R), `FLAG` (HRCDRHCDIR39), `FLAGAS` (HRCDRHCDIR3A), `SAA` (HRCDRHCDIR97), `OOCTRL` (HRCDRHCDIR4U) and `P64` (HRCDRHCDIR92) can be anywhere too, but
+  within a program they are refused: not yet, as each of them is one for the whole program or the whole source here.
+
 - `EXITPROGRAM"GOBACK"` of Micro Focus (GUID-4C982429): `EXIT PROGRAM` is as `GOBACK`, which in a called program
   is as `EXIT PROGRAM` (HRLHLHPDF908), so that only the main program differs: there it ends the run, with
   `RETURNING` too, instead of going on to the next statement, in `run`, compiled programs and Java. With `RM` a called program closes its files as before.
@@ -781,7 +842,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `INIT-BY-TYPE` of Micro Focus (GUID-FC6FFD2F): the items of the working-storage section without a `VALUE`, not
   `EXTERNAL` and not in a `REDEFINES`, get a value by their type: alphabetic, alphanumeric and edited items spaces,
   numeric edited ones zero with `OSVS` (which `DIALECT"OSVS"` sets), numeric items zero, pointers and object
-  references null, and the index names of its tables 1. `USAGE INDEX` items without a `VALUE` are refused with it, as
+  references null, and the index names of its tables 1, whatever `DEFAULTBYTE` is. `USAGE INDEX` items without a `VALUE` are refused with it, as
   the page ("index items are initialized to the value 1", the same in Visual COBOL 2.3 and 4.0) does not tell whether
   they are meant.
 - `RM-FILE-ERRORS"1"` of Micro Focus (GUID-E8684D0C): a file status whose first digit is greater than 2 ends the
@@ -960,21 +1021,21 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     cobaltite-java, `file_status_conversion_without_main_hrcdrhcdir1w` in cobaltite-java, `converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v` in two_runs.rs,
     and the compile tests `cobfstatconv-mf`, `cobfstatconv-variable-mf`, `cobfstatconv-described-mf`, `cobfstatconv-set-mf` and `extfh-convertstatus-mf`.
 - <a id="hostfd"></a>`HOSTFD` of Micro Focus (HRCDRHCDIR8S) is taken. The record area of a file is then there only while the file is
-  open, not for EXTERNAL and SORT files nor for files of SAME RECORD AREA. What no page settles is a point each, refused by default;
+  open, not for EXTERNAL and SORT files nor for files of SAME RECORD AREA. What no page settles, or calls undefined, is a point each, refused by default;
   `unguaranteed` uses the area as without `HOSTFD` ([what to do](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)):
 
   | Point | What no page settles | What is done |
   | --- | --- | --- |
   | `UFI039` | an item of the record area used while the file is not open: access before `OPEN` or after `CLOSE` "may" give COBRT203 or COBRT114 (HRERRHRERR2B, 4D), which name a record area which is not there only among their possible causes | refused at the statement; `unguaranteed` uses the area. `READ`, `WRITE` and the like of a closed file keep their status 47, 48 or 49 |
   | `UFI040` | bytes of the record area used which nothing has filled since a successful `OPEN`: no page tells what the area holds after `OPEN` | refused at the statement; `unguaranteed` uses the bytes as they are. `INITIALIZE` leaves `FILLER` undefined |
+  | `UFI041` | bytes of the record area used which are after the record that `READ` gave, where that is shorter: `READ` calls them undefined (HRLHLHPDFB02 of Enterprise Developer 2.1) | refused at the statement; `unguaranteed` has spaces there |
 
-  - Statements which reach the area in ways which are not followed are refused before anything runs, unless both points are `unguaranteed`: `ADDRESS OF` an item there, `UNSTRING` into one, `CALL` of one BY REFERENCE, statements for the screen, EXEC CICS, EXEC DLI, INVOKE and XML or JSON with one, a GLOBAL file of a program around this one used in a program inside it, items which the SELECT and FD clauses name in it (FILE STATUS, the RELATIVE KEY, RECORD DEPENDING ON, LINAGE, the item which ASSIGN names), and host variables of DECLARE CURSOR.
-  - `measured` refuses both points, as no source may be measured for Micro Focus.
-  - Tests: `record_areas_while_open_hrcdrhcdir8s` in options.rs, `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` in cobaltite-interp and cobaltite-java, and the compile tests `hostfd-ufi039-mf`, `hostfd-ufi040-mf`, `hostfd-unguaranteed-mf` and `hostfd-status-mf`.
+  - Statements which reach the area in ways which are not followed are refused before anything runs, unless the three points are `unguaranteed`: `ADDRESS OF` an item there, `UNSTRING` into one, `CALL` of one BY REFERENCE, statements for the screen, EXEC CICS, EXEC DLI, INVOKE and XML or JSON with one, a GLOBAL file of a program around this one used in a program inside it, items which the SELECT and FD clauses name in it (FILE STATUS, the RELATIVE KEY, RECORD DEPENDING ON, LINAGE, the item which ASSIGN names), and host variables of DECLARE CURSOR.
+  - `measured` refuses these points, as no source may be measured for Micro Focus.
+  - Tests: `record_areas_while_open_hrcdrhcdir8s` in options.rs, `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s`, `rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` in cobaltite-interp and cobaltite-java, and the compile tests `hostfd-ufi039-mf`, `hostfd-ufi040-mf`, `hostfd-ufi041-mf`, `hostfd-ufi041-unguaranteed-mf`, `hostfd-unguaranteed-mf` and `hostfd-status-mf`.
 - `INDD` and `OUTDD` of Micro Focus (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1)
-  make `ACCEPT` and `DISPLAY` read and write a file. The directives are taken, and [the statements which would use the file are
-  refused](#dialects-of-the-mainframe-which-run) (`UDI030`), as no version tells when the file is opened and closed, nor what
-  happens to a shorter record or at the end of the file. Object COBOL 4.1 adds only that the files are line sequential and longer records are cut (`SYSIN`, which they replaced).
+  make `ACCEPT` and `DISPLAY` read and write a file. [`ACCEPT` reads it](#accept-from-the-file-of-indd). [`DISPLAY` writes it](#display-to-the-file-of-outdd), as lines of text; records of `R`
+  are refused (`UDI030`), as no version lays them out.
 - `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, in Japanese; HRLHLPDF603S005 of Enterprise Developer 2.1, in English, quoted below, and of Visual COBOL 8.0, in Japanese):
   the intermediate results of the mainframe, with `"VSC2"` those of `ARITH(COMPAT)` of Enterprise COBOL, "the same
   results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1" (table 24 of its Migration Guide of 6.4), with the other
@@ -999,6 +1060,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `ALTER` in one stays as it left it (`run.independent-segments = "as-left"`).
 - `TRACE` of Micro Focus (HRCDRHCDIR71): with `NOTRACE`, the default, `READY TRACE` and `RESET TRACE` do nothing.
   With `TRACE` they are refused, as the page does not tell how the names of the paragraphs and sections are shown.
+  Alone on a line with a full stop they are statements too, and the full stop ends an `IF` before them (HRLHLHDEBU08, HRLHLHDEBU09), as that of `ENTER` does, a comment (HRLHLHPDF901), see [the guide](../../using/directives.md#ready-trace-reset-trace-and-enter-on-a-line-of-their-own).
 - `REPORT-LINE"n"` of Micro Focus (HRCDRHCDIR5M): a line of a report can be `n` characters long, 256 by default.
   Longer lines are refused, as no manual tells what happens to them. `NEXT PAGE` in the report heading of a report
   without `PAGE LIMIT` is refused for Micro Focus, which fills a page with empty lines up to that limit.
@@ -1072,7 +1134,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `cyadir.htm` of Server Express 2.0). `ADDRSV "w" ...` reserves one or more words; `REMOVE "w" ...` takes them out
   of the list, so that they can be names. `ADDSYN "r" = "w"` makes a word which is not reserved stand for the
   reserved word `r`; `OVERRIDE` does so for one or more pairs, and `r` is then no reserved word; `MAKESYN "r1" = "r2"`
-  makes the reserved word `r2` stand for `r1`. The `=` must have spaces around it. What is not a reserved word cannot
+  makes the reserved word `r2` stand for `r1`. The `=` must have spaces around it; `==`, which `cob` takes in its options, is refused in `$SET`. What is not a reserved word cannot
   be aliased, nor can a reserved word be the new word of `ADDSYN` or `OVERRIDE`; such a directive is an error. These
   were not compared with the compiler. The words of `[names.words]` of the rules are for Micro Focus as well.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
@@ -1186,12 +1248,15 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 
 | What they set | What is done |
 | --- | --- |
-| `INDD`, `OUTDD` (HRCDRHCDIR3O, 4Z) | `ACCEPT` without `FROM` or from `SYSIN`, and `DISPLAY` without `UPON` or upon `SYSOUT`, are refused before anything runs, at every level of the policy (`UDI030`). Other devices do not use the files. `NOINDD` and `NOOUTDD` after `DIALECT` take them back; before it they do not count. |
+| `INDD`, `OUTDD`, `NOINDD` and `NOOUTDD` in COBOL 3.2 and at the levels before it | Refused as no directive: they came with Object COBOL 4.1 (cyadir). The list of the directives of COBOL 3.2 has only `SYSIN` (system-reference-2-44 of COBOL for UNIX, MPE/iX 5.0). |
+| `INDD` with a size or a kind, from level 14 to 2.2 Update 1 | Refused: there its value is only the name of the file (HRCDRHCDIR3O). `INDD"SYSIN"` is taken. |
+| `INDD` (HRCDRHCDIR3O) | `ACCEPT` without `FROM` or from `SYSIN` [reads the file](#accept-from-the-file-of-indd): `SYSIN` with records of 80 bytes in EBCDIC, or from 2.1 to 2.2 Update 1 lines of text. |
+| `OUTDD` (HRCDRHCDIR4Z) | `DISPLAY` without `UPON` or upon `SYSOUT` [writes to the file](#display-to-the-file-of-outdd) `SYSOUT`: from 2.1 to 2.2 Update 1 lines of text; later records of 121 bytes, which are refused before anything runs (`UDI030`) unless the point is `unguaranteed`. Other devices do not use the file. `NOINDD` and `NOOUTDD` after `DIALECT` take them back; before it they do not count. |
 | `STICKY-LINKAGE` without a value (HRCDRHCDIR6S): 2.1 to 2.2 Update 1, not `"ENTCOBOL"` and `"OS390"` | A program with parameters is refused (`UDI075`), as its page has only `"1"` and `"2"`, until one of them comes after `DIALECT`. |
 | `PRESERVECASE` with `"ENTCOBOL"`: the default up to 2.3 (HRCDRHCDIRC9) | The names of `XML GENERATE` keep their case, unless `NOPRESERVECASE` is given, before or after `DIALECT`. |
 | `CHARSET"EBCDIC"` (HRCDRHCDIR1Q) | As by itself. |
 | For `cobaltite java` | `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE` and `NOTRUNC` are refused there, and `ARITHMETIC"ENTCOBOL"` and `"OS390"` of the dialects of these names. With `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` after `DIALECT`, and `ARITHMETIC"VSC2"` for these two, a program is translated. |
-| `FDCLEAR` (HRCDRHCDIR35) with `DEFAULTBYTE"0"` | The record area holds `LOW-VALUES` after each `WRITE`. |
+| `FDCLEAR` (HRCDRHCDIR35) with `DEFAULTBYTE"0"` | The record area holds `LOW-VALUES` after each `WRITE`, but not after one with an invalid key. |
 | `HOSTFD` (HRCDRHCDIR8S), in the versions whose page has it | As by itself: the record area is there only while the file is open. |
 | `FCDCAT` | Left out, see above. |
 
@@ -1210,3 +1275,44 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 At levels 11 to 15 all dialects of the mainframe are refused, as only the lists of 2.1 and later are carried out.
 
 Tests: `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`, `display_with_outdd_hrcdrhcdir4z`, `accept_with_indd_hrcdrhcdir3o`, `sticky_linkage_without_a_value_hrcdrhcdir6s`, `signs_with_dispsign_guid_d16c5a95` and `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95` in `micro_focus_dialects.rs` of cobaltite-interp, `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95` in cobaltite-java, and the compiled programs `entcobol-mf` and `entcobol-sep-mf` with `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s` in `compile.rs`.
+
+## ACCEPT from the file of INDD
+
+With `INDD` of Micro Focus an `ACCEPT` without `FROM`, or from `SYSIN` or its mnemonic-name, is a `READ` of an external file (HRCDRHCDIR3O). It runs the same with `cobaltite run`, compiled and in Java.
+
+| Point | What is done |
+| --- | --- |
+| The file | The name which `INDD` gives, `SYSIN` by default, mapped as other external file names (`dd_SYSIN`, `DD_SYSIN` and `SYSIN` in the environment). The first `ACCEPT` opens it; all programs of the run unit read on in the same file |
+| Its records | 80 characters by default; `L`, the default, are lines of text, which need the [platform](../../using/copybooks.md#set-the-platform) (BKFHFHORGSS005), `R` records of that length with nothing between them. With `CHARSET"EBCDIC"`, `L` is converted from ASCII and `R` has EBCDIC |
+| A line longer than the record | In Object COBOL 4.1 the rest of it is dropped: "larger records are truncated to these maximums" (cyadir, `SYSIN`, whose settings are the defaults of `INDD`). From Net Express 3.0 and Server Express 2.0 on no page says so: the run stops there, as at `READ`. The rule is `run.files.longer-in-indd-outdd` |
+| A shorter item | Gets the first characters; the rest of the record is dropped (HRLHLHPDF801) |
+| A longer item | Goes on with the next records until it is full (HRLHLHPDF801) |
+| No file | The run stops at the `ACCEPT` with the status of `OPEN`, 35. No `FILE STATUS` and no declarative can be given for this file |
+| The end of the file | Not told by any page: the run stops (`UDI078`); with `unguaranteed` what was not read keeps its value |
+| Items of `COMP`, floating-point, DBCS and national items | Refused before anything runs, as without `INDD` |
+| Pointers, references to objects and bit items | Refused before anything runs, as characters are no address, object or bits |
+| `EXIT PROGRAM` with `RM` in such a program | Refused before anything runs: it closes the files of the program, and no page tells whether external ones too |
+| Programs with another length or kind for the same name | Refused at the `CALL`, as other `EXTERNAL` files with two descriptions; `cobaltite java` refuses to translate them together |
+| Up to level 12, `A` or `E` after the kind (cyadir) | Taken. With `CHARSET"EBCDIC"`, `R` in ASCII and `L` in EBCDIC are refused |
+
+Other devices, `NOINDD`, `DATE` and the like are as without the directive. Tests: `apps/cobaltite-cli/tests/mf_indd.rs`, `accept_with_indd_hrcdrhcdir3o` and `accept_with_indd_hrcdrhcdir3o_udi078`.
+
+## DISPLAY to the file of OUTDD
+
+With `OUTDD` of Micro Focus a `DISPLAY` without `UPON`, or upon `SYSOUT` or its mnemonic-name, is a `WRITE` to an external file (HRCDRHCDIR4Z). It runs the same with `cobaltite run`, compiled and in Java.
+
+| Point | What is done |
+| --- | --- |
+| The file | The name which `OUTDD` gives, `SYSOUT` by default, mapped as other external file names (`dd_SYSOUT`, `DD_SYSOUT` and `SYSOUT` in the environment). The first `DISPLAY` opens it, and makes it where it is not there; what it has stays, and the text comes behind it. All programs of the run unit write to the same file |
+| Its lines | `L`, the default: lines of text, which need the [platform](../../using/copybooks.md#set-the-platform) (BKFHFHORGSS005), by default of up to 132 characters, without the spaces at their end as in other line sequential files. With `CHARSET"EBCDIC"` they are converted to ASCII |
+| A longer text | From Net Express 3.0 and Server Express 2.0 on it goes on in the next lines (HRLHLHPDF80D). In Object COBOL 4.1 the rest of the line is dropped: "larger records are truncated to these maximums" (cyadir, `SYSIN`, whose settings are the defaults of `OUTDD`). The rule is `run.files.longer-in-indd-outdd` |
+| `WITH NO ADVANCING` | The text of the next `DISPLAY` follows in the same line, also that of a called program |
+| The run ends after it | Not told by any page: the run ends with an error which tells the text (`UDI079`); with `unguaranteed` the text is a last line. After a run-time error it is the same, and the text is told before that error |
+| `R` | Not laid out by any page: refused before anything runs (`UDI030`). With `unguaranteed` a record of 121 has 120 characters of the text, one of another length all it can, and spaces after them |
+| The file cannot be opened or written | The run stops at the `DISPLAY` with the status. No `FILE STATUS` and no declarative can be given for this file |
+| Programs with another length or kind for the same name | Refused at the `CALL`, as other `EXTERNAL` files with two descriptions; `cobaltite java` refuses to translate them together |
+| Up to level 12, `A` or `E` after the kind (cyadir) | Taken. With `CHARSET"EBCDIC"`, `R` in ASCII and `L` in EBCDIC are refused |
+| `EXIT PROGRAM` with `RM` in such a program | Refused before anything runs, as with `INDD` |
+| `EXHIBIT` and `READY TRACE` with `TRACE` | Not executed, with or without `OUTDD` |
+
+Other devices and `NOOUTDD` are as without the directive. Tests: `apps/cobaltite-cli/tests/mf_outdd.rs`, `display_with_outdd_hrcdrhcdir4z`, `display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d` and `display_with_outdd_hrcdrhcdir4z_udi079_udi030`.

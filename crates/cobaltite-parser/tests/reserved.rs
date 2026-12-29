@@ -132,6 +132,8 @@ fn directives_of_micro_focus() {
     // What the manual wants, and what is wrong.
     for (directive, problem) in [
         ("$SET ADDSYN \"DISPLAY\"=\"FOO\"", "the equals sign of ADDSYN must be surrounded by spaces"),
+        // The example of the command line of cob on its page has two, its syntax one (HRCDRHCDIR13).
+        ("$SET ADDSYN \"DISPLAY\" == \"FOO\"", "ADDSYN has one equals sign between its words, not == (HRCDRHCDIR13: \"rsv-word\" = \"user-word\")"),
         ("$SET ADDSYN \"DISPLAY\" = \"MOVE\"", "'MOVE' is already reserved"),
         ("$SET ADDSYN \"NOSUCH\" = \"FOO\"", "'NOSUCH' is not a reserved word"),
         ("$SET MAKESYN \"MOVE\" = \"FOO\"", "'FOO' is not a reserved word"),

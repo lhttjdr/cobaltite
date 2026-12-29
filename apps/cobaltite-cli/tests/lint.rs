@@ -241,6 +241,12 @@ fn copy_replacing_clash() {
     let (text, errors, _) = run(&main.replace("BY ==WS==", "BY ==XX=="));
     assert_eq!(errors, "", "{text}");
     assert!(!text.contains("replacing-clash"), "{text}");
+    // The copybook in two records, with a name which REPLACING leaves: it is in both, and the program uses it with OF.
+    std::fs::write(folder.join("CPY.cpy"), "          05 SAME PIC X.\n          05 :P:-B PIC X.\n").unwrap();
+    let twice = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 R1.\n           COPY CPY REPLACING ==:P:== BY ==XX==.\n       01 R2.\n           COPY CPY REPLACING ==:P:== BY ==YY==.\n       PROCEDURE DIVISION.\n           MOVE 'a' TO SAME OF R1 SAME OF R2 XX-B YY-B.\n           DISPLAY R1 R2.\n           STOP RUN.\n";
+    let (text, errors, _) = run(twice);
+    assert_eq!(errors, "", "{text}");
+    assert!(!text.contains("[CPY001]") && !text.contains("not defined"), "{text}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
@@ -322,5 +328,23 @@ fn codes_prefixes_and_sources() {
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&folder).args(["lint", "--project", ".", "t.cob"]).output().unwrap();
     assert!(String::from_utf8_lossy(&out.stderr).contains("taste is not a source of rules: it can be ISO, MF, IBM, CICS, Oracle, check, style, lint"), "{out:?}");
     assert_eq!(out.status.code(), Some(2));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// FML-056: the translator of CICS gives a program without USING the parameters DFHEIBLK and DFHCOMMAREA (CICS TS 5.3 Application
+/// Programming Guide, SC34-7401-00, pp. 34, 89), so a CALL can pass them. A program without CICS has none.
+#[test]
+fn call_of_a_program_with_cics_sc34_7401() {
+    let folder = folder("call-cics");
+    let lint = |statement: &str| {
+        let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 E PIC X(85) VALUE SPACE.\n       01 C PIC X(9) VALUE SPACE.\n       PROCEDURE DIVISION.\n           CALL 'U' USING E C.\n           STOP RUN.\n       END PROGRAM T.\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. U.\n       PROCEDURE DIVISION.\n           {statement}\n           GOBACK.\n       END PROGRAM U.\n");
+        std::fs::write(folder.join("T.cbl"), source).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&folder).args(["lint", "T.cbl"]).output().unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let with_cics = lint("EXEC CICS ASKTIME END-EXEC.");
+    assert!(!with_cics.contains("[CAL002]"), "{with_cics}");
+    let without = lint("DISPLAY 'A'.");
+    assert!(without.contains("U has only 0 parameters, but gets 2 arguments [CAL002]"), "{without}");
     std::fs::remove_dir_all(&folder).unwrap();
 }

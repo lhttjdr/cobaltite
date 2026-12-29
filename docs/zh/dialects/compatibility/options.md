@@ -132,8 +132,8 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `DE-EDIT` | HRCDRHCDIR2K | 不带值、`"1"`、`"3"` |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `"0"` 和 `"1024"` 以外的所有数；2.1 之前的 `"1024"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"20"`、`"22"` 及以上；2.2 Update 2 之前的 `"21"`；打开索引文件或文件带 `FILE STATUS` 时的 `"21"`（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
-| `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"2"`；其余 `"0"` 和 `"8"` 以外的值在打开索引文件处拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"20"`、`"22"` 及以上；2.2 Update 2 之前以及文件带 `FILE STATUS` 时的 `"21"`（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
+| `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"2"`；`"0"`、`"8"` 以及 2.2 Update 2 起的 `"21"` 以外的值在打开索引文件处拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | 不带值、`"PARAMDISJOINT"`、`"NONE"` |
@@ -215,7 +215,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 因此在发生时拒绝，此前的部分照常执行；`run`、编译后的程序和 Java 都这样做，文本相同（规则 `run.division-by-zero = "undefined"`，现为 `MF-run.toml` 的默认）；
   - 没有 `ON SIZE ERROR` 的其他尺寸错误仍保持接收项不变；有 `ON SIZE ERROR` 时不变，因为该指令对其“没有影响”；
   - `CHECKDIV"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"` 和 `"VSC2"` 以错误结束运行，`"ACOS"` 给出被除数，与以前相同。
-- `COMP"PACKED"`（HRCDRHCDIR1Z）：有符号的 `COMP` 数据项是带符号半字节的压缩十进制，即 `COMP-3`；`COMP"BINARY"` 恢复二进制。无符号的 `COMP` 数据项或组的 `USAGE COMP` 拒绝，因为无符号压缩数据项没有符号半字节，即 `COMP-6` 的形式，而 Micro Focus 的 `COMP-6` 被拒绝。
+- `COMP"PACKED"`（HRCDRHCDIR1Z）：有符号的 `COMP` 数据项是带符号半字节的压缩十进制，即 `COMP-3`；`COMP"BINARY"` 恢复二进制。无符号的 `COMP` 数据项或组的 `USAGE COMP` 拒绝，因为无符号压缩数据项没有符号半字节，即 `COMP-6` 的形式，而 `COMP` 尚未支持这种形式。
 - `COMP"UNPACKED"`（自 Enterprise Developer 和 Visual COBOL 2.3 Update 2 起）：`COMP` 数据项采用 RM/COBOL 12 的 `COMP` 字节，每字节一位数字（00h 到 09h）；有符号的数据项在数字后有一个符号字节，负号为 0Dh，正号为 0Ch。无符号的数据项没有符号字节。
   - 依据：zms1742952256573 和 HRCDRHCDIR1Z（`COMP` 的页面），ldo1742952238637 和 BKCGCGRMDF（`DIALECT"RM"` 的数据类型），以及 RM/COBOL User's Guide 12 附录 C 第 461-462 页（`S9(3)V99` 中的 `-731.24` 为 `07 03 01 02 04 0D`）；检索记录见[证据](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer)。
   - 读取数字字节大于 09h、或符号字节不是 0Ch 和 0Dh 的此类数据项时，在发生处拒绝（未规定点 UDI016，任何级别都拒绝），`run` 和编译后的程序给出相同文本；之前的部分照常执行。对此类数据项，类条件 `NUMERIC` 为假（HRLHLHPDF60H；RM/COBOL 12 Language Reference 第 219 页）。
@@ -240,7 +240,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` 写出的数据名为大写，“如 COBOL 通常所做”；`NAME OF` 给出的名字保持原样。`$SET` 可以在任何地方写它，但这里只在程序之间。到 2.3 为止它是默认值（2.1 到 2.3 的 HRCDRHCDIRC9；`MF:LEVEL-16`、`MF:LEVEL-17`），所以在这些版本中不给出 `PRESERVECASE` 时，不带 `AS` 的 `PROPERTY` 被拒绝；2.3 Update 1 起默认为 `PRESERVECASE`（测试 `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
   - 有它时拒绝不带 `AS` 的 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。带 `AS` 时由字面量给出外部名（GUID-AD6B1202），所以接受。
-- 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
+- `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）对其后的 `CALL` 有效，在程序之内也是，与[其他可以在任何位置的指令](option-effects.md)一样。
 - `DBSPACE"MIXED"`（2J）被接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`RWHARDPAGE` 被接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 被接受，见“注释行中的指令”；`SPZERO`（64）被接受，见“SPZERO”。
 - 测试：options.rs 中的 `micro_focus_run_time_refusals_t0205` 和 mf_directives.rs 的各行；interp 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51` 和 `names_upper_case_without_preservecase_hrcdrhcdirc9`，以及 micro_focus_probes.rs 的 PROBE14；cobaltite-java 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` 和 `parameter_count_check_off_hrcdrhcdir51`；cobaltite-cli 的 compile.rs 中的 `parameter_count_check_off_is_not_supported` 和程序 `division-undefined-mf.cbl`。
 
@@ -252,17 +252,18 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 与 `COMP"DISPLAY"` 或 `"PACKED"` 同用时不起作用（“COMP は無効”）；默认为 `NOCOMP`；`$SET` 只能在第一个程序之前（“Initial”）。
   - Java 和编译后的程序不做此检查，因此拒绝带它的程序。
 - `NOKEYCHECK`（HRCDRHCDIR3Z）：文件处理程序在 `OPEN` 时不检查索引文件的键，只有指名不匹配的键的输入输出得到 3/9。
-  - 这里文件的键就是程序的键。不匹配的键只在 `OPEN` 读文件时以不符合键的记录出现（没有 `DUPLICATES` 的键中同一个值出现两次）；默认的 `KEYCHECK` 在此给出 39。其他不同的键尚不能发现：`OPEN` 给出 00。
-  - 带 `NOKEYCHECK` 时，`run` 和编译后的程序拒绝这个 `OPEN`，也拒绝 `SORT` 或 `MERGE` 为 `USING` 的文件所做的打开，因为页面没有说明不指名键的输入输出对这样的文件做什么：这是[手册未规定的行为](../../unspecified-behaviour.md)的点 `URR055`，没有哪一级接受。键匹配的文件和其他 39 与 `KEYCHECK` 相同。
-  - `NOKEYCHECK` 允许程序只指名文件的部分备用键（Server Express 4.0 SP2 的 mgfile）。如果文件为其余的键保存了记录顺序，而没有这些键就无法读取，它的 `OPEN` 也被拒绝；否则正常打开。
-  - Java 拒绝带它的索引文件。`$SET` 可以放在任何位置，这里在程序之间。
+  - Micro Focus 程序创建的文件以键的记录开头，`OPEN` 会比较这些键。默认的 `KEYCHECK` 下，键不同得到 39；副键的顺序不计。谁会受影响，以及怎样重新创建现有文件，见[索引文件及其键](../../using/indexed-files.md)。
+  - 带 `NOKEYCHECK` 时，这个 `OPEN` 得到 00，而 `READ` 或 `START` 用 `KEY` 写出文件中没有的键时得到 39。Object COBOL 4.1、Net Express 3 和 Server Express 2.0 在 `OPEN` 时就给出 39；Net Express 4.0 和 5.0 没有这个指令的页面，与 Net Express 5.1 相同。记录键不同时，在使用它而没有写出它的语句处拒绝，因为页面没有说明此时会怎样：这是[手册没有确定的行为](../../unspecified-behaviour.md)的点 `URR055`，没有哪一级接受。
+  - `NOKEYCHECK` 允许程序只写出文件的部分副键（Server Express 4.0 SP2 的 mgfile）。文件保留其余的键，以及它们的顺序和唯一性。
+  - 没有键记录的文件（由旧版本、其他方言或其他工具创建）不说明自己的键：只能发现与记录矛盾的键，例如没有 `DUPLICATES` 的键中同一个值出现两次。此时得到 39，带 `NOKEYCHECK` 时拒绝（`URR055`），`SORT` 和 `MERGE` 的 `USING` 也一样。
+  - `run`、编译后的程序和 Java 的行为相同。`$SET` 可以放在任何位置，这里在程序之间。
 - `SWITCH-TYPE"2"`（HRCDRHCDIR6V）：ISO 2002 的开关，由运行单元的所有程序共享。
   - A 设置的开关，A 调用 B 时 B 能看到；B 设置的，B 返回时 A 能看到；A 结束时仍在活动的程序能看到 A 的设置。
   - “A 结束后再调用 B，A 所做的更改会丢失”，页面没有说明剩下什么：A 结束后被调用的程序读取最后由 A 设置的开关时，`run` 拒绝。
   - 运行包含多个程序时，Java 和编译后的程序拒绝带它的开关 `SET`。`"3"` 仍拒绝；设置 `"2"` 的 `DIALECT"BS2000-OFFLOAD"` 因其他指令仍被拒绝。
 - `STICKY-LINKAGE"2"`（HRCDRHCDIR6S）：调用时保留连接节所有记录的链接，包括调用没有传递的参数，但程序处于初始状态（第一次调用或 `CANCEL` 之后）时除外，这时它们没有链接。
   - 页面的示例“正常执行到最后”：`run` 和编译后的程序都如此。Java 在其类的字段中保留链接，用不传参数的调用测试。
-  - 从 `BY CONTENT` 传递参数的调用保留下来的链接指向为那次调用做的副本，页面没有说明调用之后它的内容：`run` 拒绝会沿用这个链接的调用；运行中传递副本时，Java 和编译后的程序拒绝这样的程序。
+  - 从 `BY CONTENT` 传递参数的调用保留下来的链接指向为那次调用做的副本，页面没有说明调用之后它的内容：`run` 拒绝会沿用这个链接的调用；副本可能到达这样的程序时，Java 和编译后的程序在运行之前拒绝它。
   - `$SET` 只能在第一个程序之前（“Initial”）。
 - 测试：
   - options.rs 的 `micro_focus_run_time_directives_t0216` 和 mf_directives.rs 的各行；

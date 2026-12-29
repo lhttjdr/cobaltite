@@ -1,0 +1,1 @@
+the place-holder :P appears 2 times, and each appearance must correspond to a host variable of USING, which has 1 (Pro*COBOL Programmer's Guide 10.2, 9-11, 9-22): write USING :A, :A

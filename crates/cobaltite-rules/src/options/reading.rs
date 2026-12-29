@@ -40,12 +40,12 @@ impl Setting {
 /// CONSTANT: the value is a number, 0 or more, in parentheses, or characters in quotes
 /// (HRCDRHCDIR24 of Visual COBOL 11.0, and cyadir of Object COBOL 4.1). DEFINE: an integer, TRUE or
 /// FALSE in parentheses, or characters in quotes (GUID-57C303C9). The page of CONSTANT of 11.0 also
-/// lets the name and the value be in the parentheses together, which no example shows.
+/// lets the name and the value be in parentheses together, see [`in_parentheses_together`].
 pub(crate) fn definition_of_micro_focus(directive: &Setting, named: Option<&Setting>) -> Option<String> {
     let what = || format!("{} {}", directive.text, named.map_or("", |n| n.text.as_str()));
     let why = |why: &str| Some(refused(&what().trim_end().to_string(), why));
     if !directive.arguments.is_empty() {
-        return why("with the name in the parentheses, which no page shows");
+        return why("with the name in the parentheses, which its page does not show");
     }
     let Some(named) = named else { return why("without a name") };
     if named.apostrophe {
@@ -65,6 +65,17 @@ pub(crate) fn definition_of_micro_focus(directive: &Setting, named: Option<&Sett
     }
 }
 
+/// The name and the value of `CONSTANT(NAME(1))` or `CONSTANT(NAME "value")`: "const-name および numeric-lit または alphanum-lit の
+/// 組み合わせをかっこで囲むこともできます" (HRCDRHCDIR24).
+pub(crate) fn in_parentheses_together(directive: &Setting) -> Option<Setting> {
+    let inside = directive.text.get(directive.name.len()..)?.trim().strip_prefix('(')?.strip_suffix(')')?;
+    let all = settings(inside).ok()?;
+    let (named, rest) = all.split_first()?;
+    // `(A 5)`: the value, which is refused, goes with the name.
+    let is_one = rest.is_empty() || rest.len() == 1 && named.whole.is_empty() && rest[0].whole.is_empty();
+    (directive.name == "CONSTANT" && is_one && !named.slashed).then(|| named.clone())
+}
+
 /// Measured with cobc 3.2: ASSIGN counts for the names in the ASSIGN clauses after it, also in the
 /// same program and between those of one SELECT. The settings of the program are not changed by
 /// one in it, but those of the programs after it are: see `Program::assigned` in cobaltite-semantics.
@@ -72,6 +83,10 @@ pub(crate) fn definition_of_micro_focus(directive: &Setting, named: Option<&Sett
 /// in a later $SET counts for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3).
 /// [MF] WRITETHROUGH too: "$SET: Any", and "use $SET statements in your source so that the directive is in effect only for the part of the
 /// source containing the file's SELECT statement" (HRCDRHCDIR7D; deo1742953124871 of 12.0).
+/// [MF] ASSIGN too: "$SET: 任意" (HRCDRHCDIR1D). FDCLEAR "is in effect when the SELECT clause is processed", with `$SET` before
+/// and after single SELECT clauses (HRCDRHCDIR35). FILETYPE and IDXFORMAT, "$SET: 任意" (HRCDRHCDIR37, HRCDRHCDIR3N): of a file
+/// for which the SELECT and the OPEN have different formats no page tells which counts (`check_index_format` of cobaltite-ir).
+/// KEYCHECK too, "$SET: 任意" (HRCDRHCDIR3Z), in the same way.
 pub(crate) fn is_for_clauses_after(family: Family, s: &Setting) -> bool {
     let name = s.name.replace('-', "").to_uppercase();
     match family {
@@ -79,6 +94,7 @@ pub(crate) fn is_for_clauses_after(family: Family, s: &Setting) -> bool {
         Family::MicroFocus => matches!(
             name.as_str(),
             "ASSIGNPRINTER" | "NOASSIGNPRINTER" | "PRINTEXT" | "NOPRINTEXT" | "WRITETHROUGH" | "WRITETHRU" | "NOWRITETHROUGH" | "NOWRITETHRU"
+                | "ASSIGN" | "FDCLEAR" | "NOFDCLEAR" | "FILETYPE" | "IDXFORMAT" | "KEYCHECK" | "NOKEYCHECK"
         ),
         _ => false,
     }

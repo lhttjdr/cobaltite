@@ -32,13 +32,15 @@ pub(crate) struct Operators {
     in_normal_order: bool,
     /// `**`, `B-AND`, `B-OR` and `B-XOR` are operators: the rule `types.constant-powers-and-bits`.
     has_powers_and_bits: bool,
+    /// What `LENGTH OF X"0"` counts.
+    odd: OddDigits,
 }
 
 impl Operators {
     pub fn of(settings: &cobaltite_rules::options::Settings, in_normal_order: bool) -> Operators {
         let rules = &settings.rules;
         let has_powers_and_bits = rules.constant_powers_and_bits == Some(true) && !settings.acu;
-        Operators { logic: rules.constant_logic, in_normal_order, has_powers_and_bits }
+        Operators { logic: rules.constant_logic, in_normal_order, has_powers_and_bits, odd: OddDigits::of(settings) }
     }
 
     fn has(&self, word: &str) -> bool {
@@ -314,7 +316,7 @@ impl Evaluation<'_> {
             return match (is_name, figurative) {
                 (true, _) => (self.length)(&text.to_uppercase()),
                 (false, true) => Some(1),
-                (false, false) => length(text),
+                (false, false) => length(text, self.operators.odd),
             }
             .map(Number::plain);
         }
@@ -335,7 +337,7 @@ fn integer(text: &str) -> Option<i64> {
 
 /// LENGTH OF a literal: the bytes of characters, or the digits of a number
 /// without its sign and point.
-fn length(text: &str) -> Option<i64> {
+fn length(text: &str, odd: OddDigits) -> Option<i64> {
     let quote = text.chars().next()?;
     if matches!(quote, '"' | '\'') {
         let inner = text.strip_prefix(quote)?.strip_suffix(quote)?;
@@ -343,12 +345,16 @@ fn length(text: &str) -> Option<i64> {
     }
     // [MF] Z"abc" has a null at the end (lhclan of Server Express 5.1).
     if let Some(quoted) = text.strip_prefix(['Z', 'z']).filter(|q| q.starts_with(['"', '\''])) {
-        return length(quoted).map(|n| n + 1);
+        return length(quoted, odd).map(|n| n + 1);
+    }
+    // [MF] C"a\tb" has one character for each escape sequence (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0).
+    if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| q.starts_with(['"', '\''])) {
+        return control_literal(quoted).ok().filter(|t| t.is_ascii()).map(|t| t.len() as i64);
     }
     if let Some(hex) = text.strip_prefix(['X', 'x']) {
         let quote = hex.chars().next().filter(|q| matches!(q, '"' | '\''))?;
         let digits = hex.strip_prefix(quote)?.strip_suffix(quote)?;
-        return (digits.len() % 2 == 0 && digits.bytes().all(|b| b.is_ascii_hexdigit())).then(|| digits.len() as i64 / 2);
+        return hexadecimal_bytes(digits, odd).map(|b| b.len() as i64);
     }
     let number = text.trim_start_matches(['+', '-']);
     let digits = number.bytes().filter(u8::is_ascii_digit).count();
@@ -479,15 +485,25 @@ pub(crate) fn refuse_in_data(p: &mut Program) {
 }
 
 /// `text` without its string literals, with the letters before them (`"W1"`, `'L1'`, `X"5731"`, `N"..."`): spaces
-/// instead, so that a literal which looks like a name is not taken for it.
+/// instead, so that a literal which looks like a name is not taken for it. In a control literal, `C"\"W1\""`, a backslash
+/// and the character after it do not end it, as where the line is split (`starts_control_literal` of
+/// cobaltite-core/src/sources/separation.rs; 8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0).
 fn without_literals(text: &str) -> String {
+    let is_of_word = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
     let mut out = String::new();
     let mut quote = None;
-    for c in text.chars() {
+    let mut is_control = false;
+    let mut characters = text.chars();
+    while let Some(c) = characters.next() {
         match quote {
+            Some(_) if is_control && c == '\\' => {
+                characters.next();
+            }
             Some(q) if c == q => quote = None,
             Some(_) => {}
             None if c == '"' || c == '\'' => {
+                let word = out.trim_end_matches(is_of_word).len();
+                is_control = out[word..].eq_ignore_ascii_case("C");
                 while out.ends_with(|l: char| l.is_ascii_alphabetic()) {
                     out.pop();
                 }

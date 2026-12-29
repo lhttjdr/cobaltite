@@ -1112,7 +1112,7 @@ fn exit_program_gives_one_operand_hrlhlhpdf907() {
             assert!(!complains(&exit(&format!("{phrase} ZERO")), dialect), "{dialect}: {phrase} ZERO");
         }
         // OF is underlined in the picture; and cobc 3.2 takes every literal (measured 2026-12-29).
-        for operand in ["\"1\"", "1.5"] {
+        for operand in ["\"1\"", "1.5", "H\"07\""] {
             assert!(!complains(&exit(&format!("{phrase} {operand}")), "GC"), "GC: {phrase} {operand}");
         }
         // H"nn" is a numeric literal of Micro Focus (HRLHLHCLANU014F002).
@@ -1148,7 +1148,7 @@ fn stop_run_gives_one_operand_hrlhlhpdfc06() {
         }
         // cobc 3.2 has no SIZE (measured 2026-12-29).
         assert!(complains(&stop(&format!("{phrase} 1 SIZE 2")), "GC"), "GC: {phrase} 1 SIZE 2");
-        for operand in ["\"1\"", "1.5"] {
+        for operand in ["\"1\"", "1.5", "H\"07\""] {
             assert!(!complains(&stop(&format!("{phrase} {operand}")), "GC"), "GC: {phrase} {operand}");
         }
     }
@@ -1180,7 +1180,7 @@ fn goback_gives_one_operand() {
             assert!(!complains(&source, "HITACHI"), "HITACHI: {phrase} {expression}");
         }
         let takes = |dialect: &str, operand: &str| !complains(&goback(&format!("{phrase} {operand}")), dialect);
-        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "X\"01\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
+        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "X\"01\"", "H\"07\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
             assert!(takes("GC", operand), "GC: {phrase} {operand}");
         }
         for operand in ["1", "1.5", "-1", "A"] {
@@ -6412,6 +6412,27 @@ fn micro_focus_by_the_jvm_cobol_reference() {
     assert_eq!(objections(&compute, "MF:VC-9.0"), [""; 0]);
 }
 
+/// The bitwise operators of arithmetic expressions came with Server Express 4.0 SP2, Net Express 5.0 and Server Express 5.0
+/// (lhpdf603, HRLHLPDF603S002): the chapters of Net Express 4.0 and Server Express 4.0 SP1 have none. Before level 11 the words
+/// are not reserved, and are names of data items.
+#[test]
+fn micro_focus_bitwise_operators_by_version_hrlhlpdf603s002() {
+    let program = |data: &str, statement: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 N PIC 9(4) COMP-5.\n{data}\nPROCEDURE DIVISION.\n{statement}\nSTOP RUN.\n");
+    for expression in ["N B-AND 2", "N B-OR 2", "N B-XOR 2", "N B-EXOR 2", "B-NOT N"] {
+        let source = program("", &format!("COMPUTE N = {expression}."));
+        for version in ["MF:SX-4.0-SP2", "MF:NE-5.0", "MF:SX-5.0", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-12.0", "MF"] {
+            assert_eq!(objections(&source, version), [""; 0], "{version}: {expression}");
+        }
+        for version in ["MF:SX-2.2", "MF:NE-3.0", "MF:NE-4.0", "MF:SX-4.0-SP1"] {
+            assert_ne!(objections(&source, version), [""; 0], "{version}: {expression}");
+        }
+    }
+    let names = program("01 B-AND PIC 9. 01 B-NOT PIC 9.", "ADD B-AND B-NOT GIVING N. COMPUTE N = B-NOT + B-AND.");
+    for version in ["MF:OC-4.1", "MF:LEVEL-9"] {
+        assert_eq!(objections(&names, version), [""; 0], "{version}");
+    }
+}
+
 /// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).
 #[test]
 fn micro_focus_by_the_other_diagrams() {
@@ -6662,6 +6683,26 @@ fn text_after_the_condition_of_if_directive() {
     assert_eq!(flagged_in_procedure(None, ">>IF CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-IF"), [""; 0]);
     assert_ne!(flagged_in_procedure(None, ">>IF CV1 IS DEFINED DISPLAY \"T1\" >>END-IF"), [""; 0]);
     assert_ne!(flagged_in_procedure(None, ">>IF CV1 IS DEFINED >>END-IF"), [""; 0]);
+}
+
+/// `$IF` asks for a constant of `$SET CONSTANT` as for one of level 78: "constant-name-1 はレベル 78 の記述項または CONSTANT
+/// コンパイラ指令で定義する" (HRLHLHCOMP0N of Visual COBOL 11.0; the forms of CONSTANT are of HRCDRHCDIR24).
+#[test]
+fn constants_of_set_in_if_hrlhlhcomp0n() {
+    for directive in ["CONSTANT K1 (1)", "CONSTANT KEY (1)", "CONSTANT KEY_1 (1)", "CONSTANT KEY \"1\"", "CONSTANT(KEY (1))", "/CONSTANT KEY(1)"] {
+        let name = directive.trim_start_matches("/CONSTANT").trim_start_matches("CONSTANT").trim_start_matches([' ', '(']);
+        let name = &name[..name.find([' ', '(']).unwrap()];
+        let one = if directive.contains('"') { "\"1\"" } else { "1" };
+        let text = format!(
+            "$IF {name} DEFINED\nDISPLAY \"D1\"\n$ELSE\nDISPLAY \"D2\"\n$END\n$IF {name} = {one}\nDISPLAY \"V1\"\n$ELSE\nDISPLAY \"V2\"\n$END"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Dialect::from_name("MF"), ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&format!("$SET {directive}\n{}", program("", &text)));
+        assert!(r.valid, "{:?} with {directive}", r.errors);
+        let text = r.tree.unwrap().program_text();
+        let shown: Vec<_> = ["D1", "D2", "V1", "V2"].into_iter().filter(|w| text.contains(&format!("\"{w}\""))).collect();
+        assert_eq!(shown, ["D1", "V1"], "{directive}");
+    }
 }
 
 /// From 9.0 on the compiler of Micro Focus defines `__unix` or `__windows` for the platform, and

@@ -1,0 +1,57 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST247.
+      * PST247: RETURNING INTO DESCRIPTOR whose item has DATA, not REF
+      * DATA. Expected: refused where it runs, and nothing is executed:
+      * RETURNING requires the REF form, and no page says what the other
+      * gives (Programmer's Guide 10.2, 10-14; docs/evidence/README.md,
+      * "Pro\*COBOL: descriptors after an error").
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 CNT PIC S9(9) COMP VALUE 1.
+       01 TWO PIC S9(9) COMP VALUE 2.
+       01 VAL PIC S9(9) COMP VALUE 1.
+       01 RET PIC S9(9) COMP VALUE 77.
+       01 RET2 PIC S9(9) COMP VALUE 78.
+       01 IND PIC S9(4) COMP VALUE 5.
+       01 TYP PIC S9(9) COMP VALUE 3.
+       01 LEN PIC S9(9) COMP VALUE 4.
+       01 TXT PIC X(150).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS247'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS247 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL ALLOCATE DESCRIPTOR 'in' END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'in' COUNT = :CNT END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'in' VALUE 1 TYPE = :TYP, LENGTH =
+             :LEN, DATA = :VAL END-EXEC.
+           EXEC SQL ALLOCATE DESCRIPTOR 'out' END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'out' COUNT = :CNT END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1 TYPE = :TYP, LENGTH =
+             :LEN END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1 DATA = :RET END-EXEC.
+           MOVE SPACES TO TXT.
+           STRING "INSERT INTO CBL_PS247 (K) VALUES (:A) RETURN"
+             "ING K INTO :B"
+             DELIMITED BY SIZE INTO TXT.
+           EXEC SQL PREPARE S FROM :TXT END-EXEC.
+           DISPLAY "before".
+           EXEC SQL EXECUTE S USING DESCRIPTOR 'in' INTO DESCRIPTOR
+             'out' END-EXEC.
+           DISPLAY "after".
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS247 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

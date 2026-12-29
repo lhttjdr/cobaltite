@@ -1,15 +1,18 @@
 //! Files of one run of Micro Focus: status of each statement, declaratives, record lengths, line sequential files, keys, LINAGE and
-//! names. Every row of `design/cases/files.tsv` has its program in `file_cases.txt`, with the page it rests on, and runs here with
+//! names. Every row of `design/cases/files.tsv` which names this test has its program in `file_cases.txt`, with the page it rests on, and runs here with
 //! `run`, compiled and translated to Java. Compared are the output, the status of the process, what the run tells and the files,
-//! which have to have the same bytes in the three ways.
+//! which have to have the same bytes in the three ways. The programs of `indexed_cases.txt` are the same for the rows of
+//! `design/cases/indexed-file-format.tsv` which name this test; a letter after the number tells several of one row apart.
 //!
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
 //! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
-//! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet) or `wrong` (a known defect, `defect` in the table). A case which
+//! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet), `read` (not run that way: another row tells what it does) or
+//! `wrong` (a known defect, `defect` in the table). A case which
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
 //! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
 //! <text>` a variable of the environment, `--- file <name> <text>` a file which has to be there afterwards, `--- told <text>` what the
-//! run says on its error output. \\, \n, \r, \t and \0 are written so in the texts of files.
+//! run says on its error output, `--- args <arguments>` more arguments for `cobaltite`. \\, \n, \r, \t, \0 and \x with two hexadecimal
+//! digits, up to \x7f, are written so in the texts of files.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -20,6 +23,9 @@ mod native;
 mod parallel;
 
 const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+/// The rules of RM/COBOL have none for these questions of files, which a user has to answer.
+const FILES_OF_RM: &str = "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\n\
+    length-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n";
 
 struct Case {
     title: String,
@@ -28,6 +34,7 @@ struct Case {
     run: String,
     compiled: String,
     java: String,
+    args: Vec<String>,
     source: String,
     out: String,
     told: Option<String>,
@@ -39,7 +46,7 @@ struct Case {
 
 /// The name and the contents of a file, from `<name> <text>`.
 fn file(line: &str) -> (String, String) {
-    let (name, text) = line.split_once(' ').unwrap();
+    let (name, text) = line.split_once(' ').unwrap_or((line, ""));
     let mut out = String::new();
     let mut chars = text.chars();
     while let Some(c) = chars.next() {
@@ -49,6 +56,10 @@ fn file(line: &str) -> (String, String) {
                 'r' => '\r',
                 't' => '\t',
                 '0' => '\0',
+                'x' => {
+                    let digits: String = chars.by_ref().take(2).collect();
+                    char::from(u8::from_str_radix(&digits, 16).ok().filter(u8::is_ascii).unwrap())
+                }
                 other => other,
             },
             other => other,
@@ -57,8 +68,9 @@ fn file(line: &str) -> (String, String) {
     (name.to_string(), out)
 }
 
-fn cases() -> Vec<Case> {
-    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/file_cases.txt")).unwrap().replace("\r\n", "\n");
+/// Those of `tests/<name>`.
+fn cases(name: &str) -> Vec<Case> {
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(name)).unwrap().replace("\r\n", "\n");
     let mut all = Vec::new();
     for case in text.split("=== ").skip(1) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -68,7 +80,7 @@ fn cases() -> Vec<Case> {
         let (before, rest) = rest.split_once("--- source\n").unwrap();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
         let facts = |what: &str| before.lines().filter_map(|l| l.strip_prefix(what)).map(file).collect::<Vec<_>>();
-        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env "].iter().any(|p| l.starts_with(p))), "{title}");
+        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env ", "--- args "].iter().any(|p| l.starts_with(p))), "{title}");
         let mut case = Case {
             title: title.to_string(),
             status: fact("status"),
@@ -76,6 +88,7 @@ fn cases() -> Vec<Case> {
             run: fact("run"),
             compiled: fact("compiled"),
             java: fact("java"),
+            args: before.lines().filter_map(|l| l.strip_prefix("--- args ")).flat_map(|l| l.split(' ')).map(str::to_string).collect(),
             source: source.to_string(),
             out: String::new(),
             told: None,
@@ -151,15 +164,21 @@ fn file_cases() {
     fs::create_dir_all(&runtime).unwrap();
     let rules = work.join("unix-mf.toml");
     fs::write(&rules, RULES).unwrap();
-    let cases = cases();
-    assert!(cases.len() > 200, "{} cases", cases.len());
+    let files_of_rm = work.join("files-rm.toml");
+    fs::write(&files_of_rm, FILES_OF_RM).unwrap();
+    let mut cases = cases("file_cases.txt");
+    cases.extend(self::cases("indexed_cases.txt"));
+    assert!(cases.len() > 300, "{} cases", cases.len());
     let cobaltite = |command: &str, case: &Case, folder: &Path| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect);
-        if case.dialect == "MF" {
+        if case.dialect.split(':').next() == Some("MF") {
             c.arg("--rules").arg(&rules);
         }
-        c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null()).envs(case.variables.iter().cloned());
+        if case.dialect == "RM" {
+            c.arg("--rules").arg(&files_of_rm);
+        }
+        c.args(&case.args).arg("../m.cbl").current_dir(folder).stdin(Stdio::null()).envs(case.variables.iter().cloned());
         c
     };
     // The runtime of Java is the same for all: it is compiled once, from the first case which writes files.
@@ -195,6 +214,7 @@ fn file_cases() {
         fs::write(here.join("m.cbl"), &case.source).unwrap();
         // What a way which is marked wrong does may not be right.
         let mut judge = |way: &str, mark: &str, differs: Option<String>| match (mark, differs) {
+            ("read", _) => {}
             ("wrong", None) => wrong.push(format!("{way} is marked wrong and holds")),
             // Refused: it says so, and nothing was executed.
             ("no", Some(is)) if refused(&is) => {}
@@ -218,9 +238,14 @@ fn file_cases() {
             let done = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).envs(case.variables.iter().cloned()).stdin(Stdio::null()).output().unwrap() } else { made };
             judge("compiled", &case.compiled, differs(case, &done, &compiled).or_else(|| as_run(&done, &compiled)));
         }
+        if case.java == "read" {
+            return (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")));
+        }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
         if !made.status.success() {
-            judge("java", &case.java, Some(shown(&made)));
+            // What run refuses before anything is executed, the translation refuses too; `no` is one which it refuses alone.
+            let differs = if case.java == "no" { Some(shown(&made)) } else { differs(case, &made, &java).or_else(|| as_run(&made, &java)) };
+            judge("java", &case.java, differs);
         } else {
             let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !(is_runtime(n) && folder.join(n).exists())).collect();
             let made = javac(&java, Some(&folder), &files);
@@ -242,12 +267,13 @@ fn file_cases() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The table and the programs have the same rows, and the table tells what the programs are marked with.
+/// The rows which name `file_cases` and the programs are the same, and the table tells what the programs are marked with. The other rows
+/// name the test they have elsewhere.
 #[test]
 fn every_row_has_its_program() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/files.tsv")).unwrap().replace("\r\n", "\n");
     let rows: Vec<Vec<&str>> = table.lines().skip(1).map(|l| l.split('\t').collect()).collect();
-    let marked: Vec<Vec<String>> = cases()
+    let marked: Vec<Vec<String>> = cases("file_cases.txt")
         .iter()
         .map(|case| {
             let ways = [&case.run, &case.compiled, &case.java];
@@ -260,9 +286,35 @@ fn every_row_has_its_program() {
             [id].into_iter().chain(ways.map(|w| if w == "no" { "no" } else { "yes" })).chain([state]).map(str::to_string).collect()
         })
         .collect();
-    let told: Vec<Vec<String>> = rows.iter().map(|r| [r[0], r[4], r[5], r[6], r[8]].map(str::to_string).to_vec()).collect();
+    let told: Vec<Vec<String>> = rows.iter().filter(|r| r[7].contains("file_cases.rs::file_cases")).map(|r| [r[0], r[4], r[5], r[6], r[8]].map(str::to_string).to_vec()).collect();
     assert_eq!(told, marked);
     assert!(rows.iter().all(|r| r.len() == 9 && !r[2].is_empty() && !r[3].is_empty()), "a row without an expectation or a page");
+}
+
+/// The rows of the indexed files which name `file_cases` are those which have a program in `indexed_cases.txt`, and the table tells what the
+/// programs are marked with. The other rows are tested elsewhere, or tell why not.
+#[test]
+fn rows_of_indexed_files_have_their_programs() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/indexed-file-format.tsv")).unwrap().replace("\r\n", "\n");
+    let rows = table.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[7].contains("file_cases.rs::file_cases"));
+    let told: BTreeMap<&str, Vec<&str>> = rows.map(|r| (r[0], r[4..7].to_vec())).collect();
+    let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for case in cases("indexed_cases.txt") {
+        let id = case.title.split(' ').next().unwrap();
+        let ways: Vec<String> = [&case.run, &case.compiled, &case.java].map(|w| if w == "wrong" { "yes" } else { w.as_str() }.to_string()).to_vec();
+        let ways_of_row = marked.entry(id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string()).or_insert(ways.clone());
+        assert_eq!(*ways_of_row, ways, "{id}");
+    }
+    assert_eq!(told.keys().map(|k| k.to_string()).collect::<Vec<_>>(), marked.keys().cloned().collect::<Vec<_>>());
+    told.iter().for_each(|(id, ways)| assert_eq!(*ways, marked[*id], "{id}"));
+}
+
+/// An indexed file as a version made it which did not record the keys (design/indexed-file-format.md).
+fn without_keys(content: &[u8]) -> Vec<u8> {
+    assert!(content.starts_with(b"cobaltite indexed file 2\n"), "{}", content.escape_ascii());
+    let length = u32::from_be_bytes(content[32..36].try_into().unwrap()) as usize;
+    let orders = if content[36] == 1 { &b"cobaltite indexed file 1\n\0\0\0\0\0\0\0"[..] } else { b"" };
+    [orders, &content[length..]].concat()
 }
 
 /// The program `name` with `source` in the ways which run it, each in a folder of its own below `work` with `files`: what it
@@ -314,6 +366,63 @@ fn guide(name: &str, kind: &str) -> ([String; 3], String) {
     (pages, block)
 }
 
+/// `docs/using/indexed-files.md`: the program there makes a file anew, which then has the record of its keys, the same records, and the records
+/// with the same value of the alternate key in the order in which they were written (HRLHLHPDFC0E). Other keys give 39 for the new file and
+/// 00 for the old one (HRLHLPDF613U907), and KEYCHECK tells of the old one what the page has (HRCDRHCDIR3Z).
+#[test]
+fn the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e() {
+    let (pages, renew) = guide("indexed-files.md", "cobol");
+    let (_, warning) = guide("indexed-files.md", "text");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("indexed-files-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let args = ["--dialect", "MF", "--rules", rules.to_str().unwrap()];
+    // `cc` was written before `aa`, both with `xx`.
+    let old = b"ccxx  aaxx1 bbww22";
+    let made = in_the_ways(&work.join("renew"), "renew.cbl", &renew, &args, &[("old.dat", old)]);
+    for (out, files) in &made {
+        assert!(out.status.success(), "{}", shown(out));
+        assert_eq!(files["old.dat"], old, "the old file is left");
+        assert_eq!(files["new.dat"], made[0].1["new.dat"]);
+    }
+    let new = &made[0].1["new.dat"];
+    assert_eq!(without_keys(new).len(), old.len(), "all records and no orders");
+
+    let program = |set: &str, keys: &str, procedure: &str| {
+        format!(
+            "{set}       identification division.\n       program-id. uses.\n       environment division.\n       input-output section.\n       file-control.\n\
+             \x20          select f assign to \"f.dat\" organization indexed\n               access dynamic record key k{keys}.\n       data division.\n\
+             \x20      file section.\n       fd f.\n       01 r.\n          03 k pic x(2).\n          03 a pic x(2).\n          03 filler pic x(2).\n\
+             \x20      procedure division.\n           open input f\n{procedure}           close f\n           goback.\n"
+        )
+    };
+    let by_name = "\n               alternate record key a with duplicates";
+    let reads = "           move low-values to a\n           start f key >= a\n           perform 3 times\n               read f next display k\n           end-perform\n";
+    for (out, _) in in_the_ways(&work.join("reads"), "uses.cbl", &program("", by_name, reads), &args, &[("f.dat", new)]) {
+        assert!(out.status.success(), "{}", shown(&out));
+        assert_eq!(String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"), "bb\ncc\naa\n");
+    }
+
+    let message = "opening F (f.dat) failed with the status 39";
+    assert!(pages.iter().all(|p| p.contains(message)));
+    let fewer = program("", "", "           display \"open\"\n");
+    for (out, files) in in_the_ways(&work.join("new"), "uses.cbl", &fewer, &args, &[("f.dat", new)]) {
+        assert!(!out.status.success() && out.stdout.is_empty(), "{}", shown(&out));
+        assert!(String::from_utf8_lossy(&out.stderr).contains(message), "{}", shown(&out));
+        assert_eq!(files["f.dat"], *new);
+    }
+    let checks = program("      $set keycheck\n", "", "           display \"open\"\n           close f open input f\n");
+    for (source, told) in [(&fewer, 0), (&checks, 1)] {
+        for (out, _) in in_the_ways(&work.join("old"), "uses.cbl", source, &args, &[("f.dat", old)]) {
+            assert!(out.status.success(), "{}", shown(&out));
+            assert_eq!(String::from_utf8_lossy(&out.stdout).trim_end(), "open");
+            assert_eq!(String::from_utf8_lossy(&out.stderr).matches(warning.trim_end()).count(), told, "{}", shown(&out));
+        }
+    }
+}
+
 /// `docs/using/java-files.md`: an indexed file in the older format of the Java runtime, records of the longest length without a
 /// header, gives the status 39 with the message there (HRLHLPDF613U907), and the program there makes one of it which is read:
 /// with an alternate key, also where the file starts with the order of the records with the same value, and without one.
@@ -347,7 +456,7 @@ fn older_indexed_files_of_java() {
         let writes = "           open output f\n           move \"ccxx\" to r write r\n           move \"aaxx1\" to r write r\n           move \"bbww22\" to r write r\n";
         let all = in_the_ways(&work.join(name), "uses.cbl", &program(keys, "", &format!("{writes}{change}")), &args, &[]);
         assert!(all.iter().all(|w| w.0.status.success() && w.1 == all[0].1), "{}", all.iter().map(|w| shown(&w.0)).collect::<String>());
-        all[0].1["f.dat"].clone()
+        without_keys(&all[0].1["f.dat"])
     };
     let plain = written("w1", by_name, "");
     assert_eq!(plain.len(), 18, "only the records");
@@ -401,6 +510,85 @@ fn older_indexed_files_of_java() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Names which COPY PREFIXING, SUFFIXING and JOINING make, changed by REPLACE LEADING and TRAILING in the same program, cut
+/// before and behind the length of the name in the copybook (HRLHLHCOMP02): the program runs in the three ways.
+#[test]
+fn changed_names_of_copy_hrlhlhcomp02() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       REPLACE LEADING ==LONGPREFA== BY ==XA==
+               LEADING ==S== BY ==T==
+               TRAILING ==-JJ== BY ==-KK==.
+       COPY \"BOOK1.CPY\" PREFIXING LONGPREF.
+       COPY \"BOOK2.CPY\" JOINING JJ AS SUFFIX.
+       COPY \"BOOK3.CPY\" SUFFIXING SUF.
+       REPLACE OFF.
+       PROCEDURE DIVISION.
+           MOVE \"p\" TO XAB. MOVE \"j\" TO GH-KK. MOVE \"s\" TO TFSUF.
+           DISPLAY XAB GH-KK TFSUF.
+           STOP RUN.
+";
+    let book = |name: &str| format!("       01 {name} PIC X.\n");
+    let books = [book("AB"), book("GH"), book("SF")];
+    let files = [("BOOK1.CPY", books[0].as_bytes()), ("BOOK2.CPY", books[1].as_bytes()), ("BOOK3.CPY", books[2].as_bytes())];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("changed-names-{}", std::process::id()));
+    for (o, _) in in_the_ways(&work, "names.cbl", source, &["--dialect", "MF", "--preprocess", "-I", "."], &files) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "pjs", "{}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/record-delimiter.md`: its program is refused with the message there, runs with the option there, and gives the files of its table with
+/// ORGANIZATION; up to 3.0 the clause does nothing (HRLHLHPDF209; GUID-DE0AF376).
+#[test]
+fn record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376() {
+    let (pages, source) = guide("record-delimiter.md", "cobol");
+    let (_, message) = guide("record-delimiter.md", "text");
+    let (_, command) = guide("record-delimiter.md", "sh");
+    assert_eq!(command, "cobaltite run --dialect MF --unspecified UFI053=unguaranteed delim.cbl\n");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-delimiter-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let rules = rules.to_str().unwrap();
+    let clause = "record delimiter is line-sequential";
+    let (lines, records) = ("organization is line sequential", "organization is record sequential");
+    assert!([clause, lines, records, "ab  c   "].iter().all(|t| pages.iter().all(|p| p.contains(&format!("`{t}`")))));
+
+    fs::write(work.join("delim.cbl"), &source).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "delim.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert!(!o.status.success() && shown(&o).contains(message.trim_end()) && shown(&o).contains("UFI053"), "{}", shown(&o));
+    assert!(!work.join("f.dat").exists());
+    // The warning is given where the program is translated: a compiled program and one in Java do not repeat it. UFI054 is told in the same way.
+    let binary = source.replace(clause, "organization is binary sequential").replacen("       identification", "      $set sequential\"advancing\"\n       identification", 1);
+    for (code, source) in [("UFI053", &source), ("UFI054", &binary)] {
+        fs::write(work.join("warns.cbl"), source).unwrap();
+        for command in [&["run"][..], &["java", "-o", "."]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["--dialect", "MF", "--rules", rules, "--unspecified", &format!("{code}=unguaranteed"), "warns.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stderr).into_owned();
+            assert!(o.status.success() && told.lines().any(|l| l.contains("warning") && l.contains(code)), "{command:?} {code}: {}", shown(&o));
+        }
+    }
+    let runs: [(&str, &[&str], &[u8]); 5] = [
+        (clause, &["--dialect", "MF", "--unspecified", "UFI053=unguaranteed"], b"ab  c   "),
+        (clause, &["--dialect", "MF:VC-3.0"], b"ab  c   "),
+        (records, &["--dialect", "MF"], b"ab  c   "),
+        (lines, &["--dialect", "MF"], b"ab\nc\n"),
+        (lines, &["--dialect", "MF:VC-3.0"], b"ab\nc\n"),
+    ];
+    for (n, (words, args, content)) in runs.into_iter().enumerate() {
+        let args = [args, &["--rules", rules]].concat();
+        for (o, files) in in_the_ways(&work.join(n.to_string()), "delim.cbl", &source.replace(clause, words), &args, &[]) {
+            assert!(o.status.success(), "{words}: {}", shown(&o));
+            assert_eq!(files.get("f.dat").map(Vec::as_slice), Some(content), "{words} {args:?}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/read-into.md`: the results of its program with RECORD VARYING, now and with the rule file there, for each dialect
 /// it names (Enterprise COBOL 6.5 READ; X3.23-1985 VII-45; HRLHLHPDFB04).
 #[test]
@@ -426,5 +614,397 @@ fn read_into_as_the_guide_tells() {
             }
         }
     });
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/sort-files.md`: a SORT of a file in the OUTPUT PROCEDURE of another is refused in every way and by `check`, by the dialect, and
+/// runs where the page says to write it (HRLHLHPDFC04; Enterprise COBOL 6.4 Language Reference, p. 453; RM/COBOL 12 Language Reference, p. 410).
+#[test]
+fn sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04() {
+    let (pages, source) = guide("sort-files.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sort-files-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let message = "SORT and MERGE of a file cannot be in a procedure of a SORT or MERGE";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))));
+    let (second, first) = ("           sort s2 descending key r2 using a giving b.\n", "           sort s1 ascending");
+    assert!(source.contains(second) && source.contains(first));
+    let right = source.replace(second, "").replace(first, &format!("{second}{first}"));
+    for (name, dialect) in [("mf", "MF"), ("ibm", "IBM"), ("rm", "RM"), ("iso", "ISO:1985"), ("gc", "GC")] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{dialect}`"))), "{dialect}");
+        let here = work.join(name);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("shows.cbl"), &source).unwrap();
+        let is_refused = dialect != "GC";
+        for way in [&["check"][..], &["run"], &["compile", "-o", "program"], &["java", "-o", "."]].into_iter().filter(|_| is_refused) {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(["--dialect", dialect, "shows.cbl"]).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            let told = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert!(!o.status.success() && told.contains(message), "{dialect}: {way:?}: {}", shown(&o));
+        }
+        // The run of RM has no rules yet for a file which is not LINE SEQUENTIAL.
+        let runs = std::iter::once(&right).filter(|_| dialect != "RM").chain((!is_refused).then_some(&source));
+        for text in runs {
+            for (o, _) in in_the_ways(&here.join("p"), "shows.cbl", text, &["--dialect", dialect], &[]) {
+                assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "01\n03\n", "{dialect}: {}", shown(&o));
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The program block of a page of [`guide`] after the heading which starts with `## ` and one of `headings`, the `n`th one there.
+fn block_after(pages: &[String; 3], headings: [&str; 3], n: usize) -> String {
+    let found: Vec<&str> = pages.iter().zip(headings).map(|(p, h)| p.split_once(&format!("\n## {h}")).unwrap().1.split("```cobol\n").nth(n + 1).unwrap().split_once("```").unwrap().0).collect();
+    assert!(found.iter().all(|b| *b == found[0]));
+    found[0].to_string()
+}
+
+/// `docs/using/sort-files.md`: a procedure of SORT which a GO TO left is not at its end, so that the SORT of another file ends the run,
+/// and what the page says to write (HRLHLHPDFC04; Enterprise COBOL 6.4 Language Reference, p. 453).
+#[test]
+fn sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04() {
+    let (pages, source) = guide("sort-files.md", "cobol");
+    let headings = ["A procedure left by `GO TO`", "用 `GO TO` 或 `GOBACK` 离开的过程", "`GO TO` や `GOBACK` で抜けた手続き"];
+    let [left, right] = [0, 1].map(|n| block_after(&pages, headings, n));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sort-left-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let message = "the SORT or MERGE of S2 is executed in a procedure of that of S1, where there can be none";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))));
+    let (before, _) = source.split_once("       show-all section.\n").unwrap();
+    let first = "           sort s1 ascending key r1 using a output procedure show-all.\n";
+    let second = "           sort s2 descending key r2 using a giving b.\n";
+    assert!(before.contains(first) && left.contains(second));
+    let after = before.replace(first, &format!("{first}{second}           display \"sorted\".\n"));
+    for dialect in ["MF", "IBM"] {
+        for (o, _) in in_the_ways(&work.join("left"), "shows.cbl", &format!("{before}{left}"), &["--dialect", dialect], &[]) {
+            let shown_lines = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
+            assert!(!o.status.success() && shown_lines == "01\n03\n" && String::from_utf8_lossy(&o.stderr).contains(message), "{dialect}: {}", shown(&o));
+        }
+        for (o, _) in in_the_ways(&work.join("right"), "shows.cbl", &format!("{after}{right}"), &["--dialect", dialect], &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "01\n03\nsorted\n", "{dialect}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/occurs-count.md`: a group which ends with the table has all occurrences where an item follows it in the record, for Micro
+/// Focus with NOODOSLIDE (HRLHLHPDF40F, HRCDRHCDIR4N).
+#[test]
+fn groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f() {
+    let (pages, _) = guide("occurs-count.md", "cobol");
+    let source = block_after(&pages, ["A group with something behind it", "Micro Focus：其后还有内容的组项", "Micro Focus：後に何かが続く集団項目"], 0);
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("groups-behind-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let part = "display amounts(1:used)";
+    assert!(pages.iter().all(|p| ["`amounts 12`", "`amounts 12345`", &format!("`{part}`")].iter().all(|t| p.contains(t))));
+    let slides = format!("      $SET ODOSLIDE\n{source}");
+    let in_part = source.replace("display \"amounts \" amounts", part);
+    let alone = source.replace("          03 last-one   pic x value \"Z\".\n", "");
+    assert!(in_part != source && alone != source);
+    for (name, dialect, source, line) in [
+        ("mf", "MF", &source, "amounts 12345"),
+        ("part", "MF", &in_part, "12"),
+        ("alone", "MF", &alone, "amounts 12"),
+        ("slides", "MF", &slides, "amounts 12"),
+        ("ibm", "IBM", &source, "amounts 12"),
+    ] {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, &["--dialect", dialect], &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{name}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/table-bounds.md`: a subscript beyond its table with and without NOBOUND and NOBOUNDOPT (HRCDRHCDIR1H, HRCDRHCDIR1I).
+/// Java ends the run at each of them.
+#[test]
+fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
+    let (pages, source) = guide("table-bounds.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("table-bounds-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let text = "a subscript of E is 5, and has to be from 1 to 3";
+    let alone = format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)");
+    assert!(pages.iter().all(|p| ["`Y`", &format!("`{text}`"), &format!("`{alone}`")].iter().all(|t| p.contains(t))));
+    let (_, plain) = source.split_once('\n').unwrap();
+    let nested = block_after(&pages, ["Example", "示例", "例"], 1);
+    let within = "a subscript of B is 4, and has to be from 1 to 3";
+    assert!(nested.contains("b(1 i)") && pages.iter().all(|p| p.contains("`b(2 i)`") && p.contains(&format!("`{within}`"))));
+    let cases = [
+        ("both", source.clone(), "Y", text),
+        ("plain", plain.to_string(), "", text),
+        ("alone", source.replace(" NOBOUNDOPT", ""), "", &alone),
+        ("nested", nested.clone(), "4", within),
+        ("nested-out", nested.replace("b(1 i)", "b(2 i)"), "", within),
+    ];
+    for (name, source, shows, told) in cases {
+        let all = in_the_ways(&work.join(name), "bounds.cbl", &source, &["--dialect", "MF"], &[]);
+        let java = all.len() - 1;
+        for (i, (o, _)) in all.iter().enumerate() {
+            // Java has a message of its own.
+            let (shows, told) = if i == java { ("", "") } else { (shows, told) };
+            let is_right = String::from_utf8_lossy(&o.stdout).trim_end() == shows && o.status.success() != shows.is_empty();
+            assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(told)), "{name}, way {i}: {}", shown(o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/initialize-depending.md`: INITIALIZE of a group with OCCURS DEPENDING ON by the dialect and its version, what is refused,
+/// and what it says to write (HRLHLHPDF90B; lrpdf9 of Net Express 3.1; Enterprise COBOL 6.4 Language Reference, p. 351; X3.23-1985 VI-91).
+#[test]
+fn initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9() {
+    let (pages, source) = guide("initialize-depending.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("initialize-depending-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let shows = |name: &str, args: &[&str], source: &str, line: &str, told: &str| {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, args, &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{name}: {}", shown(&o));
+        }
+        // The program tells what it was accepted with where it is made; `run` makes it.
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(args).arg("shows.cbl").current_dir(work.join(name)).stdin(Stdio::null()).output().unwrap();
+        assert!(String::from_utf8_lossy(&o.stderr).contains(told), "{name}: {}", shown(&o));
+    };
+    for (name, dialect, line) in [("mf", "MF", "00000"), ("11", "MF:VC-11.0", "00000"), ("2.3", "MF:VC-2.3-U2", "00345")] {
+        let named = |p: &String| p.lines().any(|l| l.starts_with('|') && l.contains(&format!("`{dialect}`")) && l.ends_with(&format!("| `{line}` |")));
+        assert!(pages.iter().all(named), "{dialect}");
+        shows(name, &["--dialect", dialect], &source, line, "");
+    }
+    let slides = format!("      $SET ODOSLIDE\n{source}");
+    // What it is refused with needs no linker: before the options of one are asked for.
+    let refused = |name: &str, args: &[&str], source: &str, message: &str| {
+        let here = work.join(name);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("shows.cbl"), source).unwrap();
+        for way in [&["run"][..], &["compile", "-o", "program"], &["java", "-o", "."]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(args).arg("shows.cbl").current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message), "{name}: {way:?}: {}", shown(&o));
+        }
+    };
+    for (name, args, source, row) in [
+        ("slides", &["--dialect", "MF"][..], &slides, "`MF`"),
+        ("ne", &["--dialect", "MF:NE-3.1", "--rules", "MF"], &source, "`MF:NE-3.1`"),
+        ("ibm", &["--dialect", "IBM"], &source, "`IBM`"),
+        ("iso", &["--dialect", "ISO:1985"], &source, "`ISO:1985`"),
+    ] {
+        let message = |p: &String| {
+            let line = p.lines().find(|l| l.starts_with('|') && l.contains(row) && l.contains("INITIALIZE cannot be used")).unwrap_or_else(|| panic!("{row}"));
+            line.rsplit_once("| `").unwrap().1.trim_end_matches("` |").to_string()
+        };
+        let messages = pages.each_ref().map(message);
+        assert!(messages.iter().all(|m| *m == messages[0]), "{messages:?}");
+        refused(name, args, source, &messages[0]);
+    }
+    // With ODOSLIDE before 7.0 no page settles it.
+    let accepted = ["--unspecified", "URR059=unguaranteed"];
+    assert!(pages.iter().all(|p| p.contains(&format!("`{}`", accepted.join(" ")))));
+    refused("slides-2.3", &["--dialect", "MF:VC-2.3-U2"], &slides, "URR059");
+    shows("slides-2.3-accepted", &[&["--dialect", "MF:VC-2.3-U2"][..], &accepted[..]].concat(), &slides, "00345", "URR059");
+    // With its rule file as before, with ODOSLIDE if the point is accepted.
+    let (_, toml) = guide("initialize-depending.md", "toml");
+    for (set, dialect) in [("MF", "MF"), ("IBM", "IBM"), ("ISO1985", "ISO:1985")] {
+        let rules = work.join(format!("{set}.toml"));
+        assert!(toml.contains("extends = [\"MF\"]") && pages.iter().all(|p| p.contains(&format!("`{set}`"))), "{set}");
+        fs::write(&rules, toml.replace("\"MF\"", &format!("\"{set}\""))).unwrap();
+        shows(&format!("rules-{set}"), &["--rules", rules.to_str().unwrap(), "--dialect", dialect], &source, "00345", "");
+        if set == "MF" {
+            let args = ["--rules", rules.to_str().unwrap(), "--dialect", dialect];
+            refused("rules-slides", &args, &slides, "URR059");
+            shows("rules-slides-accepted", &[&args[..], &accepted[..]].concat(), &slides, "00345", "URR059");
+        }
+    }
+    // One by one, as the guide says.
+    let (item, each) = ("       01 used          pic 9 value 5.\n", "           initialize amounts.\n");
+    assert!(slides.contains(item) && slides.contains(each));
+    let by_one = "           perform varying i from 1 by 1 until i > used\n             move 0 to amount(i)\n           end-perform.\n";
+    let by_one = |s: &str, first: &str| s.replace(item, &format!("{item}       01 i             pic 9.\n")).replace(each, &format!("{first}{by_one}"));
+    assert!(pages.iter().all(|p| p.contains("`perform varying i from 1 by 1 until i > used`") && p.contains("`move 0 to amount(i)`")));
+    for (name, args, source) in [
+        ("each", &["--dialect", "MF"][..], &source),
+        ("each-2.3", &["--dialect", "MF:VC-2.3-U2"], &source),
+        ("each-ne", &["--dialect", "MF:NE-3.1", "--rules", "MF"], &source),
+        ("each-slides", &["--dialect", "MF"], &slides),
+        ("each-ibm", &["--dialect", "IBM"], &source),
+        ("each-iso", &["--dialect", "ISO:1985"], &source),
+    ] {
+        shows(name, args, &by_one(source, ""), "00345", "");
+        shows(&format!("{name}-all"), args, &by_one(source, "           move 5 to used.\n"), "00000", "");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/occurs-count.md`: a number of occurrences below the first number of OCCURS ends the run, by the dialect, and what the page says
+/// to write (HRLHLHPDF40F; abk1742952287635; Enterprise COBOL 6.4 Language Reference, p. 205; X3.23-1985 VI-27; cobc 3.2).
+#[test]
+fn numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f() {
+    let (pages, source) = guide("occurs-count.md", "cobol");
+    // The first block is the setting of a project, the second the rule file; the second program has its number set by a CALL.
+    let (_, setting) = guide("occurs-count.md", "toml");
+    let second = |kind: &str| {
+        let blocks = pages.each_ref().map(|p| p.split(&format!("```{kind}\n")).nth(2).unwrap().split_once("```").unwrap().0);
+        assert!(blocks.iter().all(|b| *b == blocks[0]), "{kind}");
+        blocks[0].to_string()
+    };
+    let (toml, calls) = (second("toml"), second("cobol"));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("occurs-count-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let shows = |name: &str, args: &[&str], source: &str, line: &str| {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, args, &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end_matches(['\r', '\n']) == line, "{name}: {}", shown(&o));
+        }
+    };
+    let ends = |name: &str, args: &[&str], source: &str, message: &str| {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))), "{message}");
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, args, &[]) {
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message), "{name}: {}", shown(&o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains("(URR060 "), "{name}: {}", shown(&o));
+        }
+    };
+    // The setting which the page names first.
+    let accepted = "--unspecified URR060=unguaranteed";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{accepted}`")) && p.contains(&format!("cobaltite run --dialect IBM {accepted} shows.cbl"))));
+    let warns = |name: &str, args: &[&str], source: &str, line: &str| {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, &[args, &["--unspecified", "URR060=unguaranteed"]].concat(), &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end_matches(['\r', '\n']) == line, "{name}: {}", shown(&o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains("warning: URR060 "), "{name}: {}", shown(&o));
+        }
+    };
+    let (below, none) = ("the number of occurrences in AMOUNTS is 1, and has to be from 2 to 5", "the number of occurrences in AMOUNTS is 0, and has to be from 1 to 5");
+    let changed = |a: &str, b: &str| {
+        assert!(source.contains(a), "{a}");
+        source.replace(a, b)
+    };
+    let zero = |least: &str| changed("occurs 2 to 5", least).replace("move 1 to used", "move 0 to used");
+    for (name, dialect, set) in [("mf", "MF", "MF"), ("mf-ne", "MF:NE-5.1", "MF"), ("ibm", "IBM", "IBM"), ("iso", "ISO:1985", "ISO1985")] {
+        // Of this version the storage rules are not known: the program names those which it takes.
+        let args: &[&str] = if name == "mf-ne" { &["--dialect", dialect, "--rules", "MF"] } else { &["--dialect", dialect] };
+        ends(name, args, &source, below);
+        match set {
+            "MF" => shows(&format!("{name}-zero"), &args, &zero("occurs 1 to 5"), "amounts "),
+            _ => {
+                ends(&format!("{name}-zero"), &args, &zero("occurs 1 to 5"), none);
+                warns(&format!("{name}-zero-accepted"), &args, &zero("occurs 1 to 5"), "amounts ");
+            }
+        }
+        warns(&format!("{name}-accepted"), &args, &source, "amounts 1");
+        // Nothing has to be accepted where the program which is called sets the number, or FROM.
+        assert!(pages.iter().all(|p| p.contains("`amounts 123`") && p.contains("`write line-out from \"3123\"`")));
+        shows(&format!("{name}-call"), &args, &calls, "amounts 123");
+        let line_out = ["01 line-out.", "03 used pic 9.", "03 amount pic 9 occurs 2 to 5 depending on used."];
+        assert!(line_out.iter().all(|l| pages.iter().all(|p| p.contains(&format!("`{l}`")))));
+        let writes = format!(
+            "       identification division.\n       program-id. shows.\n       environment division.\n       input-output section.\n       file-control.\n           select o assign to \"o.dat\".\n       data division.\n       file section.\n       fd o.\n       {}\n          {}\n          {}\n       procedure division.\n           open output o.\n           move 0 to used.\n           write line-out from \"3123\".\n           close o.\n           open input o.\n           read o.\n           display \"line \" line-out.\n           close o.\n           stop run.\n",
+            line_out[0], line_out[1], line_out[2]
+        );
+        shows(&format!("{name}-from"), &args, &writes, "line 3123");
+        // What the page says to write: the least number, a condition, or a rule file.
+        assert!(pages.iter().all(|p| p.contains("`occurs 0 to 5 depending on used`") && p.contains("`if used >= 2`")));
+        shows(&format!("{name}-least"), &args, &zero("occurs 0 to 5"), "amounts ");
+        let condition = "           if used >= 2\n             display \"amounts \" amounts\n           else\n             display \"few\"\n           end-if.";
+        shows(&format!("{name}-if"), &args, &changed("           display \"amounts \" amounts.", condition), "few");
+        let rules = work.join(format!("{name}.toml"));
+        fs::write(&rules, toml.replace("\"RM\"", &format!("\"{set}\""))).unwrap();
+        shows(&format!("{name}-rules"), &["--rules", rules.to_str().unwrap(), "--dialect", dialect], &source, "amounts 1");
+    }
+    shows("gc", &["--dialect", "GC"], &source, "amounts 1");
+    shows("gc-call", &["--dialect", "GC"], &calls, "amounts 123");
+    // The setting in a project, and RM/COBOL, for which only the rule file serves (Java has not yet its signs).
+    let cobaltite = |folder: &str, project: &str, args: &[&str]| {
+        let folder = work.join(folder);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("shows.cbl"), &source).unwrap();
+        if !project.is_empty() {
+            fs::write(folder.join("cobaltite.toml"), project).unwrap();
+        }
+        Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(args).arg("shows.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+    };
+    let project = "[project]\nsources = [\".\"]\n\n[source]\ndialect = \"ibm\"\n\n".to_string() + &setting;
+    let o = cobaltite("project", &project, &["--project", "."]);
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "amounts 1" && String::from_utf8_lossy(&o.stderr).contains("warning: URR060 "), "{}", shown(&o));
+    let o = cobaltite("rm", "", &["--dialect", "RM", "--unspecified", "URR060=unguaranteed"]);
+    let errors = String::from_utf8_lossy(&o.stderr).into_owned();
+    assert!(!o.status.success() && o.stdout.is_empty() && errors.contains(below) && !errors.contains("URR060"), "{}", shown(&o));
+    let rules = work.join("rm.toml");
+    fs::write(&rules, &toml).unwrap();
+    let o = cobaltite("rm-rules", "", &["--dialect", "RM", "--rules", rules.to_str().unwrap()]);
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "amounts 1", "{}", shown(&o));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/java-go-to.md`: GO TO out of WHEN of SEARCH and out of ON EXCEPTION of a CALL of a program which is not there goes to its
+/// paragraph in Java too (HRLHLHPDFC01, HRLHLHPDF804).
+#[test]
+fn go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804() {
+    let (_, source) = guide("java-go-to.md", "cobol");
+    let (_, expected) = guide("java-go-to.md", "text");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-go-to-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    for (o, _) in in_the_ways(&work.join("p"), "prices.cbl", &source, &["--dialect", "MF"], &[]) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == expected, "{}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/file-id.md`: which file a program with a name in ASSIGN and one in VALUE OF FILE-ID writes (HRLHLHPDF40S), and what
+/// the page says to write.
+#[test]
+fn value_of_file_id_as_the_guide_tells_hrlhlhpdf40s() {
+    let (pages, source) = guide("file-id.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("file-id-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    for (dialect, file) in [("MF", "described.dat"), ("GC", "assigned.dat")] {
+        let named = |p: &String| p.lines().any(|l| l.starts_with(&format!("| `{dialect}`")) && l.ends_with(&format!("| `{file}` |")));
+        assert!(pages.iter().all(named), "{dialect}");
+    }
+    let clause = " value of file-id is \"described.dat\"";
+    assert!(source.contains(clause));
+    let (without, both) = (source.replace(clause, ""), source.replace("assigned.dat", "described.dat"));
+    let programs = [("mf", "MF", &source, "described.dat"), ("2.3", "MF:VC-2.3-U2", &source, "described.dat"), ("gc", "GC", &source, "assigned.dat"), ("without", "MF", &without, "assigned.dat"), ("both", "GC", &both, "described.dat")];
+    for (name, dialect, source, file) in programs {
+        for (o, files) in in_the_ways(&work.join(name), "writes.cbl", source, &["--dialect", dialect], &[]) {
+            assert!(o.status.success(), "{name}: {}", shown(&o));
+            assert_eq!(files, BTreeMap::from([(file.to_string(), b"DONE".to_vec())]), "{name}");
+        }
+    }
+    // The warning of the page, in the commands which it names (COBCH1658), and none where both names are the same or ASSIGN counts.
+    let warning = "the file REPORT-FILE has the name in its VALUE OF FILE-ID, \"described.dat\", and not the one in ASSIGN, \"assigned.dat\"";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{warning}`")) && p.contains("`check.files.file-id`")));
+    let told = work.join("told");
+    fs::create_dir_all(&told).unwrap();
+    for (dialect, source, warns) in [("MF", &source, true), ("MF", &both, false), ("GC", &source, false)] {
+        fs::write(told.join("writes.cbl"), source).unwrap();
+        // `compile` tells it before it asks for the options of a linker.
+        for way in [&["check"][..], &["run"], &["compile", "-o", "program"], &["java", "-o", "."]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(["--dialect", dialect, "writes.cbl"]).current_dir(&told).stdin(Stdio::null()).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert_eq!(text.contains(warning), warns, "{dialect} {way:?}: {}", shown(&o));
+            assert!(o.status.success() || way[0] == "compile", "{dialect} {way:?}: {}", shown(&o));
+        }
+    }
+    // The same name in other quotes, or a word in the other case, is no other name; a literal in the other case is one.
+    let item = source.replace("procedure division.", "working-storage section.\n       01 w pic x(13) value \"described.dat\".\n       procedure division.");
+    let quotes = both.replace("assign to \"described.dat\"", "assign to 'described.dat'");
+    let words = item.replace("assign to \"assigned.dat\"", "assign to W").replace("is \"described.dat\"", "is w");
+    assert!(quotes.contains("to 'described.dat'") && words.contains("to W.") && words.contains("is w."));
+    let case = both.replace("assign to \"described.dat\"", "assign to \"Described.dat\"");
+    assert!(case.contains("to \"Described.dat\""));
+    for (source, warns) in [(quotes, false), (words, false), (case, true)] {
+        fs::write(told.join("writes.cbl"), &source).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "writes.cbl"]).current_dir(&told).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stderr).contains("VALUE OF FILE-ID") == warns, "{}", shown(&o));
+    }
+    // The variable of the page.
+    assert!(pages.iter().all(|p| p.contains("`dd_described.dat`")));
+    let here = work.join("mapped");
+    fs::create_dir_all(&here).unwrap();
+    fs::write(here.join("writes.cbl"), &source).unwrap();
+    let mut run = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    let o = run.args(["run", "--dialect", "MF", "writes.cbl"]).current_dir(&here).env("dd_described.dat", "other.dat").stdin(Stdio::null()).output().unwrap();
+    assert!(o.status.success() && here.join("other.dat").exists() && !here.join("described.dat").exists(), "{}", shown(&o));
     fs::remove_dir_all(&work).unwrap();
 }

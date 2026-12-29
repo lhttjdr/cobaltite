@@ -60,7 +60,7 @@ impl RunRules {
     }
 }
 
-/// All which each program can make run: what it calls (`World::reached`), and [MF] for one with an
+/// All which each program can make run: what it can execute (`Sharing::reached`), and [MF] for one with an
 /// INVOKE every class with its methods, as the object of a reference, a callback or the class library
 /// can be of any; also through those.
 fn reach(world: &World) -> Vec<BTreeSet<usize>> {
@@ -69,7 +69,8 @@ fn reach(world: &World) -> Vec<BTreeSet<usize>> {
     let of_classes: BTreeSet<usize> = (0..count).filter(|&i| in_class(i)).collect();
     let invokes = |i: usize| world.all[i].1.blocks.iter().any(|b| matches!(b.end, ir::End::Invoke(_)));
     let next = |i: usize| -> BTreeSet<usize> {
-        let mut out = world.reached[i].clone();
+        let sharing = &world.sharing;
+        let mut out: BTreeSet<usize> = sharing.reached(i).iter().map(|&piece| sharing.piece(piece).program).collect();
         if invokes(i) {
             out.extend(&of_classes);
         }

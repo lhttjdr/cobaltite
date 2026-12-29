@@ -23,6 +23,7 @@
 | メッセージの文 | すること |
 | --- | --- |
 | `not supported: STATIC of a method in the OBJECT paragraph …` | メソッドを `CLASS-OBJECT` 段落に[移す](#static) |
+| `not supported: STATIC of … in …: no page tells whether there is then one item for all`（`UDT065`） | [この語を取り除くか、項目を移す](#項目の-static) |
 | `not supported: EXTENSION of a method …` | メソッドをそのクラス自身か、クラス拡張（`CLASS-ID. … EXTEND …`）に書き、最初のパラメーターの代わりに `SELF` を使う |
 | `… has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there …`（`UDT058`） | [どちらかのメソッドに別の名前を付ける](#private) |
 | `the class … has no method …, while that of …, which it inherits, is ABSTRACT …` | そのクラスにこの名前のメソッドを書く。オブジェクトを作らないなら、`CLASS-ID` に `IS ABSTRACT` を書く |
@@ -88,6 +89,72 @@ LINKAGE SECTION.
 01 L PIC 9(4).
 PROCEDURE DIVISION RETURNING L.
     MOVE 3 TO L
+    EXIT METHOD.
+END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```
+
+## 項目の STATIC
+
+オブジェクトごと、または呼び出しごとに別のコピーがある場所では、項目の `STATIC` を既定で拒否します（[UDT065](../unspecified-behaviour.md#登録済みの点)）。そのとき全体で 1 つの項目になるかどうかを述べる Micro Focus のページはありません。古い版の Cobaltite は、何も知らせずに、この語がないものとして実行していました。
+
+**影響を受けるプログラム：** 次の場所の項目に `STATIC` があるプログラム。`run`、`compile`、`java` が拒否します。`check` だけでは何も報告しません。
+
+| 項目のある場所 | メッセージ |
+| --- | --- |
+| `OBJECT` の `OBJECT-STORAGE SECTION`、または `OOCTRL(+W)` のときのその `WORKING-STORAGE` | `not supported: STATIC of N in the OBJECT paragraph, where each object has a copy of its own …` |
+| プログラムやメソッドの `LOCAL-STORAGE SECTION`、または `OOCTRL(+W)` のときのメソッドの `WORKING-STORAGE` | `not supported: STATIC of N in local storage, of which each call has a copy of its own …` |
+| `INITIAL` のあるプログラム、またはそれに含まれるプログラムの `WORKING-STORAGE` | `not supported: STATIC of N in a program with INITIAL, whose items each call finds in their initial state …` |
+
+**すること：**
+
+- オブジェクトごと、呼び出しごとに別の項目でよいなら、`STATIC` を取り除きます。プログラムの動きは以前と同じです。
+- すべてのオブジェクトで 1 つにするなら、項目を `CLASS-CONTROL` のすぐ下の `WORKING-STORAGE SECTION` に移します。そこでは `STATIC` を使えます。
+- すべての呼び出しで 1 つにするなら、項目を `INITIAL` のないプログラムの `WORKING-STORAGE SECTION` に移します。
+- ソースを変えずに以前のとおり実行させることもできます。警告が出て、Micro Focus が同じことをする保証はありません。
+
+```sh
+cobaltite run --dialect MF --unspecified UDT065=unguaranteed PROG.cbl
+```
+
+## クラスの名前で指す項目
+
+クラス `C` のメソッドの中で、`C::N`、`TYPE C::N`、`N OF C` は `C` の `STATIC` の項目 `N`、またはレベル 78 の定数です（HRLHLHCLANU911、GUID-CF8F85BD）。`C::T(2)` のような添字も書けます。`SELF::N` はオブジェクトの項目 `N` で、`SELF::"N"` のようにリテラルでも書けます（GUID-C5989ABA）。メソッドにある同じ名前の項目は別のものです。
+
+| | 古い版 | 現在 |
+| --- | --- | --- |
+| `run`、`compile`、`java` | 拒否：`not supported: N here`、`not supported: TYPE C::N`、`not supported: SELF::N` | `C` が `CLASS-CONTROL` にあれば動く。なければ `C is not a class in the CLASS-CONTROL paragraph` |
+| `check`、`C` が `CLASS-CONTROL` にないとき | `N OF C is not defined` | 指摘なし |
+| `check`、`N` に `STATIC` がないとき | `N OF C is not defined`（`C` が `CLASS-CONTROL` にないときだけ） | 同じ。ただし `INHERITS` のあるクラスは継承しているかもしれないので指摘なし：`N` か `SELF::N` と書く |
+
+**すること：**
+
+- 例のように、クラス自身の `CLASS-CONTROL` 段落に `C` を書いてください。`check` は求めませんが、`run`、`compile`、`java` には必要です。
+- 条件名（レベル 88）と、部分参照の付いた項目 `N(2:3)` は `C::` や `SELF::` を付けずに書いてください。クラスの名前や `SELF` の後にこれらの書き方をするページはなく、拒否されます。クラスの名前の後のリテラル `C::"N"` も拒否されます。`C::N` と書いてください。
+- 別のクラスの項目 `D::N` はまだ実行できません。`D` が使わせる項目（`PUBLIC`、`INTERNAL`、または継承したクラスの中の `PROTECTED`）なら `N, which belongs to another program`、そうでなければ `not supported: N here` か `not supported: TYPE D::N` で拒否されます。`D` のメソッドで値を受け取ってください。
+- クラスに `N` という名前のメソッドやプロパティもあるとき、`C::N` はそちらを指すため拒否されます。項目には `N` と書いてください。
+- `CLASS-OBJECT` 段落や `OBJECT` 段落の項目には `N` と書いてください。継承したクラスや各オブジェクトがそれぞれ自分のものを持つため、`C::N` は拒否されます。
+
+次のクラスは 35 を返します（クラスの 3 を使い、メソッドの 9 は使いません）。
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 3 STATIC.
+78 M VALUE 5.
+CLASS-OBJECT.
+METHOD-ID. "rate".
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 9.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION RETURNING L.
+    COMPUTE L = Account::N * 10 + Account::M
     EXIT METHOD.
 END METHOD "rate".
 END CLASS-OBJECT.

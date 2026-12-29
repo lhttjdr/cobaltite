@@ -19,9 +19,9 @@ use crate::{Machine, Outcome, Problem, Result1};
 /// A file of a program which was called, or of several if it is EXTERNAL.
 pub(crate) struct Connector<'a> {
     /// The first program which has it, and how it is described there.
-    program: usize,
-    file: &'a File,
-    connection: Connection<Option<Sort>>,
+    pub(crate) program: usize,
+    pub(crate) file: &'a File,
+    pub(crate) connection: Connection<Option<Sort>>,
     /// Some program writes it with ADVANCING.
     is_print: bool,
     /// Where it was opened last, and how; it can be closed since.
@@ -119,13 +119,13 @@ impl<'a> Machine<'a> {
     }
 
     /// Of the program which a file is in.
-    fn home(&mut self, id: FileId) -> &mut Connector<'a> {
+    pub(crate) fn home(&mut self, id: FileId) -> &mut Connector<'a> {
         let i = self.home_at(id);
         &mut self.files[i]
     }
 
     /// Where [`Machine::home`] is among the connectors.
-    fn home_at(&self, id: FileId) -> usize {
+    pub(crate) fn home_at(&self, id: FileId) -> usize {
         let (up, id) = self.programs[self.current.program].files[id].outer.unwrap_or((0, id));
         let program = self.outer(up);
         self.loaded[program].as_ref().expect("it and those around it were called").files[id]
@@ -194,13 +194,20 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] After READ NEXT or PREVIOUS found the record `number` of a relative file locked: no page tells whether the RELATIVE KEY has its number then,
-    /// UFI037. That is no question where it has that number already.
-    fn check_number_of_locked(&self, id: FileId, number: Option<u64>) -> Result1<()> {
-        let program = &self.programs[self.current.program];
+    /// UFI037. That is no question where it has that number already. The item is marked, so that its next use is refused, or the READ is, if the uses
+    /// of the item are not followed (`undefined::follows_number`).
+    fn check_number_of_locked(&mut self, id: FileId, number: Option<u64>) -> Result1<()> {
+        let programs = self.programs;
+        let program = &programs[self.current.program];
         let file = &program.files[id];
         // What the item has need not be a number.
         let is_there = || matches!(self.record_number(id), Ok(n) if n == number);
         if file.keyed.as_ref().is_none_or(|k| k.number.is_none()) || is_there() {
+            return Ok(());
+        }
+        if let Some(place) = file.keyed.as_ref().and_then(|k| k.number.as_ref()).filter(|_| undefined::follows_number(program, id, programs.iter().any(undefined::keeps_addresses))) {
+            let range = self.range(place)?;
+            self.undefined.locked(range, &file.name);
             return Ok(());
         }
         cobaltite_runtime::record_locks::check_number_of_locked(&file.name, &program.unspecified).map_err(|why| Problem::Text(told_of_lock(why)))
@@ -326,6 +333,7 @@ impl<'a> Machine<'a> {
             files::Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
+        self.is_area_kept = files::leaves_record_area(status);
         if let Some(place) = &file.status {
             let range = self.range(place)?;
             self.defines(&range);
@@ -392,6 +400,58 @@ impl<'a> Machine<'a> {
             self.undefined.opened(range, &name);
         }
         Ok(())
+    }
+
+    /// The next record of a file which the program has no statement for; false at its end.
+    pub(crate) fn next_record(&mut self, id: FileId, record: &mut [u8]) -> Result1<bool> {
+        self.pass_displayed(id)?;
+        self.feed(id)?;
+        let (status, ..) = self.file(id).read(record, Reading::Next, None);
+        self.refuse_change(id, "ACCEPT")?;
+        if status[0] == b'1' || status == *b"46" {
+            self.pass_output(id)?;
+            return Ok(false);
+        }
+        self.done("reading", id, status, false)?;
+        Ok(true)
+    }
+
+    /// [MF] DISPLAY with OUTDD (HRCDRHCDIR4Z). The first one opens the file, to write behind what is there.
+    pub(crate) fn display_in_file(&mut self, id: FileId, text: &[u8], newline: bool, width: usize) -> Result1<()> {
+        if !self.file(id).is_open() {
+            self.open(id, OpenMode::Extend, false, None)?;
+        }
+        let program = self.current.program;
+        let (size, cuts) = (self.programs[program].files[id].record.size, self.programs[program].files[id].cuts_longer);
+        for record in self.home(id).connection.displayed.records(program, text, newline, width, size, cuts) {
+            self.pass_displayed(id)?;
+            let wrote = self.file(id).write(Some(&record), false, None, None, &[], None);
+            self.refuse_change(id, "DISPLAY")?;
+            self.done("writing", id, wrote.status, false)?;
+        }
+        Ok(())
+    }
+
+    /// At the end of the run: what a DISPLAY WITH NO ADVANCING left for the files of OUTDD. The error has a line for each whose text is lost.
+    fn end_displayed(&mut self) -> io::Result<()> {
+        let programs = self.programs;
+        let mut lost = Vec::new();
+        for c in &mut self.files {
+            let (displayed, opened, name) = (&mut c.connection.displayed, &mut c.connection.opened, &c.file.name);
+            let ended = displayed.at_end(name, |p| &programs[p].unspecified).and_then(|records| {
+                let is_written = records.iter().all(|r| opened.write(Some(r), false, None, None, &[], None).status[0] == b'0');
+                if is_written { Ok(()) } else { Err(files::not_closed_text(name)) }
+            });
+            lost.extend(ended.err());
+        }
+        if lost.is_empty() { Ok(()) } else { Err(io::Error::other(lost.join("\n"))) }
+    }
+
+    /// After a failure, which is told by itself: what [`Machine::end_displayed`] could not write is told before it.
+    pub(crate) fn tell_lost_text(&mut self) {
+        if let Err(lost) = self.end_displayed() {
+            let _ = writeln!(self.errors, "{lost}");
+        }
     }
 
     /// The values which LINAGE has now, if the file has it.
@@ -528,6 +588,8 @@ impl<'a> Machine<'a> {
             // What is after a shorter record, see [`cobaltite_ir::undefined`].
             if undefined::tracks(self.rules(), file) && length < range.len() {
                 self.undefined.mark(range.start + length..range.end, &file.name);
+            } else if undefined::rest_in_doubt(file) && length < range.len() {
+                self.undefined.mark_rest(range.start + length..range.end, &file.name);
             } else if length < range.len() {
                 if let Some(text) = undefined::refused_short(self.rules(), file) {
                     return Err(Problem::Text(text));
@@ -538,6 +600,9 @@ impl<'a> Machine<'a> {
         if status[0] == b'0' {
             if let Some(place) = &file.length {
                 self.set_integer(place, length as i128)?;
+            }
+            if let Some(place) = &file.record_word {
+                self.set_integer(place, (length + cobaltite_ir::RECORD_WORD) as i128)?;
             }
             if let Some(place) = &file.length_read {
                 self.set_integer(place, length.min(file.record.size) as i128)?;
@@ -576,8 +641,16 @@ impl<'a> Machine<'a> {
             }
         };
         // For IBM the first byte could then be one which tells how to advance.
-        let is_print = self.programs[self.current.program].files[id].organization == Organization::Print;
-        self.check_print(id, "writing without ADVANCING to", is_print || self.rules().writes_without_line)?;
+        let programs = self.programs;
+        let program = &programs[self.current.program];
+        let plain = externals::plain_write(program, &program.files[id]);
+        match self.check_print(id, "writing without ADVANCING to", plain == externals::PlainWrite::Written) {
+            Err(Problem::Text(text)) if plain == externals::PlainWrite::Point => {
+                let decided = cobaltite_rules::unspecified::registry().decide(externals::PLAIN_WRITE, &program.unspecified).noted();
+                decided.map_err(|r| Problem::Text(r.with(&text)))?;
+            }
+            checked => checked?,
+        }
         let page = self.page(id)?;
         let file = &self.programs[self.current.program].files[id];
         // NOADV of IBM: that byte is for the printer.
@@ -663,8 +736,8 @@ impl<'a> Machine<'a> {
     /// or all if that is not known ([`undefined::forgotten`]). A place whose subscripts are not
     /// valid is left to the operation, which fails on it; all marks are forgotten then.
     pub(crate) fn forget_changed(&mut self, operation: &Operation) {
-        let Some(places) = undefined::forgotten(operation) else { return self.forget_own() };
         let program = &self.programs[self.current.program];
+        let Some(places) = undefined::forgotten(program, operation) else { return self.forget_own() };
         let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
         for p in watched {
             match self.range(p) {
@@ -690,7 +763,7 @@ impl<'a> Machine<'a> {
     /// Before a CALL: only the marks of what the program called can change in its arguments are
     /// forgotten ([`undefined::call_forgotten`]).
     pub(crate) fn forget_called(&mut self, end: &End) {
-        self.forget_places(undefined::call_forgotten(end));
+        self.forget_places(undefined::call_forgotten(&self.programs[self.current.program], end));
     }
 
     /// Only the marks of these places are forgotten, as of an end which tells what it changes
@@ -871,8 +944,9 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn close_all(&mut self) -> io::Result<()> {
+        let displayed = self.end_displayed();
         let (out, errors) = (&mut *self.out, &mut *self.errors);
-        let closed = self.files.iter_mut().map(|c| close(c, out, errors)).fold(Ok(()), Result::and);
+        let closed = self.files.iter_mut().map(|c| close(c, out, errors)).fold(displayed, Result::and);
         closed.and_then(|_| out.flush()).and_then(|_| errors.flush())
     }
 }

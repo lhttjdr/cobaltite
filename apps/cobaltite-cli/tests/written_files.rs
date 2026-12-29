@@ -221,7 +221,24 @@ fn index_leaves_other_files() {
     f.refused(&export("kept.json"), 2, NOT_OURS);
     assert!(!f.at("kept.json").exists());
     fs::remove_file(f.at("out/calls.csv")).unwrap();
-    f.refused(&export("out/calls.csv"), 2, &["two of the files to write have this name"]);
+    // By whatever name, also in a folder which is not there yet.
+    let same = ["two of the files to write have this name", "Nothing was written"];
+    let absolute = f.at("out/calls.csv").display().to_string();
+    for index in ["out/calls.csv", "./out/calls.csv", "out/./calls.csv", "out/../out/calls.csv", "p/../out/calls.csv", absolute.as_str()] {
+        f.refused(&["export", "--project", "p", "-o", "out", "--index", index], 2, &same);
+    }
+    f.refused(&["export", "--project", "p", "-o", "new", "--index", "new/../new/calls.csv"], 2, &same);
+    assert!(!f.at("new").exists());
+    #[cfg(windows)]
+    f.refused(&export("out\\calls.csv"), 2, &same);
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(f.at("out"), f.at("link")).unwrap();
+        f.refused(&export("link/calls.csv"), 2, &same);
+        fs::remove_file(f.at("link")).unwrap();
+    }
+    // The same name in another folder is another file.
+    f.accepted(&export("p/calls.csv"));
 }
 
 #[test]

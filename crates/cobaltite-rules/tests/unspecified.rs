@@ -641,10 +641,10 @@ fn points_without_values_are_refused_at_every_level() {
     }
     // One of each place: options (its modules and the files of directives), cobaltite-ir, the command line, the run-time
     // configuration and the indexed files. A place whose codes are not found would be left unchecked.
-    for code in ["UDI009", "UDI013", "UDI015", "UDI059", "UDI063", "UDI065", "UDI014", "UDI068", "UAR012", "UDI001", "URR053", "URR055"] {
+    for code in ["UDI009", "UDI013", "UDI015", "UDI059", "UDI063", "UDI065", "UDI014", "UDI068", "UDI001", "URR053", "URR055"] {
         assert!(codes.contains(code), "{code} is not found: {codes:?}");
     }
-    assert!(codes.len() >= 71, "{}: {codes:?}", codes.len());
+    assert!(codes.len() >= 70, "{}: {codes:?}", codes.len());
     for code in &codes {
         let point = registry().point(code).unwrap_or_else(|| panic!("{code} is not registered"));
         assert!(point.values.is_empty() && point.measured.is_empty() && point.unguaranteed.is_none(), "{code} has a value");

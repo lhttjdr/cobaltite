@@ -779,8 +779,8 @@ pub struct SqlArea<P> {
     /// SQLERRM, SQLERRML or SQLERRMC.
     pub uses_message: bool,
     /// The program moves all of the SQLCA at once, passes it to another program or gets it from one, or looks at all of it
-    /// in another way, as DISPLAY SQLCA. What a statement leaves unknown in it is then marked so; a compiled
-    /// program, which has no marks, ends only for the second.
+    /// in another way, as DISPLAY SQLCA. What a statement leaves unknown in it is then marked so, also in a
+    /// compiled program (`cobaltite_ir::unknown::can_arise`).
     #[serde(default)]
     pub passes_sqlca: bool,
     #[serde(default)]
@@ -908,6 +908,47 @@ impl<P> Sql<P> {
     /// Each of the places of the statement, in the order of the fields.
     pub fn each_place<'a>(&'a self, f: &mut impl FnMut(&'a P)) {
         self.map(f);
+    }
+
+    /// Each place which the statement can set, but for the areas of the program such as the SQLCA. Where that depends on
+    /// what is executed, as for the host variables of a block of PL/SQL (Pro*COBOL Programmer's Guide 10.2, chapter 6), all
+    /// of them.
+    pub fn each_changed<'a>(&'a self, f: &mut impl FnMut(&'a P)) {
+        let mut host = |h: &'a Host<P>| {
+            h.map(f);
+        };
+        self.into.iter().for_each(&mut host);
+        if self.can_set_what_it_uses() {
+            self.uses.iter().for_each(&mut host);
+        }
+        match &self.action {
+            SqlAction::Allocate { host: h, .. } | SqlAction::Free { host: h, .. } | SqlAction::FetchVariable { host: h } | SqlAction::CloseVariable { host: h } => host(h),
+            SqlAction::Lob(l) => l.hosts.iter().for_each(|(_, h)| host(h)),
+            SqlAction::GetDescriptor { get: AnsiGet::Count(h), .. } => host(h),
+            SqlAction::GetDescriptor { get: AnsiGet::Value { items, .. }, .. } => items.iter().for_each(|(_, h)| host(h)),
+            // REF DATA, REF INDICATOR and REF RETURNED_LENGTH: a later FETCH with the descriptor sets them (10.2, 10-6, 10-7).
+            SqlAction::SetDescriptor { set: AnsiSet::Value { items, .. }, .. } => items.iter().filter(|(_, is_ref, _)| *is_ref).for_each(|(_, _, h)| host(h)),
+            _ => {}
+        }
+        self.describes.iter().for_each(|d| {
+            d.map(f);
+        });
+        self.through.iter().for_each(|(d, _)| {
+            d.map(f);
+        });
+        for d in self.describes_oracle.iter().map(|(d, _)| d).chain(&self.using_oracle).chain(&self.into_oracle) {
+            d.map(f);
+        }
+    }
+
+    /// Whether the host variables which are not after INTO can be set: not those of a plain statement of SQL, nor of OPEN.
+    fn can_set_what_it_uses(&self) -> bool {
+        const PLAIN: [&str; 13] = ["SELECT", "WITH", "VALUES", "INSERT", "UPDATE", "DELETE", "MERGE", "SET", "LOCK", "CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT"];
+        match self.action {
+            SqlAction::Execute => !self.text.split(|c: char| !c.is_ascii_alphanumeric()).next().is_some_and(|w| PLAIN.iter().any(|p| p.eq_ignore_ascii_case(w))),
+            SqlAction::Call | SqlAction::ExecutePrepared { .. } => true,
+            _ => false,
+        }
     }
 
     /// The same statement with the places which `f` gives for those of this one, in the order

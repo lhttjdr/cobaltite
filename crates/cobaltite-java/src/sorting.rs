@@ -8,7 +8,7 @@ use cobaltite_runtime::files::Organization;
 use cobaltite_runtime::Kind;
 
 use crate::numbers::Type;
-use crate::stored::decimal;
+use crate::stored::{decimal, Format};
 use crate::syntax::{unsupported, Result};
 use crate::Translator;
 
@@ -21,7 +21,12 @@ impl Translator<'_> {
         let Some((file, keys)) = keys else { return unsupported(s) };
         let name = self.fields.files[file].clone();
         let keys = keys.iter().map(|k| self.sort_key(k)).collect::<Result<Vec<_>>>()?;
-        self.method.line(format!("{name}.begin({});", keys.join(", ")));
+        let program = |f: &cobaltite_ir::File| f.outer.map(|o| o.0);
+        let of_program = program(&self.ir.files[file]);
+        let others = self.ir.files.iter().enumerate().filter(|(i, f)| *i != file && f.is_for_sort && program(f) == of_program);
+        let others: Vec<&str> = others.map(|(i, _)| self.fields.files[i].as_str()).collect();
+        let alone = if others.is_empty() || self.ir.rules.sorts_without_files { String::new() } else { format!("alone({}).", others.join(", ")) };
+        self.method.line(format!("{name}.{alone}begin({});", keys.join(", ")));
         self.sort_files(s, "using", &name)?;
         self.sort_procedure(s, "input")?;
         self.method.line(format!("{name}.sort();"));
@@ -46,6 +51,11 @@ impl Translator<'_> {
                 Some(value) => format!("CobolSort.number({position}, {length}, {x} -> {value})"),
                 None => return self.no(format!("SORT by {}", k.name)),
             },
+            // By the value (HRLHLHPDFC04 of Micro Focus, the only one for which the lowering takes such a key).
+            Kind::Floating(f) => match Format::Floating(*f).decoded(length, &x) {
+                Some(value) if !f.is_hexadecimal() => format!("CobolSort.floating({position}, {length}, {x} -> {value})"),
+                _ => return self.no(format!("SORT by {}, which is in floating point", k.name)),
+            },
             _ => match order {
                 Some(order) => format!("CobolSort.text({position}, {length}, {order})"),
                 None => format!("CobolSort.text({position}, {length})"),
@@ -67,10 +77,19 @@ impl Translator<'_> {
                 return self.no("SORT with a file for which a WRITE has ADVANCING");
             }
             let length = if method == "writeTo" { self.length_given(file)? } else { String::new() };
-            let code = format!("{name}.{method}({}{length});", self.to_open(file)?);
+            let declares = self.ir.rules.sort_performs_use() && self.declares(file);
+            // The runtime gets the declaratives with the file, for each step which can fail.
+            let used = if declares { format!(".{}", self.declaring(file).trim_end_matches('.')) } else { String::new() };
+            let code = format!("{name}.{method}({}{used}{length});", self.to_open(file)?);
             self.method.line(code);
             if self.ir.rules.sort_sets_status {
                 self.set_status(file)?;
+            }
+            if declares {
+                let text = cobaltite_runtime::sorting::after_use_text(&self.ir.files[file].name);
+                self.method.open(&format!("if ({}.declare())", self.fields.files[file]));
+                self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
+                self.method.close("");
             }
         }
         Ok(())

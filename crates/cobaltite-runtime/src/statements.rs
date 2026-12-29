@@ -56,12 +56,18 @@ pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// whether there was a size error is still given, as ON SIZE ERROR would find it, though the target
 /// gets what it gets without the phrase.
 pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
-    if checked || unchecked.stores_as_checked(kind) {
+    if keeps_value(kind, checked, unchecked) {
         return put_number(&checked_kind(kind, unchecked), bytes, number, rounded, true);
     }
     let fits = if unchecked.reports() { put_number(&checked_kind(kind, unchecked), &mut bytes.to_vec(), number.clone(), rounded, true)? } else { true };
     let stored = stored_kind(kind, unchecked);
     Ok(put_number(&stored, bytes, number, rounded, false)? && fits)
+}
+
+/// Whether [`store_result`] and [`put_result`] leave the item as it was when they give false: with ON SIZE ERROR. Without it a
+/// number which is cut off is stored.
+pub fn keeps_value(kind: &Kind, checked: bool, unchecked: Unchecked) -> bool {
+    checked || unchecked.stores_as_checked(kind)
 }
 
 /// The kind by which a size error is found: [MF] a NOTRUNC binary item as one which holds the digits of its picture, whose
@@ -301,6 +307,55 @@ pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String
     }
 }
 
+/// How far the subscripts of Micro Focus reach which are not from 1 to the number of occurrences.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    /// BOUND: "only the composite subscript is checked", so to where the outermost table ends (HRCDRHCDIR1H).
+    Table,
+    /// NOBOUND with BOUNDOPT: the same, as the program is taken to stay in the table (HRCDRHCDIR1I).
+    Assumed,
+    /// NOBOUND and NOBOUNDOPT: to where the record ends. What is behind that is not told.
+    Record,
+}
+
+impl Reach {
+    /// For the code of compiled programs.
+    pub fn code(self) -> u32 {
+        self as u32
+    }
+
+    pub fn of_code(code: u32) -> Reach {
+        [Reach::Table, Reach::Assumed, Reach::Record][code as usize]
+    }
+}
+
+/// Where in its area a place can be whose subscripts are not all from 1 to the number of occurrences.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Within {
+    pub from: usize,
+    pub to: usize,
+    pub reach: Reach,
+}
+
+/// The number, less one, of a subscript which is not from 1 to the number of occurrences. It is cut to 31 bits, with which
+/// no place is in its area, so that the address of any table can be computed.
+pub fn outside(n: i128) -> i64 {
+    (n - 1).clamp(-(1 << 31), 1 << 31) as i64
+}
+
+/// Checks a place at `at` in its area with the subscript `n`, the first one which is not from 1 to `max`.
+pub fn reached(at: i128, size: usize, within: Within, n: i128, max: u64, name: &str) -> Result<(), String> {
+    if at >= within.from as i128 && at + size as i128 <= within.to as i128 {
+        return Ok(());
+    }
+    let text = occurrence(Some(n), max, name).expect_err("is not from 1 to the number of occurrences");
+    Err(match within.reach {
+        Reach::Table => text,
+        Reach::Assumed => format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)"),
+        Reach::Record => format!("{text}: with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1I)"),
+    })
+}
+
 /// The bytes which reference modification takes of `size` bytes, with characters of `width`
 /// bytes. `start` and `length` are those of the characters; without a length it is the rest.
 /// The length can be 0 if `may_be_empty`, as with SSRANGE(ZLEN) of IBM; the start has to be
@@ -466,7 +521,7 @@ pub fn called_again_with_pointers(name: &str) -> String {
 
 /// Why a CALL with a literal cannot be executed.
 pub fn no_program(name: &str) -> String {
-    format!("there is no program {name:?}")
+    format!("there is no program {}", cobaltite_rules::libraries::shown(name))
 }
 
 /// Adds records of `record` characters to the first one, which ACCEPT got, until there are so
@@ -481,6 +536,77 @@ pub fn more_records(input: &mut dyn std::io::BufRead, text: &mut Vec<u8>, wanted
         start = text.len();
         if start >= wanted || input.read_until(b'\n', text)? == 0 {
             return Ok(());
+        }
+    }
+}
+
+/// [MF] ACCEPT with INDD (HRCDRHCDIR3O): fills `target` with the first characters of the next records of a file, each of `size`
+/// characters: "additional data is requested" until all of it is filled, and what is left of the last record is dropped (HRLHLHPDF801).
+/// `read` reads one into the area which it gets, and tells whether there was one. False if the file ended before: the rest of
+/// `target` is as it was.
+pub fn accept_from_file<E>(target: &mut [u8], size: usize, mut read: impl FnMut(&mut [u8]) -> Result<bool, E>) -> Result<bool, E> {
+    for part in target.chunks_mut(size) {
+        let mut record = vec![charset::local(b' '); size];
+        if !read(&mut record)? {
+            return Ok(false);
+        }
+        part.copy_from_slice(&record[..part.len()]);
+    }
+    Ok(true)
+}
+
+/// [MF] After ACCEPT for the item `name` found the end of the file `file` of INDD: UDI078, or why the run is refused there. `CobolFile.accept` has
+/// the same text.
+pub fn accept_at_end(name: &str, file: &str, policy: &cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+    match cobaltite_rules::unspecified::registry().decide("UDI078", policy).noted() {
+        Ok(_) => Ok(()),
+        Err(r) => Err(r.with(&format!("not supported: ACCEPT {name} at the end of the file {file}, which it reads by INDD (HRCDRHCDIR3O)"))),
+    }
+}
+
+/// [MF] What DISPLAY WITH NO ADVANCING showed with OUTDD (HRCDRHCDIR4Z) and is not in a record yet: the text goes on behind it.
+#[derive(Clone, Debug, Default)]
+pub struct Displayed {
+    text: Vec<u8>,
+    /// The program which showed it last, whose policy counts at the end of the run.
+    program: usize,
+    width: usize,
+    size: usize,
+    cuts: bool,
+}
+
+impl Displayed {
+    /// The records which a DISPLAY of `shown` writes, each of `size` characters with up to `width` of the text: what is longer "goes on in the
+    /// following lines" (HRLHLHPDF80D), or is dropped if the file `cuts` it. None before a DISPLAY ends the line.
+    pub fn records(&mut self, program: usize, shown: &[u8], ends_line: bool, width: usize, size: usize, cuts: bool) -> Vec<Vec<u8>> {
+        self.text.extend(shown);
+        (self.program, self.width, self.size, self.cuts) = (program, width, size, cuts);
+        if ends_line { self.rest() } else { Vec::new() }
+    }
+
+    fn rest(&mut self) -> Vec<Vec<u8>> {
+        let text = std::mem::take(&mut self.text);
+        // One without characters is a line, too.
+        let count = if self.cuts { 1 } else { text.len().div_ceil(self.width).max(1) };
+        let record = |i: usize| {
+            let mut record = text[i * self.width..text.len().min((i + 1) * self.width)].to_vec();
+            record.resize(self.size, charset::local(b' '));
+            record
+        };
+        (0..count).map(record).collect()
+    }
+
+    /// At the end of the run, with text which no DISPLAY ended: the point UDI079 for the file `name`, by the policy of the program. The records if
+    /// it is accepted, or a refusal which tells the text. `CobolFile.endDisplayed` has the same.
+    pub fn at_end<'p>(&mut self, name: &str, policy: impl FnOnce(usize) -> &'p cobaltite_rules::unspecified::Policy) -> Result<Vec<Vec<u8>>, String> {
+        if self.text.is_empty() {
+            return Ok(Vec::new());
+        }
+        let text = String::from_utf8_lossy(&written(&self.text)).into_owned();
+        let records = self.rest();
+        match cobaltite_rules::unspecified::registry().decide("UDI079", policy(self.program)).noted() {
+            Ok(_) => Ok(records),
+            Err(r) => Err(r.with(&format!("not supported: the end of the run after a DISPLAY WITH NO ADVANCING to the file {name} of OUTDD (HRCDRHCDIR4Z), whose text \"{text}\" is not written"))),
         }
     }
 }
@@ -525,11 +651,21 @@ pub fn in_class(bytes: &[u8], class: &[u8]) -> bool {
     bytes.iter().all(|b| class.contains(b))
 }
 
-/// How many occurrences a table has which OCCURS DEPENDING ON: `n` is the value of the count.
-pub fn occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+/// How many occurrences a table has which OCCURS DEPENDING ON: `n` is the value of the count, which can be from `least` to `max`.
+/// `is_point`: whether one from 0 to below `least` is the point URR060.
+pub fn occurrences(n: Option<i128>, least: u64, max: u64, is_point: bool, name: &str) -> Result<usize, String> {
     let n = n.unwrap_or(-1);
-    if !(0..=max as i128).contains(&n) {
-        return Err(format!("the number of occurrences in {name} is {n}, and has to be from 0 to {max}"));
+    within(n, 0, least, max, is_point, || format!("the number of occurrences in {name} is {n}, and has to be from {least} to {max}"))
+}
+
+/// The number of occurrences `n`, which can be from `least` to `max`, or from `lowest` where the point URR060 is accepted;
+/// else the text of `place`.
+fn within(n: i128, lowest: i128, least: u64, max: u64, is_point: bool, place: impl Fn() -> String) -> Result<usize, String> {
+    if !(least as i128..=max as i128).contains(&n) {
+        if !is_point || n < lowest || n > max as i128 {
+            return Err(place());
+        }
+        crate::number::below_first_count(place)?;
     }
     Ok(n as usize)
 }
@@ -558,17 +694,36 @@ pub fn style(rules: &cobaltite_rules::RunRules) -> Style {
 }
 
 /// How many occurrences the subscript ALL goes through in a table, where `n` is the value of
-/// its count.
-pub fn all_occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+/// its count, which can be from `least` to `max`. `is_point`: whether one from 1 to below `least` is the point URR060.
+pub fn all_occurrences(n: Option<i128>, least: u64, max: u64, is_point: bool, name: &str) -> Result<usize, String> {
     let n = n.unwrap_or(0);
-    if !(1..=max as i128).contains(&n) {
-        return Err(format!("{name} has {n} occurrences for ALL, and has to have 1 to {max}"));
-    }
-    Ok(n as usize)
+    within(n, 1, least, max, is_point, || format!("{name} has {n} occurrences for ALL, and has to have {least} to {max}"))
 }
 
 /// The offsets of all that the subscript ALL stands for, with one more table of `n`
 /// occurrences, `stride` bytes apart. The last table is the fastest to go on.
 pub fn every_offset(offsets: &[usize], n: usize, stride: usize) -> Vec<usize> {
     offsets.iter().flat_map(|o| (0..n).map(move |i| o + i * stride)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// HRCDRHCDIR1H and HRCDRHCDIR1I: where a place can be whose subscript is not from 1 to the number of occurrences.
+    #[test]
+    fn places_outside_a_table_hrcdrhcdir1h() {
+        let within = |reach| Within { from: 4, to: 10, reach };
+        for reach in [Reach::Table, Reach::Assumed, Reach::Record] {
+            assert_eq!(Reach::of_code(reach.code()), reach);
+            assert_eq!((reached(4, 1, within(reach), 0, 3, "E"), reached(9, 1, within(reach), 6, 3, "E")), (Ok(()), Ok(())));
+            for at in [3, 10] {
+                assert!(reached(at, 1, within(reach), 7, 3, "E").unwrap_err().starts_with("a subscript of E is 7, and has to be from 1 to 3"));
+            }
+            assert!(reached(9, 2, within(reach), 7, 3, "E").is_err());
+        }
+        assert!(reached(10, 1, within(Reach::Assumed), 7, 3, "E").unwrap_err().ends_with("only with NOBOUNDOPT too (HRCDRHCDIR1I)"));
+        assert!(reached(10, 1, within(Reach::Record), 7, 3, "E").unwrap_err().ends_with("what is outside of that is not known (HRCDRHCDIR1I)"));
+        assert_eq!((outside(0), outside(7), outside(i128::MAX), outside(i128::MIN + 1)), (-1, 6, 1 << 31, -(1 << 31)));
+    }
 }

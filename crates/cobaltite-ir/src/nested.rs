@@ -65,9 +65,57 @@ impl<'a> Lowerer<'a> {
     /// it is built in.
     pub fn resolved(&self, name: &Tree) -> Result<Option<Target>> {
         match self.outcome(name) {
-            Some(&sem::Outcome::Resolved(t)) if self.around(t.program).is_some() => Ok(Some(t)),
+            Some(&sem::Outcome::Resolved(t)) if self.around(t.program).is_some() => {
+                self.one_for_the_class(name, t)?;
+                Ok(Some(t))
+            }
             _ => Ok(self.definition(name)?.map(|definition| Target { program: self.id, definition })),
         }
+    }
+
+    /// [MF] `C::N` and `N OF C` are the one item N of the class C. The data of its CLASS-OBJECT and OBJECT paragraphs is not
+    /// one: each class which inherits C has that of the class object again ([`Unit::Factory`]), and each object its own, so
+    /// that the statement would take the copy of the class or the object which got the message.
+    fn one_for_the_class(&self, name: &Tree, t: Target) -> Result<()> {
+        let is_item = matches!(t.definition, Definition::Item(_) | Definition::Condition(_));
+        let of_paragraph = |l: &Lowerer| ["factoryDefinition", "classObjectDefinition", "instanceDefinition"].iter().any(|n| l.program.node.is_node_named(n));
+        if is_item && self.around(t.program).is_some_and(|(_, l)| of_paragraph(l)) && self.is_named_by_class(name) {
+            return error(name, format!("not supported: {} by the name of its class, as it is in the CLASS-OBJECT or OBJECT paragraph, of whose data there can be more than one", upper(name)));
+        }
+        Ok(())
+    }
+
+    /// [MF] A reference modifier in parentheses after `C::N` or `SELF::N` is refused: the pages have it after a name with `::` of a
+    /// group (Pointer dereferencing, SxqxYvQ3NfNo9YB4zwNvCw of Visual COBOL 10.0), and after a member only `[offset:length]`
+    /// (GUID-CF8F85BD of Enterprise Developer 11.0); see docs/evidence/README.md.
+    pub(crate) fn modified_member(&self, name: &Tree, modifier: &Option<Rc<Tree>>) -> Result<()> {
+        if modifier.is_some() && self.is_member(name) {
+            return error(name, format!("not supported: a reference modifier after {} with SELF or the name of a class, which no page shows: write it without", upper(name)));
+        }
+        Ok(())
+    }
+
+    /// Whether a name is written as a member of the class or the object: `C::N`, `N OF C` or `SELF::N`.
+    pub(crate) fn is_member(&self, name: &Tree) -> bool {
+        let of_self = || {
+            let expression = name.parent().filter(|p| p.is_node_named("memberAccess")).and_then(|p| p.parent());
+            expression.and_then(|m| m.child_named("identifier_format6")).is_some_and(|base| upper(&base) == "SELF")
+        };
+        self.is_micro_focus_objects() && (self.is_named_by_class(name) || of_self())
+    }
+
+    /// Whether the class of a name is written with it: `C::N`, `TYPE C::N`, `SELFCLASS::N` or `N OF C`.
+    fn is_named_by_class(&self, name: &Tree) -> bool {
+        let is_data = |n: &Rc<Tree>| matches!(self.outcome(n), Some(sem::Outcome::Resolved(t)) if !matches!(t.definition, Definition::Other(_)));
+        let is_class = |n: &Rc<Tree>| !is_data(n) && self.outwards().any(|l| l.program.node.has_child("classDefinition") && l.program.name.trim().eq_ignore_ascii_case(&upper(n)));
+        let Some(parent) = name.parent() else { return false };
+        if parent.is_node_named("memberAccess") {
+            let Some(base) = parent.parent().and_then(|m| m.children().into_iter().find(|c| c.is_node())) else { return false };
+            return base.is_node_named("type")
+                || base.is_node_named("identifier_format6") && upper(&base) == "SELFCLASS"
+                || crate::syntax::below(&base, "dataName").is_some_and(|n| base.is_node_named("identifier_format2") && is_class(&n));
+        }
+        parent.children_named("qualifier").iter().any(|q| q.children_named("dataName").iter().any(is_class))
     }
 
     /// The same as [`place_of`](Self::place_of), also in the programs around
@@ -132,6 +180,7 @@ impl<'a> Lowerer<'a> {
                 record: see(f.record),
                 length: f.length.map(see),
                 length_read: f.length_read.map(see),
+                record_word: f.record_word.map(see),
                 status: f.status.map(see),
                 linage: f.linage.map(|l| Linage {
                     lines: seen(l.lines),
@@ -147,7 +196,7 @@ impl<'a> Lowerer<'a> {
             // whether the file is open is tracked there; which this program does with it is not followed.
             if let Some(f) = seen.as_ref().filter(|f| f.area_while_open && !crate::hostfd::accepted_as_without(&self.program.settings.rules.unspecified)) {
                 let text = format!(
-                    "not supported: the GLOBAL file {} of {}, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program {} inside it, which is not followed; --unspecified UFI039=unguaranteed UFI040=unguaranteed accepts it, as without HOSTFD",
+                    "not supported: the GLOBAL file {} of {}, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program {} inside it, which is not followed; --unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it, as without HOSTFD",
                     f.name, l.program.name, self.program.name
                 );
                 let e = Error { position: crate::syntax::position(&r.node), text };

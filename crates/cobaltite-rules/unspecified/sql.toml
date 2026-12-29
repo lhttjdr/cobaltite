@@ -102,13 +102,6 @@ scope = "SQL"
 what = "the text of ORA-01405 in SQLERRM for a release of Pro*COBOL before 8.0.5 or from 20 to 25"
 searched = "Oracle Database Error Messages 8.0.5 to 21 and the error help of 21c and 26ai, which disagree for 21 and are missing for 20 and 23; docs/evidence/sql.md, points of EXEC SQL"
 
-[USQ027]
-name = "unspecified.sql.returning-into-descriptor"
-class = "unknown"
-scope = "SQL"
-what = "a statement with RETURNING ... INTO executed with INTO DESCRIPTOR"
-searched = "Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18; docs/evidence/sql.md, points of EXEC SQL"
-
 [USQ028]
 name = "unspecified.sql.oraca-text-not-parsed"
 class = "unknown"
@@ -241,13 +234,13 @@ test = "apps/cobaltite-cli/tests/oracle.rs::a_longer_value_for_a_charf_table_in_
 name = "unspecified.sql.tab-in-sql-line"
 class = "unknown"
 scope = "SQL"
-what = "a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives"
-searched = "Pro*COBOL Programmer's Guide 8.0.5 to 26 (Coding Areas GUID-776F3ADD, FORMAT GUID-B054DAC4, IRECLEN GUID-251BA944, Comments GUID-EA15DD4C), Database Administrator's Reference 19c for Linux and UNIX 6.4.5 (GUID-455A7B49), Error Messages 9.2 and 11.2; docs/evidence/sql.md, procobol-tab-in-sql-text (ledger T0189, T0405, T0408)"
+what = "whether Pro*COBOL pads a tab in a literal of EXEC SQL with spaces, and which stop a tab of its line has where SOURCETABSTOP of Micro Focus gives another one than that of 8 columns"
+searched = "Pro*COBOL Programmer's Guide 8.0.5 to 26 (Coding Areas GUID-776F3ADD, FORMAT GUID-B054DAC4, IRECLEN GUID-251BA944); the sample LOBDEMO1.PCO (GUID-F7E1C804) has stops every 8 columns and no tab in a literal; HRCDRHCDIRCE; docs/evidence/sql.md, procobol-tab-in-sql-text"
 values = ["compiler-tab-stops"]
 
 [USQ052.unguaranteed]
 value = "compiler-tab-stops"
-why = "the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4), and the tab stops of Micro Focus are those of SOURCETABSTOP, every 8 columns by default (HRCDRHCDIRCE); for the dialect MF only"
+why = "the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4), and Micro Focus pads a tab to the stop of SOURCETABSTOP, in a literal too (HRCDRHCDIRCE), as cobc 3.2 does to stops of 8 columns (measured); the other dialects keep it"
 
 [USQ053]
 name = "unspecified.sql.var-length-field-big-endian"
@@ -829,6 +822,30 @@ scope = "MF"
 what = "what the host variables of the return value and the output parameters of a stored procedure of OpenESQL get at CLOSE of the cursor of its call when it gives no row, or more than one, for them, as a function of PostgreSQL which returns a set"
 searched = "Visual COBOL 12.0: OPEN xth1742952515813, Working with Stored Procedures and Result Sets yiw1742952217328, CALL iaq1742951816041; HRDBRHESQL0L of 5.0 to 11.0 (CLOSE updates the output host variables of a procedure which gives a return value, output parameters or both and a result set), HRDBRHESQL05 and BKDBDBESQLS017 of 11.0; dbesql.htm of Net Express 5.1; the web (docs/evidence/sql.md, points of EXEC SQL, USQ114: Yahoo! JAPAN in English and Japanese the same pages and the known issue GUID-1F1C4505 of Enterprise Developer 2.3 Update 1, in Chinese nothing; Bing unrelated; Google no answer; DuckDuckGo a challenge)"
 
+[USQ118]
+name = "unspecified.sql.sqlerrd3-after-failure"
+class = "undefined"
+scope = "SQL"
+what = "SQLERRD(3) of Pro*COBOL after a statement which failed, but for the rows before an error in a table operation"
+searched = "Pro*COBOL Programmer's Guide 8.0.5 to 26, \"SQLERRD\" (10.2, 8-9; 23, 8-9), and Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, which call it undefined; the example of WHENEVER SQLERROR DO PERFORM (10.2, 8-13; 23, 8-15), whose paragraph for an error of a DELETE asks whether it is 0 and does not tell what it has; docs/evidence/sql.md, points of EXEC SQL (USQ118)"
+values = ["zero"]
+
+[USQ118.unguaranteed]
+value = "zero"
+why = "a statement which failed changed nothing, so it processed no rows, as after a statement which processes none"
+
+[USQ119]
+name = "unspecified.sql.sqlerrd3-rows-not-told"
+class = "unknown"
+scope = "SQL"
+what = "SQLERRD(3) of Pro*COBOL after CALL, CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN, which can process rows"
+searched = "Pro*COBOL Programmer's Guide 8.0.5 to 26, \"SQLERRD\" (10.2, 8-9), which counts the rows of EXECUTE, INSERT, UPDATE, DELETE, SELECT INTO and FETCH, and Programmer's Guide to the Oracle Precompilers 1.8, chapter 8; README of Pro*COBOL 10.1 and 11.1; docs/evidence/sql.md, points of EXEC SQL (USQ119)"
+values = ["zero"]
+
+[USQ119.unguaranteed]
+value = "zero"
+why = "the guide names no rows of these statements as processed"
+
 [USQ120]
 name = "unspecified.sql.compile-warning-of-other-statement"
 class = "unknown"
@@ -845,5 +862,53 @@ version = "23.26.4"
 value = "sqlwarn5"
 test = "apps/cobaltite-cli/tests/oracle.rs::the_units_of_plsql_which_a_program_makes_6_15_8_9"
 
+[USQ122]
+name = "unspecified.sql.data-definition-executed-again"
+class = "unknown"
+scope = "ORACLE"
+what = "a second EXECUTE of Pro*COBOL, or OPEN of a cursor, of a data definition statement which PREPARE executed, or the first one after a COMMIT or ROLLBACK with MODE=ANSI, without another PREPARE between: whether the statement is executed again"
+searched = "Pro*COBOL Programmer's Guide 10.2, 19 and 26, chapter of Oracle dynamic SQL (10.2, 9-4, 9-10, 9-21) and PREPARE, EXECUTE of the appendix (E-30, E-55); 8.0.3, chapter 11, and Programmer's Guide to the Oracle Precompilers 1.8, chapter 10 (executed when they are PREPAREd); PL/SQL Packages and Types Reference 19, DBMS_SQL (run by the parse call); OCI Programmer's Guides 7.3 and 19; the web (docs/evidence/sql.md, points of EXEC SQL, USQ122)"
+values = ["nothing"]
+
+# Measured with OCI and with DBMS_SQL: a parsed data definition statement is executed by the parse, and an execution of it, also a
+# second one, gives 0 and does nothing. That Pro*COBOL parses the statement no second time follows from 9-4, and is not measured.
+[[USQ122.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "nothing"
+test = "apps/cobaltite-cli/tests/oracle.rs::statements_of_pro_cobol"
+
+[USQ123]
+name = "unspecified.sql.using-of-another-number"
+class = "unknown"
+scope = "SQL"
+what = "a statement of dynamic SQL whose USING has another number of host variables than it has place-holders, or which has place-holders and no USING: which error the program gets"
+searched = "Pro*COBOL Programmer's Guides 8.0.5 to 26 (10.2, 9-11, 10-18: each place-holder must correspond to a host variable; an error at runtime, not which; 8-23: SQLSTATE 07001 without a number); Programmer's Guide to the Oracle Precompilers 1.8; Pro*C/C++ and OCI guides 19 and 26; Database Error Messages 19 (ORA-01006, ORA-01008); the web; docs/evidence/README.md, another number of host variables; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ124]
+name = "unspecified.sql.get-descriptor-above-max"
+class = "unknown"
+scope = "SQL"
+what = "GET DESCRIPTOR ... VALUE n of Pro*COBOL with n above the WITH MAX of the descriptor: whether it ends with SQL-02147 or with \"no data found\""
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-10, 10-11 (GET DESCRIPTOR: a number above COUNT is \"no data found\", and it must be greater than 0); Database Error Messages 19, 154-7, and 21 (SQL-02147: \"The value clause in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor allocation\"); docs/evidence/README.md, errors of descriptors; docs/evidence/sql.md, points of EXEC SQL"
+values = ["no-data-found"]
+
+[USQ124.unguaranteed]
+value = "no-data-found"
+why = "the page of GET DESCRIPTOR gives \"no data found\" for a number above COUNT, which one above WITH MAX is too (10-11); Cobaltite takes that and not SQL-02147 of the Database Error Messages 19, 154-7"
+
+[USQ125]
+name = "unspecified.sql.host-variable-for-two-place-holders"
+class = "unknown"
+scope = "SQL"
+what = "the value of a host variable which USING of Pro*COBOL gives for more than one place-holder of a dynamic block, where the block gives two of them different values"
+searched = "Pro*COBOL Programmer's Guide 10.2, 9-21, 9-22 (each appearance of a place-holder in a block must correspond to a host variable of USING, and output values are assigned to output host variables; not which of two one host variable keeps), 6-14 (an example gives one host variable for two parameters IN); docs/evidence/README.md, another number of host variables; docs/evidence/sql.md, points of EXEC SQL"
+values = ["last-written"]
+
+[USQ125.unguaranteed]
+value = "last-written"
+why = "no page says which value the host variable keeps (10.2, 9-22); Cobaltite takes that of the last place-holder in the text of the block to which the block gives a value"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"
+USQ027 = "a statement with RETURNING ... INTO executed with INTO DESCRIPTOR: the guide tells it (10.2, 10-18: INTO DESCRIPTOR names the descriptor of the variables in the RETURNING clause), and it is executed"

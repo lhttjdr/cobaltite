@@ -50,7 +50,7 @@
 - 都找不到的类，在 `CLASS-ID` 处报告一次：`check.objects.inherited-data`，是警告。这时不再报告该继承类中未定义的名字，因为那些数据里可能有它们。
 - 下列情况也用同一警告说明：给出的源程序中有几个，或项目中有几个，都含有该类；它的源程序无法读取或解析；它在同一个源程序中；它又反过来取得该类的数据。
 - 不能继承的数据，如私有数据（HRLHLHOOXT02），是同一 ID 的错误。
-- `run` 要求另一个类的源程序排在该类之前。
+- `run`、`compile` 和 `java` 要求另一个类的源程序排在该类之前。
 
 按手册拒绝的有：
 
@@ -113,6 +113,7 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 
 - 名字为字面量或单词的 `METHOD-ID`；`USING`（也可以 `BY VALUE`）和 `RETURNING` 与被调用的程序相同（11.6.1，lrpdf9 的 13.1.13）；`LOCAL-STORAGE`、`EXIT METHOD`。
 - 带 `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE` 和 `SYNC` 的 `METHOD-ID`，以及 `CLASS-OBJECT` 段中带 `STATIC` 的（HRLHLHPDFX06）。
+- 类 `C` 的方法中的 `C::N`、`TYPE C::N` 和 `N OF C`，也可带下标：该类带 `STATIC` 的项 `N`，或其 78 层常量（HRLHLHCLANU911、GUID-CF8F85BD、GUID-AD6B1202）。`SELF::N` 和 `SELF::"N"` 是对象的项（GUID-C5989ABA）。没有页面记载而拒绝：`C::"N"`，以及 `C::` 或 `SELF::` 之后的引用修饰和条件名。另一个类的项 `D::N` 尚未支持：拒绝。用类名指明 `CLASS-OBJECT` 或 `OBJECT` 段中的项也拒绝。
   - 它们在正确的程序中不改变任何东西：它们说明谁可以调用或覆盖该方法，而不论有没有 `OVERRIDE`，方法都从对象所属的类开始按名字查找。
   - 不检查程序是否遵守它们，例如从另一个类对 `PRIVATE` 方法的 `INVOKE`，或超类中没有该方法的 `OVERRIDE`。
   - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）用来挡住其他线程，而程序只有一个线程：线程的 `START`（HRLHLHPDFC05）和 ThreadedCallback（clmclb02）被拒绝，也没有 `CBL_THREAD_…` 例程（测试 `micro_focus_starts_no_threads_hrlhlhpdfc05`）。`SYNC` 语句本身被拒绝。
@@ -123,9 +124,11 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 - `METHOD-ID` 中的 `GET PROPERTY` 和 `SET PROPERTY`（HRLHLHPDFX06）：方法名是 `GET` 或 `SET` 加上大写的属性名，程序用这个名字调用它。
   - 在执行任何东西之前拒绝：带 `USING` 或没有 `RETURNING` 的 `GET PROPERTY`；参数不是恰好一个或带 `RETURNING` 的 `SET PROPERTY`；带字面值的 `AS`。
   - 测试 `micro_focus_property_methods_refused_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-abstract-mf`。
+- 属性（GUID-DC9A6B61）或索引器（GUID-3148BD21）的 `GETTER` 和 `SETTER` 之后的 `PROPERTY-VALUE` 是给出或得到的值；`check` 和 `lint` 只在那里认识它，因为只有托管 COBOL 保留这个词（HRLHLHARES01U005）。`run`、`compile` 和 `java` 拒绝 `PROPERTY-ID` 和 `INDEXER-ID` 本身。
 - 与超类的 `PRIVATE` 方法同名的方法默认拒绝（[UDT058](../../unspecified-behaviour.md#已登记的点)）：没有页面说明超类中的 `INVOKE SELF` 执行两者中的哪一个（[证据](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
   - `UDT058=unguaranteed` 执行对象所属类的方法，并给出警告。
   - 测试 `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-private-mf`。
+- 每个对象或每次调用各有一份的数据项上的 `STATIC` 默认拒绝（[UDT065](../../unspecified-behaviour.md#已登记的点)）：没有页面在那里写它。`UDT065=unguaranteed` 保留各自的一份，并给出警告。测试 `…static_on_items_with_copies_udt065…`，包括 `run`、编译后和 Java。
 - 对类、对象引用、`SELF`、`SELFCLASS`、`SUPER` 和 `NIL` 的 `INVOKE`，方法名为字面量或放在数据项中。
 - `USING` `BY REFERENCE`、`BY CONTENT` 和 `BY VALUE`，`SELF`、`SELFCLASS`、`NIL` 和类名也可以作实参；`RETURNING` 和 `GIVING`。
 - 与 ISO2002 不同，对 Micro Focus，`BY CONTENT`、`BY VALUE` 和数据项中的方法名适用于任何对象引用（lrpdf9 的 13.1.13，HRLHLHPDF90D）。
@@ -336,7 +339,10 @@ Personal COBOL 1.1 类库中有五个类按原样运行，每个都有一个注�
 
 - 它从 `reference/` 或 COBALTITE_PCW 指定的文件夹读取源程序；源程序不在仓库中，没有时输出 "Skipped"。
 - 类库的 76 个源程序都能用 `check --dialect MF:OC-4.1 --preprocess` 解析；最后一个是 guibase.cbl，其中有一个既没有 DATA DIVISION 标题也没有 WORKING-STORAGE SECTION 标题的方法（测试 `micro_focus_method_without_data_headers`）。
-- 按继承顺序运行它们（`run --dialect MF:OC-4.1 --rules MF --preprocess`）会给出 89 条消息，由测试 `class_library_refusals_pcw` 固定（`tests/pcw/library-refusals.txt`）。
+- 按继承顺序运行它们（`run --dialect MF:OC-4.1 --rules MF --preprocess`）会给出 81 条消息，由测试 `class_library_refusals_pcw` 固定（`tests/pcw/library-refusals.txt`）。
+- 有四条语句在 `RETURNING` 之后使用数据项的一部分，不在这些消息之中，但执行到时运行结束：
+  - associtn.cbl 第 405 和 412 行：`"finalize"` 返回对象引用，而这一部分是字符；
+  - collectn.cbl 第 1280 和 1284 行：这一部分超出了 `lnkRealString` 仅有的一个字符。
 
 拒绝：
 

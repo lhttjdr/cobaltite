@@ -77,6 +77,8 @@ keys-qualified-by-file = true
 [types]
 # STOP RUN with an integer literal or an integer item of USAGE DISPLAY sets RETURN-CODE (LRM p. 424).
 stop-run-number = true
+# The statements MERGE and SORT (LRM p. 410).
+sort-places = "restricted"
 
 [calls]
 # NULL is allowed "in the USING phrase of the CALL statement" (LRM p. 26), as a literal passed
@@ -88,6 +90,7 @@ null-arguments = "pointer-by-content"
 "names.implicit-items" = "manual"
 "names.keys-qualified-by-file" = "manual"
 "types.stop-run-number" = "manual"
+"types.sort-places" = "manual"
 "calls.null-arguments" = "manual"
 "storage.sync.boundaries" = "manual"
 "storage.address" = "manual"

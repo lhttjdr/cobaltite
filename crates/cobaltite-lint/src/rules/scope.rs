@@ -69,7 +69,7 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
 /// those of the programs in it.
 fn has_end_program(definition: &Rc<Tree>) -> bool {
     let words: Vec<String> =
-        definition.child_tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| !t.is_empty()).collect();
+        definition.child_tokens().iter().filter(|t| super::is_code(t)).map(|t| t.text().trim().to_uppercase()).filter(|t| !t.is_empty()).collect();
     words.windows(2).any(|w| w[0] == "END" && w[1] == "PROGRAM")
 }
 
@@ -144,7 +144,7 @@ fn main_program(p: &cobaltite_semantics::Program) -> Option<Rc<Tree>> {
 }
 
 fn words(node: &Rc<Tree>) -> Vec<String> {
-    node.tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| !t.is_empty()).collect()
+    node.tokens().iter().filter(|t| super::is_code(t)).map(|t| t.text().trim().to_uppercase()).filter(|t| !t.is_empty()).collect()
 }
 
 /// Whether a program looks like a subprogram: another program calls it, or it has a `LINKAGE

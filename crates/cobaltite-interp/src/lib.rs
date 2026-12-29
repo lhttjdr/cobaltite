@@ -16,6 +16,7 @@ pub use cobaltite_description as description;
 mod files;
 mod sorting;
 mod functions;
+mod library;
 mod markup;
 mod memory;
 pub use memory::{Flow, Named, Reached, Used};
@@ -208,6 +209,9 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     out.extend(undefined::refused_calls(programs));
     // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
     out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024));
+    // [MF] What the page of a routine of the library does not have (HRCLRHCALL53 and others). A run leaves out those which
+    // the description of its input answers.
+    out.extend(cobaltite_ir::library::refused_routines(programs).into_iter().map(|r| (r.program, r.position, r.text)));
     out
 }
 
@@ -227,24 +231,14 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         // [MF] A format of indexed files of the file handler configuration file which is not done here: a run with a
         // statement which opens such a file is refused before anything runs (HRFLRHEXFH15; `cobaltite_runtime::handler`).
         // Of several, that with the first name, as compiled programs tell (`cbl_start` of cobaltite-native).
-        // An EXTERNAL file which one program opens is opened for each program which describes it, and is refused if
-        // one of them does not have IDXFORMAT: no page tells which program's directive it is opened with (HRCDRHCDIR3N,
-        // HRLHLHPDF409). It has the name of the first program which describes it, as compiled programs have it.
         let handler = cobaltite_runtime::handler::current();
-        let all = || programs.iter().flat_map(|p| p.files.iter().map(move |f| (p, f)));
-        let same = |p: &Program, f: &cobaltite_ir::File, g: &cobaltite_ir::File| match (&f.external, &g.external) {
-            (Some(a), Some(b)) => if p.rules.external_files_have_case { a == b } else { a.eq_ignore_ascii_case(b) },
-            _ => false,
-        };
-        let is_opened = |f: &cobaltite_ir::File| f.keyed.as_ref().is_some_and(|k| k.is_opened);
-        let refused = all()
-            .filter_map(|(p, f)| {
-                let k = f.keyed.as_ref().filter(|k| !k.keys.is_empty())?;
-                if !is_opened(f) && !all().any(|(_, g)| same(p, f, g) && is_opened(g)) {
-                    return None;
-                }
-                let first = all().find(|(_, g)| g.outer.is_none() && same(p, f, g)).map(|(_, g)| g).unwrap_or(f);
-                handler.refused_open(&first.name, k.index_format.is_some()).map(|text| (first.name.clone(), text))
+        let (all, parents): (Vec<_>, Vec<_>) = programs.iter().map(|p| (p, p.parent)).unzip();
+        let refused = cobaltite_ir::handled_files(&all, &parents)
+            .into_iter()
+            .filter_map(|f| {
+                let (name, policy) = (&programs[f.program].files[f.file].name, &programs[f.program].unspecified);
+                let key_check = || handler.refused_key_check(name, f.key_check, policy);
+                handler.refused_open(name, f.directive, policy).or_else(key_check).map(|text| (name.clone(), text))
             })
             .min();
         if let Some((_, text)) = refused {
@@ -279,7 +273,13 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
             }
         }
     }
-    if let Some((program, position, text)) = refused(programs).into_iter().next() {
+    let is_answered = |program: usize, position: &Position, text: &str| {
+        let Some(d) = &described else { return false };
+        let has_case = programs[program].rules.program_names.has_case();
+        let mut all = cobaltite_ir::library::refused_routines(programs).into_iter();
+        all.any(|r| r.program == program && r.position == *position && r.text == text && description::given::tells_of(&d.description, &r.name, has_case))
+    };
+    if let Some((program, position, text)) = refused(programs).into_iter().find(|(program, position, text)| !is_answered(*program, position, text)) {
         return Err(Failure::Program { program, position, text });
     }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
@@ -287,7 +287,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
-    cobaltite_runtime::set_beyond_picture_is_point(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
+    cobaltite_runtime::set_micro_focus_numbers(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     cobaltite_runtime::set_spaces_zero(false);
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
@@ -355,14 +355,14 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -380,6 +380,9 @@ impl Machine<'_> {
         let result = result.and_then(|code| self.opentp1_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         // Also after a failure, so that they have what was written before it.
+        if result.is_err() {
+            self.tell_lost_text();
+        }
         let closed = self.close_all().and(self.close_servers());
         cobaltite_runtime::keyed::forget_unsaved();
         let code = result?;
@@ -446,12 +449,20 @@ struct Frame<'a> {
     local: usize,
     /// What [`Operation::SaveFrame`] kept, with the frame and how many PERFORMs were active: the bytes, then who wrote each.
     saved: KeptFrames,
-    /// [MF] The INVOKE to execute again when this frame, the initialization of a class,
-    /// comes back (11.4.2).
-    again: Option<&'a cobaltite_ir::Invoke>,
+    /// [MF] The block of the caller whose INVOKE is executed again when this frame, the initialization of a class
+    /// or a method which the class library asked, comes back.
+    again: Option<BlockId>,
     /// [MF] With the call convention 1024: where the object reference after RETURNING of the CALL is, which is no item to
     /// give something back to, see `Machine::returned_at`.
     first_returned: Option<Range<usize>>,
+    /// What the subscripts of the item of `returning` were when the CALL was made, less one, if they count then:
+    /// `cobaltite_ir::holds_returning_subscripts`. Else nothing.
+    held: Vec<usize>,
+    /// [MF] The same for the item after RETURNING of the last INVOKE which this program executed, also for what the class library gives back.
+    /// It is found once, when the INVOKE starts, and stays with the program which waits: the INVOKE is executed again after each
+    /// method which the class library asks, and after the initialization of a class ([`Frame::again`]), and those can change
+    /// the subscripts and execute INVOKEs of their own.
+    invoke_held: Vec<usize>,
 }
 
 /// Of the last operation which can fail.
@@ -471,6 +482,8 @@ struct Machine<'a> {
     returned_at: Option<Range<usize>>,
     /// For the next frame: its `Frame::first_returned`.
     pending_returned: Option<Range<usize>>,
+    /// [MF] What `held_subscripts` gave for the item after RETURNING when the CALL or INVOKE was checked, for the frame which it makes.
+    pending_held: Option<Vec<usize>>,
     /// For the next frame, from `parameters_for`: which parameters were given a null address, see `Frame::given_null`.
     pending_nulls: Vec<bool>,
     /// Coverage: what is counted (see [`run_counted`]).
@@ -490,6 +503,8 @@ struct Machine<'a> {
     current: Frame<'a>,
     callers: Vec<Frame<'a>>,
     outcome: Outcome,
+    /// See [`Condition::AreaKept`].
+    is_area_kept: bool,
     exceptions: Exceptions,
     /// Whether some program uses them.
     asks_exceptions: bool,
@@ -514,6 +529,10 @@ struct Machine<'a> {
     /// Control just came back from what was performed, or from a SORT. This leaves an
     /// independent segment as it was.
     is_back: bool,
+    /// The block whose end is executed: for [`Frame::again`] while an INVOKE enters a method.
+    block: BlockId,
+    /// The INVOKE at the end of the block which comes next is executed again, without what is before it.
+    repeats: bool,
     /// What GIVING of GOBACK put into the system area, if the program which runs first
     /// ended so: then it is what the run gives back, and not RETURN-CODE.
     given: Option<&'a Place>,
@@ -664,9 +683,11 @@ impl<'a> Machine<'a> {
             if self.has_given_back {
                 self.after_tpreturn(block).map_err(|(p, position)| p.at(id, position))?;
             }
+            // The INVOKE which waited for a method, with its own position for what it tells and not that of the method's end.
+            let repeats = std::mem::take(&mut self.repeats);
             // [MF] SPZERO is compiled into each statement (HRCDRHCDIR64: Phase Both, $SET Any), so it is set again
             // after anything which can run other statements.
-            for (operation, position) in &block.operations {
+            for (operation, position) in block.operations.iter().filter(|_| !repeats) {
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
                 self.memory.at(id, self.callers.len(), position);
                 let done = self.operation(operation, position);
@@ -676,11 +697,15 @@ impl<'a> Machine<'a> {
             }
             cobaltite_runtime::set_spaces_zero(block.spaces_zero);
             self.memory.at(id, self.callers.len(), &block.end_position);
-            let next = self.next(at, &block.end);
+            self.block = at;
+            let next = match &block.end {
+                End::Invoke(invoke) if repeats => self.invoke_again(invoke).and_then(|then| self.after_invoke(then)),
+                end => self.next(at, end),
+            };
             unspecified::place(id, &block.end_position);
             match next.map_err(|p| self.failed_inside.take().unwrap_or_else(|| p.at(id, &block.end_position)))? {
                 Some(next) => {
-                    if self.current.program == id && !std::mem::take(&mut self.is_back) {
+                    if self.current.program == id && !std::mem::take(&mut self.is_back) && !self.repeats {
                         self.renew_segment(block.segment, next);
                     }
                     at = next;
@@ -1010,7 +1035,9 @@ impl<'a> Machine<'a> {
             Operand::Item(p) => format!("the name of the program in {}", p.name),
             _ => "the name of the program".to_string(),
         };
-        Ok(self.name_in_source(&bytes, &what)?.trim_matches([' ', '\0']).to_string())
+        let library = self.programs[self.current.program].library;
+        let name = cobaltite_rules::libraries::called_name(&bytes, library, |b| self.name_in_source(b, &what))?;
+        Ok(name.trim_matches([' ', '\0']).to_string())
     }
 
     /// The characters of a name which the program gives at run time, of a program, a file, a method or a
@@ -1020,6 +1047,18 @@ impl<'a> Machine<'a> {
     pub(crate) fn name_in_source(&self, bytes: &[u8], what: &str) -> Result1<String> {
         let program = &self.programs[self.current.program];
         program.name_of_bytes(bytes).map_err(|why| Problem::Text(format!("not supported: {what}: {why}, the encoding in which the source is read")))
+    }
+
+    /// Why the run ends at a CALL or SET ... TO ENTRY of a name which no program has: it is a routine of the library
+    /// which Cobaltite does not have, and the description of the input does not answer it. ON EXCEPTION is not taken, as
+    /// it is not known whether the system of the program has the routine.
+    pub(crate) fn lacks_routine(&self, name: &str, statement: &str) -> Option<String> {
+        if self.is_described(name) {
+            return None;
+        }
+        let library = self.programs[self.current.program].library;
+        let is_given = cobaltite_ir::programs::is_given(self.programs, name);
+        cobaltite_rules::libraries::refused(library, name, statement, is_given, cobaltite_rules::libraries::Way::Run)
     }
 
     /// Whether a section for debugging is to be performed: not for what one does
@@ -1046,6 +1085,7 @@ impl<'a> Machine<'a> {
         otherwise: Option<BlockId>,
     ) -> Result1<BlockId> {
         self.returned_at = None;
+        self.pending_held = None;
         let id = match self.callable(program)? {
             Callable::Program(id) => {
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
@@ -1080,6 +1120,9 @@ impl<'a> Machine<'a> {
                 for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
                     self.check_known(&[&a.place])?;
                 }
+                if self.call_library(&name, arguments, returning)? {
+                    return Ok(then);
+                }
                 if self.call_unit_test(&name, arguments, returning)? {
                     return Ok(then);
                 }
@@ -1095,6 +1138,9 @@ impl<'a> Machine<'a> {
                 if self.call_mq(&name, arguments, returning)? {
                     return Ok(then);
                 }
+                if let Some(text) = self.lacks_routine(&name, "CALL") {
+                    return Err(Problem::Text(text));
+                }
                 if self.described.is_some() && self.call_described(&name, arguments, returning)? {
                     return Ok(then);
                 }
@@ -1108,6 +1154,11 @@ impl<'a> Machine<'a> {
             Some(all) => (all.arguments.as_slice(), all.returning(returning)),
             None => (arguments, returning),
         };
+        if matches!(returning, Some(Returning::Item(to)) if to.part.is_some()) {
+            let held = self.held_subscripts(returning)?;
+            self.check_part_in_area(returning, &held)?;
+            self.pending_held = Some(held);
+        }
         self.check_call(id, returning)?;
         // RM/COBOL: the item of GIVING is one more argument, and nothing is given back.
         let giving;
@@ -1156,8 +1207,8 @@ impl<'a> Machine<'a> {
     }
 
     /// Whether a program can be called with this RETURNING, or without.
-    fn check_call(&self, id: usize, returning: Option<&Returning>) -> Result1<()> {
-        self.check_returning(&self.programs[id], returning)?;
+    fn check_call(&mut self, id: usize, returning: Option<&Returning>) -> Result1<()> {
+        self.check_returning(id, returning)?;
         cobaltite_ir::check_return_codes(&self.programs[self.current.program], &self.programs[id], returning).map_err(Problem::Text)
     }
 
@@ -1186,16 +1237,16 @@ impl<'a> Machine<'a> {
     /// [MF] Where the item of RETURNING of the header is, as one more parameter (`Program::returning_storage`): in the
     /// item `to` of the program which calls, the current one, or in the data of program `id` itself, if nothing in COBOL
     /// activates it; `local` is where this call has its own data. True if it is in `to`, which then gets nothing when the
-    /// program comes back.
-    fn place_returning(&self, id: usize, parameters: &mut Vec<Option<Range<usize>>>, returning: Option<&Returning>, local: usize) -> Result1<bool> {
+    /// program comes back. `held` is that of [`Machine::held_subscripts`].
+    fn place_returning(&self, id: usize, parameters: &mut Vec<Option<Range<usize>>>, returning: Option<&Returning>, local: usize, held: &[usize]) -> Result1<bool> {
         let program = &self.programs[id];
         let (Some(own), Some(from)) = (program.returning_storage, &program.returning) else { return Ok(false) };
         let to = match returning {
             // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
             // (HRLHLHPDF620S007).
             Some(Returning::Item(to)) => {
-                let start = self.range(&Place { cut: None, ..to.clone() })?.start;
-                Some(start..start + to.size)
+                let start = self.range_at(&Place { cut: None, ..to.clone() }, held)?.start;
+                Some(start..start + held_length(to, held).unwrap_or_else(|| cobaltite_ir::returned_size(to)))
             }
             _ => None,
         };
@@ -1219,7 +1270,8 @@ impl<'a> Machine<'a> {
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
         const NOTHING: &Returning = &Returning::Nothing;
-        let returning = match self.place_returning(id, &mut parameters, returning, local)? {
+        let held = self.take_held(returning)?;
+        let returning = match self.place_returning(id, &mut parameters, returning, local, &held)? {
             true => Some(NOTHING),
             false => returning,
         };
@@ -1227,9 +1279,9 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take() };
+        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
-        self.tell_addresses()?;
+        self.tell_addresses_at(start != self.programs[id].entry)?;
         Ok(start)
     }
 
@@ -1237,8 +1289,35 @@ impl<'a> Machine<'a> {
     /// have it, and give their RETURN-CODE. For Micro Focus a program without it gives what is
     /// in the system area, which has the size of an address, to an item of the same size
     /// (HRLHLHPDF804).
-    fn check_returning(&self, called: &Program, returning: Option<&Returning>) -> Result1<()> {
-        cobaltite_ir::check_returning(self.rules().by_value, called, returning).map_err(Problem::Text)
+    fn check_returning(&mut self, id: usize, returning: Option<&Returning>) -> Result1<()> {
+        let mut length = None;
+        if let Some(Returning::Item(to)) = returning.filter(|r| matches!(r, Returning::Item(to) if to.part.is_some())) {
+            let held = self.take_held(returning)?;
+            length = held_length(to, &held);
+            self.pending_held = Some(held);
+        }
+        cobaltite_ir::check_returning(self.rules().by_value, &self.programs[id], returning, length).map_err(Problem::Text)
+    }
+
+    /// [MF] A part of an item after RETURNING of a CALL whose length is only known now has to fit into the system area (UCA022), as the lowering
+    /// wants it of the others.
+    fn check_part_in_area(&self, returning: Option<&Returning>, held: &[usize]) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        match (returning, program.system_area) {
+            (Some(Returning::Item(to)), Some(size)) => match held_length(to, held) {
+                Some(own) if own > size => Err(Problem::Text(cobaltite_ir::beyond_system_area(&to.name, own, size, &program.unspecified))),
+                _ => Ok(()),
+            },
+            _ => Ok(()),
+        }
+    }
+
+    /// What [`Machine::held_subscripts`] gives, or gave when the CALL or INVOKE was checked: it is evaluated once.
+    fn take_held(&mut self, returning: Option<&Returning>) -> Result1<Vec<usize>> {
+        match self.pending_held.take() {
+            Some(held) => Ok(held),
+            None => self.held_subscripts(returning),
+        }
     }
 
     /// Where the parameters of a program are. Those BY VALUE are in the copies which were
@@ -1438,23 +1517,34 @@ impl<'a> Machine<'a> {
             let sticky = left.performs.into_iter().filter(|p| p.debugs.is_none()).collect();
             self.loaded[left.program].as_mut().expect("it was called").sticky = sticky;
         }
-        if let Some(Returning::Item(to)) = left.returning {
-            let range = self.range(to)?;
-            self.unknown.knows(range);
+        // Where the item of the CALL is now, with the subscripts of before it if those count (`holds_returning_subscripts`).
+        let gives_to = match left.returning {
+            Some(Returning::Item(to)) => Some(self.range_at(to, &left.held)?),
+            _ => None,
+        };
+        if let Some(range) = &gives_to {
+            self.defines(range);
+        } else if let Some(at) = self.returned_at.clone() {
+            self.undefined.defines(at);
         }
         match left.returning {
             // The bytes of the system area, as the item is described as what is given.
             Some(Returning::Item(to)) if is_area => {
-                let range = self.range(to)?;
-                self.memory[range].copy_from_slice(&given);
+                let range = gives_to.expect("an item has a place");
+                // RETURN-CODE is COMP, and gets it as without GIVING, by a MOVE.
+                if cobaltite_ir::is_register_code(to) {
+                    move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &Operand::Item(from.clone()), &given))?;
+                } else {
+                    self.memory[range].copy_from_slice(&given);
+                }
             }
             Some(Returning::Item(to)) if cobaltite_ir::returns_bytes(program.rules.by_value, &to.kind) => {
-                let range = self.range(to)?;
+                let range = gives_to.expect("an item has a place");
                 let operand = Operand::Item(from.clone());
                 move_to(&Kind::Text, &mut self.memory[range], Source::Item(&Kind::Text, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
             Some(Returning::Item(to)) => {
-                let range = self.range(to)?;
+                let range = gives_to.expect("an item has a place");
                 let operand = Operand::Item(from.clone());
                 // [MF] COMP without a value: CALL RETURNING into a binary item (HRCDRHCDIR1Z).
                 self.comp_fits(to, &range, Source::Item(&from.kind, &given))?;
@@ -1486,8 +1576,9 @@ impl<'a> Machine<'a> {
         if self.programs[left.program].is_initial {
             self.unload(left.program)?;
         }
-        if let Some(invoke) = left.again {
-            return self.invoke(invoke).map(Some);
+        if let Some(block) = left.again {
+            self.repeats = true;
+            return Ok(Some(block));
         }
         Ok(Some(left.then))
     }
@@ -1530,7 +1621,10 @@ impl<'a> Machine<'a> {
             // [MF] STICKY-LINKAGE"2": in the initial state links are NULL again (HRCDRHCDIR6S).
             self.kept_copies.retain(|&(program, _)| program != id);
             self.close_files(id)?;
-            self.forget(base..base + self.programs[id].memory.len());
+            let own = base..base + self.programs[id].memory.len();
+            // What the next CALL finds there is as at first: nothing of it is undefined.
+            self.undefined.defines(own.clone());
+            self.forget(own);
         }
         for i in 0..self.programs.len() {
             if self.programs[i].parent == Some(id) {
@@ -1538,6 +1632,15 @@ impl<'a> Machine<'a> {
             }
         }
         Ok(())
+    }
+
+    /// Where the run goes on after INVOKE, `then`, unless the INVOKE ends it.
+    fn after_invoke(&mut self, then: BlockId) -> Result1<Option<BlockId>> {
+        if self.is_stopping {
+            self.stops_service()?;
+            return Ok(None);
+        }
+        Ok(Some(then))
     }
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
@@ -1645,7 +1748,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -1667,12 +1770,8 @@ impl<'a> Machine<'a> {
                 return Ok(Some(then));
             }
             End::Invoke(ref invoke) => {
-                let next = self.invoke(invoke)?;
-                if self.is_stopping {
-                    self.stops_service()?;
-                    return Ok(None);
-                }
-                next
+                let then = self.invoke(invoke)?;
+                return self.after_invoke(then);
             }
             End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() && !self.programs[self.current.program].is_suite => or,
             End::Leave { ref given, or } => {
@@ -1698,7 +1797,8 @@ impl<'a> Machine<'a> {
         self.check_hostfd_operation(operation, position)?;
         if !self.undefined.is_empty() {
             if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.check_all(&undefined::forgetting_uses(operation))?;
+                self.check_all(&undefined::forgetting_uses(&self.programs[self.current.program], operation))?;
+                self.check_all(&undefined::number_uses(&self.programs[self.current.program], operation))?;
                 self.forget_changed(operation);
             } else {
                 let program = &self.programs[self.current.program];
@@ -1815,7 +1915,11 @@ impl<'a> Machine<'a> {
                         self.undefined.carry(carried, range.clone(), undefined::is_justified(t));
                     }
                     if !taken.is_empty() {
-                        self.unknown.put(&taken, range);
+                        match from {
+                            // Another form of a number of the SQLCA: nothing of it is known.
+                            Operand::Item(p) if cobaltite_ir::unknown::moves_number(&self.programs[self.current.program], p, t) => self.unknown.mark(range, &taken[0].1),
+                            _ => self.unknown.put(&taken, range),
+                        }
                     }
                 }
             }
@@ -1853,10 +1957,13 @@ impl<'a> Machine<'a> {
                     self.put_result(remainder, rest, false, *checked, *unchecked)?;
                 }
             }
-            Operation::Display { items, newline, to_errors } => {
+            Operation::Display { items, newline, to_errors, file } => {
                 let mut text = Vec::new();
                 for i in items {
                     text.extend(self.displayed(i)?);
+                }
+                if let Some((id, width)) = *file {
+                    return self.display_in_file(id, &text, *newline, width);
                 }
                 let mut text = statements::written(&text);
                 if *newline {
@@ -1885,6 +1992,9 @@ impl<'a> Machine<'a> {
             Operation::Switch { number, on } => {
                 *self.switch_of_program(*number) = Some(*on);
                 self.set_by_program(*number);
+            }
+            Operation::CheckOccurrences { cut, name } => {
+                self.left_out(std::slice::from_ref(cut), name)?;
             }
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
@@ -1926,7 +2036,12 @@ impl<'a> Machine<'a> {
                 self.current_program().altered.insert(*paragraph, *to);
             }
             Operation::Close { file, how } => self.close(*file, *how)?,
-            Operation::Read { file, by, handled, lock } => self.read(*file, *by, *handled, *lock)?,
+            Operation::Read { file, by, handled, lock, is_named } => {
+                if !is_named && matches!(by, cobaltite_ir::Reading::Key(_)) {
+                    self.file(*file).by_unnamed_key();
+                }
+                self.read(*file, *by, *handled, *lock)?
+            }
             Operation::Write { file, record, advance, before, handled } => {
                 self.write(*file, record, advance.as_ref(), *before, *handled)?;
             }
@@ -1959,7 +2074,10 @@ impl<'a> Machine<'a> {
             }
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,
-            Operation::Start { file, key, length, relation, handled } => {
+            Operation::Start { file, key, length, relation, handled, is_named } => {
+                if !is_named {
+                    self.file(*file).by_unnamed_key();
+                }
                 self.start_reading(*file, *key, *length, *relation, *handled)?;
             }
             Operation::SortBegin { file, after } => self.sort_begin(*file, *after)?,
@@ -2123,8 +2241,11 @@ impl<'a> Machine<'a> {
                 self.raise(Exception::Unknown("a number which was too large, without ON SIZE ERROR"));
             }
         }
-        self.defines(&range);
-        let fits = statements::store_result(&to.kind, &mut self.memory[range], number, rounded, checked, unchecked)?;
+        let fits = statements::store_result(&to.kind, &mut self.memory[range.clone()], number, rounded, checked, unchecked)?;
+        // An item which has what it had is as undefined as it was.
+        if fits || !statements::keeps_value(&to.kind, checked, unchecked) {
+            self.defines(&range);
+        }
         if !fits {
             self.raise(Exception::SizeError);
             self.outcome = Outcome::Failed;
@@ -2139,7 +2260,7 @@ impl<'a> Machine<'a> {
         self.range_at(place, &[])
     }
 
-    /// The same with other values, less one, for the first of the subscripts.
+    /// The same with other values, less one, for the first of the subscripts, and after all of them for the start and the length of the part.
     fn range_at(&self, place: &Place, numbers: &[usize]) -> Result1<Range<usize>> {
         let (start, end) = self.area_at(place.area, place.address)?;
         let (offset, size) = self.within(place, numbers)?;
@@ -2162,30 +2283,60 @@ impl<'a> Machine<'a> {
         Ok(address..address + size)
     }
 
+    /// What the subscripts of the item after RETURNING of a CALL are now, less one, for `range_at` when the program has come back; nothing
+    /// where they are evaluated only then. After them the same for the start of its reference modification, which has to be within the item, and
+    /// how many characters it has if no number in the program tells that.
+    fn held_subscripts(&self, returning: Option<&Returning>) -> Result1<Vec<usize>> {
+        match returning {
+            Some(Returning::Item(to)) if cobaltite_ir::holds_returning_subscripts(self.rules()) => {
+                let occurrence = |s: &cobaltite_ir::Subscript| statements::occurrence(self.evaluate(&s.value)?.to_integer(), s.max, &to.name).map_err(Problem::Text);
+                let mut held = to.subscripts.iter().map(occurrence).collect::<Result1<Vec<_>>>()?;
+                if let Some(part) = &to.part {
+                    let range = self.part(part, to.size, &to.name, &[])?;
+                    held.push(range.start / part.width);
+                    if to.known_size().is_none() {
+                        held.push(range.len() / part.width);
+                    }
+                }
+                Ok(held)
+            }
+            _ => Ok(Vec::new()),
+        }
+    }
+
     /// Where in its area a place starts, and how many bytes it has.
     fn within(&self, place: &Place, numbers: &[usize]) -> Result1<(usize, usize)> {
-        let mut address = place.address;
+        let (mut address, mut outside) = (place.address as i128, None);
         for (i, s) in place.subscripts.iter().enumerate() {
             let n = match numbers.get(i) {
                 Some(&n) => Some(n as i128 + 1),
                 None => self.evaluate(&s.value)?.to_integer(),
             };
+            if let (Some(within), Some(n)) = (s.within, n.filter(|&n| n < 1 || n > s.max as i128)) {
+                outside = outside.or(Some((within, n, s.max)));
+                address += statements::outside(n) as i128 * s.stride as i128;
+                continue;
+            }
             let n = statements::occurrence(n, s.max, &place.name).map_err(Problem::Text)?;
-            address += n * s.stride;
+            address += (n * s.stride) as i128;
             if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
-                address -= n * self.left_out(stride, &place.name)?;
+                address -= (n * self.left_out(stride, &place.name)?) as i128;
             }
         }
         let mut size = place.size;
         if let Some(cut) = &place.cut {
             size -= self.left_out(std::slice::from_ref(cut), &place.name)?;
         }
+        if let Some((within, n, max)) = outside {
+            statements::reached(address, size, within, n, max, &place.name).map_err(Problem::Text)?;
+        }
+        let mut address = address as usize;
         if let Some(slides) = &place.slides {
             address -= self.left_out(&slides.before, &place.name)?;
             size -= self.left_out(&slides.size, &place.name)?;
         }
         if let Some(part) = &place.part {
-            let range = self.part(part, size, &place.name)?;
+            let range = self.part(part, size, &place.name, numbers.get(place.subscripts.len()..).unwrap_or_default())?;
             address += range.start;
             size = range.len();
         }
@@ -2196,17 +2347,23 @@ impl<'a> Machine<'a> {
     fn left_out(&self, cuts: &[Cut], name: &str) -> Result1<usize> {
         let mut all = 0;
         for cut in cuts {
-            let n = statements::occurrences(self.memory.counting(|| self.evaluate(&cut.count))?.to_integer(), cut.max, name).map_err(Problem::Text)?;
+            let n = statements::occurrences(self.memory.counting(|| self.evaluate(&cut.count))?.to_integer(), cut.least, cut.max, cut.is_point, name).map_err(Problem::Text)?;
             all += cut.max as usize * cut.stride - n * (cut.stride - self.left_out(&cut.within, name)?);
         }
         Ok(all)
     }
 
-    /// What reference modification takes of `all` bytes.
-    fn part(&self, part: &Part, all: usize, name: &str) -> Result1<Range<usize>> {
+    /// What reference modification takes of `all` bytes. `held` is where it starts, less one, and its length, if they were found before.
+    fn part(&self, part: &Part, all: usize, name: &str, held: &[usize]) -> Result1<Range<usize>> {
         let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or(0));
-        let start = integer(&part.start)?;
-        let length = part.length.as_ref().map(integer).transpose()?;
+        let start = match held.first() {
+            Some(&n) => n as i128 + 1,
+            None => integer(&part.start)?,
+        };
+        let length = match held.get(1) {
+            Some(&n) => Some(n as i128),
+            None => part.length.as_ref().map(integer).transpose()?,
+        };
         statements::reference_part(start, length, all, part.width, part.may_be_empty, name).map_err(Problem::Text)
     }
 
@@ -2389,6 +2546,7 @@ impl<'a> Machine<'a> {
             Condition::Called => self.callers.len() != self.cics.depth(),
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
+            Condition::AreaKept => self.is_area_kept,
             Condition::Sql(outcome) => self.sql.ended_if_known(*outcome).map_err(Problem::Text)?,
             Condition::Fail(text) => return Err(Problem::Text(text.clone())),
             Condition::Like(a, b, how) => {
@@ -2415,6 +2573,12 @@ impl<'a> Machine<'a> {
             other => constant(other),
         })
     }
+}
+
+/// The bytes of a part of an item after RETURNING whose length no number in the program tells, by what [`Machine::held_subscripts`] gave.
+fn held_length(to: &Place, held: &[usize]) -> Option<usize> {
+    let part = to.part.as_ref()?;
+    held.get(to.subscripts.len() + 1).map(|characters| characters * part.width)
 }
 
 fn constant(operand: &Operand) -> Source<'_> {

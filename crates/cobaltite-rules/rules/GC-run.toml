@@ -51,6 +51,9 @@ set-condition = "as-move"
 # Not what cobc 3.2 does: with -std=default and mf each one stays active, so that a paragraph can perform itself, and with
 # -std=ibm the first end which is reached comes back (measured). Not yet executed like that, so its evidence is `open` (GC.toml).
 performs-left = "end-when-repeated"
+# Not checked without -debug, with any -std.
+occurs-count = "up-to-maximum"
+initialize-depending = "as-receiver"
 accept = "numbers"
 # Measured with tools/screens.
 screens = "gnucobol"
@@ -69,6 +72,14 @@ collating-sequence = "own"
 ord-and-char = "native"
 # Measured with cobc 3.2 (PROBE63), also with -std=ibm and mf (cobol85 has no TEST-NUMVAL-F): 1.5- is taken.
 numval-f-sign = "before-or-after"
+# Not done for this dialect: what its manuals forbid was not looked up.
+string-operands = "not-checked"
+# Not done for this dialect: what it does was not looked up.
+fractional-position = "not-supported"
+# Not done for this dialect: what it does was not looked up.
+unstring = "display-only"
+# Not done for this dialect: what it does was not looked up.
+numval-comma = "not-supported"
 # cobc 3.2 accepts it, but what it makes of it does nothing. So this is not what it
 # does, but what the COBOL 85 standard says.
 communication = "standard"
@@ -101,6 +112,8 @@ lines-of-page = "whole"
 record-contains = "longest"
 # Measured with cobc 3.2 and -std=default, ibm, mf and cobol85: a record PIC 9(4) with 1234 is 001234 in a PIC 9(6).
 into-with-varying = "move"
+# The directives INDD and OUTDD are of Micro Focus alone: no program asks this.
+longer-in-indd-outdd = "as-statement"
 
 [run.sort]
 missing-files = "left-out"

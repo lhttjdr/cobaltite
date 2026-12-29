@@ -300,6 +300,23 @@ fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {
     assert_eq!(found, ["R1B>R1", "R2>R1", "R3B>R3"].map(String::from).into());
 }
 
+/// The organization of a file is told as its clause has it, BINARY SEQUENTIAL too (HRLHLHDRMF01U904, HRLHLHPDF206IMG).
+#[test]
+fn organization_of_a_file_hrlhlhdrmf01u904() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-organization-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT F1 ASSIGN \"F1\" ORGANIZATION IS BINARY SEQUENTIAL. SELECT F2 ASSIGN \"F2\" RECORD SEQUENTIAL.\nSELECT F3 ASSIGN \"F3\".\n\
+        DATA DIVISION.\nFILE SECTION.\nFD F1.\n01 R1 PIC X.\nFD F2.\n01 R2 PIC X.\nFD F3.\n01 R3 PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    let graph = graph_of(&root, "organization");
+    let _ = std::fs::remove_dir_all(&root);
+    let of = |file: &str| graph.iter().find(|v| v["id"] == format!("fd:MA/{file}")).map(|v| v["properties"]["organization"].clone());
+    assert_eq!(["F1", "F2", "F3"].map(of), ["binary-sequential", "record-sequential", "sequential"].map(|o| Some(o.into())));
+}
+
 /// `READS` and `WRITES` go to the file of the program which describes it GLOBAL (HRLHLHPDF40A). OPEN, START, UNLOCK and CLOSE move no
 /// record.
 #[test]
@@ -350,6 +367,41 @@ fn use_procedures_of_sort_and_merge_hrlhlhpdfc04() {
     let sort = "SORT S1 ON ASCENDING KEY SK INPUT PROCEDURE P1 GIVING F3";
     assert_eq!([from("INPUT", merge), from("OUTPUT", merge), from("I-O", merge), from("F2", merge)], [1, 1, 0, 1]);
     assert_eq!([from("INPUT", sort), from("OUTPUT", sort), from("F3", sort), from("F1", sort)], [0, 1, 1, 0]);
+}
+
+/// NOBOUND and NOBOUNDOPT: a subscript which is not a literal can lead to another item of the record (HRCDRHCDIR1H, HRCDRHCDIR1I). The
+/// statement has `unknown`, and `check` does not say that an item of that record is never used; it does for another record, and with BOUND.
+#[test]
+fn subscripts_outside_their_table_hrcdrhcdir1i() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-subscripts-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let source = |set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n 05 E PIC 9 OCCURS 3.\n 05 Z PIC 9.\n01 Q PIC 9.\n\
+             01 I PIC 9 VALUE 4.\nPROCEDURE DIVISION.\nMOVE 1 TO E(I).\nMOVE 2 TO E(I + 1).\nMOVE 3 TO E OF G (I * 1).\nMOVE 4 TO E(2).\nMOVE 5 TO Q.\n\
+             DISPLAY Z.\nSTOP RUN.\n"
+        )
+    };
+    let told = |set: &str| {
+        std::fs::write(root.join("src/ma.cbl"), source(set)).unwrap();
+        let graph = graph_of(&root, "subscripts");
+        let marked: BTreeSet<String> = graph
+            .iter()
+            .filter(|v| v["labels"][0] == "Statement" && v["properties"]["unknown"] == serde_json::json!(["subscript"]))
+            .map(|v| v["properties"]["text"].as_str().unwrap().to_string())
+            .collect();
+        let checked = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--format", "FREE", "--dialect", "MF"]).arg(root.join("src/ma.cbl")).output().unwrap();
+        let text = String::from_utf8_lossy(&checked.stdout).to_string() + &String::from_utf8_lossy(&checked.stderr);
+        (marked, ["E is given a value, but it is never used", "Q is given a value, but it is never used"].map(|t| text.contains(t)))
+    };
+    let all: BTreeSet<String> = ["MOVE 1 TO E(I)", "MOVE 2 TO E(I + 1)", "MOVE 3 TO E OF G (I * 1)"].map(String::from).into();
+    assert_eq!(told("$SET NOBOUND NOBOUNDOPT\n"), (all, [false, true]));
+    for set in ["", "$SET NOBOUND\n"] {
+        assert_eq!(told(set), (BTreeSet::new(), [true, true]), "{set}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// `CALL`: BY REFERENCE is passed both ways, BY CONTENT and BY VALUE one way (HRLHLHPDF804); OMITTED and a literal have a place

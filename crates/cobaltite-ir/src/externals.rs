@@ -23,6 +23,30 @@ pub fn is_same_file(program: &Program, file: &File, other: &File) -> bool {
     external_name(other).zip(external_name(file)).is_some_and(|(a, b)| if has_case { a == b } else { a.eq_ignore_ascii_case(b) })
 }
 
+/// The point of [`PlainWrite::Point`].
+pub const PLAIN_WRITE: &str = "UFI052";
+
+/// What a WRITE without ADVANCING does to an EXTERNAL file which another program writes with it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum PlainWrite {
+    /// It is written: the program itself writes the file with ADVANCING too, or the dialect tells what is written.
+    Written,
+    /// [MF] No page forbids it, as IBM does, nor tells what is written (HRLHLHPDFC0E, HRLHLHPDF409): UFI052. A file which is
+    /// assigned to PRINTER has an organization of its own, and is not asked here.
+    Point,
+    /// All programs have to write it with ADVANCING (Enterprise COBOL 6.4 Language Reference, p. 474).
+    Refused,
+}
+
+/// That for `file` as `program` describes it.
+pub fn plain_write(program: &Program, file: &File) -> PlainWrite {
+    match () {
+        _ if file.organization == Organization::Print || program.rules.writes_without_line => PlainWrite::Written,
+        _ if program.rules.lines_of_micro_focus => PlainWrite::Point,
+        _ => PlainWrite::Refused,
+    }
+}
+
 /// Why `file` of `p` cannot be the EXTERNAL file which `first` of `q` has made, if it cannot.
 pub fn not_same_file((q, first): (&Program, &File), (p, file): (&Program, &File)) -> Option<String> {
     let what = difference((q, first), (p, file))?;

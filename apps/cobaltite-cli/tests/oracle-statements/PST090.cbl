@@ -1,8 +1,8 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST090.
-      * PST090: DDL by PREPARE and EXECUTE. Expected: the table is there
-      * after EXECUTE; whether PREPARE made it is not settled (G 10.2,
-      * 9-4 (Note)).
+      * PST090: DDL by PREPARE and EXECUTE. Expected: PREPARE makes the
+      * table; EXECUTE is 0 (Precompilers 1.8, ch. 10; Pro*COBOL 8.0.3,
+      * ch. 11; G 10.2, 9-4 (Note)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.
@@ -25,6 +25,9 @@
              END-EXEC.
            MOVE SQLCODE TO E1.
            DISPLAY "prepare" E1.
+           EXEC SQL INSERT INTO CBL_PS090 VALUES (1) END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "made" E1.
            EXEC SQL EXECUTE S1 END-EXEC.
            MOVE SQLCODE TO E1.
            DISPLAY "execute" E1.

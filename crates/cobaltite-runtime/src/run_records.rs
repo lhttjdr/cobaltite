@@ -215,10 +215,20 @@ impl RunRecords {
         write_at(&self.file, b"x", 0)
     }
 
-    /// Whether its last user has removed it, while this run was none. With the gate. One which was killed before the mark is found by the name, if other runs
-    /// have made a file there since.
+    /// Whether its last user has removed it, while this run was none. With the gate.
     pub(crate) fn is_removed(&self) -> bool {
-        self.start().is_ok_and(|start| start.first() == Some(&b'x')) || self.members.get() == 0 && crate::one_path::is_at(&self.file, &self.path) == Some(false)
+        self.start().is_ok_and(|start| start.first() == Some(&b'x'))
+    }
+
+    /// Whether a file of this run which others can change beside it is open.
+    pub(crate) fn is_user(&self) -> bool {
+        self.members.get() > 0
+    }
+
+    /// Whether the file is still at its place: `Some(false)` if other runs have made another one there, `None` if none is there or it is not known. Its last user
+    /// removes it, and can be killed before the mark; else something else removed it, also while this run is a user.
+    pub(crate) fn is_at_its_place(&self) -> Option<bool> {
+        crate::one_path::is_at(&self.file, &self.path)
     }
 
     /// Takes the gate, for this run alone or together with others who only look, and waits for it.
@@ -505,7 +515,7 @@ pub(crate) fn read_header(file: &File) -> io::Result<Option<Header>> {
     Ok(Some((description, (number(0), number(8)), (number(16), number(24)))))
 }
 
-fn parse_description(bytes: &[u8]) -> io::Result<(Description, usize)> {
+pub(crate) fn parse_description(bytes: &[u8]) -> io::Result<(Description, usize)> {
     if bytes.len() < 13 {
         return Err(not_the_format());
     }
@@ -536,9 +546,20 @@ pub(crate) fn write_header(file: &File, (description, a, b): &Header) -> io::Res
 }
 
 /// Whether the last user of the file has put its changes into the data file, whose state is `now`: it has marked the file, which it removed then, or was killed
-/// before that and has only told the state with the changes. `now` can be the state before the changes too.
-pub(crate) fn is_saved(file: &File, now: (u64, u64)) -> bool {
-    read_start(file).is_ok_and(|start| start.first() == Some(&b'x')) || matches!(read_header(file), Ok(Some((_, _, b))) if b != (0, 0) && b == now)
+/// before that and has only told the state with the changes; or another run has begun again with the file since, and cut the entries, of which this run has read
+/// those before `at`. `now` can be the state before the changes too.
+pub(crate) fn is_saved(file: &File, at: u64, now: (u64, u64)) -> bool {
+    read_start(file).is_ok_and(|start| start.first() == Some(&b'x')) || saved_state(file).is_some_and(|b| b == now) || is_cut(file, at).unwrap_or(false)
+}
+
+/// The state of the data file with the changes, which a CLOSE tells before it writes that.
+pub(crate) fn saved_state(file: &File) -> Option<(u64, u64)> {
+    read_header(file).ok().flatten().map(|(_, _, b)| b).filter(|b| *b != (0, 0))
+}
+
+/// Whether the entries before `at`, which were read, are there no more: see [`begin_again`].
+pub(crate) fn is_cut(file: &File, at: u64) -> io::Result<bool> {
+    Ok(file.metadata()?.len() < at)
 }
 
 /// Makes the file one of version 2; the header has to be there already.

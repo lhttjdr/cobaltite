@@ -117,6 +117,11 @@ abbreviated-not = "before-any-operator"
 set-condition = "as-value"
 # What a PERFORM left by a GO TO does when it is executed again is not told.
 performs-left = "end-when-repeated"
+# The value has to fall within the range (LRM p. 121); a reference to the group with another one is the error 102 (UG, "Data Reference
+# Errors").
+occurs-count = "in-range-or-ends"
+# As the rules of OCCURS give a receiver (LRM p. 335, rule 7).
+initialize-depending = "as-receiver"
 # There is no BY VALUE (LRM pp. 279, 281). GIVING of CALL and of the header is one more argument BY
 # REFERENCE, which either program can leave out (pp. 190-191, 283).
 by-value = "giving-by-reference"
@@ -137,6 +142,14 @@ objects = "none"
 # ACCEPT and DISPLAY on the screen and the SCREEN SECTION are those of RM/COBOL (LRM pp. 111,
 # 255-276, 303-314), not those of Micro Focus or GnuCOBOL.
 screens = "not-supported"
+# Not done for this dialect: what its manuals forbid was not looked up.
+string-operands = "not-checked"
+# Not done for this dialect: what it does was not looked up.
+fractional-position = "not-supported"
+# Not done for this dialect: what it does was not looked up.
+unstring = "display-only"
+# Not done for this dialect: what it does was not looked up.
+numval-comma = "not-supported"
 
 [run.files]
 # An environment variable named as the file access name holds the name which replaces it: a path,
@@ -207,6 +220,8 @@ return-after-end = "error"
 "run.abbreviated-not" = "manual"
 "run.set-condition" = "manual"
 "run.performs-left" = "open"
+"run.occurs-count" = "manual"
+"run.initialize-depending" = "manual"
 "run.by-value" = "manual"
 "run.on-exception-after-display" = "manual"
 "run.environment" = "manual"
@@ -215,6 +230,10 @@ return-after-end = "error"
 "run.recursion" = "manual"
 "run.objects" = "manual"
 "run.screens" = "manual"
+"run.string-operands" = "open"
+"run.fractional-position" = "open"
+"run.unstring" = "open"
+"run.numval-comma" = "open"
 "run.files.declaratives-after-close" = "manual"
 "run.files.variable-contents" = "manual"
 "run.files.first-declarative" = "manual"

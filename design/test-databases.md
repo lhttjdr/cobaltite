@@ -38,6 +38,7 @@ The tests themselves know nothing of this: they read COBALTITE_ORACLE and COBALT
 
 - COBALTITE, with the roles of the container's own user (DB_DEVELOPER_ROLE in AL32UTF8; CONNECT, RESOURCE and the CREATE rights in JA16SJIS), and CREATE ANY DIRECTORY;
 - SCOTT, without tables: the test of the samples makes them from the guide;
+- CBL_PLAIN, which can only log on and make packages: its schema gets objects which hide those of SYS;
 - the directory object CBL_LOB_DIR on a folder of the container, which the tests only read.
 
 **Locks**, both `flock`, on the machine of the containers:
@@ -45,9 +46,10 @@ The tests themselves know nothing of this: they read COBALTITE_ORACLE and COBALT
 | File | Held by | While |
 | --- | --- | --- |
 | `/tmp/<container>.lock` | `oracle-db.sh` | the container is built, started and set up |
-| `/tmp/cobaltite-oracle-pdb-<container>.lock` | `create`, `drop` | PDBs are made or dropped; not while tests run, and not while `create` waits for places |
+| `/tmp/cobaltite-oracle-pdb-<container>.lock` | `create`, `drop`, `lost` | PDBs are made or dropped; not while tests run, and not while `create` waits for places |
+| the same | `oracle-db.sh` | it sets PROCESSES: from before the lost PDBs are dropped until the instance takes a CONNECT again |
 
-`oracle-db.sh` takes the second while it holds the first, for a moment, when it drops the PDBs of lost runs; nobody takes the first while holding the second, and `create` holds the lock of one container only. The files are opened to read: Linux lets nobody open a file of another user in `/tmp` to write, and all users of the machine need the same lock.
+`oracle-db.sh` takes the second while it holds the first, only when it sets PROCESSES, so that no run makes a PDB between the look at the PDBs and the stop of the instance; `lost <container> held` leaves the lock to its caller. Nobody takes the first while holding the second, and `create` holds the lock of one container only. The files are opened to read: Linux lets nobody open a file of another user in `/tmp` to write, and all users of the machine need the same lock.
 
 ## Steps
 
@@ -70,7 +72,7 @@ Before each database and in each round of waiting `create` asks whether its run 
 - **All PDBs of a run in a container or none.** Two runs which each have half of theirs would wait for each other.
 - **The process in the name, not a lock file or a table.** The kernel knows which processes live; a descriptor held for the run would be inherited by the compile server which cargo starts, and outlive the run.
 - **12 tests at once in a suite, 6 programs at once in a test.** The two multiply, and most of `tests/oracle.rs` starts a `javac` and a `java` for each program: with one thread for each core and 16 programs, a run had some 100 `javac` at once. Suites which run side by side share the 12.
-- **PROCESSES is not raised while a run has PDBs there or a user of the tests is connected**, as that starts the instance again. `oracle-db.sh` fails with the names instead. Those of lost runs it drops first.
+- **PROCESSES is not raised while a run has PDBs there or a user of the tests is connected**, as that starts the instance again. `oracle-db.sh` fails with the names instead, also of a PDB which is not open. Those of lost runs it drops first.
 - **A container of one run has a port which Docker chooses.** The one which stays, or that of another run, may have 1521.
 
 ## Refusals
@@ -82,9 +84,14 @@ Before each database and in each round of waiting `create` asks whether its run 
 | `oracle-pdb.sh create` | `the run <pid> has ended: no databases for it` |
 | `oracle-test.sh` | `COBALTITE_ORACLE_SUITES: there is no suite <name>`; `COBALTITE_ORACLE_SUITES names no suite` |
 | `oracle-db.sh` | `PROCESSES of <container> is <n>, not <m>, and it cannot start again while tests use …` |
+| `oracle-db.sh`, `oracle-pdb.sh` | `the lock <file> cannot be read` |
+| `oracle-db.sh` | `<container> has no port` |
+| `oracle-db.sh` | `the databases of lost runs in <container> were not dropped` |
 
 ## Known limits
 
 - The first PDB on a machine whose disk is a new copy of an image takes 34 seconds in AL32UTF8 and 130 in JA16SJIS, as PDB$SEED is read from the image's store then.
 - A run which gets SIGTERM ends after the suite which runs, as bash waits for `cargo` first.
 - Whether the process of a run lives is asked on the machine of the containers. A run on another machine needs a process there which stands for it: not yet, as port 1521 is closed between the machines of the pool.
+- `oracle-db.sh` sees a run on FREEPDB1 only while it has a session there. A run which uses FREEPDB1 between two of its programs does not stop the instance from starting again.
+- TDB-22, TDB-33, TDB-34 and TDB-38 set PROCESSES or the owner of a lock, so `oracle-pdb-test.sh` has them only for the slot merge, and that is started by hand: the full merge test runs the script for the slot task.

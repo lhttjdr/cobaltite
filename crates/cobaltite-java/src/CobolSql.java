@@ -1848,11 +1848,6 @@ final class CobolSql {
             Cobol.unknownMark(area(p), why, p.name);
         }
 
-        /** `Memory::marks_unknown` */
-        boolean marksUnknown() {
-            return true;
-        }
-
         /** `Memory::hexadecimal` */
         BigDecimal hexadecimal(Place p) {
             String why = Cobol.unknownWhy(area(p));
@@ -2595,6 +2590,8 @@ final class CobolSql {
         /** COUNT */
         long count;
         List<AnsiEntry> items = new ArrayList<>();
+        /** After a DESCRIBE which ended with SQL-02149: no page says what it left in the descriptor. */
+        boolean unsure;
     }
 
     /** `AnsiData`: a copy of the values of the host variable when it was set (`values`), or the host variable itself (REF, `values` null). */
@@ -2725,6 +2722,9 @@ final class CobolSql {
         /** `Session::prepared_at` and `freed`: the database of AT (null for the default one) of each prepared statement, and those which RELEASE freed (`frees`). */
         HashMap<Key, String> preparedAt = new HashMap<>();
         HashSet<Key> freed = new HashSet<>();
+        /** `Session::unparsed` and `defined`: the statements whose last PREPARE ended with an error, and those whose PREPARE executed a data definition statement, with whether an EXECUTE followed (`notParsed`). */
+        HashSet<Key> unparsed = new HashSet<>();
+        HashMap<Key, Defined> defined = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
         /** `Session::source_dates` and `run_dates`: what SET OPTION set of dates and times in each source file, and last in any of them. */
         final HashMap<Integer, DateOptions> sourceDates = new HashMap<>();
@@ -2808,6 +2808,12 @@ final class CobolSql {
             HashSet<Key> fr = freed;
             freed = other.freed;
             other.freed = fr;
+            HashSet<Key> un = unparsed;
+            unparsed = other.unparsed;
+            other.unparsed = un;
+            HashMap<Key, Defined> de = defined;
+            defined = other.defined;
+            other.defined = de;
             HashMap<Key, Open> o = open;
             open = other.open;
             other.open = o;
@@ -2868,6 +2874,8 @@ final class CobolSql {
         HashMap<Key, Prepared> prepared = new HashMap<>();
         HashMap<Key, String> preparedAt = new HashMap<>();
         HashSet<Key> freed = new HashSet<>();
+        HashSet<Key> unparsed = new HashSet<>();
+        HashMap<Key, Defined> defined = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
         HashMap<Key, String> closed = new HashMap<>();
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
@@ -2876,6 +2884,8 @@ final class CobolSql {
     /** `Open`: a cursor which is open. */
     static final class Open {
         String text;
+        /** `Open::statement`: the name of its prepared statement, null for none. */
+        String statement;
         List<List<CobolDescription.Cell>> rows;
         List<At> at;
         long size;
@@ -2891,6 +2901,16 @@ final class CobolSql {
         List<Boolean> nationals;
         /** And those of its first FETCH which are of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW, whose RAW columns it defined as bytes. */
         List<Boolean> raws;
+        /** `Open::executed`: its statement is no query, which OPEN executed ({@code executedByOpen}). */
+        boolean executed;
+        /** `Open::stale`: its statement was prepared again after the OPEN, so its rows are not those of the cursor any more ({@code notClosed}). */
+        boolean stale;
+    }
+
+    /** `Defined`: what followed the PREPARE which executed a data definition statement ({@code notParsed}). */
+    private static final class Defined {
+        boolean executed;
+        boolean ended;
     }
 
     /** `At`: the rows which a cursor is on, from 1 on. */
@@ -5999,11 +6019,15 @@ final class CobolSql {
             switch (s.action.kind) {
                 case "ExecuteImmediate" -> other = dynamic;
                 case "Prepare" -> {
-                    if (s.describes != null) {
+                    // PREPARE of Pro*COBOL parses the text at the database, or executes a data definition statement.
+                    if (s.describes != null || dynamic != null && parsesAtPrepare(s, dynamic)) {
                         other = dynamic;
                     }
                 }
                 case "ExecutePrepared", "Describe" -> {
+                    if (isUnparsed(s, s.action.name)) {
+                        break;
+                    }
                     Prepared p = prepared(s.action.name);
                     other = p.text();
                     textCodes = p.codes();
@@ -6015,7 +6039,9 @@ final class CobolSql {
                         own = s.uses.subList(0, s.uses.size() - 1);
                     }
                     Query q = cursor().query;
-                    if (q.prepared != null) {
+                    if (q.prepared != null && isUnparsed(s, q.prepared)) {
+                        // `notParsed`
+                    } else if (q.prepared != null) {
                         Prepared p = prepared(q.prepared);
                         other = p.text();
                         textCodes = p.codes();
@@ -6076,6 +6102,7 @@ final class CobolSql {
             if (leading.isEmpty() || !leading.get(0).equals("CONNECT")) {
                 Result2 off = loggedOff(s, sessionAt);
                 if (off != null) {
+                    prepareFailed(s);
                     endedHere(s, off);
                     return;
                 }
@@ -6086,6 +6113,36 @@ final class CobolSql {
                 endedHere(s, closedHere);
                 return;
             }
+            // OPEN of a statement which is no query executes it, as EXECUTE does.
+            Sql executed = executedByOpen(s, other);
+            boolean opens = executed != null;
+            if (opens) {
+                s = executed;
+            }
+            Result2 notParsed = notParsed(s);
+            if (notParsed != null) {
+                if (opens && notParsed.ending.code >= 0) {
+                    openedByExecution();
+                }
+                endedHere(s, notParsed);
+                return;
+            }
+            Result2 noDescriptor = noDescriptor(s);
+            if (noDescriptor != null) {
+                if (opens || s.action.is("Open")) {
+                    openFailed();
+                }
+                endedHere(s, noDescriptor);
+                return;
+            }
+            // What the database does not parse at PREPARE needs a connection too (3-1).
+            if (s.oracle != null && s.action.is("Prepare") && other == null && notConnected()) {
+                prepareFailed(s);
+                endedHere(s, settled(-1012, CobolDatabase.stateOfOra(1012), NOT_LOGGED_ON));
+                return;
+            }
+            // Whether this PREPARE executes a data definition statement.
+            boolean defines = s.action.is("Prepare") && s.oracle != null && other != null && definesAtPrepare(other);
             Long forRows = s.rows != null && s.rows.wanted != null ? sqlNumber(s.rows.wanted) : null;
             List<String> inputs = binds(other == null ? "" : other).first;
             boolean isDynamic = s.action.is("ExecutePrepared") || s.action.is("Open") && cursor().query.prepared != null;
@@ -6100,10 +6157,19 @@ final class CobolSql {
                 }
                 values = oracleValues(s, other == null ? "" : other, used);
             } else if (s.oracle != null && isDynamic && !inputs.isEmpty() && s.uses.isEmpty()) {
-                throw wrong("not supported: " + shortly(s.text) + ", as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)");
+                throw wrong(refusedAt("USQ123", "not supported: " + shortly(s.text) + ", as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)"));
             }
-            if (s.intoAnsi != null && isDynamic) {
-                throw wrong(refusedAt("USQ027", "not supported: " + shortly(s.text) + ", as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)"));
+            if (s.oracle != null && isDynamic) {
+                returningInto(s, other == null ? "" : other, forRows);
+                // "Each place-holder ... must correspond to a host variable in the USING clause" (9-11), also where the answers tell what
+                // the statement gives. Of a text known in part it is not known (`notKnown`).
+                // With a descriptor or an SQLDA, whose items are counted before, a host variable is only that of FOR.
+                if (s.usingAnsi == null && s.usingOracle == null && !s.uses.isEmpty() && other != null && other.indexOf('\uFFFC') < 0) {
+                    List<String> names = CobolDatabase.boundDynamic(other).second;
+                    if (names.size() != s.uses.size()) {
+                        throw wrong(refusedAt("USQ123", notOneForOne(other, names, s.uses, shortly(s.text))));
+                    }
+                }
             }
             String executes = switch (s.action.kind) {
                 case "ExecuteImmediate", "ExecutePrepared" -> other;
@@ -6133,7 +6199,7 @@ final class CobolSql {
             sourceBytesKept(s);
             textInNlsLang(s);
             if (s.oracle != null) {
-                boolean dynamicText = s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
+                boolean dynamicText = defines || s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
                 List<String> w = CobolDescription.words(!dynamicText ? s.text : other == null ? "" : other);
                 boolean commits = !w.isEmpty() && w.get(0).equals("COMMIT") && !w.contains("FORCE") || definition(w) != null;
                 if (commits) {
@@ -6258,7 +6324,10 @@ final class CobolSql {
                 describe(s.describes, result.columns);
             }
             if (s.describesAnsi != null && code >= 0) {
-                ansiDescribe(s, s.describesAnsi, s.describesAnsiIsInput, other == null ? "" : other, result.columns);
+                Result2 error = ansiDescribe(s, s.describesAnsi, s.describesAnsiIsInput, other == null ? "" : other, result.columns);
+                if (error != null) {
+                    result = error;
+                }
             }
             if (s.describesOracle != null && code >= 0) {
                 oracleDescribe(s, other == null ? "" : other, result.columns);
@@ -6267,9 +6336,19 @@ final class CobolSql {
             tell(result, what, s);
             boolean warned = s.oracle != null && (truncated || !result.ending.warnings.isEmpty());
             session.outcome = outcome(description, s, result.ending, warned);
-            if (s.action.is("Prepare")) {
+            if (s.action.is("Prepare") && s.oracle != null && code < 0) {
+                prepareFailed(s);
+            } else if (s.action.is("Prepare")) {
                 Key key = new Key(program.source, s.action.name);
                 session.freed.remove(key);
+                session.unparsed.remove(key);
+                session.defined.remove(key);
+                if (defines) {
+                    session.defined.put(key, new Defined());
+                }
+                if (s.oracle != null) {
+                    preparedAgain(s.action.name);
+                }
                 if (dynamic != null && code >= 0) {
                     session.preparedAt.put(key, this.at == null ? null : this.at[1]);
                     session.prepared.put(key, new Prepared(dynamic, textCodes, textNotKnown));
@@ -6283,7 +6362,7 @@ final class CobolSql {
                 lockMayBeHeld();
             }
             String first = what.isEmpty() ? "" : what.get(0);
-            String definition = s.oracle != null ? definition(what) : null;
+            String definition = s.oracle != null ? definition(defines ? CobolDescription.words(other) : what) : null;
             String endedBy;
             if (definition != null) {
                 endedBy = definition;
@@ -6299,6 +6378,9 @@ final class CobolSql {
             if (endedBy != null) {
                 String database = this.at == null ? null : this.at[1];
                 session.closesCursors(endedBy, endedBy.equals("ROLLBACK"), s.oracle, s.openEsql, true, database);
+                if (endedBy.equals("COMMIT") || endedBy.equals("ROLLBACK")) {
+                    definitionsEnded(database);
+                }
                 transactionEnded(database, endedBy.equals("ROLLBACK"));
             }
             if (s.openEsql != null) {
@@ -6333,9 +6415,59 @@ final class CobolSql {
                     sessionChanged(database, "Maybe");
                 }
             }
+            if (opens && code >= 0) {
+                openedByExecution();
+            }
+            if (s.oracle != null && code < 0 && (opens || s.action.is("Open"))) {
+                openFailed();
+            }
             if (seen != null) {
                 seen.code = code;
             }
+        }
+
+        /**
+         * `Executing::executed_by_open`: OPEN of a cursor of a prepared statement which is no query, as the EXECUTE of that statement:
+         * "With non-queries, OPENing the cursor executes the dynamic SQL statement" (Pro*COBOL Programmer's Guide 10.2, 11-22); null for a
+         * query.
+         */
+        private Sql executedByOpen(Sql s, String other) {
+            if (s.oracle == null || !s.action.is("Open") || other == null || cursor().query.prepared == null) {
+                return null;
+            }
+            List<String> words = CobolDescription.words(other);
+            // Of a text known only in part OPEN tells that (`notKnown`): it may be a query.
+            if (words.isEmpty() || List.of("SELECT", "WITH", "(").contains(words.get(0)) || other.indexOf('\uFFFC') >= 0) {
+                return null;
+            }
+            Sql e = s.copy();
+            e.action = new Action();
+            e.action.kind = "ExecutePrepared";
+            e.action.name = cursor().query.prepared;
+            e.at = cursor().at;
+            return e;
+        }
+
+        /** `Executing::opened_by_execution`: the cursor is open after `executed_by_open`, and has no rows. */
+        private void openedByExecution() {
+            Key key = cursorKey();
+            if (session.database != null) {
+                try {
+                    session.database.close(cursorName(context, key));
+                } catch (CobolDatabase.Failed f) {
+                    // As `let _ = db.close(..)`.
+                }
+            }
+            Open open = new Open();
+            open.statement = cursor().query.prepared;
+            open.rows = List.of();
+            open.at = new ArrayList<>(List.of(At.row(0)));
+            open.size = 1;
+            open.holds = cursor().holds;
+            open.database = this.at == null ? null : this.at[1];
+            open.executed = true;
+            session.closed.remove(key);
+            session.open.put(key, open);
         }
 
         /**
@@ -6624,6 +6756,12 @@ final class CobolSql {
         /** `OPENED_AGAIN` of sql.rs: the text of SQL-02117 in Oracle Database Error Messages 19 (154-3) and 21 (158-3). */
         private static final String OPENED_AGAIN = "SQL-02117: Invalid SQL Cursor usage: trying to OPEN an OPENed cursor";
 
+        /** `OPEN_ELSEWHERE` of sql.rs: the text of SQL-02122 in Oracle Database Error Messages 10.2 (58-3) and 19 (154-3). */
+        private static final String OPEN_ELSEWHERE = "SQL-02122: Invalid OPEN or PREPARE for this database connection";
+
+        /** `NOT_PARSED` of sql.rs: the text of ORA-01003 in Oracle Database Error Messages 19 (72-14). */
+        private static final String NOT_PARSED = "ORA-01003: no statement parsed";
+
         /**
          * `closed_by_options` of sql.rs: whether {@code by} closed a cursor as the options of the precompiler have it (COMMIT, ROLLBACK, a
          * data definition statement; 3-11, 3-12, 14-11), not REQUEST BEGIN or END, SYNCPOINT, the commit of autocommit mode or RELEASE.
@@ -6651,12 +6789,29 @@ final class CobolSql {
                 return openedAgain(s);
             }
             boolean isFetch = s.action.is("Fetch");
+            // CURRENT OF is the row which the last FETCH got, of the statement before (`preparedAgain`).
+            WordAt[] current = s.oracle != null && s.action.is("Execute") ? currentOf(s.text) : null;
+            if (current != null) {
+                String name = current[2].word();
+                for (Map.Entry<Key, Open> e : session.open.entrySet()) {
+                    if (e.getKey().source() == program.source && isCursor(e.getKey().name(), name) && e.getValue().endedBy == null && e.getValue().stale) {
+                        throw wrong(staleCursor(shortly(s.text), name, "CURRENT OF"));
+                    }
+                }
+            }
             if (s.oracle == null || !isFetch && !s.action.is("Close")) {
                 return null;
             }
             Key key = cursorKey();
             Open o = session.open.get(key);
             String ended;
+            if (o != null && o.endedBy == null && o.executed && isFetch) {
+                throw wrong("not supported: " + shortly(s.text) + ", as OPEN executed the statement of the cursor " + key.name()
+                        + ", which is no query (Pro*COBOL Programmer's Guide 10.2, 11-22): FETCH returns the rows of a query (11-27), and no page says what it gives here");
+            }
+            if (o != null && o.stale && isFetch && (o.endedBy == null || !o.endedBy.equals(RELEASED) && !closedByOptions(o.endedBy))) {
+                throw wrong(staleCursor(shortly(s.text), key.name(), "a FETCH"));
+            }
             if (o == null) {
                 ended = session.closed.containsKey(key) ? "CLOSE closed the cursor " + key.name() : null;
             } else if (o.endedBy == null || !closedByOptions(o.endedBy) || o.forUpdate && isFetch) {
@@ -6752,16 +6907,22 @@ final class CobolSql {
          * again (Pro*COBOL Programmer's Guide 10.2, 14-22; Precompilers 1.8, Table 6-4): null. With MODE=ANSI, ANSI14 or ANSI13 it is
          * SQL-02117, SQLSTATE 24000, and nothing goes to the answers or the database (Oracle Database Error Messages 19, 154-3; 21,
          * 158-3; Table 8-4 on 8-24); the cursor stays open where it was. A cursor which REQUEST BEGIN or END may have closed is
-         * refused there at every level.
+         * refused there at every level. At another connection than the one where it is open it is SQL-02122 with MODE=ORACLE
+         * (`openedElsewhere`), and refused with the others.
          */
         private Result2 openedAgain(Sql s) {
-            if (s.oracle.mode.equals("Oracle")) {
-                return null;
-            }
             Key key = cursorKey();
             Open o = session.open.get(key);
             if (o == null) {
                 return null;
+            }
+            boolean elsewhere = isElsewhere(o);
+            if (s.oracle.mode.equals("Oracle")) {
+                return elsewhere ? openedElsewhere(s, key) : null;
+            }
+            if (o.endedBy == null && elsewhere) {
+                throw wrong("not supported: " + shortly(s.text) + ", as the cursor " + key.name()
+                        + " is open at another connection: with MODE=ANSI, ANSI14 and ANSI13 both SQL-02117, of an OPEN of an open cursor, and SQL-02122, of an OPEN at another connection, are for it (Database Error Messages 19, 154-3), and no page says which it is");
             }
             if (o.endedBy == null) {
                 Result2 r = new Result2();
@@ -6776,6 +6937,199 @@ final class CobolSql {
                         + ": with MODE=ANSI, ANSI14 and ANSI13 an OPEN of an open cursor is SQL-02117 (Database Error Messages 19, 154-3), but whether the cursor is still open no page says");
             }
             return null;
+        }
+
+        /** `Executing::is_elsewhere`: whether a cursor is at another connection than that of AT of the statement. */
+        private boolean isElsewhere(Open open) {
+            String at = this.at == null ? null : this.at[1];
+            return open.database == null || at == null ? open.database != at : !sameIgnoringCase(open.database, at);
+        }
+
+        /**
+         * `Executing::opened_elsewhere`: OPEN of the cursor `key`, which was opened at another connection, or PREPARE of its statement
+         * there: SQL-02122 (Database Error Messages 10.2, 58-3; 19, 154-3), SQLSTATE 82117 (Pro*COBOL Programmer's Guide 10.2, Table 8-4 on
+         * 8-27); null where the cursor is closed; refused where it may be.
+         */
+        private Result2 openedElsewhere(Sql s, Key key) {
+            Open o = session.open.get(key);
+            if (o == null) {
+                return null;
+            }
+            if (o.endedBy == null) {
+                return settled(-2122, "82117", OPEN_ELSEWHERE);
+            }
+            if (!o.endedBy.equals(RELEASED) && (o.unsettled || !closedByOptions(o.endedBy))) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + o.endedBy + " may have closed the cursor " + key.name()
+                        + ", which was opened at another connection: while it is open this is SQL-02122 (Database Error Messages 19, 154-3), but whether it still is no page says");
+            }
+            return null;
+        }
+
+        /** An error which needs neither the answers nor the database. */
+        private Result2 settled(int code, String state, String message) {
+            Result2 r = new Result2();
+            r.ending.code = code;
+            r.ending.state = state;
+            r.ending.message = message;
+            session.lastMessage = message;
+            return r;
+        }
+
+        /**
+         * `Executing::parses_at_prepare`: whether PREPARE of `text` with Pro*COBOL goes to the database, which parses it (Pro*COBOL Programmer's
+         * Guide 10.2, 9-14, E-55): with `connect`, but not the blocks and stored subprograms of `plsql = "mock"` and `"interpreter"`, nor a
+         * text known only in part.
+         */
+        private boolean parsesAtPrepare(Sql s, String text) {
+            CobolDescription.Database d = description.database;
+            if (s.oracle == null || d == null || d.connect() == null || text.indexOf('\uFFFC') >= 0) {
+                return false;
+            }
+            if (d.plsql().equals("database")) {
+                return true;
+            }
+            boolean call = !d.mock() && CobolDescription.words(text).stream().findFirst().map("CALL"::equals).orElse(false);
+            return !isPlsqlBlock(text) && !isStoredDdl(text) && !call;
+        }
+
+        /** `defines_at_prepare`: whether PREPARE of a text executes it, a data definition statement without place-holders (Precompilers 1.8, ch. 10; 9-4). */
+        private static boolean definesAtPrepare(String text) {
+            List<String> w = CobolDescription.words(text);
+            if (w.isEmpty() || !DEFINITIONS.contains(w.get(0)) || w.get(0).equals("ALTER") && w.size() > 1 && List.of("SESSION", "SYSTEM").contains(w.get(1))) {
+                return false;
+            }
+            try {
+                return CobolDatabase.boundDynamic(text).second.isEmpty();
+            } catch (CobolSql.Wrong e) {
+                return false;
+            }
+        }
+
+        /** `Executing::is_unparsed`: whether the last PREPARE of the statement `name` of Pro*COBOL ended with an error. */
+        private boolean isUnparsed(Sql s, String name) {
+            return s.oracle != null && session.unparsed.contains(new Key(program.source, name));
+        }
+
+        /**
+         * `Executing::not_parsed`: what a PREPARE before the statement, or an open cursor for the statement of a PREPARE, already settles.
+         * - EXECUTE, DESCRIBE and OPEN of a statement whose PREPARE ended with an error: ORA-01003 (Database Error Messages 19, 72-14), SQLSTATE
+         *   24000 (Pro*COBOL Programmer's Guide 10.2, Table 8-4); without a connection ORA-01012.
+         * - EXECUTE of a data definition statement, which PREPARE executed at the same connection: 0, and nothing is executed; another one
+         *   is the point USQ122, and so is the first after a COMMIT or ROLLBACK with MODE=ANSI (9-10). At another connection it is refused, as nothing executed it there (3-6).
+         * - PREPARE of the statement of a cursor which is open at another connection: `openedElsewhere`.
+         */
+        private Result2 notParsed(Sql s) {
+            if (s.oracle == null) {
+                return null;
+            }
+            String name;
+            switch (s.action.kind) {
+                case "Prepare" -> {
+                    List<Key> keys = new ArrayList<>();
+                    for (java.util.Map.Entry<Key, Open> e : session.open.entrySet()) {
+                        if (e.getKey().source() == program.source && s.action.name.equals(e.getValue().statement) && isElsewhere(e.getValue())) {
+                            keys.add(e.getKey());
+                        }
+                    }
+                    keys.sort(java.util.Comparator.comparing(Key::name));
+                    for (Key key : keys) {
+                        Result2 r = openedElsewhere(s, key);
+                        if (r != null) {
+                            return r;
+                        }
+                    }
+                    return null;
+                }
+                case "ExecutePrepared", "Describe" -> name = s.action.name;
+                case "Open" -> name = cursor().query.prepared;
+                default -> name = null;
+            }
+            if (name == null) {
+                return null;
+            }
+            Key key = new Key(program.source, name);
+            if (session.unparsed.contains(key)) {
+                if (s.action.is("Open")) {
+                    openFailed();
+                }
+                return notConnected() ? settled(-1012, CobolDatabase.stateOfOra(1012), NOT_LOGGED_ON) : settled(-1003, CobolDatabase.stateOfOra(1003), NOT_PARSED);
+            }
+            String at = this.at == null ? null : this.at[1];
+            String prepared = session.preparedAt.get(key);
+            boolean isHere = prepared == null || at == null ? prepared == at : sameIgnoringCase(prepared, at);
+            Defined defined = session.defined.get(key);
+            if (!s.action.is("ExecutePrepared") || defined == null) {
+                return null;
+            }
+            if (!isHere) {
+                throw wrong("not supported: " + shortly(s.text) + ", as PREPARE executed the data definition statement " + key.name()
+                        + " (Pro*COBOL Programmer's Guide 10.2, 9-4) at another connection: AT names this one now (3-6), where nothing executed it, and no page says what this gives; prepare it at this connection to execute it here");
+            }
+            boolean isAnsi = s.oracle.mode.equals("Ansi") || s.oracle.mode.equals("Ansi14");
+            if (defined.executed || defined.ended && isAnsi) {
+                String why = defined.executed
+                        ? "an EXECUTE or OPEN of it followed already: no page says whether another one executes it again"
+                        : "a COMMIT or ROLLBACK followed, after which MODE=ANSI needs another PREPARE (9-10): no page says whether EXECUTE without it executes the statement again";
+                Unspecified.Decision d = decide("USQ122");
+                if (d == null || !d.accepted || !d.value.equals("nothing")) {
+                    throw wrong(refusedAtDecided("USQ122", d, "not supported: " + shortly(s.text) + ", as PREPARE executed the data definition statement " + key.name()
+                            + " (Pro*COBOL Programmer's Guide 10.2, 9-4) and " + why + "; prepare it again, or use EXECUTE IMMEDIATE, to execute it again"));
+                }
+                noted(d);
+            }
+            defined.executed = true;
+            return new Result2();
+        }
+
+        /**
+         * `Executing::prepare_failed`: what the session knows of the statement of a PREPARE which ended with an error: nothing is parsed
+         * (`notParsed`), also where an earlier PREPARE of it was good. Of another statement nothing.
+         */
+        private void prepareFailed(Sql s) {
+            if (s.oracle == null || !s.action.is("Prepare")) {
+                return;
+            }
+            Key key = new Key(program.source, s.action.name);
+            session.freed.remove(key);
+            session.defined.remove(key);
+            session.preparedAt.remove(key);
+            session.prepared.remove(key);
+            session.unparsed.add(key);
+            preparedAgain(s.action.name);
+        }
+
+        /** `Executing::prepared_again`: the open cursors for the statement `name`, which a PREPARE replaced (Pro*COBOL Programmer's Guide 10.2, C-6). */
+        private void preparedAgain(String name) {
+            for (java.util.Map.Entry<Key, Open> e : session.open.entrySet()) {
+                if (e.getKey().source() == program.source && name.equals(e.getValue().statement)) {
+                    e.getValue().stale = true;
+                }
+            }
+        }
+
+        /**
+         * `Executing::open_failed`: after an OPEN which ended with an error, where the cursor was open before: it gave no rows, and those of the
+         * OPEN before it are not its, so the cursor is one whose OPEN failed, as where it was not open before (USQ077).
+         */
+        private void openFailed() {
+            Key key = cursorKey();
+            session.open.remove(key);
+            session.currentRows.remove(key);
+        }
+
+        /** `stale_cursor` */
+        private static String staleCursor(String statement, String cursor, String what) {
+            return "not supported: " + statement + ", as the statement of the cursor " + cursor
+                    + " was prepared again after the cursor was opened: the program has to open the cursor again (Pro*COBOL Programmer's Guide 10.2, C-6), and no page says what "
+                    + what + " before that gives";
+        }
+
+        /** `Session::definitions_ended`: after COMMIT or ROLLBACK at {@code database}, for MODE=ANSI (Pro*COBOL Programmer's Guide 10.2, 9-10). */
+        private void definitionsEnded(String database) {
+            for (Map.Entry<Key, Defined> e : session.defined.entrySet()) {
+                String at = session.preparedAt.get(e.getKey());
+                e.getValue().ended |= at == null || database == null ? at == database : sameIgnoringCase(at, database);
+            }
         }
 
         /** `Executing::freed_statement` */
@@ -6805,7 +7159,7 @@ final class CobolSql {
             boolean endsTransaction = first.equals("COMMIT") || first.equals("ROLLBACK");
             if (endsTransaction) {
                 String why = "the statistics of the cursor cache in the ORACA, which COMMIT and ROLLBACK set from what SQLLIB did (Pro*COBOL Programmer's Guide 10.2, 8-20)";
-                oracaNotKnown(area.statistics, program.uses.oracaStatistics, why);
+                areaNotKnown(area.statistics, why);
             }
             if (endsTransaction || first.equals("CONNECT") || s.action.is("Fetch")) {
                 return;
@@ -6827,13 +7181,12 @@ final class CobolSql {
                 throw wrong("ORASTXTF is " + (f == null ? "not a whole number" : f.toString()) + ", and the Pro*COBOL Programmer's Guide 10.2 only tells what 0 to 3 do (8-19)");
             }
             List<Place> places = List.of(area.textLength, area.text, area.fileLength, area.file, area.line);
-            boolean reads = program.uses.oracaText;
             if (session.unknown != null) {
-                oracaNotKnown(places, reads, "the ORACA after " + session.unknown);
+                areaNotKnown(places, "the ORACA after " + session.unknown);
                 return;
             }
             if (session.cutByBlock != null && !saved && f.equals(BigInteger.TWO)) {
-                oracaNotKnown(places, reads, "the ORACA after " + session.cutByBlock);
+                areaNotKnown(places, "the ORACA after " + session.cutByBlock);
                 return;
             }
             if (!saved) {
@@ -6844,7 +7197,7 @@ final class CobolSql {
             String text = this.parsed;
             if (text == null || !parses) {
                 String why = refusedAt("USQ028", "the ORACA after " + shortly(s.text) + ", as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)");
-                oracaNotKnown(places, reads, why);
+                areaNotKnown(places, why);
                 return;
             }
             if (!s.hasSource) {
@@ -6858,7 +7211,7 @@ final class CobolSql {
             try {
                 bytes = statementBytes(text, session.lastStatementCodes, session.lastStatementNotKnown, size, gives);
             } catch (Wrong why) {
-                oracaNotKnown(List.of(area.textLength, area.text), reads, why.getMessage());
+                areaNotKnown(List.of(area.textLength, area.text), why.getMessage());
             }
             if (bytes != null) {
                 giveBytes(area.text, bytes, text);
@@ -6866,7 +7219,7 @@ final class CobolSql {
                 try {
                     all = statementBytes(text, session.lastStatementCodes, session.lastStatementNotKnown, Integer.MAX_VALUE, "ORASTXTL of the ORACA counts");
                 } catch (Wrong why) {
-                    oracaNotKnown(List.of(area.textLength), reads, why.getMessage());
+                    areaNotKnown(List.of(area.textLength), why.getMessage());
                 }
                 if (all != null) {
                     setPlace(area.textLength, whole(all.length));
@@ -6878,7 +7231,7 @@ final class CobolSql {
             try {
                 name = fileNameBytes(s.sourceFile, s.encoding, Math.min(m.rawBytes(area.file).length, 70));
             } catch (Wrong why) {
-                oracaNotKnown(List.of(area.fileLength, area.file), reads, why.getMessage());
+                areaNotKnown(List.of(area.fileLength, area.file), why.getMessage());
             }
             if (name != null) {
                 if (isAsciiBytes(name)) {
@@ -6973,18 +7326,12 @@ final class CobolSql {
         /** `Executing::sqlca_not_known`: a field of the SQLCA whose contents are not known after the statement. */
         void sqlcaNotKnown(Place p, boolean looks, String why) {
             if (looks || program.uses.whole || program.uses.passes) {
-                oracaNotKnown(List.of(p), looks || program.uses.whole, why);
+                areaNotKnown(List.of(p), why);
             }
         }
 
-        /** `Executing::oraca_not_known` */
-        void oracaNotKnown(List<Place> places, boolean reads, String why) {
-            if (!m.marksUnknown()) {
-                if (reads) {
-                    throw wrong("not supported in a compiled program which looks at them: " + why);
-                }
-                return;
-            }
+        /** `Executing::area_not_known`: fields of the SQLCA or the ORACA whose contents are not known; the program ends where it looks at one. */
+        void areaNotKnown(List<Place> places, String why) {
             for (Place p : places) {
                 m.notKnown(p, why);
             }
@@ -7339,6 +7686,12 @@ final class CobolSql {
                         throw wrong("not supported: the answer in line " + a.line + " of the description of the input has true or false for a descriptor, " + why + ": " + shortly(s.text));
                     }
                 }
+                // "Processing stops at the row that caused the error" (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-8): the rows before it.
+                boolean hasTables = s.oracle != null && s.into.stream().anyMatch(h -> h.occurs != null) && !s.action.is("Open");
+                if (a.line != 0 && a.ending.code < 0 && a.rows != null && !hasTables) {
+                    throw wrong("the answer in line " + a.line + " of the description of the input has rows and an error, which only SELECT INTO and FETCH of "
+                            + "Pro*COBOL into host tables have, the rows before the error (Programmer's Guide 10.2, 7-6, 8-8): " + shortly(s.text));
+                }
             }
             boolean dynamicBlock = (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && isPlsqlBlock(other);
             if (answer != null) {
@@ -7383,6 +7736,7 @@ final class CobolSql {
                     String database = this.at == null ? null : this.at[1];
                     Open open = new Open();
                     open.text = text;
+                    open.statement = c.query.prepared;
                     open.rows = a.rows;
                     open.at = new ArrayList<>(List.of(At.row(0)));
                     open.size = 1;
@@ -7448,9 +7802,12 @@ final class CobolSql {
                                 o.at.clear();
                             }
                         }
+                        // An error at a row of host tables: the rows before it count (7-6), those of the database or of an answer which has
+                        // them and no `row-count`.
+                        boolean stopped = result.ending.code < 0 && s.oracle != null && n != null && !scrolls && hasRowsBefore(a);
                         // OpenESQL keeps the count of `severalRows`, "the number of rows actually fetched" by this FETCH (FETCH,
                         // HRDBRHESQL0I of Visual COBOL 11.0).
-                        if ((n != null || s.oracle != null) && s.openEsql == null && (!s.into.isEmpty() || s.intoAnsi != null || s.intoOracle != null) && !isRowset && result.ending.code >= 0) {
+                        if ((n != null || s.oracle != null) && s.openEsql == null && (!s.into.isEmpty() || s.intoAnsi != null || s.intoOracle != null) && !isRowset && (result.ending.code >= 0 || stopped)) {
                             Open open = session.open.get(key);
                             // A scrollable cursor of Pro*COBOL: the largest number of a row which it processed (Pro*C/C++
                             // Programmer's Guide 19c, 8.4.4); the answer tells the number of the row where it is now.
@@ -7467,8 +7824,8 @@ final class CobolSql {
                                 all = open.fetched;
                             }
                             result.count = all;
-                            if (at != null) {
-                                // It is where the cursor is, not SQLERRD(3).
+                            if (at != null || stopped) {
+                                // It is where the cursor is, or the rows of this FETCH alone, not SQLERRD(3).
                                 result.ending.rows = null;
                             }
                         }
@@ -7705,9 +8062,15 @@ final class CobolSql {
                 if (gotRows >= 1 && gotRows < n && !a.tellsCode) {
                     throw lacks(a, "sqlcode", "there are less rows than in the tables");
                 }
-                return severalRows(s, a, n, description);
+                Result2 result = severalRows(s, a, n, description);
+                // The rows of an answer before its error (7-6).
+                if (s.oracle != null && result.ending.code < 0 && hasRowsBefore(a)) {
+                    result.ending.rows = result.rows.size();
+                }
+                return result;
             }
-            if (!s.into.isEmpty()) {
+            // The row of RETURNING goes into the INTO descriptor of EXECUTE and OPEN (10-17, 10-18).
+            if (!s.into.isEmpty() || s.intoAnsi != null) {
                 Result2 r = singleRow(s, required(answer, error), description);
                 Integer count = s.oracle != null && r.ending.code >= 0 ? Integer.valueOf(r.rows.size()) : null;
                 if (r.count == null) {
@@ -7925,6 +8288,27 @@ final class CobolSql {
             return block ? !d.mock() : d.connect() != null;
         }
 
+        /** `Executing::not_connected`: whether the program is not logged on to the database of the statement; false too where the answers stand for it. */
+        private boolean notConnected() {
+            CobolDescription.Database d = description.database;
+            if (d == null || d.connect() == null) {
+                return false;
+            }
+            if (session.database == null) {
+                session.database = CobolDatabase.open(description);
+            }
+            session.database.at((context == 0 ? "" : Long.toUnsignedString(context)) + "@" + (this.at == null ? "" : this.at[1]));
+            try {
+                session.database.connected();
+                return false;
+            } catch (CobolDatabase.Failed f) {
+                if (f.code == null) {
+                    throw wrong(f.getMessage());
+                }
+                return true;
+            }
+        }
+
         /** `Executing::from_database`: what the database of [database] gives to a statement. */
         CobolDescription.Answer fromDatabase(Sql s, String other, List<CobolDescription.Pair<String, String>> allValues) {
             String text = shortly(s.text);
@@ -7941,8 +8325,10 @@ final class CobolSql {
             // FOR n with a descriptor of ANSI dynamic SQL or an SQLDA: n elements of each value, for a batch of rows of EXECUTE and FETCH
             // (Pro*COBOL Programmer's Guide 10.2, "Using Tables for Bulk Operations", 10-7; "Using Host Tables with Method 4", 11-33).
             Integer descriptorN = byDescriptor && s.rows != null ? (Integer) (int) rowCount(s, null) : null;
-            if ((s.intoAnsi != null || s.intoOracle != null) && !s.action.is("Fetch")) {
-                throw refuseWithDatabase("INTO a descriptor or an SQLDA other than that of FETCH", text);
+            // The INTO descriptor of EXECUTE is for RETURNING (10-17; `returningInto`).
+            boolean isReturning = s.intoAnsi != null && s.action.is("ExecutePrepared");
+            if ((s.intoAnsi != null || s.intoOracle != null) && !s.action.is("Fetch") && !isReturning) {
+                throw refuseWithDatabase("INTO a descriptor or an SQLDA other than that of FETCH and of RETURNING", text);
             }
             if (s.describesAnsi != null && !s.describesAnsiIsInput && s.oracle.typeCodeAnsi) {
                 throw refuseWithDatabase("DESCRIBE OUTPUT with TYPE_CODE=ANSI, as no guide tells which ANSI code a NUMBER, a CHAR or a DATE column gets (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-9, 10-12)", text);
@@ -8278,6 +8664,8 @@ final class CobolSql {
             // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansiRaws`), and so the buffers of an
             // SQLDA of Method 4 (`oracleRaws`).
             List<Boolean> ansiRaws = !s.action.is("Fetch") ? List.of() : s.intoAnsi != null ? ansiRaws(s.oracle, s.intoAnsi) : s.intoOracle != null ? oracleRaws(s.intoOracle) : List.of();
+            // What the items of the INTO descriptor of RETURNING get, as the host variables of a static one.
+            List<CobolDatabase.Returning> returned = isReturning ? ansiReturned(s.oracle, s.intoAnsi) : List.of();
             CobolDatabase.Database db = session.database;
             db.at(connection);
             // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
@@ -8383,33 +8771,7 @@ final class CobolSql {
                                     marks.add(":" + (b.second.size() + k));
                                 }
                                 String t = b.first.stripTrailing() + " INTO " + String.join(", ", marks);
-                                CobolDatabase.Returned r = db.returning(t, chosen(binds, b.second), intoReturns);
-                                CobolDescription.Ending ending = changed(first, r.count(), nothingFound, mode).ending;
-                                if (r.rows().isEmpty() && ending.code != 0) {
-                                    return ofDatabase(null, new ArrayList<>(), ending);
-                                }
-                                if (r.rows().size() == 1) {
-                                    List<CobolDescription.Cell> row = new ArrayList<>();
-                                    List<String> one = r.rows().get(0);
-                                    List<byte[]> oneChars = r.chars().get(0);
-                                    for (int k = 0; k < one.size(); k++) {
-                                        CobolDatabase.Returning kind = intoReturns.get(k);
-                                        row.add(one.get(k) == null ? CobolDescription.Cell.NULL
-                                                : CobolDescription.Cell.value(kind.isNumber() ? valueOf(one.get(k), true)
-                                                        : kind.isNational() ? CobolDescription.Value.text(one.get(k))
-                                                        : kind.isRaw() ? CobolDescription.Value.bytes(oneChars.get(k))
-                                                        : kind.isText() ? (oneChars.get(k) != null ? CobolDescription.Value.chars(oneChars.get(k)) : valueOf(one.get(k), false))
-                                                        : CobolDescription.Value.text("")));
-                                    }
-                                    List<List<CobolDescription.Cell>> rows = new ArrayList<>();
-                                    rows.add(row);
-                                    return ofDatabase(rows, new ArrayList<>(), ending);
-                                }
-                                if (r.rows().isEmpty()) {
-                                    // No row without NOT FOUND: only MERGE does that (USQ013 retired), whose RETURNING the grammar does not take.
-                                    throw wrong("RETURNING returned no row and the statement did not end with NOT FOUND, which only MERGE does, whose RETURNING Cobaltite does not take: a defect of Cobaltite: " + text);
-                                }
-                                throw wrong(RETURNING_ROWS + ": " + text);
+                                return returnedRow(db, t, chosen(binds, b.second), intoReturns, first, nothingFound, mode, text);
                             }
                             CobolDescription.Pair<String, List<Integer>> b = toBind(s.text, isDynamic, binds, hosts);
                             // As many rows as it can take, a row or as many as the smallest table has (7-5), and one more, to
@@ -8432,6 +8794,9 @@ final class CobolSql {
                                 db.close(SELECTED);
                             } catch (CobolDatabase.Failed f) {
                                 // As `let _ = db.close(SELECTED)`.
+                            }
+                            if (failed != null && selectRows != null) {
+                                return stoppedAt(failed, most, text);
                             }
                             if (failed != null) {
                                 throw failed;
@@ -8478,7 +8843,7 @@ final class CobolSql {
                             String name = current[2].word();
                             String rowid = null;
                             for (Map.Entry<Key, Open> e : session.open.entrySet()) {
-                                if (e.getKey().source() == source && asciiEqualsIgnoreCase(e.getKey().name(), name) && e.getValue().endedBy == null) {
+                                if (e.getKey().source() == source && isCursor(e.getKey().name(), name) && e.getValue().endedBy == null) {
                                     rowid = session.currentRows.get(e.getKey());
                                     break;
                                 }
@@ -8530,7 +8895,7 @@ final class CobolSql {
                                     given.add(CobolDatabase.Bound.one(binds.get(p).copy()));
                                 }
                             }
-                            boolean[] reads = CobolDatabase.rawReads(db, t, scalars(given));
+                            boolean[] reads = CobolDatabase.rawReads(db, t, scalars(given), List.of());
                             boolean charf = charfGiven(t, given);
                             usq051Before(db, charf, text);
                             try {
@@ -8542,7 +8907,7 @@ final class CobolSql {
                             usq056After(db, text);
                             usq068After(db, text);
                             tableTexts(places, given, hosts);
-                            List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets = tableSets(reads, places, columns, given, hosts);
+                            List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets = tableSets(t, reads, places, columns, given, hosts, text);
                             List<List<CobolDescription.Cell>> row = null;
                             int at = places.indexOf(null);
                             if (at >= 0) {
@@ -8565,7 +8930,7 @@ final class CobolSql {
                         for (Integer p : places) {
                             given.add(p == null ? new CobolDatabase.Bind(null, returnsKind) : binds.get(p).copy());
                         }
-                        boolean[] reads = CobolDatabase.rawReads(db, t, given);
+                        boolean[] reads = CobolDatabase.rawReads(db, t, given, List.of());
                         boolean charf = charfGivenOnes(t, given);
                         usq051Before(db, charf, text);
                         try {
@@ -8585,15 +8950,35 @@ final class CobolSql {
                             }
                         }
                         int r = places.indexOf(null);
-                        return ofDatabase(r < 0 ? null : oneCell(given.get(r)), sets(reads, at, binds, back, hosts), new CobolDescription.Ending());
+                        return ofDatabase(r < 0 ? null : oneCell(given.get(r)), sets(t, reads, at, binds, back, hosts, text), new CobolDescription.Ending());
                     }
-                    // It is parsed when it is executed.
+                    // `other`: the text which the database parses, or executes as a data definition statement (`parsesAtPrepare`,
+                    // `definesAtPrepare`); any other text waits for EXECUTE.
                     case "Prepare" -> {
+                        if (other == null) {
+                            return done(null);
+                        }
+                        if (definesAtPrepare(other)) {
+                            db.execute(CobolDatabase.boundDynamic(other).first, new ArrayList<>());
+                            return compiled(db, false, text);
+                        }
+                        db.parse(CobolDatabase.parsedDynamic(other));
                         return done(null);
                     }
                     case "ExecuteImmediate", "ExecutePrepared" -> {
                         CobolDescription.Pair<String, List<Integer>> b = toBind(other == null ? "" : other, isDynamic, binds, hosts);
                         String t = b.first;
+                        if (isPlsqlBlock(t)) {
+                            refuseTwoPlaces(t, ofUsing(b.second, hosts), text);
+                        }
+                        if (isReturning) {
+                            List<String> marks = new ArrayList<>();
+                            for (int k = 1; k <= returned.size(); k++) {
+                                marks.add(":" + (b.second.size() + k));
+                            }
+                            List<String> tw = CobolDescription.words(t);
+                            return returnedRow(db, t.stripTrailing() + " INTO " + String.join(", ", marks), chosen(binds, b.second), returned, tw.isEmpty() ? "" : tw.get(0), nothingFound, mode, text);
+                        }
                         if (tableRows != null) {
                             List<String> tw = CobolDescription.words(t);
                             return many(db, t, chosenRows(rowsOfBinds, b.second), tw.isEmpty() ? "" : tw.get(0), nothingFound, mode);
@@ -8614,12 +8999,12 @@ final class CobolSql {
                                 }
                                 asked.add(one);
                             }
-                            boolean[] reads = CobolDatabase.rawReads(db, t, asked);
+                            boolean[] reads = CobolDatabase.rawReads(db, t, asked, ofUsing(b.second, hosts));
                             for (int r = 0; r < times.size(); r++) {
                                 List<CobolDatabase.Bind> given = times.get(r);
-                                List<String> before = new ArrayList<>();
+                                List<CobolDatabase.Bind> before = new ArrayList<>();
                                 for (CobolDatabase.Bind one : given) {
-                                    before.add(one.value);
+                                    before.add(one.copy());
                                 }
                                 boolean charf = charfGivenOnes(t, given);
                                 usq051Before(db, charf, text);
@@ -8637,7 +9022,7 @@ final class CobolSql {
                                 usq068After(db, text);
                                 for (int k = 0; k < b.second.size(); k++) {
                                     CobolDatabase.Bind after = given.get(k);
-                                    if (rawKept(reads, k, before.get(k), after)) {
+                                    if (!isTaken(k, b.second, before, given, CobolDatabase.surelyGiven(t), reads, hosts, text) || rawKept(reads, k, before.get(k).value, after)) {
                                         continue;
                                     }
                                     back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after)));
@@ -8652,7 +9037,7 @@ final class CobolSql {
                             for (int i : b.second) {
                                 given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), columns.get(i)) : CobolDatabase.Bound.one(binds.get(i).copy()));
                             }
-                            boolean[] reads = CobolDatabase.rawReads(db, t, scalars(given));
+                            boolean[] reads = CobolDatabase.rawReads(db, t, scalars(given), ofUsing(b.second, hosts));
                             boolean charf = charfGiven(t, given);
                             usq051Before(db, charf, text);
                             try {
@@ -8664,10 +9049,10 @@ final class CobolSql {
                             usq056After(db, text);
                             usq068After(db, text);
                             tableTexts(places, given, hosts);
-                            return ofDatabase(null, tableSets(reads, places, columns, given, hosts), new CobolDescription.Ending());
+                            return ofDatabase(null, tableSets(t, reads, places, columns, given, hosts, text), new CobolDescription.Ending());
                         }
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
-                        boolean[] reads = isPlsqlBlock(t) ? CobolDatabase.rawReads(db, t, given) : new boolean[0];
+                        boolean[] reads = isPlsqlBlock(t) ? CobolDatabase.rawReads(db, t, given, ofUsing(b.second, hosts)) : new boolean[0];
                         boolean charf = charfGivenOnes(t, given);
                         usq051Before(db, charf, text);
                         long n;
@@ -8684,7 +9069,7 @@ final class CobolSql {
                             String f = tw.isEmpty() ? "" : tw.get(0);
                             return List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(f) ? changed(f, n, nothingFound, mode) : compiled(db, false, text);
                         }
-                        return ofDatabase(null, sets(reads, b.second, binds, given, hosts), new CobolDescription.Ending());
+                        return ofDatabase(null, sets(t, reads, b.second, binds, given, hosts, text), new CobolDescription.Ending());
                     }
                     case "Open" -> {
                         Cursor c = declared;
@@ -8770,18 +9155,21 @@ final class CobolSql {
                                 rows.add(new ArrayList<>(got.row()));
                             }
                         } else {
-                            rows = db.fetch(cursor, rowsWanted, lobInto);
+                            try {
+                                rows = db.fetch(cursor, rowsWanted, lobInto);
+                            } catch (CobolDatabase.Failed f) {
+                                if (fetchesTables || fetchesN != null) {
+                                    CobolDescription.Answer stopped = stoppedAt(f, rowsWanted, text);
+                                    if (declared != null && declared.currentOf) {
+                                        takeRowids(session.currentRows, key, stopped.rows);
+                                    }
+                                    return stopped;
+                                }
+                                throw f;
+                            }
                         }
                         if (declared != null && declared.currentOf) {
-                            CobolDescription.Cell last = rows.isEmpty() || rows.get(0).isEmpty() ? null : rows.get(0).remove(rows.get(0).size() - 1);
-                            if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isText()) {
-                                session.currentRows.put(key, last.value.text);
-                            } else if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isChars() && last.value.ascii() != null) {
-                                // The ROWID as CHAR data, which is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
-                                session.currentRows.put(key, last.value.ascii());
-                            } else {
-                                session.currentRows.remove(key);
-                            }
+                            takeRowids(session.currentRows, key, rows);
                         }
                         Integer at = position != null && position <= Integer.MAX_VALUE ? (int) (long) position : null;
                         boolean ended = (fetchesTables || fetchesN != null) && rows.size() < rowsWanted || intoAnsi && rows.isEmpty();
@@ -8845,7 +9233,15 @@ final class CobolSql {
                             session.variables.get(definesHandle).nationals = definesNationals;
                             session.variables.get(definesHandle).raws = definesRaws;
                         }
-                        List<List<CobolDescription.Cell>> rows = db.fetch(variable, rowsWanted, new ArrayList<>());
+                        List<List<CobolDescription.Cell>> rows;
+                        try {
+                            rows = db.fetch(variable, rowsWanted, new ArrayList<>());
+                        } catch (CobolDatabase.Failed f) {
+                            if (fetchesTables) {
+                                return stoppedAt(f, rowsWanted, text);
+                            }
+                            throw f;
+                        }
                         int code = fetchesTables && rows.size() < rowsWanted ? nothingFound : 0;
                         return ofDatabase(rows, new ArrayList<>(), ending(code, null, null, null));
                     }
@@ -8866,6 +9262,42 @@ final class CobolSql {
                 throw wrong(f.getMessage() + ": " + text);
             }
             return ofDatabase(null, new ArrayList<>(), failedEnding(f));
+        }
+
+        /** `rowid_of`: the ROWID behind the columns of a cursor of CURRENT OF, also as CHAR data, which is ASCII. */
+        private static String rowidOf(CobolDescription.Cell cell) {
+            if (cell.is != CobolDescription.Cell.Is.VALUE) {
+                return null;
+            }
+            return cell.value.isText() ? cell.value.text : cell.value.isChars() ? cell.value.ascii() : null;
+        }
+
+        /**
+         * `take_rowids`: takes the ROWID behind the columns, which is none of them, from each row of a FETCH of a cursor of CURRENT OF, and
+         * keeps that of the last: CURRENT OF is "the latest row returned by a FETCH" (Pro*COBOL Programmer's Guide 10.2, 7-13). Without a
+         * row there is none.
+         */
+        private static void takeRowids(Map<Key, String> currentRows, Key cursor, List<List<CobolDescription.Cell>> rows) {
+            currentRows.remove(cursor);
+            for (List<CobolDescription.Cell> row : rows) {
+                String rowid = row.isEmpty() ? null : rowidOf(row.remove(row.size() - 1));
+                if (rowid != null) {
+                    currentRows.put(cursor, rowid);
+                } else {
+                    currentRows.remove(cursor);
+                }
+            }
+        }
+
+        /**
+         * `stopped_at`: FETCH or SELECT INTO with host tables which an error stopped after some rows: they are returned, and SQLERRD(3)
+         * has them (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-9). For FETCH the fetches before are added by the caller.
+         */
+        private static CobolDescription.Answer stoppedAt(CobolDatabase.Failed f, int most, String text) {
+            CobolDescription.Answer a = finish(f, text);
+            a.rows = new ArrayList<>(f.before.subList(0, Math.min(most, f.before.size())));
+            a.ending.rows = a.rows.size();
+            return a;
         }
 
         /** `many`: INSERT, UPDATE, DELETE or MERGE with host tables, executed once for all `rows` (G 7-9 to 7-12, 7-6). */
@@ -8994,7 +9426,7 @@ final class CobolSql {
             return rows;
         }
 
-        private static boolean asciiEqualsIgnoreCase(String a, String b) {
+        static boolean asciiEqualsIgnoreCase(String a, String b) {
             if (a.length() != b.length()) {
                 return false;
             }
@@ -9030,12 +9462,12 @@ final class CobolSql {
         }
 
         /** The text for the database, and for each of its bind variables which host variable (or value of USING) it is. */
-        private static CobolDescription.Pair<String, List<Integer>> toBind(String text, boolean isDynamic, List<CobolDatabase.Bind> binds, List<Host> hosts) {
+        private CobolDescription.Pair<String, List<Integer>> toBind(String text, boolean isDynamic, List<CobolDatabase.Bind> binds, List<Host> hosts) {
             CobolDescription.Pair<String, List<String>> b = isDynamic ? CobolDatabase.boundDynamic(text) : CobolDatabase.bound(text);
             List<Integer> at = new ArrayList<>();
             if (isDynamic) {
                 if (b.second.size() != binds.size()) {
-                    throw wrong("not supported with a database yet: bind variables which are not one for one with the host variables of USING: " + text);
+                    throw wrong(refusedAt("USQ123", notOneForOne(text, b.second, hosts, text)));
                 }
                 for (int i = 0; i < b.second.size(); i++) {
                     at.add(i);
@@ -9050,6 +9482,25 @@ final class CobolSql {
                 }
             }
             return new CobolDescription.Pair<>(b.first, at);
+        }
+
+        /** `not_one_for_one`: why the place-holders `names` of the statement `prepared`, one for each appearance, and the host variables of USING are not one for one (USQ123). */
+        private static String notOneForOne(String prepared, List<String> names, List<Host> hosts, String text) {
+            List<String> distinct = names.stream().distinct().toList();
+            List<String> again = distinct.stream().filter(n -> java.util.Collections.frequency(names, n) > 1).toList();
+            if (again.isEmpty() || distinct.size() != hosts.size()) {
+                return "not supported: bind variables which are not one for one with the host variables of USING, for which the manual does not tell what happens (Pro*COBOL Programmer's Guide 10.2, 9-11): " + text;
+            }
+            List<String> words = CobolDescription.words(prepared);
+            boolean isBlock = isPlsqlBlock(prepared) || !words.isEmpty() && words.get(0).equals("CALL");
+            String t = isBlock ? CobolDatabase.boundDynamic(prepared).first : "";
+            List<String> several = again.stream().filter(n -> isBlock && CobolDatabase.mayBeGiven(t, names, n) > 1).map(n -> ":" + n).toList();
+            String write = several.isEmpty()
+                    ? "write USING " + String.join(", ", names.stream().map(n -> hosts.get(distinct.indexOf(n)).name).toList())
+                    : "give a host variable for each appearance, and a different one for each to which the block gives, or as an argument of a call may give, a value, as for " + String.join(", ", several);
+            return "not supported: the place-holder " + String.join(", ", again.stream().map(n -> ":" + n + " appears " + java.util.Collections.frequency(names, n) + " times").toList())
+                    + ", and each appearance must correspond to a host variable of USING, which has " + hosts.size()
+                    + " (Pro*COBOL Programmer's Guide 10.2, 9-11, 9-22): " + write + "; no page says what happens otherwise: " + text;
         }
 
         private static CobolDescription.ItemName itemName(String host) {
@@ -9072,6 +9523,169 @@ final class CobolSql {
             return after.kind.equals("Raw") && sent.equals(after.value == null ? "" : after.value) && k < reads.length && reads[k];
         }
 
+        /** The host variable of each bind variable, of which USING can have one more than once. */
+        private static List<String> ofUsing(List<Integer> at, List<Host> hosts) {
+            return at.stream().map(i -> hosts.get(i).name).toList();
+        }
+
+        /**
+         * `refuse_two_places`: before a block of dynamic SQL `t` runs, refuses, by the point USQ125, one whose text gives a host variable of USING a
+         * value at two place-holders, so that the database does nothing. Where the policy accepts the point, `isTaken` takes a value after the block.
+         */
+        private void refuseTwoPlaces(String t, List<String> hosts, String text) {
+            boolean[] surely = CobolDatabase.surelyGiven(t);
+            for (int k = 0; k < hosts.size() && k < surely.length; k++) {
+                for (int j = 0; j < k; j++) {
+                    if (!surely[k] || !surely[j] || !asciiEqualsIgnoreCase(hosts.get(j), hosts.get(k))) {
+                        continue;
+                    }
+                    Unspecified.Decision d = decide("USQ125");
+                    if (d != null && d.accepted) {
+                        return;
+                    }
+                    throw wrong(refusedAtDecided("USQ125", d, "not supported: the block gives " + hosts.get(k) + " a value at more than one place-holder, as USING has it for each of them (Pro*COBOL Programmer's Guide 10.2, 9-22), and no page says which value it keeps: give each of them its own host variable; the block was not executed: " + text));
+                }
+            }
+        }
+
+        /**
+         * `is_taken` and `one_value`: whether the host variable of the bind variable `k` takes the value which that came back with. USING may give
+         * it for more than one place-holder of a block of dynamic SQL ("each appearance must correspond to a host variable", Pro*COBOL
+         * Programmer's Guide 10.2, 9-22, 6-14). One which the block only reads (`reads`) gives none; where one is left, or all have one value, the
+         * host variable takes it. Else no page says which one it keeps: the point USQ125, asked once for the host variable, which takes the
+         * last one in the text of those which the block surely gives a value (`surely`) or which came back with another one than was `sent`.
+         */
+        private boolean isTaken(int k, List<Integer> at, List<CobolDatabase.Bind> sent, List<CobolDatabase.Bind> given, boolean[] surely, boolean[] reads, List<Host> hosts, String text) {
+            String host = hosts.get(at.get(k)).name;
+            boolean asked = true;
+            List<Integer> own = new ArrayList<>();
+            for (int j = 0; j < at.size(); j++) {
+                if (at.get(j) == null || sent.get(j) == null || !asciiEqualsIgnoreCase(hosts.get(at.get(j)).name, host)) {
+                    continue;
+                }
+                asked &= j >= k;
+                if (j >= reads.length || !reads[j]) {
+                    own.add(j);
+                }
+            }
+            // The block only reads each of them.
+            if (own.isEmpty()) {
+                return true;
+            }
+            int last = own.get(0);
+            boolean one = true;
+            for (int j : own) {
+                one &= sameValue(given.get(own.get(0)), given.get(j));
+                if (j < surely.length && surely[j] || !sameValue(sent.get(j), given.get(j))) {
+                    last = j;
+                }
+            }
+            if (one) {
+                return own.contains(k);
+            }
+            if (asked) {
+                Unspecified.Decision d = decide("USQ125");
+                if (d == null || !d.accepted) {
+                    throw wrong(refusedAtDecided("USQ125", d, "not supported: the block gave " + host + " two values, as USING has it for more than one place-holder (Pro*COBOL Programmer's Guide 10.2, 9-22), and no page says which one it keeps: give each of them its own host variable; the block was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT: " + text));
+                }
+                noted(d);
+            }
+            return k == last;
+        }
+
+        /** `is_taken` for the element `n` (from 0) of a bind variable of a block with host tables. */
+        private boolean isTableTaken(int k, int n, List<Integer> places, List<List<CobolDatabase.Bind>> columns, List<CobolDatabase.Bound> given, boolean[] surely, boolean[] reads, List<Host> hosts, String text) {
+            List<CobolDatabase.Bind> sent = new ArrayList<>();
+            List<CobolDatabase.Bind> after = new ArrayList<>();
+            for (int j = 0; j < places.size(); j++) {
+                Integer p = places.get(j);
+                CobolDatabase.Bound b = given.get(j);
+                boolean one = p != null && b.is.equals("One") && n == 0;
+                boolean table = p != null && b.is.equals("Table") && n < b.elements.size();
+                CobolDatabase.Bind before = (one || table) && n < columns.get(p).size() ? columns.get(p).get(n) : null;
+                CobolDatabase.Bind a = before == null ? null : one ? b.one : new CobolDatabase.Bind(b.elements.get(n), before.kind);
+                if (table && a != null && b.got != null) {
+                    a.got = b.got.get(n);
+                }
+                sent.add(before);
+                after.add(a);
+            }
+            return sent.get(k) == null || isTaken(k, places, sent, after, surely, reads, hosts, text);
+        }
+
+        /** `same_value`: whether two values of the same host variable are one: numbers by what they are, those of a CHAR without the blanks at their end. */
+        private static boolean sameValue(CobolDatabase.Bind a, CobolDatabase.Bind b) {
+            String x = a.value == null ? "" : a.value;
+            String y = b.value == null ? "" : b.value;
+            if (x.isEmpty() || y.isEmpty()) {
+                return x.isEmpty() && y.isEmpty();
+            }
+            if (a.isNumber()) {
+                BigDecimal m = CobolDatabase.oracleNumber(x);
+                BigDecimal n = CobolDatabase.oracleNumber(y);
+                return x.equals(y) || m != null && n != null && m.compareTo(n) == 0;
+            }
+            if (a.kind.equals("Raw") || a.kind.equals("National")) {
+                return x.equals(y);
+            }
+            if (a.got != null || b.got != null) {
+                // The bytes of the character set of the connection, which `sent` has only where they are not ASCII.
+                x = new String(bytesOf(a), StandardCharsets.ISO_8859_1);
+                y = new String(bytesOf(b), StandardCharsets.ISO_8859_1);
+            }
+            return a.kind.equals("Char") ? withoutBlanks(x).equals(withoutBlanks(y)) : x.equals(y);
+        }
+
+        private static byte[] bytesOf(CobolDatabase.Bind b) {
+            return b.got != null ? b.got : b.sent != null ? b.sent : b.value.getBytes(StandardCharsets.UTF_8);
+        }
+
+        private static String withoutBlanks(String s) {
+            int end = s.length();
+            while (end > 0 && s.charAt(end - 1) == ' ') {
+                end -= 1;
+            }
+            return s.substring(0, end);
+        }
+
+        /** `returned_row`: INSERT, UPDATE or DELETE with RETURNING ... INTO, whose text ends with the bind variables of INTO: the row which it returned, and how it ended. */
+        private CobolDescription.Answer returnedRow(CobolDatabase.Database db, String t, List<CobolDatabase.Bind> binds, List<CobolDatabase.Returning> returning, String first,
+                int nothingFound, String mode, String text) throws CobolDatabase.Failed {
+            CobolDatabase.Returned r = db.returning(t, binds, returning);
+            CobolDescription.Ending ending = changed(first, r.count(), nothingFound, mode).ending;
+            if (r.rows().isEmpty() && ending.code != 0) {
+                return ofDatabase(null, new ArrayList<>(), ending);
+            }
+            if (r.rows().size() == 1) {
+                List<CobolDescription.Cell> row = new ArrayList<>();
+                List<String> one = r.rows().get(0);
+                List<byte[]> oneChars = r.chars().get(0);
+                for (int k = 0; k < one.size(); k++) {
+                    CobolDatabase.Returning kind = returning.get(k);
+                    row.add(one.get(k) == null ? CobolDescription.Cell.NULL
+                            : CobolDescription.Cell.value(kind.isNumber() ? valueOf(one.get(k), true)
+                                    : kind.isNational() ? CobolDescription.Value.text(one.get(k))
+                                    : kind.isRaw() ? CobolDescription.Value.bytes(oneChars.get(k))
+                                    : kind.isText() ? (oneChars.get(k) != null ? CobolDescription.Value.chars(oneChars.get(k)) : valueOf(one.get(k), false))
+                                    : CobolDescription.Value.text("")));
+                }
+                List<List<CobolDescription.Cell>> rows = new ArrayList<>();
+                rows.add(row);
+                return ofDatabase(rows, new ArrayList<>(), ending);
+            }
+            if (r.rows().isEmpty()) {
+                // No row without NOT FOUND: only MERGE does that (USQ013 retired), whose RETURNING the grammar does not take.
+                throw wrong("RETURNING returned no row and the statement did not end with NOT FOUND, which only MERGE does, whose RETURNING Cobaltite does not take: a defect of Cobaltite: " + text);
+            }
+            throw wrong(RETURNING_ROWS + ": " + text);
+        }
+
+        /** `is_cursor`: whether CURRENT OF `name` is of the cursor which goes by `key`: "only the first 31 characters are significant" (Pro*COBOL Programmer's Guide 10.2, 5-9). */
+        static boolean isCursor(String key, String name) {
+            return asciiEqualsIgnoreCase(key, name)
+                    || key.codePointCount(0, key.length()) == 31 && name.codePointCount(0, name.length()) > 31 && asciiEqualsIgnoreCase(key, name.substring(0, name.offsetByCodePoints(0, 31)));
+        }
+
         /** `scalars`: those of `given`, null for a host table and a cursor variable. */
         private static List<CobolDatabase.Bind> scalars(List<CobolDatabase.Bound> given) {
             List<CobolDatabase.Bind> out = new ArrayList<>();
@@ -9082,9 +9696,11 @@ final class CobolSql {
         }
 
         /** What a block of PL/SQL gave back, for the host variables: NULL is null (6-2, 14-30). */
-        private static List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets(boolean[] reads, List<Integer> at, List<CobolDatabase.Bind> binds,
-                List<CobolDatabase.Bind> given, List<Host> hosts) {
+        private List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets(String t, boolean[] reads, List<Integer> at, List<CobolDatabase.Bind> binds,
+                List<CobolDatabase.Bind> given, List<Host> hosts, String text) {
             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> out = new ArrayList<>();
+            List<CobolDatabase.Bind> sent = at.stream().map(binds::get).toList();
+            boolean[] surely = CobolDatabase.surelyGiven(t);
             for (int k = 0; k < at.size(); k++) {
                 Host h = hosts.get(at.get(k));
                 // A locator of a LOB is no item of the program which a value goes into: the statements of LOBs work on its LOB.
@@ -9092,7 +9708,7 @@ final class CobolSql {
                     continue;
                 }
                 CobolDatabase.Bind after = given.get(k);
-                if (rawKept(reads, k, binds.get(at.get(k)).value, after)) {
+                if (!isTaken(k, at, sent, given, surely, reads, hosts, text) || rawKept(reads, k, binds.get(at.get(k)).value, after)) {
                     continue;
                 }
                 out.add(new CobolDescription.Pair<>(itemName(h.name), after.value == null ? null : valueOf(after)));
@@ -9125,9 +9741,10 @@ final class CobolSql {
         }
 
         /** `table_sets`: one item for a scalar, and for a host table an item for each element which its PL/SQL table has after the block. */
-        private static List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> tableSets(boolean[] reads, List<Integer> places,
-                List<List<CobolDatabase.Bind>> columns, List<CobolDatabase.Bound> given, List<Host> hosts) {
+        private List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> tableSets(String t, boolean[] reads, List<Integer> places,
+                List<List<CobolDatabase.Bind>> columns, List<CobolDatabase.Bound> given, List<Host> hosts, String text) {
             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> out = new ArrayList<>();
+            boolean[] surely = CobolDatabase.surelyGiven(t);
             for (int k = 0; k < places.size(); k++) {
                 Integer p = places.get(k);
                 if (p == null) {
@@ -9139,12 +9756,15 @@ final class CobolSql {
                     case "Cursor" -> {
                     }
                     case "One" -> {
-                        if (!rawKept(reads, k, columns.get(p).get(0).value, b.one)) {
+                        if (isTableTaken(k, 0, places, columns, given, surely, reads, hosts, text) && !rawKept(reads, k, columns.get(p).get(0).value, b.one)) {
                             out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one)));
                         }
                     }
                     default -> {
                         for (int j = 0; j < b.elements.size(); j++) {
+                            if (!isTableTaken(k, j, places, columns, given, surely, reads, hosts, text)) {
+                                continue;
+                            }
                             String e = b.elements.get(j);
                             // An element of a RAW: the bytes which the block gave (`Bound.got`), as the hexadecimal characters of a `Bind` of the kind "Raw" (T0656).
                             if (b.kind.equals("Raw")) {
@@ -9207,6 +9827,25 @@ final class CobolSql {
                 Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
                 long[] external = ansiExternal(o, what, host.occurrence(1), entry);
                 out.add(sentKind((int) external[0], external[1], what));
+            }
+            return out;
+        }
+
+        /** `Executing::ansi_returned`: for each item of the INTO descriptor of RETURNING, whose REF DATA is a host variable, what it gets, as INTO of a static RETURNING has it. */
+        List<CobolDatabase.Returning> ansiReturned(OracleOptions o, AnsiDescriptor d) {
+            AnsiKey key = ansiKey(d);
+            AnsiArea area = ansiArea(key);
+            List<CobolDatabase.Returning> out = new ArrayList<>();
+            for (int i = 0; i < area.items.size(); i++) {
+                AnsiEntry entry = area.items.get(i);
+                String what = "the DATA of VALUE " + (i + 1) + " of the descriptor " + key.name();
+                if (entry.data == null) {
+                    throw ansiNotSet(what);
+                }
+                Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
+                long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
+                boolean raw = code == 15 || code == 23 || code == 24 || code == 95;
+                out.add(new CobolDatabase.Returning(raw ? "Raw" : isNumber(host) ? "Number" : isNational(host) ? "National" : "Text"));
             }
             return out;
         }
@@ -10850,22 +11489,15 @@ final class CobolSql {
 
         /** `Executing::null_without_indicator`: Pro*COBOL stops at a NULL for a host variable without an indicator, with ORA-01405. */
         Result2 nullWithoutIndicator(Sql s) {
-            AreasUse uses = program.uses;
             String start = "not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses";
             String end = shortly(s.text);
             String rows = refusedAt("USQ032", start + " SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9): " + end);
-            if (uses.count) {
-                throw wrong(rows);
-            }
             String message;
             String messageNotKnown = null;
             try {
                 message = fetchedNull(s.oracle == null ? new OracleOptions().release : s.oracle.release);
             } catch (CobolDescription.Why why) {
                 messageNotKnown = refusedAt("USQ017", start + " SQLERRM, whose text " + why.getMessage() + ": " + end);
-                if (uses.message) {
-                    throw wrong(messageNotKnown);
-                }
                 message = null;
             }
             Result2 r = new Result2();
@@ -11375,8 +12007,8 @@ final class CobolSql {
                 }
                 given.add(new CobolDescription.Pair<>(h, value));
             }
-            // The bind variables of the block, each once, are the host variables of USING in their order (9-22).
-            List<String> names = CobolDatabase.bound(text).second;
+            // The bind variables of the block, one for each appearance, are the host variables of USING in their order (9-22).
+            List<String> names = CobolDatabase.boundDynamic(text).second;
             elementsBefore(s, elements, k -> k < names.size() && CobolDatabase.onlyGiven(text, names.get(k)), given);
             return giveBack(s, given);
         }
@@ -11495,30 +12127,127 @@ final class CobolSql {
             }
         }
 
-        /** `Executing::oracle_count`: Pro*COBOL, SQLERRD(3) after a statement which ended well and does not tell it otherwise. */
+        /** Why SQLERRD(3) is not known after the statement (`Rows::Unknown`), for `tell`. */
+        private String unknownRows;
+
+        /**
+         * `Executing::oracle_count`: SQLERRD(3) of Pro*COBOL after a statement which does not tell it otherwise (Pro*COBOL
+         * Programmer's Guide 10.2, 8-9), or null, with `unknownRows` where it is not known; the points USQ118 (after a statement
+         * which failed) and USQ119 (after CALL, CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN). After CREATE TABLE ... AS
+         * SELECT it has the rows processed (README of Pro*COBOL 10.1 and 11.1, bug 414298), which only an answer tells.
+         */
         Long oracleCount(Result2 result, Sql s) {
-            if (s.oracle == null || result.ending.code < 0 || result.count != null || result.ending.rows != null) {
+            unknownRows = null;
+            if (s.oracle == null || result.count != null) {
                 return null;
             }
-            String executes = null;
-            if (seen != null && seen.executes != null) {
-                List<String> w = CobolDescription.words(seen.executes);
-                executes = w.isEmpty() ? "" : w.get(0);
+            String text = shortly(s.text);
+            // PREPARE executes a data definition statement at the database (9-4): its rows are those of that statement.
+            String atPrepare = s.action.is("Prepare") && seen != null && seen.dynamic != null && parsesAtPrepare(s, seen.dynamic) && definesAtPrepare(seen.dynamic) ? seen.dynamic : null;
+            if (result.ending.code >= 0 && List.of("Call", "Execute", "Prepare", "ExecuteImmediate", "ExecutePrepared").contains(s.action.kind)) {
+                String whole = s.action.is("Call") || s.action.is("Execute") ? s.text : s.action.is("Prepare") ? atPrepare : seen == null ? null : seen.executes;
+                if (whole != null && createsAsQuery(CobolDescription.words(whole), "TABLE")) {
+                    if (result.ending.rows != null) {
+                        return (long) result.ending.rows;
+                    }
+                    unknownRows = (result.ending.fromDatabase ? "the library of the database, which does not tell" : "the description of the input, which has no `row-count`,")
+                            + " the rows which a CREATE TABLE ... AS SELECT processed (README of Pro*COBOL 10.1 and 11.1, bug 414298), for " + text;
+                    return null;
+                }
             }
-            List<String> w = CobolDescription.words(s.text);
-            String first = w.isEmpty() ? "" : w.get(0);
+            if (result.ending.rows != null) {
+                return result.ending.code < 0 ? (long) result.ending.rows : null;
+            }
+            // What a prepared statement or EXECUTE IMMEDIATE executes, not `EXECUTE S USING ...`.
+            boolean isDynamic = s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
+            boolean isBlock = isPlsqlBlock(isDynamic && seen != null && seen.executes != null ? seen.executes : s.text);
+            if (result.ending.code < 0) {
+                boolean hasTables = s.rows != null || s.uses.stream().anyMatch(h -> h.occurs != null) || s.into.stream().anyMatch(h -> h.occurs != null);
+                if (hasTables && !isBlock && !result.ending.fromDatabase) {
+                    unknownRows = "the description of the input, which has no `row-count`, the rows before that of the error (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-9), for " + text;
+                    return null;
+                }
+                return rowsAt("USQ118", "not supported: the program looks at SQLERRD(3) after " + text + ", which failed with SQLCODE " + result.ending.code
+                        + ", after which the guide calls it undefined (Pro*COBOL Programmer's Guide 10.2, 8-9)");
+            }
+            String executed;
             switch (s.action.kind) {
-                case "Open", "Prepare", "Close":
+                case "Open", "Close":
                     return 0L;
-                case "Call":
-                    return isPlsqlBlock(s.text) ? 1L : null;
+                case "Prepare":
+                    if (atPrepare == null) {
+                        return 0L;
+                    }
+                    executed = atPrepare;
+                    break;
+                case "Call", "Execute":
+                    if (s.action.is("Call") && isBlock) {
+                        return 1L;
+                    }
+                    executed = s.text;
+                    break;
                 case "ExecuteImmediate", "ExecutePrepared":
-                    return executes != null && (executes.equals("BEGIN") || executes.equals("DECLARE")) ? 1L : null;
-                case "Execute":
-                    return List.of("CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT").contains(first) ? 0L : null;
+                    if (seen == null || seen.executes == null) {
+                        // PREPARE executed it, so this executes nothing (`notParsed`).
+                        return s.action.is("ExecutePrepared") && session.defined.containsKey(new Key(program.source, s.action.name)) ? 0L : null;
+                    }
+                    executed = seen.executes;
+                    break;
                 default:
                     return null;
             }
+            List<String> w = CobolDescription.words(executed);
+            String first = w.isEmpty() ? "" : w.get(0);
+            if (executed != s.text && (first.equals("BEGIN") || first.equals("DECLARE"))) {
+                return 1L;
+            }
+            if (processesRowsNotTold(w)) {
+                return rowsAt("USQ119", "not supported: the program looks at SQLERRD(3) after " + text + ", of which the guide does not say which rows count as"
+                        + " processed (Pro*COBOL Programmer's Guide 10.2, 8-9)");
+            }
+            return List.of("CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT", "CREATE", "ALTER", "DROP", "TRUNCATE", "GRANT", "REVOKE", "COMMENT", "RENAME",
+                    "ANALYZE", "AUDIT", "NOAUDIT", "ASSOCIATE", "DISASSOCIATE", "FLASHBACK", "PURGE", "LOCK", "SET").contains(first) ? 0L : null;
+        }
+
+        /** `processes_rows_not_told`: CALL, CREATE of a materialized view AS a query, EXPLAIN PLAN. */
+        private static boolean processesRowsNotTold(List<String> w) {
+            String first = w.isEmpty() ? "" : w.get(0);
+            return first.equals("CALL") || first.equals("EXPLAIN") || createsAsQuery(w, "MATERIALIZED");
+        }
+
+        /** `creates_as_query`: CREATE of this kind of object, by the first word which names a kind, AS a query. */
+        private static boolean createsAsQuery(List<String> w, String kind) {
+            if (w.isEmpty() || !w.get(0).equals("CREATE")) {
+                return false;
+            }
+            List<String> objects = List.of("TABLE", "MATERIALIZED", "VIEW", "PROCEDURE", "FUNCTION", "PACKAGE", "TRIGGER", "TYPE", "INDEX");
+            String object = w.stream().filter(objects::contains).findFirst().orElse("");
+            if (!object.equals(kind)) {
+                return false;
+            }
+            for (int i = 0; i + 1 < w.size(); i++) {
+                if (w.get(i).equals("AS") && List.of("SELECT", "WITH", "(").contains(w.get(i + 1))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** `Executing::rows_at`: SQLERRD(3) at a point whose accepted value is 0, or null (with `unknownRows`) where it is refused. */
+        private Long rowsAt(String code, String place) {
+            Unspecified.Decision d = decide(code);
+            if (d == null) {
+                throw wrong(refusedAt(code, place));
+            }
+            if (!d.accepted) {
+                unknownRows = place + " (" + d.text + ")";
+                return null;
+            }
+            // Accepted where the program does not look at it: nothing to warn about.
+            if (program.uses.count || program.uses.passes || program.uses.whole) {
+                noted(d);
+            }
+            return 0L;
         }
 
         /**
@@ -11652,6 +12381,8 @@ final class CobolSql {
                 setPlace(area.count, whole(n));
             } else if (area.count != null && oracleCount != null) {
                 setPlace(area.count, whole(oracleCount));
+            } else if (area.count != null && unknownRows != null) {
+                sqlcaNotKnown(area.count, uses.count, unknownRows);
             } else if (area.count != null && changesRows && !s.action.is("Open")) {
                 Integer count = ending.rows != null ? ending.rows : ending.code < 0 || isNotFound ? Integer.valueOf(0) : null;
                 if (count != null) {
@@ -11781,6 +12512,78 @@ final class CobolSql {
             return sqlNumber(n);
         }
 
+        /** `Executing::no_descriptor`: SQL-02145 when a descriptor of USING, INTO or DESCRIBE is not allocated, before the database is asked; null when all are. */
+        Result2 noDescriptor(Sql s) {
+            List<AnsiDescriptor> all = new ArrayList<>();
+            for (AnsiDescriptor d : new AnsiDescriptor[] {s.usingAnsi, s.intoAnsi, s.describesAnsi}) {
+                if (d != null) {
+                    all.add(d);
+                }
+            }
+            for (AnsiDescriptor d : all) {
+                AnsiKey key = ansiKey(d);
+                AnsiArea area = session.descriptors.get(key);
+                if (area == null) {
+                    return settled(-2145, null, NOT_ALLOCATED);
+                }
+                if (area.unsure && s.describesAnsi == null) {
+                    throw wrong(afterTooFew(shortly(s.text), key.name()));
+                }
+            }
+            return null;
+        }
+
+        /** `after_too_few`: the next use of a descriptor after SQL-02149. */
+        static String afterTooFew(String statement, String name) {
+            return "not supported: " + statement + ", as the last DESCRIBE into the descriptor " + name
+                    + " ended with SQL-02149 (Database Error Messages 19, 154-7), and no page says what is in it then: deallocate it and allocate it WITH MAX of more items";
+        }
+
+        /**
+         * `Executing::returning_into`: EXECUTE, and OPEN which executes, of a prepared statement: the items of the INTO descriptor are the host
+         * variables of RETURNING, one for one (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), and need REF DATA (10-14).
+         */
+        void returningInto(Sql s, String text, Long rows) {
+            // What it is is not known of a text known in part.
+            if (text.indexOf('\uFFFC') >= 0) {
+                return;
+            }
+            List<String> w = CobolDescription.words(text);
+            boolean changes = !w.isEmpty() && List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(w.get(0));
+            List<String> outputs = changes ? bindsOf(text).outputs() : List.of();
+            String what = shortly(s.text);
+            if (s.intoAnsi == null) {
+                if (outputs.isEmpty()) {
+                    return;
+                }
+                throw wrong("not supported: " + what + ", as its statement has RETURNING ... INTO, whose host variables only the INTO descriptor of ANSI dynamic SQL gets (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), and no page says what USING does with them: "
+                        + shortly(text));
+            }
+            if (outputs.isEmpty()) {
+                throw wrong("not supported: " + what + ", as INTO DESCRIPTOR is for the host variables of RETURNING of INSERT, UPDATE and DELETE (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), and the statement has none: " + shortly(text));
+            }
+            if (rows != null) {
+                throw wrong("not supported yet: " + what + ", as RETURNING into a descriptor is done for one row only, without FOR");
+            }
+            AnsiKey key = ansiKey(s.intoAnsi);
+            AnsiArea area = ansiArea(key);
+            if (outputs.size() != area.count) {
+                throw wrong(refusedAt("USQ041", "not supported: " + shortly(text) + " has " + outputs.size() + " host variables in RETURNING, but the descriptor " + key.name() + " has COUNT " + area.count
+                        + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)"));
+            }
+            for (int i = 0; i < area.items.size(); i++) {
+                AnsiData data = area.items.get(i).data;
+                if (data == null || data.values() != null) {
+                    throw wrong("not supported: " + what + ", as VALUE " + (i + 1) + " of the descriptor " + key.name()
+                            + " has no REF DATA, which RETURNING requires (Pro*COBOL Programmer's Guide 10.2, 10-14): no page says what it gives without it");
+                }
+                if (data.host().handle != null) {
+                    throw wrong("not supported yet: " + what + ", as VALUE " + (i + 1) + " of the descriptor " + key.name() + " has REF DATA of " + data.host().name
+                            + ", which is no host variable of characters or a number");
+                }
+            }
+        }
+
         /** `Executing::ansi_statement`: ALLOCATE, DEALLOCATE, SET and GET DESCRIPTOR. */
         Result2 ansiStatement(Sql s) {
             Result2 ok = new Result2();
@@ -11788,8 +12591,9 @@ final class CobolSql {
             AnsiKey key = ansiKey(a.descriptor);
             switch (a.kind) {
                 case "AllocateDescriptor" -> {
+                    // "A runtime error is generated if the descriptor has been previously allocated, but not deallocated" (10-10).
                     if (session.descriptors.containsKey(key)) {
-                        throw wrong("not supported: ALLOCATE DESCRIPTOR of " + key.name() + ", which is allocated already: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-10)");
+                        return settled(-2146, null, "SQL-02146: Attempt to allocate an existing descriptor");
                     }
                     Long array = a.array == null ? null : sqlNumber(a.array);
                     if (array != null && array < 1) {
@@ -11803,27 +12607,35 @@ final class CobolSql {
                 }
                 case "DeallocateDescriptor" -> {
                     if (session.descriptors.remove(key) == null) {
-                        throw wrong("not supported: DEALLOCATE DESCRIPTOR of " + key.name() + ", which is not allocated: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-11)");
+                        return settled(-2145, null, NOT_ALLOCATED);
                     }
                     return ok;
                 }
-                case "SetDescriptor" -> {
-                    ansiSet(s.oracle == null ? new OracleOptions() : s.oracle, key, ansiArea(key), a.set, a.descriptor.isLittle);
-                    return ok;
-                }
-                case "GetDescriptor" -> {
+                case "SetDescriptor", "GetDescriptor" -> {
+                    AnsiArea area = session.descriptors.get(key);
+                    if (area == null) {
+                        return settled(-2145, null, NOT_ALLOCATED);
+                    }
+                    if (area.unsure) {
+                        throw wrong(afterTooFew(shortly(s.text), key.name()));
+                    }
+                    if (a.kind.equals("SetDescriptor")) {
+                        Result2 error = ansiSet(s.oracle == null ? new OracleOptions() : s.oracle, key, area, a.set, a.descriptor.isLittle);
+                        return error == null ? ok : error;
+                    }
                     return ansiGet(s, key, ansiArea(key), a.get, a.descriptor.isLittle);
                 }
                 default -> throw new IllegalStateException("it is a statement of a descriptor");
             }
         }
 
-        /** `Executing::ansi_set`: what SET DESCRIPTOR sets. */
-        void ansiSet(OracleOptions o, AnsiKey key, AnsiArea area, AnsiSet set, boolean isLittle) {
+        /** `Executing::ansi_set`: what SET DESCRIPTOR sets; the error it ends with, and then it sets nothing, or null. */
+        Result2 ansiSet(OracleOptions o, AnsiKey key, AnsiArea area, AnsiSet set, boolean isLittle) {
             if (set.count != null) {
                 long n = sqlNumber(set.count);
-                if (n < 0 || n > area.most) {
-                    throw wrong("not supported: SET DESCRIPTOR " + key.name() + " COUNT = " + n + ", as it must be from 0 to the " + area.most + " of WITH MAX (Pro*COBOL Programmer's Guide 10.2, 10-10)");
+                // Database Error Messages 19, 154-7
+                if (n < 1 || n > area.most) {
+                    return settled(-2148, null, "SQL-02148: ANSI Dynamic count value out of range");
                 }
                 area.count = n;
                 while (area.items.size() > n) {
@@ -11832,11 +12644,14 @@ final class CobolSql {
                 while (area.items.size() < n) {
                     area.items.add(new AnsiEntry());
                 }
-                return;
+                return null;
             }
             long n = sqlNumber(set.number);
-            if (n < 1 || n > area.count) {
-                throw wrong(refusedAt("USQ037", "not supported: SET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual does not tell what happens when it is not from 1 to COUNT " + area.count + " (Pro*COBOL Programmer's Guide 10.2, 10-11)"));
+            if (n < 1 || n > area.most) {
+                return settled(-2147, null, VALUE_RANGE);
+            }
+            if (n > area.count) {
+                throw wrong(refusedAt("USQ037", "not supported: SET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual does not tell what happens when it is above COUNT " + area.count + " (Pro*COBOL Programmer's Guide 10.2, 10-11)"));
             }
             Long array = set.array == null ? null : sqlNumber(set.array);
             String what = "SET DESCRIPTOR " + key.name() + " VALUE " + n;
@@ -11844,6 +12659,11 @@ final class CobolSql {
                 ansiArray(area, array, what);
             }
             long count = array == null ? 1 : array;
+            for (AnsiSetItem i : set.items) {
+                if (i.item().equals("Length") && ansiHostNumber(i.host()) == 0) {
+                    return settled(-2150, null, "SQL-02150: Encountered zero length in ANSI dynamic SET statement");
+                }
+            }
             AnsiEntry entry = area.items.get((int) (n - 1));
             for (AnsiSetItem i : set.items) {
                 Host host = i.host();
@@ -11882,6 +12702,7 @@ final class CobolSql {
                     default -> throw new IllegalStateException("the IR leaves out what cannot be set");
                 }
             }
+            return null;
         }
 
         /** `Executing::ansi_get`: what GET DESCRIPTOR gets, and how the statement ends. */
@@ -11894,7 +12715,18 @@ final class CobolSql {
             }
             long n = sqlNumber(get.number);
             if (n < 1) {
-                throw wrong("not supported: GET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual says that the number must be greater than 0, but not what happens if it is not (Pro*COBOL Programmer's Guide 10.2, 10-11)");
+                return settled(-2147, null, VALUE_RANGE);
+            }
+            // As `ansi_get`: one above WITH MAX is SQL-02147 too (Database Error Messages 19, 154-7), and "no data found", as it is above
+            // COUNT (10-11): no page says which of them GET gives.
+            if (n > area.most) {
+                Unspecified.Decision d = decide("USQ124");
+                if (d == null || !d.accepted || !d.value.equals("no-data-found")) {
+                    throw wrong(refusedAtDecided("USQ124", d, "not supported: GET DESCRIPTOR " + key.name() + " VALUE " + n + ", above its WITH MAX " + area.most
+                            + ": that is SQL-02147 by the Database Error Messages 19, 154-7, and \"no data found\" by the Pro*COBOL Programmer's Guide 10.2, 10-11,"
+                            + " as it is above COUNT too, and no page says which"));
+                }
+                noted(d);
             }
             // "If item_number is greater than COUNT, the 'no data found' condition is returned" (10-11).
             if (n > area.count) {
@@ -12418,15 +13250,14 @@ final class CobolSql {
                     CobolDescription.Cell cell = row.get(j);
                     long code = kinds.get(j)[0];
                     long length = kinds.get(j)[1];
-                    if (cell.is == CobolDescription.Cell.Is.NULL && entry.indicator == null) {
-                        // As for a host variable without an indicator.
+                    if (cell.is == CobolDescription.Cell.Is.NULL && entry.indicator == null && entry.data != null && entry.data.values() == null) {
+                        // REF DATA is the host variable itself (10-6): as for one without an indicator. Any other item keeps the
+                        // NULL, and only GET of its DATA without INDICATOR is the error (10-12, 10-13).
                         if (!o.unsafeNull) {
                             return false;
                         }
-                        if (entry.data != null && entry.data.values() == null) {
-                            Place p = ansiPlace(entry.data.host(), at);
-                            m.notKnown(p, "a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)");
-                        }
+                        Place p = ansiPlace(entry.data.host(), at);
+                        m.notKnown(p, "a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)");
                         ansiPut(entry, AnsiFetched.NULL, i, array != null);
                         continue;
                     }
@@ -12435,7 +13266,7 @@ final class CobolSql {
                         case BOOLEAN -> throw new IllegalStateException("answers with true or false are refused for descriptors");
                         case NULL -> {
                             ansiPut(entry, AnsiFetched.NULL, i, array != null);
-                            if (entry.indicator.ref() != null) {
+                            if (entry.indicator != null && entry.indicator.ref() != null) {
                                 setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(-1));
                             }
                         }
@@ -12530,8 +13361,8 @@ final class CobolSql {
             return true;
         }
 
-        /** `Executing::ansi_describe`: what DESCRIBE INPUT | OUTPUT puts into a descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15, 10-16). */
-        void ansiDescribe(Sql s, AnsiDescriptor d, boolean isInput, String text, List<CobolDescription.Column> columns) {
+        /** `Executing::ansi_describe`: what DESCRIBE INPUT | OUTPUT puts into a descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15, 10-16); the error it ends with, or null. */
+        Result2 ansiDescribe(Sql s, AnsiDescriptor d, boolean isInput, String text, List<CobolDescription.Column> columns) {
             AnsiKey key = ansiKey(d);
             AnsiArea area = ansiArea(key);
             List<AnsiEntry> items = new ArrayList<>();
@@ -12582,10 +13413,17 @@ final class CobolSql {
                 }
             }
             if (items.size() > area.most) {
+                // SQL-02149 is of "more output items (or columns)" (Database Error Messages 19, 154-7), not of DESCRIBE INPUT.
+                if (!isInput) {
+                    area.unsure = true;
+                    return settled(-2149, null, "SQL-02149: ANSI Dynamic insufficient item descriptor areas");
+                }
                 throw wrong("not supported: " + items.size() + " items for the descriptor " + key.name() + ", which has WITH MAX " + area.most + " (Pro*COBOL Programmer's Guide 10.2, 10-10)");
             }
             area.count = items.size();
             area.items = items;
+            area.unsure = false;
+            return null;
         }
 
         // -- the LOBs of Pro*COBOL (sql/lob.rs) -----------------------------------------------------------------
@@ -14265,7 +15103,12 @@ final class CobolSql {
             Integer n = isTable ? Integer.valueOf((int) rowCount(s, null)) : null;
             if (answer != null) {
                 Result2 result = n == null ? singleRow(s, answer, description) : severalRows(s, answer, n, description);
-                if (result.ending.code >= 0) {
+                // An error at a row of host tables: the rows before it count (7-6).
+                boolean stopped = result.ending.code < 0 && n != null && hasRowsBefore(answer);
+                if (stopped) {
+                    result.ending.rows = null;
+                }
+                if (result.ending.code >= 0 || stopped) {
                     Open open = session.variables.get(handle);
                     if (open == null) {
                         result.count = result.rows.size();
@@ -14323,6 +15166,11 @@ final class CobolSql {
     /** `lacks` */
     static Wrong lacks(CobolDescription.Answer a, String what, String when) {
         return wrong("the answer in line " + a.line + " of the description of the input needs `" + what + "`, as " + when);
+    }
+
+    /** `has_rows_before`: whether the rows of an answer with an error for host tables are those before it, which SQLERRD(3) counts. */
+    static boolean hasRowsBefore(CobolDescription.Answer a) {
+        return a.line == 0 ? a.ending.rows != null : a.rows != null && a.ending.rows == null;
     }
 
     /** `several_rows`: for a statement which has INTO with tables, for `n` rows. */
@@ -14548,6 +15396,10 @@ final class CobolSql {
                 + "(Pro*COBOL Programmer's Guide 8.1.5 to 26, \"Selecting into Tables\", 10.2, 7-5; Pro*C/C++ Programmer's Guide "
                 + "19c, 8.4; OCI Programmer's Guide 19c, OCIStmtExecute)";
     }
+
+    /** The texts of SQL-02145 and SQL-02147 (Database Error Messages 19, 154-7). */
+    static final String NOT_ALLOCATED = "SQL-02145: Invalid dynamic descriptor";
+    static final String VALUE_RANGE = "SQL-02147: ANSI Dynamic occurrence value out of range";
 
     /** `RETURNING_ROWS` */
     static final String RETURNING_ROWS = "not supported: RETURNING of more than one row into host variables which are not tables, as no Pro*COBOL Programmer's Guide (8.1.5 to 26; 10.2, 5-7, E-24, E-42, E-65) tells what they get then";

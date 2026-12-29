@@ -45,7 +45,6 @@ const REFUSED: &[&str] = &[
     "giving-part-status-mf",
     "hostfd-exit-giving-mf",
     "hostfd-ufi039-mf",
-    "names-iso-2022-jp-separator-mf",
     "oo-threaded-mf",
     "parameters-wrong",
     "screens-accept-iso-2022-jp-mf",
@@ -56,10 +55,31 @@ const REFUSED: &[&str] = &[
     "sql-oracle-comp-refused-mf",
 ];
 
+/// Refused on UNIX alone, for a byte of a file name which is its separator; on Windows it writes the file (UFI015).
+const REFUSED_ON_UNIX: &str = "names-iso-2022-jp-separator-mf";
+
+fn is_refused(name: &str) -> bool {
+    REFUSED.contains(&name) || cfg!(unix) && name == REFUSED_ON_UNIX
+}
+
 /// They run, but all they use is what the recorder has no item for: registers, literals, the EIB. Two are refused at
-/// their GOBACK GIVING, before it reads the item: `hostfd-status-part-mf`, `status-size-called-mf`.
-const NOTHING_TO_COMPARE: [&str; 6] =
-    ["cics-abcode-ibm", "cics-unspecified-ibm", "exit-goes-back-giving-mf", "hostfd-status-part-mf", "status-size-called-mf", "unit-routine-alone-mf"];
+/// their GOBACK GIVING, before it reads the item: `hostfd-status-part-mf`, `status-size-called-mf`. Others end at their first
+/// CALL, or before anything is executed: `needs-description-…`.
+const NOTHING_TO_COMPARE: [&str; 13] = [
+    "called-again-without-parameter-ibm",
+    "cics-abcode-ibm",
+    "cics-unspecified-ibm",
+    "exit-goes-back-giving-mf",
+    "hostfd-status-part-mf",
+    "needs-description-both-ibm",
+    "needs-description-cics-ibm",
+    "needs-description-commarea-ibm",
+    "needs-description-dli-ibm",
+    "needs-description-unreached-ibm",
+    "returning-part-size-mf",
+    "status-size-called-mf",
+    "unit-routine-alone-mf",
+];
 
 fn words(programs: &str, name: &str, extension: &str) -> Vec<String> {
     let text = fs::read_to_string(Path::new(programs).join(format!("{name}.{extension}"))).unwrap_or_default();
@@ -113,13 +133,13 @@ fn the_graph_has_what_the_runs_show() {
     let (mut found, mut total, mut wrong) = (flow::Found::new(), flow::Counts::default(), Vec::new());
     for ((_, name), result) in all.iter().zip(results) {
         match result {
-            Ok(_) if REFUSED.contains(&name.as_str()) => wrong.push(format!("{name}: it has a record now, take it out of REFUSED")),
+            Ok(_) if is_refused(name) => wrong.push(format!("{name}: it has a record now, take it out of REFUSED")),
             Ok(_) if NOTHING_TO_COMPARE.contains(&name.as_str()) => wrong.push(format!("{name}: it can be compared now, take it out of NOTHING_TO_COMPARE")),
             Ok((findings, counts)) => {
                 total.add(&counts);
                 found.insert(name.clone(), findings);
             }
-            Err(Unusable::Missing | Unusable::Empty) if REFUSED.contains(&name.as_str()) => {}
+            Err(Unusable::Missing | Unusable::Empty) if is_refused(name) => {}
             Err(Unusable::Empty) if NOTHING_TO_COMPARE.contains(&name.as_str()) => {}
             Err(why) => wrong.push(format!("{name}: there is nothing to compare: {why:?}")),
         }
@@ -266,7 +286,7 @@ fn what_the_graph_tells_is_counted_as_told() {
     assert!(uses > 0 && none == 0);
     let (reaches, none) = told("REACHES", "Statement", "none", json!(true));
     assert!(reaches > 0 && none == 0);
-    for (vertex, key, value) in [("Statement", "unknown", json!(["sql-text"])), ("Statement", "unknown", json!(["mq-arguments"])), ("DataItem", "unknown", json!(["layout"])), ("Program", "analysed", json!(false))] {
+    for (vertex, key, value) in [("Statement", "unknown", json!(["sql-text"])), ("Statement", "unknown", json!(["mq-arguments"])), ("Statement", "unknown", json!(["subscript"])), ("DataItem", "unknown", json!(["layout"])), ("Program", "analysed", json!(false))] {
         for (label, least) in [("USES", uses), ("REACHES", reaches)] {
             let (wrong, told) = told(label, vertex, key, value.clone());
             assert!(wrong == 0 && told >= least, "{label} {vertex} {value}: {wrong} wrong, {told} told");

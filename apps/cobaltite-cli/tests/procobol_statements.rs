@@ -13,10 +13,17 @@ use std::process::{Command, Output};
 use statements::{cases, file, options, Case, PROGRAMS};
 
 fn cobaltite(command: &str, case: &Case, more: &[&str]) -> Output {
+    let mut own = options(&case.id);
+    // `flow` and `uses` execute nothing and have no levels of points.
+    if ["flow", "uses"].contains(&command) {
+        while let Some(at) = own.iter().position(|o| o == "--unspecified") {
+            own.drain(at..at + 2);
+        }
+    }
     Command::new(env!("CARGO_BIN_EXE_cobaltite"))
         .arg(command)
         .args(["--dialect", "ibm", "--sql", "oracle"])
-        .args(options(&case.id))
+        .args(own)
         .args(more)
         .arg(Path::new(PROGRAMS).join(format!("{}.cbl", case.id)))
         .env_remove("ORACLE_HOME")
@@ -70,6 +77,9 @@ fn every_row_has_its_program_and_expectation() {
         }
         if !c.ways.iter().all(|w| *w) && file(&c.id, "err").is_none() {
             wrong.push(format!("{} is refused in one of the ways and needs .err, a text of the message", c.id));
+        }
+        if file(&c.id, "quiet").is_some_and(|q| file(&c.id, "err").is_none() || q.split_whitespace().any(|w| !["run", "compiled", "java"].contains(&w))) {
+            wrong.push(format!("{}.quiet has the ways, of run, compiled and java, which do not give the warning of .err", c.id));
         }
         if file(&format!("{}-after", c.id), "cbl").is_some() != file(&format!("{}-after", c.id), "out").is_some() {
             wrong.push(format!("{}-after needs .cbl and .out", c.id));

@@ -102,6 +102,23 @@ fn constants_of_directives() {
     assert_eq!(issues_of(&twice, Dialect::GnuCobol), Vec::<String>::new());
 }
 
+/// The name of a constant of `$SET CONSTANT` is any data-name, with an underscore too, and may be in parentheses with its
+/// value, after a slash too (HRCDRHCDIR24 of Visual COBOL 11.0, whose example is EXP_DATE).
+#[test]
+fn constants_of_micro_focus_directives_hrcdrhcdir24() {
+    for name in ["EXP_DATE", "EXP-DATE", "A", "N", "LEN2"] {
+        for directive in [format!("CONSTANT {name} (2024)"), format!("/CONSTANT {name}(2024)"), format!("CONSTANT({name}(2024))")] {
+            let data = "WORKING-STORAGE SECTION.\n01 B PIC 9(4).";
+            let s = format!("$SET {directive}\n{}", source("", data, &format!("MOVE {name} TO B.")));
+            assert_eq!(issues_of(&s, Dialect::MicroFocus), Vec::<String>::new(), "{s}");
+            let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&s);
+            let model = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+            let constants: Vec<_> = model.programs[0].constants.iter().map(|c| (c.name.as_str(), c.value.as_str())).collect();
+            assert_eq!(constants, [(name, "2024")], "{s}");
+        }
+    }
+}
+
 /// The special registers of the directive MS of Micro Focus (HRLHLHDMSO01U902).
 #[test]
 fn lin_and_col_of_ms() {
@@ -447,4 +464,49 @@ fn declared_local_types() {
         procedure,
         &["TD is a group TYPEDEF, so it cannot be the type of a local item"],
     );
+}
+
+/// [MF] In a class its own name can be written without a paragraph which has it (HRLHLHCLANU911), and `C::N` and `N OF C`
+/// (GUID-CF8F85BD) are its STATIC item (HRLHLHCPRO01U992) or its constant of level 78 (GUID-AD6B1202); an item without STATIC
+/// is one of an object and not named so, and neither is one of another class.
+#[test]
+fn static_items_by_the_name_of_the_class_hrlhlhclanu911_guid_cf8f85bd() {
+    let class = |data: &str, statements: &str| {
+        format!(
+            "CLASS-ID. BANK.\nWORKING-STORAGE SECTION.\n{data}\nMETHOD-ID. SHOW STATIC.\nLOCAL-STORAGE SECTION.\n01 K PIC 9.\n\
+             PROCEDURE DIVISION.\n{statements}\nEND METHOD.\nEND CLASS.\n"
+        )
+    };
+    let data = "01 N PIC 9 STATIC.\n01 G STATIC.\n03 X PIC 9.\n78 M VALUE 5.\n01 Q PIC 9.";
+    let all = "MOVE BANK::N TO K. MOVE N OF BANK TO K. MOVE K TO BANK::G::X. MOVE BANK::M TO K. MOVE TYPE BANK::N TO K. INVOKE BANK \"SHOW\".";
+    assert_eq!(issues_of(&class(data, all), Dialect::MicroFocus), Vec::<String>::new());
+    for (statement, told) in [
+        ("MOVE BANK::Q TO K.", "Q OF BANK is not defined"),
+        ("MOVE BANK::Z TO K.", "Z OF BANK is not defined"),
+        ("MOVE BANKS::N TO K.", "N OF BANKS is not defined"),
+    ] {
+        assert_eq!(issues_of(&class(data, statement), Dialect::MicroFocus), [told], "{statement}");
+    }
+    // Micro Focus only.
+    assert_eq!(issues_of(&class(data, "MOVE N OF BANK TO K."), Dialect::GnuCobol), ["N OF BANK is not defined"]);
+}
+
+/// [MF] `C::M` without parentheses is not told as not defined where M is a method or a property of the class C, also from a
+/// property, which is beside its methods (GUID-DC9A6B61), and from a method of its OBJECT paragraph; nor where C inherits,
+/// as M can be a member of the other class (GUID-1DFADC8F).
+#[test]
+fn members_by_the_name_of_the_class_guid_cf8f85bd() {
+    let property = |statement: &str, heading: &str| {
+        format!(
+            "CLASS-ID. BANK{heading}.\nWORKING-STORAGE SECTION.\n01 K PIC 9.\nPROPERTY-ID. P BINARY-LONG.\nGETTER.\n{statement}\nEND PROPERTY.\n\
+             METHOD-ID. M STATIC.\nPROCEDURE DIVISION.\nMOVE BANK::P TO K.\nEND METHOD.\nEND CLASS.\n"
+        )
+    };
+    assert_eq!(issues_of(&property("MOVE BANK::M TO K.", ""), Dialect::MicroFocus), Vec::<String>::new());
+    assert_eq!(issues_of(&property("MOVE BANK::Z TO K.", ""), Dialect::MicroFocus), ["Z OF BANK is not defined"]);
+    assert_eq!(issues_of(&property("MOVE BANK::Z TO K. MOVE Z OF BANK TO K.", " INHERITS OTHER"), Dialect::MicroFocus), Vec::<String>::new());
+    let object = "CLASS-ID. BANK.\nWORKING-STORAGE SECTION.\n01 RATE PIC 9 STATIC.\nCLASS-OBJECT.\nMETHOD-ID. \"m\".\nPROCEDURE DIVISION.\nEXIT METHOD.\n\
+                  END METHOD \"m\".\nEND CLASS-OBJECT.\nOBJECT.\nMETHOD-ID. \"s\".\nLOCAL-STORAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION.\n\
+                  MOVE BANK::M TO K\nMOVE BANK::S TO K\nMOVE BANK::RATE TO K\nEXIT METHOD.\nEND METHOD \"s\".\nEND OBJECT.\nEND CLASS BANK.\n";
+    assert_eq!(issues_of(object, Dialect::MicroFocus), Vec::<String>::new());
 }

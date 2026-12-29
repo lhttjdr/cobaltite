@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::AfterTable;
+use cobaltite_rules::{AfterTable, ComputedSubscripts, InitializeDepending};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
 use cobaltite_semantics::{Definition, ProgramId, Target};
 
@@ -75,6 +75,7 @@ impl Lowerer<'_> {
                     }
                     let subscripts = node.children_named("subscript");
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
+                    self.modified_member(&name, &modifier)?;
                     return Ok(Name { node: name, subscripts, modifier });
                 }
                 // [MF] Qualification format 5 with subscripts, which the analysis has resolved to
@@ -82,10 +83,16 @@ impl Lowerer<'_> {
                 // (cobaltite_semantics::high_low_names). Otherwise managed COBOL.
                 "managedExpression" => {
                     let names = cobaltite_semantics::high_low_names(&node).filter(|n| self.outcome(&n[n.len() - 1].0).is_some());
+                    // `SELF::N` and `TYPE C::N`, whose last name is resolved to data; otherwise a method or property.
+                    let names = names.or_else(|| {
+                        let is_data = |n: &Tree| matches!(self.outcome(n), Some(cobaltite_semantics::Outcome::Resolved(_)));
+                        cobaltite_semantics::member_names(&node).filter(|n| n.last().is_some_and(|(last, _)| is_data(last)))
+                    });
                     let Some(names) = names else { return unsupported(&node) };
                     let last = names[names.len() - 1].0.clone();
                     let subscripts = names.into_iter().flat_map(|(_, s)| s).collect();
                     let modifier = cobaltite_semantics::high_low_modifier(&node).or(modifier);
+                    self.modified_member(&last, &modifier)?;
                     return Ok(Name { node: last, subscripts, modifier });
                 }
                 // [MF] Pointer Dereferencing: the name of an item of the TYPEDEF, or for DATA the
@@ -153,6 +160,9 @@ impl Lowerer<'_> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
+        }
+        if self.is_member(&name.node) {
+            return error(node, format!("not supported: the condition-name {} after SELF or the name of a class, which no page shows: write it without", upper(&name.node)));
         }
         let Some((_, there)) = self.around(program) else { return unsupported(node) };
         let definition = Definition::Item(there.program.conditions[condition].item);
@@ -235,11 +245,15 @@ impl Lowerer<'_> {
         let (up, _) = self.around(owner.id).expect("it is this one or around it");
         let mut tables = Vec::new();
         for ((table, stride, max), _) in owner.tables(item)?.into_iter().zip(&all).filter(|(_, all)| **all) {
-            let count = match owner.program.items[table].occurs {
-                Some(o) if o.variable => Expression::Item(self.seen(owner.depending_on(table, &node)?, up)),
-                _ => Expression::Number(Decimal::new(max as i128, 0)),
+            let (count, least, is_point) = match owner.program.items[table].occurs {
+                Some(o) if o.variable => {
+                    self.needs("run.occurs-count", &node)?;
+                    let least = self.rules.occurs_count.least(o.min.unwrap_or(0)).max(1);
+                    (Expression::Item(self.seen(owner.depending_on(table, &node)?, up)), least, self.rules.occurs_count.below_is_point())
+                }
+                _ => (Expression::Number(Decimal::new(max as i128, 0)), 1, false),
             };
-            tables.push(Table { count, max, stride });
+            tables.push(Table { count, least, is_point, min: 0, max, stride });
         }
         Ok(Every { place, tables, all })
     }
@@ -247,7 +261,11 @@ impl Lowerer<'_> {
     /// What is changed by a statement. A group which has the number of its
     /// occurrences in it gets all it has room for, unless something is after it.
     pub fn target(&self, node: &Rc<Tree>) -> Result<Place> {
-        let mut place = self.changeable(node)?;
+        self.received(self.changeable(node)?, node)
+    }
+
+    /// `place` as a receiver: see [`Self::target`]. Also for the record which WRITE, REWRITE and RELEASE get by FROM.
+    pub(crate) fn received(&self, mut place: Place, node: &Tree) -> Result<Place> {
         if self.after_table() == Some(AfterTable::MovesAsGnuCobol) {
             return Ok(place);
         }
@@ -268,11 +286,29 @@ impl Lowerer<'_> {
         Ok(place)
     }
 
+    /// `place` where only its storage counts and not its length, as BY REFERENCE of CALL: a group with an OCCURS DEPENDING ON
+    /// has all it has room for, wherever the number is, "therefore, the object of the OCCURS DEPENDING ON clause does not need
+    /// to be set" (Enterprise COBOL 6.4 Language Reference, p. 206), and Micro Focus gives the program which is called the same
+    /// storage (HRLHLHPDF804). IBM says that only of a group which nothing follows; Micro Focus has no such condition. Where the
+    /// group itself is behind a table, its place still follows from the number there.
+    pub(crate) fn passed_whole(&self, place: Place) -> Place {
+        match place.part.is_none() && (self.program.settings.rules.mf_odoslide() || !self.is_followed(&place)) {
+            true => without_counts(place),
+            false => place,
+        }
+    }
+
     /// What INITIALIZE changes: all that a group with the number of its
-    /// occurrences in it has room for.
-    pub fn initialized(&self, node: &Rc<Tree>) -> Result<Place> {
+    /// occurrences in it has room for, and where `run.initialize-depending` says so one with the number elsewhere too. That
+    /// number is not in the place then, but has to be one of the table all the same: what is left out by it.
+    pub fn initialized(&self, node: &Rc<Tree>) -> Result<(Place, Option<Box<crate::Cut>>)> {
+        let mut unused = None;
         let mut place = self.changeable(node)?;
         let name = &place.name;
+        self.can_initialize(&place, node)?;
+        // Whether all occurrences there can be are set, wherever their number is.
+        let is_outside = place.cut.as_ref().is_some_and(|c| !c.is_inside) && place.part.is_none();
+        let sets_all = self.rules.initialize_depending == InitializeDepending::All;
         match &place.slides {
             // The manual does not allow it.
             Some(_) if self.after_table() == Some(AfterTable::Moves) => {
@@ -283,13 +319,55 @@ impl Lowerer<'_> {
             }
             _ => {}
         }
-        if place.cut.as_ref().is_some_and(|c| c.is_inside) {
+        // A part of the group is within its length by the number, as anywhere else.
+        if place.cut.as_ref().is_some_and(|c| c.is_inside) || sets_all && is_outside {
             if self.is_followed(&place) {
                 return error(node, format!("not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, and something after it"));
             }
-            place.cut = None;
+            unused = place.cut.take().filter(|_| is_outside);
         }
-        Ok(place)
+        Ok((place, unused))
+    }
+
+    /// Whether the dialect has INITIALIZE for the item at `place`, if it or one in it has OCCURS DEPENDING ON
+    /// (`run.initialize-depending`). Also for pointers and bit items, which are not set as the others.
+    pub(crate) fn can_initialize(&self, place: &Place, node: &Tree) -> Result<()> {
+        let Some(item) = place.item else { return Ok(()) };
+        let owner = self.owner(place);
+        if !owner.has_depending(item) {
+            return Ok(());
+        }
+        let name = &place.name;
+        let has_odoslide = self.program.settings.rules.mf_odoslide();
+        if place.cut.as_ref().is_some_and(|c| !c.is_inside) && place.part.is_none() || has_odoslide {
+            self.needs("run.initialize-depending", node)?;
+        }
+        match self.rules.initialize_depending {
+            InitializeDepending::Forbidden => {
+                error(node, format!("INITIALIZE cannot be used for {name}, which has an OCCURS DEPENDING ON {}", self.initialize_page()))
+            }
+            InitializeDepending::ForbiddenForGroups if owner.varies(item) => {
+                error(node, format!("INITIALIZE cannot be used for {name}, a group with an OCCURS DEPENDING ON {}", self.initialize_page()))
+            }
+            // [MF] Where all are set, neither the item nor one in it can have DEPENDING with ODOSLIDE (HRLHLHPDF90B of 7.0 and later).
+            InitializeDepending::All if has_odoslide => {
+                error(node, format!("INITIALIZE cannot be used for {name}, which has an OCCURS DEPENDING ON, with ODOSLIDE (HRLHLHPDF90B)"))
+            }
+            // [MF] Before that it "was incorrectly allowed to compile and produced unexpected run-time results" (yxh1768308603529).
+            InitializeDepending::AsReceiver if has_odoslide => {
+                let place = format!("not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, with ODOSLIDE");
+                self.decide("URR059", &place).map(|_| ()).or_else(|text| error(node, text))
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Where the manual of the dialect forbids INITIALIZE of an item with OCCURS DEPENDING ON.
+    fn initialize_page(&self) -> &'static str {
+        match self.rules.initialize_depending {
+            InitializeDepending::ForbiddenForGroups => "(Enterprise COBOL, INITIALIZE statement: a variable-length item)",
+            _ => "(ANSI X3.23-1985, VI-91, syntax rule 4, and lrpdf9 of Micro Focus)",
+        }
     }
 
     /// Whether something is after an item in its record, which would not stay
@@ -306,7 +384,7 @@ impl Lowerer<'_> {
         })
     }
 
-    fn changeable(&self, node: &Rc<Tree>) -> Result<Place> {
+    pub fn changeable(&self, node: &Rc<Tree>) -> Result<Place> {
         if linage_counter(node).is_some() {
             return error(node, "only WRITE can change LINAGE-COUNTER");
         }
@@ -335,10 +413,60 @@ impl Lowerer<'_> {
 
     /// `(1:8)`
     pub fn modifier(&self, node: &Rc<Tree>) -> Result<crate::Part> {
-        let mut numbers = nodes(node).into_iter().map(|n| self.expression(&n, 0));
+        let mut numbers = nodes(node).into_iter().map(|n| self.position_in_item(&n));
         let Some(start) = numbers.next() else { return unsupported(node) };
         let may_be_empty = self.program.settings.allows_empty_parts;
         Ok(crate::Part { start: start?, length: numbers.next().transpose()?, width: 1, may_be_empty })
+    }
+
+    /// A start or length of reference modification. [MF] A result which is no integer is cut if it is in fixed point,
+    /// and rounded if it is in floating point (HRLHLHCLANU045F005). What is in floating point: a COMP-1 or COMP-2 item,
+    /// NUMVAL, NUMVAL-C, MAX, MIN, RANGE, REM and SUM whose result is no integer (HRLHLHPDF710, HRLHLHPDF711, HRLHLHPDF70T,
+    /// HRLHLHPDF70X, HRLHLHPDF718, HRLHLHPDF719, HRLHLHPDF71F), NUMVAL-F (GUID-5166B535), and the functions of UAR012.
+    fn position_in_item(&self, node: &Rc<Tree>) -> Result<Expression> {
+        if !self.rules.takes_fractional_positions || self.rules.precision == Precision::OsVs {
+            return self.expression(node, 0);
+        }
+        // Rounding it needs no digits which UAR001 leaves open.
+        let floating = match alone(node).map(|n| self.value(&n)).transpose()? {
+            Some(Value::Operand(Operand::Item(p))) if is_floating(&p) && self.rules.precision == Precision::Forty => Some(Expression::Item(p)),
+            _ => None,
+        };
+        let is_item = floating.is_some();
+        let e = match floating {
+            Some(e) => e,
+            None => self.expression(node, 0)?,
+        };
+        let mut mixed = Vec::new();
+        let is_approximate = is_item || has_approximate(&e, &mut mixed);
+        let divides = computes(&e, &[Operator::Divide, Operator::Power]);
+        if let Expression::Number(n) = &e {
+            return Ok(if n.scale <= 0 { e } else { Expression::Number(Decimal::new(n.value / 10i128.pow(n.scale as u32), 0)) });
+        }
+        if !is_approximate && !divides && decimals(&e) == 0 {
+            return Ok(e);
+        }
+        let number = |n: i128, scale: i32| Expression::Number(Decimal::new(n, scale));
+        let half = if is_approximate || matches!(&e, Expression::Function(f) if is_floating_with_decimals(f)) {
+            Some(number(5, 1))
+        } else {
+            // With one of these among others it is in floating point only if one of them gave no integer.
+            let rests = mixed.into_iter().map(|n| {
+                let whole = called(NumberFunction::IntegerPart, vec![n.clone()], Form { integer: 18, decimals: 0 });
+                called(NumberFunction::Absolute, vec![binary(Operator::Subtract, n, whole)], Form { integer: 18, decimals: 18 })
+            });
+            rests.reduce(|a, b| binary(Operator::Add, a, b)).map(|rest| {
+                let all = binary(Operator::Multiply, rest, number(10i128.pow(18), 0));
+                binary(Operator::Multiply, called(NumberFunction::Minimum, vec![number(1, 0), all], Form { integer: 18, decimals: 18 }), number(5, 1))
+            })
+        };
+        let digits = Form { integer: 18, decimals: 0 };
+        let mut whole = match half {
+            Some(half) => called(NumberFunction::Integer, vec![binary(Operator::Add, e, half)], digits),
+            None => called(NumberFunction::IntegerPart, vec![e], digits),
+        };
+        shape_arguments(&mut whole, most_digits(&self.rules));
+        Ok(whole)
     }
 
     pub fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
@@ -355,6 +483,7 @@ impl Lowerer<'_> {
             _ => return unsupported(node),
         };
         match parts.as_slice() {
+            [Part::Node(n)] if n.is_node_named("arithmeticExpression") => self.computed_subscript(n),
             [Part::Node(n)] => self.raw(n),
             [Part::Node(a), Part::Word(w), Part::Node(b)] => {
                 let operator = match w.as_str() {
@@ -368,6 +497,42 @@ impl Lowerer<'_> {
             }
             _ => unsupported(node),
         }
+    }
+
+    /// A subscript which is an arithmetic expression: "If arithmetic-expression-1 is specified, and the final result of
+    /// the arithmetic expression is not an integer, the final result is truncated. Intermediate results are not
+    /// truncated" ([MF] HRLHLHCLANU045F002; the format is GUID-651DDF89). cobc 3.2 gives the same elements (measured:
+    /// `E(I / 2)` and `E(I / 2 * 2)` with 7 in I are E(3) and E(7)), but takes no item with decimals in one.
+    fn computed_subscript(&self, node: &Rc<Tree>) -> Result<Expression> {
+        let rule = self.program.settings.rules.computed_subscripts;
+        if matches!(rule, None | Some(ComputedSubscripts::None)) {
+            return error(node, format!("not supported: the arithmetic expression {} as a subscript in this dialect", text_of(node)));
+        }
+        let mut e = self.raw(node)?;
+        // `E OF T(I)`, and what is in parentheses, are no computation.
+        if !computes(&e, &[Operator::Add, Operator::Subtract, Operator::Multiply, Operator::Divide, Operator::Power]) && decimals(&e) == 0 {
+            return Ok(e);
+        }
+        self.computed_argument(&e, node)?;
+        if has_floating(&e) {
+            return error(node, "not supported: a subscript which is computed in floating point, as it is not told whether it is rounded, \
+                                as a floating-point item is, or truncated, as the result of an expression is (HRLHLHCLANU045F002)");
+        }
+        multiply_powers(&mut e);
+        if computes(&e, &[Operator::Power]) {
+            return error(node, "not supported: an exponent which is not an integer literal from 1 to 100, in a subscript");
+        }
+        if let (true, Some(item)) = (rule == Some(ComputedSubscripts::OfIntegers), item_with_decimals(&e)) {
+            return error(node, format!("{} is not an integer, so it cannot be in a subscript", item.name));
+        }
+        let form = self.shaped(&mut e, 0, node)?;
+        self.host_arithmetic(&e, node)?;
+        if form.decimals == 0 && !computes(&e, &[Operator::Divide]) {
+            return Ok(e);
+        }
+        let form = Form { decimals: 0, ..form };
+        let call = NumberCall { function: NumberFunction::IntegerPart, text: None, numbers: vec![Given::One(e)], texts: Vec::new(), form };
+        Ok(Expression::Function(Box::new(call)))
     }
 
     // -- literals ------------------------------------------------------------
@@ -513,6 +678,12 @@ impl Lowerer<'_> {
         Ok(Operand::Number(n, (value.unsigned_abs().to_string().len() as u32).max(n.scale as u32)))
     }
 
+    fn quote_is_apostrophe(&self, node: &Tree) -> bool {
+        let origin = self.codes_of.borrow().clone();
+        let settings = self.program.settings_at(origin.as_deref().unwrap_or(node));
+        settings.rules.run.quote_is_apostrophe.unwrap_or(self.rules.quote_is_apostrophe)
+    }
+
     /// Literals are known by their text; that of constants is all there is.
     pub fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
         let upper = text.to_uppercase();
@@ -526,7 +697,8 @@ impl Lowerer<'_> {
             "LOW-VALUE" | "LOW-VALUES" => {
                 return figurative(self.order.as_ref().map_or(Figurative::LowValue, |o| Figurative::Character(o.lowest())));
             }
-            "QUOTE" | "QUOTES" if self.rules.quote_is_apostrophe => return figurative(Figurative::Character(b'\'')),
+            // [MF] APOST and QUOTE count from their place on (HRCDRHCDIR19, HRCDRHCDIR5E), for a constant that of its definition.
+            "QUOTE" | "QUOTES" if self.quote_is_apostrophe(node) => return figurative(Figurative::Character(b'\'')),
             "QUOTE" | "QUOTES" => return figurative(Figurative::Quote),
             _ => {}
         }
@@ -563,15 +735,27 @@ impl Lowerer<'_> {
                 _ => error(node, format!("not supported: the literal {text}")),
             };
         }
+        // [MF] A control literal, of 12.0 (8kfo6_Dgq24rHRNIhKKfRg).
+        if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| is_micro_focus && q.starts_with(['"', '\''])) {
+            return match cobaltite_semantics::control_literal(quoted) {
+                Ok(t) => match cobaltite_semantics::control_literal_refused(text, &t, &self.program.settings.rules) {
+                    Some(why) => error(node, why),
+                    None => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
+                },
+                Err(why) => error(node, format!("{text} is no control literal: {why}")),
+            };
+        }
+        // [MF] Octal only on the pages which compare managed COBOL with C# and Java; the pages on literals have none.
+        if is_micro_focus && upper.strip_prefix('O').and_then(unquoted).is_some() {
+            return error(node, cobaltite_semantics::octal_literal_refused(text, &self.program.settings.rules));
+        }
         // With ACU H"..." is the same, "a character literal" (GUID-E09B1605, "文字リテラル").
         let hex = upper.strip_prefix('X').or_else(|| upper.strip_prefix('H').filter(|_| self.program.settings.acu));
         if let Some(hex) = hex.and_then(unquoted).flatten() {
-            let digits: Option<Vec<u8>> = hex.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
-            return match digits {
-                Some(d) if !d.is_empty() && d.len() % 2 == 0 => {
-                    Ok(Operand::Text(d.chunks(2).map(|x| x[0] << 4 | x[1]).collect()))
-                }
-                _ => error(node, format!("{text} is not a hexadecimal literal")),
+            let odd = cobaltite_semantics::OddDigits::of(&self.program.settings);
+            return match cobaltite_semantics::hexadecimal_bytes(&hex, odd) {
+                Some(bytes) => Ok(Operand::Text(bytes)),
+                None => error(node, format!("{text} is not a hexadecimal literal")),
             };
         }
         // [MF] "hexadecimal binary values can be attributed to numeric literals by expressing
@@ -961,7 +1145,12 @@ impl Lowerer<'_> {
                 }
                 Ok(out)
             }
+            "bitwiseInclusiveDisjunction" => self.bitwise(node, BitOperator::Or),
+            "bitwiseExclusiveDisjunction" => self.bitwise(node, BitOperator::ExclusiveOr),
+            "bitwiseConjunction" => self.bitwise(node, BitOperator::And),
             "base" => match nodes(node).as_slice() {
+                [sign, atom] if sign.is_node_named("bNOT") => self.bitwise_not(node, atom),
+                [_, atom] if crate::bitwise::is_not(atom) => self.two_unary(node),
                 [sign, atom] if sign.is_node_named("neg") => Ok(Expression::Negate(Box::new(self.raw(atom)?))),
                 [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
                 _ => unsupported(node),
@@ -1056,7 +1245,7 @@ pub(crate) fn report_counter(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     }
 }
 
-fn is_all(subscript: &Rc<Tree>) -> bool {
+pub(crate) fn is_all(subscript: &Rc<Tree>) -> bool {
     upper(subscript) == "ALL"
 }
 
@@ -1145,6 +1334,90 @@ pub(crate) fn computes(e: &Expression, operators: &[Operator]) -> bool {
     }
 }
 
+/// Makes a product of each power whose exponent is an integer literal from 1 to [`MAX_EXPONENT`]: the same number.
+fn multiply_powers(e: &mut Expression) {
+    match e {
+        Expression::Negate(e) => multiply_powers(e),
+        Expression::Binary { operator, left, right, .. } => {
+            multiply_powers(left);
+            multiply_powers(right);
+            let times = match &**right {
+                Expression::Number(n) if *operator == Operator::Power => n.to_integer().filter(|n| (1..=MAX_EXPONENT).contains(n)),
+                _ => None,
+            };
+            if let Some(times) = times {
+                *e = (1..times).fold((**left).clone(), |out, _| binary(Operator::Multiply, out, (**left).clone()));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The one operand which an expression has without any operator.
+fn alone(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    match node.name().unwrap_or_default() {
+        "arithmeticExpression" | "nested" | "bitwiseInclusiveDisjunction" | "bitwiseExclusiveDisjunction" | "bitwiseConjunction" | "expression" | "term" | "factor" | "base" => match nodes(node).as_slice() {
+            [n] => alone(n),
+            _ => None,
+        },
+        _ => Some(node.clone()),
+    }
+}
+
+/// [MF] Whether the result of the function is in floating point just where it is no integer.
+fn is_floating_with_decimals(f: &NumberCall) -> bool {
+    use NumberFunction::*;
+    matches!(f.function, Numval { .. } | Maximum | Minimum | Range | Remainder | Sum)
+}
+
+/// Whether a COMP-1 or COMP-2 item or a function with an approximate result is computed with. `mixed` gets each
+/// function which [`is_floating_with_decimals`].
+fn has_approximate(e: &Expression, mixed: &mut Vec<Expression>) -> bool {
+    match e {
+        Expression::Function(f) if f.function.is_approximate() => true,
+        Expression::Function(f) if is_floating_with_decimals(f) => {
+            mixed.push(e.clone());
+            // The result tells what those in its arguments gave.
+            let mut inside = Vec::new();
+            f.numbers.iter().any(|n| matches!(n, Given::One(e) if has_approximate(e, &mut inside)))
+        }
+        // What one of them gives can be one of its arguments, or come from it.
+        Expression::Function(f) => f.numbers.iter().filter(|_| f.function.is_mixed()).fold(false, |found, n| {
+            matches!(n, Given::One(e) if has_approximate(e, mixed)) || found
+        }),
+        Expression::Negate(e) => has_approximate(e, mixed),
+        Expression::Binary { left, right, .. } => {
+            let found = has_approximate(left, mixed);
+            has_approximate(right, mixed) || found
+        }
+        _ => has_floating(e),
+    }
+}
+
+/// `function` of these numbers.
+fn called(function: NumberFunction, numbers: Vec<Expression>, form: Form) -> Expression {
+    let numbers = numbers.into_iter().map(Given::One).collect();
+    Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))
+}
+
+/// [`shape`] for what functions which [`called`] made have as arguments.
+fn shape_arguments(e: &mut Expression, most: u32) {
+    match e {
+        Expression::Function(f) => f.numbers.iter_mut().for_each(|n| {
+            if let Given::One(e) = n {
+                shape_arguments(e, most);
+                shape(e, 0, most);
+            }
+        }),
+        Expression::Negate(e) => shape_arguments(e, most),
+        Expression::Binary { left, right, .. } => {
+            shape_arguments(left, most);
+            shape_arguments(right, most);
+        }
+        _ => {}
+    }
+}
+
 pub(crate) fn is_floating(place: &Place) -> bool {
     matches!(&*place.kind, Kind::Floating(_))
 }
@@ -1167,6 +1440,16 @@ pub(crate) fn has_floating_item(e: &Expression) -> bool {
         Expression::Float(_) | Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
         Expression::Negate(e) => has_floating_item(e),
         Expression::Binary { left, right, .. } => has_floating_item(left) || has_floating_item(right),
+    }
+}
+
+/// The first item with decimals which is computed with.
+fn item_with_decimals(e: &Expression) -> Option<&Place> {
+    match e {
+        Expression::Item(p) => Some(p).filter(|p| form_of(p).decimals > 0),
+        Expression::Negate(e) => item_with_decimals(e),
+        Expression::Binary { left, right, .. } => item_with_decimals(left).or_else(|| item_with_decimals(right)),
+        _ => None,
     }
 }
 
@@ -1285,4 +1568,29 @@ pub(crate) fn shape(e: &mut Expression, wanted: u32, most: u32) -> Form {
             *form
         }
     }
+}
+
+/// `place` without a look at the numbers of occurrences in it, for what needs only where it starts. In storage which another
+/// program or an address gives, which can be shorter than the table has room for, only what is there without any occurrence
+/// has to be in it.
+pub(crate) fn without_counts(mut place: Place) -> Place {
+    let is_given = matches!(place.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_));
+    let none = |c: &mut Cut| {
+        c.count = Expression::Number(Decimal::new(0, 0));
+        (c.least, c.is_point) = (0, false);
+        c.within.clear();
+    };
+    match is_given {
+        true => {
+            place.cut.iter_mut().for_each(|c| none(c));
+            place.slides.iter_mut().flat_map(|s| &mut s.size).for_each(none);
+        }
+        false => {
+            place.cut = None;
+            place.slides.iter_mut().for_each(|s| s.size.clear());
+            // Neither its place nor its length depends on a number then.
+            place.slides = place.slides.filter(|s| !s.before.is_empty() || s.strides.iter().any(|s| !s.is_empty()));
+        }
+    }
+    place
 }

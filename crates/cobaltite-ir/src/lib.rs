@@ -16,6 +16,7 @@ pub mod programs;
 pub mod undefined;
 pub mod unknown;
 mod bits;
+mod bitwise;
 mod calls;
 mod conventions;
 mod cics;
@@ -32,6 +33,7 @@ pub mod externals;
 pub mod line_endings;
 mod files;
 mod functions;
+pub mod library;
 mod lower;
 mod markup;
 mod national;
@@ -66,7 +68,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
-pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
+pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, is_register_code, misplaced, not_of_size, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
@@ -75,7 +77,7 @@ pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml
 pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
-pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
+pub use rules::{file_rules, handled_files, HandledFile, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{declared_uses, declared_uses_among, occurrence, AreasUse, ArrayLen, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
@@ -167,6 +169,8 @@ pub struct Program {
     /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
     /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
     pub gnucobol_omitted: bool,
+    /// The library of run-time routines of its dialect.
+    pub library: Option<cobaltite_rules::libraries::Library>,
     /// For each of these, if it is BY VALUE: what it is described as.
     pub by_value: Vec<Option<Place>>,
     /// With [`ByValue::GivingByReference`]: the last of `parameters` is the item of GIVING of the
@@ -316,6 +320,9 @@ pub struct Program {
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
     /// [`undefined::refused_calls`].
     pub addresses_linkage: bool,
+    /// [MF] The relative files whose RELATIVE KEY is followed after READ NEXT or PREVIOUS came to a locked record, see
+    /// [`undefined::followed_numbers`].
+    pub followed_numbers: Vec<FileId>,
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
     pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,
@@ -325,6 +332,9 @@ pub struct Program {
     /// what it gives back is for the runner, which gets it as the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804,
     /// GUID-338FFB06).
     pub is_suite: bool,
+    /// [MF] What the manual has the compiler report as an error and tells the result of, so that the program is executed: a
+    /// text literal which is no integer, moved to a number (HRLHLHPDFA02).
+    pub reported: Vec<Error>,
 }
 
 /// What only a run which starts with the program meets, known before it: the status of the run from an item after GIVING
@@ -361,15 +371,18 @@ impl Program {
         cobaltite_core::util::decode_strict_with(bytes, self.source_encoding.as_deref())
     }
 
-    /// [MF] Whether it has STICKY-LINKAGE"2", with which a parameter which a call does not pass keeps the link of the
-    /// call before (HRCDRHCDIR6S).
-    pub fn keeps_all_links(&self) -> bool {
-        self.based.iter().any(|b| b.kept)
+    /// The name of a program in these bytes, as [`Program::name_of_bytes`], or the number of a routine of the library,
+    /// `X"91"` (`cobaltite_rules::libraries::called_name`), without the spaces and NULs around it.
+    pub fn called_name(&self, bytes: &[u8]) -> std::result::Result<String, String> {
+        let name = cobaltite_rules::libraries::called_name(bytes, self.library, |b| self.name_of_bytes(b))?;
+        Ok(name.trim_matches([' ', '\0']).to_string())
     }
 
-    /// Whether a CALL of it passes a copy, BY CONTENT or of a literal, which is gone after the call.
-    pub fn passes_copies(&self) -> bool {
-        self.blocks.iter().any(|b| matches!(&b.end, End::Call { arguments, .. } if arguments.iter().any(|a| a.is_copy)))
+    /// [MF] The value of STICKY-LINKAGE with which a parameter which a call does not pass can keep the link of the call
+    /// before (HRCDRHCDIR6S): "2", or "1" if the program has an ENTRY statement.
+    pub fn keeps_links(&self) -> Option<&'static str> {
+        let has = |f: fn(&Based) -> bool| self.based.iter().any(f);
+        has(|b| b.kept).then_some("2").or(has(|b| b.kept_at_entry).then_some("1"))
     }
 
     /// The name of parameter `n`, which can be the one of RETURNING, see [`Program::returning_storage`].
@@ -437,6 +450,9 @@ pub struct File {
     /// Gets the length of a record which was read, for INTO. Only if the rest of
     /// the area is not cleared or undefined, see [`Rules::rest_of_area`].
     pub length_read: Option<Place>,
+    /// [MF] RDW (HRCDRHCDIR95): the first two of the four bytes before the record area, which get the length of a record which
+    /// was read and four more, for a sequential file with records of varying length.
+    pub record_word: Option<Place>,
     pub status: Option<Place>,
     pub linage: Option<Linage>,
     /// REPORT: only reports are written to it, by [`Operation::Print`].
@@ -466,7 +482,16 @@ pub struct File {
     pub fits: Option<(usize, usize)>,
     /// Those which can be for it. The first one for its mode is taken.
     pub declaratives: Vec<Declarative>,
+    /// [MF] It is that of INDD or OUTDD, which the source does not describe: it has no SELECT, and comes after the files which have one.
+    pub by_directive: bool,
+    /// [MF] Of such a file: what does not fit into a record is dropped (`run.files.longer-in-indd-outdd`).
+    pub cuts_longer: bool,
 }
+
+/// [MF] The characters in a line of the file of OUTDD, where the directive does not tell them (HRCDRHCDIR4Z).
+pub(crate) const OUTPUT_LINE: usize = 132;
+/// [MF] The length of the records of OUTDD in the dialects of the mainframe (HRCDRHCDIR4Z).
+pub(crate) const CONTROLLED: usize = 121;
 
 /// LINAGE: what can be written on a page, all numbers of lines.
 #[derive(Clone, Debug)]
@@ -504,9 +529,11 @@ pub struct Keyed {
     /// OPEN. With NOKEYCHECK such an OPEN is refused when it happens (HRCDRHCDIR3Z), see
     /// [`Settings::checks_keys`](cobaltite_rules::options::Settings::checks_keys).
     pub checks_keys: bool,
+    /// [MF] KEYCHECK was written: a file which does not tell its keys is told then.
+    pub asks_for_key_check: bool,
     /// [MF] IDXFORMAT, if it is given, for an indexed file (HRCDRHCDIR3N); see
     /// [`Settings::index_format`](cobaltite_rules::options::Settings::index_format). With "0" or "8" the format of the
-    /// file handler configuration file does not count for it (HRFLRHEXFH15); with another value an OPEN of it is
+    /// file handler configuration file does not count for it (HRFLRHEXFH15); with "21" an OPEN of it warns; with another value it is
     /// refused where it is (`Lowerer::open` and SORT and MERGE with USING and GIVING).
     pub index_format: Option<u8>,
     /// Some statement opens it: OPEN, or SORT or MERGE with USING or GIVING. The run is refused when it starts if
@@ -517,6 +544,11 @@ pub struct Keyed {
     /// only with the run-time tunable isam_open_key_check TRUE (BB243390046.15153/19), see
     /// `cobaltite_runtime::connection::KeyedShape::unchecked`.
     pub edition: cobaltite_runtime::configuration::Edition,
+    /// [MF] What its IDXFORMAT is against that of the file handler configuration file, and what KEYCHECK=ON of that file is for it, by the release.
+    pub against_handler: cobaltite_runtime::handler::Directive,
+    pub key_check_of_handler: cobaltite_runtime::handler::KeyCheck,
+    /// [MF] What NOKEYCHECK does with a file which has the record of its keys, by the release.
+    pub unchecked_as: cobaltite_runtime::keyed::UncheckedKeys,
 }
 
 /// How READ finds a record: by one of [`Keyed::keys`] for a key.
@@ -571,7 +603,8 @@ pub enum Operation {
     Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool, unchecked: Unchecked },
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
-    Display { items: Vec<Operand>, newline: bool, to_errors: bool },
+    /// With `file` it writes to that of OUTDD, as many characters in a record as the number tells ([MF], HRCDRHCDIR4Z).
+    Display { items: Vec<Operand>, newline: bool, to_errors: bool, file: Option<(FileId, usize)> },
     /// STOP with a literal: displays it, and waits for the operator.
     Pause { text: Operand },
     /// Sets the FILE STATUS, and frees the locks for records of Micro Focus. With `open_needed` (Micro Focus) a file which is not
@@ -581,6 +614,9 @@ pub enum Operation {
     FreeRecordLocks,
     /// SET LAST EXCEPTION TO OFF.
     ForgetException,
+    /// Ends the run if the number of occurrences of the table `name` is none which it can have. For statements which need
+    /// it for something else than the length of a place: SEARCH, and INITIALIZE of all occurrences.
+    CheckOccurrences { cut: Cut, name: String },
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
     /// SET for an object reference, to the object of another one or to none. With a class the
@@ -610,7 +646,8 @@ pub enum Operation {
     String { items: Vec<(Operand, Option<Operand>)>, into: Place, pointer: Option<Place> },
     /// UNSTRING. Fails on an overflow.
     Unstring {
-        from: Place,
+        /// An item, or [MF] a function.
+        from: Operand,
         /// With ALL or not.
         delimiters: Vec<(Operand, bool)>,
         into: Vec<Field>,
@@ -632,7 +669,8 @@ pub enum Operation {
     Close { file: FileId, how: Closing },
     /// Fails at the end of the file, or if there is no such record. `handled`:
     /// there is a phrase for it, AT END or INVALID KEY; so in what follows. `lock`: the phrase for locks, of Micro Focus.
-    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock },
+    /// `is_named`: KEY names the key.
+    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock, is_named: bool },
     /// `before`: advances after the line is written, not before.
     Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
     /// For a report: goes so many lines on from the one which was printed last,
@@ -652,7 +690,8 @@ pub enum Operation {
     Rewrite { file: FileId, record: Place, handled: bool },
     Delete { file: FileId, handled: bool },
     /// Compares the first `length` bytes of a key.
-    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool },
+    /// `is_named`: it has KEY.
+    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool, is_named: bool },
     /// SORT and MERGE: from here on records can be added to the work file.
     /// `after` is where the program goes on after the statement.
     SortBegin { file: FileId, after: BlockId },
@@ -860,8 +899,13 @@ pub struct Every {
 
 #[derive(Clone, Debug)]
 pub struct Table {
-    /// The number of occurrences, from 1 to `max`.
+    /// The number of occurrences, from `least`, which is not 0, to `max`.
     pub count: Expression,
+    pub least: u64,
+    /// Whether a count below `least` is the point URR060.
+    pub is_point: bool,
+    /// The fewest which JSON and XML take. The subscript ALL does not look at it.
+    pub min: u64,
     pub max: u64,
     /// Bytes from one occurrence to the next.
     pub stride: usize,
@@ -883,7 +927,7 @@ pub struct TextCall {
     pub is_national: bool,
 }
 
-pub use cobaltite_runtime::calls::{NumberFunction, TextFunction};
+pub use cobaltite_runtime::calls::{BitOperator, NumberFunction, TextFunction};
 
 /// An intrinsic function which gives a number.
 #[derive(Clone, Debug)]
@@ -924,9 +968,9 @@ impl NumberCall {
             return &[Found::Texts];
         }
         match self.function {
-            Numval => &[Found::Numbers, Found::Text, Found::Currency],
-            NumvalError => &[Found::Numbers, Found::Currency, Found::Text],
-            Length | NationalLength | Ord | NumvalFloat | NumvalFloatError | StoredLength | IntegerOfFormatted(_)
+            Numval { .. } => &[Found::Numbers, Found::Text, Found::Currency],
+            NumvalError { .. } => &[Found::Numbers, Found::Currency, Found::Text],
+            Length | NationalLength | Ord | NumvalFloat { .. } | NumvalFloatError { .. } | StoredLength | IntegerOfFormatted(_)
             | SecondsOfFormatted(_) | FormattedError(_) => &[Found::Numbers, Found::Text],
             _ => &[Found::Numbers],
         }
@@ -971,6 +1015,8 @@ pub enum Input {
     Time,
     /// For GnuCOBOL: the CRT STATUS of the last ACCEPT on the screen.
     EscapeKey,
+    /// [MF] INDD: the next records of this file, one of [`File::by_directive`], until all of the item is filled (HRCDRHCDIR3O).
+    File(FileId),
 }
 
 impl Input {
@@ -987,7 +1033,7 @@ impl Input {
             Input::LongDay => Clock::LongDay,
             Input::DayOfWeek => Clock::DayOfWeek,
             Input::Time => Clock::Time,
-            Input::Line | Input::Records | Input::EscapeKey => return None,
+            Input::Line | Input::Records | Input::EscapeKey | Input::File(_) => return None,
         })
     }
 }
@@ -1024,6 +1070,21 @@ impl Place {
         self.cut.is_some() || self.slides.is_some()
     }
 
+    /// How many bytes it has with all occurrences. With reference modification those of the part, if its length is told by
+    /// numbers in the program: None if it is only known when the program is executed.
+    pub fn known_size(&self) -> Option<usize> {
+        let Some(part) = &self.part else { return Some(self.size) };
+        let number = |e: &Expression| match e {
+            Expression::Number(n) => n.to_integer().and_then(|n| usize::try_from(n).ok()),
+            _ => None,
+        };
+        let characters = match &part.length {
+            Some(length) => number(length)?,
+            None => (self.size / part.width + 1).checked_sub(number(&part.start)?)?,
+        };
+        Some(characters * part.width)
+    }
+
     pub(crate) fn has_fixed_length(&self) -> bool {
         self.cut.is_none() && self.slides.as_ref().is_none_or(|s| s.size.is_empty())
     }
@@ -1035,6 +1096,18 @@ impl Place {
         }
         let cuts = self.cut.as_deref().map(std::slice::from_ref).or(self.slides.as_ref().map(|s| &s.size[..]));
         self.size - missing(cuts.unwrap_or_default())
+    }
+}
+
+impl Place {
+    /// The bytes which it can have: with all occurrences of the tables it is in, and what its subscripts reach besides them.
+    pub fn extent(&self) -> std::ops::Range<usize> {
+        let tables: usize = self.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
+        let all = self.address..self.address + self.size.max(1) + tables;
+        match self.subscripts.first().and_then(|s| s.within) {
+            Some(w) => all.start.min(w.from)..all.end.max(w.to),
+            None => all,
+        }
     }
 }
 
@@ -1060,6 +1133,9 @@ pub struct Place {
     pub item: Option<cobaltite_semantics::ItemId>,
 }
 
+/// [MF] The bytes which RDW has before the record area of a file (HRCDRHCDIR95).
+pub const RECORD_WORD: usize = 4;
+
 /// How much nearer and shorter a place is than with all occurrences of the
 /// tables with an OCCURS DEPENDING ON.
 #[derive(Clone, Debug)]
@@ -1074,13 +1150,17 @@ pub struct Slides {
 }
 
 /// What a table leaves out of a group: all occurrences after `count`, which is
-/// from 0 to `max`, and what is left out `within` each of the others.
+/// from `least` to `max`, and what is left out `within` each of the others.
 #[derive(Clone, Debug)]
 pub struct Cut {
     pub count: Expression,
     pub max: u64,
-    /// As OCCURS says, which is not looked at when the length is found.
+    /// As OCCURS says, for the shortest length there can be.
     pub min: u64,
+    /// The least count, with which the program goes on: see `run.occurs-count`.
+    pub least: u64,
+    /// Whether a count below `least` is the point URR060.
+    pub is_point: bool,
     pub stride: usize,
     /// The count is in the group itself.
     pub is_inside: bool,
@@ -1105,6 +1185,9 @@ pub struct Subscript {
     pub max: u64,
     /// Bytes from one occurrence to the next.
     pub stride: usize,
+    /// For Micro Focus: where the place may be with a number which is not from 1 to `max`. It is the same for all subscripts of a
+    /// place, which has no `slides` then. `None`: each number has to be from 1 to `max`.
+    pub within: Option<cobaltite_runtime::statements::Within>,
 }
 
 #[derive(Clone, Debug)]
@@ -1194,6 +1277,9 @@ pub enum Condition {
     Failed,
     /// After a READ: not the same as not failed, as there can be errors.
     Succeeded,
+    /// [MF] After a WRITE: whether it left the record area as it is
+    /// ([`cobaltite_runtime::files::leaves_record_area`]), so that FDCLEAR does not clear it.
+    AreaKept,
     /// How the last SQL statement ended.
     Sql(SqlOutcome),
     /// Stops the program with this text: what the condition gives is not known.

@@ -130,10 +130,12 @@ impl Suppressions {
     }
 
     /// The findings of the comments themselves: those which are wrong, and, when all other findings
-    /// have been asked for, those which turned off nothing.
+    /// have been asked for, those which turned off nothing. One for rules which the settings have off is not
+    /// among them: it holds for those who have them on.
     pub fn findings(&self, settings: &Settings) -> Vec<Finding> {
         let wrong = self.wrong.iter().map(|(at, text)| (BAD_ALLOW, at, text.clone()));
-        let unused = self.allows.iter().filter(|a| !a.used.get()).map(|a| (UNUSED_ALLOW, &a.at, format!("this turns off nothing of {}", a.said.join(", "))));
+        let is_on = |rule: &&'static str| settings.severity(rule) != super::Severity::Off;
+        let unused = self.allows.iter().filter(|a| !a.used.get() && a.rules.iter().any(is_on)).map(|a| (UNUSED_ALLOW, &a.at, format!("this turns off nothing of {}", a.said.join(", "))));
         let all = wrong.chain(unused).map(|(rule, at, text)| Finding { rule, severity: settings.severity(rule), text, place: Some(at.clone()) });
         all.filter(|f| f.severity != super::Severity::Off).collect()
     }

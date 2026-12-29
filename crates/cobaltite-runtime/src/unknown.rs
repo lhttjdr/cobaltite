@@ -6,6 +6,8 @@
 
 use std::ops::Range;
 
+use crate::calls::TextFunction;
+
 /// In the text of a dynamic SQL statement: a part which is not known. The same as
 /// `UNKNOWN_PART` of `cobaltite_semantics::dataflow`, which finds the tables in what is known.
 pub const PART: char = '\u{FFFC}';
@@ -82,6 +84,38 @@ impl Unknown {
                 self.marks.push((r, why.clone()));
             }
         }
+    }
+}
+
+/// Of what a function gives, the parts which are not known, from its start, with why: `taken` are those of its argument
+/// `name`, which has these bytes. The functions are TRIM, UPPER-CASE, LOWER-CASE and REVERSE of characters, which move them on
+/// (`cobaltite_ir::unknown::moved_by_function`). An error if where they are is not known: TRIM needs to know its first and
+/// its last character which is not a space.
+pub fn of_function(function: TextFunction, bytes: &[u8], taken: Vec<(Range<usize>, String)>, name: &str) -> Result<Vec<(Range<usize>, String)>, String> {
+    let n = bytes.len();
+    match function {
+        TextFunction::Reverse => Ok(taken.into_iter().map(|(r, why)| (n - r.end..n - r.start, why)).collect()),
+        TextFunction::Trim { start, end } => {
+            let unknown = positions(&taken.iter().map(|(r, w)| (r.clone(), w.as_str())).collect::<Vec<_>>(), n);
+            // The first, or last, which is not a space has to be one which is known.
+            let not_space = |i: &usize| unknown[*i] || bytes[*i] != b' ';
+            let (from_start, from_end) = ((0..n).find(not_space), (0..n).rev().find(not_space));
+            let looked_at = start.then_some(from_start).flatten().into_iter().chain(end.then_some(from_end).flatten());
+            if let Some(i) = looked_at.into_iter().find(|i| unknown[*i]) {
+                let why = &taken.iter().find(|(r, _)| r.contains(&i)).expect("it is not known").1;
+                return Err(text(name, why));
+            }
+            // As `calls::text_function` does it.
+            let first = if start { from_start.unwrap_or(n) } else { 0 };
+            let last = if end { from_end.map_or(0, |i| i + 1) } else { n }.max(first);
+            let within = taken.into_iter().filter_map(|(r, why)| {
+                let r = r.start.max(first)..r.end.min(last);
+                (!r.is_empty()).then(|| (r.start - first..r.end - first, why))
+            });
+            Ok(within.collect())
+        }
+        // UPPER-CASE and LOWER-CASE: each character stays where it is.
+        _ => Ok(taken),
     }
 }
 

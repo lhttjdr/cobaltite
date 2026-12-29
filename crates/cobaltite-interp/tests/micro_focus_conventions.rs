@@ -235,7 +235,7 @@ fn returning_address_of_with_1024_uca020_hrlhlhpdf804() {
 /// (iik1742952253329): refused before the run where the CALL has a literal, else where it is executed; with a named 0 they are called.
 #[test]
 fn routines_of_the_run_time_system_with_1024_uca021_iik1742952253329() {
-    for routine in ["SQLADR", "SQLGLM", "CBLTDLI", "AIBTDLI", "MQCONN", "CBLDCRPC", "MFU_ASSERT_FAIL"] {
+    for routine in ["SQLADR", "SQLGLM", "CBLTDLI", "AIBTDLI", "MQCONN", "CBLDCRPC", "MFU_ASSERT_FAIL", "CBL_TOUPPER", "CBL_XOR"] {
         let place = format!("not supported: CALL \"{routine}\", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)");
         let main = program("MAIN", "", DATA, "", &format!("    DISPLAY 'start'\n    CALL '{routine}' USING R A\n    STOP RUN."));
         refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], "", &place, "UCA021", &["unguaranteed"]);
@@ -486,6 +486,16 @@ fn nonnumeric_items_beyond_the_system_area_uca022_hrlhlhdpf602() {
         let main = program("MAIN", "", &data, "", &format!("    DISPLAY 'start'\n    CALL {call} R\n    STOP RUN."));
         refused_at(&[&main, &sub], "", BEYOND, "UCA022", &["unguaranteed", "UCA022=measured"]);
     }
+    // The length of a part is known only at the CALL (HRLHLHCLANU045F005): it is refused there, before the program is entered.
+    let data = "WORKING-STORAGE SECTION.\n01 R PIC X(8) VALUE 'first'.\n01 L PIC 9 VALUE 5.\n01 NAM PIC X(8) VALUE 'GIVES'.";
+    let gives = program("GIVES", "", "WORKING-STORAGE SECTION.\n01 K PIC X(4) VALUE 'four'.", "", "    DISPLAY 'called'\n    GOBACK GIVING K.");
+    for name in ["'GIVES'", "NAM"] {
+        let main = program("MAIN", "", data, "", &format!("    DISPLAY 'start'\n    CALL {name} GIVING R(2:L)\n    STOP RUN."));
+        refused_at(&[&main, &gives], "start\n", BEYOND, "UCA022", &["unguaranteed", "UCA022=measured"]);
+    }
+    // Without the program ON EXCEPTION is executed, and nothing is refused.
+    let main = program("MAIN", "", data, "", "    CALL 'NOSUCH' GIVING R(2:L) ON EXCEPTION DISPLAY 'none' END-CALL\n    STOP RUN.");
+    assert_eq!(shown(lowered(&[&main], &[])), "none\n");
 }
 
 /// HRLHLHPDF620S008: an object reference of the header comes back in one of the CALL. With 1024 it is the first parameter

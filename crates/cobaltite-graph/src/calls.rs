@@ -43,6 +43,17 @@ pub(crate) fn unknowns(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
     out
 }
 
+/// The statements of a class whose data by WITH DATA is not known (HRLHLHOOXT02) which use a name that may be in it:
+/// `inherited-data`.
+pub(crate) fn inherited_unknown(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
+    if !cobaltite_semantics::inherited::lacks_data(&p.node) {
+        return HashMap::new();
+    }
+    let is_data = |node: &Rc<Tree>| !node.is_node_named("procedureName") && node.ancestor("procedureName").is_none();
+    let names = p.references.iter().filter(|r| matches!(r.outcome, Outcome::Undefined) && is_data(&r.node));
+    names.filter_map(|r| Some((Rc::as_ptr(&statement_of(&r.node)?), vec!["inherited-data"]))).collect()
+}
+
 /// The data item a node names, as the id of its program's item.
 fn item_in(node: &Rc<Tree>, refs: &HashMap<*const Tree, (usize, usize)>, data_ids: &[Vec<String>]) -> Option<String> {
     if let Some(&(program, item)) = refs.get(&Rc::as_ptr(node)) {
@@ -129,9 +140,18 @@ pub(crate) fn summary(
             "statement": sid,
             "to": c.to.iter().map(|t| t.to_uppercase()).collect::<Vec<_>>(),
             "via": via,
-            "static": text.starts_with('"') || text.starts_with('\''),
+            "static": text.starts_with('"') || text.starts_with('\'') || !c.to.is_empty() && text.contains(['"', '\'']),
             "arguments": arguments,
         });
+        // The routines of the library which Cobaltite does not have: `own` for one which is before a program of that name.
+        let of_library: Map<String, Value> = c
+            .to
+            .iter()
+            .filter_map(|name| p.library_routine(c, name).map(|(r, own)| (name.to_uppercase(), json!({"kind": r.library.kind(), "page": r.page, "book": r.book, "own": own, "executed": p.executes_routine(c, r)}))))
+            .collect();
+        if !of_library.is_empty() {
+            call["library"] = Value::Object(of_library);
+        }
         if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
             call["returning"] = json!({"data": id, "first": first});
         }
@@ -143,7 +163,7 @@ pub(crate) fn summary(
         .filter(|f| !f.is_sort_file)
         .map(|f| {
             let fd = format!("fd:{prog}/{}", f.name.to_uppercase());
-            let assign = f.select.as_ref().and_then(|s| crate::data::assign_of(p, s));
+            let assign = crate::data::assign_of(p, f);
             match assign {
                 Some(crate::data::Assign::Literal(name)) => json!({"fd": fd, "name": name}),
                 _ => json!({"fd": fd, "name": null}),
@@ -277,6 +297,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     }
     let mut missing = BTreeSet::new();
     let mut routines: BTreeMap<String, &'static str> = BTreeMap::new();
+    let mut library_routines: BTreeMap<String, Value> = BTreeMap::new();
     let mut not_found = BTreeSet::new();
     let mut passes: BTreeMap<(String, String), Vec<Map<String, Value>>> = BTreeMap::new();
     let mut calls = BTreeSet::new();
@@ -286,8 +307,11 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             let statement = c["statement"].as_str().unwrap_or_default();
             for name in c["to"].as_array().into_iter().flatten().filter_map(Value::as_str) {
                 let via_s = c["via"].as_str().unwrap_or_default();
+                let of_library = &c["library"][name];
+                let is_own = of_library["own"] == json!(true);
                 let targets: Vec<(String, Value)> = by_name
                     .get(name)
+                    .filter(|_| !is_own)
                     .map(|all| all.iter().filter(|t| if via_s == "call" { !t.2 } else { t.2 }).map(|t| (t.0.clone(), t.1.clone())).collect())
                     .unwrap_or_default();
                 if targets.is_empty() {
@@ -295,6 +319,12 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                     // project, and not missing either.
                     if let Some(kind) = routine(name).or_else(|| crate::mq::call(name).map(|_| "mq")).filter(|_| via_s == "call") {
                         routines.insert(name.to_string(), kind);
+                        calls.insert((statement.to_string(), "Routine", format!("routine:{name}"), c["static"].as_bool().unwrap_or(false), via_s.to_string()));
+                        continue;
+                    }
+                    // One of the library of the compiler, which Cobaltite does not have.
+                    if of_library.is_object() {
+                        library_routines.insert(name.to_string(), of_library.clone());
                         calls.insert((statement.to_string(), "Routine", format!("routine:{name}"), c["static"].as_bool().unwrap_or(false), via_s.to_string()));
                         continue;
                     }
@@ -357,6 +387,15 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         if let Some(mqi) = crate::mq::call(name).filter(|_| *kind == "mq") {
             props.insert("page".into(), json!(mqi.page));
         }
+        g.node("Routine", &format!("routine:{name}"), props);
+    }
+    for (name, r) in &library_routines {
+        let mut props = unit();
+        props.insert("name".into(), json!(name));
+        props.insert("kind".into(), r["kind"].clone());
+        props.insert("page".into(), r["page"].clone());
+        props.insert("book".into(), r["book"].clone());
+        props.insert("executed".into(), r["executed"].clone());
         g.node("Routine", &format!("routine:{name}"), props);
     }
     for (statement, label, target, is_static, via) in calls {

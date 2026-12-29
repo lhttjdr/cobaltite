@@ -190,7 +190,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 - 定数 `N` と `NX`（`ISO2002` `MF`）、`U` と `UX`（`ENTCOBOL` `MF`）、2 バイト文字の `N`（`VSC2` `MF`）（HRLHLHCLAN31IMG、HRLHLHCLAN32IMG、GUID-384CA591、GUID-9CE96DF9、HRLHLHDBCS01IMG）。
 - `DISPLAY-1`（`VSC2` `MF`）と `NCHAR`、`JAPANESE`（`MF`）（HRLHLHDBCS02IMG、HRLHLHEDBC01IMG）。
 - データ名の相対添え字（`ANS85`）は ANS74 に報告するようになり、指標名の相対添え字は 1974 年の規格のものなので報告しません。`(DN2 + DN3)` は算術式で、相対添え字ではありません（GUID-651DDF89）。
-- `READY TRACE` と `RESET TRACE` はプログラムの前に指令が読みますが、ほかの翻訳指示文と同じく、そのページのアイコン `OSVS` と `VSC2` を持たない方言の FLAG が報告します（HRLHLHDEBU08、HRLHLHDEBU09）。
+- `READY TRACE` と `RESET TRACE` は、ほかの翻訳指示文と同じく、そのページのアイコン `OSVS` と `VSC2` を持たない方言の FLAG が報告します（HRLHLHDEBU08、HRLHLHDEBU09）。
 
 報告書作成機能のファイル記述と `CODE` の枠（HRLHLHRWRI01IMG、HRLHLHRWRI05IMG）は 3 倍に拡大すると読め、文法と合っています。RM/COBOL と BS2000 の 12 の形式は拒否する方言を設定するもので、今の動作を既知の行で固定しています：Micro Focus のどのレベルも受け付けない文は refused、それ以外は FLAG が報告します。ページにアイコンがなく、その構文はその方言だけのものだからです（HRLHLHDRMF01、HRLHLHDSNI01）。ライブラリ名で修飾したテキスト名（HRLHLHCLAN22IMG）は形式の下にアイコン `MF` と `XOPEN` がありますが、`COPY` のページは枠の外に描いており（HRLHLHCOMP02IMG）、FLAG はそちらに従います。この食い違いは既知の行で固定しています。
 

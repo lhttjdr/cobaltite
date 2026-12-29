@@ -19,11 +19,32 @@ pub fn lint_in(source: &str, format: SourceFormat, set: &[(&str, &str)]) -> Vec<
 }
 
 pub fn lint_options_in(source: &str, format: SourceFormat, set: &[(&str, &str)], options: &[(&str, &str, Value)]) -> Vec<(i32, &'static str, Severity)> {
-    let config = ParserConfig { format, ..Default::default() };
+    lint_config(source, ParserConfig { format, ..Default::default() }, Options::default(), set, options)
+}
+
+/// The lines of the findings of `rule` in a program in free form, in the dialect `name`.
+pub fn lines_as(name: &str, source: &str, rule: &str) -> Vec<i32> {
+    let dialect = cobaltite_parser::Dialect::from_name(name);
+    assert!(dialect.is_some(), "{name}");
+    let rules = match name {
+        "MF" => cobaltite_semantics::Dialect::MicroFocus,
+        "RM" => cobaltite_semantics::Dialect::Rm,
+        _ => panic!("no rules for {name}"),
+    };
+    let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
+    lint_config(source, config, Options::of(rules), &[], &[]).into_iter().filter(|f| f.1 == rule).map(|f| f.0).collect()
+}
+
+/// The lines of the findings of `rule` in a program in free form.
+pub fn lines(source: &str, rule: &str) -> Vec<i32> {
+    lint(source).into_iter().filter(|f| f.1 == rule).map(|f| f.0).collect()
+}
+
+fn lint_config(source: &str, config: ParserConfig, options_of_model: Options, set: &[(&str, &str)], options: &[(&str, &str, Value)]) -> Vec<(i32, &'static str, Severity)> {
     let results = CobolParser::new(config).unwrap().parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let tree = results.tree.unwrap();
-    let model = analyze(&tree, Options::default());
+    let model = analyze(&tree, options_of_model);
     let mut settings = Settings::default();
     for (id, severity) in set {
         settings.set(id, severity).unwrap();

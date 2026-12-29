@@ -5,7 +5,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_groups_by, check_groups_with, source, translated_together, with_files};
+use common::{check_groups_by, check_groups_with, java_ran, source, translated_together, with_files};
 
 fn java(source: String) -> String {
     let classes = translated_together(&[source], Dialect::GnuCobol).unwrap();
@@ -242,7 +242,10 @@ fn records() {
          END-PERFORM. CLOSE F G. STOP RUN.",
     );
     check_groups_by("gc-records", &[vec![copy.clone()]], &[("in.dat", b"abc01def02")], Dialect::GnuCobol);
-    assert!(java(copy).contains("CobolFile.fixed(\"F\", \"@/in.dat\", 5).asGnuCobol().onlyWhole().opensDirectories();"));
+    // The line is long and wrapped.
+    let text: String = java(copy).split_whitespace().collect();
+    let made = "CobolFile.fixed(\"F\",\"@/in.dat\",5).asGnuCobol().onIndexedFile(true).onlyWhole().opensDirectories().decidedBy(POINTS_OF_FILES);";
+    assert!(text.contains(made), "{text}");
 }
 
 /// What is after a shorter record stays in the area, and goes to a relative
@@ -894,5 +897,25 @@ fn a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation() {
         let program = source("ZEROCAT", "", &format!("DISPLAY {joined}.\nSTOP RUN."));
         let errors = translated_together(&[program], Dialect::GnuCobol).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("is numeric, and a concatenation expression of GnuCOBOL joins only literals of the same category")), "{joined}: {errors:?}");
+    }
+}
+
+/// A MOVE to several items reads an item without a subscript or reference modification again for each of them, measured with
+/// cobc 3.2 (`cobc -x -free`): CALLS-603 to 605 of design/cases/calls.tsv. The interpreter and compiled programs take it once.
+#[test]
+fn a_plain_sender_is_read_again_for_each_item() {
+    let program = |data: &str, linkage: &str, procedure: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n{linkage}PROCEDURE DIVISION.\n{procedure} STOP RUN.\n")
+    };
+    let data = "01 X.\n 05 X1 PIC X(2) VALUE 'ab'.\n 05 X2 PIC X(6) VALUE 'cdefgh'.\n01 Y PIC X(8).";
+    let linkage = "LINKAGE SECTION.\n01 B PIC X(6).\n";
+    let redefined = "01 X PIC X(8) VALUE 'abcdefgh'.\n01 R REDEFINES X.\n 05 FILLER PIC XX.\n 05 B PIC X(6).\n01 Y PIC X(8).";
+    for (what, source, shown) in [
+        ("read-again", program(data, linkage, "SET ADDRESS OF B TO ADDRESS OF X2. MOVE X TO B Y. DISPLAY Y '/' X."), "ababcdef/ababcdef"),
+        ("read-again-back", program(data, linkage, "SET ADDRESS OF B TO ADDRESS OF X2. MOVE B TO X Y. DISPLAY Y '/' X."), "efgh    /cdefgh  "),
+        ("read-again-redefined", program(redefined, "", "MOVE X TO B Y. DISPLAY Y '/' X."), "ababcdef/ababcdef"),
+    ] {
+        let (out, failures) = java_ran(what, &[source], Dialect::GnuCobol);
+        assert_eq!((out.trim_end_matches('\n'), failures.as_str()), (shown, ""), "{what}");
     }
 }

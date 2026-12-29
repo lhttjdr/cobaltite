@@ -4,11 +4,15 @@
 
 Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少一个手册未能确定其默认值的指令，或因有一个可能起作用的指令文件而拒绝程序时，应该修改或设置什么。
 
-本文还说明因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)。
+本文还说明：
+
+- 因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)；
+- [使用 `FDCLEAR` 时 `WRITE` 之后的记录](#使用-fdclear-时-write-之后的记录)；
+- 在[单独占一行的 `READY TRACE.`](#单独占一行的-ready-tracereset-trace-和-enter) 处结束的 `IF`。
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
-**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或没有页面说明结果（[大型机方言](#大型机方言)），或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
+**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行；[`INDD` 和 `OUTDD`](#大型机方言) 的文件的 `UDI030`、`UDI078` 和 `UDI079` 也可以接受，其中后两个在程序运行时才出现。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或没有页面说明结果（[大型机方言](#大型机方言)），或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
 
 ## 从消息到办法
 
@@ -42,10 +46,17 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` 是一个路径，而该文件不存在 | [更正 `COBOPT`](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` 或 `COBOPT` 为 COBCPY 设置的文件夹与 `--cobcpy` 或 `cobaltite.toml` 的不同，以该行为准 | [去掉两者之一](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | 只有用于 UNIX、并且从 10.0 起，冒号才分隔 `COPYPATH` 的文件夹 | [在文件夹之间写 `;`](../dialects/compatibility/sources.md#cobcpy-与-copypath)，或[设置平台](copybooks.md#设置平台) |
-| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` 等大型机方言会设置 `OUTDD`：`DISPLAY` 因此写到文件，而不是终端 | [在 `DIALECT` 后面写 `NOOUTDD`](#大型机方言) |
-| `not supported: ACCEPT without FROM with INDD"SYSIN 80 R", with which it reads from a file … (UDI030 …` | 同上，对应 `ACCEPT` 和 `INDD` | [在 `DIALECT` 后面写 `NOINDD`](#大型机方言) |
+| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` 等大型机方言会设置 `OUTDD`：`DISPLAY` 因此写到文件，而不是终端；它们设置的记录如何排列，没有手册说明 | [在 `DIALECT` 后面写 `NOOUTDD`，或写文本行的 `OUTDD`](#大型机方言) |
+| `not supported: ACCEPT AMOUNT at the end of the file SYSIN, which it reads by INDD … (UDI078 …`，或 `opening SYSIN …` | `DIALECT"ENTCOBOL"` 等大型机方言会设置 `INDD`：`ACCEPT` 因此读文件 `SYSIN`，而不是终端。该文件不存在，或者已经没有记录 | [提供该文件，或在 `DIALECT` 后面写 `NOINDD`](#大型机方言) |
 | `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | 2.1 到 2.2 Update 1 中，部分大型机方言设置的 `STICKY-LINKAGE` 没有值 | [在 `DIALECT` 后面写 `STICKY-LINKAGE"1"` 或 `"2"`](#大型机方言) |
 | `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | 使用 `LEVEL78-PREC` 时，没有页面说明 `AND` 和 `+` 哪个先算 | [用括号括住先算的部分](#使用-level78-prec-时-78-级的运算符) |
+| `a subscript of … is …: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too …` | 程序有 `NOBOUND` 或设定它的指令，而下标指到表之外 | [改正下标，或查看这些指令的作用](table-bounds.md) |
+| `not supported: opening …, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3" …` | `IDXFORMAT` 或 `FILETYPE` 位于 `SELECT` 和 `OPEN` 之间 | [在 `SELECT` 之前设置](#程序中间的指令) |
+| `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` 或 `NOKEYCHECK` 位于 `SELECT` 和打开文件的语句之间 | [在 `SELECT` 之前设置](#程序中间的指令) |
+| `not supported: the option … behind the first statement of a program: its page lets it be in any $SET …` | 这里 `SWITCH-TYPE` 和 `REMAINDER` 对整个程序只有一个值 | 如果它是给整个程序的，[在第一条语句之前设置](#程序中间的指令) |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | 这里 `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64` 对整个程序只有一个值 | 如果它是给整个程序的，[在程序之前设置](#程序中间的指令) |
+| `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | 这样的数据项之前有一个空字节，而没有页面说明它在表中、文件记录中或该数据项重定义另一种数据项时是否计入 | 如果数据是压缩十进制，去掉 `COMP-6"1"`；否则把数据项放进一个组：`05 T OCCURS 2.`，其中 `10 A PIC 9(11) COMP-6.` |
+| `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | 带 `SYNC` 的数据项是别的大小，例如 3 个字节 | 让该项为 2、4 或 8 个字节，或去掉 `SYNC`：`NOMFSYNC` 对所有项有同样的作用 |
 
 ## ODOSLIDE 与布尔数据项
 
@@ -144,7 +155,7 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
 ```
 
   无论取哪个值，Cobaltite 都会检查数据项的部分引用。只有 `SSRANGE"3"` 允许运行时长度为 0；取其他值时，程序在该处停止。
-- **对于更早版本中的 `SSRANGE"2"` 和 `COMP-6"3"`，** 没有页面说明编译器是否有该值。在 Cobaltite 中，`SSRANGE"2"` 与 `SSRANGE` 效果相同，`COMP-6"3"` 没有效果。所以请去掉该值或该指令，或者为一条命令或整个项目接受该点：
+- **对于更早版本中的 `SSRANGE"2"` 和 `COMP-6"3"`，** 没有页面说明编译器是否有该值。在 Cobaltite 中，`SSRANGE"2"` 与 `SSRANGE` 效果相同，`COMP-6"3"` 按 2.2 Update 2 处理：没有符号的压缩十进制。所以请去掉该值或该指令，或者为一条命令或整个项目接受该点：
 
 ```
 cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
@@ -364,7 +375,7 @@ cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified 
 
 ## 大型机方言
 
-**使用 `DIALECT"ENTCOBOL"`、`"OS390"`、`"COBOL370"` 到 `"COBOL372"`、`"VSC23"` 或 `"VSC24"` 时，如果 `DISPLAY` 和 `ACCEPT` 要用终端，请在 `DIALECT` 后面写 `NOINDD NOOUTDD`。** 这些方言会设置 `INDD` 和 `OUTDD`，使这两种语句改用文件，而 Cobaltite 还不支持这种做法。下面的程序会被拒绝：
+**使用 `DIALECT"ENTCOBOL"`、`"OS390"`、`"COBOL370"` 到 `"COBOL372"`、`"VSC23"` 或 `"VSC24"` 时，如果 `DISPLAY` 和 `ACCEPT` 要用终端，请在 `DIALECT` 后面写 `NOINDD NOOUTDD`。** 这些方言会设置 `INDD` 和 `OUTDD`，使这两种语句改用文件。Cobaltite 会读 `ACCEPT` 的文件，也会为 `DISPLAY` 写文本行；但这些方言从 2.2 Update 2 起为它设置的 121 字节的记录会被拒绝，因为没有手册说明其排列。下面的程序会被拒绝：
 
 ```cobol
       $SET DIALECT"ENTCOBOL"
@@ -392,6 +403,11 @@ cobaltite run --dialect MF BALANCE.cbl
 AMOUNT 0012}
 ```
 
+- **`DISPLAY` 写文件：** 要写文本行，在 `DIALECT` 后面写 `OUTDD"list.txt 132 L"`。之后每个不带 `UPON` 或带 `UPON SYSOUT` 的 `DISPLAY` 在文件已有内容后面写一行，超过 132 个字符的文本在下一行继续。文本行需要[设置平台](copybooks.md#设置平台)。从 2.1 到 2.2 Update 1，这些方言自己就设置这样的行，写到文件 `SYSOUT`。要写 121 字节的 EBCDIC 记录，用 `--unspecified UDI030=unguaranteed`：每条记录最多有 120 个字符的文本，后面是空格。
+- **最后一个 `DISPLAY … WITH NO ADVANCING`** 写到该文件、后面再没有其他 `DISPLAY` 时，运行在结束处以错误停止（`UDI079`）。请再用一个 `DISPLAY` 结束该行，或用 `--unspecified UDI079=unguaranteed`，这时文本成为最后一行。消息中有未写入文件的文本，运行因其他原因停止时也一样。
+- **使用 Object COBOL 4.1**（`MF:OC-4.1`）时，比 `OUTDD` 或 `INDD` 的记录长的文本或输入行会失去其余部分。从 Net Express 3.0 和 Server Express 2.0 起，`DISPLAY` 在下一行继续，`ACCEPT` 则使运行停止：请在指令中给出最长一行的长度，如 `INDD"cards.txt 200 L"`。COBOL 3.2 及更早的级别没有这两个指令，会拒绝它们：在那里请去掉它们。
+- **使用 `RM` 时的 `EXIT PROGRAM`** 在使用这些文件的程序中被拒绝，因为没有手册说明它是否关闭这些文件。在被调用的程序中请写不关闭任何文件的 `GOBACK`，或写 `NOINDD NOOUTDD`。
+- **从文件 `ACCEPT`：** 没有 `NOINDD` 时，不带 `FROM` 或 `FROM SYSIN` 的 `ACCEPT` 读文件 `SYSIN` 的下一条记录，与大型机相同。用这些方言时，每条记录为 80 字节的 EBCDIC，记录之间没有任何分隔；在 2.1 到 2.2 Update 1 中则是最多 80 个字符的一行文本。该文件与其他外部文件一样查找，例如通过环境变量 `dd_SYSIN`。要用别的文件或文本行，请在 `DIALECT` 后面写 `INDD"cards.txt 80 L"`，在 2.1 到 2.2 Update 1 中写 `INDD"cards.txt"`。文本行在这里同样需要设置平台。在文件末尾执行 `ACCEPT` 会使运行停止（`UDI078`）：请用程序认识的一条记录结束输入，或使用 `--unspecified UDI078=unguaranteed`，此时该项保持原值。
 - **无需改动的情况：** 程序只有 `DISPLAY … UPON CONSOLE`，以及 `ACCEPT … FROM CONSOLE`、`DATE` 等。它们不使用这些文件。
 - **符号在最后一位数字里：** 从 4.0 起，这些方言的 `DISPLAY` 这样显示负数：`}` 是带负号的 0，`J` 到 `R` 是 1 到 9。要把符号显示在前面，请加上 `DISPSIGN"SEP"`：
 
@@ -491,3 +507,154 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## 使用 NOBOUND 时表之外的下标
+
+**哪些下标会使运行结束，见[超出表的下标](table-bounds.md)，那里也说明谁受影响、该怎么做。** `NOCHECK` 和大型机方言（如 `DIALECT"ENTCOBOL"`）也设定 `NOBOUND`；需要恢复检查时，在 `DIALECT` 后面写 `BOUND`。
+
+## 程序中间的指令
+
+**页面允许出现在任何位置的指令从其 `$SET` 起有效，在程序之内也是：** `RESTRICT-GOTO` 对其后的语句有效，`IDXFORMAT` 对其后的 `SELECT` 子句有效，`RDW` 对其后的 `FD` 条目有效（[列表](../dialects/compatibility/option-effects.md)）。有两种情形没有页面说明，因此被拒绝：索引文件的 `SELECT` 和 `OPEN` 的格式不同，或一个有 `KEYCHECK` 而另一个有 `NOKEYCHECK`。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ORDERS ASSIGN "orders.dat"
+               ORGANIZATION INDEXED RECORD KEY ORDER-NO.
+      $SET IDXFORMAT"3"
+       DATA DIVISION.
+       FILE SECTION.
+       FD ORDERS.
+       01 ORDER-REC.
+          05 ORDER-NO PIC 9(4).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT ORDERS
+           CLOSE ORDERS
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3", as no page tells which of them counts (HRCDRHCDIR3N, HRCDRHCDIR37): set it before the SELECT
+```
+
+- **办法：** 如果指令是给该文件的，把它移到 `SELECT` 之前。Cobaltite 只有格式 `"0"` 和 `"8"`，所以在那里使用别的格式时 `OPEN` 也被拒绝。如果它是给其他文件的，在那些 `SELECT` 之后重新设置 `IDXFORMAT"0"`：
+
+```
+      $SET IDXFORMAT"0"
+```
+
+- **`KEYCHECK` 影响谁：** 在索引文件的 `SELECT` 和 `OPEN` 之间有 `$SET NOKEYCHECK` 或 `KEYCHECK` 的程序。它在 `OPEN` 处停止；把指令移到 `SELECT` 之前。
+- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；以及第一条语句之后的 `SWITCH-TYPE` 和 `REMAINDER`。
+
+## $IF 中由 CONSTANT 定义的常量
+
+**`$IF` 查询 `$SET CONSTANT` 的常量，与查询 78 级常量一样，所以在 `$SET CONSTANT RELEASE (2)` 之后，`$IF RELEASE = 2` 和 `$IF RELEASE DEFINED` 成立**（HRLHLHCOMP0N、HRCDRHCDIR24）。这决定哪些行属于程序：
+
+```cobol
+      $SET CONSTANT RELEASE (2)
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUILD.
+       PROCEDURE DIVISION.
+      $IF RELEASE = 2
+           DISPLAY "release 2"
+      $ELSE
+           DISPLAY "another release"
+      $END
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BUILD.cbl
+```
+
+```
+release 2
+```
+
+- **要检查什么：** 同时含有 `$SET CONSTANT` 和使用同一名称的 `$IF` 的源程序：值相同时，`$IF` 之后的行属于程序；不同时，`$ELSE` 之后的行属于程序。
+
+## 使用 FDCLEAR 时 WRITE 之后的记录
+
+**如果程序有 `FDCLEAR` 或 `DIALECT"ENTCOBOL"`，并且在 `WRITE` 失败之后使用记录，就会受影响。键无效时，或超出顺序文件的边界时（状态 34），记录仍然保留。旧版本的 Cobaltite 会清空它。** 其他任何 `WRITE` 之后，记录区都是 `DEFAULTBYTE` 的字节：默认是空格，使用 `DIALECT"ENTCOBOL"` 时是 x"00"。`WRITE` 的页面说，这样失败的 `WRITE` 不影响记录区（HRLHLHPDFC0E）。下面的程序不会被拒绝：
+
+```cobol
+      $SET FDCLEAR
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat" ORGANIZATION INDEXED
+               ACCESS DYNAMIC RECORD KEY PART.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD.
+          05 PART PIC X(3).
+          05 ITEM PIC X(5).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT STOCK
+           MOVE "A01BOLTS" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           MOVE "A01SCREW" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           CLOSE STOCK
+           STOP RUN.
+       ADD-RECORD.
+           WRITE STOCK-RECORD
+               INVALID KEY DISPLAY "not added: [" STOCK-RECORD "]"
+               NOT INVALID KEY DISPLAY "added: [" STOCK-RECORD "]"
+           END-WRITE.
+```
+
+```
+cobaltite run --dialect MF ADDS.cbl
+```
+
+```
+added: [        ]
+not added: [A01SCREW]
+```
+
+- **哪里能看到：** `INVALID KEY` 的语句、处理错误的 `USE` 过程，以及带有 `FILE STATUS` 的程序中 `WRITE` 之后的语句。旧版本在这里显示 `not added: [        ]`。
+- **要检查什么：** 程序是否认为这样失败之后记录是空的。如果是，请在 `INVALID KEY` 中把空格传送给记录。
+- **其他失败，** 例如对未打开的文件执行 `WRITE`（状态 48）或磁盘已满（9/007），仍像以前一样清空记录。这是我们的理解，没有页面提到这些情况。
+
+## 单独占一行的 READY TRACE、RESET TRACE 和 ENTER
+
+**如果 `READY TRACE.` 或 `RESET TRACE.` 连同句点单独占一行，而它前面有尚未结束的 `IF` 或其他语句，程序就会受影响。** 这个句点与其他句点一样，会结束该语句。这适用于方言 `MF`、`IBM` 和 `GC`。较旧版本的 Cobaltite 把这一行连同句点一起丢掉，后面的语句仍属于 `IF`。下面的程序显示 `DONE`，而那些版本什么也不显示：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 QUANTITY PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           IF QUANTITY = 1
+               DISPLAY "ONE"
+           READY TRACE.
+           DISPLAY "DONE"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+DONE
+```
+
+- **如果这一行之后的语句应当属于 `IF`，** 就删去这一行，并在 `IF` 应当结束的地方写 `END-IF`。
+- **使用 Micro Focus 的指令 `TRACE` 时，** `READY TRACE` 和 `RESET TRACE` 会被拒绝，单独占一行时也是如此，因为没有页面说明段落名如何显示。较旧版本的 Cobaltite 会运行含有这种行的程序，但不做跟踪。没有 `TRACE`，或使用默认的 `NOTRACE` 时，这两个语句什么也不做。
+- **`ENTER COBOL.`** 在 `MF` 和 `IBM` 中是注释，它的句点同样会结束 `IF`。较旧版本的 Cobaltite 拒绝这样的行，所以原来能运行的程序没有变化。在 `GC` 中它与以前一样被拒绝：GnuCOBOL 没有这个语句。请删去这一行。
+- **其他方言** 把这样的行读作指令，它的句点不结束任何语句。

@@ -40,7 +40,7 @@ ids! {
     QUALIFICATION_LEVEL = "check.qualification.level", "qualification with `::` which the level of Micro Focus does not have";
     QUALIFICATION_FLAG = "check.qualification.flag", "qualification with `::` which FLAG and FLAGAS refuse";
     QUALIFICATION_SUBSCRIPTS = "check.qualification.subscripts", "more subscripts in a qualification than tables";
-    LITERALS_OCTAL = "check.literals.octal", "an octal literal of HP COBOL";
+    LITERALS_OCTAL = "check.literals.octal", "an octal literal, of HP COBOL or of Micro Focus";
 
     // Pointer dereferencing of Micro Focus (`::`, DATA AT).
     DEREFERENCE_LEVEL = "check.dereference.level", "pointer dereferencing which the level of Micro Focus does not have";
@@ -99,6 +99,7 @@ ids! {
     // MOVE, and what is moved implicitly.
     MOVES_KINDS = "check.moves.kinds", "a move between kinds of items which cannot be moved";
     MOVES_LITERAL = "check.moves.literal", "a literal which cannot be moved to the item";
+    MOVES_NOT_INTEGER = "check.moves.not-integer", "a text literal which does not represent an integer, moved to a number, which gets zero";
     MOVES_DECIMALS = "check.moves.decimals", "a number with decimals moved where decimals are not taken";
 
     // Arithmetic, comparisons, STRING, INSPECT.
@@ -106,6 +107,10 @@ ids! {
     ARITHMETIC_NOT_INTEGER = "check.arithmetic.not-integer", "what is not an integer where one is needed";
     COMPARE_KINDS = "check.compare.kinds", "a comparison of kinds of items which cannot be compared";
     STRING_OPERAND = "check.string.operand", "an item which cannot be used in STRING";
+    STRING_RECEIVER = "check.string.receiver", "a group as the target of STRING";
+    STRING_POINTER = "check.string.pointer", "a POINTER of STRING or UNSTRING which cannot hold 1 more than the size of the text";
+    STRING_DELIMITED = "check.string.delimited", "DELIMITER IN or COUNT IN of an UNSTRING without DELIMITED BY";
+    STRING_ARGUMENT = "check.string.argument", "a number as the argument of REVERSE, UPPER-CASE, LOWER-CASE or TRIM";
     INSPECT_LENGTHS = "check.inspect.lengths", "operands of INSPECT which have to be of the same length";
 
     // Subscripts and reference modification.
@@ -132,10 +137,14 @@ ids! {
     CALLS_PASSING = "check.calls.passing", "BY VALUE where BY REFERENCE is expected, or the other way";
     CALLS_SIZE = "check.calls.size", "an argument which is shorter than the parameter";
     CALLS_NUMBERS = "check.calls.numbers", "an argument whose number differs in form, decimals or byte order from the parameter";
+    CALLS_ROUTINE = "check.calls.routine", "a call of a routine of the library of the compiler which its page does not allow";
     CALLS_LITERAL = "check.calls.literal", "a constant as an argument which the compiler does not take or pass so";
 
     // Files.
     FILES_XML_PHRASE = "check.files.xml-phrase", "AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus";
+    FILES_ID_OVERRIDES = "check.files.file-id", "a file whose name in ASSIGN is overridden by VALUE OF FILE-ID of Micro Focus";
+    SORT_PLACE = "check.sort.place", "SORT or MERGE of a file in the declaratives or in a procedure of a SORT or MERGE";
+    SORT_REPEATED = "check.sort.repeated", "a file which MERGE names twice";
 
     // Objects.
     OBJECTS_INVOKED = "check.objects.invoked", "a verb-signature of INVOKED without one of <OBJECT>, <SELF> and <THIS>, or with more than one";
@@ -155,6 +164,7 @@ ids! {
     RUN_NOT_EXECUTABLE = "run.program.not-executable", "what the sources have which cannot be executed";
     RUN_INHERITED_DATA = "run.program.inherited-data", "data of a class which cannot be inherited";
     RUN_ASSUMED = "run.rules.assumed", "rules which what the program does depends on, and which are only assumed";
+    RUN_LIBRARY = "run.call.library-routine", "a CALL or SET ... TO ENTRY of a routine of the library of the compiler which Cobaltite does not have";
     RUN_UNUSED = "run.input.unused", "what the description of the input has, and the program did not need";
     RUN_NOT_DONE = "run.sql.not-done", "what an SQL statement asked for beside its result, and was not done, as a trace";
 }

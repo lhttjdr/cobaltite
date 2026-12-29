@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::{Flow, StepKind};
-use cobaltite_semantics::Model;
+use cobaltite_semantics::{text_of, Model};
 
 use crate::Settings;
 
@@ -31,15 +31,25 @@ pub const HANDLE_AFTER_COMMAND: &str = "lint.cics.handle-after-command";
 
 /// The command names which cannot return an exceptional condition, or which are the handling
 /// itself: CICS TS API reference, the "Conditions" of each command. `ADDRESS`, `ASKTIME` and
-/// `SUSPEND` have none; `ABEND`, `RETURN` and `XCTL` are the end or transfer of control, and
-/// `HANDLE`, `IGNORE`, `PUSH` and `POP` set or save the handling. `DELAY`, `SYNCPOINT`, `WAIT`,
+/// `SUSPEND` have none; `ABEND` is the end of control, and `HANDLE`, `IGNORE`, `PUSH` and `POP`
+/// set or save the handling: `POP HANDLE` has INVREQ, but only without a `PUSH HANDLE` before it, which is
+/// a defect of the program and not a condition to handle. `XCTL` has some (CICS TS 5.3 Application Programming Reference,
+/// SC34-7402-00, p. 882), and `RETURN` too ([`can_fail`]). `DELAY`, `SYNCPOINT`, `WAIT`,
 /// `WAITCICS`, `RESETBR`, `ENDBR`, `ENTER` and `EXTRACT` do have conditions.
-const NO_CONDITION: &[&str] = &["ABEND", "ADDRESS", "ASKTIME", "HANDLE", "IGNORE", "POP", "PUSH", "RETURN", "SUSPEND", "XCTL"];
+const NO_CONDITION: &[&str] = &["ABEND", "ADDRESS", "ASKTIME", "HANDLE", "IGNORE", "POP", "PUSH", "SUSPEND"];
+
+/// Whether a command can return an exceptional condition. The conditions of `RETURN` are about its
+/// options, `IMMEDIATE` too (SC34-7402-00, pp. 547-549, INVREQ with RESP2 2): without one it only ends the program.
+fn can_fail(command: &str, options: &[String]) -> bool {
+    match command {
+        "RETURN" => options.iter().any(|o| matches!(o.as_str(), "TRANSID" | "COMMAREA" | "CHANNEL" | "INPUTMSG" | "IMMEDIATE")),
+        _ => !NO_CONDITION.contains(&command),
+    }
+}
 
 /// The first word of a node in upper case.
 fn first_word(node: &Rc<Tree>) -> String {
-    let text: String = node.tokens().iter().map(|t| t.text()).collect();
-    text.trim_start().chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>().to_uppercase()
+    text_of(node).chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>().to_uppercase()
 }
 
 /// The command of an `EXEC CICS` statement and the names of its options.
@@ -106,7 +116,7 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
             if has("RESP2") && !has("RESP") {
                 found.push((RESP2_WITHOUT_RESP, exec.clone(), format!("EXEC CICS {command} has RESP2 without RESP")));
             }
-            if handles || has("RESP") || has("RESP2") || has("NOHANDLE") || NO_CONDITION.contains(&command.as_str()) {
+            if handles || has("RESP") || has("RESP2") || has("NOHANDLE") || !can_fail(&command, &options) {
                 continue;
             }
             let text = format!("EXEC CICS {command} has no RESP, RESP2 or NOHANDLE, and the program has no HANDLE CONDITION or IGNORE CONDITION");
@@ -232,7 +242,7 @@ impl HandleWalk<'_> {
                     } else if command == "POP" && has("HANDLE") {
                         // The handling saved by PUSH HANDLE is not known here.
                         handled = true;
-                    } else if !(has("RESP") || has("RESP2") || has("NOHANDLE") || NO_CONDITION.contains(&command.as_str())) {
+                    } else if !(has("RESP") || has("RESP2") || has("NOHANDLE") || !can_fail(&command, &options)) {
                         if !handled && self.reported.insert(Rc::as_ptr(&exec) as usize) {
                             let text = format!("EXEC CICS {command} has no RESP, RESP2 or NOHANDLE and can run before any HANDLE CONDITION or IGNORE CONDITION is in effect");
                             self.found.push((HANDLE_AFTER_COMMAND, exec.clone(), text));

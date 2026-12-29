@@ -348,6 +348,24 @@ fn test_suites_do_the_same_compiled_and_in_java() {
     assert_eq!(p.test(&["--compiled", "-o", "x", "pass.cbl"]).0, 32);
 }
 
+/// The suite is running while a test case is: an entryCallback (clentr08) for it ends the test case as in the interpreter, in Java too
+/// (CALL, HRLHLHPDF804; entry points as test cases, GUID-E6B7EBE0). calls-504.
+#[test]
+fn a_suite_which_the_class_library_enters_again_hrlhlhpdf804_guid_e6b7ebe0() {
+    let classes = "ooctrl(-w)\n       program-id. TestCases.\n       environment division.\n       object section.\n       class-control.\n           \
+                   entryCallback is class \"entrycll\".";
+    let text = suite("entry MFU-TC-PREFIX & \"One\".\ndisplay \"one\"\ninvoke entryCallback \"new\" using \"TestCases\" returning e\n\
+                      invoke e \"invoke\"\ndisplay \"not here\"\ngoback.");
+    let text = text.replacen("$set case\n       program-id. TestCases.", &format!("$set case {classes}"), 1).replacen("01 n pic 9 value 0.", "01 n pic 9 value 0.\n       01 e object reference.", 1);
+    let p = Place::new("entered-again");
+    p.write("suite.cbl", &text);
+    let ran = p.test(&["-report:noprintfile", "suite.cbl"]);
+    assert_eq!(ran.0, 1, "{ran:?}");
+    assert!(ran.1.starts_with("one\nMFUT_One: errored\n") && ran.1.contains(": TestCases is called again before it came back, but it is not RECURSIVE\n"), "{ran:?}");
+    let java = p.test(&["--java", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!((java.0, java.1), (ran.0, ran.1));
+}
+
 /// UDI016 in the length of the message of MFUFMSG and MFU_ASSERT_FAIL (GUID-7412461D, GUID-4F11D926), an item of COMP with
 /// COMP"UNPACKED" BY VALUE which has a byte that is neither a digit nor its sign (zms1742952256573): the test case ends
 /// there, compiled as in the interpreter, at the default level and at one which asks for more.
@@ -680,6 +698,27 @@ fn a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26() {
         let (code, out, err) = place.test(&all);
         assert!(code != 0 && format!("{out}{err}").contains("as WRITETHRU is ON or OFF (HRFLRHEXFH26)"), "{how}: {code} {out}{err}");
         assert!(!place.has("data"), "{how}");
+    }
+}
+
+/// A test suite which opens an indexed file does nothing where the file handler configuration file has another format (HRFLRHEXFH15), or
+/// KEYCHECK=ON against its NOKEYCHECK (HRFLRHEXFH1C, HRCDRHCDIR3Z), in each way.
+#[test]
+fn a_suite_with_an_indexed_file_is_refused_by_the_handler_file_hrflrhexfh15_hrflrhexfh1c() {
+    let text = with_file(&suite("entry MFU-TC-PREFIX & \"One\".\nopen output F\nclose F\ngoback returning MFU-PASS-RETURN-CODE."), "indexed record key R");
+    for (how, arguments) in ways() {
+        for (name, set, entry, told) in [
+            ("idxformat", "", "IDXFORMAT=3", "opening F, an indexed file, as the file handler configuration file extfh.cfg has IDXFORMAT=3 under [XFH-DEFAULT]"),
+            ("keycheck", "      $set nokeycheck\n", "KEYCHECK=ON", "opening F, an indexed file, with NOKEYCHECK, as the file handler configuration file extfh.cfg has KEYCHECK=ON"),
+        ] {
+            let place = Place::new(&format!("handler-{name}-{}", how.replace(' ', "_")));
+            place.write("suite.cbl", &format!("{set}{text}"));
+            place.write("extfh.cfg", &format!("[XFH-DEFAULT]\n{entry}\n"));
+            let all: Vec<&str> = arguments.iter().copied().chain(["-report:noprintfile", "suite.cbl"]).collect();
+            let (code, out, err) = place.test(&all);
+            assert!(code != 0 && format!("{out}{err}").contains(told), "{how}, {name}: {code} {out}{err}");
+            assert!(!place.has("data"), "{how}, {name}");
+        }
     }
 }
 

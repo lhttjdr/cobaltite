@@ -1,0 +1,8 @@
+OPEN
+[aaaa]
+[bbbb]
+[eeee]
+[cccc]
+END
+!UFI052
+exit Some(0)

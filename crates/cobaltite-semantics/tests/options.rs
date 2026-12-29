@@ -149,13 +149,14 @@ fn flag_with_flagstd_after_all_directives_hrcdrhcdir3e() {
     }
     // In a program FLAG is refused for its place.
     let inside = a.replacen("       DATA DIVISION.", "      $SET FLAG\"OSVS\"\n       DATA DIVISION.", 1);
-    assert_eq!(with("FLAGSTD\"H\" FLAGAS\"S\"", &inside), ["not supported: the option FLAG\"OSVS\", which is not before a program"]);
+    assert_eq!(with("FLAGSTD\"H\" FLAGAS\"S\"", &inside), ["not supported: the option FLAG\"OSVS\", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR39), but only one before a program is done here"]);
     let _ = std::fs::remove_dir_all(&folder);
 }
 
 /// INTLEVEL in `$SET`, which its page does not let be there (HRCDRHCDIR3T of Enterprise Developer 2.1: "$SET: 不可"): below 4 it
 /// is taken with the remark PRT003 at the line, and nothing is refused; from 4 on, which gives numbers of more digits, it is
-/// refused. At 2.3, where every value is ignored, there is neither.
+/// refused. At 2.3, whose page forbids the place too and has every value ignored, each is taken with the remark; at 3.0, whose page
+/// says nothing of `$SET`, there is neither.
 #[test]
 fn intlevel_in_set_hrcdrhcdir3t() {
     let at = |syntax: &str, directive: &str| {
@@ -170,7 +171,13 @@ fn intlevel_in_set_hrcdrhcdir3t() {
         assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{:?}", m.programs[0].issues);
         assert!(found[0].1.starts_with(&format!("the directive {directive} in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR3T")), "{found:?}");
         assert!(told(&m.programs[0]).is_empty(), "{:?}", told(&m.programs[0]));
-        assert!(remarks(&at("MF:VC-2.3", directive)).is_empty());
+    }
+    for directive in ["INTLEVEL\"2\"", "INTLEVEL\"4\"", "NOINTLEVEL"] {
+        let m = at("MF:VC-2.3", directive);
+        let found = remarks(&m);
+        assert!(found.len() == 1 && found[0].0 == Certainty::Remark && found[0].1.contains("ignored (HRCDRHCDIR3T"), "{directive}: {found:?}");
+        assert!(told(&m.programs[0]).is_empty(), "{directive}: {:?}", told(&m.programs[0]));
+        assert!(remarks(&at("MF:VC-3.0", directive)).is_empty(), "{directive}");
     }
     let m = at("MF:VC-2.1", "INTLEVEL\"4\"");
     assert!(remarks(&m).is_empty());

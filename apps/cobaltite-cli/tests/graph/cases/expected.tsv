@@ -1,5 +1,6 @@
 # What each program of the case table design/cases/dataflow.tsv does, written from the manual: state, program, expectation.
-# A statement is <paragraph>.<number>, or <number> before the first paragraph.
+# A statement is <paragraph>.<number>, or <number> before the first paragraph. An item of a method or a contained program has
+# its path, `SHOW()/K`.
 # uses S=...    all explicit uses of S: r read, w write, l length, a any (u is r and w); with an i, the implicit ones too
 # reach S:X<... all writes which reach the read of X by S
 # flow S>...    all edges of the control flow out of S, with their case
@@ -112,8 +113,8 @@ ok	DFL047	uses 1=w:HV-ENO r:HV-NAME
 ok	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
 ok	DFL048	uses 1=r:X r:Y r:A
 defect	DFL048	uses 2=r:Y r:A w:B
-defect	DFL049	reach P8.1:A<2
-defect	DFL049	reach P9.1:A<2
+ok	DFL049	reach P8.1:A<2
+ok	DFL049	reach P9.1:A<2
 defect	DFL050	uses 1=a:LK r:Y r:A w:B
 defect	DFL051	uses 1=w:X w:A r:B
 defect	DFL052	uses 1=r:X r:A w:Y u:B
@@ -440,7 +441,7 @@ ok	DFL231	rw 1=W:T1 W:T1.A W:T1.B R:T2 R:T2.C R:T2.D
 ok	DFL232	uses 1=r:HN r:AENO
 ok	DFL232	rw 1=W:EMP W:EMP.EMPNO
 ok	DFL233	uses 1=r:X
-ok	DFL233	uses 2=r:HV-ENO r:HV-NAME r:HI
+ok	DFL233	uses 2=u:HV-ENO u:HV-NAME u:HI
 ok	DFL234	uses 1=r:X
 ok	DFL234	unknown 1:sql-dynamic
 ok	DFL235	uses 1=r:HV-ENO w:HV-SAL
@@ -771,7 +772,7 @@ ok	DFL322	flow P2.1>2[return] P3.1[return]
 ok	DFL322	reach 2:A<P2.1
 ok	DFL323	flow P3.1>3[return] P3.1[return]
 ok	DFL323	reach 3:A<P1.1,P3.1
-ok	DFL324	flow P2.1>2[return] P2.1[return]
+ok	DFL324	flow P2.1>2[return] P1.2[loop] P2.1[return]
 ok	DFL324	reach 2:A<P2.1
 ok	DFL383	reach M1.4:A<
 ok	DFL384	reach M1.4:A<P1.1
@@ -816,3 +817,347 @@ ok	DFL402	unknown M1.1:alias
 ok	DFL403	reach show().1:OBJECT/show()/EX1<
 ok	DFL403	told OBJECT/show()/EX1=external
 ok	DFL403	told OBJECT/show()/A=
+ok	DFL470	uses 3=u:HN
+ok	DFL470	reach 4:HN<1,3
+ok	DFL471	uses 3=r:HN
+ok	DFL471	reach 4:HN<1
+ok	DFL472	uses 2=u:HV-ENO u:HN
+ok	DFL473	uses 2=u:HN
+ok	DFL474	uses 3=u:HN
+ok	DFL475	uses 1=u:HN
+ok	DFL476	uses 1=r:HN
+ok	DFL477	reach 4:LK2<
+ok	DFL477	unknown 1:address 2:address
+ok	DFL478	unknown 1:address
+ok	DFL479	reach 4:X<
+ok	DFL479	unknown 2:address
+ok	DFL480	reach 4:X<3
+ok	DFL480	unknown 2:address
+ok	DFL481	reach 5:X<4
+ok	DFL481	unknown 3:address
+ok	DFL482	unknown
+ok	DFL483	reach 3:LK2<
+ok	DFL483	unknown 1:not-found,address
+ok	DFL484	unknown 1:not-found
+ok	DFL485	told DFL485=next-call
+ok	DFL486	told DFL486=
+ok	DFL487	told DFL487=next-call
+ok	DFL488	told DFL488/OBJECT/show()=next-call
+ok	DFL489	unknown M1.1:alias
+ok	DFL490	unknown 1:not-found,alias
+ok	DFL491	unknown 1:not-found
+ok	DFL492	unknown 1:alias
+ok	DFL493	unknown 2:not-found,alias
+ok	DFL494	reach show().1:OBJECT/N<set().1
+ok	DFL494	told OBJECT/N=
+ok	DFL495	reach cshow().1:CLASS-OBJECT/CN<cset().1
+ok	DFL496	reach show().1:W<cset().1
+ok	DFL497	reach show().1:OBJECT/N<set().2
+ok	DFL498	reach show().1:OBJECT/N<set().1,set().3
+ok	DFL499	reach show().3:OBJECT/N<show().1,set().1
+ok	DFL500	reach show().3:OBJECT/N<show().1,set().1
+ok	DFL501	reach hit().1:OBJECT/N<hit().1
+ok	DFL502	reach show().1:OBJECT/N<set().1
+ok	DFL503	reach show().1:OBJECT/N<set().1
+ok	DFL503	told OBJECT/N=external
+ok	DFL504	reach look().1:OBJECT/N<put().1
+ok	DFL504	reach look().2:OBJECT/M<put().2
+ok	DFL504	told OBJECT/N=external
+ok	DFL504	told OBJECT/M=
+ok	DFL505	told N=external
+ok	DFL505	told K=
+ok	DFL506	reach SHOW().1:N<PUTN().1
+ok	DFL507	unknown go().1:alias
+ok	DFL508	unknown
+ok	DFL509	reach show().1:OBJECT/show()/N<
+ok	DFL510	reach show().1:OBJECT/N<
+ok	DFL511	reach SHOW().3:N<SHOW().1,PUTN().1
+ok	DFL512	told OBJECT/N=external
+ok	DFL513	told PUBLIC-N=
+ok	DFL513	told K=external
+ok	DFL514	unknown show().1:inherited-data show().4:inherited-data
+ok	DFL515	unknown
+ok	DFL516	reach show().3:OBJECT/N<show().1,PR1().1
+ok	DFL517	reach SHOW().3:N<SHOW().1
+ok	DFL518	told DFL518/PR=
+ok	DFL518	uses PR.1=w:N
+ok	DFL518	uses PR.2=r:N
+ok	DFL518	reach PR.2:N<PR.1
+ok	DFL518	reach SHOW().1:N<PR.1
+ok	DFL518	told DFL518/CLASS-OBJECT/SHOW()=
+ok	DFL519	reach SHOW().3:N<SHOW().1,PUTN().1
+ok	DFL520	rw 1=R:TAB1 R:TAB1.DOC
+ok	DFL521	told DFL521-RECURSIVE=
+ok	DFL522	told DFL522=next-call
+ok	DFL523	reach SHOW().3:N<SHOW().1
+ok	DFL524	uses SHOW().1=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL524	uses SHOW().2=w:N
+ok	DFL525	uses SHOW().1=w:E
+ok	DFL526	uses SHOW().1=u:N
+ok	DFL526	uses SHOW().2=r:N
+ok	DFL526	uses SHOW().4=w:T r:CLASS-OBJECT/SHOW()/I r:CLASS-OBJECT/SHOW()/K
+ok	DFL527	uses SHOW().1=w:CLASS-OBJECT/SHOW()/N
+ok	DFL527	uses SHOW().2=w:N
+ok	DFL527	reach SHOW().3:CLASS-OBJECT/SHOW()/N<SHOW().1
+ok	DFL528	uses SHOW().1=w:F r:CLASS-OBJECT/SHOW()/I r:CLASS-OBJECT/SHOW()/K
+ok	DFL528	uses SHOW().2=w:E r:CLASS-OBJECT/SHOW()/I r:CLASS-OBJECT/SHOW()/K
+ok	DFL529	uses SHOW().1=r:OB r:CLASS-OBJECT/SHOW()/K
+ok	DFL530	uses SHOW().1=r:OB
+ok	DFL530	uses SHOW().2=r:OT r:CLASS-OBJECT/SHOW()/I
+ok	DFL531	uses SHOW().1=w:N
+ok	DFL531	uses SHOW().2=r:N
+ok	DFL532	reach SHOW().2:N<SHOW().1
+ok	DFL532	reach SHOW().4:N<SHOW().3
+ok	DFL533	uses SHOW().1=w:F r:CLASS-OBJECT/SHOW()/I r:CLASS-OBJECT/SHOW()/K
+ok	DFL533	uses SHOW().2=w:E r:CLASS-OBJECT/SHOW()/I r:CLASS-OBJECT/SHOW()/K
+ok	DFL533	uses SHOW().3=w:F r:CLASS-OBJECT/SHOW()/I r:CLASS-OBJECT/SHOW()/K
+ok	DFL534	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
+ok	DFL534	reach SHOW().3:M<SHOW().1,N.1
+ok	DFL535	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K u:N
+ok	DFL535	uses SHOW().2=u:N r:CLASS-OBJECT/SHOW()/K
+ok	DFL535	uses SHOW().3=w:CLASS-OBJECT/SHOW()/K u:CLASS-OBJECT/SHOW()/I
+ok	DFL536	uses PR.1=w:PR/L
+ok	DFL536	uses PR.4=r:PR/L w:N
+ok	DFL536	flow PR.1>PR.2[next]
+ok	DFL536	flow PR.2>
+ok	DFL536	flow PR.3>PR.4[next]
+ok	DFL536	reach PR.2:PR/L<PR.1
+ok	DFL536	reach PR.3:PR/L<
+ok	DFL537	reach SHOW().3:N<SHOW().1,PR.1
+ok	DFL538	uses PR.1=r:N w:PR/L
+ok	DFL538	reach PR.2:PR/L<PR.1
+ok	DFL540	uses SHOW().1=r:N
+ok	DFL541	unknown show().1:inherited-data
+ok	DFL541	uses show().2=r:OBJECT/M
+ok	DFL542	reach SHOW().1:N<INDEXER(V:BINARY-LONG).1
+ok	DFL543	uses SHOW().1=r:N w:N
+ok	DFL543	uses SHOW().2=w:E r:CLASS-OBJECT/SHOW()/I
+ok	DFL544	uses SHOW().1=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL544	uses SHOW().2=w:N
+ok	DFL544	uses SHOW().3=u:N
+ok	DFL544	uses SHOW().4=r:N
+ok	DFL544	uses SHOW().5=w:X r:CLASS-OBJECT/SHOW()/K
+ok	DFL544	uses SHOW().6=r:N
+ok	DFL544	reach SHOW().3:N<SHOW().2
+ok	DFL544	unknown
+ok	DFL545	uses SHOW().1=w:N
+ok	DFL545	uses SHOW().2=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL545	uses SHOW().3=w:X r:CLASS-OBJECT/SHOW()/K r:CLASS-OBJECT/SHOW()/I
+ok	DFL545	reach SHOW().2:N<SHOW().1
+ok	DFL545	unknown
+ok	DFL546	uses SHOW().1=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL546	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
+ok	DFL546	unknown
+ok	DFL547	uses SHOW().1=w:CLASS-OBJECT/SHOW()/N
+ok	DFL547	uses SHOW().2=w:N
+ok	DFL547	reach SHOW().3:CLASS-OBJECT/SHOW()/N<SHOW().1
+ok	DFL548	unknown SHOW().1:member SHOW().2:member
+ok	DFL549	uses SHOW().1=r:N
+ok	DFL549	unknown
+ok	DFL550	uses SHOW().1=w:N
+ok	DFL551	reach SHOW().3:M<SHOW().1,PR.1
+ok	DFL551	unknown
+ok	DFL552	uses SHOW().1=u:CLASS-OBJECT/SHOW()/I
+ok	DFL552	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K u:CLASS-OBJECT/SHOW()/I
+ok	DFL552	uses SHOW().3=r:CLASS-OBJECT/SHOW()/I
+ok	DFL552	uses SHOW().4=r:CLASS-OBJECT/SHOW()/I
+ok	DFL552	uses SHOW().5=r:CLASS-OBJECT/SHOW()/I
+ok	DFL552	uses SHOW().6=u:CLASS-OBJECT/SHOW()/I
+ok	DFL553	uses SHOW().1=r:CLASS-OBJECT/SHOW()/K w:T r:CLASS-OBJECT/SHOW()/I
+ok	DFL553	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K r:T r:CLASS-OBJECT/SHOW()/I
+ok	DFL554	unknown SHOW().1:alias SHOW().2:alias
+ok	DFL555	unknown go().1:alias
+ok	DFL556	unknown M1.2:alias M1.3:alias M1.5:alias M1.6:alias
+ok	DFL557	unknown M1.2:alias M1.4:alias M1.5:alias M1.6:alias
+ok	DFL558	uses show().1=w:OBJECT/show()/K
+ok	DFL558	uses show().2=w:OBJECT/show()/K
+ok	DFL558	unknown show().2:member
+ok	DFL558	uses show().3=r:RATE w:OBJECT/show()/K
+ok	DFL559	uses P.1=w:M
+ok	DFL559	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
+ok	DFL559	reach SHOW().3:M<SHOW().1,N.1,P.1
+ok	DFL559	unknown
+ok	DFL560	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL560	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
+ok	DFL560	uses SHOW().3=w:CLASS-OBJECT/SHOW()/K
+ok	DFL560	unknown SHOW().1:member SHOW().2:member SHOW().3:member
+ok	DFL561	uses SHOW().2=r:X w:CLASS-OBJECT/SHOW()/K
+ok	DFL561	uses SHOW().3=r:X w:CLASS-OBJECT/SHOW()/K
+ok	DFL561	uses SHOW().4=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL561	reach SHOW().2:X<SHOW().1
+ok	DFL561	unknown
+ok	DFL562	uses SHOW().1=r:M w:SHOW()/K
+ok	DFL562	unknown SHOW().2:member
+ok	DFL563	uses SHOW().1=u:T
+ok	DFL563	uses SHOW().2=u:T r:CLASS-OBJECT/SHOW()/I
+ok	DFL563	uses SHOW().3=u:T
+ok	DFL563	unknown SHOW().2:alias SHOW().3:alias
+ok	DFL564	uses SHOW().1=w:N
+ok	DFL564	uses SHOW().2=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL564	uses SHOW().3=w:X r:CLASS-OBJECT/SHOW()/K
+ok	DFL564	uses SHOW().4=w:CLASS-OBJECT/SHOW()/K
+ok	DFL564	reach SHOW().2:N<SHOW().1
+ok	DFL564	unknown
+ok	DFL565	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL565	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
+ok	DFL565	uses SHOW().3=w:CLASS-OBJECT/SHOW()/K
+ok	DFL565	unknown SHOW().1:member SHOW().2:member SHOW().3:member
+ok	DFL566	uses SHOW().1=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL566	unknown
+ok	DFL567	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL567	unknown SHOW().1:member
+ok	DFL568	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL568	unknown SHOW().1:member
+ok	DFL569	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL570	uses 1=w:N
+ok	DFL570	uses 2=r:N w:K
+ok	DFL570	reach 2:N<1
+ok	DFL570	unknown
+ok	DFL571	uses 2=r:A
+ok	DFL571	unknown
+ok	DFL572	uses 2=r:R w:X
+ok	DFL572	unknown 1:address
+ok	DFL575	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL575	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
+ok	DFL575	uses SHOW().3=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL575	unknown SHOW().1:member SHOW().2:member
+ok	DFL462	flow 1>2[next]
+ok	DFL462	flow 3>4[next] P8.1[cics:NOTFND]
+ok	DFL462	reach P8.1:A<2
+ok	DFL463	flow 1>2[next]
+ok	DFL463	flow 2>3[next]
+ok	DFL464	flow 2>3[next]
+ok	DFL464	flow 3>4[next]
+ok	DFL464	flow 4>5[next] P8.1[cics:NOTFND]
+ok	DFL404	flow 2>3[next]
+ok	DFL404	flow 3>4[next] P9.1[cics:NOTFND]
+ok	DFL405	flow 2>3[next]
+ok	DFL405	flow 3>4[next] P9.1[cics:ERROR]
+ok	DFL406	flow 2>3[next] P9.1[cics:ERROR]
+ok	DFL406	flow 4>5[next]
+ok	DFL407	flow 2>3[next]
+ok	DFL407	flow 3>4[next]
+ok	DFL408	flow 3>4[next] P8.1[cics:NOTFND] P9.1[cics:ERROR]
+ok	DFL408	reach P8.1:A<2
+ok	DFL408	reach P9.1:A<2
+ok	DFL409	flow 3>4[next]
+ok	DFL409	flow 5>6[next] P8.1[cics:NOTFND]
+ok	DFL410	flow 5>6[next]
+ok	DFL410	flow 7>8[next] P9.1[cics:NOTFND]
+ok	DFL410	flow 9>10[next] P8.1[cics:NOTFND]
+ok	DFL411	flow 3>4[next] P8.1[cics:NOTFND]
+ok	DFL411	flow 5>6[next] P9.1[cics:NOTFND]
+ok	DFL412	flow P8.2>P8.1[cics:NOTFND] P8.3[next]
+ok	DFL412	reach P8.1:A<P8.1
+ok	DFL413	flow 1>2[next]
+ok	DFL413	flow 2>3[next]
+ok	DFL413	flow 3>4[next] P8.1[cics:PF3] P9.1[cics:ANYKEY]
+ok	DFL413	reach P8.1:A<3
+ok	DFL414	flow 3>4[next] P9.1[cics:CLEAR]
+ok	DFL414	flow 4>5[next]
+ok	DFL415	unknown 1:abend
+ok	DFL415	flow 4>
+ok	DFL415	flow 5>P8.1[cics:ABEND]
+ok	DFL415	reach P8.1:A<2
+ok	DFL416	unknown 1:abend 3:not-found
+ok	DFL416	flow 1>2[next]
+ok	DFL416	flow 2>3[next]
+ok	DFL416	flow 3>4[next] P8.1[cics:ABEND]
+ok	DFL416	flow 4>5[next] P8.1[cics:ABEND]
+ok	DFL417	flow 3>4[next]
+ok	DFL417	flow 5>6[next] P8.1[cics:ABEND]
+ok	DFL418	unknown 1:abend 2:abend-program
+ok	DFL418	flow 3>4[next]
+ok	DFL419	flow P8.2>P8.3[next]
+ok	DFL419	flow P8.4>P8.1[cics:ABEND] P8.5[next]
+ok	DFL420	flow 3>P8.1[cics:INVREQ]
+ok	DFL420	reach P8.1:A<2
+ok	DFL421	flow 2>3[next] P8.1[cics:NOTFND]
+ok	DFL422	flow 2>P1.1[perform]
+ok	DFL422	flow P1.2>2[loop] 3[return]
+ok	DFL422	reach P1.1:A<1,P1.2
+ok	DFL422	reach 3:A<P1.2
+ok	DFL423	flow P2.1>1[loop] 2[return]
+ok	DFL423	reach P1.1:A<P2.1
+ok	DFL423	reach P2.1:A<P1.4,P2.1
+ok	DFL424	reach 2:I<1,P1.1
+ok	DFL425	flow P1.2>
+ok	DFL425	reach P1.1:A<1
+ok	DFL425	reach 3:A<
+ok	DFL426	flow 2>3[next] P8.1[cics:NOTFND]
+ok	DFL426	flow P8.2>P8.3[next]
+ok	DFL426	flow P9.1>
+ok	DFL427	uses 2=r:P1 w:TD.F1
+ok	DFL427	uses 3=r:P1 r:TD.F1 w:A
+ok	DFL427	reach 2:P1<1
+ok	DFL427	reach 3:P1<1
+ok	DFL428	uses 2=r:N r:P1 r:TD w:A
+ok	DFL428	uses 3=r:P1 r:TD.F1 w:A
+ok	DFL428	uses 4=r:N r:P1 r:TD w:A
+ok	DFL428	uses 5=r:P1 w:TD.F1
+ok	DFL428	uses 6=r:P1 r:TD w:A
+ok	DFL429	uses 3=r:P1 r:TD.F1
+ok	DFL429	reach 3:P1<2
+ok	DFL430	reach 2:P1<1,3
+ok	DFL431	uses 2=r:RA iw:RA iw:RB
+ok	DFL431	reach 2:RA<1
+ok	DFL431	reach 3:RB<2
+ok	DFL432	reach 3:RB<1
+ok	DFL433	reach 3:RB<1,2
+ok	DFL434	uses 2=r:RA
+ok	DFL434	reach 3:RB<1
+ok	DFL435	uses 3=r:A w:RA iw:RB
+ok	DFL435	reach 3:A<2
+ok	DFL435	reach 4:RB<3
+ok	DFL436	uses 2=r:RA
+ok	DFL436	reach 3:RB<1
+ok	DFL437	reach 3:RB<2
+ok	DFL438	flow 2>3[next] P8.1[cics:NOTFND]
+ok	DFL439	flow 2>3[next]
+ok	DFL440	rw 1=W:/C
+ok	DFL441	unknown 1:abend
+ok	DFL441	flow 5>6[next] P2.1[cics:NOTFND] P8.1[cics:ABEND]
+ok	DFL441	flow P8.1>P8.2[next] P1.1[cics:NOTFND] P2.1[cics:NOTFND]
+ok	DFL442	flow P2.1>P2.2[next] P8.1[cics:NOTFND]
+ok	DFL443	flow P2.1>P2.2[next] P8.1[cics:NOTFND]
+ok	DFL444	flow 3>P8.1[cics:PGMIDERR]
+ok	DFL444	reach P8.1:A<2
+ok	DFL445	unknown 1:handle-label
+ok	DFL445	flow 2>3[next]
+ok	DFL446	flow 3>4[next]
+ok	DFL447	flow 2>3[next]
+ok	DFL447	flow 3>4[next] P8.1[cics:NOTFND]
+ok	DFL448	flow 2>3[next] P8.1[cics:NOTFND]
+ok	DFL449	flow 2>3[next]
+ok	DFL450	flow 2>3[next] P9.1[cics:ERROR]
+ok	DFL451	flow 2>3[next] P8.1[cics:FILENOTFOUND] P9.1[cics:ERROR]
+ok	DFL452	flow 3>4[next] P9.1[cics:FILENOTFOUND]
+ok	DFL453	flow 2>3[next] P8.1[cics:INVTSREQ]
+ok	DFL453	flow 3>4[next]
+ok	DFL454	unknown 1:handle-condition
+ok	DFL454	flow 2>3[next] P8.1[cics:NOSUCH]
+ok	DFL454	flow 3>4[next] P8.1[cics:NOSUCH]
+ok	DFL455	unknown 1:abend
+ok	DFL456	flow 2>3[next]
+ok	DFL457	unknown 2:pointer
+ok	DFL457	uses 2=r:P1
+ok	DFL457	reach 2:P1<1
+ok	DFL458	unknown DFL458I.2:pointer
+ok	DFL458	uses DFL458I.2=r:P1
+ok	DFL459	uses 2=r:RA iw:RA iw:RB
+ok	DFL459	reach 3:RB<2
+ok	DFL460	unknown 2:option 3:option
+ok	DFL460	reach 3:RA<1,2
+ok	DFL460	reach 4:RB<1,2,3
+ok	DFL461	unknown 2:option
+ok	DFL461	uses 2=r:RA iw:RA iw:RB
+ok	DFL461	reach 3:RB<1,2
+ok	DFL580	told L=static
+ok	DFL580	told W=
+ok	DFL580	reach 2:L<1
+ok	DFL581	reach 3:RB<1,2
+ok	DFL582	reach 3:RB<1,2
+ok	DFL583	reach DP.1:RB<M1.1,M1.2
+ok	DFL583	reach M1.3:RB<M1.1,M1.2
+ok	DFL584	reach 3:RB<2
+ok	DFL585	uses 1=r:E r:J w:X

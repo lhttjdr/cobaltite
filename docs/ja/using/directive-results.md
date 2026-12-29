@@ -1,0 +1,121 @@
+# 指令によってプログラムの結果が変わるとき（Micro Focus）
+
+どのプログラムに影響するか、以前と現在の結果、そして何をするか。
+
+この文書は英語版 [`docs/using/directive-results.md`](../../using/directive-results.md) の翻訳です。正式なのは英語版です。
+
+関連：[各指令の働き](../dialects/compatibility/option-effects.md) · [指令が拒否されるとき](directives.md) · [表の外を指す添え字](table-bounds.md) · [すべての文書](../README.md)
+
+**これらのプログラムは指令のページどおりに動きます。古い版の Cobaltite と結果を比べる前に、該当するものを探してください。**
+
+| プログラム | 以前 | 現在 |
+| --- | --- | --- |
+| [`BY REFERENCE` で渡す `RETURN-CODE`](#引数としての-return-code) | バイトは機械の順 | `COMP` と同じく最上位バイトが先頭 |
+| [`INIT-BY-TYPE` と `DEFAULTBYTE"0"`](#init-by-type-と-defaultbyte0) | 効果がなく、すべての項目が `X"00"` | 型によって空白、ゼロ、1 |
+| [`STICKY-LINKAGE"1"` での `ENTRY`](#sticky-linkage1-での-entry) | 引数のところで実行が止まる | 前の呼び出しの引数が残る |
+
+## 引数としての RETURN-CODE
+
+**`RETURN-CODE` は `COMP` なので、引数として受け取るプログラムには `COMP-5` ではなく `COMP` が必要です**（HRCDRHCDIR5S、GUID-A34A0AD2）。影響するのは `CALL ... USING RETURN-CODE` があり、相手のプログラムが `COMP-5` を使う場合です。そこでは値 1 が 16777216 になります：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           MOVE 1 TO RETURN-CODE
+           CALL "SHOW" USING RETURN-CODE
+           MOVE 0 TO RETURN-CODE
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 CODE-IN PIC S9(9) COMP-5.
+       PROCEDURE DIVISION USING CODE-IN.
+           DISPLAY CODE-IN
+           EXIT PROGRAM.
+       END PROGRAM SHOW.
+```
+
+```
++0016777216
+```
+
+- **対処：**引数を `PIC S9(9) COMP` と記述するか、`RETURN-CODE` を `COMP-5` にする `RTNCODE-TYPE"COMP5"` を設定します。どちらも 1 を表示します。
+- `COMP` の引数は以前は誤りで、現在は正しい値です。変更は不要です。
+- `RTNCODE-SIZE"2"` と `RTNCODE-TYPE"COMP5"` では引数は `PIC S9(4) COMP-5` です。以前は `COMP` として読まれました。
+- 影響しないもの：`CALL` の後の `RETURN-CODE`、実行の状態、`CALL ... GIVING`。
+
+## INIT-BY-TYPE と DEFAULTBYTE"0"
+
+**`DEFAULTBYTE` が何であっても `INIT-BY-TYPE` は有効です**（GUID-FC6FFD2F）。影響するのは `INIT-BY-TYPE` と `DEFAULTBYTE"0"` を使うプログラム（後者は `CHARSET"EBCDIC"` と `MS` も設定します）と、`INIT-BY-TYPE` と `INDEXED BY` を使う Java のプログラムです：
+
+```cobol
+      $SET CHARSET"ASCII" DEFAULTBYTE"0" INIT-BY-TYPE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-NAME PIC X(5).
+       01 COUNTER PIC 9(3).
+       PROCEDURE DIVISION.
+           IF CUSTOMER-NAME = SPACES
+               DISPLAY "NO NAME"
+           ELSE
+               DISPLAY "A NAME"
+           END-IF
+           ADD 1 TO COUNTER
+           DISPLAY COUNTER
+           STOP RUN.
+```
+
+```
+NO NAME
+001
+```
+
+- 以前は `COUNTER` が `X"000000"` だったため、`A NAME` を表示し、`ADD` で止まるか誤った結果になりました。
+- Java でも、表の指標は `run` やコンパイルしたプログラムと同じく 1 から始まります。
+- `X"00"` が必要なときの**対処：**`INIT-BY-TYPE` を外すか、項目に `VALUE LOW-VALUES` を書きます。
+
+## STICKY-LINKAGE"1" での ENTRY
+
+**`USING` のない `ENTRY` を呼び出しても、プログラムの引数のリンクは残ります**（HRCDRHCDIR6S）。新しくリンクされるのは、呼び出された入口点の引数だけです。以前は `ENT` の `LINK-1` で実行が止まりました：
+
+```cobol
+      $SET STICKY-LINKAGE"1"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PARAM PIC X VALUE "a".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING PARAM
+           CALL "ENT"
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUB.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LINK-1 PIC X.
+       PROCEDURE DIVISION USING LINK-1.
+           DISPLAY "SUB " LINK-1
+           EXIT PROGRAM.
+       ENTRY "ENT".
+           DISPLAY "ENT " LINK-1
+           EXIT PROGRAM.
+       END PROGRAM SUB.
+```
+
+```
+SUB a
+ENT a
+```
+
+- 変更は不要です。引数なしで `SUB` を呼び出すと、以前と同じく `LINK-1` のリンクは外れます。
+- 前の呼び出しが引数を `BY CONTENT` で渡していた場合、`run` は `ENTRY` の呼び出しで止まり、コンパイルしたプログラムと Java は実行の前にそのプログラムを拒否します。`BY REFERENCE` で渡してください。
+- 写しがそのプログラムに届く可能性があるときも、コンパイルしたプログラムと Java は拒否します。間のプログラムが `BY CONTENT` で受け取ったものをさらに渡す場合と、写し（`BY CONTENT` または定数）を渡す `CALL` がプログラム名を項目に持つ場合です。プログラム名は定数で書いてください。ほかのプログラムだけが受け取る写しは関係しません。

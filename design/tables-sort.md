@@ -1,0 +1,101 @@
+# Tables, OCCURS DEPENDING ON, SEARCH, SORT and MERGE
+
+## Purpose and limits
+
+Subscripts and indexes, tables of variable length, SET of indexes, SEARCH and SEARCH ALL, and SORT and MERGE of files and tables with their procedures and collating sequences, for Micro Focus. What the statements read and write in the data flow is in [dataflow.md](dataflow.md).
+
+Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps/cobaltite-cli/tests/table_cases.txt`: the case `table-012` there is the row TABLE-012. What is a known defect in one of the ways has `wrong` for it, and the test fails when it is right. The column `check` is `check --for run`, which tells what `run` refuses; `no` is a run which stops before it shows anything (TABLE-136, 232, 234).
+
+## Parts
+
+| File | What it has | Used by |
+| --- | --- | --- |
+| `crates/cobaltite-ir/src/operands.rs` | Subscripts of a place, `initialized`: what INITIALIZE changes | run, compiled, Java |
+| `crates/cobaltite-rules/rules/*-run.toml` | `initialize-depending`: how many occurrences INITIALIZE sets; for Micro Focus by release (`since`). `occurs-count`: which counts are allowed | run, compiled, Java |
+| `crates/cobaltite-ir/src/lower.rs` | The length of a group with OCCURS DEPENDING ON, and the places of what is behind the table | run, compiled, Java |
+| `crates/cobaltite-ir/src/searching.rs` | SEARCH and SEARCH ALL as loops of simpler operations | run, compiled |
+| `crates/cobaltite-ir/src/sorting.rs` | The keys and phrases of SORT and MERGE, RELEASE, RETURN | run, compiled, Java |
+| `crates/cobaltite-runtime/src/sorting.rs` | The order of records (`order`, `in_order`), the records of a SORT which is under way (`Work`) | run, compiled |
+| `crates/cobaltite-interp/src/sorting.rs` | The steps of SORT and MERGE | run |
+| `crates/cobaltite-semantics/src/table_elements.rs` | Makes `E(I * J)`, which the grammar takes for a function, the element it is | all |
+| `crates/cobaltite-semantics/src/sort_places.rs` | Where SORT and MERGE of files cannot be, and a file twice in MERGE | check and all which run |
+| `crates/cobaltite-java/src/searching.rs`, `sorting.rs`, `CobolSort.java` | The same in Java | Java |
+| `crates/cobaltite-java/src/procedures.rs` | `flow_of`: whether the statements before the first paragraph can go elsewhere, out of any phrase of a statement | Java |
+
+## Data and states
+
+- An index has the occurrence number. SET between tables with elements of other sizes keeps that number.
+- The count of OCCURS DEPENDING ON is read when a statement begins. For a group with the count outside it, sender and receiver have the length by the count; with the count inside it, the receiver has the greatest length (HRLHLHPDF40F). A group with an item behind the table always has all occurrences, unless ODOSLIDE is set.
+- The records of a SORT are in memory, each with its length. Records with equal keys stay in the order in which they came.
+
+## Steps
+
+1. SORT of files: the records of USING are read, or the INPUT PROCEDURE gives them with RELEASE. They are put in order. GIVING writes them, or the OUTPUT PROCEDURE takes them with RETURN.
+2. SORT-RETURN 16, set in a procedure, ends the SORT at the next RELEASE or RETURN; the statement behind SORT follows.
+   - An error in a file of USING or GIVING performs its USE procedure, by file or by mode (TABLE-125, 235 to 237, 369 to 371). 16 in SORT-RETURN after it ends the SORT at once (TABLE-240, 373, 374).
+   - With RECORD VARYING DEPENDING ON in the SD, RELEASE takes the length of the record from the item, and RETURN sets it (TABLE-148, 363 to 367). USING and GIVING do not use the item (TABLE-146).
+3. SORT of a table orders the occurrences up to the count, by the KEY phrase or else by that of OCCURS. A table in others is named without subscripts, and the first index of each around it tells the occurrence (TABLE-099, 391, 392).
+4. SEARCH begins at the index. An index above the number of occurrences ends it at once, with AT END. SEARCH ALL does not look at the index.
+
+## Decisions
+
+- **The subscript of a sender is evaluated once, that of a receiver just before each store** (HRLHLHPDFA02), so `MOVE E(I) TO I E(I)` uses two values of `I`.
+- **A subscript, reference modifier or number of another kind where the page asks for a table name or an integer item is refused before the run**, as SEARCH, SET.
+
+- **A subscript can be an arithmetic expression, whose steps keep their decimals and whose result is cut to an integer** (HRLHLHCLANU045F002; TABLE-013, 014, 186, 385, 386, 389). cobc 3.2 gives the same, but takes no item with decimals (TABLE-387). A negative step is "unpredictable" by the page, and is computed as any other.
+- **SORT and MERGE of files are refused in the declaratives and in an INPUT or OUTPUT PROCEDURE, and MERGE with a file twice** (HRLHLHPDFC04, HRLHLHPDFA01; TABLE-233, 241 to 243, 376 to 379, 381, 382). The Language References of IBM and RM/COBOL and X3.23-1985 have the same rules; for GnuCOBOL nothing is refused.
+  - Known before the run is what is written in the range of the procedure. What it performs is looked at when that SORT begins: another work file of the same program is in use then (`nested_text`; TABLE-375). A SORT in a program which it calls is not looked at.
+  - A procedure which a GO TO or GOBACK left has not come to its end, so the SORT of another file stops the run then too (TABLE-394 to 396), and runs where the GOBACK is after the SORT (TABLE-397).
+- **A key of COMP-1 or COMP-2 sorts and merges by its value** (HRLHLHPDFC04, HRLHLHPDFA01: "the records are sorted in numeric order of key values"; TABLE-101, 390, 393). A comparison of such items is the point UAR001, a key is not.
+- **A closed file has the mode of SORT afterwards where closed files have a mode** (GnuCOBOL, measured; TABLE-413).
+- **After a USE procedure without 16 in SORT-RETURN the run ends** (TABLE-372). The pages only tell how GIVING goes on after a record beyond the boundaries of the file: with the next file.
+- **OCCURS DEPENDING ON in another one needs ODOSLIDE** (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6; TABLE-260, and 403 for one occurrence).
+
+- **Under NOODOSLIDE, the default, every group with the table counts as having the maximum number of occurrences where something follows the table in its record** (TABLE-047, and 339 with a count below the least one): an item behind the group too (TABLE-398, 399), and the next occurrence of a table around it (TABLE-400). An item which only redefines the group is not behind it (TABLE-401). In a record which ends with the table the length follows the count (TABLE-035, 036, 038 to 041, 050 to 052). With ODOSLIDE it always does (TABLE-402).
+  - HRLHLHPDF40F says of NOODOSLIDE that all groups with the table have the maximum, "and therefore the position of the data items following the table is not changed". The sentence is the exception to the syntax rule on items behind the table, and gives their fixed place as its purpose. The general rules on the length of a sender and a receiver have no such exception.
+  - Read for every group, these general rules would hold only with ODOSLIDE. Programs of Micro Focus which run with the default rely on them: the class library of Personal COBOL 1.1, and the example of `UNSTRING` of a command line in the user guide of COBOL for UNIX.
+  - The places are in [micro-focus.md](../docs/evidence/micro-focus.md#mf-noodoslide-initialize).
+- **INITIALIZE of a group with OCCURS DEPENDING ON sets the maximum number of occurrences, and is refused under ODOSLIDE** (HRLHLHPDF90B from 7.0 on; TABLE-043, 054, 224, 226, 228). The rule `run.initialize-depending` has it from the release 7.0 on. With ODOSLIDE an occurrence of the table is refused too, as its description has DEPENDING.
+- **From Net Express 4.0 and Server Express 4.0 SP1 to 6.0 the occurrences up to the count are set, and with ODOSLIDE it is refused as URR059** (TABLE-225, 227, 253). A syntax rule of HRLHLHPDF90B forbids DEPENDING at or below the item; a general rule of the same page has the number of occurrences, and is followed. With ODOSLIDE the changes of 7.0 say that the results were unexpected, without telling them.
+- **Before these releases it is refused** (TABLE-252): lrpdf9 forbids DEPENDING and tells no number.
+- **IBM has no INITIALIZE of a group with such a table, and X3.23-1985 none of an item with DEPENDING.** For IBM an occurrence of the table is allowed. The pages are in [the search](../docs/evidence/README.md#ibm-initialize-depending); the tests are `initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9` and the interpreter's.
+- **What a table has above a lowered count is not promised** (HRLHLHPDF40F). Cobaltite leaves it as it was. The rows which show it set the bytes after the count was lowered, or show only the occurrences up to it.
+- **A count outside the two numbers of OCCURS stops the run where the length of the group or the whole table is needed**, and the message has the two numbers (TABLE-045, 266 to 328). HRLHLHPDF40F only says which counts are allowed, the same in every edition, so nothing depends on the release.
+  - The rule `run.occurs-count` has the least count. Micro Focus also takes 0 for `1 TO`, as the example of JSON PARSE sets it; IBM, X3.23-1985 and RM/COBOL take the first number of OCCURS; GnuCOBOL is measured and does not look at it.
+  - A count from 0 to below the least one is the point URR060 for Micro Focus, IBM and X3.23-1985, whose pages do not say that the run ends: refused by default, and used as it is with `unguaranteed` (TABLE-312 to 324). For RM/COBOL, which names the error 102, it is none (`in-range-or-ends`, TABLE-328). A count below 0 or above the second number ends the run at every level (TABLE-325, 326), as does `ALL` with no occurrence (TABLE-327).
+  - The point is decided where the count is checked, while the program runs: `below_first_count` in `cobaltite-runtime/src/number.rs`, and in Java `Cobol.within` with the constant `POINT_OF_COUNT_BELOW_FIRST` of the program. `Cut.is_point` and `Table.is_point` say whether it is one.
+  - What needs only the storage and not the length has no check: CALL BY REFERENCE, for IBM only with nothing behind the group, and ADDRESS OF (`passed_whole` and `without_counts` in `cobaltite-ir/src/operands.rs`; TABLE-329 to 337, 350 to 352). Storage which another program gives can be shorter than all occurrences, so there the group counts with none (TABLE-335).
+  - A receiver with its count inside it has the greatest length, whatever the count was: `received` serves MOVE, the INTO phrases, and the record of WRITE, REWRITE and RELEASE with FROM, which is a MOVE to the record (TABLE-340 to 349, 353 to 355, 359 to 361). GnuCOBOL with the standards ibm and mvs or with ODOSLIDE uses the number of before there too (TABLE-356 to 358, 362).
+  - For the count, BOUND, BOUNDOPT, SSRANGE and ODOSLIDE change nothing (TABLE-297 to 301): their pages tell only of subscripts, reference modification and what is behind the table.
+  - `Operation::CheckOccurrences` has the check where the length does not: INITIALIZE of all occurrences, SEARCH and SEARCH ALL. SEARCH has none where the least count is not looked at, as cobc then finds what is in the table.
+  - One occurrence is not checked against the count (TABLE-291, and 338 for IBM, whose p. 206 wants the count within the range there too: a known limit in the guide), and a receiver with its count inside it has the greatest length (TABLE-292).
+  - JSON and XML statements check the length of their group in the same way. A table in it which is not at the end they check only against the greatest number (`cobaltite-description/src/markup.rs`).
+
+- **A subscript of Micro Focus outside its own range is no error by itself** (HRCDRHCDIR1H, HRCDRHCDIR1I; TABLE-009, 055, 229, 414 to 427). `Subscript.within` in the IR has the bytes which the place may have then, and `statements::reached` in the runtime decides for run and compiled programs alike.
+  - BOUND: the bytes of the outermost table, "only the composite subscript is checked". It matters only for a table in another one.
+  - NOBOUND and NOBOUNDOPT: the bytes of the record, or for a parameter or a record at an address all of the storage, whose end is checked anyway. What is outside of that no page tells: the run stops.
+  - NOBOUND and BOUNDOPT, the default: `last_digits` takes the last digits of an item of USAGE DISPLAY without decimals, unsigned or with its sign in the last digit; the pages of 2.1 to 4.0 name USAGE DISPLAY, the later ones only the example. What is outside the table then stops the run, as "NOBOUNDOPT must be specified". Java computes the same digits (`whole_of_last_digits`, MDR-342).
+  - CHECK and SSRANGE set BOUND, NOCHECK sets NOBOUND (HRCDRHCDIR8E, HRCDRHCDIR6Q), and so do the values of DIALECT for the mainframe, as ENTCOBOL (TABLE-441, 442).
+  - A literal is checked before the run, whatever the directives say (TABLE-439, 440): NOBOUND makes the rules of subscripts "not applicable at run time" (HRLHLHCLANU045F002).
+  - With NOBOUND and NOBOUNDOPT the graph marks the statement `subscript`, and check and lint do not judge the items of that record (`leaves_its_table`). A subscript in a table of tables under BOUND is taken to be in its own range there.
+  - Each subscript is checked by itself where the occurrences have no fixed length (`slides`), for bit data items, and for the numbers which JSON and XML statements give.
+- **INITIALIZE with VALUE, REPLACING and DEFAULT takes the first one which is for the item** (HRLHLHPDF90B; TABLE-263 to 265, 428 to 436): its VALUE clause if the phrase names its category, then REPLACING, then ZERO or SPACE with DEFAULT or without the other two. FILLER adds the elementary items without a name.
+- **SEQUENCE with an alphabet which IS EBCDIC** sorts by the EBCDIC codes of code page 37 (HRLHLHPDF205, HRLHLHACHA01; TABLE-104, 438).
+- **DATA RECORD may name its record qualified by the file, LABEL RECORD not** (TABLE-196, 197).
+
+## Refusals
+
+- Before the run: INITIALIZE of an item with OCCURS DEPENDING ON where the version or dialect forbids it (`run.initialize-depending`) and under ODOSLIDE, a subscript at the table of SEARCH, a comparison of COMP-1 or COMP-2 (UAR001), the directive BS2000, arrays of managed COBOL (`OCCURS ANY`, more than one length; TABLE-217 to 221), a subscript computed in floating point or with an exponent which is no literal (TABLE-383, 384), or an expression as a subscript for IBM and RM (TABLE-388), RECORD VARYING DEPENDING ON in an SD for GnuCOBOL (TABLE-368).
+- While it runs: a subscript outside the table, an open file after USING, a record of MERGE which is out of order, RELEASE with a length which the records cannot have (TABLE-365, 366), a count outside the limits of OCCURS.
+
+## Known limits
+
+INITIALIZE with VALUE, DEFAULT or FILLER is refused for a group with pointers, object references or bit data items (TABLE-437) and for the dialects other than Micro Focus: not yet.
+
+An alphabet which IS EBCDIC is refused outside SORT and MERGE, where HIGH-VALUE and LOW-VALUE would depend on it: not yet.
+
+OCCURS UNBOUNDED (TABLE-190, 191) is refused, as the length of its record is not known before the run: not yet. Java ends the run at each subscript outside its own range (TABLE-009, 055, 229, 414 to 416, 419, 421, 423, 425).
+
+INITIALIZE of an item behind a table of variable length is refused under ODOSLIDE for every version, although no page of 7.0 and later forbids it: not yet.
+
+Rows with the state `defect` are known wrong results, valid code which is refused, or code which a page forbids and which is executed.

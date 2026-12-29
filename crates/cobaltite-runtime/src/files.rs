@@ -93,6 +93,8 @@ const FAILED: Status = *b"30";
 /// [MF] The extended file status 9/042, whose second byte is that number: "Attempt to write on broken pipe", a record for a
 /// process which was not created properly or has ended (HRERRHRERR18; 042 of fhscod, Server Express 2.0).
 pub const BROKEN_PIPE: Status = [b'9', 42];
+/// [MF] The extended file status 9/041 of an OPEN: "Corrupt index file" (RT041, emfsta of Server Express 4.0 SP2; fhscod of Object COBOL 4.1).
+pub const BROKEN_INDEX: Status = [b'9', 41];
 /// [MF] The extended file status 9/065 of an OPEN: another one has the file (BKFHFHSHAFS012), see [`crate::one_path`].
 pub const FILE_LOCKED: Status = [b'9', 65];
 /// [MF] The extended file status 9/068 of a READ, REWRITE or DELETE: another file has locked the record (BKFHFHSHAFS012), see
@@ -103,9 +105,16 @@ pub const RECORD_LOCKED: Status = [b'9', 68];
 /// Visual COBOL 2.3 Update 2 to 11.0; hfq1742952287070 of 12.0). 34 and 24 are for boundaries defined outside (HRFLRHFSTA01).
 pub const DISK_FULL: Status = [b'9', 7];
 
+/// [MF] Whether a WRITE with this status leaves the record area as it is: "the contents of the record area are unaffected"
+/// at an invalid key and at an attempt to write beyond the boundaries of the file (HRLHLHPDFC0E),
+/// which is 34 for a sequential file. That it does not after the others, such as 48 and 9/007, is our reading: no page names them.
+pub fn leaves_record_area(status: Status) -> bool {
+    status[0] == b'2' || status == *b"34"
+}
+
 /// Whether it is an extended file status, whose second byte is a number.
 fn is_extended(status: Status) -> bool {
-    matches!(status, BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
+    matches!(status, BROKEN_PIPE | BROKEN_INDEX | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
 }
 
 /// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.
@@ -383,6 +392,9 @@ pub struct FileRules {
     /// The status codes are those of Micro Focus, with extended ones: a full disk is [`DISK_FULL`].
     #[serde(default)]
     pub has_micro_focus_statuses: bool,
+    /// [MF] What does not fit into a record is dropped, when it is read and by DISPLAY: the files of INDD and OUTDD in Object COBOL 4.1.
+    #[serde(default)]
+    pub cuts_longer: bool,
     /// With LINAGE each record is a whole line, also with AFTER ADVANCING.
     pub pages_have_whole_lines: bool,
     /// The pages of reports are only empty lines, and nothing for the printer.
@@ -1240,7 +1252,7 @@ impl SequentialFile {
             Stream::Lines(r) | Stream::Reader(r) | Stream::TwoWay(r) if self.rules.lines_of_micro_focus && self.organization == Organization::Lines => {
                 let Ok(start) = r.stream_position() else { return FAILED };
                 let Some(windows) = self.rules.windows else { return NO_PLATFORM };
-                return match line_of_micro_focus(r, record, length, windows) {
+                return match line_of_micro_focus(r, record, length, windows, self.rules.cuts_longer) {
                     Ok(None) => {
                         open.at_end = true;
                         AT_END
@@ -1685,9 +1697,9 @@ fn on_disk(record: &[u8]) -> Vec<u8> {
 /// How Micro Focus reads a line with its run-time switch N on: the NUL before a control
 /// character is taken away, and a tab without one becomes spaces up to the next column after
 /// a multiple of 8. Spaces fill the rest of the record. Gives the length of the line on disk,
-/// without its end; or what is not known, which is a line longer than the record, and any other
+/// without its end; or what is not known, which is a line longer than the record, but for `cuts_longer`, and any other
 /// control character without a NUL.
-fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mut usize, windows: bool) -> io::Result<Option<Result<usize, Status>>> {
+fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mut usize, windows: bool, cuts_longer: bool) -> io::Result<Option<Result<usize, Status>>> {
     let (mut n, mut on_disk) = (0, 0);
     let mut put = |b: u8, n: &mut usize| match record.get_mut(*n) {
         Some(at) => {
@@ -1695,6 +1707,7 @@ fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mu
             *n += 1;
             Ok(())
         }
+        None if cuts_longer => Ok(()),
         None => Err(LONGER_LINE),
     };
     let Some(mut b) = next_byte(r)? else { return Ok(None) };
@@ -3020,6 +3033,9 @@ mod tests {
         assert_eq!((status_bytes(BROKEN_PIPE), status_text(BROKEN_PIPE)), ([b'9', 0x2A], "9/042".to_string()));
         assert_eq!((status_bytes(FILE_LOCKED), status_text(FILE_LOCKED)), ([b'9', 0x41], "9/065".to_string()));
         assert_eq!((status_bytes(RECORD_LOCKED), status_text(RECORD_LOCKED)), ([b'9', 0x44], "9/068".to_string()));
+        // Which of them leave the record area as it is, so that FDCLEAR does not clear it (HRLHLHPDFC0E).
+        assert_eq!([*b"21", *b"22", *b"24", *b"34"].map(leaves_record_area), [true; 4]);
+        assert_eq!([OK, *b"02", FAILED, *b"44", *b"48", DISK_FULL, RECORD_LOCKED].map(leaves_record_area), [false; 7]);
         assert_eq!((status_bytes(DISK_FULL), status_text(DISK_FULL)), ([b'9', 7], "9/007".to_string()));
         assert_eq!((status_bytes(OK), status_text(*b"35")), (*b"00", "35".to_string()));
     }

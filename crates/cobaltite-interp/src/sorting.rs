@@ -55,6 +55,13 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn sort_begin(&mut self, id: FileId, after: BlockId) -> Result1<()> {
         self.not_stopped("from before")?;
+        if !self.rules().sorts_without_files {
+            let at = self.home_at(id);
+            let all = self.loaded[self.files[at].program].as_ref().expect("it was called").files.clone();
+            if let Some(&other) = all.iter().find(|&&f| f != at && matches!(self.files[f].connection.opened, Opened::Sort(Some(_)))) {
+                return wrong(sorting::nested_text(&self.description(id).name, &self.files[other].file.name));
+            }
+        }
         let sort = Work::new(after, self.current.performs.len());
         if self.sort(id).replace(sort).is_some() {
             return wrong(sorting::sorted_again_text(&self.description(id).name));
@@ -96,13 +103,17 @@ impl<'a> Machine<'a> {
         sorting::add(self.sort(id), record, &lengths, &file.name).map_err(Problem::Text)
     }
 
-    /// For what SORT does with a file itself. There is no phrase for errors.
-    fn sort_file_done(&mut self, what: &str, id: FileId, status: files::Status) -> Result1<()> {
+    /// For what SORT does with a file itself. There is no phrase for errors. `false`: a USE procedure is performed for it, and the rest of what
+    /// is done with the file is left out.
+    fn sort_file_done(&mut self, what: &str, id: FileId, status: files::Status) -> Result1<bool> {
         if self.rules().sort_sets_status {
             self.done(what, id, status, false)?;
         }
         if status[0] == b'0' {
-            return Ok(());
+            return Ok(true);
+        }
+        if self.rules().sort_performs_use() && self.declared.is_some() {
+            return Ok(false);
         }
         wrong(sorting::failed_text(what, &self.description(id).name, status))
     }
@@ -131,11 +142,30 @@ impl<'a> Machine<'a> {
             self.set_sort_return(FAILED)?;
             return Ok(false);
         }
-        self.sort_file_done("opening", id, status)?;
-        Ok(true)
+        self.sort_file_done("opening", id, status)
+    }
+
+    /// Closes a file of USING or GIVING whose reading or writing failed. What counts is that status.
+    fn sort_leaves(&mut self, id: FileId) -> Result1<()> {
+        self.pass_displayed(id)?;
+        self.file(id).close();
+        self.pass_output(id)
+    }
+
+    /// `f` opens the file `id` for SORT, and closes it.
+    fn with_mode_of_sort(&mut self, id: FileId, f: impl FnOnce(&mut Self) -> Result1<()>) -> Result1<()> {
+        let before = self.home(id).connection.mode;
+        let result = f(self);
+        let has_modes = self.rules().closed_files_have_modes;
+        self.home(id).connection.sorted(before, has_modes);
+        result
     }
 
     pub(crate) fn sort_using(&mut self, id: FileId, from: FileId, merges: Option<&[SortKey]>) -> Result1<()> {
+        self.with_mode_of_sort(from, |m| m.used_by_sort(id, from, merges))
+    }
+
+    fn used_by_sort(&mut self, id: FileId, from: FileId, merges: Option<&[SortKey]>) -> Result1<()> {
         let (file, sorted) = (self.description(from), self.description(id));
         let (lengths, to) = (self.lengths(file), self.lengths(sorted));
         let path = self.located(file, false)?;
@@ -150,14 +180,21 @@ impl<'a> Machine<'a> {
             if status == files::AT_END {
                 break;
             }
-            self.sort_file_done("reading", from, status)?;
+            // [MF] NOKEYCHECK, with another record key than that of the file.
+            let name = &self.description(from).name;
+            if let Some(why) = self.file(from).refused_change(name, "READ") {
+                return Err(Problem::Text(why));
+            }
+            if !self.sort_file_done("reading", from, status)? {
+                return self.sort_leaves(from);
+            }
             let record = sorting::used(record, length, &lengths, &to, merges, &mut last, &file.name).map_err(Problem::Text)?;
             self.add(id, record)?;
         }
         self.pass_displayed(from)?;
         let status = self.file(from).close();
         self.pass_output(from)?;
-        self.sort_file_done("closing", from, status)
+        self.sort_file_done("closing", from, status).map(drop)
     }
 
     pub(crate) fn sort_records(&mut self, id: FileId, keys: &[SortKey]) -> Result1<()> {
@@ -166,6 +203,10 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn sort_giving(&mut self, id: FileId, to: FileId) -> Result1<()> {
+        self.with_mode_of_sort(to, |m| m.given_by_sort(id, to))
+    }
+
+    fn given_by_sort(&mut self, id: FileId, to: FileId) -> Result1<()> {
         let file = self.description(to);
         let lengths = self.lengths(file);
         let path = self.located(file, true)?;
@@ -174,6 +215,7 @@ impl<'a> Machine<'a> {
             return Ok(());
         }
         let records = self.sort(id).as_mut().map(Work::take_records).unwrap_or_default();
+        let mut is_written = true;
         for (i, record) in records.iter().enumerate() {
             let given = match (&file.length, self.rules().sorts_whole_area) {
                 (Some(place), true) => Some(self.integer(place)?),
@@ -182,18 +224,30 @@ impl<'a> Machine<'a> {
             self.pass_displayed(to)?;
             let status = sorting::give(self.file(to), record, i, &lengths, given);
             self.pass_output(to)?;
-            self.sort_file_done("writing", to, status)?;
+            is_written = self.sort_file_done("writing", to, status)?;
+            if !is_written {
+                break;
+            }
         }
         if let Some(s) = self.sort(id) {
             s.put_back(records);
         }
+        if !is_written {
+            return self.sort_leaves(to);
+        }
         self.pass_displayed(to)?;
         let status = self.file(to).close();
         self.pass_output(to)?;
-        self.sort_file_done("closing", to, status)
+        self.sort_file_done("closing", to, status).map(drop)
     }
 
     pub(crate) fn release(&mut self, id: FileId, record: &Place) -> Result1<()> {
+        if self.description(id).length.is_some() {
+            return match self.record_bytes(id, record, false)? {
+                Some(bytes) => self.add(id, bytes),
+                None => wrong(sorting::no_length_text(&self.description(id).name)),
+            };
+        }
         let place = if self.rules().sorts_whole_area { &self.description(id).record } else { record };
         let bytes = self.memory[self.range(place)?].to_vec();
         self.add(id, bytes)
@@ -206,9 +260,13 @@ impl<'a> Machine<'a> {
         let record = sorting::next_record(self.sort(id), again, &file.name).map_err(Problem::Text)?;
         self.outcome = if record.is_some() { crate::Outcome::Succeeded } else { crate::Outcome::Failed };
         if let Some(mut record) = record {
+            let length = record.len();
             record.resize(range.len(), cobaltite_runtime::charset::local(b' '));
             self.defines(&range);
             self.memory[range].copy_from_slice(&record);
+            if let Some(place) = &file.length {
+                self.set_integer(place, length as i128)?;
+            }
         }
         Ok(())
     }

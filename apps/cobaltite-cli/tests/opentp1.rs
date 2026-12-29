@@ -1167,16 +1167,26 @@ fn what_is_refused_of_locks_between_processes_hrlhlhpdfb03_hrcdrhcdir5p_ufi033_u
     assert!(code != 0 && out == format!("OPEN 00000\n{shown}") && messages.contains(other) && messages.contains("the two do not describe its records in the same way"), "{code} {out}\n{messages}");
 }
 
-/// READ NEXT or PREVIOUS of a relative file which comes to a record that another process has locked, while RELATIVE KEY has another number: whether the item gets
-/// that number no page tells (HRLHLHPDFB03), the point UFI037. It names the other process; accepted, the status is 9/068.
+/// READ NEXT of a relative file which comes to a record that another process has locked, while RELATIVE KEY has another number: 9/068, and whether the item gets that
+/// number no page tells (HRLHLHPDFB03), the point UFI037. The program goes on until it uses the item. Where its uses are not followed, as another item gets its
+/// address, the READ is refused, and names the other process.
 #[test]
 fn the_number_of_a_record_locked_by_another_process_ufi037_hrlhlhpdfb03_pcbl0114() {
-    let store = keeper("", "RELATIVE", "LOCK MODE IS AUTOMATIC", "        WHEN 'NEXT' READ F NEXT\n");
+    let store = |then: &str| keeper("", "RELATIVE", "LOCK MODE IS AUTOMATIC", &format!("        WHEN 'NEXT' READ F NEXT\n{then}"));
+    let used = store("        WHEN 'USES' READ F NEXT MOVE N TO K\n");
+    let reached = store("        WHEN 'ADDR' SET ADDRESS OF ACT TO ADDRESS OF N\n");
     let before: Steps = &[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ01", "01old")];
+    let nexts: Steps = &[("G", "NEXT09", "9/068"), ("G", "NEXT01", "9/068")];
+    locks_of_processes("number", &[], &store(""), &[before, nexts].concat(), None);
+
+    let texts: &[&str] = &["UFI037", "N is used, but READ NEXT or PREVIOUS of the file F came to a locked record (9/068)"];
+    locks_of_processes("number-used", &[], &used, &[before, nexts].concat(), Some(("G", "USES09", texts)));
     let texts: &[&str] = &["UFI037", "READ NEXT or PREVIOUS of the file F, whose next record a file of another process of the run (PCBL0114, (9)) has locked, as its RELATIVE KEY has another number"];
-    locks_of_processes("number", &[], &store, before, Some(("G", "NEXT09", texts)));
-    let accepted = [before, &[("G", "NEXT09", "9/068"), ("G", "NEXT01", "9/068")]].concat();
-    locks_of_processes("number-accepted", &["--unspecified", "UFI037=unguaranteed"], &store, &accepted, None);
+    locks_of_processes("number-reached", &[], &reached, before, Some(("G", "NEXT09", texts)));
+
+    let accept: &[&str] = &["--unspecified", "UFI037=unguaranteed"];
+    locks_of_processes("number-used-accepted", accept, &used, &[before, &[("G", "USES09", "9/068")]].concat(), None);
+    locks_of_processes("number-reached-accepted", accept, &reached, &[before, nexts].concat(), None);
 }
 
 /// How long a lock stays: START frees none (HRLHLHPDF209); with LOCK ON MULTIPLE RECORDS the next I/O of the process frees none either, but COMMIT, UNLOCK and

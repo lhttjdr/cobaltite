@@ -6,7 +6,7 @@
 #   bash tools/oracle-pdb.sh create <container> <port> <pid> <suite>...
 #                      makes one for each suite and prints a line `<suite> //localhost:<port>/<name>` each
 #   bash tools/oracle-pdb.sh drop <container> <pid>      drops those of the run <pid>
-#   bash tools/oracle-pdb.sh lost <container>            drops those of runs which are gone
+#   bash tools/oracle-pdb.sh lost <container> [held]     drops those of runs which are gone; held: the caller has the lock
 #   bash tools/oracle-pdb.sh users <container> <name>    makes the users of the tests in a PDB
 #
 # <pid> is the process of the run. A PDB is called CBL_R<pid>_<its start>_<suite>, both in
@@ -28,6 +28,7 @@ set -euo pipefail
 
 usage() { sed -n '6,10p' "${BASH_SOURCE[0]}" >&2; exit 2; }
 [ $# -ge 3 ] || [ "$#:${1:-}" = 2:lost ] || usage
+[ "${1:-}" != lost ] || [ $# -eq 2 ] || [ "$#:$3" = 3:held ] || usage
 command=$1 container=$2
 data=/opt/oracle/oradata/FREE
 
@@ -49,6 +50,7 @@ sql() {
 #   with those of the other image; and the right to make directory objects, for the BFILE tests;
 # - SCOTT with the password TIGER, as which the sample programs of the Pro*COBOL guides log on; the
 #   test of the samples makes its tables and packages from the guide;
+# - CBL_PLAIN with the password CBL_PLAIN, whose schema gets objects which hide those of SYS;
 # - CBL_LOB_DIR, the DIRECTORY of the BFILE tests, on a folder which tools/oracle-db.sh makes in
 #   the container.
 charset() { echo "SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET';" | sql | tr -d ' \r\n'; }
@@ -58,6 +60,7 @@ users_sql() {
   printf '%s\n' 'CREATE USER COBALTITE IDENTIFIED BY COBALTITE QUOTA UNLIMITED ON USERS;' \
     "GRANT $roles TO COBALTITE;" 'GRANT CREATE ANY DIRECTORY TO COBALTITE;' \
     'CREATE USER SCOTT IDENTIFIED BY TIGER QUOTA UNLIMITED ON USERS;' 'GRANT CONNECT, RESOURCE TO SCOTT;' \
+    'CREATE USER CBL_PLAIN IDENTIFIED BY CBL_PLAIN;' 'GRANT CREATE SESSION, CREATE PROCEDURE TO CBL_PLAIN;' \
     "CREATE OR REPLACE DIRECTORY CBL_LOB_DIR AS '/tmp/cobaltite-lob';"
 }
 # ORA-01920: the user is there already.
@@ -160,7 +163,7 @@ case "$command" in
     for name in $all; do drop "$name"; done
     ;;
   lost)
-    lock
+    [ "${3:-}" = held ] || lock
     drop_lost
     ;;
   users) users "$3" ;;

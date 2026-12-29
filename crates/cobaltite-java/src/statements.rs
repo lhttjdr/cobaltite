@@ -7,11 +7,11 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
     Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
-use cobaltite_runtime::{Floating, Kind};
+use cobaltite_runtime::{Decimal, Floating, Kind};
 use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
-use crate::data::{description_of, expression, operand};
+use crate::data::{description_of, expression};
 use crate::functions::has_function_to_call_once;
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
@@ -251,7 +251,7 @@ impl<'a> Translator<'a> {
                     // [MF] HOST-NUMMOVE: `check_moved` of the IR guards a MOVE of a numeric item of USAGE DISPLAY with a
                     // branch that fails when its characters are not a valid number (HRCDRHCDIR8U). A statement is
                     // translated from its syntax tree here, so the guard is written with the MOVE (`host_num_move_guard`).
-                    if self.program.host_num_move && matches!(o, Operation::Fail(_)) {
+                    if self.program.settings_at(s).host_num_move && matches!(o, Operation::Fail(_)) {
                         continue;
                     }
                     self.operation(o, s)?;
@@ -281,6 +281,8 @@ impl<'a> Translator<'a> {
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
             "continueStatement" | "useStatement" => {}
+            // Nothing where they are ignored (Settings::ignores_trace, ignores_enter); all else is refused when it is lowered.
+            "readyTraceStatement" | "resetTraceStatement" | "enterStatement" => {}
             // Of Micro Focus: they free the locks for records.
             "commitStatement" | "rollbackStatement" => {
                 if self.operations(s).iter().any(|o| matches!(o, Operation::FreeRecordLocks)) {
@@ -288,7 +290,7 @@ impl<'a> Translator<'a> {
                 }
             }
             // [MF] OLDNEXTSENTENCE: it does what CONTINUE does (HRCDRHCDIR4Q).
-            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => {}
+            "nextSentenceStatement" if self.program.settings_at(&s).next_sentence_continues => {}
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
@@ -333,30 +335,16 @@ impl<'a> Translator<'a> {
     pub(crate) fn operation(&mut self, o: &'a Operation, s: &Rc<Tree>) -> Result<()> {
         match o {
             Operation::Move { from, to } => {
-                let mut sources = Vec::new();
-                operand(from, &mut sources);
                 let taken = self.take_not_known_for(from, to)?;
                 // [MF] HOST-NUMMOVE (HRCDRHCDIR8U): the guard of `check_moved` of the IR, written with the MOVE.
                 if s.is_node_named("moveStatement") {
-                    if let Some(guard) = self.host_num_move_guard(from)? {
+                    if let Some(guard) = self.host_num_move_guard(from, s)? {
                         self.method.line(guard);
                     }
                 }
-                for (i, t) in to.iter().enumerate() {
-                    // COBOL takes what is moved only once.
-                    let is_itself = matches!(from, Operand::Item(p) if t.item == p.item && self.path(p)? == self.path(t)?);
-                    if i + 1 < to.len() && !is_itself && sources.iter().any(|s| self.can_overlap(s, t)) {
-                        return self.no(format!("MOVE to several items, if setting {} can change what is moved", t.name));
-                    }
-                    self.check_byte_move(from, t)?;
-                    if let Some(guard) = self.zoned_move_guard(from, t)? {
-                        self.method.line(guard);
-                    }
-                    let code = self.moved(from, t)?;
-                    self.method.line(code + ";");
-                }
+                self.move_to_all(from, to)?;
                 if let Some(taken) = taken {
-                    self.give_not_known(&taken, to)?;
+                    self.give_not_known(&taken, from, to)?;
                 }
             }
             Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
@@ -382,7 +370,54 @@ impl<'a> Translator<'a> {
             Operation::SetClass { to, class } => self.set_class(to, class)?,
             Operation::Sql(q) => self.sql(q)?,
             Operation::Outside(what) => self.outside(what)?,
-            _ => return unsupported(s),
+            // Of statements which have a translation of their own, or none.
+            Operation::Count(..)
+            | Operation::CheckOccurrences { .. }
+            | Operation::Compute { .. }
+            | Operation::Divide { .. }
+            | Operation::Accept { .. }
+            | Operation::Display { .. }
+            | Operation::Pause { .. }
+            | Operation::Unlock { .. }
+            | Operation::FreeRecordLocks
+            | Operation::ForgetException
+            | Operation::Fill { .. }
+            | Operation::String { .. }
+            | Operation::Unstring { .. }
+            | Operation::Tally { .. }
+            | Operation::Replace { .. }
+            | Operation::Convert { .. }
+            | Operation::Alter { .. }
+            | Operation::Open { .. }
+            | Operation::Close { .. }
+            | Operation::Read { .. }
+            | Operation::Write { .. }
+            | Operation::Print { .. }
+            | Operation::PrintPage { .. }
+            | Operation::Fail(..)
+            | Operation::SaveFrame(..)
+            | Operation::RestoreFrame(..)
+            | Operation::Rewrite { .. }
+            | Operation::Delete { .. }
+            | Operation::Start { .. }
+            | Operation::SortBegin { .. }
+            | Operation::SortUsing { .. }
+            | Operation::SortRecords { .. }
+            | Operation::SortGiving { .. }
+            | Operation::SortEnd { .. }
+            | Operation::SortTable { .. }
+            | Operation::Release { .. }
+            | Operation::Return { .. }
+            | Operation::Cancel { .. }
+            | Operation::Receive { .. }
+            | Operation::Send { .. }
+            | Operation::Purge { .. }
+            | Operation::SwitchPaths { .. }
+            | Operation::MessageCount { .. }
+            | Operation::DisplayOnScreen(..)
+            | Operation::AcceptOnScreen(..)
+            | Operation::CallForScreen(..)
+            | Operation::Markup(..) => return unsupported(s),
         }
         Ok(())
     }
@@ -461,7 +496,7 @@ impl<'a> Translator<'a> {
             return self.no("NOT ON EXCEPTION of a DISPLAY");
         }
         for o in self.operations(s) {
-            let Operation::Display { items, newline, to_errors } = o else {
+            let Operation::Display { items, newline, to_errors, file } = o else {
                 // [MF] The record at the address in a pointer which the DISPLAY dereferences.
                 if let Operation::Point { to, at } = o {
                     self.point(to, at)?;
@@ -492,6 +527,13 @@ impl<'a> Translator<'a> {
             if !text.is_empty() {
                 parts.push(self.displayed(&Operand::Text(text))?);
             }
+            // [MF] OUTDD (HRCDRHCDIR4Z).
+            if let Some((file, width)) = file {
+                let field = self.to_open(*file)?;
+                let text = if parts.is_empty() { "\"\"".to_string() } else { parts.join(" + ") };
+                self.method.line(format!("{field}.display({text}, {newline}, {width}, {}, {});", self.ir.files[*file].cuts_longer, self.decided_point("UDI079")));
+                continue;
+            }
             let method = match (*to_errors, *newline) {
                 (false, true) => "outPrintln",
                 (false, false) => "outPrint",
@@ -512,6 +554,10 @@ impl<'a> Translator<'a> {
         // initialized, in the area of the group which the INITIALIZE after them is of.
         let mut copies: Vec<(&Place, &Place)> = Vec::new();
         for o in self.operations(s) {
+            if let Operation::CheckOccurrences { cut, name } = o {
+                self.check_counts(name, cut)?;
+                continue;
+            }
             if let Some(copy) = crate::areas::fast_copy(o) {
                 copies.push(copy);
                 continue;
@@ -539,12 +585,7 @@ impl<'a> Translator<'a> {
             if let (true, Operation::Move { from, to }) = (replaces, o) {
                 if let [t] = to.as_slice() {
                     if let Some(element) = self.element_of(t)? {
-                        self.check_byte_move(from, t)?;
-                        if let Some(guard) = self.zoned_move_guard(from, &element)? {
-                            self.method.line(guard);
-                        }
-                        let code = self.moved(from, &element)?;
-                        self.method.line(code + ";");
+                        self.move_to_all(from, std::slice::from_ref(&element))?;
                         continue;
                     }
                 }
@@ -607,23 +648,6 @@ impl<'a> Translator<'a> {
         }
         if !copies.is_empty() {
             return unsupported(s);
-        }
-        Ok(())
-    }
-
-    /// [MF] A MOVE which BYTE-MODE-MOVE moves otherwise than Java: from text to text which
-    /// starts within it, after its start.
-    fn check_byte_move(&self, from: &Operand, t: &Place) -> Result<()> {
-        let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) else { return Ok(()) };
-        let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
-        // Where both are known, only a target which starts within the source, after its start.
-        let is_known = |q: &Place| q.subscripts.is_empty() && q.part.is_none() && q.slides.is_none() && q.cut.is_none();
-        let starts_within = match is_known(p) && is_known(t) && p.area == t.area {
-            true => p.address < t.address && t.address < p.address + p.size,
-            false => self.can_overlap(p, t),
-        };
-        if is_characters(&p.kind) && is_characters(&t.kind) && starts_within {
-            return self.no(format!("MOVE from {} to {}, which can overlap, as Micro Focus moves what overlaps as BYTE-MODE-MOVE tells", p.name, t.name));
         }
         Ok(())
     }
@@ -1400,7 +1424,7 @@ impl<'a> Translator<'a> {
         let scale = self.quotient_scale(quotient)?;
         let mut sources = Vec::new();
         [a, b].into_iter().for_each(|e| expression(e, &mut sources));
-        let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient));
+        let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_touch(s, quotient));
         let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
         let stored = self.ir.rules.remainder_of_stored_quotient;
@@ -1761,13 +1785,14 @@ impl<'a> Translator<'a> {
     /// EXIT PROGRAM GIVING in the program which runs first goes on, and evaluates nothing (HRLHLHPDF907), but with
     /// EXITPROGRAM"GOBACK" (GUID-4C982429).
     pub(crate) fn goes_on(&self, s: &Rc<Tree>) -> bool {
-        s.is_node_named("exitStatement") && s.has_child("returningPhrase") && !self.exit_program_leaves()
+        s.is_node_named("exitStatement") && s.has_child("returningPhrase") && !self.exit_program_leaves(s)
     }
 
     /// Whether EXIT PROGRAM does not go on: in a program which was called, and with EXITPROGRAM"GOBACK" of Micro
     /// Focus also in the one which runs first, where it is GOBACK, which ends the run (GUID-4C982429, HRLHLHPDF908).
-    pub(crate) fn exit_program_leaves(&self) -> bool {
-        self.is_called() || self.program.exit_program_goes_back
+    /// Both by the settings of the statement `s`.
+    pub(crate) fn exit_program_leaves(&self, s: &Tree) -> bool {
+        self.is_called() || self.program.settings_at(s).exit_program_goes_back
     }
 
     /// Back to the program which called this one.
@@ -1787,7 +1812,7 @@ impl<'a> Translator<'a> {
                 self.close_on_exit();
                 return Ok(self.go_back());
             }
-            "EXIT PROGRAM" if self.exit_program_leaves() => return Ok(self.end_run()),
+            "EXIT PROGRAM" if self.exit_program_leaves(s) => return Ok(self.end_run()),
             "EXIT METHOD" => return Ok(self.go_back()),
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
@@ -1929,7 +1954,7 @@ impl<'a> Translator<'a> {
             }
             "until" => {
                 let condition = self.condition(&phrase)?;
-                let go_on = self.test(condition, true)?.code;
+                let go_on = self.go_on(condition)?;
                 if test_after {
                     self.method.open("do");
                     let (reach, l) = self.round(s, false, false, true)?;
@@ -1992,7 +2017,19 @@ impl<'a> Translator<'a> {
             self.method.close("");
         }
         self.label(at, &l);
-        Ok(Reach::Yes)
+        Ok(if codes.iter().any(|v| v.go_on == "true") && !l.was_left { Reach::No } else { Reach::Yes })
+    }
+
+    /// Whether a loop goes on, which ends when `until` holds. With numeric literals alone Java would know the value too, and
+    /// refuse the statements after a loop without an end, or those in one which is never entered.
+    fn go_on(&mut self, until: &'a Condition) -> Result<String> {
+        Ok(match constant(until) {
+            Some(false) => "true".into(),
+            Some(true) => "Cobol.never()".into(),
+            // What Java could compute, but `constant` does not.
+            None if is_without_items(until) => format!("Cobol.holds({})", self.test(until, true)?.code),
+            None => self.test(until, true)?.code,
+        })
     }
 
     /// WITH TEST AFTER and AFTER phrases: after each round the innermost item is
@@ -2075,7 +2112,7 @@ impl<'a> Translator<'a> {
         self.limit = limit.map(|l| (path, l));
         let step = self.assignment(target, step, false);
         self.limit = None;
-        let go_on = self.test(until, true)?.code;
+        let go_on = self.go_on(until)?;
         Ok((Varying { reset, assigned, step: step?, go_on }, is_local))
     }
 
@@ -2099,6 +2136,13 @@ impl<'a> Translator<'a> {
                         let number = file.keyed.as_ref().filter(|_| sets_number).and_then(|k| k.number.as_ref());
                         file.status.iter().chain(&file.length).chain(number).any(|t| overlaps(t, item) || is_it(t))
                     }
+                    Operation::Sql(q) => {
+                        let mut is_set = false;
+                        let mut look = |t: &Place| is_set |= overlaps(t, item) || is_it(t);
+                        q.each_changed(&mut look);
+                        self.ir.sql_area.each_place(&mut look);
+                        is_set
+                    }
                     _ => crate::calls::changed_by(o).into_iter().any(|t| overlaps(t, item) || is_it(t)),
                 })
             })
@@ -2108,6 +2152,10 @@ impl<'a> Translator<'a> {
                     End::Call { program, arguments, returning, .. } => {
                         let returned = if let Some(cobaltite_ir::Returning::Item(to)) = returning { Some(to) } else { None };
                         arguments.iter().map(|a| &a.place).chain(returned).any(|p| overlaps(p, item)) || self.world.is_changed_by_call(self.id, program, item)
+                    }
+                    End::Invoke(i) => {
+                        let returned = if let cobaltite_ir::Returning::Item(to) = &i.returning { Some(to) } else { None };
+                        i.cobol.iter().flatten().map(|a| &a.place).chain(returned).any(|p| overlaps(p, item)) || self.world.is_changed_by_invoke(self.id, i, item)
                     }
                     _ => false,
                 };
@@ -2148,6 +2196,89 @@ pub(crate) fn overlaps(a: &Place, b: &Place) -> bool {
     !a.subscripts.is_empty()
         || !b.subscripts.is_empty()
         || (a.address < b.address + b.size && b.address < a.address + a.size)
+}
+
+/// The value of a condition which has only numeric literals.
+fn constant(c: &Condition) -> Option<bool> {
+    match c {
+        Condition::Always(b) => Some(*b),
+        Condition::Not(c) => constant(c).map(|b| !b),
+        Condition::And(a, b) => Some(constant(a)? && constant(b)?),
+        Condition::Or(a, b) => Some(constant(a)? || constant(b)?),
+        Condition::Numbers(a, relation, b) => Some(relation.holds(constant_number(a)?.compare(constant_number(b)?))),
+        Condition::Texts(..)
+        | Condition::MixedTexts(..)
+        | Condition::Addresses(..)
+        | Condition::Same(..)
+        | Condition::Class(..)
+        | Condition::Characters(..)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::AreaKept
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Like(..)
+        | Condition::Omitted(_)
+        | Condition::Called
+        | Condition::InstanceOf { .. }
+        | Condition::Observed { .. } => None,
+    }
+}
+
+/// The value of an expression which has only literals, computed as the run does. `None` also in floating point, and for `**`.
+fn constant_number(e: &Expression) -> Option<Decimal> {
+    use cobaltite_ir::Operator;
+    if e.is_float() {
+        return None;
+    }
+    match e {
+        Expression::Number(n) => Some(*n),
+        Expression::Negate(e) => Some(constant_number(e)?.negated()),
+        Expression::Binary { operator, left, right, form } => {
+            let (a, b) = (constant_number(left)?, constant_number(right)?);
+            match operator {
+                Operator::Add => a.plus(b, *form).ok(),
+                Operator::Subtract => a.plus(b.negated(), *form).ok(),
+                Operator::Multiply => a.times(b, *form).ok(),
+                Operator::Divide | Operator::Power => None,
+            }
+        }
+        Expression::Float(_) | Expression::Item(_) | Expression::Value(_) | Expression::Function(_) => None,
+    }
+}
+
+/// Whether a condition compares numbers without any item.
+fn is_without_items(c: &Condition) -> bool {
+    match c {
+        Condition::Not(c) => is_without_items(c),
+        Condition::And(a, b) | Condition::Or(a, b) => is_without_items(a) && is_without_items(b),
+        Condition::Always(_) => true,
+        Condition::Numbers(a, _, b) => {
+            let mut places = Vec::new();
+            [a, b].into_iter().for_each(|e| crate::data::expression(e, &mut places));
+            places.is_empty()
+        }
+        Condition::Texts(..)
+        | Condition::MixedTexts(..)
+        | Condition::Addresses(..)
+        | Condition::Same(..)
+        | Condition::Class(..)
+        | Condition::Characters(..)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::AreaKept
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Like(..)
+        | Condition::Omitted(_)
+        | Condition::Called
+        | Condition::InstanceOf { .. }
+        | Condition::Observed { .. } => false,
+    }
 }
 
 /// What can be zero. `in_functions`: also in MOD and REM.
@@ -2242,7 +2373,7 @@ fn occurrences(given: &[cobaltite_ir::Subscript], tables: &[(usize, u64)], mut o
             return None;
         }
         let value = Expression::Number(cobaltite_runtime::Decimal::new(n as i128 + 1, 0));
-        out.push(cobaltite_ir::Subscript { value, max, stride });
+        out.push(cobaltite_ir::Subscript { value, max, stride, within: None });
     }
     (offset == 0).then_some(out)
 }

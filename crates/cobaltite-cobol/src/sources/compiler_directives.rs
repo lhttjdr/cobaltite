@@ -79,6 +79,10 @@ pub struct CompilerDirectives {
     /// Reference, p. 686). So only cards and blank lines come before it, from the start of the source or
     /// an END PROGRAM; elsewhere CBL and PROCESS are words, as `PROCESS SECTION.` of a program has it.
     cards: bool,
+    /// See [`CompilerDirectives::with_statements`].
+    statements: bool,
+    /// Whether the lines are in a PROCEDURE DIVISION, see [`procedure_after`].
+    procedure: Procedure,
     /// Where the lines are, as a precompiler which runs before the compiler sees them, if there
     /// is one: see [`CompilerDirectives::with_precompiled_blocks`].
     precompiled: Option<Exec>,
@@ -111,6 +115,49 @@ struct PrecompilerLines {
     /// Whether the line last read in a block left a comment of the precompiler open (`/* ... */` of SQL),
     /// as the check tells.
     in_comment: bool,
+    /// The lines before this one from one which ended with `EXEC`: whether they are of a block, the next word tells.
+    waiting: Vec<WaitingLine>,
+}
+
+/// A line of [`PrecompilerLines::waiting`], as a [`PrecompilerLine`].
+struct WaitingLine {
+    format: SourceFormat,
+    text: Vec<char>,
+    columns: Vec<i32>,
+    tabs: Vec<(usize, usize)>,
+    resource: Option<String>,
+    number: i32,
+}
+
+impl PrecompilerLines {
+    /// Keeps the `problems` of the line `number` of the file `resource`.
+    fn tell(&mut self, problems: Vec<LineProblem>, resource: &Option<String>, number: i32) {
+        // As the lines of a copybook or member name it (ProgramArea::problems).
+        let at = format!("{}line {number}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default());
+        for problem in problems {
+            let text = format!("{at}: {}", problem.text);
+            if problem.refused {
+                self.refused.push(RefusedLine { resource: resource.clone(), line: number, kind: problem.kind, text: text.clone() });
+            }
+            match self.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
+                Some((_, n)) => *n += 1,
+                None => self.problems.push((LineProblem { text, ..problem }, 1)),
+            }
+        }
+    }
+
+    /// The lines which waited are of a block: what the check tells only of such a line.
+    fn tell_waiting(&mut self) {
+        for w in std::mem::take(&mut self.waiting) {
+            let of = |in_block| (self.check)(&PrecompilerLine { format: w.format, text: &w.text, columns: &w.columns, in_block, tabs: &w.tabs, in_comment: false, in_copybook: false, file: w.resource.as_deref() }).0;
+            let told = of(false);
+            let problems = of(true).into_iter().filter(|p| told.iter().all(|t| t.kind != p.kind)).collect();
+            if w.format == SourceFormat::FIXED {
+                self.block.push((w.resource.clone(), w.number));
+            }
+            self.tell(problems, &w.resource, w.number);
+        }
+    }
 }
 
 /// A line with a [`LineProblem`] which is refused, see [`CompilerDirectives::precompiler_refused_lines`].
@@ -132,11 +179,13 @@ pub struct PrecompilerLine<'a> {
     pub format: SourceFormat,
     /// Its characters, as they are read here, without the end of the line.
     pub text: &'a [char],
+    /// The column of each of them, from 1, by the tab stops ([`crate::util::column_after`]).
+    pub columns: &'a [i32],
     /// Whether it is in a block of the precompiler, from `EXEC SQL` (or ORACLE, TOOLS, IAF) to `END-EXEC`.
     pub in_block: bool,
-    /// Where its first tab was, if it had one, which may have become spaces already: the index in `text`
-    /// of the first character which it became, or of the tab itself.
-    pub tab: Option<usize>,
+    /// Its tabs, which may have become spaces already: the index in `text` of the first character which each became, or
+    /// of the tab itself, and how many characters it is.
+    pub tabs: &'a [(usize, usize)],
     /// Whether it starts in a comment which a line before in the block left open, as the check told of
     /// that line (`/* ... */` of SQL for Pro*COBOL).
     pub in_comment: bool,
@@ -196,6 +245,8 @@ impl CompilerDirectives {
             format_directives: None,
             character_directives: None,
             cards: true,
+            statements: false,
+            procedure: Procedure::default(),
             precompiled: None,
             precompiler_lines: None,
             precompiler_members: None,
@@ -211,7 +262,7 @@ impl CompilerDirectives {
     /// handed over, with `in_copybook`: the precompiler does not see that block either, and the compiler
     /// would get it as it is. See [`CompilerDirectives::precompiler_problems`].
     pub fn with_precompiler_lines(self, check: impl Fn(&PrecompilerLine) -> (Vec<LineProblem>, bool) + 'static) -> CompilerDirectives {
-        let lines = PrecompilerLines { check: Box::new(check), problems: Vec::new(), refused: Vec::new(), block: Vec::new(), in_comment: false };
+        let lines = PrecompilerLines { check: Box::new(check), problems: Vec::new(), refused: Vec::new(), block: Vec::new(), in_comment: false, waiting: Vec::new() };
         CompilerDirectives { precompiler_lines: Some(lines), ..self }
     }
 
@@ -368,45 +419,49 @@ impl CompilerDirectives {
         });
         // Of a copybook only a line where a block starts, which the precompiler does not see either, and
         // only in a branch which is compiled: the compiler drops the others of a copybook, as it reads it.
-        let starts = self.precompiled.is_some_and(|e| !e.inside && exec_after(line, self.format, e).touched);
+        let before = self.precompiled.unwrap_or_default();
+        let after = self.precompiled.map(|e| exec_after(line, self.format, e)).unwrap_or_default();
+        let starts = !before.inside && after.touched;
         if in_copybook && !(starts && self.conditions.is_active()) {
             return;
         }
         let tokens: Vec<&TokenRef> = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).collect();
-        let text: Vec<char> = tokens.iter().flat_map(|t| t.text().chars().collect::<Vec<_>>()).collect();
+        let (columns, text): (Vec<i32>, Vec<char>) = with_columns(line).into_iter().unzip();
         // A line without text, as what is left of a line after a directive, is the same in all formats.
         if text.iter().all(|c| c.is_whitespace()) {
             return;
         }
         // A tab which became spaces leaves a range at its place for each of them (Position::is_tab), also
         // where it became one space.
-        let tab = tokens.iter().any(|t| t.text().contains('\t') || t.ranges().iter().any(|r| r.start.is_tab()));
-        // Where it was, by the place of each character; at the start of the line where that is not found.
-        let tab = tab.then(|| first_tab(&tokens).unwrap_or(0));
-        let in_block = self.precompiled.is_some_and(|e| e.inside || exec_after(line, self.format, e).touched);
-        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab, in_comment: in_block && lines.in_comment, in_copybook, file: first.start().resource_name() };
+        let has_tab = tokens.iter().any(|t| t.text().contains('\t') || t.ranges().iter().any(|r| r.start.is_tab()));
+        let tabs = if has_tab { tabs_of(&tokens) } else { Vec::new() };
+        let in_block = before.inside || after.touched;
+        match after.touched {
+            true if before.after_exec => lines.tell_waiting(),
+            _ if !after.after_exec => lines.waiting.clear(),
+            _ => {}
+        }
+        let facts = PrecompilerLine { format: self.format, text: &text, columns: &columns, in_block, tabs: &tabs, in_comment: in_block && lines.in_comment, in_copybook, file: first.start().resource_name() };
         // As the lines of a copybook or member name it (ProgramArea::problems).
-        let resource = first.start().resource_name().map(str::to_string);
-        let at = format!("{}line {}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default(), first.start().linenumber);
+        let (resource, number) = (first.start().resource_name().map(str::to_string), first.start().linenumber);
         let (problems, open) = (lines.check)(&facts);
         // A comment goes on only while the block does.
-        lines.in_comment = open && self.precompiled.is_some_and(|e| exec_after(line, self.format, e).inside);
+        lines.in_comment = open && after.inside;
         if in_block && !in_copybook && self.format == SourceFormat::FIXED {
-            lines.block.push((resource.clone(), first.start().linenumber));
+            lines.block.push((resource.clone(), number));
         }
-        for problem in problems {
-            if problem.refused {
-                let text = format!("{at}: {}", problem.text);
-                lines.refused.push(RefusedLine { resource: resource.clone(), line: first.start().linenumber, kind: problem.kind, text });
-            }
-            match lines.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
-                Some((_, n)) => *n += 1,
-                None => {
-                    let text = format!("{at}: {}", problem.text);
-                    lines.problems.push((LineProblem { text, ..problem }, 1));
-                }
-            }
+        lines.tell(problems, &resource, number);
+        if after.after_exec && !in_block {
+            lines.waiting.push(WaitingLine { format: self.format, text, columns, tabs, resource, number });
         }
+    }
+
+    /// Whether `READY TRACE.`, `RESET TRACE.` and `ENTER language-name.` on a line of their own in the PROCEDURE DIVISION are
+    /// statements of the program, as they are within a line, and no directives: their full stop ends a sentence, and an
+    /// IF before them, and what is not executed of them is told. Koopa takes such lines for directives, which leave the
+    /// program without their full stop.
+    pub fn with_statements(self, yes: bool) -> CompilerDirectives {
+        CompilerDirectives { statements: yes, ..self }
     }
 
     /// Whether the blocks from `EXEC SQL`, `EXEC ORACLE`, `EXEC TOOLS` and `EXEC IAF` to
@@ -570,6 +625,10 @@ impl CompilerDirectives {
         let in_comment = |d: &Directive| d.tree.descendant(&["mf", "set", "inComment"]).is_some();
         let in_comments = self.in_comments;
         let directive = directive.filter(|d| in_comments || !in_comment(d));
+        // A line which may be a statement, see `with_statements`.
+        let is_statement = |d: &Directive| ["readyTrace", "resetTrace", "enter"].iter().any(|n| d.tree.descendant(&["ibm", n]).is_some());
+        let are_statements = self.statements && self.procedure.inside;
+        let directive = directive.filter(|d| !are_statements || !is_statement(d));
         if let (Some(exec), None) = (self.precompiled, &directive) {
             self.precompiled = Some(exec_after(&line, self.format, exec));
         }
@@ -577,6 +636,9 @@ impl CompilerDirectives {
         let directive = directive.filter(|_| !card || self.cards);
         self.cards = cards_after(&line, card && self.cards, self.cards);
         let was_active = self.conditions.is_active();
+        if directive.is_none() && was_active {
+            self.procedure = procedure_after(&line, self.format, std::mem::take(&mut self.procedure));
+        }
         if directive.is_none() {
             if was_active && !self.blocks.inside {
                 self.check_indented(&line);
@@ -776,38 +838,59 @@ fn cards_after(line: &[Data], card: bool, before: bool) -> bool {
     words.windows(2).any(|w| w[0] == "END" && w[1] == "PROGRAM")
 }
 
-/// The index in the text of the tokens of a line of the first character which a tab became: a tab kept as
-/// it is, or the first of the spaces of a tab padded to its stop, which all start at the place of the tab
-/// (`Position::is_tab`), also where it is one space.
-fn first_tab(line: &[&TokenRef]) -> Option<usize> {
+/// The tabs of a line, each as the index in the text of the tokens of the first character which it became, and how many it became: a
+/// tab kept as it is, or the spaces of a tab padded to its stop, which all start at the place of the tab (`Position::is_tab`), also
+/// where it is one space.
+fn tabs_of(line: &[&TokenRef]) -> Vec<(usize, usize)> {
+    let mut tabs: Vec<(usize, usize)> = Vec::new();
     let mut index = 0;
+    // Where the tab of the character before was in the file.
+    let mut last = None;
     for t in line {
         for (i, c) in t.text().chars().enumerate() {
-            if c == '\t' || tokens::subtoken(t, i, i + 1).start().is_tab() {
-                return Some(index);
+            let one = tokens::subtoken(t, i, i + 1);
+            let place = (c != '\t' && one.start().is_tab()).then(|| one.start().position_in_line);
+            match tabs.last_mut() {
+                Some(tab) if place.is_some() && place == last => tab.1 += 1,
+                _ if c == '\t' || place.is_some() => tabs.push((index, 1)),
+                _ => {}
             }
+            last = place;
             index += 1;
         }
     }
-    None
+    tabs
+}
+
+/// The characters of a line, each with its column, from 1 ([`crate::util::column_after`]): a tab which is kept takes more than one, and
+/// a character of several bytes can. The spaces of a tab padded to its stop all have the column of the tab.
+fn with_columns(line: &[Data]) -> Vec<(i32, char)> {
+    let tokens: Vec<&TokenRef> = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).collect();
+    if tokens.iter().all(|t| t.text().bytes().all(|b| b.is_ascii() && b != b'\t')) {
+        return (1..).zip(tokens.iter().flat_map(|t| t.text().chars().collect::<Vec<_>>())).collect();
+    }
+    let column = |t: &TokenRef, i| tokens::subtoken(t, i, i + 1).start().column();
+    tokens.iter().flat_map(|t| t.text().chars().enumerate().map(|(i, c)| (column(t, i), c)).collect::<Vec<_>>()).collect()
+}
+
+/// The column of the indicator, and the first and last one of the program text.
+fn areas(format: SourceFormat) -> (i32, i32, i32) {
+    match format {
+        SourceFormat::FREE => (1, 1, i32::MAX),
+        SourceFormat::TANDEM => (1, 2, i32::MAX),
+        SourceFormat::FIXED => (7, 8, 72),
+        SourceFormat::VARIABLE => (7, 8, i32::MAX),
+    }
 }
 
 /// Where the line after this one is, as for the blocks of a precompiler, when this one was at
 /// `before`: by the words `EXEC SQL`, `EXEC ORACLE`, `EXEC TOOLS`, `EXEC IAF` and `END-EXEC` of
 /// its program text, not those in literals, in comment lines or after `*>`.
 fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
-    let text: Vec<char> = line
-        .iter()
-        .filter_map(|d| d.as_token())
-        .filter(|t| !t.has_tag(Tag::END_OF_LINE))
-        .flat_map(|t| t.text().chars().collect::<Vec<_>>())
-        .collect();
-    let (indicator, program) = match format {
-        SourceFormat::FREE => (text.first().copied(), &text[..]),
-        SourceFormat::TANDEM => (text.first().copied(), text.get(1..).unwrap_or(&[])),
-        SourceFormat::FIXED => (text.get(6).copied(), text.get(7..text.len().min(72)).unwrap_or(&[])),
-        SourceFormat::VARIABLE => (text.get(6).copied(), text.get(7..).unwrap_or(&[])),
-    };
+    let text = with_columns(line);
+    let (at, first, last) = areas(format);
+    let indicator = text.iter().find(|(column, _)| *column == at).map(|(_, c)| *c);
+    let program: Vec<char> = text.iter().filter(|(column, _)| (first..=last).contains(column)).map(|(_, c)| *c).collect();
     if indicator.is_some_and(|c| c == '*' || c == '/') {
         return Exec { touched: before.inside, ..before };
     }
@@ -847,6 +930,60 @@ fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
         i += 1;
     }
     exec
+}
+
+/// Where a line is, as [`procedure_after`] tells.
+#[derive(Clone, Default)]
+struct Procedure {
+    /// In a PROCEDURE DIVISION.
+    inside: bool,
+    /// The word which starts a sentence at the end of the line before, in capitals: a header can go on in the next line.
+    word: Option<String>,
+}
+
+/// Whether the line after this one is in a PROCEDURE DIVISION, by the headers of divisions and the ends of programs, each at the start of a line or
+/// behind a full stop. The areas of a line are by its columns ([`crate::util::column_after`]), as a tab which is kept takes more than one.
+fn procedure_after(line: &[Data], format: SourceFormat, before: Procedure) -> Procedure {
+    let text = with_columns(line);
+    let (indicator, first, last) = areas(format);
+    let marked = text.iter().find(|(column, _)| *column == indicator).map(|(_, c)| *c);
+    // A comment line, or one which goes on with a word or literal.
+    if matches!(marked, Some('*' | '/')) || marked == Some('-') && format != SourceFormat::FREE {
+        return before;
+    }
+    // The text without what is in literals, up to a comment.
+    let (mut program, mut quote) = (String::new(), None);
+    for (_, c) in text.into_iter().filter(|(column, _)| (first..=last).contains(column)) {
+        match quote {
+            Some(q) => {
+                program.push(if c == q { c } else { '_' });
+                quote = quote.filter(|q| *q != c);
+            }
+            None => {
+                program.push(c);
+                quote = matches!(c, '"' | '\'').then_some(c);
+            }
+        }
+    }
+    let program = program.split("*>").next().unwrap_or_default();
+    let Procedure { mut inside, mut word } = before;
+    let mut starts = true;
+    for w in program.split_whitespace() {
+        let ends = w.ends_with('.');
+        let w = w.trim_end_matches('.').to_ascii_uppercase();
+        match (word.take().as_deref(), w.as_str()) {
+            (Some("PROCEDURE"), "DIVISION") => inside = true,
+            (Some("IDENTIFICATION" | "ID" | "ENVIRONMENT" | "DATA"), "DIVISION") | (Some("END"), "PROGRAM" | "CLASS" | "METHOD" | "FUNCTION") => inside = false,
+            _ => {
+                if starts && w == "PROGRAM-ID" {
+                    inside = false;
+                }
+                word = (starts && !ends).then_some(w);
+            }
+        }
+        starts = ends;
+    }
+    Procedure { inside, word }
 }
 
 fn retag(node: &Rc<Tree>, tags: &[Tag]) {

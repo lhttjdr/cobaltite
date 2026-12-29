@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 36;
+pub const VERSION: u32 = 45;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -40,9 +40,9 @@ pub struct Meta {
     pub external_files: Vec<Vec<Vec<Option<String>>>>,
     /// Each EXEC SQL statement.
     pub sql: Vec<crate::sql::SqlMeta>,
-    /// If a program has EXEC SQL: the position of the first statement, and why the run needs a
-    /// description of the input.
-    pub sql_needs: Option<(u32, String)>,
+    /// If a program has EXEC CICS, EXEC DLI or EXEC SQL: the position of the statement which
+    /// `cobaltite run` tells of, and why the run needs a description of the input.
+    pub needs: Option<(u32, String)>,
     /// Each CALL of the MQI by a literal which a description with `[mq]` refuses before the run
     /// starts, in the order of the programs: its position, the name called, and why
     /// (`cobaltite_description::mq::refused_before`). Calls of programs of the run and of their
@@ -50,6 +50,16 @@ pub struct Meta {
     /// out when the run starts, as `cobaltite run` does.
     #[serde(default)]
     pub mq_refused: Vec<(u32, String, String)>,
+    /// [MF] Each CALL which can be one of a routine of the library which is executed.
+    #[serde(default)]
+    pub library: Vec<crate::library::LibraryMeta>,
+    /// [MF] Those by a literal which are refused before the run.
+    #[serde(default)]
+    pub library_refused: Vec<crate::library::RefusedRoutine>,
+    /// Whether the code follows what is not known after a statement of SQL (`cobaltite_ir::unknown::can_arise`): else
+    /// the statement which would leave it so ends the run.
+    #[serde(default)]
+    pub follows_not_known: bool,
     /// Each EXEC CICS command.
     pub cics: Vec<crate::cics::CicsMeta>,
     /// Each EXEC DLI command.
@@ -75,6 +85,9 @@ pub struct Meta {
 pub struct ProgramMeta {
     pub name: String,
     pub rules: RunRules,
+    /// See `Program::library` in cobaltite-ir.
+    #[serde(default)]
+    pub library: Option<cobaltite_rules::libraries::Library>,
     /// See `Program::unspecified` in cobaltite-ir.
     pub unspecified: cobaltite_rules::unspecified::Policy,
     /// See `Program::windows` in cobaltite-ir.

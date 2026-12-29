@@ -401,6 +401,8 @@ fn what_is_refused() {
     let program = |s: &str| client("CLASS One", data, s);
     refused(&[&program("INVOKE One NEW USING BY VALUE 1 RETURNING A")], Dialect::Ibm, "NEW with USING");
     refused(&[&program("INVOKE One NEW")], Dialect::Ibm, "NEW needs RETURNING");
+    // Enterprise COBOL 6.4 Language Reference, p. 364.
+    refused(&[&program("INVOKE A 'm' RETURNING N(1:2)")], Dialect::Ibm, "a part of N cannot be after RETURNING: identifier-4 \"Must not be reference-modified\" (Enterprise COBOL 6.4 Language Reference, p. 364)");
     refused(&[&program("INVOKE A NEW RETURNING A")], Dialect::Ibm, "NEW is only for a class");
     refused(&[&program("INVOKE A 'm' USING BY REFERENCE N")], Dialect::Ibm, "BY VALUE");
     refused(&[&program("INVOKE A 'm' USING BY VALUE N")], Dialect::Ibm, "N is not of a type which Java has");
@@ -813,6 +815,190 @@ fn micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06() {
     assert_eq!(outcome_in(&[&free_fixture("oo-method-modifiers-mf")], Dialect::MicroFocus), expected);
 }
 
+/// [MF] `C::N` and `N OF C` in a method of the class C are its STATIC item (HRLHLHCPRO01U992), of which there is one for all
+/// invocations, or its constant of level 78, "always implicitly static" (GUID-AD6B1202): `type-specifier::member-name`
+/// (GUID-CF8F85BD). The item of the method with the same name is another one.
+#[test]
+fn micro_focus_static_item_by_its_class_guid_cf8f85bd() {
+    let source = free_fixture("oo-static-item-mf");
+    let expected = "local 9, of the class 1\nwith OF 2\nlevel 78 5\nlocal 9, of the class 2\nwith OF 3\nlevel 78 5\n";
+    assert_eq!(outcome_in(&[&source], Dialect::MicroFocus), expected);
+    let changed = source.replace("MOVE BANK::N TO K", "MOVE TYPE BANK::N TO K");
+    assert_ne!(changed, source);
+    assert_eq!(outcome_in(&[&changed], Dialect::MicroFocus), expected);
+    // After the name of a class a literal is only shown for a method (docs/evidence/README.md).
+    for form in ["BANK::\"N\"", "TYPE BANK::\"N\""] {
+        refused(&[&source.replace("MOVE BANK::N TO K", &format!("MOVE {form} TO K"))], Dialect::MicroFocus, &format!("not supported: {form}"));
+    }
+    // C has to be in the CLASS-CONTROL paragraph also in the class itself.
+    let undeclared = source.replace("     BANK IS CLASS \"bank\"\n", "");
+    assert_ne!(undeclared, source);
+    refused(&[&undeclared], Dialect::MicroFocus, "BANK is not a class in the CLASS-CONTROL paragraph");
+    let table = source.replace("78 M VALUE 5.", "01 G STATIC.\n03 T PIC 9 OCCURS 3 VALUE 7.\n78 M VALUE 5.").replace("MOVE BANK::N TO K", "MOVE BANK::T(2) TO K");
+    let expected = "local 9, of the class 7\nwith OF 2\nlevel 78 5\nlocal 9, of the class 7\nwith OF 3\nlevel 78 5\n";
+    assert_eq!(outcome_in(&[&table], Dialect::MicroFocus), expected);
+    // Forms which no page has after the name of a class (docs/evidence/README.md): GUID-CF8F85BD has `[offset:length]` alone, and a
+    // condition-name after `::` is only shown with the name of its item (OwYk6qVkCsqGtjdp2nZbLA of Visual COBOL 12.0).
+    let condition = source.replace("01 N PIC 9 VALUE 1 STATIC.", "01 N PIC 9 VALUE 1 STATIC.\n88 C1 VALUE 1.");
+    assert_ne!(condition, source);
+    for (from, told) in [
+        ("MOVE BANK::N(1:1) TO K", "not supported: a reference modifier after N with SELF or the name of a class"),
+        ("MOVE N OF BANK (1:1) TO K", "not supported: a reference modifier after N with SELF or the name of a class"),
+        ("IF BANK::C1 DISPLAY 1 END-IF", "not supported: the condition-name C1 after SELF or the name of a class"),
+        ("IF C1 OF BANK DISPLAY 1 END-IF", "not supported: the condition-name C1 after SELF or the name of a class"),
+        ("SET BANK::C1 TO TRUE", "not supported: the condition-name C1 after SELF or the name of a class"),
+    ] {
+        refused(&[&condition.replace("MOVE BANK::N TO K", from)], Dialect::MicroFocus, told);
+    }
+    // The same without the name of the class.
+    let plain = condition.replace("MOVE BANK::N TO K", "MOVE 0 TO K IF C1 MOVE 1 TO K END-IF");
+    assert_eq!(outcome_in(&[&plain], Dialect::MicroFocus), "local 9, of the class 1\nwith OF 2\nlevel 78 5\nlocal 9, of the class 0\nwith OF 3\nlevel 78 5\n");
+}
+
+/// [MF] The STATIC item by TYPE and the name of the class and with a subscript, which the page has for items defined with
+/// OCCURS (GUID-CF8F85BD, HRLHLHCPRO01U992), and the items of the object by SELF, also as a literal, where the method has items
+/// of the same names (GUID-C5989ABA). A subscript in square brackets, which counts from 0 (GUID-FB81E549), a property, and the
+/// forms which no page has after SELF or the name of a class (docs/evidence/README.md) are refused.
+#[test]
+fn micro_focus_static_item_by_type_and_with_subscripts_guid_cf8f85bd() {
+    let mf = Dialect::MicroFocus;
+    let source = free_fixture("oo-type-static-mf");
+    let expected = "type 1 local 9\ncondition\ntwo\ncomputed 8\nelement 4 56\nall 0456\ngroup 37\npart bcd\n\
+                    object 22 method 98\nas a literal 2\nobject 34 method 98\nas a literal 3\nthree\nobject 22 method 98\nas a literal 2\n";
+    assert_eq!(outcome_in(&[&source], mf), expected);
+    for (from, to, told) in [
+        ("MOVE BANK::T(I) TO K", "MOVE BANK::T[1] TO K", "not supported: BANK::T[1]"),
+        ("MOVE BANK::T(I) TO K", "MOVE SELF::Z TO K", "not supported: SELF::Z"),
+        ("S(2:3)", "TYPE BANK::S(2:3)", "not supported: a reference modifier after S with SELF or the name of a class"),
+        ("IF C1 DISPLAY \"condition\"", "IF TYPE BANK::C1 DISPLAY \"condition\"", "not supported: the condition-name C1 after SELF or the name of a class"),
+        ("SELF::N SELF::T(2)", "SELF::N(1:1) SELF::T(2)", "not supported: a reference modifier after N with SELF or the name of a class"),
+        ("IF C1 DISPLAY \"three\"", "IF SELF::C1 DISPLAY \"three\"", "not supported: the condition-name C1 after SELF or the name of a class"),
+        ("MOVE BANK::T(I) TO K", "MOVE TYPE BANK::\"rate\" TO K", "not supported: TYPE BANK::\"rate\""),
+    ] {
+        assert_eq!(source.matches(from).count(), 1, "{from}");
+        refused(&[&source.replace(from, to)], mf, told);
+    }
+}
+
+/// [MF] The STATIC item of another class of the source, PUBLIC (GUID-1DFADC8F), is not executed yet: refused before anything
+/// runs, in a program and in a class.
+#[test]
+fn micro_focus_static_item_of_another_class_refused_guid_1dfadc8f() {
+    for form in ["D::N", "N OF D", "TYPE D::N"] {
+        let source = format!(
+            "CLASS-ID. D INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    D IS CLASS \"d\"\n    Base IS CLASS \"base\".\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9 VALUE 1 STATIC PUBLIC.\nEND CLASS D.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. MAINP.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\n\
+             CLASS-CONTROL.\n    D IS CLASS \"d\".\nPROCEDURE DIVISION.\n    DISPLAY {form}\n    STOP RUN.\nEND PROGRAM MAINP.\n"
+        );
+        refused(&[&source], Dialect::MicroFocus, "not supported: N, which belongs to another program");
+        // Without a word it is PRIVATE.
+        let told = if form == "TYPE D::N" { "not supported: TYPE D::N" } else { "not supported: N here" };
+        for private in ["STATIC", "STATIC PRIVATE"] {
+            refused(&[&source.replace("STATIC PUBLIC", private)], Dialect::MicroFocus, told);
+        }
+    }
+}
+
+/// [MF] `C::N` where the class has a method N in its CLASS-OBJECT paragraph (HRLHLHPDFX06) is not its STATIC item N, also in a
+/// method of the OBJECT paragraph; which of the two it is is not guessed. The data of the CLASS-OBJECT paragraph, of which a
+/// class which inherits has its own, is not named by the class either: without its name it is that of the class which got the message.
+#[test]
+fn micro_focus_static_item_which_is_not_the_one_of_the_class_guid_cf8f85bd() {
+    let mf = Dialect::MicroFocus;
+    let source = |storage: &str, class_data: &str, class_method: &str, value: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAINP.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    BANK IS CLASS \"bank\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    DISPLAY \"begin\"\n\
+             \x20   INVOKE BANK \"new\" RETURNING A\n    INVOKE A \"show\"\n    INVOKE BANK \"rate\"\n    STOP RUN.\nEND PROGRAM MAINP.\n\
+             CLASS-ID. BANK INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    BANK IS CLASS \"bank\"\n    Base IS CLASS \"base\".\n\
+             {storage}CLASS-OBJECT.\n{class_data}METHOD-ID. \"rate\".\nLOCAL-STORAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION.\n    {class_method}\n\
+             \x20   DISPLAY \"rate \" K\n    EXIT METHOD.\nEND METHOD \"rate\".\nEND CLASS-OBJECT.\nOBJECT.\nMETHOD-ID. \"show\".\nLOCAL-STORAGE SECTION.\n\
+             01 K PIC 9.\nPROCEDURE DIVISION.\n    MOVE {value} TO K\n    DISPLAY \"show \" K\n    EXIT METHOD.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS BANK.\n"
+        )
+    };
+    let storage = "WORKING-STORAGE SECTION.\n01 RATE PIC 9 VALUE 3 STATIC.\n01 N PIC 9 VALUE 4 STATIC.\n";
+    let six = "MOVE 6 TO K";
+    assert_eq!(outcome_in(&[&source(storage, "", six, "BANK::N")], mf), "begin\nshow 4\nrate 6\n");
+    assert_eq!(outcome_in(&[&source(storage, "", six, "RATE")], mf), "begin\nshow 3\nrate 6\n");
+    refused(&[&source(storage, "", six, "BANK::RATE")], mf, "not supported: RATE here");
+    refused(&[&source(storage, "", six, "RATE OF BANK")], mf, "not supported: RATE here");
+    let class_data = "OBJECT-STORAGE SECTION.\n01 C PIC 9 VALUE 7.\n";
+    assert_eq!(outcome_in(&[&source("", class_data, "MOVE C TO K", "1")], mf), "begin\nshow 1\nrate 7\n");
+    for form in ["BANK::C", "C OF BANK"] {
+        refused(&[&source("", class_data, &format!("MOVE {form} TO K"), "1")], mf, "not supported: C by the name of its class");
+    }
+    // STATIC in the OBJECT paragraph.
+    let of_object = source("", "", six, "BANK::O").replace("OBJECT.\nMETHOD-ID.", "OBJECT.\nOBJECT-STORAGE SECTION.\n01 O PIC 9 VALUE 7 STATIC.\nMETHOD-ID.");
+    assert!(of_object.contains("01 O PIC 9"));
+    refused(&[&of_object], mf, "not supported: O by the name of its class");
+}
+
+/// [MF] The point UDT065: STATIC on an item of which each object (HRLHLHPDF305) or each call (HRLHLHPDF306, HRLHLHPDFX02) has a copy
+/// of its own. No page has the word there. Refused before anything runs by default and with `measured`; with `unguaranteed` the
+/// copies stay. The items of the class and of a program without INITIAL are one anyway and are not asked for.
+#[test]
+fn micro_focus_static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02() {
+    let source: String = free_fixture("oo-static-copies-mf").lines().map(|l| format!("{}\n", l.strip_prefix(' ').unwrap_or(l))).collect();
+    let shows = "object 2 method 2 class 2\nobject 3 method 2 class 3\nobject 2 method 2 class 4\nlocal 2\nlocal 2\ninitial 2\ninitial 2\none 2\none 3\n";
+    let at = |source: &str, level: Option<&str>| {
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        level.iter().for_each(|l| rules.unspecified.take(l).unwrap());
+        lowered_by(&[source], Dialect::MicroFocus, rules.into())
+    };
+    let told = |level: Option<&str>, source: &str, expected: &[String]| {
+        let wrong = at(source, level).err().unwrap_or_else(|| panic!("{level:?} accepts it: {source}"));
+        assert!(expected.iter().all(|text| wrong.contains(text)) && wrong.matches("(UDT065 ").count() == expected.len(), "{level:?}: {wrong}\n{source}");
+    };
+    let of = |name: &str, place: &str| format!("not supported: STATIC of {name} in {place}: no page tells whether there is then one item for all (UDT065 ");
+    let object = |name: &str| of(name, "the OBJECT paragraph, where each object has a copy of its own (HRLHLHPDF305)");
+    let local = |name: &str| of(name, "local storage, of which each call has a copy of its own (HRLHLHPDF306)");
+    let initial = |name: &str| of(name, "a program with INITIAL, whose items each call finds in their initial state (HRLHLHPDFX02)");
+    for level in [None, Some("UDT065=measured")] {
+        told(level, &source, &[object("N"), local("K"), local("L"), initial("I")]);
+    }
+    assert_eq!(outcome_of(&at(&source, Some("UDT065=unguaranteed")).unwrap(), ""), shows);
+    // Without the word nothing is asked, and the copies are the same.
+    let plain = ["N", "K", "L", "I"].iter().fold(source, |s, name| {
+        let with = format!("01 {name} PIC 9 VALUE 1 STATIC.");
+        assert!(s.contains(&with));
+        s.replace(&with, &with.replace(" STATIC", ""))
+    });
+    assert_eq!(outcome_of(&at(&plain, None).unwrap(), ""), shows);
+
+    // The other forms of an item of the object, also one which nothing uses.
+    let item = "01 N PIC 9 VALUE 1.";
+    assert!(plain.contains(item));
+    for (name, with) in [
+        ("G", "01 G STATIC.\n   05 N PIC 9 VALUE 1."),
+        ("N OF G", "01 G.\n   05 N PIC 9 VALUE 1 STATIC."),
+        ("N", "77 N PIC 9 VALUE 1 STATIC."),
+        ("N", "01 N PIC 9 VALUE 1 STATIC.\n   88 BIG VALUE 9."),
+        ("X", "01 N PIC 9 VALUE 1.\n01 X PIC 9 STATIC."),
+    ] {
+        told(None, &plain.replace(item, with), &[object(name)]);
+    }
+    // A class which inherits it.
+    let heir = "CLASS-ID. SAVE INHERITS FROM BANK.\nOBJECT SECTION.\nCLASS-CONTROL.\n    SAVE IS CLASS \"save\"\n    BANK IS CLASS \"bank\".\nOBJECT.\nEND OBJECT.\nEND CLASS SAVE.\n";
+    told(None, &(plain.replace(item, "01 N PIC 9 VALUE 1 STATIC.") + heir), &[object("N")]);
+    // The WORKING-STORAGE of an object and of a method: object and local storage with OOCTRL(+W), one item with OOCTRL(-W).
+    let (stored, kept) = ("OBJECT-STORAGE SECTION.\n01 N PIC 9 VALUE 1.", "LOCAL-STORAGE SECTION.\n01 K PIC 9 VALUE 1.");
+    assert!(plain.contains(stored) && plain.contains(kept));
+    let working = plain.replace(stored, "WORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 1 STATIC.").replace(kept, "WORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 1 STATIC.");
+    told(None, &format!("$SET OOCTRL(+W)\n{working}"), &[object("N"), local("K")]);
+    let got = outcome_of(&at(&format!("$SET OOCTRL(-W)\n{working}"), None).unwrap(), "");
+    assert!(got.starts_with("object 2 method 2 class 2\nobject 3 method 3 class 3\nobject 4 method 4 class 4\n"), "{got}");
+    // A program contained in one with INITIAL is in its initial state too.
+    let contained = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER IS INITIAL.\nPROCEDURE DIVISION.\n    CALL \"INNER\"\n    STOP RUN.\n\
+                     IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC 9 VALUE 1 STATIC.\n\
+                     PROCEDURE DIVISION.\n    DISPLAY Q\n    EXIT PROGRAM.\nEND PROGRAM INNER.\nEND PROGRAM OUTER.\n";
+    told(None, contained, &[initial("Q")]);
+    assert_eq!(outcome_of(&at(&contained.replace(" IS INITIAL", ""), None).unwrap(), ""), "1\n");
+    // The user guide has the message and the setting.
+    for page in [include_str!("../../../docs/using/methods.md"), include_str!("../../../docs/zh/using/methods.md"), include_str!("../../../docs/ja/using/methods.md")] {
+        assert!(page.contains("no page tells whether there is then one item for all") && page.contains("UDT065=unguaranteed"));
+    }
+}
+
 /// [MF] ABSTRACT methods, with an empty PROCEDURE DIVISION or none, which classes between and below override, in any case of
 /// the name; SYNC; GET PROPERTY and SET PROPERTY, whose methods are named "GET" and "SET" and the name of the property in upper
 /// case (general rule 1); and methods whose own names are "static", SYNC and GET, which are no phrases (HRLHLHPDFX06).
@@ -931,7 +1117,7 @@ fn micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06() {
 }
 
 /// [MF] Why SYNC of a method changes nothing: a program has one thread. START of a thread (HRLHLHPDFC05) is refused before
-/// anything runs, and there is no program CBL_THREAD_CREATE; ThreadedCallback is in the tests of its pages. The SYNC statement
+/// anything runs, and CBL_THREAD_CREATE (HRCLRHCALL4I) is a routine of the library which is not there, so that the run ends at its CALL; ThreadedCallback is in the tests of its pages. The SYNC statement
 /// is refused.
 #[test]
 fn micro_focus_starts_no_threads_hrlhlhpdfc05() {
@@ -939,7 +1125,8 @@ fn micro_focus_starts_no_threads_hrlhlhpdfc05() {
     let class = mf_class("Account INHERITS FROM Base", "", "", &mf_method("m", "", "", "CONTINUE"));
     refused(&[&mf_client(MF_DATA, "DISPLAY \"runs\"\nSTART \"WORKER\""), &class], mf, "not supported: START");
     refused(&[&mf_client(MF_DATA, "SYNC ON A\n    DISPLAY \"runs\"\nEND-SYNC"), &class], mf, "not supported: SYNC");
-    assert_eq!(outcome_in(&[&mf_client(MF_DATA, "CALL \"CBL_THREAD_CREATE\" USING M"), &class], mf), "there is no program \"CBL_THREAD_CREATE\"");
+    let outcome = outcome_in(&[&mf_client(MF_DATA, "CALL \"CBL_THREAD_CREATE\" USING M"), &class], mf);
+    assert!(outcome.starts_with("not supported: CALL \"CBL_THREAD_CREATE\", a routine of the Micro Focus library (HRCLRHCALL4I,"), "{outcome}");
 }
 
 /// The phrases of METHOD-ID which are refused, each with the first words of its message.
@@ -989,8 +1176,10 @@ fn example_of_the_user_guide_on_methods_hrlhlhpdfx06() {
     let english = examples(include_str!("../../../docs/using/methods.md"));
     assert_eq!(english, examples(include_str!("../../../docs/zh/using/methods.md")));
     assert_eq!(english, examples(include_str!("../../../docs/ja/using/methods.md")));
-    let [before, after] = english.as_slice() else { panic!("{english:?}") };
+    let [before, after, of_class] = english.as_slice() else { panic!("{english:?}") };
     let client = mf_client(MF_DATA, "INVOKE Account \"rate\" RETURNING M\nDISPLAY M");
+    // A STATIC item and a constant named by the class (HRLHLHCLANU911, GUID-CF8F85BD).
+    assert_eq!(outcome_in(&[&client, of_class], Dialect::MicroFocus), "0035\n");
     refused(&[&client, before], Dialect::MicroFocus, "not supported: STATIC of a method in the OBJECT paragraph");
     assert_eq!(outcome_in(&[&client, after], Dialect::MicroFocus), "0003\n");
 }
@@ -3882,6 +4071,48 @@ fn micro_focus_with_data() {
     refused(&[&client(""), &savings, &account], mf, "not supported: WITH DATA of SAVINGS with ACCOUNT, whose source does not come before it");
     let crowded = mf_class_of("Extra EXTEND Account WITH DATA", "Extra", &all, "", "OBJECT-STORAGE SECTION.\n01 Mine PIC 9.\n");
     refused(&[&client(""), &account, &crowded], mf, "the class extension EXTRA has data in the Object-Storage Section of its OBJECT paragraph");
+}
+
+/// The names of the classes are user-defined words, with digits, hyphens, underscores and either case (HRLHLHOOXT02): the class
+/// gets the data of the one which the whole name tells, not of one whose name begins the same.
+#[test]
+fn micro_focus_with_data_and_the_names_of_the_classes() {
+    let mf = Dialect::MicroFocus;
+    let names = [("DFL512", "DFL512", "DFL504"), ("A1B2", "A1B2", "A1C2"), ("Acc-1", "Acc-1", "Acc-2"), ("Acc_1", "Acc_1", "Acc_2"), ("acc-1b", "ACC-1B", "Acc-2b"), ("9Acc", "9Acc", "9Bcc"), ("Data-1", "Data-1", "With-1"), ("Extend-1", "Extend-1", "Inherits-1")];
+    for (parent, written, child) in names {
+        let data = |value: u8| format!("OBJECT-STORAGE SECTION.\n01 N PIC 9 VALUE {value}.\n");
+        let longer = format!("{parent}0");
+        let all = [("Base", "base"), (&longer[..], "longer"), (parent, "parent")];
+        let of_parent = mf_class_of(&format!("{parent} DATA IS PROTECTED INHERITS FROM Base"), parent, &all, "", &data(7));
+        let of_longer = mf_class_of(&format!("{longer} DATA IS PROTECTED INHERITS FROM Base"), &longer, &all, "", &data(1));
+        let all = [(child, "child"), (&longer[..], "longer"), (written, "parent")];
+        let of_child = mf_class_of(&format!("{child} INHERITS FROM {written} WITH DATA"), child, &all, "", &mf_method("show", "", "", "DISPLAY N"));
+        let client = format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {child} IS CLASS \"child\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+             INVOKE {child} \"new\" RETURNING A\nINVOKE A \"show\"\n    STOP RUN.\n"
+        );
+        assert_eq!(outcome_in(&[&client, &of_longer, &of_parent, &of_child], mf), "7\n", "{parent} {child}");
+        refused(&[&client, &of_child, &of_parent], mf, &format!("not supported: WITH DATA of {} with {}, whose source does not come before it", child.to_uppercase(), parent.to_uppercase()));
+    }
+}
+
+/// The example of docs/using/with-data.md, the same in the three languages: the data is that of ACC2, not of ACC1, which
+/// CLASS-CONTROL has before it (HRLHLHOOXT02).
+#[test]
+fn example_of_the_user_guide_on_with_data_hrlhlhooxt02() {
+    let examples = |page: &str| -> Vec<String> {
+        let page = page.replace("\r\n", "\n");
+        page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect()
+    };
+    let english = examples(include_str!("../../../docs/using/with-data.md"));
+    assert_eq!(english, examples(include_str!("../../../docs/zh/using/with-data.md")));
+    assert_eq!(english, examples(include_str!("../../../docs/ja/using/with-data.md")));
+    let [first, second, child] = english.as_slice() else { panic!("{english:?}") };
+    let client = "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    SAV3 IS CLASS \"sav\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+                  INVOKE SAV3 \"new\" RETURNING A\nINVOKE A \"show\"\n    STOP RUN.\n";
+    assert_eq!(outcome_in(&[client, first, second, child], Dialect::MicroFocus), "2\n");
 }
 
 #[test]

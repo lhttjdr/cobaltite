@@ -206,3 +206,30 @@ values = ["moved"]
 [UCA041.unguaranteed]
 value = "moved"
 why = "the status is what a MOVE of the item to a COMP-5 item gives, as the page words it for an item of the right usage"
+
+[UCA042]
+name = "unspecified.calls.case-inside-double-byte-character-mf"
+class = "unknown"
+scope = "MF"
+what = "CBL_TOUPPER or CBL_TOLOWER over a character of two bytes whose second byte is a letter of ASCII which the routine changes, as of Shift_JIS"
+searched = "docs/evidence/micro-focus.md#mf-library-text-logic: C$TOUPPER, which calls CBL_TOUPPER, translates only characters with a value up to 128 (BKPPPPLIBRS092); it speaks of characters of one byte, and the pages of the routines tell of none of two (HRCLRHCALL53, HRCLRHCALL52)"
+values = ["kept"]
+
+[UCA042.unguaranteed]
+value = "kept"
+why = "the character of two bytes stays as it is; the letters of one byte change"
+
+[UCA044]
+name = "unspecified.calls.overlapping-arguments-of-routine-mf"
+class = "unknown"
+scope = "MF"
+what = "two arguments of a logic routine, X\"F4\" or X\"F5\" which overlap without being the same storage"
+searched = "docs/evidence/micro-focus.md#mf-library-text-logic: the operation starts at the left-hand end of both and goes on for the bytes of the length (HRCLRHCALL0E); the pages of X\"F4\" and X\"F5\" tell the order of the bits only (HRCLRHCALL74, HRCLRHCALL75); no page tells what a byte is which the routine changed before it reads it"
+values = ["from-the-left"]
+
+[UCA044.unguaranteed]
+value = "from-the-left"
+why = "each byte is read when its turn comes, from the left, with what the routine stored before"
+
+[retired]
+UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"

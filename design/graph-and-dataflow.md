@@ -115,7 +115,9 @@ A unit of an incremental run is in one of these states:
 
 ### When a step fails
 
-- A source which cannot be parsed: its unit has the reason in `errors` and no programs, it is told on standard error, and the run goes on.
+- A source which cannot be parsed: its unit has the reason in `errors`, `incomplete` and the programs before the place, it is told on standard error, and the run goes on. A refused source is `incomplete` without programs. `cut_programs` finds the programs which the error cut, those at the end without END PROGRAM; `cut` marks them in the graph, in their summaries and in the unit.
+- In an upper layer `UnitState::keep_from` adds to an incomplete unit the programs which only its base entry has, or which are cut now and whole there (what was read of them is taken out): their vertices, edges and summaries, before the links are made, so that no call to them becomes `not-found`. The unit lists them in `kept`. A program which another unit has now is not kept.
+- The warnings and errors of reading and preprocessing are in `warnings` of the unit as `check` tells them. So `analyze` reads with the parser of `check`, without preprocessing too (`Session::parse_file_as_check`).
 - A unit file or output file which cannot be written or read ends the run. The manifest is written last, so a folder without one is no layer.
 - A name cache which cannot be read is made again; one which cannot be written is a warning.
 - A key which cannot be made is left out, so the unit is analysed again next time.
@@ -146,8 +148,7 @@ A unit of an incremental run is in one of these states:
 
 - `analyze -o` removes the output folder whatever it holds, also the project itself or the base: a row of state `defect`.
 - An upper layer given as `--base` is not refused, though its folder has neither the files of the units which it reused nor the links: a row of state `defect`.
-- XML PARSE goes into its processing procedure once, not once for each event, so a value which one event leaves for the next is not seen: a row of state `defect`.
-- HANDLE CONDITION: the edge goes from the command which sets the label, not from the later one which raises the condition.
+- HANDLE ABEND: a program check at a statement which is no command of CICS has no edge to the label; the HANDLE ABEND tells it (`abend`).
 - USE procedures of an outer program (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges.
 - A CALL carries no data flow into the program called: `PASSES` joins the items, and the reader goes on from there.
 - A file changed in the first milliseconds of its parse can have an earlier time and is then not seen.

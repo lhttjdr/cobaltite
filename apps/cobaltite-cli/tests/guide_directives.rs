@@ -21,7 +21,10 @@ fn examples() -> Vec<String> {
 
 /// The one example which starts with this text.
 fn starting(text: &str) -> String {
-    let found: Vec<String> = examples().into_iter().filter(|e| e.starts_with(text)).collect();
+    let mut found: Vec<String> = examples().into_iter().filter(|e| e.starts_with(text)).collect();
+    // The same command can stand below two programs.
+    found.sort();
+    found.dedup();
     let [one] = &found[..] else { panic!("{text}: {found:?}") };
     one.clone()
 }
@@ -43,6 +46,12 @@ fn quoted() -> Vec<String> {
 fn changed(text: &str, old: &str, new: &str) -> String {
     assert_eq!(text.matches(old).count(), 1, "{old}: {text}");
     text.replace(old, new)
+}
+
+/// `code`, which the text of the page has in each of the three languages.
+fn quoted_in_text(code: &str) -> &str {
+    assert!(PAGES.iter().all(|page| page.contains(&format!("`{code}`"))), "{code}");
+    code
 }
 
 /// Whether a command which refuses a source ends so: `analyze` with 0, as it writes the export, whose manifest has the reason
@@ -134,6 +143,20 @@ fn comp_1_groups_with_dialect_acu_guid_45c29e5b() {
     let (_, procedure) = rest.split_once("       PROCEDURE DIVISION.\n").unwrap();
     f.write("COUNTS.cbl", &format!("{head}{}       PROCEDURE DIVISION.\n{procedure}", starting("       01 TOTALS.\n")));
     f.shows(&command, "000000010");
+}
+
+/// The record after a WRITE with FDCLEAR (HRCDRHCDIR35): it stays after an invalid key (HRLHLHPDFC0E), and without the directive always.
+#[test]
+fn the_record_after_a_write_with_fdclear_hrlhlhpdfc0e() {
+    let f = Folder::new("fdclear");
+    let (program, command) = (starting("      $SET FDCLEAR\n"), starting("cobaltite run --dialect MF ADDS.cbl"));
+    f.write("ADDS.cbl", &program);
+    f.shows(&command, starting("added: [").trim());
+    f.write("ADDS.cbl", &changed(&program, "FDCLEAR", "DIALECT\"ENTCOBOL\" NOINDD NOOUTDD"));
+    // It sets DEFAULTBYTE"00" (HRCDRHCDIRB5).
+    f.shows(&command, "added: [\0\0\0\0\0\0\0\0]\nnot added: [A01SCREW]");
+    f.write("ADDS.cbl", &changed(&program, "FDCLEAR", "NOFDCLEAR"));
+    f.shows(&command, "added: [A01BOLTS]\nnot added: [A01SCREW]");
 }
 
 /// LEVEL78-PREC with AND beside another operator (chq1747658133654, the point UDT059): the message, the parentheses, and the
@@ -444,6 +467,38 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     assert!(!f.0.join("hello").exists() && !f.0.join("hello.exe").exists());
 }
 
+/// READY TRACE, RESET TRACE and ENTER alone on a line end the IF before them (HRLHLHDEBU08, HRLHLHDEBU09, HRLHLHPDF901); with TRACE the first
+/// two are refused (HRCDRHCDIR71), and with GC the last one, as cobc 3.2 does (measured).
+#[test]
+fn lines_of_trace_and_enter_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71() {
+    let f = Folder::new("trace-lines");
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS.\n       DATA DIVISION."), starting("cobaltite run --dialect MF ORDERS.cbl"));
+    for statement in ["READY TRACE.", "RESET TRACE.", "ENTER COBOL."] {
+        for dialect in ["MF", "IBM", "GC"] {
+            let command = command.replace("MF", dialect);
+            f.write("ORDERS.cbl", &changed(&program, "READY TRACE.", statement));
+            match (dialect, statement) {
+                ("GC", "ENTER COBOL.") => f.tells(&command, "not supported: ENTER COBOL"),
+                _ => f.shows(&command, starting("DONE").trim()),
+            }
+        }
+        // Without the line the statements after it belong to the IF, up to END-IF.
+        f.write("ORDERS.cbl", &changed(&program, "           READY TRACE.\n", ""));
+        f.shows(&command, "");
+        f.write("ORDERS.cbl", &changed(&program, "           READY TRACE.\n", "           END-IF\n"));
+        f.shows(&command, "DONE");
+    }
+    for statement in ["READY TRACE", "RESET TRACE"] {
+        f.write("ORDERS.cbl", &format!("      $SET TRACE\n{}", changed(&program, "READY TRACE", statement)));
+        f.tells(&command, &format!("not supported: {statement}"));
+        f.write("ORDERS.cbl", &format!("      $SET NOTRACE\n{}", changed(&program, "READY TRACE", statement)));
+        f.shows(&command, "DONE");
+    }
+    // Another dialect reads the line as a directive.
+    f.write("ORDERS.cbl", &program);
+    f.shows("cobaltite run --dialect ISO:1985 ORDERS.cbl", "");
+}
+
 /// `directives.mf` (GUID-F4E050FE of 9.0, yqb1776857029111 and chw1776857187575 of 12.0), `directives.CONFIG.mf` (pby1745568686328) and MFCROW_DISABLE
 /// (GUID-18794181), as the guide has them: every command reads them, alone and in a project, and refuses what the pages leave open.
 #[test]
@@ -732,8 +787,8 @@ fn values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuch
     }
 }
 
-/// The dialects of the mainframe (HRCDRHCDIRB3, B5, B9, BC): DISPLAY and ACCEPT with OUTDD and INDD (HRCDRHCDIR4Z, 3O, the point
-/// UDI030), NOINDD and NOOUTDD after DIALECT and before it, the signs of DISPSIGN (GUID-D16C5A95), ASCII data, and STICKY-LINKAGE
+/// The dialects of the mainframe (HRCDRHCDIRB3, B5, B9, BC): DISPLAY with OUTDD (HRCDRHCDIR4Z, the point UDI030), ACCEPT
+/// with INDD, whose file is missing, there, and at its end (HRCDRHCDIR3O, the point UDI078), and lines without the platform (BKFHFHORGSS005), NOINDD and NOOUTDD after DIALECT and before it, the signs of DISPSIGN (GUID-D16C5A95), ASCII data, and STICKY-LINKAGE
 /// without a value (HRCDRHCDIR6S, the point UDI075).
 #[test]
 fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a95() {
@@ -745,13 +800,56 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
     let set = "      $SET DIALECT\"ENTCOBOL\"\n";
     let (letter, sign) = (starting("AMOUNT 0"), starting("AMOUNT -"));
     f.write("BALANCE.cbl", &program);
-    for command in [command.clone(), changed(&command, "run ", "run --unspecified unguaranteed ")] {
-        f.tells(&command, display);
-    }
+    f.tells(&command, display);
+    // The file of the mainframe: a record of 121 bytes in EBCDIC, the layout of which no page tells.
+    let (code, out, errors) = f.command(&changed(&command, "run ", "run --unspecified UDI030=unguaranteed "));
+    let record = std::fs::read(f.0.join("SYSOUT")).unwrap();
+    assert!(code == Some(0) && out.is_empty() && errors.contains("UDI030") && record.len() == 121 && record[..8] == *b"\xC1\xD4\xD6\xE4\xD5\xE3\x40\xF0", "{code:?} {out} {errors} {record:?}");
+    // Lines of text in another file, as the guide has the directive.
+    f.write("BALANCE.cbl", &changed(&program, "\"ENTCOBOL\"", "\"ENTCOBOL\" OUTDD\"list.txt 132 L\""));
+    f.tells(&command, "the rules do not tell the platform");
+    f.write("unix.toml", "format = 1\nname = \"unix-mf\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+    let lines = changed(&command, "--dialect MF ", "--dialect MF --rules unix.toml ");
+    f.shows(&lines, "");
+    assert_eq!(std::fs::read_to_string(f.0.join("list.txt")).unwrap(), letter);
+    f.write("BALANCE.cbl", &program);
     let (code, out, errors) = f.command(&changed(&command, "run ", "check --json --for run "));
     assert!(code == Some(1) && out.contains("DISPLAY without UPON with OUTDD") && out.contains("UDI030"), "{code:?} {out} {errors}");
     f.write("BALANCE.cbl", &changed(&program, "DISPLAY \"AMOUNT \" AMOUNT", "ACCEPT AMOUNT"));
+    let (code, _, errors) = f.command(&command);
+    assert!(code != Some(0) && errors.contains("opening SYSIN") && errors.contains("35"), "{code:?} {errors}");
+    f.write("SYSIN", "");
     f.tells(&command, accept);
+    // A record of 80 bytes in EBCDIC, and then the end.
+    std::fs::write(f.0.join("SYSIN"), [&[0xF0, 0xF0, 0xF1, 0xF2, 0xF3][..], &[0x40; 75]].concat()).unwrap();
+    let twice = "ACCEPT AMOUNT\n           DISPLAY AMOUNT UPON CONSOLE\n           ACCEPT AMOUNT\n           DISPLAY AMOUNT UPON CONSOLE";
+    f.write("BALANCE.cbl", &changed(&changed(&program, "PIC S9(5)", "PIC 9(5)"), "DISPLAY \"AMOUNT \" AMOUNT", twice).replace("VALUE -120", "VALUE 120"));
+    let (code, out, errors) = f.command(&command);
+    assert!(code != Some(0) && out == "00123\n" && errors.contains("UDI078"), "{code:?} {out} {errors}");
+    let (code, out, errors) = f.command(&changed(&command, "run ", "run --unspecified UDI078=unguaranteed "));
+    assert!(code == Some(0) && out == "00123\n00123\n" && errors.contains("UDI078"), "{code:?} {out} {errors}");
+    // Lines of text in another file, as the guide has the directive.
+    f.write("cards.txt", "00045\n00046\n");
+    f.write("BALANCE.cbl", &changed(&changed(&changed(&program, "PIC S9(5) VALUE -120", "PIC 9(5)"), "DISPLAY \"AMOUNT \" AMOUNT", twice), "\"ENTCOBOL\"", "\"ENTCOBOL\" INDD\"cards.txt 80 L\""));
+    f.tells(&command, "the rules do not tell the platform");
+    f.shows(&lines, "00045\n00046");
+    // Up to 2.2 Update 1 only the name; then it is lines of 80.
+    let old = changed(&lines, "--dialect MF ", "--dialect MF:VC-2.2 ");
+    f.tells(&old, "as up to 2.2 Update 1 its value is only the name of the file (HRCDRHCDIR3O)");
+    let named = std::fs::read_to_string(f.0.join("BALANCE.cbl")).unwrap();
+    f.write("BALANCE.cbl", &changed(&named, "cards.txt 80 L", "cards.txt"));
+    f.shows(&old, "00045\n00046");
+    // Lines longer than the record: the length of the guide holds them, a shorter one stops the run; Object COBOL 4.1 drops the rest (cyadir), and
+    // COBOL 3.2 has no INDD (system-reference-2-44 of COBOL for UNIX, MPE/iX 5.0).
+    f.write("cards.txt", &format!("00045{0}\n00046{0}\n", "x".repeat(195)));
+    f.write("BALANCE.cbl", &changed(&named, "INDD\"cards.txt 80 L\"", quoted_in_text("INDD\"cards.txt 200 L\"")));
+    f.shows(&lines, "00045\n00046");
+    f.write("BALANCE.cbl", &named);
+    let (code, out, errors) = f.command(&lines);
+    assert!(code != Some(0) && out.is_empty() && errors.contains("a line which is longer than the record"), "{code:?} {out} {errors}");
+    f.write("BALANCE.cbl", &changed(&named, "DIALECT\"ENTCOBOL\" ", ""));
+    f.shows(&changed(&lines, "--dialect MF ", "--dialect MF:OC-4.1 "), "00045\n00046");
+    f.tells(&changed(&lines, "--dialect MF ", "--dialect MF:COBOL-3.2 "), "which came with Object COBOL 4.1");
     f.write("BALANCE.cbl", &changed(&program, "\" AMOUNT\n", "\" AMOUNT UPON CONSOLE\n"));
     f.shows(&command, letter.trim());
     f.write("BALANCE.cbl", &changed(&program, set, &terminal));
@@ -809,4 +907,70 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
         let (code, out, errors) = f.command(&checked);
         assert!(!out.contains("not supported") && !errors.contains("not supported"), "{value}: {code:?} {out} {errors}");
     }
+}
+
+/// Directives in the middle of a program (HRCDRHCDIR3N, HRCDRHCDIR37): the message for the file whose SELECT and OPEN differ, and
+/// its remedies.
+#[test]
+fn directives_in_the_middle_of_a_program_hrcdrhcdir3n_hrcdrhcdir37() {
+    let f = Folder::new("middle");
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS.\n       ENVIRONMENT DIVISION."), starting("cobaltite run --dialect MF ORDERS.cbl"));
+    f.write("ORDERS.cbl", &program);
+    f.tells(&command, starting("not supported: opening ORDERS").trim());
+    f.tells(&command, quoted().iter().find(|m| m.contains("whose SELECT has")).unwrap());
+    let set = "      $SET IDXFORMAT\"3\"\n";
+    f.write("ORDERS.cbl", &format!("{set}{}", changed(&program, set, "")));
+    f.tells(&command, "not supported: opening ORDERS, an indexed file, with IDXFORMAT\"3\"");
+    f.write("ORDERS.cbl", &changed(&program, set, &format!("{set}{}", starting("      $SET IDXFORMAT\"0\"\n"))));
+    f.shows(&command, "done");
+
+    // KEYCHECK (HRCDRHCDIR3Z), REMAINDER (HRCDRHCDIR96) and CASE (HRCDRHCDIR1R): the messages of the table, and what it advises.
+    let (rows, plain) = (quoted(), changed(&program, set, ""));
+    let (keys, late, case) = ("      $SET NOKEYCHECK\n", "      $SET REMAINDER\"2\"\n", "      $SET CASE\n");
+    let before_stop = "           STOP RUN.\n";
+    for (row, wrong, right) in [
+        ("NOKEYCHECK", changed(&program, set, keys), format!("{keys}{plain}")),
+        ("behind the first statement", changed(&plain, before_stop, &format!("{late}{before_stop}")), changed(&program, set, late)),
+        ("which is not before a program", changed(&program, set, case), format!("{case}{plain}")),
+    ] {
+        f.write("ORDERS.cbl", &wrong);
+        f.tells(&command, rows.iter().find(|m| m.contains(row)).unwrap());
+        f.write("ORDERS.cbl", &right);
+        f.shows(&command, "done");
+    }
+}
+
+/// COMP-6"1" (HRCDRHCDIR21) and MFSYNC with an item of 3 bytes (HRCDRHCDIR83): the messages of the table, and the program with what
+/// it advises.
+#[test]
+fn comp_6_and_mfsync_hrcdrhcdir21_hrcdrhcdir83() {
+    let f = Folder::new("layouts");
+    let rows = quoted();
+    let command = "cobaltite run --dialect MF LAYOUT.cbl";
+    let program = |set: &str, item: &str| {
+        format!("      $SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LAYOUT.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 R.\n          05 A PIC X.\n          05 B {item}.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           STOP RUN.\n")
+    };
+    for (row, wrong, right) in [
+        ("COMP-6 item of 11", ("ADDRSV\"COMP-6\" COMP-6\"1\"", "PIC 9(11) COMP-6 OCCURS 2"), ("ADDRSV\"COMP-6\"", "PIC 9(11) COMP-6 OCCURS 2")),
+        ("COMP-6 item of 11", ("ADDRSV\"COMP-6\" COMP-6\"1\"", "PIC 9(11) COMP-6 OCCURS 2"), ("ADDRSV\"COMP-6\" COMP-6\"1\"", "OCCURS 2.\n             10 C PIC 9(11) COMP-6")),
+        ("MFSYNC\"4\"", ("MFSYNC", "PIC 9(6) COMP SYNC"), ("MFSYNC NOMFSYNC", "PIC 9(6) COMP SYNC")),
+    ] {
+        f.write("LAYOUT.cbl", &program(wrong.0, wrong.1));
+        f.tells(command, rows.iter().find(|m| m.contains(row)).unwrap());
+        f.write("LAYOUT.cbl", &program(right.0, right.1));
+        f.shows(command, "done");
+    }
+}
+
+/// A constant of $SET CONSTANT in $IF (HRLHLHCOMP0N, HRCDRHCDIR24): the lines of its value, those of another one, and DEFINED.
+#[test]
+fn constants_in_if_hrlhlhcomp0n_hrcdrhcdir24() {
+    let f = Folder::new("constant");
+    let (program, command) = (starting("      $SET CONSTANT RELEASE (2)"), starting("cobaltite run --dialect MF BUILD.cbl"));
+    f.write("BUILD.cbl", &program);
+    f.shows(&command, starting("release 2").trim());
+    f.write("BUILD.cbl", &changed(&program, "RELEASE (2)", "RELEASE (3)"));
+    f.shows(&command, "another release");
+    f.write("BUILD.cbl", &changed(&program, "RELEASE = 2", "RELEASE DEFINED"));
+    f.shows(&command, "release 2");
 }

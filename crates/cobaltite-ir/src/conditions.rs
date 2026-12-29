@@ -559,7 +559,7 @@ impl Lowerer<'_> {
                     let before = there.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
                     let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
                     let dbcs = there.dbcs_literals.replace(before) == Some(true);
-                    let value = value?;
+                    let value = there.edited_value(item, value?, &node)?;
                     match out.last_mut() {
                         Some(last) if std::mem::take(&mut range) => {
                             last.high = Some(value);
@@ -572,6 +572,21 @@ impl Lowerer<'_> {
             }
         }
         Ok(out)
+    }
+
+    /// [MF] A number as the value of a numeric-edited item, also of a condition-name of one, is what the item has "as if the numeric
+    /// literal were moved to the numeric edited item" (HRLHLHPDF40R, the general rules for formats 1, 2 and 4).
+    fn edited_value(&self, item: usize, value: Operand, node: &Rc<Tree>) -> Result<Operand> {
+        if self.program.settings.rules.moved_edited_values != Some(true) || !matches!(value, Operand::Number(..)) {
+            return Ok(value);
+        }
+        let Some(kind) = self.kind_of(item).ok().and_then(|k| crate::lower::edited_for_value(&k)) else { return Ok(value) };
+        self.unsigned_value(&value, node)?;
+        let mut bytes = vec![0; self.layout(item, node)?.size as usize];
+        match cobaltite_runtime::move_to(&kind, &mut bytes, crate::lower::source_of(&value)) {
+            Ok(()) => Ok(Operand::Text(bytes)),
+            Err(_) => unsupported(node),
+        }
     }
 
     /// What the clause has after FALSE.
@@ -1022,7 +1037,7 @@ fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), 
         (a, b)
     };
     let mut checked = Vec::new();
-    if lowerer.program.settings.host_num_compare {
+    if lowerer.program.settings_at(node).host_num_compare {
         zoned_items(&a, &mut checked);
         zoned_items(&b, &mut checked);
     }
@@ -1169,7 +1184,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
             lowerer.check_characters(&b, node)?;
         }
     }
-    if lowerer.program.settings.zero_length_false {
+    if lowerer.program.settings_at(node).zero_length_false {
         return lowerer.zero_length_false(a, relation, b, node);
     }
     lowerer.texts(a, relation, b, node)

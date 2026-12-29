@@ -56,8 +56,11 @@ SQLERRD(3) 在使用回答和使用数据库时相同：
 - `OPEN` 之后为 0（"zeroed after an OPEN statement"，Programmer's Guide 10.2，8-9；23，8-9）。
 - PL/SQL 块之后为 1（"set to 1, not the actual number of rows fetched"，10.2，8-9；23，8-11，手册是就取多行的块说的）。
 - `CONNECT`、`COMMIT`、`ROLLBACK`、`SAVEPOINT`、`PREPARE` 和 `CLOSE` 之后为 0，这是解读，手册未说明：它们不处理行，而 SQLERRD(3) 是"the number of rows processed by the most recently executed SQL statement"（查过：Pro\*COBOL 8.0.5、9.2、10.2、12.2 和 23，Pro\*C/C++ 11.2，Precompilers 1.8）。
-
-已知差异：语句失败后它是"undefined"（8-9），数据定义语句之后手册未说明；这两种情况下保持原值。
+- 数据定义语句、`LOCK TABLE`、`SET TRANSACTION`、`GRANT` 等之后为 0，解读相同。
+- 使用宿主表的 `INSERT`、`UPDATE`、`DELETE`、`FETCH` 或 `SELECT INTO` 出错后，为出错行之前的行数；`FETCH` 和 `SELECT INTO` 把这些行放入宿主表（10.2，7-6、8-9）。
+- 其他语句失败后它是 "undefined"（10.2，8-9；23，8-9），因此值未知：`USQ118`。此时查看它的程序会结束（[出错之后的 SQLERRD(3)](../../using/input/sql.md#出错之后的-sqlerrd3)）。
+- `CREATE TABLE ... AS SELECT` 之后为处理的行数（10.1 和 11.1 的 README，bug 414298）：取应答的 `row-count`；连接数据库时未知。
+- `CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT` 以及 `EXPLAIN PLAN` 之后，手册没有说明哪些行计入：`USQ119`，程序同样结束。
 
 Pro\*COBOL 尚未完成的工作记在工作台账中，不在这里。
 
@@ -297,7 +300,7 @@ OpenESQL 的关键字（HRDBRHESQL14：自身的 130 个，ODBC 的 239 个；BK
 
 - Enterprise Developer 2.2 的 update 1 和 update 2 的每个语法图都与 2.2 相同（页面只在 HTML 头部、正文语言和示例的引号上不同）。
 - `PERSIST`（BKDBDBESQLS027）：Enterprise Developer 2.1 到 2.3 在“构文は次のとおりです”（The syntax is:）之后用一行给出 `PERSIST cursor_name TO xml_destination`，即 3.0 的语句，没有 `AT`；其规格现为 `BKDBDBESQLS027a@2.1-3.0`。
-- 有的页面把主变量写作 `:row_count`、有的写作 `:host_integer`（HRDBRHESQL0F、0G、0H、10），或者画的线长一个字符（HRDBRHESQL11），语法相同，只用一个规格。
+- 有的页面把宿主变量写作 `:row_count`、有的写作 `:host_integer`（HRDBRHESQL0F、0G、0H、10），或者画的线长一个字符（HRDBRHESQL11），语法相同，只用一个规格。
 
 各版本的差异：
 

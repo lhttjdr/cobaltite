@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 22）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 23）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 22。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 23。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -189,7 +189,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
 | 型 | 何か | `id`、`unit`、位置のほかのプロパティ |
 |---|---|---|
-| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false）、`storage_unknown`（どのデータ項目にもオフセットと長さがない理由：[記憶域規則が分からないとき](#記憶域規則が分からないとき)） |
+| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false）、`cut`（ソースをそのプログラムの終わりまで読めなかった：[不完全な単位](units.md#不完全な単位)）、`storage_unknown`（どのデータ項目にもオフセットと長さがない理由：[記憶域規則が分からないとき](#記憶域規則が分からないとき)）、`refused_options`（そのオプションが拒否された理由：[不明](#不明)） |
 | `Section` | 手続き部の節 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)）、`bytes`（`text` のある文字のソースでのコードがテキストから分からないとき。[二つのコードを持つ文字](#二つのコードを持つ文字)） |
@@ -201,7 +201,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `Table` | SQL の表またはビュー | `name`、`schema` |
 | `Column` | 表の列 | `name` |
 | `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ。COPY が行われなかった理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)） |
-| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`）、`mq` では `page`（IBM MQ リファレンスのページ） |
+| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し、コンパイラのライブラリのルーチン | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`、`mf-library`、`gc-library`、`ibm-library`、`rm-library`、`acu-library`）、`mq` では `page`（IBM MQ リファレンスのページ）、ライブラリでは `page`、`book`、`executed`（`CBL_TOUPPER` のように Cobaltite が実行するものと、一部の機能を実行する `X"AF"` では `true`） |
 | `Container` | CICS のコンテナ | `channel`、`name` |
 | `Transaction` | CICS のトランザクション | `name` |
 
@@ -271,7 +271,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `return` | 実行される手続きの最後のブロックから、PERFORM の後のブロックへ |
 | `loop`、`loop-exit` | PERFORM TIMES、UNTIL、VARYING の判定。ループへ戻る辺と、ループから出る辺 |
 | `sqlerror`、`sqlwarning`、`notfound` | EXEC SQL。そのとき有効な WHENEVER による |
-| `cics:<condition>` | EXEC CICS。HANDLE CONDITION または RESP による |
+| `cics:<condition>` | EXEC CICS。HANDLE CONDITION、AID、ABEND のラベルへ |
 | `declarative` | 文から、その文のために実行されうる USE 手続きへ |
 
 `FLOWS_TO` の出る辺がないブロックは、実行単位かプログラムを終える。その最後の文は `ends` を持つ。
@@ -289,16 +289,20 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - ループのあるインライン PERFORM は `loop` で文に入り、`loop-exit` で出る。最後の文は `next` で PERFORM に戻る。
 - 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
 - EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
-- EXEC CICS：HANDLE CONDITION、AID、ABEND を設定するコマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。HANDLE ABEND LABEL は `cics:ABEND`）。CICS が実際に飛ぶのは後のいずれかのコマンドであり、この辺はそれを表す。
+- EXEC CICS：HANDLE CONDITION、AID、ABEND が有効でありえ、かつそのように失敗しうる各コマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。`cics:PF3`。HANDLE ABEND LABEL は `cics:ABEND`）。HANDLE からは出ない（CICS TS 5.3 Application Programming Reference SC34-7402-00、pp. 314 to 320, 418, 424）：
+  - 同じ条件の後の HANDLE や IGNORE CONDITION、PUSH HANDLE と POP HANDLE は、制御フローに沿って追う。
+  - RESP または NOHANDLE のあるコマンドは、HANDLE CONDITION と AID のどのラベルへも行かない。
+  - コマンドがラベルへ行くのは、マニュアルのそのコマンドの節が挙げる条件に限る。名前が挙げられておらず、既定でタスクを終わらせる条件は ERROR のラベルへ行く。マニュアルにないコマンド（INQUIRE FILE など）は、どの条件もありうる。
+  - 古い条件のうち、DSIDERR は FILENOTFOUND であり、case も `cics:FILENOTFOUND` になる。INVTSREQ は RETRIEVE の条件である（CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1、pp. 98, 283）。どのコマンドにもない条件は[不明](#不明)を参照。
+  - HANDLE AID：RECEIVE と RECEIVE MAP から。
+  - HANDLE ABEND：CANCEL のない ABEND と、条件を持つ各コマンドから。LINK が始めるプログラムが異常終了しうるので、RESP があっても同じである。他の文でのプログラム検査もラベルへ行く。その経路には辺がなく、HANDLE ABEND が `unknown: ["abend"]` を持つ。
+- XML PARSE はイベントごとに処理手続きを実行する：手続きの終わりは `loop` で XML PARSE へ戻り、`return` でその後へ進む（Enterprise COBOL 6.4 Language Reference SC27-8713-03、pp. 491, 493）。
 - `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。USE 自体は実行されず（HRLHLHPDFC0C）、FILE STATUS を設定しない。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
 - SORT（HRLHLHPDFC04）と MERGE（HRLHLHPDFA01）は自分でファイルを開き、読み、書き、閉じ、そこでそのファイルの USE 手続きを実行する。USING のファイルは INPUT、GIVING のファイルは OUTPUT で開く。プログラムの OPEN がどのモードで開くかは関係しない。
   - USING：SORT または MERGE からの `declarative`。出力手続きがあれば、節の終わりから `perform` で出力手続きへ行く。MERGE は出力手続きがレコードを求める間にファイルを読み、その後で閉じる：そのファイルの各 RETURN と出力手続きの終わりからも `declarative` がある。
   - GIVING：入力手続きの終わりからの `declarative`。入力手続きがなければ文から。
   - 節の終わりは `declarative` で節の始めへも行き、USING の節からは GIVING の節へも行く：これらの操作は 2 つ以上失敗しうる。
 - `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
-- 次の 2 つの経路にもまだ辺がなく、その上の書き込みは後の読み取りに届かない：
-  - XML PARSE：処理手続きの終わりから、次のイベントのためにその始めへ戻る経路。
-  - HANDLE CONDITION、AID、ABEND：CICS が実際に飛ぶコマンドからラベルへの経路。HANDLE とそのコマンドの間の書き込みはラベルに届かない。
 
 ## データフロー
 
@@ -309,10 +313,13 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
     - INTO と `:=` の対象、関数の結果、`OUT` のバインドは `write`。USING のバインドは方向を書かなければ `IN` で、`read`。
     - ホスト変数だけの実引数（標識変数も含む）は `update`。方向を知っているのはプロシージャだけだからである。`IN OUT` のバインドとカーソル変数も同じ。
     - 式である実引数（`P(:A + 1)` など）とホスト表の添字は `read`。
+    - `EXECUTE ... USING` のホスト変数は、準備したテキストが値を与えうるとき `update`（Pro*COBOL Programmer's Guide 10.2、9-22）：PL/SQL ブロック、CALL、RETURNING、またはファイルの中でリテラルでないテキスト。それ以外は `read` で、Db2 と OpenESQL では常に `read`。
     - OpenESQL では、CALL のパラメーターは書かれた方向に従い、書かれていなければ入力である。EXECSP のパラメーターは OUT または OUTPUT があるときだけ出力である（Visual COBOL 11.0、HRDBRHESQL04、HRDBRHESQL0F）。
     - どれも前の書き込みを終わらせない。文が失敗することも、代入まで進まないこともある。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - READ と RETURN は、記憶域を共有するファイルの 01 レコードをすべて書く（HRLHLHPDFB02）。
+  - Micro Focus の FDCLEAR があるとき（DIALECT"ENTCOBOL" も設定する）、WRITE はレコードを読んだ後にファイルの 01 レコードもすべて書くので、それまでに転記した内容は後の読み取りに届かない（HRCDRHCDIR35）。SAME RECORD AREA のファイルは除く。SAME AREA だけのときはページに記述がないので、WRITE は消去するかもしれないだけで、両方の値が後の読み取りに届く。失敗した WRITE の後もプログラムが続くときも同じで、失敗した WRITE はレコード領域を変えない（HRLHLHPDFC0E）。文に INVALID KEY がある、ファイルに FILE STATUS がある、またはエラーの USE 手続きがあるときである。
+  - Micro Focus のポインターの参照外し（`P1::X`、`X AT P1`、`DATA AT P1`）のポインターは `read` である。その番地の記憶域に書くときも同じである（la9sNSuv1cVrJ577_SFSKA）。
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルの句がその項目を指すが、文がそれを読むか書くかは分からない。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのレコードとキー）は `implicit: true` を持つ。
   - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
@@ -344,14 +351,19 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - SET ADDRESS OF（HRLHLHPDFC03）の後、連絡節の項目は、そのアドレスを持つ項目を表す：一方の名前による書き込みは、もう一方の名前による読み取りに、共有するバイトについて届く。
   - アドレスはポインターを通してもたどる：`SET P TO ADDRESS OF X`、`SET ADDRESS OF LK TO P`。ポインターについては文の順序を数えない：ファイルが与えるすべてのアドレスを持つとする。UP BY や DOWN BY の後は、そのレコードの中のどこかである。
   - 一方の名前による書き込みは、もう一方の名前による書き込みを終わらせない。
-  - アドレスがわからないとき（呼び出し元や呼ばれるプログラムが設定するポインターなど）、SET 文は `unknown` に `address` を持つ。項目の ADDRESS OF を BY REFERENCE で渡す CALL や INVOKE も同じである。
+  - アドレスがわからないとき（呼び出し元や呼ばれるプログラムが設定するポインターなど）、SET 文は `unknown` に `address` を持つ。項目の ADDRESS OF を BY REFERENCE で渡す CALL や INVOKE、それにアドレスを与える EXEC CICS（`ADDRESS CWA(ADDRESS OF LK)`、`GETMAIN SET(ADDRESS OF LK)` など）も同じである。このようなコマンドは、それより前に SET ADDRESS OF が与えたアドレスを終わらせる。ただし条件の後もプログラムが続くとき（RESP、RESP2、NOHANDLE、HANDLE CONDITION、IGNORE CONDITION）は除く。
 - プログラムの 1 回の呼び出しが残したものは、次の呼び出しでもそこにある（HRLHLHPDF804）：プログラムが戻るときに残っている書き込みは、プログラムの始めと各 ENTRY 文から先の読み取りに届く。
   - LOCAL-STORAGE は除く。INITIAL のプログラムと、その中に含まれるプログラムも除くが、その EXTERNAL のレコードは残る（HRLHLHPDF409）。
   - SET ADDRESS OF で結び付けた連絡節のレコードは、STICKY-LINKAGE（HRCDRHCDIR6S）があるときだけ、次の呼び出しでも結び付いている：`"1"` では呼び出される入口のパラメータでないレコード、`"2"` ではすべてのレコード。
   - プログラムがパラメータに残したものは、呼び出し元が渡した項目にある：CALL 文がそれを持ち、次の CALL がそれを読む。
   - ソースから再び呼び出されると分かる場合に、これらの辺がある：ENTRY 文、RETURNING、または CICS のもの（DFHEIBLK、DFHCOMMAREA）以外のパラメータがあるか、同じファイルのプログラムが、複数の場所から、ループの中で、または再び呼び出されるプログラムから呼び出す場合である。
   - ソースからそれが分からず、残したものが読み取りに届くはずのときは、`Program` が `unknown` に `next-call` を持つ。
-- 直接、または同じファイルの他のプログラムを通して自身を呼び出すプログラムは、すべての呼び出しで 1 つの WORKING-STORAGE を使う：`REACHES` は、これらの CALL をプログラム間の CALL と同じようにたどる。ファイルにないプログラムを呼び出している間に呼び出されることがありうるとき（LOCAL-STORAGE（HRLHLHPDF306）または RECURSIVE があるとき）、`Program` は `unknown` に `next-call` を持つ。
+- 直接、または同じファイルの他のプログラムを通して自身を呼び出すプログラムは、すべての呼び出しで 1 つの WORKING-STORAGE を使う：`REACHES` は、これらの CALL をプログラム間の CALL と同じようにたどる。LOCAL-STORAGE（HRLHLHPDF306）または RECURSIVE があるプログラムは、実行中に再び呼び出されることがありうる：それ自身、またはそれが呼ぶ同じファイルのプログラムが、ファイルにないプログラムを呼び出すか INVOKE を持ち、残る項目が書かれも読まれもするとき、`Program` は `unknown` に `next-call` を持つ。LOCAL-STORAGE があるメソッドも同じである（HRLHLHOOXT07）。
+- クラス、クラスオブジェクト、オブジェクトのデータ（HRLHLHOOXT04 ～ HRLHLHOOXT06）は、そのメソッドの呼び出しの間で残り、次にどのメソッドが呼び出されるかはソースから分からない：メソッドが戻るときに残したものは、そのクラスのすべてのメソッドの読み取りに届く。
+  - INVOKE、`OB::Method()`、`OB::Prop`、`NEW` のとき、およびファイルにないプログラムの CALL のときにあるものも、ほかのメソッドに届く。その後には、ほかのメソッドが書いたものがありうる。
+  - 1 つのクラスのオブジェクトは区別しない：あるオブジェクトのデータへの書き込みは、別のオブジェクトのデータの読み取りに届く。
+  - クラスの間はたどらない：ほかのクラスのメソッドが使えるレコードは、その `DataItem` の `unknown` に `external` を持つ。継承されるデータ（DATA IS PROTECTED または RESTRICTED、および WITH DATA がもたらすもの：HRLHLHOOXT02）と、PROPERTY、PUBLIC、PROTECTED、INTERNAL のある項目である。
+  - そのような項目を、自分の名前でもそれを使うそのクラスのメソッドに参照で渡す INVOKE は、`unknown` に `alias` を持つ。
 - 1 つのソースファイルのプログラムの間では、共有する記憶域について `REACHES` が CALL をたどる：GLOBAL の項目（HRLHLHPDF40A）、外部名が同じ EXTERNAL のレコード（HRLHLHPDF409）、これらの句を持つファイルのレコード。
   - CALL の時点にある書き込みは、呼ばれるプログラムの読み取りに届く。戻る時点（GOBACK、EXIT PROGRAM、手続き部の終わり）にある書き込みは、CALL の後の読み取りに届く。ある CALL が残した値は次の CALL のときにもある。ある呼び出し元が書いた値が、別の呼び出し元に戻ることはない。
   - 呼ばれるプログラムで必ず実行される書き込みは、前の書き込みを終わらせる。CALL に ON EXCEPTION や ON OVERFLOW があるとき、またはファイルにないプログラムを呼ぶことがあるときは、前の書き込みも残る。
@@ -359,6 +371,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - 1 つの EXTERNAL レコードの 2 つの記述は、バイトで比べる。
   - ファイルの間はたどらない：EXTERNAL の項目のレコード、または EXTERNAL のファイルのレコードは、その `DataItem` の `unknown` に `external` を持つ。メソッドの中でも同じである。別のファイルのプログラムがそれを読み書きできる。
   - そのような項目を、自分の名前でもそれを使うプログラム（またはそのようなプログラムを呼ぶプログラム）に参照で渡す CALL は、`unknown` に `alias` を持つ：一方の名前による読み書きは、もう一方の名前については示さない。
+  - 同じ記憶域を 2 か所で参照渡しする CALL や INVOKE も `alias` を持つ（`USING A A`、集団とその中の項目など、HRLHLHPDF804）：呼ばれるプログラムは、一方のパラメーターで書いたものをもう一方で読むことがある。呼ばれるプログラムが読むだけのときも示す。リテラルから重ならないとわかる部分（`T(1) T(2)`、`A(1:4) A(5:4)`）と IBM MQ の呼び出しは除く。メソッドの後の括弧の中の引数（`OB::M(A A)`）は INVOKE の引数と同じである。
 - 形式 12 からは、読み取りに届く書き込みはその集合である `Definitions` 頂点を通る：`書き込み -DEFINES_INTO-> Definitions -REACHES-> 読み取り`。同じ項目を同じ書き込みが届く読み取りはこの頂点を共有するので、グラフは書き込みと読み取りの組ごとの辺の代わりに、各集合を一度だけ持つ。
   - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が得られ、違うのは後の形式が正した三つ組だけである（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](speed.md#圧縮と速度)の生成プログラムでもテストした）。
   - `item` は頂点にある：読まれる項目である。読み取りは、読む項目のうち書き込みが届くものごとに、その項目の集合から `REACHES` を 1 本持つ。形式 11 は 1 つの書き込みが 1 つの読み取りに複数の項目で届くとき `REACHES[<項目の ID>]` を書いたが、形式 12 では項目ごとに集合がある。
@@ -537,37 +550,64 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `sql-text`：SQL 文、または PREPARE や EXECUTE IMMEDIATE のリテラル文字列に、文法が読めない部分があり（全体のこともある）、その中の表や列が欠けている可能性がある（残りの部分の辺はある）
   - `sql-name`：列がどの表のものか、またはどの表を変更するかがテキストからわからない（ほかの名前の辺はある）
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
+  - `abend`：HANDLE ABEND LABEL。どの文でのプログラム検査もラベルへ行くが、辺があるのは CICS のコマンドだけ
+  - `abend-program`：HANDLE ABEND PROGRAM。どの文でもタスクが異常終了すると、そのプログラムに制御が移る。そこへの辺はない
+  - `handle-label`：HANDLE が、プログラムにない段落や節を指す（その登録集がないときなど）。そこへの辺はない
+  - `handle-condition`：HANDLE または IGNORE CONDITION が、マニュアルのどのコマンドにもない条件を指す。その後の RESP も NOHANDLE もない各コマンドから、そのラベルへの辺がある
+  - `option`：Micro Focus の FDCLEAR が拒否された（`"2"`、`"3"`、SELECT 文の間に書いたとき）。WRITE は（`"2"` では OPEN も）レコード領域を消去するかもしれない。両方の値が後の読み取りに届く
+  - `pointer`：Micro Focus のポインターの参照外しで、その記憶域が分からない（型のないポインターの `DATA(1:4) AT P1`、外側のプログラムの TYPEDEF など）。ポインターは `read` で、その先への辺はない
   - `alter`：知られていない手続きへの ALTER
   - `file`：入出力文、SORT、MERGE、GENERATE、TERMINATE が、宣言のないファイル、レコード、レポート（その COPY 原文がないときなど）、または複数のファイルが持つレコード名を書いている。その `READS`、`WRITES`、`declarative` の辺と、そのファイルの項目の `USES` は欠ける
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
-  - `address`：わからないアドレスへの SET ADDRESS OF、または項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）
-  - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL。一方の名前で書き、もう一方の名前で読むことは `REACHES` にない（[データフロー](#データフロー)）
+  - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）
+  - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL、または同じ記憶域を 2 か所で渡す CALL か INVOKE。一方の名前で書き、もう一方の名前で読むことがあり、それは `REACHES` にない（[データフロー](#データフロー)）
+  - `inherited-data`：WITH DATA のあるクラスで、そのデータがわからない（もう一方のクラスのソースがプロジェクトにないときなど）ため、そのデータにあるかもしれない名前。その文には、この名前の `USES` と `REACHES` がない
+  - `member`：`TYPE C::` または `C::`（Micro Focus）の後のクラスのメンバー名で、そのような STATIC の項目、定数、メソッド、プロパティが見つからないもの。別のところにあるクラスの項目かもしれず、その文にはこの名前の `USES` がない
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
-  作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
+  - `subscript`：Micro Focus で `NOBOUND` と `NOBOUNDOPT` を指定し、添え字がリテラルでないもの。表の外、つまりレコードの別の項目を指すことがある。このようなレコードの項目の値について、`check` と `lint` は何も示さない。ほかの設定では、添え字はそれぞれの範囲内にあるものとする。別の表の中の表でも同じで、`BOUND` はそこでは表全体だけを見る
+  作られるはずだった辺は出力しない。ただし `mq-arguments` と `subscript` は例外で、前者の実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を、後者は添え字のある項目自身の辺を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)）。
+- 拒否されたオプションのある `Program` には `refused_options` があり、それぞれについての `check` のテキストが入る。グラフには、それらが変えるはずのもの（項目の長さなど）が反映されない。ソースの中で前のプログラムより前に書かれたオプションも含む。
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
-- レベル 01 または 77 の `DataItem` は、EXTERNAL であるか、EXTERNAL のファイルのレコードであるとき、`unknown: ["external"]` を持つ：別のソースファイルのプログラムがそれを読み書きでき、`REACHES` にはそれがない（[データフロー](#データフロー)）。
+- `STATIC` のある `DataItem`（Micro Focus）は、オブジェクトごと、または呼び出しごとに別のコピーがある場所では `unknown: ["static"]` を持つ：この語で 1 つを共有するかどうかを述べるページはないので（[UDT065](../../unspecified-behaviour.md#登録済みの点)）、次の呼び出しやオブジェクトへの `REACHES` が欠けていることがある。
+- レベル 01 または 77 の `DataItem` は、EXTERNAL であるか、EXTERNAL のファイルのレコードであるか、ほかのクラスが使えるクラスやオブジェクトのデータであるとき、`unknown: ["external"]` を持つ：別のソースファイルのプログラムがそれを読み書きでき、`REACHES` にはそれがない（[データフロー](#データフロー)）。
 - `Program` は、1 回の呼び出しが残したものが次の呼び出しの読み取りに届くはずで、次の呼び出しがあるかどうかがソースから分からないとき、`unknown: ["next-call"]` を持つ（[データフロー](#データフロー)）。
+- プロパティ（PROPERTY-ID）の `Program` は GETTER と SETTER の後の文を持つ：それぞれに入口があり、プロパティにアクセスするたびにそこから実行される。
 
 ## 古い版が書いたグラフ
 
-**古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` の事例でテストする）。
+**古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
 
-| ソースにあるもの | 形式 21 のグラフ | 形式 22 のグラフ |
+| ソースにあるもの | 形式 22 のグラフ | 形式 23 のグラフ |
 | --- | --- | --- |
-| `EXEC SQL CALL` や PL/SQL ブロックの `:A` | どれも `any` の `USES` | `read`、`write` または `update` で、`REACHES` もある |
-| Db2 の `SELECT ... FROM FINAL TABLE (...)` | 内側の文のホスト変数がない | ホスト変数を読み、表を書く |
-| INVOKE の BY REFERENCE の引数、INVOKE の RETURNING の後の項目（Micro Focus）、CALL の GIVING の後の項目（RM/COBOL） | `any`、または書き込みだけ | `update`：前の値がその文に届く |
-| GLOBAL と EXTERNAL の項目、ファイル内の CALL | CALL を越える `REACHES` がない | プログラム間に `REACHES` がある。呼ばれるプログラムが必ず書くとき、CALL の前の書き込みは終わる |
-| EXTERNAL | 何も示さない | レコードの `unknown` に `external` |
-| SET ADDRESS OF、ポインター | 連絡節の項目だけ | 2 つの名前の間に `REACHES`。`unknown` に `address` |
-| 再び呼び出されるプログラム、自身を呼び出すプログラム | 終わりから始めへの `REACHES` がない | `REACHES` がある。または `Program` の `unknown` に `next-call` |
-| 実行される手続きが PERFORM、SORT、MERGE、または手続きを実行する他の文で終わる | 外側の PERFORM の後への `return` と、それを通る `REACHES` がないことがある | どちらもある |
-| PERFORM VARYING | ループの前の書き込みが BY と後の回の条件に届く | FROM と各回がそれを終わらせる |
+| Pro*COBOL の `EXECUTE ... USING :A` | `read` | `update`。準備したテキストが読むだけなら `read` |
+| クラスやオブジェクトのデータ | メソッドの間に `REACHES` がない | `REACHES` がある。ほかのクラスが使えるものは `unknown` に `external` |
+| WITH DATA があり、クラス名に数字がある | 受け継いだデータがない、または別のクラスのデータ | 書かれた名前のクラスのデータ。わからないときは `unknown` に `inherited-data` |
+| GETTER または SETTER の後の文 | 欠けている | グラフにあり、それぞれに入口がある |
+| `SELF::N`（オブジェクトの項目） | `USES` なし | N の `USES` と `REACHES` |
+| `T(1)::E(2)`、`SET OB::P TO 5` | T にも E と同じ `USES`、OB は書き込み | E だけ、OB は読み取り |
+| JSON_TABLE の、名前に数字がある列 | 別の表の列への `READS` | ない |
+| 同じ記憶域を 2 か所で渡すこと（`USING A A` など） | 何も示さない | `unknown` に `alias` |
+| メソッドの後の括弧の中の引数、`OB::M(A)` など（Micro Focus） | `read` | `update`。BY VALUE、BY CONTENT、式は除く |
+| `C::N`、`N OF C`、`TYPE C::N`：クラス C の中や同じファイルのほかの場所でその `STATIC` の項目を指すもの（Micro Focus） | `USES` なし | N の `USES` と `REACHES`。N が見つからない、非公開である、または C が別のファイルにあるときは `unknown` に `member` |
+| `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id にその名前が入る |
+| 項目にアドレスを与える EXEC CICS（`GETMAIN SET(ADDRESS OF LK)` など） | 何も示さない | `unknown` に `address` |
+| ラベルのある HANDLE CONDITION、AID、ABEND | ラベルへの辺が HANDLE から出る | HANDLE が有効かもしれない間に、そのように失敗しうる各コマンドから出る。行き先が分からないときは `unknown` に `abend`、`abend-program`、`handle-label`、`handle-condition` |
+| 処理手続きのある XML PARSE | 次のイベントのために戻る辺がない | 手続きの終わりから XML PARSE への `loop` と、それを通る `REACHES` がある |
+| `P1::X`、`X AT P1`、`DATA AT P1`：ポインターの参照外し（Micro Focus） | ポインターの `read` がない。`MOVE 'X' TO DATA(1:4) AT P1` が P1 を書き込む | ポインターは `read`。その先の記憶域が分からないときは `unknown` に `pointer` |
+| FDCLEAR または DIALECT"ENTCOBOL" があるときの WRITE（Micro Focus） | レコードを読むだけ | ファイルの 01 レコードもすべて書く。FDCLEAR が拒否されたときは `unknown` に `option` |
+| `check` が拒否するオプション | 何も示さない | `Program` の `refused_options` |
+| 最後まで構文解析できないファイル | その位置より前のプログラムだけで、何も示さない | 同じプログラム。マニフェストの単位にエラーと `incomplete`（[不完全な単位](units.md#不完全な単位)） |
+| エラーの位置があるプログラム | 完全なものと区別がない | `cut: true` が付き、単位の `cut` にもある。上層は下層の完全なものを残す |
+| パーサーが警告するもの（対応していない行など） | `check` だけが示す | 単位の `warnings` にもある |
+| Cobaltite にないコンパイラのライブラリのルーチンの `CALL`。`PC_PRINT_FILE` や `X"91"` など | `found: false` の `Program` と、文の `unknown` の `not-found`。番号では何もない | ページを持つ `Routine` と `CALLS` |
+| Cobaltite が実行するルーチンの `CALL`。`CBL_TOUPPER` や `X"F4"` など | 上と同じで、`BY REFERENCE` の引数の `USES` はどれも `update` | `executed: true` の `Routine`。`USES` はルーチンのページのとおり `read`、`write`、`update` で、`REACHES` もそれに従う。別のファイルにある同じ名前のプログラムは `USES` では見ない |
+| 16 進リテラルの `CALL` | プログラムがない | それが指すプログラムまたはルーチン |
+| オブジェクトや呼び出しごとにコピーがある項目の `STATIC`（Micro Focus） | 何も示さない | `unknown` に `static` |
 
-形式 21 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある：見なければ、分からない辺が、ない辺と同じに見える。
+形式 22 を読むプログラムは、`unknown` の次の値を知らない：文の `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript` と、`DataItem` の `static`。見なければ、分からない辺が、ない辺と同じに見える。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

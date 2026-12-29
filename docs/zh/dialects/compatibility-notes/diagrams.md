@@ -190,7 +190,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 字面量 `N` 和 `NX`（`ISO2002` `MF`）、`U` 和 `UX`（`ENTCOBOL` `MF`）以及双字节字符的 `N`（`VSC2` `MF`）（HRLHLHCLAN31IMG、HRLHLHCLAN32IMG、GUID-384CA591、GUID-9CE96DF9、HRLHLHDBCS01IMG）；
 - `DISPLAY-1`（`VSC2` `MF`）以及 `NCHAR` 和 `JAPANESE`（`MF`）（HRLHLHDBCS02IMG、HRLHLHEDBC01IMG）；
 - 数据名的相对下标（`ANS85`）现在对 ANS74 报告，而索引名的相对下标属于 1974 年标准，不报告；`(DN2 + DN3)` 是算术表达式，不是相对下标（GUID-651DDF89）；
-- `READY TRACE` 和 `RESET TRACE` 在程序之前由指令读取，FLAG 对没有其页面图标 `OSVS` 和 `VSC2` 的方言报告它们（HRLHLHDEBU08、HRLHLHDEBU09），与其他编译器指示语句相同。
+- FLAG 对没有其页面图标 `OSVS` 和 `VSC2` 的方言报告 `READY TRACE` 和 `RESET TRACE`（HRLHLHDEBU08、HRLHLHDEBU09），与其他编译器指示语句相同。
 
 报表编写的文件描述和 `CODE` 的框（HRLHLHRWRI01IMG、HRLHLHRWRI05IMG）放大三倍后可以读清，与语法一致。RM/COBOL 和 BS2000 的 12 个格式设定被拒绝的方言，已知行固定了现在的结果：Micro Focus 的任何级别都不接受的句子为 refused，其余的由 FLAG 报告，因为它们的页面没有图标，而该语法只用于该方言（HRLHLHDRMF01、HRLHLHDSNI01）。用库名限定的文本名（HRLHLHCLAN22IMG）的格式下有图标 `MF` 和 `XOPEN`，但 `COPY` 的页面把它画在任何框之外（HRLHLHCOMP02IMG），FLAG 依从后者；已知行固定了这一不一致。
 

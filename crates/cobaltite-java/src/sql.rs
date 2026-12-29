@@ -181,14 +181,8 @@ impl<'a> Translator<'a> {
                 continue;
             }
             let code = match &action.end {
-                End::Perform { last, .. } if is_own => {
-                    let (first, last) = self.span(*last);
-                    let is_one = self.units[first..=last].iter().filter(|u| !u.is_empty).count() <= 1;
-                    if !is_one && !self.ranges.iter().any(|r| r.1 == (first, last)) && !self.units[first..=last].iter().any(|u| u.jumps) {
-                        return self.no("WHENEVER ... DO PERFORM of a section with several paragraphs");
-                    }
-                    self.call((first, last))
-                }
+                // `procedures` made it a range which is performed.
+                End::Perform { last, .. } if is_own => self.call(self.span(*last)),
                 End::Stop { .. } if is_own => None,
                 _ => return self.no("WHENEVER ... GO TO a block which is not a paragraph"),
             };
@@ -256,7 +250,7 @@ impl<'a> Translator<'a> {
         let written = self.area_of(item, p)?;
         let Some(last) = p.subscripts.last() else { return Ok(written) };
         let mut first = p.clone();
-        let one = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: last.max, stride: last.stride };
+        let one = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: last.max, stride: last.stride, within: None };
         *first.subscripts.last_mut().expect("it has one") = one;
         let first = self.area_of(item, &first)?;
         let name = quoted(p.name.as_bytes());

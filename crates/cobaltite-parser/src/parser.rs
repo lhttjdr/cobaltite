@@ -17,7 +17,7 @@ use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
 use crate::preprocessing::{BasisFindings, CopyInclude, Problem, Replace, SqlInclude};
-use crate::tokens::{cobol_tokens_with_codes, columns_for};
+use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
 
@@ -127,6 +127,14 @@ impl Message {
     /// Where the text starts which could not be parsed, if the message tells it.
     pub fn unparsed_position(&self) -> Option<&Position> {
         self.unparsed.as_ref().map(|t| t.start())
+    }
+
+    /// The text, with where the text starts which could not be parsed, if the message tells it.
+    pub fn full_text(&self) -> String {
+        match self.unparsed_position() {
+            Some(u) => format!("{} The text which could not be parsed starts at {}:{}.", self.text, u.linenumber, u.position_in_line),
+            None => self.text.clone(),
+        }
     }
 }
 
@@ -303,6 +311,8 @@ pub struct CobolParser {
     strict: Option<Dialect>,
     dialect: Option<Dialect>,
     executing: bool,
+    /// See [`CobolParser::parse_as_written`].
+    as_written: bool,
 }
 
 /// The embedded grammars, built once for the process: building them takes a good part of a
@@ -345,12 +355,13 @@ impl CobolParser {
             strict: config.strict,
             dialect: config.dialect,
             executing: config.executing,
+            as_written: false,
         })
     }
 
     /// A parser for any project, building trees but not keeping tokens.
     pub fn with_project(project: Box<dyn CobolProject>, grammars: Arc<Grammars>) -> CobolParser {
-        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None, executing: false }
+        CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None, executing: false, as_written: false }
     }
 
     pub fn set_build_trees(&mut self, on: bool) {
@@ -418,6 +429,24 @@ impl CobolParser {
     /// a file which is not a program is also tried as a copybook.
     pub fn parse_text(&self, file: Option<&Path>, text: &str) -> ParseResults {
         self.parse(file, text, None, None)
+    }
+
+    /// As [`CobolParser::parse_text`], for text which is to be written back: the tokens keep what the
+    /// reader takes away for a compiler, a character x"00" before the one which it escapes
+    /// (NULL-ESCAPE, GUID-4B78F3D5) and double-byte spaces (CONVSPACE, HRCDRHCDIR26). So the columns
+    /// of a line with these are not those of the compiler.
+    pub fn parse_as_written(&self, file: Option<&Path>, text: &str) -> ParseResults {
+        let own = CobolParser {
+            grammars: self.grammars.clone(),
+            project: self.project.clone(),
+            build_trees: true,
+            keep_tokens: self.keep_tokens,
+            strict: self.strict,
+            dialect: self.dialect,
+            executing: self.executing,
+            as_written: true,
+        };
+        own.parse_text(file, text)
     }
 
     /// As [`CobolParser::parse_text`], but faster if only a few things changed
@@ -507,7 +536,7 @@ impl CobolParser {
         if let Some(read) = read {
             codes.borrow_mut().add(file.map(cobaltite_core::sources::canonical_name).as_deref(), read.codes.clone());
         }
-        let source = Box::new(LOCCount::new(cobol_tokens_with_codes(file, text, &self.project, &self.grammars, self.dialect, self.executing, codes.clone())));
+        let source = Box::new(LOCCount::new(cobol_tokens_with_codes(file, text, &self.project, &self.grammars, self.dialect, Reading { executing: self.executing, as_written: self.as_written }, codes.clone())));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
         if let Some(dialect) = self.dialect {
             parse = parse.with_names_and_statements(

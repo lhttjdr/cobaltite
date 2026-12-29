@@ -714,7 +714,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to
   `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
-  `Cobol.failed` looks up the first frame of a translated class in it.
+  `Cobol.failed` looks up the first frame of a translated class in it. If the class library starts a program or method and that
+  fails before its first statement, the statement which called the library is told.
 
 ### Programs and calls
 
@@ -738,10 +739,30 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   between calls. Parameters are its fields: the caller sets them, calls `run()`,
   and takes back those which can be changed there. That is a copy, which is as good
   as the storage itself while nothing else can see it.
-- **Parameters which share storage:** if the same storage is passed twice, or is also
-  GLOBAL for a program which is called, and one of them changes it, then both are
-  a `Cobol.Area`, and the parameter gets the place of the other one with
-  `shareWith`.
+- **Parameters which share storage:** if something else can see the storage of an argument during the call, and one of them
+  changes it, then both are a `Cobol.Area`, and the parameter gets the place of the other one with `shareWith`
+  (`sharing.rs`). This counts for `CALL` and `INVOKE`, also through the programs which these call:
+  - the same storage passed twice, also as records of files in SAME RECORD AREA;
+  - `GLOBAL` and `EXTERNAL` items and the data of an object, which the program or method has by their names;
+  - `WORKING-STORAGE` of a recursive program which is called again.
+- **What comes back from a call:** first the parameters which are copies, then what the program gives back, so that an item
+  which is an argument and after `GIVING`, or `RETURN-CODE` as an argument, has what was given back.
+  - What EXEC SQL sets of a parameter comes back as well.
+  - An argument with a subscript is the occurrence of the time of the `CALL`: a subscript which the call can change is kept
+    in a local variable.
+  - What can be executed during the `CALL` is found in one place (`executed.rs`): the programs and methods called, also
+    through others, and the `GLOBAL` declaratives which are performed there, with what these call.
+  - A program which such a declarative, a method or an entryCallback of the class library can call or cancel while it is
+    running is counted (`Cobol.enters`), also the first one and a suite of `cobaltite test`: the run ends as in the
+    interpreter. One which can be called again by `CALL` alone is refused, if it is not `RECURSIVE`.
+  - A record which is where a pointer says can be any storage whose address some program takes: an argument with such an
+    address is shared with the called program if that has such a record. `SET ADDRESS OF` and `ADDRESS OF` a `GLOBAL`
+    record of `LINKAGE` are refused in a contained program.
+  - Refused: an object reference which would have to be shared, and `RETURN-CODE` as an
+    argument, if it is given twice, or a contained program uses it as well: by its name, by a `CALL` without `RETURNING`
+    or `GIVING`, which sets it, or by `STOP RUN` or the end of a further contained program, which read it. A `GLOBAL`
+    index-name, `JSON-CODE`, `JSON-STATUS`, `XML-CODE` and `LINAGE-COUNTER` are refused alike. For `INVOKE`, and for a
+    `CALL` of a name in an item, the run ends there when it is made ([what to do](../using/java-calls.md#return-code-for-a-contained-program)).
 - **Parameters with zoned numbers**, alone or in a group, are a `Cobol.Area`, as the argument need not have numbers in
   them when the program is called, and a copy `BY CONTENT` may only fill a part of them. Their bytes are read only where
   the program reads the parameter, so a number which is not one ends the program there, by `run.invalid-zoned`, as in
@@ -773,7 +794,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `case`s of the `switch` for the programs which are not in another one.
 - **CALL of a literal name which is not among the given programs** does what `cobaltite run` does without
   a description of the input which tells of the program (`not_given` in `calls.rs`): `ON EXCEPTION` or
-  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". Before that it
+  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". A routine of the compiler's library is
+  [executed or ends the run](../using/library-routines.md). Before that it
   ends, as `check_known` of the interpreter, if an item which it gives has bytes which are not known: a parameter
   which the description of the input tells only in part, or what EXEC SQL left. Where a program runs with a
   description, which cannot tell of calls in Java (`calls` is refused), the run ends there, also with `ON
@@ -1141,8 +1163,20 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   with the number of occurrences.
 - **`USAGE NCHAR` and `JAPANESE`** of Micro Focus are fields of their bytes, as alphanumeric ones. The IR refuses
   all which uses one of them by itself, so only the groups with them use them (`is_text` in `data.rs`).
-- **MOVE to several items** takes what is moved again for each of them. It is refused
-  if setting one of them can change that.
+- **MOVE to several items** takes what is moved again for each of them. Where one of them can change that, it is taken
+  once, into a local variable before the first (`sent.rs`):
+  - a subscript, a reference modification or a function of the sender is evaluated once ("MOVE statement", p. 429 of the
+    Language Reference of Enterprise COBOL 6.4; HRLHLHPDFA02);
+  - no page tells what the later items get where the sender shares its storage with an item, by its name or by a pointer:
+    Java does as the interpreter;
+  - by the rules of GnuCOBOL an item without a subscript or reference modification is read again, as measured with cobc 3.2.
+- **MOVE of Micro Focus to an item which can start within what is moved** asks for the distance when the program runs
+  (HRCDRHCDIR8G). Without `BYTE-MODE-MOVE` it ends the run (`Cobol.notWithin`); with it the characters are moved one after
+  the other (`Cobol.movedOver`), also by `READ INTO`: those which are there then, also after another item of the same `MOVE`
+  ([example](../using/java-calls.md#move-within-the-sender)).
+- **MOVE of a zoned number of GnuCOBOL** to an item which shares bytes with it ends the run, as in the interpreter
+  (`run.zoned-moves`). Where only a pointer tells that, it is asked when the program runs (`Cobol.shareBytes`).
+- **Numbers which a pointer can reach** keep their characters, as other descriptions can set them (`is_at_address`).
 - **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
   item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. A group with
   `OCCURS` or `REDEFINES` in it is in bytes for this (`find_areas`): the IR has the bytes of all occurrences, and
@@ -1167,8 +1201,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 
 - **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
   before only clears the target, or the counter of `INSPECT TALLYING`, the
-  statement sets it itself (`take_clearing`). What also takes something from its
-  target after the first item is refused.
+  statement sets it itself (`take_clearing`). Where a later item, a delimiter or the
+  pointer can be in the target, `Cobol.Stringing` puts one item there after the other, as the
+  interpreter (`string_by_items`); no page tells what is right there. It is refused where a subscript, a
+  length or an argument of a function is in the target by its name.
 - **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. **INSPECT** uses
   `String.replace`, `Cobol.count` and the like where no phrase takes something
   away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
@@ -1190,8 +1226,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 ### Files and reports
 
 - **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
-  of `DEFAULTBYTE` after each `write`, also one which fails, and for a file with keys before `INVALID KEY`,
-  `NOT INVALID KEY` and the declaratives (`clear_record`). A record which is only used by
+  of `DEFAULTBYTE` after each `write`, for a file with keys before `INVALID KEY`,
+  `NOT INVALID KEY` and the declaratives (`clear_record`). A `write` with an invalid key, or beyond the boundaries of the
+  file, leaves it as it is (`leavesRecordArea()`). A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field if it is a group or plain text, for which the `MOVE` changes
   no characters. A number, an edited or a `JUSTIFIED` record has its field, and is moved by the rules of `MOVE`.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,

@@ -239,11 +239,9 @@ final class Functions {
     }
 
     /** How many occurrences a table has for the subscript ALL. */
-    static int occurrences(int count, int max, String name) {
-        if (count < 1 || count > max) {
-            throw new IllegalStateException(name + " has " + count + " occurrences for ALL, and has to have 1 to " + max);
-        }
-        return count;
+    static int occurrences(int count, int least, int max, String[] point, String name) {
+        return Cobol.within(BigInteger.valueOf(count), 1, least, max, point,
+                name + " has " + count + " occurrences for ALL, and has to have " + least + " to " + max);
     }
 
     static BigDecimal mean(BigDecimal... all) {
@@ -366,9 +364,10 @@ final class Functions {
 
     /**
      * As {@link Cobol#numval}, but an exponent can come after it. Without one the sign can come
-     * after the number, also as CR or DB, if {@code signsAfter} (the rule run.numval-f-sign).
+     * after the number, also as CR or DB, if {@code signsAfter}; {@code signedExponent}: an exponent has to have
+     * a sign (the rule run.numval-f-sign).
      */
-    static BigDecimal numvalF(String text, int digits, boolean signsAfter) {
+    static BigDecimal numvalF(String text, int digits, boolean signsAfter, boolean signedExponent) {
         String[] parts = Cobol.upperCase(text).split("E", 2);
         if (parts.length == 1 && (signsAfter || parts[0].matches(".*[0-9.] *"))) {
             return Cobol.numval(text, digits);
@@ -376,10 +375,23 @@ final class Functions {
             throw new NumberFormatException("'" + text + "' is not a number");
         }
         // The sign of the number has to come first.
-        if (!parts[0].matches(".*[0-9.] *") || !parts[1].matches(" *[+-]? *[0-9]{1,4} *")) {
+        if (!parts[0].matches(".*[0-9.] *") || !parts[1].matches((signedExponent ? " *[+-] *" : " *[+-]? *") + "[0-9]{1,4} *")) {
             throw new NumberFormatException("'" + text + "' is not a number");
         }
-        return Cobol.numval(parts[0], digits).scaleByPowerOfTen(Integer.parseInt(parts[1].replace(" ", "")));
+        // GUID-5166B535: 16 digits before an exponent, which has a sign there.
+        BigDecimal number;
+        try {
+            number = Cobol.numval(parts[0], signedExponent ? Math.min(digits, 16) : digits);
+        } catch (NumberFormatException e) {
+            // The message has all of the text.
+            throw new NumberFormatException("'" + text + "' is not a number");
+        }
+        return number.scaleByPowerOfTen(Integer.parseInt(parts[1].replace(" ", "")));
+    }
+
+    /** With DECIMAL-POINT IS COMMA. */
+    static BigDecimal numvalFComma(String text, int digits, boolean signsAfter, boolean signedExponent) {
+        return Cobol.withComma(text, t -> numvalF(t, digits, signsAfter, signedExponent));
     }
 
     // -- how they are computed ----------------------------------------------

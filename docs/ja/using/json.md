@@ -119,7 +119,7 @@
 | `check.qualification.level` | Micro Focus のそのレベルにまだない `::` の修飾 |
 | `check.qualification.flag` | FLAG と FLAGAS が拒否する `::` の修飾 |
 | `check.qualification.subscripts` | 修飾の中の添字が表より多い |
-| `check.literals.octal` | HP COBOL の 8 進リテラル |
+| `check.literals.octal` | HP COBOL または Micro Focus の 8 進リテラル |
 | `check.dereference.level` | Micro Focus のレベルにないポインター間接参照 |
 | `check.dereference.flag` | FLAG と FLAGAS が拒否するポインター間接参照 |
 | `check.dereference.not-pointer` | アドレスを読む項目がポインターでない |
@@ -166,11 +166,16 @@
 | `check.value.alphabetic` | 英字項目の VALUE が ZERO |
 | `check.moves.kinds` | 転記できない種類の項目の間の転記 |
 | `check.moves.literal` | その項目に転記できないリテラル |
+| `check.moves.not-integer` | 整数を表さない文字定数の数への転記で、ゼロになるもの |
 | `check.moves.decimals` | 小数を取らないところへの小数のある数の転記 |
 | `check.arithmetic.not-numeric` | 算術演算の中の数でないもの |
 | `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |
 | `check.compare.kinds` | 比較できない種類の項目の比較 |
 | `check.string.operand` | STRING に使えない項目 |
+| `check.string.receiver` | STRING の受け取り側にある集団項目（HRLHLHPDFC07） |
+| `check.string.pointer` | STRING または UNSTRING の POINTER で、テキストの長さに 1 を加えた値が入らないもの（HRLHLHPDFC07、HRLHLHPDFC0B） |
+| `check.string.delimited` | DELIMITED BY のない UNSTRING の DELIMITER IN または COUNT IN（HRLHLHPDFC0B） |
+| `check.string.argument` | REVERSE、UPPER-CASE、LOWER-CASE、TRIM の引数にある数（HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67） |
 | `check.inspect.lengths` | INSPECT で同じ長さでなければならない作用対象 |
 | `check.subscripts.not-table` | 表にない項目の添字 |
 | `check.subscripts.count` | 表の数と合わない添字の数 |
@@ -189,8 +194,12 @@
 | `check.calls.passing` | BY REFERENCE が要るところの BY VALUE、またはその逆 |
 | `check.calls.size` | パラメーターより短い引数 |
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
+| `check.calls.routine` | コンパイラのライブラリのルーチンの、そのページが認めない呼び出し |
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |
 | `check.files.xml-phrase` | Micro Focus の XML ファイルの READ や WRITE の AT END や INVALID KEY |
+| `check.files.file-id` | Micro Focus の VALUE OF FILE-ID が ASSIGN の名前に優先するファイル（[影響を受けるプログラム](file-id.md)） |
+| `check.sort.place` | 宣言部分、または SORT や MERGE の手続きの中でのファイルの SORT または MERGE |
+| `check.sort.repeated` | MERGE が 2 回指定するファイル |
 | `check.objects.invoked` | INVOKED の verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれもない、または複数ある（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | 外部クラスのメソッドでも呼び出しプロトタイプでもない単位の PROCEDURE DIVISION 見出しにある INVOKED（HRLHLHOOXT08） |
 | `check.objects.inherited-data` | クラスが WITH DATA で得るデータで、もう一方のクラスのソースが見つからない、複数ある、読めない、同じソースである、または逆にデータを受け取るため不明なもの、または継承できないもの（15.2.1、HRLHLHOOXT02） |
@@ -200,6 +209,7 @@
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
+| `run.call.library-routine` | Cobaltite にないコンパイラのライブラリのルーチンへの `CALL` や `SET ... TO ENTRY`（[ライブラリのルーチン](library-routines.md)） |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
 | `run.sql.not-done` | SQL 文が結果のほかに求め、行わなかったもの。トレースなど |
 
@@ -284,6 +294,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - `refused_by` は、それを拒否するコマンドです。1 つのコマンドだけができないものには、`["java"]` のようにその名前だけがあります。
 - check 自身が見つけたエラー（定義されていない名前など）は繰り返されず、`refused_by` が付きます。
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
+- Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 
@@ -367,13 +378,14 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 - `diagnostics`：
   - ソースを読むときの診断。check と同じです。
   - `not-executable`：ソースにある、実行できないもの。
+  - `library`：Cobaltite にないコンパイラのライブラリのルーチンの `CALL` ごとの `warning`（[ライブラリのルーチン](library-routines.md)）。
   - そのあとに位置のない `info`：`assumed` はプログラムの動作が仮定にすぎない規則に依存すること、`unused` は入力の記述にあってプログラムが使わなかったもの。
   - 位置のない `warning`：`not-done` は SQL 文が結果のほかに求め、行わなかったもの。OpenESQL の `SET TRACELEVEL` のトレースなど。
 - `end`：実行の終わり方。
 
 | `end` | 何が起きたか | `exit` |
 |---|---|---|
-| `returned` | 実行単位が終わった：STOP RUN、または最初のプログラムの GOBACK | 戻りコードの下位 8 ビット |
+| `returned` | 実行単位が終わった：STOP RUN、または最初のプログラムの GOBACK | 戻りコード：下位 8 ビット、Windows では[数の全体](status.md#the-exit-status-on-windows) |
 | `error` | プログラムが誤ったこと、または未対応のことをした。`failure` が何をどこでかを示す | 3 |
 | `input` | 入力の記述がプログラムに合わない。何も実行していない | 3 |
 | `output` | プログラムの表示を書けなかった | 3 |

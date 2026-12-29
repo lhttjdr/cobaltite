@@ -819,18 +819,74 @@ fn micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557() {
     }
 }
 
-/// MFSYNC aligns COMP, COMP-X and COMP-5 of 2, 4 and 8 bytes by their size (HRCDRHCDIR83); the page
-/// does not tell the other sizes, nor how it goes with NOIBMCOMP (HRLHLHPDF40N).
+/// MFSYNC aligns COMP, COMP-X and COMP-5 of 2, 4 and 8 bytes by their size, up to its value, 4 without one (HRCDRHCDIR83).
+/// The page has no other size: such an item is uncertain. With IBMCOMP, which aligns them too, only "8" says the same.
 #[test]
-fn micro_focus_mfsync_is_uncertain() {
-    for usage in ["PIC S9(4) COMP", "PIC X(4) COMP-X", "PIC S9(9) COMP-5"] {
-        assert_eq!(mf_after_one_byte("$SET MFSYNC", usage), "B ?", "{usage}");
-        assert_eq!(mf_after_one_byte("$SET MFSYNC\"8\"", usage), "B ?", "{usage}");
+fn micro_focus_mfsync_hrcdrhcdir83() {
+    for (usage, [two, four, eight]) in [
+        ("PIC S9(4) COMP", ["B 2+2"; 3]),
+        ("PIC X(4) COMP-X", ["B 2+4", "B 4+4", "B 4+4"]),
+        ("PIC S9(9) COMP-5", ["B 2+4", "B 4+4", "B 4+4"]),
+        ("PIC X(8) COMP-X", ["B 2+8", "B 4+8", "B 8+8"]),
+        ("PIC S9(18) COMP", ["B 2+8", "B 4+8", "B 8+8"]),
+        ("PIC 9(2) COMP", ["B 1+1"; 3]),
+        ("PIC 9(6) COMP", ["B ?"; 3]),
+        ("PIC X(3) COMP-X", ["B ?"; 3]),
+    ] {
+        for (set, place) in [("MFSYNC\"2\"", two), ("MFSYNC\"4\"", four), ("MFSYNC", four), ("SYNC", four), ("MFSYNC\"8\"", eight), ("MFSYNC\"8\" NOIBMCOMP", eight)] {
+            assert_eq!(mf_after_one_byte(&format!("$SET {set}"), usage), place, "{set} {usage}");
+        }
+    }
+    for set in ["MFSYNC\"8\" IBMCOMP", "IBMCOMP MFSYNC\"8\""] {
+        assert_eq!(mf_after_one_byte(&format!("$SET {set}"), "PIC S9(9) COMP-5"), "B 4+4", "{set}");
+    }
+    for set in ["MFSYNC\"2\" IBMCOMP", "IBMCOMP MFSYNC"] {
+        assert_eq!(mf_after_one_byte(&format!("$SET {set}"), "PIC S9(9) COMP-5"), "B ?", "{set}");
     }
     assert_eq!(mf_after_one_byte("$SET MFSYNC NOMFSYNC", "PIC X(4) COMP-X"), "B 1+4");
     assert_eq!(mf_after_one_byte("$SET MFSYNC NOMFSYNC NOIBMCOMP", "PIC S9(4) COMP"), "B 1+2");
     // Other usages are not named on the page.
     assert_eq!(mf_after_one_byte("$SET MFSYNC", "POINTER"), "B 1+4");
+}
+
+/// COMP-6 (HRCDRHCDIR21): two digits in each byte without a sign; with "2", the default, one with S is as COMP-3. "1" is
+/// COMP (HRLHLHDRMF01U909 of Enterprise Developer 2.1) with the bytes of the table in compatibility-guide-32 of COBOL for UNIX, HP
+/// MPE/iX 5.0: from 11 digits on a null byte is before the item, which a redefinition of the item alone does not have.
+#[test]
+fn micro_focus_comp_6_hrcdrhcdir21() {
+    let data = "01 R. 05 A PIC 99 COMP-6. 05 B PIC 9(3) COMP-6. 05 C PIC X.";
+    for set in ["", "COMP-6\"2\"", "COMP-6\"3\""] {
+        assert_eq!(mf_layouts(&format!("$SET ADDRSV\"COMP-6\" {set}"), data), ["R 0+4", "A 0+1", "B 1+2", "C 3+1"], "{set}");
+    }
+    assert_eq!(mf_layouts("$SET ADDRSV\"COMP-6\"", "01 A PIC S99 COMP-6."), ["A 0+2"]);
+    let binary = |data: &str| mf_layouts("$SET ADDRSV\"COMP-6\" COMP-6\"1\"", data);
+    for (digits, before, size) in [
+        (1, 0, 1), (2, 0, 1), (3, 0, 2), (4, 0, 2), (5, 0, 3), (6, 0, 3), (7, 0, 4), (8, 0, 4), (9, 0, 5), (10, 0, 5),
+        (11, 1, 5), (12, 1, 5), (13, 1, 6), (14, 1, 6), (15, 1, 7), (16, 1, 7), (17, 1, 8), (18, 1, 8),
+    ] {
+        let found = binary(&format!("01 R. 05 A PIC X. 05 B PIC 9({digits}) COMP-6. 05 C PIC X."));
+        let end = 1 + before + size;
+        assert_eq!(found, [format!("R 0+{}", end + 1), "A 0+1".into(), format!("B {}+{size}", 1 + before), format!("C {end}+1")], "{digits}");
+    }
+    assert_eq!(binary("01 R. 05 B PIC 9(11) COMP-6. 05 C REDEFINES B PIC X(5)."), ["R 0+6", "B 1+5", "C 1+5"]);
+    // A redefinition of the item alone has no null byte of its own; one of its group has it, as the group has.
+    assert_eq!(binary("01 R. 05 B PIC 9(11) COMP-6. 05 C REDEFINES B PIC 9(11) COMP-6."), ["R 0+6", "B 1+5", "C 1+5"]);
+    assert_eq!(
+        binary("01 R. 05 G. 10 B PIC 9(11) COMP-6. 05 H REDEFINES G. 10 C PIC 9(11) COMP-6."),
+        ["R 0+6", "G 0+6", "B 1+5", "H 0+6", "C 1+5"]
+    );
+    // No page tells where the byte is in these.
+    for data in [
+        "01 R. 05 X PIC X(6). 05 C REDEFINES X PIC 9(11) COMP-6.",
+        "01 R. 05 B PIC 9(11) COMP-6. 05 H REDEFINES B. 10 C PIC 9(11) COMP-6.",
+    ] {
+        assert!(binary(data).iter().any(|l| l.ends_with('?')), "{data}: {:?}", binary(data));
+    }
+    assert_eq!(binary("01 R. 05 T OCCURS 2. 10 B PIC 9(11) COMP-6."), ["R 0+12", "T 0+6 x2", "B 1+5"]);
+    assert_eq!(binary("01 A PIC 9(11) COMP-6."), ["A 0+5"]);
+    assert_eq!(binary("01 R. 05 B PIC 9(11) COMP-6 OCCURS 2."), ["R ?", "B ?"]);
+    assert_eq!(binary("01 A PIC 9(19) COMP-6."), ["A ?"]);
+    assert_eq!(mf_layouts("$SET ADDRSV\"COMP-6\" COMP-6\"1\" IBMCOMP", "01 A PIC 99 COMP-6."), ["A 0+2"]);
 }
 
 /// ACUSYNC "changes SYNC to match ACU programs": a group with an item with SYNC is aligned on the

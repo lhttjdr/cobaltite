@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
-use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place};
+use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Reading};
 
 use crate::syntax::{position, unsupported, Result};
 use crate::texts::quoted;
@@ -25,7 +25,7 @@ pub const NOT_OUTSIDE: &str = "the arguments, the command line and the values of
 impl Translator<'_> {
     /// Whether a file of the program can have undefined bytes.
     pub fn tracks_undefined(&self) -> bool {
-        undefined::has_tracked(self.ir)
+        undefined::has_tracked_items(self.ir)
     }
 
     /// The program whose storage the marks which it makes are in, as `Cobol.forget` forgets only
@@ -116,9 +116,35 @@ impl Translator<'_> {
         self.hostfd_lines(reached)
     }
 
+    /// [MF] For a READ NEXT or PREVIOUS of a relative file whose RELATIVE KEY is followed after a locked record
+    /// (`undefined::follows_number`): the area of the key and the program which has it, as arguments.
+    pub fn followed_number(&mut self, file: FileId, by: Reading) -> Result<Option<String>> {
+        let keeps_addresses = self.world.all.iter().any(|(_, l)| undefined::keeps_addresses(l));
+        if matches!(by, Reading::Key(_)) || !undefined::follows_number(self.ir, file, keeps_addresses) {
+            return Ok(None);
+        }
+        let Some(number) = self.ir.files[file].keyed.as_ref().and_then(|k| k.number.as_ref()) else { return Ok(None) };
+        let area = self.watched_area(number)?.expect("a number which is followed is watched");
+        Ok(Some(format!("{area}, {}", self.owner())))
+    }
+
+    /// [MF] What `o` uses, all of it, with the RELATIVE KEYs which it uses for its file (`undefined::number_uses`).
+    fn all_uses<'o>(&self, o: &'o Operation) -> Vec<Cow<'o, Place>> {
+        let numbers = undefined::number_uses(self.ir, o).into_iter().map(|p| Cow::Owned(p.clone()));
+        undefined::uses(o).into_iter().map(Cow::Borrowed).chain(numbers).collect()
+    }
+
+    /// [MF] READ INTO after a record was read: the RELATIVE KEY can be a subscript of the item of INTO.
+    pub fn into_checks(&mut self, to: &Place) -> Result<Vec<String>> {
+        let ir = self.ir;
+        let used: Vec<&Place> = cobaltite_ir::unknown::place_uses(to).into_iter().filter(|p| !std::ptr::eq(*p, to) && undefined::is_number(ir, p)).collect();
+        self.check_places(&used)
+    }
+
     /// The `Cobol.Area` with the bytes of a place which can have undefined ones, if it can.
     pub fn watched_area(&mut self, p: &Place) -> Result<Option<String>> {
-        if !undefined::is_watched(self.ir, p) {
+        // JSON-STATUS is a field, read by `CobolMarkup.told` ([`Translator::path`]).
+        if !undefined::is_watched(self.ir, p) || undefined::is_json_status(p) {
             return Ok(None);
         }
         // The record area of a file, which a CALL uses (`undefined::call_uses`).
@@ -215,9 +241,10 @@ impl Translator<'_> {
         if !operations.iter().all(|o| undefined::is_followed(o)) || !ends.iter().all(|e| undefined::end_is_followed(e)) {
             // The marks of what its operations which are not followed can change are forgotten,
             // or all if that is not known (`undefined::forgotten`).
-            let forgotten: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
+            let forgotten: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(self.ir, o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
             // What they use is checked first (`undefined::forgetting_uses`).
-            let read: Vec<&Place> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::forgetting_uses(o)).collect();
+            let ir = self.ir;
+            let read: Vec<&Place> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::forgetting_uses(ir, o).into_iter().chain(undefined::number_uses(ir, o))).collect();
             for line in self.check_places(&read)? {
                 self.method.line(line);
             }
@@ -230,7 +257,7 @@ impl Translator<'_> {
             let mut forgets_all = false;
             for o in &operations {
                 if !undefined::is_followed(o) {
-                    match undefined::forgotten(o) {
+                    match undefined::forgotten(self.ir, o) {
                         Some(places) => set.extend(places),
                         None => {
                             forgets_all = true;
@@ -241,7 +268,7 @@ impl Translator<'_> {
                 }
                 // As the interpreter: a MOVE uses only the bytes which reach its receiving item.
                 let mut these: Vec<Cow<Place>> = match self.ir.carries_undefined {
-                    true => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
+                    true => self.all_uses(o),
                     false => undefined::used(self.ir, o),
                 };
                 // What goes to the system area is used at the end, see `end_uses`.
@@ -261,7 +288,7 @@ impl Translator<'_> {
                 self.method.line(line);
             }
             // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
-            let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(e)).collect();
+            let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(self.ir, e)).collect();
             let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || undefined::called(e).is_some());
             let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
             match forgotten.filter(|_| ends_known) {
@@ -276,8 +303,13 @@ impl Translator<'_> {
             }
             return Ok(());
         }
-        // What READ INTO moves is what was read.
+        // What READ INTO moves is what was read. The number of a READ by the RELATIVE KEY is used before it.
         if operations.iter().any(|o| matches!(o, Operation::Read { .. })) {
+            let ir = self.ir;
+            let read: Vec<&Place> = operations.iter().filter(|o| matches!(o, Operation::Read { .. })).flat_map(|o| undefined::number_uses(ir, o)).collect();
+            for line in self.check_places(&read)? {
+                self.method.line(line);
+            }
             return Ok(());
         }
         let is_move = carries_in(s);
@@ -293,7 +325,7 @@ impl Translator<'_> {
             };
             let mut these = match is_move || !self.ir.carries_undefined {
                 true => undefined::used(self.ir, o),
-                false => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
+                false => self.all_uses(o),
             };
             these.retain(|p| !set.iter().any(|s| same(s, &whole(p))) && !given.is_some_and(|g| std::ptr::eq(&**p, g)));
             used.extend(these);

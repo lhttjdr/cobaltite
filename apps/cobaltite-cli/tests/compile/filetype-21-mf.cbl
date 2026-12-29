@@ -1,7 +1,7 @@
       $SET FILETYPE"21"
       * FILETYPE"21", the files of RM/COBOL, is for indexed files only:
       * the others are those of the File Handler (GUID-8F9ACEE9), and
-      * the indexed file F is not opened, which would be refused
+      * the indexed file F is not opened, which would warn
       * (HRCDRHCDIR37); compiled as with run.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. FTYPE21.

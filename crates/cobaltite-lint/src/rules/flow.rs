@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::Model;
+use cobaltite_semantics::{text_of, Model};
 
 use crate::Settings;
 
@@ -16,7 +16,8 @@ pub const ALTER: &str = "lint.flow.alter";
 pub const GO_TO: &str = "lint.flow.go-to";
 
 /// A paragraph which a `PERFORM` runs and which also falls through into the next one: the flow of
-/// `check` says that control can go on from its end to what follows it (`Reach::falls_through`). Style.
+/// `check` says that control can go on from its end to what follows it. Not reported when it does so only inside the
+/// range of a `PERFORM ... THRU`. Style.
 pub const FALL_THROUGH: &str = "lint.flow.fall-through";
 
 /// A GO TO from a paragraph which an active PERFORM runs, to a procedure outside the range of that PERFORM.
@@ -31,16 +32,31 @@ pub const GO_TO_OUT_OF_RANGE: &str = "lint.flow.go-to-out-of-range";
 pub const REPEATED_WHEN: &str = "lint.flow.repeated-when";
 
 /// The values of each object of a `WHEN`, upper case outside literals, or `None` when it cannot be
-/// compared safely (a function call).
+/// compared safely (a function call). Literals keep their spaces; between other text one space stays
+/// where it parts two words, or a name from a minus sign: `N - 1` is not `N-1`.
 fn when_key(when: &Rc<Tree>) -> Option<Vec<String>> {
+    let is_word = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_');
     let mut out = Vec::new();
     for object in when.children_named("object") {
         let mut text = String::new();
-        for t in object.tokens() {
-            let s = t.text();
-            let literal = s.starts_with('\'') || s.starts_with('"') || s.chars().next().is_some_and(|c| c.is_ascii_digit());
-            let part = if literal { s.to_string() } else { s.to_uppercase() };
-            text.extend(part.chars().filter(|c| !c.is_whitespace()));
+        let mut is_apart = false;
+        let mut quote = None;
+        for c in text_of(&object).chars() {
+            if quote.is_some() {
+                text.push(c);
+                quote = quote.filter(|&q| q != c);
+                continue;
+            }
+            if c.is_whitespace() {
+                is_apart = true;
+                continue;
+            }
+            if is_apart && text.ends_with(is_word) && is_word(c) {
+                text.push(' ');
+            }
+            is_apart = false;
+            quote = Some(c).filter(|c| matches!(c, '"' | '\''));
+            text.extend(c.to_uppercase());
         }
         if text.contains("FUNCTION") || text.contains('%') {
             return None;
@@ -89,7 +105,7 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
 }
 
 /// A paragraph which a PERFORM which can be executed runs, and from whose end control can go on to
-/// what follows it ([`cobaltite_semantics::flow::Reach::falls_through`]).
+/// what follows it, other than inside the range of a `PERFORM ... THRU` which goes on there: that asks for it.
 pub(super) fn fall_through(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
     for p in &model.programs {
         let flow = &p.flow;
@@ -109,12 +125,14 @@ pub(super) fn fall_through(model: &Model, found: &mut Vec<(&'static str, Rc<Tree
                 }
             }
         }
+        let falls_out = super::falls_out(&p.procedures, flow, &reach);
         for (i, proc) in p.procedures.iter().enumerate() {
             if proc.is_section || flow.declaratives.contains(&i) {
                 continue;
             }
-            if performed[i] && reach.falls_through.get(i).copied().unwrap_or(false) {
-                found.push((FALL_THROUGH, proc.name_node.clone(), format!("paragraph {} is performed, and also falls through to the next one", proc.name)));
+            if performed[i] && falls_out[i] {
+                let to = if i + 1 < p.procedures.len() { "next one" } else { "end of the program" };
+                found.push((FALL_THROUGH, proc.name_node.clone(), format!("paragraph {} is performed, and also falls through to the {to}", proc.name)));
             }
         }
     }

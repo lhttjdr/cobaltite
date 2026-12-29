@@ -12,7 +12,7 @@
 - `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 - `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
-IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
+IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も、そのファイルの `USE` 手続きがなければ同様です（GnuCOBOL を除く。[sort-files.md](../../using/sort-files.md) を参照）。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
 
 `--input` を付けると、入力はそれを記述したファイルから来ます。[input.md](../../using/input/README.md) を参照してください。そこに書かれていないものはエラーです。`--input` がない場合、与えられたソースにないプログラムの `CALL` も、`ON EXCEPTION` がない限りエラーです。
 
@@ -26,9 +26,10 @@ IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/
 | パラメータ | 同じく `BY VALUE` で、大きさと種類が同じもの | 同じく `BY VALUE` で、`COMP-5`（短くてもよい）、または同じ `COMP-1` か `COMP-2` |
 | `BY REFERENCE` または `BY CONTENT` の数字定数 | 拒否 | 4 バイトの `COMP-5` 項目。小数部がある場合や大きい場合は 8 バイト |
 | `CALL ... RETURNING` | 相手のプログラムの見出しの `RETURNING` の後の項目。同じ記述が必要 | 相手のプログラムの `RETURN-CODE` |
+| プログラムがその項目の添字を変えたとき | プログラムが戻ったときに添字が指す要素。値は `MOVE` の規則で転記され、添字と長さは "evaluated immediately before the data is moved into that receiving field"（Enterprise COBOL 6.4 Language Reference の 323 ページと 401 ページ） | プログラムが戻ったときに添字が指す要素 |
 | 見出しの `RETURNING` | 呼び出されるプログラムで、入れ子でないもの | 拒否：cobc はその項目に記憶域を割り当てず、使うとクラッシュする |
 
-RM/COBOL について（`by-value = "giving-by-reference"`、RM/COBOL 12 の Language Reference Manual の 189-191 ページと 283 ページ）：`BY VALUE` はありません。`CALL` と見出しの `GIVING` または `RETURNING` は、`USING` の後のもう一つの `BY REFERENCE` の引数です。見出しでは `USING` の前にも書け、その項目は `LINKAGE SECTION` のレベル 01 か 77 で、`REDEFINES` のないものです。`CALL` の `USING` の引数が少なくても、項目は `GIVING` の項目に渡ります。見出しに `GIVING` がなければ `CALL` の項目は変わらず、`CALL` になければ見出しの項目は `ADDRESS OF` の作用対象にしかならず、それは `NULL` です。インタプリタとコンパイルしたプログラムでテストしています（`apps/cobaltite-cli/tests/compile` の `giving-rm`）。Java は RM/COBOL を拒否します。
+RM/COBOL について（`by-value = "giving-by-reference"`、RM/COBOL 12 の Language Reference Manual の 189-191 ページと 283 ページ）：`BY VALUE` はありません。`CALL` と見出しの `GIVING` または `RETURNING` は、`USING` の後のもう一つの `BY REFERENCE` の引数です。見出しでは `USING` の前にも書け、その項目は `LINKAGE SECTION` のレベル 01 か 77 で、`REDEFINES` のないものです。`CALL` の `USING` の引数が少なくても、項目は `GIVING` の項目に渡ります。見出しに `GIVING` がなければ `CALL` の項目は変わらず、`CALL` になければ見出しの項目は `ADDRESS OF` の作用対象にしかならず、それは `NULL` です。これはまだ実行できません：RM/COBOL では、プログラム名の大文字と小文字を区別するかどうかがどのマニュアルにもないので（`URR042`）、`run` とコンパイルしたプログラムはすべての `CALL` を拒否し、`run.pointers` の規則がないので `ADDRESS OF` も拒否します。Java は RM/COBOL を拒否します。
 
 Micro Focus については、その Language Reference によります：
 
@@ -49,8 +50,10 @@ Micro Focus については、その Language Reference によります：
   - プログラムがほかのプログラムに返すものの大きさは、アドレスの大きさです（HRLHLHPDF804）。状態としてだけ合う項目や整数は、呼び出されたプログラムではその文で実行を終えます。呼び出し元にだけ合うものは、そのプログラムから始まる実行の前に拒否します。
   - 状態には `COMP-5` の項目が必要です。HRLHLHPDFC06 はオペレーティングシステムが期待する型と用途を求めており、ほかのものから何が渡されるかは示していません。ほかの数値（`PICTURE` に小数部や `P` のある `COMP-5` の項目を含む）、文字、集団項目、項目の一部は [UCA041](../../unspecified-behaviour.md#登録済みの点) です。どのプログラムの `STOP RUN` も、最初に実行されるプログラムの `GOBACK` も、何かが動く前に拒否します。呼び出されるだけのプログラムには影響しません。ポインターはどのレベルでも拒否します。代わりに何を書くかは[使い方のページ](../../using/status.md)にあります。
   - `STOP RUN` の整数の後の `SIZE` は拒否されます：構文図にしかないからです（HRLHLHPDFC20IMG）。
-- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。`RETURNING` を持つプログラムでは、IBM と同じく、両方の項目の記述が同じでなければなりません。
-  - コンパイルしたプログラムでは未対応：文字、項目の一部、`USAGE POINTER` の項目、`ADDRESS OF` が、`GIVING` のない `CALL` に返される場合。`run` と Java はそれを `RETURN-CODE` に移します。コンパイルしたプログラムはそこでメッセージを出して終わります。
+- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、プログラムが返したものを、その用途が何であっても `MOVE` として受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。`RETURNING` を持つプログラムでは、IBM と同じく、両方の項目の記述が同じでなければなりません。
+  - `GIVING` のない `CALL` に返す文字は、項目の一部、ポインタ、アドレスのものも含めて、数字でなければなりません。そうでなければ実行はエラー 163 で終わります。未対応：オブジェクト参照を返すプログラムを Java は拒否します。Java ではオブジェクト参照にバイトがないからです。
+  - `GIVING` の後の項目は、`CALL` の前に添字が指していたものです。プログラムが添字を変えても同じです：ANSI X3.23-1985 の 4.3.8、IV-18 ページ（[証拠](../../../evidence/README.md#subscript-of-returning)）。`run`、コンパイルしたプログラム、Java は同じ動作をします。プログラムが `LINKAGE SECTION` の項目のアドレスを設定すると、値は `CALL` の後に項目がある場所に入ります。プログラムの見出しに `RETURNING` があれば、項目は `CALL` のときから見出しの項目の記憶域です（HRLHLHDPF602）：値は `CALL` のときに項目があった場所に入り、アドレスがなければ実行はそこで終わります。そのような項目の `ADDRESS OF` を引数にするプログラムは、Java はまだ対応せず拒否します。
+  - `GIVING` や `RETURNING` の後には、`T(2:4)` のように項目の一部を書けます。部分参照は、英数字項目を書けるところならどこでも使えます（HRLHLHCLANU045F005）。設定されるのはその部分だけで、開始位置は `CALL` の前の値です。その部分は返される値と同じ大きさでなければならないので、長さを項目や式で書いた場合も、`CALL` の前の値を使います。大きさが違うか、項目の終わりを越えると、実行はプログラムに入る前にそこで終わります。`INVOKE` の `RETURNING` の後にも項目の一部を書けます（HRLHLHPDF90D）。クラスライブラリのメソッドでも同じで、返すものはその部分より短くてもかまいません。`INVOKE` の項目は、クラスの初期化の前、またクラスライブラリが "hash" などのメソッドを呼ぶ前に、一度だけ決まります。IBM は `CALL` でも `INVOKE` でも項目の一部を認めず（Enterprise COBOL 6.4 Language Reference の 323 ページと 364 ページ）、cobc 3.2 も `CALL` で受け付けません。
 - プログラムまたはメソッドの見出しの `RETURNING` の項目は、`CALL` または `INVOKE` の `RETURNING` の後の項目の記憶域そのものです："the storage for the returning item is allocated in the activating source unit"（HRLHLHDPF602、古い版では HRLHLHPDF307、[証拠](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字でもほかの項目でも、どの版でも同じです：
   - 呼ばれるプログラムからは、項目がもともと持つ値が見えます。2 回目の呼び出しでも、再帰呼び出しでも同じです。項目を設定しなければ、値はそのまま残ります。
   - そこに入れたものはすぐに反映され、別の名前からも見えます。たとえば `USING` の後にもある同じ項目や、メソッドが使うオブジェクトのデータです。
@@ -442,10 +445,10 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
   - 探した記録：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)、および[登録集を探した記録](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again)。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
-ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ028`（[unspecified-behaviour.md](../../unspecified-behaviour.md#登録済みの点)）。
+ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ042`（[unspecified-behaviour.md](../../unspecified-behaviour.md#登録済みの点)）。
 
 - メッセージは、プログラムがそこで行うことの後に、コード、点、調べたものを示します。
-- `[unspecified]` と `--unspecified` のどのレベルも受け入れません。文に取れる値がないためです。
+- `[unspecified]` と `--unspecified` のどのレベルも受け入れません。文に取れる値がないためです。値があるのは `UXJ029`、`UXJ030`、`UXJ032` から `UXJ035`、`UXJ039` から `UXJ042` の `unguaranteed` だけです。
 - 実行中に出会う点は実行前に決まるので、コンパイルしたプログラムも同じ文で拒否します。
 - テスト：`crates/cobaltite-interp/tests/unspecified_markup.rs` の `markup_points_are_refused_at_every_level` と、`apps/cobaltite-cli/tests/compile` の `markup-unspecified-mf`。
 
@@ -453,11 +456,26 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
 
 Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 以降）と `JSON PARSE`（GUID-B0078DBA、5.0 以降）のページとその付録、コード（GUID-199F7690、GUID-77942915）、特殊レジスタ（HRLHLHCLANU020。`JSON-CODE` と `JSON-STATUS` は `S9(9) BINARY`）は IBM のものの翻訳です：数字とテキストの変換とトリミング、名前、エスケープ、`NAME`、`SUPPRESS`、`CONVERTING … BOOLEAN`、`OMITTED`、`COUNT`、`JSON-CODE` 1。そこで IBM の実装を使い、次の点が異なります：
 
-- テキストは UTF-8、国別の受け取り側なら UTF-16 です。`ENCODING`、`INDICATING`、`IGNORING`、`CONVERTING … NULL` はなく、エラーです。国別項目は[拒否されます](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)。
+- テキストは UTF-8、国別の受け取り側なら UTF-16 です。`ENCODING` はなく、エラーです。国別項目は[拒否されます](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)。
+- `INDICATING`、`IGNORING`、`CONVERTING … NULL` と集団項目の添字 `ALL` は、Visual COBOL 11.0（レベル 24）のとおりです（c5hUvFM3~REdTprn24lLIg、rO5PKRtYxXpyRfrc_2cbqw、ap9ZLBEBQgJvQ8RYDXbucA）：
+  - 句の働きは IBM 6.4 と同じです。`CONVERTING` のある項目に `IGNORING` を書くとエラーです。IBM では `NULL` からの変換のときだけエラーです。
+  - `JSON PARSE` の標識は集団項目の外にあってもかまいません。項目の名前がテキストにないときも「null ではない」の値が入ります。
+  - どのページも述べていないものは拒否します：標識の付いた null の後の `JSON-STATUS`、表より短い配列、標識への `NAME` や `SUPPRESS`、テキストにある標識の名前（`UXJ032` から `UXJ035` と `UXJ039` から `UXJ042`。`unguaranteed` に値があります）、互いに矛盾する句（`UXJ036`、`UXJ037`）、名前のある表への `ALL`（`UXJ038`）。[プログラムへの影響](../../using/json-null.md)。
 - `JSON PARSE` は `CONVERTING` のない `true` または `false` に `JSON-CODE` 105 を（IBM：107）、`SUPPRESS` が除く項目の名前に `JSON-STATUS` 2 を与えます（その付録 E）。その項目がないかのように扱います。
 - `JSON-CODE` には 102、103、107、108 がなく、`JSON-STATUS` 4 もありません。そこでプログラムの実行時に次を拒否します：JSON の値の後のテキスト、一つのオブジェクトに二度ある名前、配列である JSON テキスト。数字でない項目への JSON の数（IBM は整数として転記します）と、名前がテキストにない項目の `SUPPRESS`（唯一の例では名前があります）も拒否します。
-- `JSON GENERATE` はプログラムの実行時に次を拒否します：出現のない表（文のページは `[]` と書き、その付録 B は表を省くか `null` とします）、何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
-- `WITH DETAIL` は IBM と同じく拒否します：実行時のメッセージを書くためです。
+- データ名の先頭の `#` は JSON の名前に含まれません（Visual COBOL 11.0 の AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg）。除かれるのは一つだけで、`XML GENERATE` でも同じです（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` で指定した名前では残ります。それより古い版は触れておらず、ここでは同じ規則です。[プログラムへの影響](../../using/json-names.md)。
+- 出現のない表に、`JSON GENERATE` は `[]` を書きます（Visual COBOL 11.0 の c5hUvFM3~REdTprn24lLIg、一般規則 8。Enterprise Developer 12.0 のチュートリアルの出力、cpb1742952288102）。JSON GENERATE の付録 B（GUID-6466D4E3）は、そのような表だけを持つ集団項目を `null` とします。チュートリアルはその集団項目を `"children":{"child":[]}` と示すので、付録 B では決まりません。
+- `OCCURS DEPENDING ON` のある表の後の項目：
+  - 省略値の `NOODOSLIDE` では、`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` はそのような項目のある集団項目を受け付けます。表は実際にある出現だけになり、後の項目はすべての出現の領域の後にあるままです（Enterprise Developer 2.1 の HRLHLHPDF40F）。`ODOSLIDE` では出現のすぐ後にあります。Java はこれにまだ対応していません。
+  - 出現の数は `OCCURS` の integer-1 から integer-2 まででなければなりません（同じページの一般規則 4b）。`1 TO` では、チュートリアルのとおり 0 でもかまいません（abk1742952287635）。それ以外の数では、実行がその文で終わります。[プログラムへの影響](../../using/json-tables.md)。
+  - `ODOSLIDE` がなければ、`DEPENDING ON` のある表を中に持つ表は拒否します（GUID-C0AA0079）。
+  - `MOVE` などほかの文では、`NOODOSLIDE` で表の後に項目がある集団項目はすべての反復を持ちます（[影響を受けるプログラム](../../using/occurs-count.md)）。
+  - 受け取り項目、`COUNT` の項目、テキストのどれかが、表に今はない出現の領域にあると、実行が終わります。その領域が集団項目の一部かどうかを述べるページがないためです（`UXJ031`）。
+- `JSON PARSE` はプログラムの実行時に、英数字項目への ASCII 以外の文字を拒否します。そこでのコードページを述べるページがないためです（`UXJ029`）。`--unspecified UXJ029=unguaranteed` はソースのエンコーディングで入れます。
+- `JSON GENERATE` はプログラムの実行時に次を拒否します：何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
+- `JSON PARSE WITH DETAIL` は、書くメッセージがなければ、この句がないときと同じに実行します（ap9ZLBEBQgJvQ8RYDXbucA）。
+  - `JSON-CODE` や `JSON-STATUS` の理由ごとに一つのメッセージがあり、どこに、どの順で書かれ、オフセットをどう数えるかを述べるページがありません（`UXJ030`）。そのとき実行はこの文で終わります。
+  - `--unspecified UXJ030=unguaranteed` は警告を出し、コードの表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）の文をエラー出力に書きます。
 
 ### Micro Focus の XML
 
@@ -466,7 +484,7 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
 - `XML PARSE` は `&` を含む文書をプログラムの実行時に拒否します：参照について `XMLPARSE` のページは、ネイティブコードの `COMPAT` がそれを別のイベントとして返し、JVM の `XMLSS` がテキストとつなげることしか述べておらず、ネイティブコードの `XMLSS` がどうするかは書かれていません。宣言されていない接頭辞も拒否します：IBM はこれに警告を返しますが、XMLSS のコード（HRLHLHAXME01）には戻りコード 0、`C`、10、18 しかありません。一致しない終了タグは IBM と同じく `000C3035` です。
 - `XML GENERATE` は XML が持てない文字を、`hex.` に名前を続けた要素にバイトの 16 進で書きます。IBM と同じですが、`XML-CODE` は 0 のままです。400 が唯一のコードだからです。16 進の数字がすべて 0 から 9 のバイトだけをこのように書きます。英字が大文字か小文字か、属性と内容ではどうするかをページが述べていないためです。それ以外はプログラムの実行時に拒否します。
 - `ENCODING` は注記にすぎず、テキストは UTF-8 です。国別の項目、`RETURNING NATIONAL`、`XML-NTEXT`、`XML-NNAMESPACE`、`XML-NNAMESPACE-PREFIX` は[拒否します](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)。
-- ページが述べていないため拒否するもの：`WITH XML-DECLARATION`（エンコーディングは国別の受け取り側についてしか書かれていない）；中身のない要素（`XML GENERATE` がプログラムの実行時に拒否する）；`xml` で始まる名前（数字で始まる名前に `_` が付くことしか書かれていない）；ASCII 以外の文字；JSON と同じく `COMP-1`、`COMP-2`、出現のない表。
+- ページが述べていないため拒否するもの：`WITH XML-DECLARATION`（エンコーディングは国別の受け取り側についてしか書かれていない）；中身のない要素（`XML GENERATE` がプログラムの実行時に拒否する）；`xml` で始まる名前（数字で始まる名前に `_` が付くことしか書かれていない）；ASCII 以外の文字；JSON と同じく `COMP-1` と `COMP-2`；出現のない表（`UXJ002`）。
 
 Enterprise Developer と Visual COBOL 3.0〜11.0 のページ（`XML GENERATE`、HRLHLHPDFC0G。`XML PARSE`、HRLHLHPDFC0F。`XMLPARSE`、GUID-958A71F1。特殊レジスタ、HRLHLHCLANU020）を読み、これらの点で一致しています。未解決の 4 点はどれにも書かれていません：
 
@@ -557,7 +575,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ## Micro Focus で存在しないファイル
 
-既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` では `I-O` は 35 になります。そのときそのようなファイルの `EXTEND` は拒否します。`OPEN` はファイルが作られるとし、指令はエラーとしているからです。
+既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 
 ## IBM のファイルの環境変数
 
@@ -610,7 +628,7 @@ OPEN のとき、ファイルを作る前に拒否するもの：
 - 最後より前の空の項目。最後の空の項目（ページ自身の `dd_dir=/a/b;/c/d;` のように）は無視しますが、ファイルがどのパスにもなく、リストの要素を除いた名前の場所にあるときは拒否します。その空の項目はカレント ディレクトリを表すかもしれず、ページは述べていないためです。
 - ライブラリ、つまり `.lbr` を含む項目（ライブラリ名、BKFHFHNAMES010）。ここでは行いません。
 - COBDATA が設定されているとき：区切り文字のないリストのパス、または `DIALECT"ACU"` でのリスト全般。COBDATA がリストのパスにも適用されるかをどのページも述べていないためです。
-- Java では、`SEARCHONCREATE` が最初以外のパスまたは上の拒否のどれかを示しうる `OUTPUT` で、ファイル ハンドラー構成ファイルがあるとき。Java はそのファイルを読まないためです。
+- Java では、`SEARCHONCREATE` が最初以外のパスまたは上の拒否のどれかを示しうる `OUTPUT` で、ファイル ハンドラー構成ファイルがあるとき。Java はその中の `SEARCHONCREATE` を読まないためです。
 
 Object COBOL 4.1 と COBOL 3.2 には複数パスの独自の規則があります（下記）。テスト：`cobaltite-runtime` の `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`、`cobaltite-interp` の `micro_focus_2_3_files` のプログラム（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`、`output_of_lists_before_4_0_sp2_fhname`）、`cobaltite-java` の `path_lists_bkfhfhnames009` と `path_lists_refused_bkfhfhnames009`。
 
@@ -700,7 +718,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 `DIALECT"ACU"` でコンパイルすると、サブパスを含む名前も、含まない名前と同じく COBDATA の各場所で探します。「RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります」（Enterprise Developer と Visual COBOL 3.0 から 11.0 の HRENRHENVV01）。
 
 - そのため `COBDATA=/a:/b` のとき、`d/in.txt` は `/a/d/in.txt` と `/b/d/in.txt` のうち最初に読めるものです。
-- ここでそうするのは `DIALECT"ACU"` だけです。`DIALECT"RM"` のあるプログラムは実行の前に、`"0"` と `"8"` 以外の `IDXFORMAT`（`FILETYPE"21"` もこれを設定します）は索引ファイルを開くところで拒否し（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）、`ACU` 指令だけでは DIALECT ではありません。
+- ここでそうするのは `DIALECT"ACU"` だけです。`DIALECT"RM"` のあるプログラムは実行の前に、`"0"`、`"8"`、`"21"` 以外の `IDXFORMAT` は索引ファイルを開くところで拒否し（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）、`ACU` 指令だけでは DIALECT ではありません。
 - 拒否するもの：ルートからの名前（`/` か `\` で始まるもの、Windows ではドライブ付きのもの）。場所の後に付けるかどうかをページが述べていないためです。
 - テスト：`cobaltite-runtime` の `cobdata`、`cobaltite-java` の `cobdata_subpaths`、`cobaltite-cli` のコンパイル テストの `cobdata-acu-mf`（インタープリターとネイティブ・コード）。
 
@@ -935,6 +953,9 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
   - `UFI035`：1 つのレコードをロックするファイルが、別の文の失敗の後もロックを持っているか。
   - `UFI036`：`UNLOCK` が、実行単位の別の `SELECT` が同じパスでロックしたレコードも解除するか。
   - `UFI037`：`READ NEXT` または `PREVIOUS` の後、`RELATIVE KEY` がロックされたレコードの番号になるか。項目がすでにその番号なら問題になりません。
+    - プログラムは `READ` の後も続き、項目に何かが入る前に最初にそれを使う文で拒否します。レコードのロックが外れるまで読むだけのループは拒否しません。項目を元のままにする文は、何も入れていません。`ON SIZE ERROR`、`RETURNING` のある `CALL` の `ON EXCEPTION`、その項目に入れる文字のない `UNSTRING` がそうです。
+    - 項目を含む集団項目の使用（その `MOVE` など）、項目への `STRING`、キーによる `READ`、`START`、順アクセスでない `WRITE`、`REWRITE`、`DELETE`、項目または同じレコードでその前にある項目を渡す `CALL` も使用です。
+    - 使用を追跡できない場合は `READ` で拒否します。項目が `GLOBAL` か `EXTERNAL` のとき、`LOCAL-STORAGE`、`LINKAGE SECTION`、ファイルのレコードにあるとき、そのアドレスを取るとき、`CALL` が項目を `BY REFERENCE` で渡し、実行中のプログラムのどれかが `LINKAGE` の項目のアドレスを取るか `STICKY-LINKAGE"2"` を使うとき、またはそのプログラムが戻る前に再び呼ばれうるとき、またはプログラムに画面の文、`XML`、`JSON`、`EXEC CICS`、`EXEC DLI`、`INVOKE`、`USE FOR DEBUGGING` があるときです。
 - **レコードを共有しない場合**。2 つのファイルが互いのロックと変更を見るのは、メモリ上のレコードを共有しているときだけです。共有しない次の場合は、両方が `INPUT` でなければ 2 つ目の `OPEN` を拒否します：
   - 1 つのファイルの 2 つのハード リンクで開く場合。UNIX ではデバイスとファイルの番号で、Windows ではボリュームのシリアル番号とファイル インデックスで見分けます。一部のネットワーク ドライブのように Windows がこれらを返さないときは、両方が読むだけの場合か、2 つのファイルの作成日時が異なる場合を除いて、2 つ目の `OPEN` を拒否します。
   - 最初の `OPEN` の後に、ほかのもの（プログラムが起動したコマンドなど）がディスク上の索引ファイルを変更した場合。
@@ -1099,9 +1120,9 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 - 既定値だけを受け入れ、他の値はここでは実装していないとして拒否：`noretry_on_decl`（RETRYLOCK のロック レコードの再試行）、`skip_on_lock`（NODETECTLOCK でロックされたレコードの後の READ NEXT）、`same_proc_excl_detection`（TRUE では同じ実行単位の OPEN が他の実行単位と同じ検査を受け、"file locked" 9/065 になります：3.2 のリリースノート、User Guide pp. 35・36、Vol 1 p. 30。実行単位の中でのこの検査はここでは実装していません）。
 - `isam_open_key_check` は両方の値を受け入れ、3.2 のプログラムが索引ファイルを OPEN するときにキーを検査するかを決めます。
   - TRUE は OPEN 時にキーを検査し、矛盾すれば 39 です（Language Reference p. 58 の OPEN 規則 6、p. 80 の状態 39、p. 85 の Fixed File Attributes、リリースノートの "ISAM Key Check"）。
-  - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがレコードと合わない OPEN は、NOKEYCHECK と同じく拒否します。これは点 `URR054` で、どのレベルも受け入れません（NOKEYCHECK は `URR055`）。レベル 10 だけの場合は普通の拒否のままで、製品の指定を求めます。合っていれば TRUE と同じです。
+  - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがファイルのキーでないか、レコードと合わない OPEN は拒否します。これは点 `URR054` で、どのレベルも受け入れません（NOKEYCHECK は `URR055`）。レベル 10 だけの場合は普通の拒否のままで、製品の指定を求めます。合っていれば TRUE と同じです。
   - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルは、このファイルの内容にかかわらずキーを検査します（KEYCHECK、HRCDRHCDIR3Z）。
-  - 未対応：作成時のキーがプログラムと違い、ほかに開かれていないファイルに対する状態 39（HRLHLHPDF209、HRLHLPDF613U907）。ファイルは自分のキーを保存しないので、見つかるのはレコードと矛盾するキーだけです。たとえば `DUPLICATES` のないキーに同じ値が 2 回あるときです。それ以外では `OPEN` は 00 を返し、レコードはプログラムのキーで読まれます。`run`、コンパイルしたプログラム、Java のどれでも同じです。
+  - Micro Focus のプログラムが作成する索引ファイルは自分のキーを記録し、違うキーのプログラムは 39 になります（HRLHLHPDF209、HRLHLPDF613U907）。`run`、コンパイルしたプログラム、Java のどれでも同じです。記録のないファイルは、レコードがキーと矛盾するときだけ 39 で、それ以外は 00 です：[索引ファイルとそのキー](../../using/indexed-files.md)。
   - 最初のプログラムが後のレベルの実行では、ファイルはそのレベルの規則で読まれ、その規則に `isam_open_key_check` はありません。そこでの 3.2 のプログラムはファイルの設定がわからないので、そのような OPEN は拒否し、メッセージはどのレベルがファイルを読んだかを示します。
   - Java は 3.2 とレベル 10 のすべてのファイルを実行前に拒否するので（上のファイル名マッピング）、そのような OPEN には至りません。コンパイルしたプログラムは `run` と同じです。
 - 既定値だけを受け入れ、他の値は点 `URR044`（未規定の動作）です。ページが実行の結果を述べていないためです：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19。Vol 1 p. 59 は長すぎる名前に "a file status error" とだけ述べ、コードはありません）。
@@ -1134,18 +1155,35 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 | --- | --- |
 | `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`（15 個） | どの値も。速度、メモリ、トレース、ログ、Fileshare、ディスク上でのファイルの持ち方だけを変えるため |
 | `WRITETHRU` | デフォルトの `OFF` と `ON`（HRFLRHEXFH26）。どのタグの下でも、実行のすべてのファイルに効きます。[ディスクへの直接の書き込み](#writing-through)を参照。小文字の `on` を含むほかの値の働きを述べたページはないので、実行は始まる前に止まります。Java でも同じです |
-| `IDXFORMAT` | デフォルトの `0` と、`0` と同じ `8`（「8 と同等」、HRFLRHEXFH15）。`17` ～ `21` は `[XFH-DEFAULT]` の下には置けず（HRFLRHEXFH15）、そこでは拒否します。その他の形式も受け付けますが、索引ファイルを開く文（`OPEN`、または `USING`、`GIVING` 付きの `SORT`、`MERGE`）を持つ実行を、開始時、最初の文の前に拒否します。ただしプログラムに `IDXFORMAT` 指令があれば、指令がこのファイルより優先します |
+| `IDXFORMAT` | デフォルトの `0` と、`0` と同じ `8`（「8 と同等」、HRFLRHEXFH15）。`17` ～ `21` は `[XFH-DEFAULT]` の下には置けず（HRFLRHEXFH15）、そこでは拒否します。その他の形式も受け付けますが、索引ファイルを開く文（`OPEN`、または `USING`、`GIVING` 付きの `SORT`、`MERGE`）を持つ実行を、開始時、最初の文の前に拒否します。ただしプログラムに `IDXFORMAT` 指令があり、それがこのファイルより優先する場合は除きます。どちらが優先するかは[リリースによります](#directives-and-the-file-handler-configuration-file) |
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | プラットフォームのデフォルトだけ（Windows では `0`、`ON`、`0D0A`、`0D0A`、UNIX では `1`、`OFF`、`0A`、`0A`）。プラットフォームがわからなければ拒否 |
 | `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | まったく受け付けません。デフォルトがなく、その働きをここでは行わないため |
 | `MAXSTRIPEDIGITS`、`MAXSTRIPEFILES`、`MAXSTRIPESIZE`、`STRIPENAMETYPE`、`STRIPING`（ストライプ化、BKFHFHCNFGS008） | デフォルトだけ。`2`、`16`、`1073741824`（1 GB）、`0`、`OFF` |
 | `SEARCHONCREATE` | デフォルトの `OFF`、および `[XFH-DEFAULT]` の下の `ON`。このとき OPEN OUTPUT はリストの各パスでファイルを探します（HRFLRHEXFH29、[ファイルの環境変数：Micro Focus](#ファイルの環境変数micro-focus) を参照）。ほかのタグの下の `ON` は拒否します："[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
-| その他の 43 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8` |
+| その他の 43 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8`。書いた `KEYCHECK=ON` が `NOKEYCHECK` のあるプログラムに与える影響は[リリースによります](#directives-and-the-file-handler-configuration-file) |
 
-`IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
+<a id="directives-and-the-file-handler-configuration-file"></a>
+**指令とファイル ハンドラー構成ファイル。** どちらに従うかはリリースによります：
 
-`FILETYPE` 指令（Visual COBOL 11.0 の HRCDRHCDIR37、12.0 の nip1742952235334）は、`"0"`（既定値）と `"21"`（RM/COBOL のファイル）を受け付けます。`"21"` は Enterprise Developer と Visual COBOL の 2.2 Update 2 以降にあります（2.1 から 2.2 Update 1 のページでは 12 から 255 が予約済みです）。ほかの値は拒否します。`FILETYPE"integer"` は `IDXFORMAT"integer"` をただちに設定します：`"0"` は `IDXFORMAT"0"` を設定するので、直接指定した `IDXFORMAT"0"` と同じくファイル ハンドラー構成ファイルに優先し（`filetype-0-extfh-mf`）、後で指定した `IDXFORMAT` は `"21"` が設定した形式を変えます。`$SET`：任意。プログラムの中の `$SET FILETYPE"0"` は何も設定を変えないので、それのあるプログラムはないときと同じように実行します。プログラムの中の `$SET FILETYPE"21"` は `IDXFORMAT"21"` と同じく拒否します。
+| リリース | プログラムとファイルの `IDXFORMAT` | `NOKEYCHECK` とファイルに書いた `KEYCHECK=ON` |
+| --- | --- | --- |
+| COBOL 3.2 以前、レベル 13 から 15 | 未確定：拒否します。[UFI050](../../unspecified-behaviour.md#登録済みの点)。`unguaranteed` では指令 | 未確定：拒否します。[UFI051](../../unspecified-behaviour.md#登録済みの点)。`unguaranteed` では指令 |
+| Object COBOL 4.1（レベル 10） | 指令。ただし指令が `"0"` ならファイル（Server Express の mgdirs） | 同上 |
+| Server Express、レベル 11 | ファイル（mgdirs） | ファイル：キーが違えば `OPEN` で 39。`[XFH-DEFAULT]` 以外のタグの下にあれば、実行を開始時に拒否します |
+| Net Express、レベル 12 | ファイル。これは当方の選択です。Net Express 5.1 の mgdirs は Server Express しか挙げていないので、同じ世代の Server Express と同じに扱います | 同上 |
+| Enterprise Developer、Visual COBOL、レベル 16 以降 | 指令（HRCDRHCDIR3N、HRFLRHEXFH15） | 未確定：拒否します。UFI051。HRCDRHCDIR3Z と HRFLRHEXFH1C が矛盾するためです |
 
-`FILETYPE"21"` では、索引ファイルだけが RM/COBOL の形式になります："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13）。`INTEROP=RM` はここでは拒否します（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）。そのため記録順ファイル、行順ファイル、相対ファイルは指令なしとバイトごとに同じで、拒否は索引ファイルを開く文で起こります：`OPEN`、および `USING` か `GIVING` のある `SORT` か `MERGE`。既存の RM/COBOL ファイルに `FILETYPE"21"` を求めるページ（sjz1742952238557、GUID-DE0AF376）は編成を挙げていないので、編成を挙げているページに従います。`FILETYPE"21"` では、後で `IDXFORMAT` を指定しても、すべてのファイルの状態が RM/COBOL の状態になります："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 から 11.0 の BKCGCGRMSCS003、12.0 の uxs1742952241456）。そのため `FILE STATUS` と `FILETYPE"21"` のあるプログラムは、ファイルの編成にかかわらず、実行の前に拒否します。`IDXFORMAT"21"` だけでは状態は変わりません。
+- このファイルが影響するのは、索引ファイルを開く文を持つ実行だけです。両方が `0` か `8` なら、結果は優先順位によりません。
+- ここで扱わない形式の指令は、ファイルが優先する場合でも、プログラムの検査時に拒否します。
+- `run`、コンパイルしたプログラム、Java の動作は同じです。Java のコードから `main` を通さずに起動した翻訳プログラムは、最初の文の前にこのファイルを読みます。
+- その他のオプションのうち、Java が読むのは `WRITETHRU` と `CONVERTSTATUS` だけです。
+- テスト：`cobaltite-cli` の `file_cases` の IXF-109 から IXF-111 と IXF-142 以降の行、`cobaltite-rules` の `every_release_has_its_order_of_directive_and_handler_file`。
+
+`IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。`"21"`（2.2 Update 2 から）では、索引ファイルの形式は指令がないときと同じで、RM/COBOL の形式ではなく、エラー出力がファイルごとに一度知らせます。RM/COBOL の印があるファイルは `OPEN` で拒否し、そのまま残します。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
+
+`FILETYPE` 指令（Visual COBOL 11.0 の HRCDRHCDIR37、12.0 の nip1742952235334）は、`"0"`（既定値）と `"21"`（RM/COBOL のファイル）を受け付けます。`"21"` は Enterprise Developer と Visual COBOL の 2.2 Update 2 以降にあります（2.1 から 2.2 Update 1 のページでは 12 から 255 が予約済みです）。ほかの値は拒否します。`FILETYPE"integer"` は `IDXFORMAT"integer"` をただちに設定します：`"0"` は `IDXFORMAT"0"` を設定するので、ファイル ハンドラー構成ファイルとの優先順位は直接指定した `IDXFORMAT"0"` と同じで（`filetype-0-extfh-mf`）、後で指定した `IDXFORMAT` は `"21"` が設定した形式を変えます。`$SET`：任意。プログラムの中の `$SET FILETYPE"0"` は何も設定を変えないので、それのあるプログラムはないときと同じように実行します。プログラムの中の `$SET FILETYPE"21"` は `IDXFORMAT"21"` と同じく拒否します。
+
+`FILETYPE"21"` では、索引ファイルだけが RM/COBOL の形式になります："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13）。`INTEROP=RM` はここでは拒否します（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）。そのため記録順ファイル、行順ファイル、相対ファイルは指令なしとバイトごとに同じです。索引ファイルは `IDXFORMAT"21"` のときと同じように保存し、警告を出します。既存の RM/COBOL ファイルに `FILETYPE"21"` を求めるページ（sjz1742952238557、GUID-DE0AF376）は編成を挙げていないので、編成を挙げているページに従います。`FILETYPE"21"` では、後で `IDXFORMAT` を指定しても、すべてのファイルの状態が RM/COBOL の状態になります："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 から 11.0 の BKCGCGRMSCS003、12.0 の uxs1742952241456）。そのため `FILE STATUS` と `FILETYPE"21"` のあるプログラムは、ファイルの編成にかかわらず、実行の前に拒否します。`IDXFORMAT"21"` だけでは状態は変わりません。
 
 同じ EXTERNAL 索引ファイルを記述するプログラムで `IDXFORMAT` が異なる場合は拒否します。どのプログラムの指令で開かれるかを述べるページがないためです。インタープリターとネイティブ コードは一致します。
 
@@ -1159,12 +1197,12 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 
 | | 状態 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ `BY` の後に項目を持つ `INITIALIZE REPLACING` は `OCCURS DEPENDING ON` を持つ集団項目については不可 |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ `OCCURS DEPENDING ON` を持つ集団項目の `INITIALIZE`：Micro Focus の 7.0 以降はありうるすべての反復を設定し、`ODOSLIDE` があると拒否する（HRLHLHPDF90B）。Net Express 4.0 から 6.0 までは現在の回数まで設定し、`ODOSLIDE` があると `URR059` とする。それより前の版と、IBM、X3.23-1985 では拒否する（[影響を受けるプログラム](../../using/initialize-depending.md)）。このような集団項目で `BY` の後に項目を持つ `INITIALIZE REPLACING` は、Micro Focus の 7.0 以降だけで使える。Micro Focus では `FILLER`、`VALUE`、`DEFAULT` も使える（HRLHLHPDF90B）。ポインター、オブジェクト参照、ビットデータ項目を持つ集団項目と Java はまだです。他の方言もまだです。 |
 | `ROUNDED`、`ON SIZE ERROR` を伴う `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ Micro Focus（と RM/COBOL）では、マニュアルが値を未定義とする `ON SIZE ERROR` なしのサイズエラーでプログラムが終わります。`HOSTARITHMETIC`、`TRUNC`、バイトを保つ項目はそのページのとおり実行します（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、定数付きの `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD`、`SUBTRACT` の `CORRESPONDING` | ✔ 項目のどれかが複数存在する名前を持つ場合、または転記のどれかが認められない場合は不可 |
 | `ALTER` | ✔ `DEPENDING ON` を持つ `GO TO` のものは不可（cobc 3.2 は許す）。IBM と規格では、50 以降の節は、別の番号の節から制御が来るたびに最初の状態になる。ただしそれらの中の `PERFORM` から戻ってくる場合を除く。GnuCOBOL ではそれまでの状態のまま |
-| `STRING`、`UNSTRING`、`INSPECT` | ✔ |
+| `STRING`、`UNSTRING`、`INSPECT` | ✔ Micro Focus では、マニュアルが禁じる書き方は受け付けない：集団項目への `STRING`、テキストに対して小さすぎる `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`（[直し方](../../using/strings-functions.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 文のない `WHEN`、および出現数を持つ項目を `VARYING` するものは不可 |
 | `DISPLAY` | ✔ Micro Focus では、符号付きの `COMP-3`、独立していない `SIGN LEADING`、`COMP-X` は不可。ただし 4.0 から、[メインフレームの方言](option-effects.md#実行できるメインフレームの方言)では符号付きの `COMP-3` と `SIGN LEADING` も可 |
 | `CALL`、`CANCEL`、入れ子プログラム、`LOCAL-STORAGE` | ✔ 与えられたソース間で。その他は `--input` の記述どおり |
@@ -1176,13 +1214,14 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | 順ファイルと `LINE SEQUENTIAL` ファイル、長さの異なるレコード、`FILE STATUS` | ✔ Micro Focus では、そのマニュアルが記述するヘッダ付きで。ただしファイルの作成時刻は除く。短いレコードはヘッダ込みで 8 バイトを占める（こちらの解釈による）。ディスクがいっぱいのとき、各 `WRITE` が 00 でも `CLOSE` は失敗することがある：[知らせ方](#a-full-disk-and-sequential-files) |
 | 副キーを持つ索引ファイル | ✔ 順ファイルとして保持する；他の製品のものは読めない |
 | 相対ファイル | ✔ GnuCOBOL と同じ形で保持する |
-| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ `RECORD VARYING DEPENDING ON` のある `SD` も使える（HRLHLHPDF40I。GnuCOBOL を除く）。GnuCOBOL を除き、宣言部分や `SORT`、`MERGE` の手続きの中には書けず、`MERGE` に同じファイルを 2 回書くこともできない（[影響を受けるプログラム](../../using/sort-files.md)） |
 | 表の `SORT` | ✔ |
 | `SORT-RETURN` | ✔ IBM では、何が起こるかマニュアルが示していない場合に 16 が入っているときは不可 |
 | プログラム、`SORT`、`MERGE` の `COLLATING SEQUENCE` | ✔ `EBCDIC` は不可、索引ファイルについても不可 |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ `EXTERNAL` ファイルは不可。そのようなファイルを読むことも、プログラムが `LINAGE-COUNTER` を変えることもできない |
 | `RECORD CONTAINS`。レコードと異なる長さのものも | ✔ |
-| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ |
+| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ Micro Focus 4.0 以降の `RECORD DELIMITER` が別の種類のファイルを示すと拒否：[`UFI053`](../../using/record-delimiter.md) |
+| `VALUE OF FILE-ID` | ✔ Micro Focus では[ファイルの名前を決める](../../using/file-id.md)。RM/COBOL では `ASSIGN` に装置だけがある場合に限る。ほかの方言では `ASSIGN` の名前が有効。名前のない `ASSIGN TO PRINTER` との併用は不可 |
 | `CODE-SET` | ✔ ASCII の文字を持つアルファベットについてのみ |
 | `SAME RECORD AREA` | ✔ |
 | `LOCK`、`REEL`、`UNIT`、`NO REWIND` 付きの `CLOSE`、`NO REWIND` 付きの `OPEN` | ✔ テープはないので、`REEL` と `UNIT` はファイルを開いたままにし、`FILE STATUS` は 07 になる |
@@ -1210,14 +1249,16 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目 | ✔ |
 | Micro Focus の `BINARY (n)`、`COMP-5 (n)` など、n バイトのもの。`IBMCOMP` では次の語のバイト数（2、4、8、16） | ◐ そのバイトが PICTURE のすべての値を保持できる場合は、ほかの 2 進項目と同じ；バイトがそれより少ない場合、収まらない数がどうなるかはどのページにもない（HRLHLHPDF40Q） |
 | Micro Focus の式を持つレベル 78 定数 | ◐ 整数。左から右へ計算し、`LEVEL78-PREC` があれば算術式の順序で計算する（[options.md](options.md#level78-prec)）。11.0 からは `**`、`B-AND`、`B-OR`、`B-XOR` も使えるが、`B-NOT` は使えない。ほかに `OCCURS` のない項目または定数の `LENGTH OF` と `SIZE OF`（定数の後の `PICTURE` が必要とする所でも計算する。`PIC X(L)` など、その項目がそこで完結している場合。テスト `length_of_an_item_in_a_picture_hrlhlhpdf40r`）、および `LINKAGE SECTION` または `EXTERNAL` レコードの項目の `NEXT` と `START OF`。そのときはそのレベル 01 項目から数える（HRLHLHPDF40R、HRLHLHEXAM0B）。それ以外では `DATA DIVISION` の先頭から数えるが、そのレコードがどこにあるかは書かれていないので、同じレコードの中の 2 つのそうしたオフセットの差だけを計算する。`NEXT - START OF R` などで、レコード自体の配置は決まっているからである（Personal COBOL 1.1 の `widget.cbl`）；`OCCURS` を持つ項目の `LENGTH OF` が 1 回分の長さかどうかも書かれていない。これらは定数を使う箇所（PICTURE、OCCURS、VALUE 句も含む）で登録簿の点 UDT047 と UDT048 として拒否される（テスト `constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt047_udt048_hrlhlhpdf40r`）。`DATE-COMPILED` はコンパイルを開始した日付で、YYYYMMDD 形式（5.0 から 11.0 の HRLHLHPDF40R）。ここでは解析の日付で、`run`、`java`、コンパイラーはまず解析を行う。環境変数 `SOURCE_DATE_EPOCH`（1970 年からの秒数、UTC）が設定されていればその日付。索引キャッシュはそれを使う単位をその日付も含めたキーで保つ（テスト `date_compiled_in_a_constant_hrlhlhpdf40r`）。3.0、4.0、2.3 Update 2 のページにはないので、厳密モードは 5.0 より前ではこれを報告する（テスト `micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r`） |
+| Micro Focus の算術式の `B-AND`、`B-OR`、`B-XOR`、`B-EXOR`、`B-NOT` | ◐ 符号のない 8 バイトまでの `COMP-5` と `COMP-X` の項目と数字定数。ほかの作用対象は、ページが許していないか、ビットを述べるページがないので拒否する（[ガイド](../../using/bitwise.md)）。`ARITHMETIC"OSVS"` では拒否する |
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
 | 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)を参照。他の方言では必要なオプションを挙げるか、その項目がないことを述べて拒否。[そこ](#他の方言の国別項目と-dbcs-項目)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM ではコードページに依存しないものだけ。Micro Focus では指令 `DBCS` のもと、ソースのコードページ（Shift_JIS または EUC-JP）で実行。拒否するものは[そこ](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)を参照 |
 | `PIC U` | ✘ 三つの形のページを挙げて拒否（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照）。Micro Focus は 6.0（レベル 21）からそのページを挙げて拒否し、それより前はその版にないものとして拒否。[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照 |
 | `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
-| 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ `LINKAGE SECTION` の外の表で、その個数がその表を持つ集団項目であるものは、どの文も使わなくても実行前に拒否します：`A is not an integer`（HRLHLHPDF40F） |
-| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
+| Micro Focus の添え字、`BOUND`、`NOBOUND`、`BOUNDOPT` | ✔ 表全体で検査するか、レコードやパラメーターの終わりまで（[影響を受けるプログラム](../../using/table-bounds.md)）。Java は `BOUNDOPT` が無視する桁だけ |
+| 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ 値は `OCCURS` の最初の数から 2 番目の数まで。Micro Focus は `1 TO` で 0 も、GnuCOBOL は 0 からのどの値も使える。それ以外の値では実行が終わる。0 以上の小さい値は受け入れられる（`URR060`）（[影響を受けるプログラム](../../using/occurs-count.md)）。`LINKAGE SECTION` の外の表で、その個数がその表を持つ集団項目であるものは、どの文も使わなくても実行前に拒否します：`A is not an integer`（HRLHLHPDF40F） |
+| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。`NOODOSLIDE` の Micro Focus では、レコードの中で表の後に何かが続くと、その表を持つどの集団項目もすべての反復を持ち（HRLHLHPDF40F、[影響を受けるプログラム](../../using/occurs-count.md)）、別の可変長の表の中にある可変長の表には `ODOSLIDE` が要る。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |
 | `EXTERNAL` データ | ✔ IBM では `VALUE` 付きは不可 |
 | `EXTERNAL` ファイル | ✔ すべてのプログラムが同じように記述し（[パスの共有のしかた](#1-つのパスで開いた-2-つの-micro-focus-ファイル)は違っていてもかまいません）、その名前、キー、長さを持つ項目も `EXTERNAL` である場合 |

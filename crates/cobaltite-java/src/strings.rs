@@ -63,7 +63,13 @@ fn are_separate<'p>(phrases: impl Iterator<Item = &'p Phrase>) -> bool {
     })
 }
 
-impl Translator<'_> {
+/// An operand of STRING which is taken when its turn comes, or the variable of one which was taken before.
+enum Held {
+    Operand(Operand),
+    Text(String),
+}
+
+impl<'a> Translator<'a> {
     /// All characters of an operand, also if it is a number with a sign.
     pub fn characters(&mut self, o: &Operand, size: usize) -> Result<Text> {
         match o {
@@ -168,7 +174,7 @@ impl Translator<'_> {
             }
             _ => return,
         };
-        if target.part.is_some() || !target.subscripts.is_empty() || sources.iter().any(|s| self.can_overlap(s, target)) {
+        if target.part.is_some() || !target.subscripts.is_empty() || sources.iter().any(|s| self.can_touch(s, target)) {
             return;
         }
         let Ok(path) = self.path(target) else { return };
@@ -192,16 +198,26 @@ impl Translator<'_> {
             return self.no(format!("STRING into {}, which is a number", into.name));
         }
         let is_cleared = std::mem::take(&mut self.method.is_cleared);
-        // In COBOL the first items are there already when the next one is
-        // taken.
-        let mut sources = Vec::new();
-        for (item, delimiter) in &items[1..] {
-            operand(item, &mut sources);
-            delimiter.iter().for_each(|d| operand(d, &mut sources));
+        // The first items are there already when the next one is taken.
+        let (mut taken, mut sources) = (Vec::new(), Vec::new());
+        for o in items[1..].iter().flat_map(|(item, delimiter)| std::iter::once(item).chain(delimiter)) {
+            match o {
+                Operand::Item(p) => {
+                    taken.push(p);
+                    place(p, &mut sources);
+                    // Only what tells where it is, and how long.
+                    sources.retain(|q| !std::ptr::eq(*q, p));
+                }
+                _ => operand(o, &mut sources),
+            }
         }
-        sources.extend(pointer);
+        // A subscript, and what a function takes, is that of the beginning (p. 487 of the Language Reference of
+        // Enterprise COBOL 6.4), as the texts are put together before; but not where the names tell of the target.
         if sources.iter().any(|p| self.can_overlap(p, into)) {
             return self.no(format!("STRING into {}, which is also one of the items it uses", into.name));
+        }
+        if taken.into_iter().chain(pointer).any(|p| self.can_touch(p, into)) {
+            return self.string_by_items(s, items, into, pointer.as_ref());
         }
         let (mut text, size, can_end_with_space) = self.joined(items)?;
         let room = self.size_of_place(into)?;
@@ -248,6 +264,76 @@ impl Translator<'_> {
             return Ok(Reach::Yes);
         }
         self.branch(&overflows, &fits, failed.as_ref(), succeeded.as_ref())
+    }
+
+    /// STRING where an item, a delimiter or the pointer can be in the target. No page tells what it does ("undefined
+    /// results", p. 487 of the Language Reference of Enterprise COBOL 6.4; HRLHLHDPF60RU031): as in the interpreter each
+    /// item is what it is when its turn comes, and the pointer is set at the end.
+    fn string_by_items(&mut self, s: &Rc<Tree>, items: &'a [(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) -> Result<Reach> {
+        let room = self.size_of_place(into)?;
+        self.note_numbers(into);
+        let into = self.held_at(into)?;
+        // Functions, and where the items are, before any of them is put there.
+        let mut held = Vec::new();
+        for (item, delimiter) in items {
+            let item = self.held_operand(item)?;
+            held.push((item, delimiter.as_ref().map(|d| self.held_operand(d)).transpose()?));
+        }
+        let (position, test) = pointer.map_or(Ok(("1".into(), None)), |p| self.pointer(p, room, false))?;
+        let string = self.method.names.add("string");
+        self.method.line(format!("Cobol.Stringing {string} = new Cobol.Stringing({room}, {position});"));
+        for piece in held {
+            let text = match piece {
+                (Held::Text(text), None) => text,
+                (item, delimiter) => self.held_piece(&item, delimiter.as_ref())?,
+            };
+            let old = self.characters(&Operand::Item(into.clone()), 1)?;
+            let old = if self.is_group(&into) && into.part.is_none() { old.full } else { old.code };
+            let code = self.moved_text(Text::known(format!("{string}.put({old}, {text})"), room), &into)?;
+            self.method.line(code + ";");
+        }
+        if let Some(p) = pointer {
+            self.set_pointer(format!("{string}.position()"), room, p, test.as_deref())?;
+        }
+        let (failed, succeeded) = (body(s, "onOverflow"), body(s, "notOnOverflow"));
+        if failed.is_none() && succeeded.is_none() {
+            return Ok(Reach::Yes);
+        }
+        self.branch(&format!("{string}.overflows()"), &format!("!{string}.overflows()"), failed.as_ref(), succeeded.as_ref())
+    }
+
+    /// An operand of STRING at its place of now; a function is a text already.
+    fn held_operand(&mut self, o: &'a Operand) -> Result<Held> {
+        Ok(match o {
+            Operand::Item(p) => Held::Operand(Operand::Item(self.held_at(p)?)),
+            Operand::Function(_) => {
+                let text = self.characters(o, 1)?.full;
+                let name = self.method.names.add("text");
+                self.method.line(format!("String {name} = {text};"));
+                Held::Text(name)
+            }
+            _ => Held::Operand(o.clone()),
+        })
+    }
+
+    /// The text which one item adds, up to its delimiter.
+    fn held_piece(&mut self, item: &Held, delimiter: Option<&Held>) -> Result<String> {
+        if let (Held::Operand(item), None | Some(Held::Operand(_))) = (item, delimiter) {
+            let delimiter = delimiter.map(|d| match d {
+                Held::Operand(d) => d.clone(),
+                Held::Text(_) => unreachable!("an operand"),
+            });
+            return Ok(self.joined(&[(item.clone(), delimiter)])?.0);
+        }
+        let mut code = |h: &Held| match h {
+            Held::Text(name) => Ok(name.clone()),
+            Held::Operand(o) => self.characters(o, 1).map(|t| t.full),
+        };
+        let text = code(item)?;
+        Ok(match delimiter {
+            Some(d) => format!("Cobol.before({text}, {})", code(d)?),
+            None => text,
+        })
     }
 
     /// What STRING puts together, how long that is at most, and whether there
@@ -300,9 +386,12 @@ impl Translator<'_> {
         let [Operation::Unstring { from, delimiters, into, pointer, tally }] = self.operations(s)[..] else {
             return unsupported(s);
         };
-        let text = self.text_of(from)?;
+        let (text, name) = match from {
+            Operand::Item(p) => (self.text_of(p)?, p.name.as_str()),
+            other => (self.characters(other, 1)?, "the result of the function"),
+        };
         let mut code = match self.tracks_unknown() {
-            true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(&from.name)),
+            true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(name)),
             false => format!("Cobol.split({})", text.full),
         };
         for (d, all) in delimiters {
@@ -326,7 +415,7 @@ impl Translator<'_> {
         let pieces = self.method.names.add("pieces");
         self.method.line(format!("Cobol.Pieces {pieces} = {code};"));
         for f in into {
-            self.piece(f, &pieces, text.size, delimiters.is_empty(), &from.name)?;
+            self.piece(f, &pieces, text.size, delimiters.is_empty(), name)?;
         }
         if let Some(p) = pointer {
             self.set_pointer(format!("{pieces}.position()"), text.size, p, test.as_deref())?;
@@ -363,7 +452,9 @@ impl Translator<'_> {
             Text { code: stripped, full: code, size, is_constant: false, varies: true }
         };
         let to = &f.to;
-        if is_plain(to) && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
+        // [MF] One which gets nothing keeps the mark of a RELATIVE KEY in doubt (UFI037), so it is not put there again.
+        let may_stay = cobaltite_ir::undefined::is_number(self.ir, to);
+        if is_plain(to) && !may_stay && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
             let target = self.path(to)?;
             let code = format!("Cobol.left({pieces}.next({target}), {})", to.size);
             self.method.line(assigned(&target, &code) + ";");
@@ -650,6 +741,16 @@ impl Translator<'_> {
             Input::LongDay => self.clock("Cobol.now(\"yyyyDDD\")", 7, to)?,
             Input::Time => self.clock("Cobol.now(\"HHmmssSS\")", 8, to)?,
             Input::EscapeKey => return self.no("ACCEPT FROM ESCAPE KEY"),
+            // [MF] INDD (HRCDRHCDIR3O).
+            Input::File(file) => {
+                let size = if number_of(to).is_some() { to.size } else { self.size_of_place(to)? };
+                let before = self.text_of(to)?.full;
+                let field = self.to_open(*file)?;
+                let name = crate::encoded::quoted_text(&to.name);
+                let text = format!("{field}.accept({name}, {before}, {}, {})", self.ir.files[*file].cuts_longer, self.decided_point("UDI078"));
+                self.note_numbers(to);
+                if to.part.is_some() { self.moved_text(Text::known(text, size), to)? } else { self.put_bytes(to, &text)? }
+            }
         };
         self.method.line(code + ";");
         Ok(())

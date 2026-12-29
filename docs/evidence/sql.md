@@ -196,7 +196,7 @@ Checked on 2026-12-22 for [input.md](../using/input/procobol-options.md#procobol
 
 ## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM
 
-Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, area A matters only for where the EXEC keyword starts (PCB-00403). Comment lines and SQL comments do not depend on any area end after column 7. Pro\*COBOL does not parse COPY. A missing DO PERFORM target is reported by the COBOL compiler (COBCH0348). No page tells how a tab is counted. What Cobaltite does: [input.md](../using/input/procobol-options.md#procobol-block-area-ends).
+Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, area A matters only for where the EXEC keyword starts (PCB-00403). Comment lines and SQL comments do not depend on any area end after column 7. Pro\*COBOL does not parse COPY. A missing DO PERFORM target is reported by the COBOL compiler (COBCH0348). No page tells as a rule how a tab is counted; Oracle's sample LOBDEMO1.PCO has stops every 8 columns ([below](#procobol-tab-in-sql-text)). What Cobaltite does: [input.md](../using/input/procobol-options.md#procobol-block-area-ends).
 
 - **Found.**
   - Pro\*COBOL 26: GUID-776F3ADD, GUID-EA15DD4C, GUID-11119814, GUID-0499C071, GUID-1F3428EE, GUID-3B5CE55B, GUID-97E271FE, GUID-CA276F71 and GUID-0B66770E (`reference/oracle/pro-cobol-26-programmers-guide-ja/`).
@@ -222,21 +222,34 @@ Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, 
 
 <a id="procobol-tab-in-sql-text"></a>
 
-## Pro\*COBOL: a tab in a line of EXEC SQL, USQ052 (T0405, T0408, 2026-12-25)
+## Pro\*COBOL: a tab in a line of EXEC SQL, USQ052
 
-No Oracle page says how Pro\*COBOL counts a tab. The guides leave the format of input lines to the COBOL compiler, so a tab in a line of a block is the point `USQ052` ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)): refused by default; `unguaranteed` reads the line by the tab stops of the compiler, which Cobaltite knows only for Micro Focus (SOURCETABSTOP).
+A tab goes to the next stop of 8 columns. No page states it as a rule, but Oracle's own sample LOBDEMO1.PCO (26, GUID-F7E1C804) shows it.
 
+- **The sample with tabs.** The guides 12.2, 18, 19, 20 and 26 (large-objects-LOBs.html) print ten lines with the character x"09", six of them in blocks. In 19 they are the lines 1975 to 2176 of the page.
+- **The same lines with spaces.** The guides 11.2 and 12.1 (pco13lob.htm) have no tab in the sample. The spaces are those of stops every 8:
+
+| 12.2 to 26 | 11.2 and 12.1 | Stops every 8 |
+| --- | --- | --- |
+| two tabs, `WHENEVER SQLERROR DO PERFORM Z900-SQLERROR` | 16 spaces | 16 |
+| a tab and 6 spaces, `END-EXEC.` | 14 spaces | 14 |
+| a tab and 3 spaces, `END-EXEC.` | 11 spaces | 11 |
+| three tabs, `SELECT SSS FROM LICENSE_TABLE` | 24 spaces | 24 |
+| a tab and 6 spaces, `PERFORM D000-LOGOFF.`, not in a block | 14 spaces | 14 |
+
+- **It cannot be one column.** With a tab as one column `WHENEVER` would begin in column 3, in the sequence area, and the first `END-EXEC` in column 8, 7 columns before its `EXEC`.
+- **What the sample leaves open.** It has no tab in a literal, and it is of no particular compiler. Micro Focus pads tabs itself (SOURCETABSTOP), and so does cobc 3.2: `VALUE "A<tab>B"` with the tab in column 31 holds x"41202042", and `cobc -E` prints the literal of `EXEC SQL` as `'A  B'`, with `-std=default`, `ibm` and `mf`. So a tab in a literal is the point `USQ052` in every dialect, and one with another stop with the dialect MF ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)).
 - **Referrals to the compiler.**
   - Coding Areas: "These guidelines for source code format can be overridden by your compiler's rules." … "Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements." (26, 2.2.4, GUID-776F3ADD; 19c E96466, 2.2.4, p. 2-9/2-10).
   - FORMAT: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler." (26, 14.8.19, GUID-B054DAC4; 19c, p. 14-20; the Japanese guide 26 alike). 8.0.5 (p. 7-21) names only the system-specific Oracle manuals.
   - The system-specific manual, Database Administrator's Reference 19c for Linux and UNIX, 6.4.5 FORMAT Precompiler Option (GUID-455A7B49-DAE8-4C10-9AE6-FEDC578E0F1E): TERMINAL drops columns 1 to 6; nothing on tabs.
 - **The compiler side.** SOURCETABSTOP of Micro Focus, every 8 columns by default (HRCDRHCDIRCE), the stops counted in bytes (◐, [micro-focus.md](micro-focus.md#mf-tab-stops-in-bytes)).
   - COBSQL only: "COBSQL supports only a SOURCETABSTOP value of 8" (CSQL-I-049; Visual COBOL 9.0 ja GUID-B8B69057-9E0A-4AFF-A4B6-D40298210748, 9.0 en adh1743705326097, ED 12.0 en aqq1742952538749). First in 9.0; it is about COBSQL, which Cobaltite refuses, not about procob alone, and says nothing of who expands the tab.
-- **Searched without a result (2026-12-25, ledger T0405).**
+- **Searched for a rule without a result.**
   - `reference/oracle`: Programmer's Guides 8.0.5, 10.2, 11.1, 11.2, 12.1, 12.2, 19, 23 and 26 (tab, tabs, white space, input lines); the Japanese guides, HTML 11.1 to 26 and PDF 10.1 and 10.2 (タブ); Getting Started for Windows 8.1.6 to 10.2; Release Notes 12.1 to 23; the Precompilers 1.8 guide and the Pro\*COBOL 1.8 supplement; the READMEs of 8.0.5, 10.1 ja and 11.1 ja; Error Messages 11.2 (no PCB message on tabs or columns but PCB-00403); procobol-samples (no tab bytes).
   - Web: docs.oracle.com, Database Administrator's Reference 19c, chapter 6 (no tabs); searches for "Pro*COBOL" "tab characters" (only HP COBOL, RM/COBOL, ACUCOBOL and Actian) and for procob with tab, PCB-00400 and PCB-00401 (only CSQL-I-049, Rocket community KM000011842, behind a login).
   - `reference/micro-focus`: CSQL-I-049 only in Visual COBOL and Enterprise Developer 9.0 to 12.0; not in ED 2.3 to 8.0 ja nor VC 3.0, 5.0 and 8.0 ja; VC 2.3 ja and 2.3 Update 2 ja have no CSQL pages.
-  - Ledger T0412 (2026-12-25): the pages of the Micro Focus compiler and of Pro\*COBOL with Micro Focus, searched again: nothing on tabs.
+  - The pages of the Micro Focus compiler and of Pro\*COBOL with Micro Focus, searched again: nothing on tabs.
 
 <a id="tsql"></a>
 
@@ -644,6 +657,7 @@ Oracle converts a first byte of JA16SJIS which has no second byte by one rule fo
 - Not measured: JA16EUC, which stays refused (GUID-344E34CA); the interpreter of PL/SQL refuses U+FFFD in any text (sql/interpreted.rs), so `sjislead` runs only with the database.
 - Tests: `a_first_byte_without_its_second_t0335` (sql/nls.rs); tests/oracle `sjisend` with `sjisend.interpreter`, `sjislead`, `sjiscut`.
 
+<a id="procobol-exec-sql-points"></a>
 ## Pro\*COBOL: points of EXEC SQL no manual settles (T0362, 2026-12-24)
 
 The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.toml` are refusals that existed before T0362, each with its page. T0362 moved them onto the registry, and retired `USQ013`, which no place reaches (unspecified-behaviour.md). What T0362 itself checked, and what it carried over unchecked, are kept apart below.
@@ -823,6 +837,12 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - Searched in `reference/oracle/`: the Pro\*COBOL Programmer's Guides 8.0.3 to 26 and their Japanese editions 11.1 to 26. All have the same sentence: "This flag is set when an EXEC SQL CREATE {PROCEDURE | FUNCTION | PACKAGE | PACKAGE BODY} statement fails because of a PL/SQL compilation error" (10.2, 8-9; 26, 8.3.4.6). The Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, has it too; the Pro\*C/C++ guides 19 and 26 have no `sqlwarn[5]`. Creating Stored Subprograms (10.2, 6-15, 6-16) names `CREATE FUNCTION`, `PROCEDURE` and `PACKAGE` only.
   - The web, without a browser: Yahoo! JAPAN, in English and Japanese, gave pages on ORA-24344 of Quest, Stack Overflow and the Database Error Help, and chapter 8 of the precompilers guide 19, none with SQLWARN after another statement; in Chinese nothing. DuckDuckGo showed a challenge; the pages of Bing had no result to read.
   - Measured on Oracle Database Free 23.26.4: the database gives ORA-24344 for each of these statements. That is no measurement of Pro\*COBOL, so the value `sqlwarn5` is accepted at `measured` only, with its warning.
+- **`USQ124` and `USQ125`, searched 2026-12-29**: whether GET DESCRIPTOR above WITH MAX is SQL-02147 or "no data found", and which value a host variable keeps which USING gives for two place-holders to which a block gives different values. No page settles them ([descriptors after an error](README.md#procobol-descriptors-after-an-error), [another number of host variables](README.md#procobol-another-number-of-host-variables)).
+- **`USQ122`, searched 2026-12-29**: whether a second `EXECUTE` of a data definition statement which `PREPARE` executed runs it again. No page settles it.
+  - Pro\*COBOL Programmer's Guide 10.2, 9-4 (the same in 19 and 26): "SQL data definition statements such as CREATE are executed once the PREPARE is completed", and with Method 2 a statement is "parsed just once by calling PREPARE once, and executed many times", but not with `RELEASE_CURSOR=YES`, and 9-10 not with `MODE=ANSI` after a COMMIT. Nothing on an `EXECUTE` of a data definition statement, nor on what an `EXECUTE` without the new `PREPARE` gives after a COMMIT with `MODE=ANSI`. 8.0.3, chapter 11, and the Precompilers 1.8, chapter 10: "executed when they are PREPAREd".
+  - DBMS_SQL (PL/SQL Packages and Types Reference 19): "DDL statements are run on the parse, which performs the implied commit", and its Example 2 has PARSE and then one EXECUTE of a `create table`, so the first EXECUTE does nothing. A second one is not in it. The OCI guides 7.3 and 19 have nothing on it.
+  - The web, without a browser, as none starts on the machine of the search: Yahoo! JAPAN in English, Japanese and Chinese gave the chapters of the guides (8.0.4 with the sentence of 8.0.3), articles on DDL in PL/SQL, and pages of Db2, none with a second `EXECUTE`. Bing and DuckDuckGo gave no result to read.
+  - Measured on Oracle Database Free 23.26.4, by OCI and by DBMS_SQL: the execution of the parsed statement is 0 and does nothing, also a second time ([record](README.md)). That is no measurement of Pro\*COBOL, so the value `nothing` is accepted at `measured` only, with its warning.
 - **The directions of `EXECSP`, searched 2026-12-26**: whether its `OUT` may stand for an `INOUT` parameter. It may, as that of `CALL`.
   - `dbesql.htm` of Net Express 5.1 and BKDBDBESQL of Enterprise Developer 2.2 Update 2 give the words which "indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" for the parameters of both statements. The page of `EXECSP` (gmc1742952483983) has only `OUT` and `OUTPUT`, and the grammar takes only these.
 - **Which routine PostgreSQL calls**: "Function Type Resolution" (10.3), "CALL", "pg_proc", "pg_cast", "pg_type" and "Constants" (4.1.2) of the PostgreSQL 16 documentation. The arguments of `OUT` parameters of `CALL` are not evaluated, and NULL is customary.
@@ -913,6 +933,16 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - 10.2, 8-20: "Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA". Whether Oracle sets SQLERRD(5) after a statement which it does not parse no guide says; the set of statements is that of `USQ028`.
   - No guide gives the text which the precompiler sends Oracle for a statement with host variables, in which the offset of the database counts. ODPI-C gives `dpiErrorInfo.offset` in bytes of the text which the client sent (for `dpiStmt_executeMany` the offset of a row); ojdbc11 23.26.4.0.0 gives `getErrorPosition` of `oracle.jdbc.OracleDatabaseException`, with `isSqlRewritten` where the driver changed the text (javap on the build machine).
   - The precompiler is no allowed source (user, 2026-12-25), so there is no `measured` level.
+- **`USQ118` and `USQ119`**: what SQLERRD(3) of Pro\*COBOL has after a statement which failed, and after statements which process rows of which the guide does not speak.
+  - Pro\*COBOL Programmer's Guide 10.2, 8-9 (23, 8-9): it "holds the number of rows processed by the most recently executed SQL statement. However, if the SQL statement failed, the value of SQLERRD(3) is undefined, with one exception. If the error occurred during a table operation, processing stops at the row that caused the error, so SQLERRD(3) gives the number of rows processed successfully." The same in the guides 8.0.5 to 26 and in the Programmer's Guide to the Oracle Precompilers 1.8, chapter 8.
+  - "The rows-processed count is zeroed after an OPEN statement and incremented after a FETCH statement. For the EXECUTE, INSERT, UPDATE, DELETE, and SELECT INTO statements, the count reflects the number of rows processed successfully" (the same page). Nothing on CALL, CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN.
+  - The example of WHENEVER SQLERROR DO PERFORM (10.2, 8-13; 23, 8-15) has a paragraph `DEL-ERROR` for an error of a DELETE of one row, with the comment "Check for the number of rows processed" and `IF SQLCA.SQLERRD(3) = 0 ... ELSE ...`. Pro\*C 9.2, chapter 9, has the same with "no rows deleted". Both branches are there and no result is told, so it shows that programs look at the field then, and does not settle its value; the text of 8-9 holds.
+  - After a FETCH or SELECT INTO of host tables which an error stops at a row, SQLERRD(3) has the rows returned, for FETCH the cumulative number (10.2, 7-6).
+  - CREATE TABLE ... AS SELECT: the README of Pro\*COBOL 10.1 and 11.1 (Japanese, `reference/oracle/pro-cobol-10.1-readme-ja/`, `pro-cobol-11.1-readme-ja/`) lists as a corrected defect (bug 414298) that the rows processed were not updated in sqlca.sqlerrd after `EXECUTE IMMEDIATE :create_as_select`; it is corrected in 8.1.5. So the rows count. That the statement itself, not in EXECUTE IMMEDIATE, counts them too is our conclusion.
+  - The sample programs of the vendor in `reference/oracle/procobol-samples` (sample3, 8, 10, 12, 14) look at SQLERRD(3) only after a statement which ended well.
+  - LOB DESCRIBE has a rule of its own (10.2, 13-19).
+  - The web, in English, Japanese and Chinese, with a browser: Brave and Yahoo! JAPAN answered; Google and later Brave asked for a captcha, DuckDuckGo and Mojeek refused, Bing gave pages on other subjects. Found: the guides above, the README above, notes on Pro\*C of uralowl.my.coocan.jp ("processed rows"), a lesson on Db2 (kb.cts-g.ai). CSDN 119741428 and 109117118 and cnblogs 10173051 and 10173059 were in the results and not opened. Nothing tells a value after a failure, nor the rows after CALL or EXPLAIN PLAN.
+  - The precompiler is no allowed source, so there is no `measured` level.
 - **SQLNAME of a parameter of DESCRIBE BIND VARIABLES FOR, `USQ074`, searched in T0546 (2026-12-25)**: what SQLNAME DESCRIBE BIND VARIABLES FOR puts for an input parameter, which has no name.
   - DESCRIBE (HRDBRHESQL0C of Visual COBOL 11.0, Japanese; elf1742952514882, English; Enterprise Developer 11.0 and Visual COBOL 6.0 the same): BIND VARIABLES FOR returns "information about input parameters ... rather than information about results columns", and nothing on SQLNAME.
   - SQLDA データ構造体 (HRDBRHESQL18): SQLNAMEC is "the column name", and for a derived column its position in the select list; nothing on parameters.
@@ -970,7 +1000,7 @@ Elements of host tables of VARCHAR2 in a block are cut like a text where NLS_LAN
 
 ## Pro\*COBOL: tabs in EXEC SQL and CHAR binds of host tables, searched again with a browser (T0424, 2026-12-25)
 
-A browser search found one guide not held before, the Pro\*COBOL guide of Oracle8 8.0.3. It is silent on both points too. Both conclusions stand: a tab in SQL text is refused ([above](#procobol-areas-tabs-host-whenever)), and the size of a CHAR bind in a block is the point `USQ051` ([above](#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24)). How the browser was run: [micro-focus.md](micro-focus.md#mf-browser-search-t0424).
+A browser search found one guide not held before, the Pro\*COBOL guide of Oracle8 8.0.3. It is silent on both points too. So the sample LOBDEMO1.PCO tells the stops of a tab, a tab in a literal is the point `USQ052` ([above](#procobol-tab-in-sql-text)), and the size of a CHAR bind in a block is the point `USQ051` ([above](#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24)). How the browser was run: [micro-focus.md](micro-focus.md#mf-browser-search-t0424).
 
 - **New**: Programmer's Guide to the Oracle Pro\*COBOL Precompiler, Release 8.0, A54659-01 (8.0.3), from the Wayback copy of a UMBC mirror (`reference/oracle/pro-cobol-8.0.3-programmers-guide/`; preface, chapter 5 and appendixes C and E not archived).
   - "Coding Area" (ch04): "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)"; with FORMAT=TERMINAL "columns 1 through 6 are omitted, making column 7 the left-most column". Nothing on tabs.
@@ -1130,3 +1160,16 @@ A FETCH of Pro\*COBOL needs INTO or USING. One drawing shows INTO as optional; i
 - **FETCH** (Programmer's Guide 19c, 5-11, E-37): "the INTO clause and list of output host variables are part of the FETCH statement". The drawing has no way around INTO and USING, nor has that of FETCH DESCRIPTOR.
 - **Figure 7-2, "Additional Fetch Syntax"** (19c, 7-20; the same in the guides 11.1 to 26): INTO can be left out. It holds only with `DB2_ARRAY=YES` (7-21), an option which is refused. Whoever adds that option has to lift the refusal of FETCH without INTO for it.
 - **Tests**: `two_hyphens_inside_the_name_of_a_cursor_2_2_6` for the refusal; `EXEC ORACLE OPTION (DB2_ARRAY=YES)` is refused in the tests of the options (cobaltite-interp).
+
+<a id="procobol-web-search-of-points"></a>
+
+## Pro\*COBOL and PL/SQL: open points searched on the web
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese (`UPL002` in English and Japanese). No page of Oracle settles one of them.
+
+- **`USQ122`, a data definition statement executed again after one `PREPARE`:** two posts by Oracle staff bear out that the `PREPARE` executes it. "When you parse a DDL statement (which is what PREPARE does), it is also then executed", and "doing an execute after a DDL parse is just a no-op" (T. Smith, languages documentation, 1993: https://www.orafaq.com/usenet/comp.databases.oracle/1993/07/14/0255.htm); "DDL statements are executed at the parse, which is the PREPARE" (S. Urman, 1994: https://www.orafaq.com/usenet/comp.databases.oracle/1994/06/10/0309.htm). Neither speaks of a second `EXECUTE`; the measured value stays the only source for it.
+- **`USQ126`, `USQ127`, `USQ129`, a statement executed at another connection, after a transaction with MODE=ANSI, or with RELEASE_CURSOR=YES, without another `PREPARE`:** the guides of Pro\*C/C++ and Pro\*COBOL say only that it has to be prepared again. No error number is given.
+- **`USQ128`, more decimals than the format of a DECIMAL of an SQLDA:** the chapters on datatypes and Method 4 of 8.1.7 to 26, nothing more than the guides at hand.
+- **`USQ124`, `USQ125`:** the chapters on dynamic SQL; "each appearance must correspond to a host variable", nothing on two values for one, nor on VALUE above MAX.
+- **`UPL002`:** "If the statement affects no rows, then the values of the variables are undefined" (PL/SQL Language Reference 11.1, RETURNING INTO Clause). Oracle calls the values after TOO_MANY_ROWS undefined too. It stays undefined.
+- **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL; what IBM says of its own precompiler is no evidence here.

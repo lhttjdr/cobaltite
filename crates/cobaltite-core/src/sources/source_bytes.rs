@@ -119,14 +119,18 @@ impl SourceBytes {
 
     /// The characters recorded in the places of a token, in the order of its ranges: their places and
     /// bytes (empty where not known). Two tokens of the same text are the same characters only if
-    /// these bytes are equal too (T0281: two codes are two characters).
+    /// these bytes are equal too (T0281: two codes are two characters). A character in whose place others were
+    /// put too ([`crate::data::tokens::put_around`]) is there once.
     pub fn codes_in(&self, token: &Token) -> Vec<(Position, &[u8])> {
-        let mut found = Vec::new();
+        let mut found: Vec<(Position, &[u8])> = Vec::new();
         for range in token.ranges() {
             let Some(codes) = self.of(range.start.resource_name()) else { continue };
             let (from, to) = (range.start.position_in_file, range.end.position_in_file);
             for (at, bytes) in codes.within(from, to) {
-                found.push((range.start.offset_by(at - from), bytes));
+                let place = range.start.offset_by(at - from);
+                if !found.last().is_some_and(|(p, _)| is_same_place(p, &place)) {
+                    found.push((place, bytes));
+                }
             }
         }
         found
@@ -138,7 +142,8 @@ impl SourceBytes {
 
     /// The code of each character of the tokens, in order: the encoding of its file and its bytes,
     /// where they are recorded; one for each character, or none for all those of a token whose
-    /// ranges do not have its characters one for one (one which was made, not read).
+    /// ranges do not have its characters one for one (one which was made, not read). Characters which share
+    /// a place have none: only one of them was read there ([`crate::data::tokens::put_around`]).
     pub fn char_codes<'a>(&'a self, tokens: &[impl std::ops::Deref<Target = Token>]) -> Vec<CharCode<'a>> {
         let mut found = Vec::new();
         for t in tokens {
@@ -147,11 +152,18 @@ impl SourceBytes {
                 found.extend(std::iter::repeat_n(None, t.len()));
                 continue;
             }
+            let mut before: Option<&Position> = None;
             for r in t.ranges() {
+                let shares = before.is_some_and(|p| is_same_place(p, &r.start));
+                if let Some(last) = found.last_mut().filter(|_| shares) {
+                    *last = None;
+                }
                 let file = self.of(r.start.resource_name());
                 for at in r.start.position_in_file..=r.end.position_in_file {
-                    found.push(file.and_then(|f| f.bytes_at(at).map(|b| (f.encoding(), b))));
+                    let is_shared = shares && at == r.start.position_in_file;
+                    found.push(file.filter(|_| !is_shared).and_then(|f| f.bytes_at(at).map(|b| (f.encoding(), b))));
                 }
+                before = Some(&r.end);
             }
         }
         found
@@ -174,6 +186,10 @@ impl SourceBytes {
     pub fn same_characters(&self, a: &[impl std::ops::Deref<Target = Token>], b: &[impl std::ops::Deref<Target = Token>]) -> bool {
         SourceBytes::same_codes(&self.char_codes(a), &self.char_codes(b))
     }
+}
+
+fn is_same_place(a: &Position, b: &Position) -> bool {
+    a.position_in_file == b.position_in_file && a.resource_name() == b.resource_name()
 }
 
 /// The code of a character as [`SourceBytes::char_codes`] gives it: the encoding of its file (`None`

@@ -472,6 +472,93 @@ fn fixture(name: &str) -> String {
     fixed.lines().map(line).collect::<Vec<_>>().join("\n") + "\n"
 }
 
+/// [MF] The item after RETURNING or GIVING of a CALL is the one which its subscripts name before the program runs, whatever that does to
+/// them (ANSI X3.23-1985, 4.3.8, page IV-18). For IBM it is found when the program has come back, by the rules of MOVE (Enterprise COBOL
+/// 6.4 Language Reference, pages 323 and 401), and so does cobc 3.2 (measured).
+/// Also in a CALL without arguments, where the subscript is GLOBAL or EXTERNAL, and for a group with an OCCURS DEPENDING ON.
+/// The programs of the tests of `cobaltite compile`, with what they show.
+#[test]
+fn subscript_of_the_item_after_returning_ansi_1985_iv_18() {
+    let all = [
+        ("giving-subscript-mf", Dialect::MicroFocus),
+        ("giving-subscript-global-mf", Dialect::MicroFocus),
+        ("giving-subscript-depending-mf", Dialect::MicroFocus),
+        ("returning-subscript-ibm", Dialect::Ibm),
+        ("returning-subscript-gc", Dialect::GnuCobol),
+    ];
+    for (name, dialect) in all {
+        let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.shows", env!("CARGO_MANIFEST_DIR"));
+        let shows = std::fs::read_to_string(path).unwrap();
+        let expected: String = shows.lines().filter(|l| !l.starts_with("exit")).map(|l| format!("{l}\n")).collect();
+        assert_eq!(common::interpreted_by(&[fixture(name)], dialect), expected, "{name}");
+        check_groups_by(name, &[vec![fixture(name)]], &[], dialect);
+    }
+    // A subscript which is wrong before the CALL ends the run there, though the program would set a right one. The message is that of Java,
+    // as this table is an array of int.
+    let name = "giving-subscript-wrong-mf";
+    assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "A\nFAILED");
+    check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+    let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
+    assert!(failures.contains(":13:5: Index -1 out of bounds for length 3"), "{failures}");
+    // Not yet in Java: the address of an item of the LINKAGE SECTION as an argument, and elements which an OCCURS DEPENDING ON makes shorter.
+    let refused = [
+        ("returning-address-mf", Dialect::MicroFocus, "not supported in Java: ADDRESS OF L"),
+        ("returning-address-ibm", Dialect::Ibm, "not supported in Java: ADDRESS OF L"),
+        ("returning-address-header-mf", Dialect::MicroFocus, "not supported in Java: ADDRESS OF L"),
+        ("returning-address-header-none-mf", Dialect::MicroFocus, "not supported in Java: ADDRESS OF L"),
+        ("returning-subscript-depending-ibm", Dialect::Ibm, "not supported in Java: T, as its place or length depends on an OCCURS DEPENDING ON which is not at the end"),
+    ];
+    for (name, dialect, expected) in refused {
+        let errors = translated_together(&[fixture(name)], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == expected), "{name}: {errors:?}");
+    }
+}
+
+/// [MF] A part of an item after RETURNING and GIVING of a CALL (HRLHLHPDF804, HRLHLHCLANU045F005): only it is set, and where it starts
+/// counts as before the CALL (ANSI X3.23-1985, 4.3.8, page IV-18). The programs of the tests of `cobaltite compile`, with what they show.
+#[test]
+fn part_of_the_item_after_returning_hrlhlhpdf804() {
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/returning-part-mf.shows", env!("CARGO_MANIFEST_DIR"));
+    let expected: String = std::fs::read_to_string(path).unwrap().lines().filter(|l| !l.starts_with("exit")).map(|l| format!("{l}\n")).collect();
+    assert_eq!(common::interpreted_by(&[fixture("returning-part-mf")], Dialect::MicroFocus), expected);
+    check_groups_by("returning-part-mf", &[vec![fixture("returning-part-mf")]], &[], Dialect::MicroFocus);
+    // What is wrong ends the run before or after the program, as in the interpreter.
+    for (name, shown) in [("returning-part-start-mf", "A\nFAILED"), ("returning-part-type-mf", "A\nCALLED\nFAILED")] {
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), shown, "{name}");
+        check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+    }
+    // Another size is found when it is translated; the call convention 1024 is for native COBOL only (HRCDRHCDIR2M).
+    let size = "not supported in Java: CALL of GIVEPART with BY VALUE or RETURNING where its header has something else";
+    for (name, expected) in [("returning-part-size-mf", size), ("returning-part-1024-mf", cobaltite_java::CALL_CONVENTION_1024)] {
+        let errors = translated_together(&[fixture(name)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == expected), "{name}: {errors:?}");
+    }
+}
+
+/// [MF] The length of such a part is only known when the program is executed: it and the start count as before the CALL (ANSI X3.23-1985,
+/// 4.3.8, page IV-18), and it has to be that of what is given back (HRLHLHPDF804), not more than the system area has (UCA022).
+#[test]
+fn length_of_the_part_after_returning_hrlhlhpdf804() {
+    let name = "returning-part-length-mf";
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.shows", env!("CARGO_MANIFEST_DIR"));
+    let expected: String = std::fs::read_to_string(path).unwrap().lines().filter(|l| !l.starts_with("exit")).map(|l| format!("{l}\n")).collect();
+    assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), expected);
+    check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+    for (name, text) in [
+        ("returning-part-length-far-mf", "T(5:6) is not within its 8 characters"),
+        ("returning-part-length-none-mf", "T(5:0) is not within its 8 characters"),
+        ("returning-part-length-zero-mf", "GIVEPART gives back 4 bytes, but T after RETURNING has 0"),
+        ("returning-part-length-size-mf", "GIVEPART gives back 4 bytes, but T after RETURNING has 3"),
+        ("returning-part-length-header-mf", "HEADPART gives back LV, which is not described as T"),
+        ("returning-part-length-uca022-mf", "T after RETURNING, which is not a number and has 9 bytes, more than the 4 of the system area"),
+    ] {
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "A\nFAILED", "{name}");
+        check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+        let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
+        assert!(failures.contains(text), "{name}: {failures}");
+    }
+}
+
 /// [MF] ENTRY of Micro Focus (HRLHLHPDF902, HRPGRHPROG03 of Visual COBOL 11.0): the programs with
 /// ENTRY statements of the tests of `cobaltite compile`, which do the same compiled as with `run`, do
 /// the same in Java, and fail with the same messages.
@@ -1076,4 +1163,122 @@ fn description_without_sql_files_or_stop_docs_using_input() {
     let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown("described-time-tick", &group, Dialect::GnuCobol)).remove(0);
     assert!(shown.starts_with("FAILED") && shown.contains("tick is not taken by a program translated to Java"), "Java shows {shown}");
     let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// [MF] An EXTERNAL file which only one of two programs writes with ADVANCING. To a list device a WRITE without it is as AFTER ADVANCING
+/// 1 LINE (HRLHLHPDFC0E). For another record sequential file no page tells it: UFI052, refused before the run, and written so with
+/// `unguaranteed`. The programs and what they show are those of the compiled ones.
+#[test]
+fn external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e() {
+    let read = |name: &str| std::fs::read_to_string(format!("{}/../../apps/cobaltite-cli/tests/compile/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap().replace("\r\n", "\n");
+    for (name, level) in [("external-advancing-printer-mf", None), ("external-advancing-level-mf", Some("UFI052=unguaranteed"))] {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        level.iter().for_each(|l| rules.unspecified.take(l).unwrap());
+        let (shown, errors) = common::with_rules(rules, || common::java_ran(name, &[fixture(name)], Dialect::MicroFocus));
+        let expected: String = read(&format!("{name}.shows")).lines().take_while(|l| *l != "END").map(|l| format!("{l}\n")).collect();
+        assert!(shown.starts_with(&(expected + "END")), "{name}: {shown}\n{errors}");
+        assert_eq!(errors.contains("UFI052 unspecified.files.external-advancing-in-one-program"), level.is_some(), "{name}: {errors}");
+    }
+    let errors = translated_together(&[fixture("external-advancing-level-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(!errors.is_empty() && errors.iter().all(|e| e.contains("whether it is written with ADVANCING is not the same in all programs (UFI052 ")), "{errors:?}");
+}
+
+/// Numbers of EXTERNAL records, which cannot have a VALUE (HRLHLHPDF409; Enterprise COBOL 6.4 Programming Guide, p. 608): DISPLAY, INSPECT and
+/// ACCEPT use their characters, as for other items without a value, and only what uses the number ends the run.
+#[test]
+fn external_numbers_without_a_value_hrlhlhpdf409() {
+    for (name, dialect) in [("external-numbers-without-value-ibm", Dialect::Ibm), ("external-numbers-without-value-mf", Dialect::MicroFocus)] {
+        check_groups_by(name, &[vec![fixture(name)]], &[], dialect);
+        let failures = java_failures(name, &[vec![fixture(name)]], dialect);
+        assert!(failures.contains("is not a number"), "{name}: {failures}");
+    }
+}
+
+/// The examples and messages of docs/using/java-calls.md, which are the same in the three languages: the record of an EXTERNAL file
+/// (HRLHLHPDF409), and RETURN-CODE as an argument of a contained program (HRLHLHPDF804) with its remedy.
+#[test]
+fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
+    let blocks = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(str::to_string).collect() };
+    let page = include_str!("../../../docs/using/java-calls.md");
+    let messages = |page: &str| -> Vec<String> { page.split("| `not supported in Java: ").skip(1).map(|m| m.split('`').next().unwrap().to_string()).collect() };
+    let (all, told) = (blocks(page), messages(page));
+    for other in [include_str!("../../../docs/zh/using/java-calls.md"), include_str!("../../../docs/ja/using/java-calls.md")] {
+        assert_eq!((&all, &told), (&blocks(other), &messages(other)));
+    }
+    let [_, record, shown, code, remedy, within, through] = &all[..] else { panic!("{} blocks", all.len()) };
+    // The sources in fixed format, without the columns before the text.
+    let text = |b: &str| b.lines().skip(1).map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect::<String>();
+    let record = [vec![text(record).replace("NEWS.DAT", "@/NEWS.DAT")]];
+    check_groups_by("guide-java-calls", &record, &[], Dialect::MicroFocus);
+    assert_eq!(common::java_shown("guide-java-calls", &record, Dialect::MicroFocus), [shown.trim_start().to_string()]);
+
+    // A MOVE to an item which a pointer puts within the sender (HRCDRHCDIR8G): the message, and both remedies.
+    let within = text(within);
+    let stop = page.split("`not supported: ").nth(1).map(|m| format!("not supported: {}", m.split('`').next().unwrap())).unwrap();
+    let (shown, failures) = common::java_ran("guide-java-calls-within", &[within.clone()], Dialect::MicroFocus);
+    assert!(shown == "FAILED" && failures.contains(&stop), "{shown}{failures}");
+    let moved = "    MOVE LINE-1 TO B\n";
+    assert!(within.contains(moved));
+    for (what, source, shown) in [("bytes", format!("$SET BYTE-MODE-MOVE\n{within}"), "abababab"), ("through", within.replace(moved, &text(through)), "ababcdef")] {
+        for page in [page, include_str!("../../../docs/zh/using/java-calls.md"), include_str!("../../../docs/ja/using/java-calls.md")] {
+            assert!(page.contains(&stop) && page.contains(&format!("`{shown}`")), "{what}");
+        }
+        let what = format!("guide-java-calls-within-{what}");
+        check_groups_by(&what, &[vec![source.clone()]], &[], Dialect::MicroFocus);
+        assert_eq!(common::java_shown(&what, &[vec![source]], Dialect::MicroFocus), [format!("{shown}\n")]);
+    }
+
+    let refused = |source: String| translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_err().join("\n");
+    let is_told = |errors: &str, message: &str| {
+        let mut rest = errors;
+        message.split('…').all(|part| rest.find(part).map(|at| rest = &rest[at + part.len()..]).is_some())
+    };
+    let [twice, invoked, contained, again, linage, address, passing, set, given] = &told[..] else { panic!("{told:?}") };
+    let errors = refused(text(code));
+    assert!(is_told(&errors, contained), "{errors}");
+    let both = text(code).replace("USING RETURN-CODE", "USING RETURN-CODE RETURN-CODE").replace("USING N.", "USING N O.").replace("DISPLAY RETURN-CODE", "DISPLAY O");
+    let errors = refused(both.replace("01 N PIC S9(9) COMP-5.", "01 N PIC S9(9) COMP-5. 01 O PIC S9(9) COMP-5."));
+    assert!(is_told(&errors, again), "{errors}");
+    let call = "    CALL \"ADDONE\" USING RETURN-CODE\n";
+    assert!(text(code).contains(call));
+    check_groups_by("guide-java-calls-copy", &[vec![text(code).replace(call, &text(remedy))]], &[], Dialect::MicroFocus);
+    // An index-name is refused by the same message, and its copy made with SET.
+    let index = |call: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CODE-NOW PIC S9(9) COMP-5.\n01 T GLOBAL.\n05 E PIC X OCCURS 4 INDEXED BY IX.\nPROCEDURE DIVISION.\nSET IX TO 2 {call} STOP RUN.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP-5.\nPROCEDURE DIVISION USING A.\nSET IX TO 3 DISPLAY A GOBACK.\nEND PROGRAM S.\nEND PROGRAM MAIN.\n")
+    };
+    let errors = refused(index("CALL 'S' USING IX"));
+    assert!(is_told(&errors, contained) && errors.contains("S gets IX BY REFERENCE"), "{errors}");
+    check_groups_by("guide-java-calls-index", &[vec![index("SET CODE-NOW TO IX CALL 'S' USING CODE-NOW")]], &[], Dialect::MicroFocus);
+    let counter = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"lin.dat\" ORGANIZATION SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\n\
+                   FD F LINAGE 20.\n01 R PIC X(6).\nPROCEDURE DIVISION.\nOPEN OUTPUT F CALL 'S' USING LINAGE-COUNTER CLOSE F STOP RUN.\nEND PROGRAM M.\n\
+                   IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(2).\nPROCEDURE DIVISION USING A.\nMOVE X'0009' TO A GOBACK.\nEND PROGRAM S.\n";
+    let errors = refused(counter.to_string());
+    assert!(is_told(&errors, linage), "{errors}");
+    // A GLOBAL record of LINKAGE in a contained program, and the remedy.
+    let linkage = |outer: &str, inner: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(4) VALUE 'ABCD'.\n01 P USAGE POINTER GLOBAL.\nLINKAGE SECTION.\n01 L PIC X(4) GLOBAL.\n\
+                 PROCEDURE DIVISION.\nSET ADDRESS OF L TO ADDRESS OF X {outer} CALL 'S' DISPLAY L STOP RUN.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\n{inner} GOBACK.\nEND PROGRAM S.\nEND PROGRAM M.\n")
+    };
+    let passes_on = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(4).\nPROCEDURE DIVISION USING A.\nCALL 'U' USING A GOBACK.\nEND PROGRAM T.\n\
+                     IDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q USAGE POINTER.\nLINKAGE SECTION.\n01 B PIC X(4).\nPROCEDURE DIVISION USING B.\nSET Q TO ADDRESS OF B GOBACK.\nEND PROGRAM U.\n";
+    for (inner, message) in [("SET P TO ADDRESS OF L", address), ("CALL 'T' USING L", passing), ("SET ADDRESS OF L TO P", set)] {
+        let errors = refused(linkage("", inner) + if inner.starts_with("CALL") { passes_on } else { "" });
+        assert!(is_told(&errors, message), "{errors}");
+    }
+    let remedied = linkage("SET P TO ADDRESS OF L", "IF P = NULL DISPLAY 'null' ELSE DISPLAY 'set' END-IF");
+    check_groups_by("guide-java-calls-address", &[vec![remedied]], &[], Dialect::MicroFocus);
+    let object = |main: &str, sub: &str| {
+        format!("$SET OOCTRL(+P)\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X OBJECT REFERENCE.\n01 Y OBJECT REFERENCE.\nPROCEDURE DIVISION.\n{main} STOP RUN.\nEND PROGRAM M.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\n{sub} GOBACK.\nEND PROGRAM S.\n")
+    };
+    let two = "LINKAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\nPROCEDURE DIVISION USING A B.\nSET A TO NULL IF B = NULL DISPLAY 'null' END-IF";
+    let errors = refused(object("CALL 'S' USING X X", two));
+    assert!(is_told(&errors, twice), "{errors}");
+    check_groups_by("guide-java-calls-object", &[vec![object("SET Y TO X CALL 'S' USING X Y", two)]], &[], Dialect::MicroFocus);
+    // That of INVOKE has the same words; it is seen in `object_references_given_twice_are_refused_hrlhlhpdf804`.
+    assert_eq!(invoked, &twice.replace("CALL", "INVOKE"));
+    let errors = refused(object("CALL 'S'", "WORKING-STORAGE SECTION.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\nGOBACK GIVING T."));
+    assert!(is_told(&errors, given), "{errors}");
 }

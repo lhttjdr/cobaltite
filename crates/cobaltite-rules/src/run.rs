@@ -18,6 +18,17 @@ pub enum ReturnCode {
     Integer18,
 }
 
+/// Where the argument of NUMVAL-F and TEST-NUMVAL-F has its signs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum NumvalFSign {
+    /// Before the number, and before its exponent, which can have none.
+    Before,
+    /// The same, but an exponent has to have one.
+    BeforeAndInExponent,
+    /// Also after a number without an exponent, as with NUMVAL, and as CR or DB.
+    BeforeOrAfter,
+}
+
 /// Which digits an intermediate result has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Precision {
@@ -81,6 +92,49 @@ pub enum IntoWithVarying {
     Group,
     /// The same, but for lines the RECORD clause does not count: by the rules of MOVE.
     GroupExceptLines,
+}
+
+/// Which numbers of occurrences the item after DEPENDING ON can have where a group with the table is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum OccursCount {
+    /// Those which OCCURS has, from its first number to its second. What one below them does is told nowhere: URR060.
+    InRange,
+    /// The same, and the manual says that any other ends the run.
+    InRangeOrEnds,
+    /// The same, and 0 where the first number is 1.
+    ZeroForOne,
+    /// Any up to the second number: the first is not looked at.
+    UpToMaximum,
+}
+
+impl OccursCount {
+    /// Whether a number below [`least`](Self::least) is the point URR060. A negative one never is, nor one above the second
+    /// number: the table has no such occurrences.
+    pub fn below_is_point(self) -> bool {
+        matches!(self, OccursCount::InRange | OccursCount::ZeroForOne)
+    }
+
+    /// The least number of occurrences, where OCCURS has `min` before TO.
+    pub fn least(self, min: u64) -> u64 {
+        match self {
+            OccursCount::InRange | OccursCount::InRangeOrEnds => min,
+            OccursCount::ZeroForOne if min > 1 => min,
+            OccursCount::ZeroForOne | OccursCount::UpToMaximum => 0,
+        }
+    }
+}
+
+/// What INITIALIZE of an item with OCCURS DEPENDING ON, or with one in it, sets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum InitializeDepending {
+    /// As many occurrences as a MOVE to the group: up to the number if that is outside the group, else all there can be.
+    AsReceiver,
+    /// All occurrences there can be, wherever their number is.
+    All,
+    /// The manual forbids DEPENDING in the description of the item and of those in it.
+    Forbidden,
+    /// It forbids a group with such a table in it, but not an occurrence of the table.
+    ForbiddenForGroups,
 }
 
 /// Which records have different lengths.
@@ -159,6 +213,11 @@ impl RunRules {
     /// A record which is shorter leaves the rest of the area as it was.
     pub fn keeps_rest_of_area(&self) -> bool {
         self.rest_of_area == RestOfArea::Kept
+    }
+
+    /// Whether SORT and MERGE perform the USE procedure for a file of USING or GIVING, as they get its status and do not leave it out.
+    pub fn sort_performs_use(&self) -> bool {
+        self.sort_sets_status && !self.sorts_without_files
     }
 
     pub fn takes_longest_record(&self) -> bool {
@@ -509,8 +568,6 @@ pub enum MissingForUpdate {
     Error,
     /// It is taken as OPTIONAL: it is made, with the status 05.
     Created,
-    /// It is an error for I-O. For EXTEND it is not known, and such an OPEN is refused.
-    ErrorForInputOutput,
 }
 
 /// How programs get at the command line and at environment variables.
@@ -570,7 +627,7 @@ const SELDOM_NEEDED: Run = Run {
     has_binary_floats: Some(true),
     // Intrinsic functions, of which RM/COBOL has none (run.integer-dates is above).
     numbers_by_collation: Some(false),
-    numval_f_signs_after: Some(false),
+    numval_f_sign: Some(NumvalFSign::Before),
     // USE FOR DEBUGGING.
     debugs_by_cause: Some(false),
     debugs_all: Some(false),
@@ -581,6 +638,12 @@ const SELDOM_NEEDED: Run = Run {
     has_gnucobol_statuses: Some(false),
     record_lengths: Some(RecordLengths::AsDescribed),
     into_with_varying: Some(IntoWithVarying::Group),
+    // The number of occurrences of a table with OCCURS DEPENDING ON.
+    occurs_count: Some(OccursCount::InRange),
+    // INITIALIZE of an item with OCCURS DEPENDING ON.
+    initialize_depending: Some(InitializeDepending::AsReceiver),
+    // Only Micro Focus has the directives.
+    cuts_directive_records: Some(false),
     // SORT of a table.
     sorts_tables_by_collation: Some(false),
     // SORT-RETURN, which RM/COBOL does not have (LRM p. 410).
@@ -931,6 +994,17 @@ run_rules! {
     /// so a procedure can perform itself, and only the end of the last one is looked for. Otherwise the same PERFORM
     /// executed again ends the one before and all since then.
     performs_stay: bool = "performs-left", |v| choice(v, &[("end-when-repeated", false), ("stay-active", true)]);
+    /// See [`OccursCount`].
+    occurs_count: OccursCount = "occurs-count", |v| {
+        choice(v, &[("in-range", OccursCount::InRange), ("in-range-or-ends", OccursCount::InRangeOrEnds), ("zero-for-one", OccursCount::ZeroForOne), ("up-to-maximum", OccursCount::UpToMaximum)])
+    };
+    /// See [`InitializeDepending`].
+    initialize_depending: InitializeDepending = "initialize-depending", |v| choice(v, &[
+        ("as-receiver", InitializeDepending::AsReceiver),
+        ("all", InitializeDepending::All),
+        ("forbidden", InitializeDepending::Forbidden),
+        ("forbidden-for-groups", InitializeDepending::ForbiddenForGroups),
+    ]);
     /// ACCEPT from the console converts numbers, and gets nothing at the end
     /// of the input. Otherwise the characters are taken as they are.
     accepts_numbers: bool = "accept", |v| choice(v, &[("characters", false), ("numbers", true)]);
@@ -971,9 +1045,26 @@ run_rules! {
     /// FUNCTION ORD and CHAR go by PROGRAM COLLATING SEQUENCE. Otherwise by
     /// the bytes of the characters.
     numbers_by_collation: bool = "ord-and-char", |v| choice(v, &[("native", false), ("by-sequence", true)]);
-    /// The argument of FUNCTION NUMVAL-F and TEST-NUMVAL-F can have its sign after the number, also as CR
-    /// or DB, as that of NUMVAL, if it has no exponent. Otherwise the sign is only before it.
-    numval_f_signs_after: bool = "numval-f-sign", |v| choice(v, &[("before", false), ("before-or-after", true)]);
+    /// Where the argument of FUNCTION NUMVAL-F and TEST-NUMVAL-F has its signs.
+    numval_f_sign: NumvalFSign = "numval-f-sign", |v| {
+        choice(v, &[
+            ("before", NumvalFSign::Before),
+            ("before-and-in-exponent", NumvalFSign::BeforeAndInExponent),
+            ("before-or-after", NumvalFSign::BeforeOrAfter),
+        ])
+    };
+    /// A start or length of reference modification can have decimals: cut where it is in fixed point, rounded where it is in
+    /// floating point. Otherwise the run stops there.
+    takes_fractional_positions: bool = "fractional-position", |v| choice(v, &[("not-supported", false), ("cut-or-rounded", true)]);
+    /// UNSTRING takes a function which gives characters apart, and its pieces can go into numbers of any USAGE but floating
+    /// point and into edited items, as by MOVE. Otherwise it needs items of USAGE DISPLAY.
+    unstrings_any_usage: bool = "unstring", |v| choice(v, &[("display-only", false), ("any-usage", true)]);
+    /// With DECIMAL-POINT IS COMMA the comma and the point change places in the arguments of NUMVAL, NUMVAL-C, NUMVAL-F and
+    /// their tests. Otherwise these are refused with it.
+    numval_has_comma: bool = "numval-comma", |v| choice(v, &[("not-supported", false), ("exchanged", true)]);
+    /// The target and POINTER of STRING, the POINTER, DELIMITER IN and COUNT IN of UNSTRING and the arguments of REVERSE,
+    /// UPPER-CASE, LOWER-CASE and TRIM have to be what the manual of Micro Focus allows. Otherwise nothing is said of them.
+    checks_string_operands: bool = "string-operands", |v| choice(v, &[("not-checked", false), ("checked", true)]);
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement
     /// did. Otherwise the statement is the last one executed, and a loop of
     /// PERFORM only counts the first time.
@@ -1028,7 +1119,6 @@ run_rules! {
     missing_for_update: MissingForUpdate = "files.missing-for-update", |v| choice(v, &[
         ("error", MissingForUpdate::Error),
         ("created", MissingForUpdate::Created),
-        ("error-for-i-o", MissingForUpdate::ErrorForInputOutput),
     ]);
     /// If the length for WRITE in an item is more than that of the area, all of
     /// the area is written. Otherwise this is an error with a FILE STATUS.
@@ -1071,6 +1161,9 @@ run_rules! {
         ("fixed", RecordLengths::Fixed),
         ("variable", RecordLengths::Variable),
     ]);
+    /// [MF] What does not fit into a record of the files of INDD and OUTDD is dropped, as Object COBOL 4.1 tells of SYSIN, whose
+    /// settings are their defaults. Otherwise ACCEPT has what READ makes of such a line, and DISPLAY goes on in the next record.
+    cuts_directive_records: bool = "files.longer-in-indd-outdd", |v| choice(v, &[("as-statement", false), ("cut", true)]);
     /// See [`IntoWithVarying`].
     into_with_varying: IntoWithVarying = "files.into-with-varying", |v| choice(v, &[
         ("move", IntoWithVarying::Move),

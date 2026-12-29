@@ -1,10 +1,12 @@
 //! Text, and conditions.
 
+use cobaltite_core::trees::Tree;
 use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
 
-use crate::areas::assigned;
+use crate::areas::{assigned, characters_setter, text_of_number};
 use crate::data::description_of;
+use crate::encoded::quoted_text;
 use crate::numbers::{floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::{by_rule, has_hexadecimal_floats};
@@ -130,9 +132,23 @@ impl Test {
 /// [MF] The constant with what is decided for a binary item which has more digits than its picture (UAR013).
 pub(crate) const POINT_BEYOND_PICTURE: &str = "POINT_OF_DIGITS_BEYOND_PICTURE";
 
+/// The constant with what is decided for a number of occurrences below the first of OCCURS (URR060).
+pub(crate) const POINT_BELOW_FIRST_COUNT: &str = "POINT_OF_COUNT_BELOW_FIRST";
+
+/// What a check of a number of occurrences gets for one below `least`: the constant, or null where it is no point.
+pub(crate) fn point_of_count(is_point: bool, least: u64) -> &'static str {
+    match is_point && least > 0 {
+        true => POINT_BELOW_FIRST_COUNT,
+        false => "null",
+    }
+}
+
 impl Translator<'_> {
     /// Characters; `size` is for figurative constants.
     pub fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
+        if let Some(text) = self.sent_text(o, size)? {
+            return Ok(text);
+        }
         Ok(match o {
             Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Text::constant(t),
             Operand::Text(t) => Text::constant(t),
@@ -160,13 +176,29 @@ impl Translator<'_> {
         p.item.is_some_and(|i| self.program.items[i].is_group())
     }
 
-    /// How many occurrences a group with an OCCURS DEPENDING ON has.
+    /// How many occurrences a group with an OCCURS DEPENDING ON has. Another number than one of the table ends the run,
+    /// as `statements::occurrences` of the runtime does.
     pub fn count_in(&mut self, p: &Place, cut: &Cut) -> Result<Num> {
-        let count = self.integer(&cut.count)?;
-        if count.can_be_negative {
-            return self.no(format!("{}, whose length depends on an item with a sign", p.name));
+        let count = self.number(&cut.count)?;
+        if self.is_count(&count, cut) {
+            return self.integer(&cut.count);
         }
-        Ok(count)
+        let code = format!("Cobol.occurrences({}, {}, {}, {}, {})", count.code, cut.least, cut.max, point_of_count(cut.is_point, cut.least), quoted_text(&p.name));
+        Ok(Num::new(code, PRIMARY, Type::Int, cut.max as u128, 0, false))
+    }
+
+    /// Whether a number of occurrences cannot be another one than the table can have.
+    fn is_count(&self, count: &Num, cut: &Cut) -> bool {
+        cut.least == 0 && !count.can_be_negative && count.max <= cut.max as u128 && !self.has_filled(&cut.count)
+    }
+
+    /// The same where only the check is needed: a statement for each number which can be wrong.
+    pub fn check_counts(&mut self, name: &str, cut: &Cut) -> Result<()> {
+        let count = self.number(&cut.count)?;
+        if !self.is_count(&count, cut) {
+            self.method.line(format!("Cobol.occurrences({}, {}, {}, {}, {});", count.code, cut.least, cut.max, point_of_count(cut.is_point, cut.least), quoted_text(name)));
+        }
+        cut.within.iter().try_for_each(|c| self.check_counts(name, c))
     }
 
     /// The length of a group with an OCCURS DEPENDING ON at its end, without
@@ -183,7 +215,7 @@ impl Translator<'_> {
     }
 
     /// The same for the start and length of a part of such a group.
-    fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
+    pub(crate) fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
         let (start, length, size) = self.part(part, self.whole_size(p))?;
         Ok(match (&part.length, literal(&part.start).and_then(|n| usize::try_from(n - 1).ok())) {
             (Some(_), _) => (start, length, size),
@@ -307,7 +339,7 @@ impl Translator<'_> {
 
     /// The same where the length can be 0 at run time, for the uses which then take no
     /// characters: `part_of` and `replaced`.
-    fn bounds(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
+    pub(crate) fn bounds(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
         let start = self.integer(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {
@@ -325,15 +357,15 @@ impl Translator<'_> {
 
     /// MOVE of a numeric-edited item to a number, or to another such item: the number
     /// which it shows, as the interpreter finds it from the symbols of its picture.
-    fn de_edited(&mut self, from: &Place, to: &Place) -> Result<String> {
+    fn de_edited(&mut self, sent: &Operand, from: &Place, to: &Place) -> Result<String> {
         let Kind::Edited(e) = &*from.kind else { unreachable!("an edited item") };
         let picture = from.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref());
         let Some((digits, scale)) = picture.map(|p| (p.digits, p.scale)) else { return self.no(format!("the PICTURE of {}", from.name)) };
         if floating_of(to).is_some() {
             return self.no(format!("MOVE of the edited {} to a number in floating point", from.name));
         }
-        let text = self.text_of(from)?.full;
-        let code = format!("Cobol.deEdit({text}, {}, {scale})", quoted(e.symbol_codes().as_bytes()));
+        let text = self.text(sent, 1)?.full;
+        let code = format!("Cobol.{}({text}, {}, {scale})", if e.others_are_zero() { "deEditOrZero" } else { "deEdit" }, quoted(e.symbol_codes().as_bytes()));
         // With P at its end the number which it shows is its digits times 10^-scale, which
         // `Cobol.deEdit` gives as a `BigDecimal` with that (negative) scale, as `Editing::number_by_symbols` of
         // the interpreter; as an integer it has the zeros which P stands for.
@@ -370,11 +402,7 @@ impl Translator<'_> {
             )
         };
         let throw = |text: &str| format!("throw new IllegalStateException({});", quoted(text.as_bytes()));
-        let takes_characters = matches!(&*to.kind, Kind::Text | Kind::RightText) || matches!(&*to.kind, Kind::Edited(e) if !e.is_numeric);
-        let by_value = match &*to.kind {
-            Kind::Number(t) => !(by_characters(&n) && by_characters(t)),
-            _ => !(by_characters(&n) && takes_characters),
-        };
+        let by_value = !moves_by_characters(&p.kind, &to.kind);
         // cobc 3.2 gives zeros or bytes of the source where the target shares bytes with it (ZONED_OVERLAP), also with
         // digits: where both places are known, and where they can be the same storage, which Java does not tell apart.
         let known = |q: &Place| q.subscripts.is_empty() && q.slides.is_none() && q.cut.is_none() && q.part.is_none();
@@ -396,7 +424,7 @@ impl Translator<'_> {
         let separate = matches!(place, SignPlace::Leading | SignPlace::Trailing);
         // To items of characters the interpreter moves the characters, keeps a space where the sign is, and makes a sign
         // which is not valid valid in the source; Java's characters of a number have digits for them.
-        if takes_characters {
+        if matches!(&*to.kind, Kind::Text | Kind::RightText) || matches!(&*to.kind, Kind::Edited(e) if !e.is_numeric) {
             if by_value {
                 return Ok(None);
             }
@@ -426,8 +454,8 @@ impl Translator<'_> {
     /// valid number stops the program there, as the interpreter does; a valid number is moved as without the
     /// directive. The guard is the branch which `check_moved` of the IR puts before the MOVE, written with the MOVE
     /// here because a statement is translated from its syntax tree.
-    pub fn host_num_move_guard(&mut self, from: &Operand) -> Result<Option<String>> {
-        if !self.program.host_num_move {
+    pub fn host_num_move_guard(&mut self, from: &Operand, s: &Tree) -> Result<Option<String>> {
+        if !self.program.settings_at(s).host_num_move {
             return Ok(None);
         }
         let Operand::Item(p) = from else { return Ok(None) };
@@ -447,10 +475,13 @@ impl Translator<'_> {
 
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        if let Some(held) = self.sent_float(from, to)? {
+            return self.moved(&held, to);
+        }
         let is_edited = |p: &Place| matches!(&*p.kind, Kind::Edited(e) if e.is_numeric);
         if let Operand::Item(p) = from {
             if is_edited(p) && (is_edited(to) || matches!(&*to.kind, Kind::Number(_))) {
-                return self.de_edited(p, to);
+                return self.de_edited(from, p, to);
             }
         }
         if let Some(cut) = &to.cut {
@@ -488,7 +519,14 @@ impl Translator<'_> {
         let target = self.path(to)?;
         if floating_of(to).is_some() {
             let value = match from {
-                Operand::Item(p) if Format::of(p).is_some() => Expression::Item(p.clone()),
+                Operand::Item(p) if Format::of(p).is_some() => match self.sent_number(from)? {
+                    Some(n) => {
+                        let form = cobaltite_runtime::Form { integer: 0, decimals: n.scale };
+                        self.value = Some(n);
+                        Expression::Value(form)
+                    }
+                    None => Expression::Item(p.clone()),
+                },
                 Operand::Number(n, _) => Expression::Number(*n),
                 Operand::Figurative(Figurative::Zero) => Expression::Number(Decimal::ZERO),
                 _ => return self.no(format!("this MOVE to {}", to.name)),
@@ -514,13 +552,13 @@ impl Translator<'_> {
                 return self.no(format!("setting some of the digits of {}", to.name));
             }
             let whole = self.whole_size(to);
-            // `replaced` puts nothing into a part of no characters.
+            // `replaced` puts nothing into a part of no characters. In a record where a pointer says only the part has to be there.
             let (_, length, size) = self.bounds(part, whole)?;
             let text = match from {
                 Operand::Figurative(f) if *f != Figurative::Space && size == whole => self.repeated(f, &length, whole)?,
                 _ => self.text(from, size)?,
             };
-            return self.replaced(text, to);
+            return self.moved_text(text, to);
         }
         if let Operand::Text(t) = from {
             if matches!(&*to.kind, Kind::Text) && t.len() > to.size {
@@ -563,7 +601,7 @@ impl Translator<'_> {
                 Figurative::LowValue => format!("Cobol.nationalPad({}.repeat({}), {size}, {right})", quoted(&[0, 0]), size / 2),
                 _ => return self.no(format!("MOVE of this figurative constant to the national item {}", to.name)),
             },
-            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {size}, {right})", self.text_of(p)?.full),
+            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {size}, {right})", self.text(from, size)?.full),
             _ => {
                 let text = self.text(from, size)?;
                 format!("Cobol.nationalOf({}, {size}, {right})", text.full)
@@ -595,6 +633,12 @@ impl Translator<'_> {
         let old = self.text_of(&Place { part: None, size: whole, ..to.clone() })?;
         let source = if self.is_group(to) { old.full } else { old.code };
         let method = if part.may_be_empty { "replaceOrNone" } else { "replace" };
+        if to.item.is_some_and(|i| crate::data::number_of_item(self.program, i).is_some()) {
+            // Only one whose characters Java has can get others than digits.
+            let own = to.item.filter(|i| self.fields.areas.tested.contains(i)).and_then(|_| text_of_number(&target).zip(characters_setter(&target)));
+            let Some((old, setter)) = own else { return self.no(format!("setting some of the digits of {}", to.name)) };
+            return Ok(format!("{setter}Cobol.{method}({old}, {whole}, {start}, {length}, {}))", text.code));
+        }
         let new = format!("Cobol.{method}({source}, {whole}, {start}, {length}, {})", text.code);
         Ok(self.set_text(to, &target, &new))
     }
@@ -675,8 +719,12 @@ impl Translator<'_> {
 
     /// The number which some characters are when they are moved to a number.
     fn number_in(&self, text: &Text) -> Num {
-        let max = power(text.size.min(31) as u32) - 1;
-        Num::new(format!("Cobol.number({})", text.full), PRIMARY, Type::Big, max, 0, false)
+        // [MF] A number has up to 38 digits (HRLHLHPDF40G).
+        let is_mf = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        let most = if is_mf { 38 } else { 31 };
+        let max = power(text.size.min(most) as u32) - 1;
+        let code = if is_mf && text.size > 31 { format!("Cobol.number({}, 38)", text.full) } else { format!("Cobol.number({})", text.full) };
+        Num::new(code, PRIMARY, Type::Big, max, 0, false)
     }
 
     pub fn set_text(&mut self, to: &Place, target: &str, code: &str) -> String {
@@ -742,6 +790,10 @@ impl Translator<'_> {
 
     /// What is moved to a number.
     pub(crate) fn numeric(&mut self, from: &Operand) -> Result<Num> {
+        let is_number = matches!(from, Operand::Item(p) if Format::of(p).is_some());
+        if let Some(n) = if is_number { self.sent_number(from)? } else { None } {
+            return Ok(n);
+        }
         match from {
             Operand::Number(n, _) => Ok(Num::literal(*n)),
             Operand::Figurative(Figurative::Zero) => Ok(Num::literal(Decimal::ZERO)),
@@ -845,10 +897,6 @@ impl Translator<'_> {
                 format!("\"{}{}{point}{}\"", if n.signed { "+" } else { "" }, nines(width.saturating_sub(scale)), nines(scale))
             }
         };
-        // DISPSIGN"COMPAT": the sign is in the last digit, and only if it is less than zero.
-        if style(&self.ir.rules) == Style::MicroFocusCompat && n.signed {
-            return Ok(format!("Cobol.displayBinary({}, {})", self.path(p)?, picture.replacen('+', "S", 1)));
-        }
         Ok(format!("Cobol.displayDigits({}, {picture})", self.path(p)?))
     }
 
@@ -1045,7 +1093,7 @@ impl Translator<'_> {
             // [MF] HOST-NUMCOMPARE (HRCDRHCDIR8T) and the other checks of the IR which stop the program where the
             // characters of a numeric item of USAGE DISPLAY are not a valid number.
             Condition::Fail(text) => Test::simple(format!("Cobol.fail({})", crate::encoded::quoted_text(text)), negated),
-            Condition::Failed | Condition::Succeeded => return self.no("this condition"),
+            Condition::Failed | Condition::Succeeded | Condition::AreaKept => return self.no("this condition"),
             Condition::Like(..) => return self.no("the LIKE condition of RM/COBOL"),
             Condition::Omitted(_) => return self.no("the omitted-argument condition (HRLHLHPDF60L)"),
             Condition::InstanceOf { .. } => return self.no("the instance-of condition (HRLHLHPDF60M)"),
@@ -1205,4 +1253,16 @@ fn compare_texts(a: Text, r: Relation, b: Text, order: Option<(&str, bool)>) -> 
 /// cobaltite-runtime; the run units of GnuCOBOL are ASCII).
 fn by_characters(n: &Number) -> bool {
     matches!(n.repr, Repr::Zoned(_)) && n.signs == cobaltite_runtime::Signs::Ascii && (0..=n.digits as i32).contains(&n.scale)
+}
+
+/// [GC] Whether a MOVE goes by the characters where the rule of the run unit is `by-characters` (`zoned_moves_by_characters` of
+/// cobaltite-runtime, which asks the rule of the unit that runs: none does in the translator).
+pub(crate) fn moves_by_characters(from: &Kind, to: &Kind) -> bool {
+    matches!(from, Kind::Number(n) if by_characters(n))
+        && match to {
+            Kind::Number(t) => by_characters(t),
+            Kind::Text | Kind::RightText => true,
+            Kind::Edited(e) => !e.is_numeric,
+            _ => false,
+        }
 }

@@ -53,7 +53,9 @@ struct ItemOf {
     kind: Kind,
     /// The symbols of an edited item, as `Cobol.edit` has them.
     codes: Option<String>,
-    /// Where it is in the group or table of the statement: its first occurrence, and how far apart
+    /// Which of the items outside the group or table it is: an indicator of JSON PARSE.
+    outside: Option<usize>,
+    /// Where it is in the group or table of the statement, or from the first occurrence of an item outside it: its first occurrence, and how far apart
     /// those of each table in it are.
     offset: usize,
     strides: Vec<usize>,
@@ -73,6 +75,7 @@ struct NameOf {
 struct TableOf {
     count: Option<u64>,
     which: usize,
+    min: u64,
     max: u64,
 }
 
@@ -88,6 +91,8 @@ struct Generating {
 struct Maker<'a> {
     counts: Vec<&'a Expression>,
     names: Vec<&'a Place>,
+    /// The indicators which are not in the group.
+    outside: Vec<&'a Place>,
 }
 
 /// An item of its own.
@@ -105,6 +110,7 @@ fn item_in(p: &Place, root: &Place) -> Option<ItemOf> {
             Kind::Edited(e) | Kind::NationalEdited(e) => Some(e.symbol_codes()),
             _ => None,
         },
+        outside: None,
         offset: p.address - root.address,
         strides: p.subscripts.iter().skip(root.subscripts.len()).map(|s| s.stride).collect(),
         size: p.size,
@@ -120,7 +126,7 @@ impl<'a> Maker<'a> {
         if count.is_none() {
             self.counts.push(&t.count);
         }
-        TableOf { count, which: self.counts.len().saturating_sub(1), max: t.max }
+        TableOf { count, which: self.counts.len().saturating_sub(1), min: t.min, max: t.max }
     }
 
     fn element(&mut self, e: &'a Element<InProgram>, root: &Place) -> Element<InJava> {
@@ -135,10 +141,24 @@ impl<'a> Maker<'a> {
             is_suppressed: e.is_suppressed,
             unless: e.unless.clone(),
             boolean: e.boolean.clone(),
-            null: e.null.clone(),
-            indicator: e.indicator.as_ref().map(|i| Indicator { place: item_in(&i.place, root), flag: i.flag.clone() }),
+            nulls: e.nulls.clone(),
+            indicators: e.indicators.iter().map(|i| Indicator { place: self.indicator(&i.place, root), flag: i.flag.clone() }).collect(),
+            indicator_names: e.indicator_names.clone(),
             ignores_null: e.ignores_null,
         }
+    }
+
+    /// An indicator, which can be outside the group for JSON PARSE.
+    fn indicator(&mut self, p: &'a Place, root: &Place) -> Option<ItemOf> {
+        let size = root.cut.as_ref().map_or(root.size, |c| root.size.max(c.max as usize * c.stride));
+        let is_inside = p.area == root.area && root.address <= p.address && p.address + p.size <= root.address + size;
+        if is_inside {
+            return item_in(p, root);
+        }
+        self.outside.push(p);
+        let which = self.outside.len() - 1;
+        let item = item_in(p, &Place { address: p.address, ..root.clone() })?;
+        Some(ItemOf { outside: Some(which), ..item })
     }
 
     fn shape(&mut self, s: &'a Shape<InProgram>) -> Shape<InJava> {
@@ -178,7 +198,7 @@ impl<'a> Maker<'a> {
     }
 
     fn parse(&mut self, p: &'a ParseJson<InProgram>) -> ParseJson<InJava> {
-        ParseJson { text: item(&p.text), into: self.shape(&p.into), code: None, status: None, micro_focus: p.micro_focus, unsettled: p.unsettled.clone() }
+        ParseJson { text: item(&p.text), into: self.shape(&p.into), code: None, status: None, micro_focus: p.micro_focus, encoding: p.encoding.clone(), detail: p.detail, indicating: p.indicating, unsettled: p.unsettled.clone() }
     }
 }
 
@@ -186,7 +206,7 @@ impl<'a> Maker<'a> {
 
 fn element_places<'p>(e: &'p Element<InProgram>, out: &mut Vec<&'p Place>) {
     out.push(&e.place);
-    out.extend(e.indicator.as_ref().map(|i| &i.place));
+    out.extend(e.indicators.iter().map(|i| &i.place));
     e.items.iter().flatten().for_each(|i| element_places(i, out));
 }
 
@@ -323,7 +343,10 @@ impl<'a> Translator<'a> {
                 self.method.line(format!("{code} = CobolMarkup.generate({constant}, {order}, {arguments});"));
             }
             Markup::ParseJson(p) => {
-                let (code, status) = (self.markup_register(&p.code)?, self.markup_register(&p.status)?);
+                let code = self.markup_register(&p.code)?;
+                // The field itself, not what the program reads (`Translator::path`).
+                self.markup_register(&p.status)?;
+                let status = register(&p.status).expect("JSON-STATUS is one");
                 self.method.line(format!("{code} = CobolMarkup.parse({constant}, {arguments});"));
                 self.method.line(format!("{status} = CobolMarkup.status();"));
             }
@@ -362,6 +385,11 @@ impl<'a> Translator<'a> {
             }
         }
         out.push(found_by_number(&counts));
+        if matches!(m, Markup::ParseJson(_)) {
+            // The first occurrence after the subscripts of the statement; `Item.in` goes on from there.
+            let outside = maker.outside.iter().map(|p| self.markup_area(p)).collect::<Result<Vec<_>>>()?;
+            out.push(found_by_number(&outside));
+        }
         if matches!(m, Markup::Generate(_)) {
             let names = maker.names.iter().map(|p| self.markup_area(p)).collect::<Result<Vec<_>>>()?;
             out.push(found_by_number(&names));
@@ -381,7 +409,7 @@ impl<'a> Translator<'a> {
         let Some(table) = &s.element.occurs else { return self.markup_area(&s.place) };
         let Some(item) = s.place.item else { return self.no(format!("{} here", s.place.name)) };
         let mut first = Place { cut: None, ..s.place.clone() };
-        first.subscripts.push(Subscript { value: Expression::Number(Decimal::new(1, 0)), max: table.max, stride: table.stride });
+        first.subscripts.push(Subscript { value: Expression::Number(Decimal::new(1, 0)), max: table.max, stride: table.stride, within: None });
         let first = self.area_of(item, &first)?;
         let size = match &s.place.cut {
             Some(cut) => self.markup_length(&s.place, cut)?,
@@ -406,7 +434,7 @@ impl<'a> Translator<'a> {
     fn markup_length(&mut self, p: &Place, cut: &Cut) -> Result<String> {
         let count = self.integer(&cut.count)?.argument();
         let fixed = self.whole_size(p) - cut.max as usize * cut.stride;
-        Ok(format!("{fixed} + {} * CobolMarkup.occurrences({count}, {}, {})", cut.stride, cut.max, quoted_text(&p.name)))
+        Ok(format!("{fixed} + {} * Cobol.occurrences({count}, {}, {}, {}, {})", cut.stride, cut.least, cut.max, crate::texts::point_of_count(cut.is_point, cut.least), quoted_text(&p.name)))
     }
 }
 

@@ -142,9 +142,19 @@ final class Cobol {
                     place = line.substring(space + 1);
                 }
             }
+            // The class library starts a program or method through this one, which has no statement: the one which called the library.
+            if (place.equals("-") && frame.getMethodName().equals("enter") && isEntered(name)) continue;
             return place.equals("-") ? "" : place + ": ";
         }
         return "";
+    }
+
+    private static boolean isEntered(String name) {
+        try {
+            return Objects.Entered.class.isAssignableFrom(Class.forName(name));
+        } catch (ClassNotFoundException | LinkageError notThere) {
+            return false;
+        }
     }
 
     /**
@@ -194,6 +204,16 @@ final class Cobol {
             throw e;
         }
         failed(cause);
+    }
+
+    /** False, for a loop which is never entered: Java refuses the statements in one with the constant. */
+    static boolean never() {
+        return false;
+    }
+
+    /** The same value, of which Java does not know that it is a constant: it refuses the statements after a loop without an end. */
+    static boolean holds(boolean value) {
+        return value;
     }
 
     /**
@@ -248,6 +268,34 @@ final class Cobol {
      */
     static boolean isLoaded(String program) {
         return LOADED.contains(program);
+    }
+
+    /** How often each program is running, of those which a CALL, a CANCEL or the class library can meet while they are. */
+    private static final java.util.Map<String, Integer> RUNNING = new java.util.HashMap<>();
+
+    /** A CALL or the class library starts such a program. */
+    static void enters(String program) {
+        RUNNING.merge(program, 1, Integer::sum);
+    }
+
+    /** And it has come back, or ended with an error. */
+    static void leaves(String program) {
+        RUNNING.merge(program, -1, Integer::sum);
+    }
+
+    /** The first program of the run, or what the test runner calls. */
+    static void counted(String program, Runnable run) {
+        enters(program);
+        try {
+            run.run();
+        } finally {
+            leaves(program);
+        }
+    }
+
+    /** Before a CALL or CANCEL of such a program, which ends the run with this text if it is running, as in the interpreter. */
+    static void checkNotRunning(String program, String text) {
+        if (RUNNING.getOrDefault(program, 0) > 0) throw new IllegalStateException(text);
     }
 
     /** The bytes of a text: a character of it is a byte, as COBOL data are. */
@@ -498,6 +546,13 @@ final class Cobol {
     /** For a field with JUSTIFIED RIGHT. */
     static String right(String text, int size) {
         return strip(text.length() >= size ? text.substring(text.length() - size) : " ".repeat(size - text.length()) + text);
+    }
+
+    /** The program ends if a part of the item `name`, which has `size` characters, is not within it, or has less than `least`. */
+    static void checkPartOf(String name, int start, int length, int least, int size) {
+        if (start < 1 || length < least || start > size || length > size - start + 1) {
+            throw new IndexOutOfBoundsException(name + "(" + start + ":" + length + ") is not within its " + size + " characters");
+        }
     }
 
     /** The part of a field of this size which starts at a position, counted from 1. */
@@ -1708,6 +1763,40 @@ final class Cobol {
         return position < 1 || position > size ? position : Math.min(position + text.length(), size + 1);
     }
 
+    /** A STRING whose items can be in its target: each is put there when its turn comes. */
+    static final class Stringing {
+        private final int size;
+        private int position;
+        private boolean overflows;
+
+        /** Into a field of this size, from a position on which is counted from 1. */
+        Stringing(int size, int position) {
+            this.size = size;
+            this.position = position;
+            this.overflows = position < 1 || position > size;
+        }
+
+        /** The field with the next text in it; as it is after an overflow, which ends the statement. */
+        String put(String field, String text) {
+            if (overflows) {
+                return field;
+            }
+            String filled = insert(field, size, position, text);
+            overflows = text.length() > size + 1 - position;
+            position = positionAfter(size, position, text);
+            return filled;
+        }
+
+        /** For POINTER at the end. */
+        int position() {
+            return position;
+        }
+
+        boolean overflows() {
+            return overflows;
+        }
+    }
+
     /** To take a text apart: {@code split(text).at(",").atAll(" ")}. */
     static Pieces split(String text) {
         return new Pieces(text, null);
@@ -2246,48 +2335,113 @@ final class Cobol {
     static boolean handlerWritesThrough;
 
     /**
-     * [MF] Reads WRITETHRU and CONVERTSTATUS of the file handler configuration file when the run starts. What `parse` of `handler` in
-     * cobaltite-runtime refuses of them is refused here with the same words, before the program does anything. The other options are not
-     * read in Java.
+     * [MF] The translations whose files were checked against that file, each by its class with {@code readHandlerFile}. While a program of other
+     * rules runs, by which nothing reads the file, its translation is here too.
+     */
+    static final java.util.Set<String> HANDLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** [MF] Its name, null if there is none. */
+    static String handlerFile;
+
+    /** [MF] IDXFORMAT other than 0 and 8, the first with its tag, null if there is none: `index_formats` of `Handler`. */
+    static String[] handlerFormat;
+
+    /** [MF] The first tag with KEYCHECK=ON, null if there is none, and whether one is for all files: `key_checks` of `Handler`. */
+    static String handlerKeyCheck;
+    static boolean handlerChecksAllKeys;
+
+    /**
+     * [MF] Reads WRITETHRU, CONVERTSTATUS, IDXFORMAT and KEYCHECK of the file handler configuration file when the run starts. What `parse` of
+     * `handler` in cobaltite-runtime refuses of them is refused here with the same words, before the program does anything. The other options
+     * are not read in Java.
      */
     static void handlerConfiguration(Boolean onWindows) {
         handlerWritesThrough = false;
+        handlerFormat = null;
+        handlerKeyCheck = null;
+        handlerChecksAllKeys = false;
         String file = handlerFile(onWindows);
+        handlerFile = file;
         if (file == null) {
             return;
         }
         List<String> lines;
         try {
-            lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(file), java.nio.charset.StandardCharsets.ISO_8859_1);
+            lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(file), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.nio.charset.CharacterCodingException e) {
+            throw new IllegalStateException("the file handler configuration file " + file + " cannot be read: stream did not contain valid UTF-8");
         } catch (IOException e) {
             throw new IllegalStateException("the file handler configuration file " + file + " cannot be read: " + e);
         }
-        boolean hasTag = false;
+        String tag = null;
         for (String text : lines) {
             String line = text.trim();
-            hasTag |= line.startsWith("[");
             int at = line.indexOf('=');
-            String option = at < 0 || line.startsWith("[") ? "" : line.substring(0, at).trim();
-            boolean converts = option.equalsIgnoreCase("CONVERTSTATUS");
-            if (!converts && !option.equalsIgnoreCase("WRITETHRU")) {
+            String why = null;
+            if (line.isEmpty()) {
                 continue;
             }
-            String value = line.substring(at + 1).trim();
-            String why = null;
-            if (!hasTag) {
-                why = "it is before the first tag, and no page tells to which files it applies (GUID-040699E3)";
-            } else if (!option.equals(converts ? "CONVERTSTATUS" : "WRITETHRU")) {
-                why = option + " is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)";
-            } else if (converts) {
-                why = "what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
-            } else if (!value.equals("ON") && !value.equals("OFF")) {
-                why = "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
+            if (line.startsWith("[")) {
+                if (line.length() > 2 && line.endsWith("]")) {
+                    tag = line.substring(1, line.length() - 1);
+                    continue;
+                }
+                why = "no page tells what it is: a tag is in square brackets (GUID-040699E3)";
+            } else if (at < 0) {
+                why = "it is neither a tag nor an option, and no page tells of other lines, nor of comments, in this file (GUID-040699E3, HRFLRHEXFH0P)";
+            } else {
+                String option = line.substring(0, at).trim();
+                String known = option.toUpperCase(java.util.Locale.ROOT);
+                if (!List.of("CONVERTSTATUS", "WRITETHRU", "IDXFORMAT", "KEYCHECK").contains(known)) {
+                    continue;
+                }
+                if (tag == null) {
+                    why = "it is before the first tag, and no page tells to which files it applies (GUID-040699E3)";
+                } else if (!option.equals(known)) {
+                    why = option + " is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)";
+                } else {
+                    why = handlerOption(option, line.substring(at + 1).trim(), tag);
+                }
             }
             if (why != null) {
                 throw new IllegalStateException("not supported: the line \"" + line.replace("\\", "\\\\").replace("\"", "\\\"")
                         + "\" of the file handler configuration file " + file + ", as " + why);
             }
-            handlerWritesThrough |= value.equals("ON");
+        }
+    }
+
+    /** Keeps an option of that file under a tag, or tells why it is refused. */
+    private static String handlerOption(String option, String value, String tag) {
+        boolean isForAll = tag.equalsIgnoreCase("XFH-DEFAULT");
+        switch (option) {
+            case "CONVERTSTATUS":
+                return "what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
+            case "WRITETHRU":
+                if (!value.equals("ON") && !value.equals("OFF")) {
+                    return "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
+                }
+                handlerWritesThrough |= value.equals("ON");
+                return null;
+            case "KEYCHECK":
+                if (!value.equals("ON")) {
+                    return "KEYCHECK is taken here only with its default, ON, which is what is done here (HRFLRHEXFH1C)";
+                }
+                handlerKeyCheck = handlerKeyCheck == null ? tag : handlerKeyCheck;
+                handlerChecksAllKeys |= isForAll;
+                return null;
+            default:
+                String digits = value.replaceFirst("^0+(?=.)", "");
+                if (!digits.matches("[0-9]{1,3}") || Integer.parseInt(digits) > 255) {
+                    return "its value is an integer from 0 to 255 (HRFLRHEXFH15)";
+                }
+                int format = Integer.parseInt(digits);
+                if (format >= 17 && format <= 21 && isForAll) {
+                    return "IDXFORMAT 17 to 21 cannot be under [XFH-DEFAULT] (HRFLRHEXFH15)";
+                }
+                if (format != 0 && format != 8 && handlerFormat == null) {
+                    handlerFormat = new String[] {tag, value};
+                }
+                return null;
         }
     }
 
@@ -2324,6 +2478,35 @@ final class Cobol {
     /** The date or time as digits, such as {@code now("yyyyMMdd")}. */
     static String now(String pattern) {
         return time().format(DateTimeFormatter.ofPattern(pattern));
+    }
+
+    /**
+     * {@code statements::occurrences}: the number of occurrences of a table in {@code name}, which has OCCURS DEPENDING ON. Another
+     * number than {@code least} to {@code max} ends the run; {@code point} is what is decided for one from 0 to below {@code least}
+     * (URR060: code, "accept" or "refuse", and the text), or null where that is no point.
+     */
+    static int occurrences(long count, long least, long max, String[] point, String name) {
+        return occurrences(BigDecimal.valueOf(count), least, max, point, name);
+    }
+
+    static int occurrences(BigDecimal count, long least, long max, String[] point, String name) {
+        return within(count.toBigInteger(), 0, least, max, point,
+                "the number of occurrences in " + name + " is " + count.toBigInteger() + ", and has to be from " + least + " to " + max);
+    }
+
+    /** {@code statements::within}. */
+    static int within(BigInteger count, long lowest, long least, long max, String[] point, String place) {
+        boolean isBelow = count.compareTo(BigInteger.valueOf(least)) < 0;
+        if (isBelow || count.compareTo(BigInteger.valueOf(max)) > 0) {
+            if (!isBelow || point == null || count.compareTo(BigInteger.valueOf(lowest)) < 0) {
+                throw new IllegalStateException(place);
+            }
+            if (point[1].equals("refuse")) {
+                throw new IllegalStateException(place + " (" + point[2] + ")");
+            }
+            noted(point[2]);
+        }
+        return count.intValueExact();
     }
 
     /** ACCEPT FROM DAY-OF-WEEK: 1 for Monday. */
@@ -2468,7 +2651,8 @@ final class Cobol {
         long year = Math.floorDiv(number, rest);
         long last = now + later;
         if (year < 0 || year > 99 || now < 1601 || now > 9999 || last < 1700 || last > 9999) {
-            throw new IllegalArgumentException(numbers[0].toPlainString() + " is not a valid argument of the function");
+            int wrong = year < 0 || year > 99 ? 0 : now < 1601 || now > 9999 ? 2 : 1;
+            throw new IllegalArgumentException(numbers[Math.min(wrong, numbers.length - 1)].toPlainString() + " is not a valid argument of the function");
         }
         return (int) ((last - Math.floorMod(last - year, 100)) * rest + Math.floorMod(number, rest));
     }
@@ -2556,6 +2740,34 @@ final class Cobol {
         return rest.signum() != 0 && rest.signum() != divisor.signum() ? rest.add(divisor) : rest;
     }
 
+    /** [MF] '&amp;', '|' or '^' of two integers. `negative` is the text of the error for one below zero. */
+    static BigDecimal bits(char operator, BigDecimal left, BigDecimal right, String negative) {
+        BigInteger a = bitsOf(left, negative);
+        BigInteger b = bitsOf(right, negative);
+        return new BigDecimal(operator == '&' ? a.and(b) : operator == '|' ? a.or(b) : a.xor(b));
+    }
+
+    /** The same with a computed operand. `size` is the bits of the largest item used, and `beyond` the text of the error for more. */
+    static BigDecimal bits(char operator, BigDecimal left, BigDecimal right, String negative, int size, String beyond) {
+        BigDecimal result = bits(operator, left, right, negative);
+        BigDecimal most = operator == '&' ? result : left.max(right);
+        if (most.toBigIntegerExact().bitLength() > size) {
+            throw new IllegalStateException(beyond);
+        }
+        return result;
+    }
+
+    private static BigInteger bitsOf(BigDecimal value, String negative) {
+        if (value.signum() < 0) {
+            throw new IllegalStateException(negative);
+        }
+        BigInteger all = value.toBigIntegerExact();
+        if (all.bitLength() > 127) {
+            throw new IllegalStateException("not supported: a number of more than 127 bits as an operand of a bitwise operator");
+        }
+        return all;
+    }
+
     static BigDecimal factorial(long n) {
         if (n < 0 || n > 28) {
             throw new IllegalArgumentException("there is no room for the factorial of " + n);
@@ -2618,6 +2830,25 @@ final class Cobol {
             throw new NumberFormatException("'" + text + "' is not an amount");
         }
         return numval(text.replaceFirst(currency + " *([0-9.])", "$2").replace(",", ""));
+    }
+
+    /** NUMVAL and NUMVAL-C with DECIMAL-POINT IS COMMA. */
+    static BigDecimal numvalComma(String text) {
+        return withComma(text, Cobol::numval);
+    }
+
+    static BigDecimal numvalCComma(String text, String sign) {
+        return withComma(text, t -> numvalC(t, sign));
+    }
+
+    /** What {@code read} finds in the text with its commas and points exchanged; a message has the text itself. */
+    static BigDecimal withComma(String text, java.util.function.Function<String, BigDecimal> read) {
+        String exchanged = text.replace(',', '\0').replace('.', ',').replace('\0', '.');
+        try {
+            return read.apply(exchanged);
+        } catch (NumberFormatException e) {
+            throw new NumberFormatException(e.getMessage().replace("'" + exchanged + "'", "'" + text + "'"));
+        }
     }
 
     /** Whether there are no more digits than this before the decimal point. */
@@ -2790,7 +3021,12 @@ final class Cobol {
      * a zoned number (by {@link #readsLowBits}).
      */
     static BigDecimal number(String field) {
-        String last = field.substring(Math.max(0, field.length() - 31));
+        return number(field, 31);
+    }
+
+    /** As {@link #number(String)}, of its last {@code most} characters. */
+    static BigDecimal number(String field, int most) {
+        String last = field.substring(Math.max(0, field.length() - most));
         return last.isEmpty() ? BigDecimal.ZERO : fromZoned(last, "9(" + last.length() + ")");
     }
 
@@ -3416,6 +3652,15 @@ final class Cobol {
         return edit(BigDecimal.valueOf(value), codes, digits, scale, blankWhenZero);
     }
 
+    /** [MF] As deEdit, but zero where the characters are not what the picture can give (HRLHLHPDFA02). */
+    static BigDecimal deEditOrZero(String text, String codes, int scale) {
+        try {
+            return deEdit(text, codes, scale);
+        } catch (NumberFormatException e) {
+            return BigDecimal.valueOf(0, scale);
+        }
+    }
+
     /**
      * The number which a numeric-edited item shows, as the interpreter has it (Editing::number).
      * The codes are those of Editing::symbol_codes. Every character has to be one which its
@@ -3762,6 +4007,14 @@ final class Cobol {
             }
         }
 
+        /** `area` got another form of what was read, as a number which is edited: nothing of the item `name` is known. */
+        void toAll(Area area, String name) {
+            if (!marks.isEmpty()) {
+                int at = area.offset();
+                unknown.add(new Unknown(area.root(), at, at + area.size, marks.get(0).why, name));
+            }
+        }
+
         /** The characters were read: those which are not known are so again. */
         void back() {
             to(from);
@@ -4001,10 +4254,15 @@ final class Cobol {
 
     /** After a READ which gave a record of `length` characters to this area. */
     static void readTo(Area area, int length, String file, String owner) {
+        readTo(area, length, file, owner, null);
+    }
+
+    /** The same; with HOSTFD of Micro Focus `point` is what is decided at UFI041: code, "accept" or "refuse", and the text. */
+    static void readTo(Area area, int length, String file, String owner, String[] point) {
         defines(area);
         if (length < area.size) {
             int at = area.offset();
-            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, owner, null));
+            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, owner, point));
         }
     }
 
@@ -4018,6 +4276,16 @@ final class Cobol {
             int at = area.offset();
             undefined.add(new Undefined(area.root(), at, at + area.size, file, owner, point));
         }
+    }
+
+    /**
+     * [MF] READ NEXT or PREVIOUS of `file` came to a locked record, and its RELATIVE KEY, which `area` has, has another number: what
+     * it has is not known until something is put there (HRLHLHPDFB03). `point` is what is decided at UFI037, as for {@link #opened}.
+     */
+    static void lockedKey(Area area, String file, String owner, String[] point) {
+        defines(area);
+        int at = area.offset();
+        undefined.add(new Undefined(area.root(), at, at + area.size, file, owner, point));
     }
 
     /** [MF] HOSTFD: after CLOSE the record area is no longer there, and the marks of its characters are gone. */
@@ -4188,10 +4456,16 @@ final class Cobol {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
                 if (u.point != null) {
-                    // [MF] HOSTFD (HRCDRHCDIR8S): nothing has filled these bytes since the file was opened: UFI040.
+                    // [MF] HOSTFD: nothing has filled these bytes since the file was opened (HRCDRHCDIR8S), UFI040, or they
+                    // are after the record which READ gave (HRLHLHPDFB02), UFI041. Or it is a RELATIVE KEY after a locked record: UFI037.
                     if (u.point[1].equals("refuse")) {
-                        throw new IllegalStateException("not supported: " + name + " is used, but nothing has filled it since the file " + u.file
-                            + " was opened (HOSTFD, HRCDRHCDIR8S) (" + u.point[2] + ")");
+                        String why = switch (u.point[0]) {
+                            case "UFI037" -> "READ NEXT or PREVIOUS of the file " + u.file + " came to a locked record (9/068), and no page tells whether its RELATIVE KEY"
+                                + " has the number of that record";
+                            case "UFI041" -> "READ left it undefined, as the record of " + u.file + " was shorter (HOSTFD, HRLHLHPDFB02)";
+                            default -> "nothing has filled it since the file " + u.file + " was opened (HOSTFD, HRCDRHCDIR8S)";
+                        };
+                        throw new IllegalStateException("not supported: " + name + " is used, but " + why + " (" + u.point[2] + ")");
                     }
                     noted(u.point[2]);
                     continue;
@@ -4380,6 +4654,21 @@ final class Cobol {
             return a.root() == b.root() && first < second + b.size && second < first + a.size;
         }
 
+        /** How many characters there are from its start to the end of the storage which it is in. */
+        final int room() {
+            return rootArea().size - offset();
+        }
+
+        /** So many characters from its start, which can be more than it has, as far as the storage goes which it is in. */
+        final Area reaching(int size) {
+            return new Area(rootArea(), offset() + 1, size);
+        }
+
+        /** How far the start of the second one is behind that of the first one; null if they are not in the same storage. */
+        static Integer distance(Area a, Area b) {
+            return a.root() == b.root() ? b.offset() - a.offset() : null;
+        }
+
         /** The storage which it is in. */
         private char[] root() {
             Area a = this;
@@ -4387,6 +4676,11 @@ final class Cobol {
                 a = a.of;
             }
             return storage(a).all;
+        }
+
+        /** Where it starts in another part of the same storage. */
+        int placeIn(Area other) {
+            return offset() - other.offset();
         }
 
         /** Where it starts in that. */
@@ -4704,6 +4998,60 @@ final class Cobol {
         return area.rootArea();
     }
 
+    // -- MOVE of Micro Focus to an item which starts within what is moved -----
+
+    /** How far after the start of an area another one starts, or 0 in other storage. */
+    static int distance(Area from, Area to) {
+        return from.root() == to.root() ? to.offset() - from.offset() : 0;
+    }
+
+    /** Whether an item so far after the start of `size` characters is within them, not at their start. */
+    private static boolean isWithin(int distance, int size) {
+        return distance > 0 && distance < size;
+    }
+
+    /** Whether two areas have some of the same storage. */
+    static boolean shareBytes(Area a, Area b) {
+        return a.root() == b.root() && a.offset() < b.offset() + b.size() && b.offset() < a.offset() + a.size();
+    }
+
+    /** Without BYTE-MODE-MOVE such a MOVE ends the program. */
+    static void notWithin(int distance, int size, String name) {
+        if (isWithin(distance, size)) {
+            throw new IllegalStateException("not supported: a MOVE from " + name + " to an item which starts within it, without BYTE-MODE-MOVE, "
+                + "with which several bytes are moved at once, how many depends on the system");
+        }
+    }
+
+    /** With BYTE-MODE-MOVE one to a justified item does. */
+    static void notJustifiedWithin(int distance, int size, String name) {
+        if (isWithin(distance, size)) {
+            throw new IllegalStateException("not supported: a MOVE from " + name + " to a justified item which starts within it, "
+                + "as it is not known in which order BYTE-MODE-MOVE moves its bytes");
+        }
+    }
+
+    /** The items after such a one are not moved to. */
+    static void notMovedOver(int distance, int size, String name) {
+        if (isWithin(distance, size)) {
+            throw new IllegalStateException("not supported: a MOVE from " + name + " to more items after one which starts within it, "
+                + "as it is not known whether they get what it was or what it is then");
+        }
+    }
+
+    /** What such an item gets with BYTE-MODE-MOVE, one character after the other: those before it again and again. */
+    static String movedOver(String text, int distance) {
+        if (!isWithin(distance, text.length())) {
+            return text;
+        }
+        return text.substring(0, distance).repeat(text.length() / distance + 1).substring(0, text.length());
+    }
+
+    /** The same where an item before that one can have changed what is moved: it is then what it is now. */
+    static String movedOver(String text, String now, int distance) {
+        return isWithin(distance, now.length()) ? movedOver(now, distance) : text;
+    }
+
     /** Where the piece of storage of a parameter starts. */
     static int pieceFirst(Area parameter) {
         return parameter.pieceFirst();
@@ -4725,12 +5073,23 @@ final class Cobol {
         return copy;
     }
 
-    /** The address of an argument, which has to have one but with the rules of GnuCOBOL. */
+    /** The address of an argument, a parameter of the program, which has to have one but with the rules of GnuCOBOL. */
     static long argumentAt(long address, String name) {
         if (address == 0) {
             throw new IllegalStateException(name + " is used, but it has no address");
         }
         return address;
+    }
+
+    /** The record of an argument, where a pointer says, has to have storage, but with the rules of GnuCOBOL. */
+    static void hasStorage(Area record, String name) {
+        Area root = record.rootArea();
+        if (root.nowhere || root.gone) {
+            throw new IllegalStateException(name + " is used, but its address is not that of any storage, or of storage which is gone");
+        }
+        if (root.all == null) {
+            throw new IllegalStateException(name + " is used, but it has no address");
+        }
     }
 
     /** The address in the bytes of a pointer. */

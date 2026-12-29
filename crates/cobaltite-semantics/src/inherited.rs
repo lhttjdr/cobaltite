@@ -20,6 +20,7 @@ use std::rc::Rc;
 use cobaltite_core::data::{Data, NodeName};
 use cobaltite_core::trees::Tree;
 
+use crate::syntax::{counts, name_of};
 use crate::{ids, Certainty, Issue, Model};
 
 /// Whether [`inherit_data`] can change the tree: it has a class.
@@ -60,16 +61,12 @@ struct WithData {
 }
 
 fn with_data(class: &Rc<Tree>) -> Option<WithData> {
-    let words = words_of(&below(class, "classIdParagraph")?);
-    let with = words.windows(2).position(|w| w[0] == "WITH" && w[1] == "DATA")?;
-    let after = |word: &str| -> Option<String> {
-        let at = words[..with].iter().position(|w| w == word)?;
-        let next = words.get(at + 1)?;
-        if next == "FROM" { words.get(at + 2).cloned() } else { Some(next.clone()) }
-    };
-    let extended = after("EXTEND");
+    let parts = parts_of(&below(class, "classIdParagraph")?);
+    let with = parts.windows(2).position(|w| w[0].is("WITH") && w[1].is("DATA"))?;
+    let extended = name_after(&parts[..with], "EXTEND");
     let is_extension = extended.is_some();
-    Some(WithData { name: words.get(1).cloned().unwrap_or_default(), other: extended.or_else(|| after("INHERITS"))?, is_extension })
+    let other = extended.or_else(|| name_after(&parts[..with], "INHERITS"))?;
+    Some(WithData { name: own_name(&parts).unwrap_or_default().to_string(), other: other.to_string(), is_extension })
 }
 
 /// Why a class did not get the data of the other.
@@ -122,8 +119,9 @@ fn inherit_into(earlier: &[Rc<Tree>], class: &Rc<Tree>, with: &WithData) -> Resu
     // "If WITH DATA is specified in the INHERITS phrase, DATA IS PRIVATE cannot be specified
     // explicitly or implicitly in the source code of class-name-2" (HRLHLHOOXT02); a class
     // which is private gives no .cls file (11.3.2.1).
-    let theirs = below(&from, "classIdParagraph").map(|h| words_of(&h)).unwrap_or_default();
-    let shares = theirs.windows(2).any(|w| w[0] != "WITH" && w[1] == "DATA") && theirs.iter().any(|w| w == "PROTECTED" || w == "RESTRICTED");
+    let theirs = below(&from, "classIdParagraph").map(|h| parts_of(&h)).unwrap_or_default();
+    let is_shared = |i: usize| theirs[i + 1..].iter().find(|p| !p.is("IS")).is_some_and(|p| p.is("PROTECTED") || p.is("RESTRICTED"));
+    let shares = (0..theirs.len()).any(|i| theirs[i].is("DATA") && is_shared(i));
     if !shares {
         return Err(format!("{name} inherits WITH DATA from {other}, whose data is private, as it has no DATA IS PROTECTED or DATA IS RESTRICTED (HRLHLHOOXT02)").into());
     }
@@ -280,7 +278,7 @@ fn places(tree: &Rc<Tree>) -> HashSet<(String, i32, i32)> {
 const DATA_NOT_KNOWN: &str = "dataNotKnown";
 
 /// Whether the unit is a class which [`inherit_data_to_check`] could not give its data, or in one.
-pub(crate) fn lacks_data(unit: &Rc<Tree>) -> bool {
+pub fn lacks_data(unit: &Rc<Tree>) -> bool {
     let mut up = unit.child_named("classDefinition").or_else(|| Some(unit.clone()));
     while let Some(node) = up {
         if node.is_node_named("classDefinition") {
@@ -381,10 +379,9 @@ fn insert(own: &Rc<Tree>, mine: Option<Rc<Tree>>, theirs: &Rc<Tree>, entries: &[
 }
 
 /// Whether the class is that of this file in its own CLASS-CONTROL paragraph.
-fn is_class_of_file(class: &Rc<Tree>, file: &str) -> bool {
+pub(crate) fn is_class_of_file(class: &Rc<Tree>, file: &str) -> bool {
     let Some(heading) = below(class, "classIdParagraph") else { return false };
-    let words = words_of(&heading);
-    words.get(1).is_some_and(|name| file_of(class, name).as_deref() == Some(file))
+    own_name(&parts_of(&heading)).is_some_and(|name| file_of(class, name).as_deref() == Some(file))
 }
 
 /// The class which the class of `file` inherits from, both by their files, as its source in one of `units` has it: `Some(None)` if
@@ -392,30 +389,70 @@ fn is_class_of_file(class: &Rc<Tree>, file: &str) -> bool {
 pub(crate) fn superclass(units: impl Iterator<Item = Rc<Tree>>, file: &str) -> Option<Option<String>> {
     let class = units.flat_map(|t| all_named(&t, "classDefinition")).find(|c| is_class_of_file(c, file));
     let Some(class) = class else { return (file == BASE_FILE).then_some(None) };
-    let words = words_of(&below(&class, "classIdParagraph")?);
+    let parts = parts_of(&below(&class, "classIdParagraph")?);
     // A class extension does not tell what the class it extends inherits from.
-    if words.iter().any(|w| w == "EXTEND") {
+    if parts.iter().any(|p| p.is("EXTEND")) {
         return None;
     }
-    let Some(at) = words.iter().position(|w| w == "INHERITS") else { return Some(None) };
-    let name = words[at + 1..].iter().find(|w| *w != "FROM")?;
-    file_of(&class, name).map(Some)
+    if !parts.iter().any(|p| p.is("INHERITS")) {
+        return Some(None);
+    }
+    file_of(&class, name_after(&parts, "INHERITS")?).map(Some)
+}
+
+/// The class which a class inherits from, by its name there.
+pub(crate) fn inherits_from(class: &Rc<Tree>) -> Option<String> {
+    name_after(&parts_of(&below(class, "classIdParagraph")?), "INHERITS").map(String::from)
 }
 
 /// The file which CLASS-CONTROL gives a class, in lower case.
 pub(crate) fn file_of(class: &Rc<Tree>, name: &str) -> Option<String> {
     for paragraph in all_named(class, "classControlParagraph") {
-        let tokens: Vec<String> = paragraph.tokens().iter().map(|t| t.text().to_string()).collect();
-        let Some(at) = tokens.iter().position(|t| t.eq_ignore_ascii_case(name)) else { continue };
-        let literal = tokens[at + 1..].iter().find(|t| t.starts_with(['"', '\'']))?;
-        return Some(literal.trim_matches(['"', '\'']).to_lowercase());
+        let children = paragraph.children();
+        let is_it = |c: &Rc<Tree>| c.is_node_named("className") && name_of(c).eq_ignore_ascii_case(name);
+        let Some(at) = children.iter().position(is_it) else { continue };
+        let literal = children[at + 1..].iter().find(|c| c.is_node_named("literal"))?;
+        return Some(name_of(literal).trim_matches(['"', '\'']).to_lowercase());
     }
     None
 }
 
-/// The words of a paragraph, in upper case, without periods.
-fn words_of(heading: &Rc<Tree>) -> Vec<String> {
-    heading.tokens().iter().map(|t| t.text().to_uppercase()).filter(|t| !t.trim().is_empty() && t != ".").collect()
+/// A part of CLASS-ID, in upper case, but for literals and periods.
+enum Part {
+    /// A word of the format.
+    Word(String),
+    /// A name, whole: it can be several tokens, as `DFL` and `512`, and one of them can be as a word of the format, as in
+    /// DATA-1.
+    Name(String),
+}
+
+impl Part {
+    fn is(&self, word: &str) -> bool {
+        matches!(self, Part::Word(w) if w == word)
+    }
+}
+
+fn parts_of(heading: &Rc<Tree>) -> Vec<Part> {
+    let of = |c: &Rc<Tree>| match c.token() {
+        Some(t) => (counts(t) && t.text() != ".").then(|| Part::Word(t.text().trim().to_uppercase())),
+        None if c.is_node_named("literal") => None,
+        None => Some(Part::Name(name_of(c))),
+    };
+    heading.children().iter().filter_map(of).collect()
+}
+
+/// The name of the class itself.
+fn own_name(parts: &[Part]) -> Option<&str> {
+    parts.iter().find_map(|p| match p {
+        Part::Name(name) => Some(name.as_str()),
+        Part::Word(_) => None,
+    })
+}
+
+/// The first name after a word of the format.
+fn name_after<'a>(parts: &'a [Part], word: &str) -> Option<&'a str> {
+    let at = parts.iter().position(|p| p.is(word))?;
+    own_name(&parts[at + 1..])
 }
 
 /// The first node of this name, not in another source unit.

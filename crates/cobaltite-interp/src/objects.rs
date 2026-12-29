@@ -15,7 +15,7 @@ use cobaltite_description::screens::Screens;
 use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Passing, Place, Returning, Unit, BASE, ROOT};
 use cobaltite_runtime::{statements, Kind};
 
-use crate::{Frame, Machine, Problem, Result1};
+use crate::{held_length, Frame, Machine, Problem, Result1};
 
 pub(crate) mod asking;
 pub(crate) mod iterating;
@@ -347,7 +347,15 @@ impl<'a> Machine<'a> {
 
     /// INVOKE. Gives where to go on.
     pub(crate) fn invoke(&mut self, invoke: &'a Invoke) -> Result1<BlockId> {
+        // Where the item after RETURNING is counts as before any method is executed, for one of the class library too.
+        self.current.invoke_held = self.held_subscripts(Some(&invoke.returning))?;
+        self.invoke_again(invoke)
+    }
+
+    /// The same when a method which the class library asked came back, or the initialization of a class, and at first.
+    pub(crate) fn invoke_again(&mut self, invoke: &'a Invoke) -> Result1<BlockId> {
         self.returned_at = None;
+        self.pending_held = None;
         // [MF] A method which a SortedCollection asked came back.
         if let Some(then) = self.sort_again(invoke)? {
             return Ok(then);
@@ -524,6 +532,8 @@ impl<'a> Machine<'a> {
             again: None,
             given_null: Vec::new(),
             first_returned: None,
+            held: Vec::new(),
+            invoke_held: Vec::new(),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -796,9 +806,11 @@ impl<'a> Machine<'a> {
             object: None,
             local: base,
             saved: Default::default(),
-            again: Some(invoke),
+            again: Some(self.block),
             given_null: Vec::new(),
             first_returned: None,
+            held: Vec::new(),
+            invoke_held: Vec::new(),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -896,13 +908,16 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] Whether a method gives something back exactly when the INVOKE has RETURNING.
-    fn check_method_returning(&self, id: usize, invoke: &Invoke) -> Result1<()> {
+    fn check_method_returning(&mut self, id: usize, invoke: &Invoke) -> Result1<()> {
         let program = &self.programs[id];
         let Unit::Method(m) = &program.unit else { unreachable!("it is a method") };
         match (&invoke.returning, &program.returning) {
             (Returning::Item(to), None) => wrong(format!("the method {:?} gives nothing back, but INVOKE has {} after RETURNING", m.name, to.name)),
             (Returning::Nothing, Some(_)) => wrong(format!("the method {:?} gives something back, but INVOKE has no RETURNING", m.name)),
-            (Returning::Item(_), Some(_)) => self.check_returning(program, Some(&invoke.returning)),
+            (Returning::Item(_), Some(_)) => {
+                self.pending_held = Some(self.current.invoke_held.clone());
+                self.check_returning(id, Some(&invoke.returning))
+            }
             (Returning::Nothing, None) => Ok(()),
         }
     }
@@ -918,7 +933,9 @@ impl<'a> Machine<'a> {
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
         const NOTHING: &Returning = &Returning::Nothing;
-        let is_shared = self.place_returning(id, &mut parameters, Some(&invoke.returning).filter(|_| is_invoked), local)?;
+        let returning = Some(&invoke.returning).filter(|_| is_invoked);
+        let held = self.take_held(returning)?;
+        let is_shared = self.place_returning(id, &mut parameters, returning, local, &held)?;
         let class = self.objects[object].class.expect("objects of Micro Focus have a class");
         let selfclass = match &m.selfclass {
             Some(place) => Some((place, self.class_object(class)?)),
@@ -943,6 +960,8 @@ impl<'a> Machine<'a> {
             again: None,
             given_null: std::mem::take(&mut self.pending_nulls),
             first_returned: None,
+            held: Vec::new(),
+            invoke_held: Vec::new(),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -1173,7 +1192,7 @@ impl<'a> Machine<'a> {
                 }
                 let asked = self.integer(&size.place)? as u32;
                 match self.new_storage(cobaltite_runtime::Decimal::new(malloc_size(asked) as i128, 0)) {
-                    Some((_, address)) => self.put_address(to, address)?,
+                    Some((_, address)) => Call { m: self, invoke }.put_address(address)?,
                     None => return self.raise_number(method, object, invoke, NO_MEMORY),
                 }
             }
@@ -1535,7 +1554,7 @@ impl<'a> Machine<'a> {
                 return wrong(finalize_parameters(&what, removed));
             }
             let entry = self.enter_method(method, e, invoke, Vec::new(), Vec::new(), false)?;
-            self.current.again = Some(invoke);
+            self.current.again = Some(self.block);
             return Ok(entry);
         }
     }
@@ -1806,6 +1825,7 @@ impl<'a> Machine<'a> {
                 Returning::Nothing => None,
                 r => Some(r),
             };
+            self.pending_held = returning.map(|_| self.current.invoke_held.clone());
             self.check_call(id, returning)?;
             return self.enter_program(id, parameters, copies, returning, invoke.then);
         };
@@ -2338,16 +2358,18 @@ impl Host for Call<'_, '_, '_> {
 
     fn returning(&self) -> Option<Given> {
         match &self.invoke.returning {
-            Returning::Item(to) => Some(Given { name: to.name.clone(), size: to.size, shape: shape_of(&to.kind) }),
+            Returning::Item(to) => Some(Given { name: to.name.clone(), size: held_length(to, &self.m.current.invoke_held).unwrap_or_else(|| cobaltite_ir::returned_size(to)), shape: shape_of(&to.kind) }),
             Returning::Nothing => None,
         }
     }
 
     fn put_returning(&mut self, bytes: &[u8]) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
-        let start = self.m.range(to)?.start;
+        let start = self.m.range_at(to, &self.m.current.invoke_held)?.start;
         let range = start..start + bytes.len();
         self.m.defines(&range);
+        // For the check of its class, see `Machine::check_returned`.
+        self.m.returned_at = matches!(&*to.kind, Kind::Object).then(|| range.clone());
         self.m.memory[range].copy_from_slice(bytes);
         Ok(())
     }
@@ -2360,9 +2382,9 @@ impl Host for Call<'_, '_, '_> {
 
     fn put_address(&mut self, address: u64) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
-        let range = self.m.range(to)?;
+        let range = self.m.range_at(to, &self.m.current.invoke_held)?;
         self.m.defines(&range);
-        self.m.put_address(to, address)
+        self.m.put_address_at(to, range, address)
     }
 
     fn write_out(&mut self, characters: &[u8]) -> Result1<()> {
@@ -2432,7 +2454,7 @@ impl<'a> Machine<'a> {
         self.check_addresses(m, parameters.len(), "a signal")?;
         self.signalling.last_mut().expect("a signal is being sent").is_waiting = true;
         let entered = self.enter_method(m, d.receiver, invoke, parameters, copies, false)?;
-        self.current.again = Some(invoke);
+        self.current.again = Some(self.block);
         Ok(entered)
     }
 }

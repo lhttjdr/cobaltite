@@ -95,7 +95,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 引数がパラメータと合うかどうか（`BY VALUE` かどうか）、`BY VALUE` のコピーのバイトを逆順にするかどうか（`cbl_reverse`）は、インタプリタの関数（`cobaltite_ir::passed`）でコンパイル時に求めます。`RETURNING` がプログラムと合うかどうか（`cobaltite_ir::check_returning`）も同様です。合わない場合、コードはインタプリタのメッセージで実行を終了させます。
   - `RETURNING` がある場合、プログラムが返すものは `MOVE` と同じようにそのデータ項目に転記されます（Micro Focus では両方が同じ記憶域なので、転記しません）。ない場合、呼び出されたプログラムの RETURN-CODE が呼び出し側の RETURN-CODE になります。
   - プログラムが戻ったかどうか、呼び出されたかどうか、最初からやり直すかどうかはランタイムに保持されます：
-    - `cbl_calls` は、`RECURSIVE` でないプログラムが戻る前に呼び出された場合、および IBM のプログラムが `NODYNAM` の下でリテラルによっても動的にも呼び出された場合に、インタプリタと同じく実行を終了させます。
+    - `cbl_calls` は、IBM のプログラムが `NODYNAM` の下でリテラルによっても動的にも呼び出された場合に、`cbl_called_again` は、`RECURSIVE` でないプログラムが戻る前に呼び出された場合に、引数の後で、インタプリタと同じく実行を終了させます。
     - `cbl_enter` は、プログラムが `INITIAL` である、その中にある、または取り消されたために最初からやり直すかどうかを知らせ、その場合コードはデータを最初の状態にコピーし、`ALTER` が行ったことを元に戻します。
   - 存在しないプログラムは、入力の記述が述べているものである場合があります：`cbl_described` がそうかどうかを知らせ、そうであればコードは `BY REFERENCE` の引数を求め、`cbl_described_call` が、インタプリタも使う `cobaltite_description::given` の関数で、記述の指定どおりに設定します。そのためにメタデータは、存在しないプログラムを呼び出すプログラムと、それを囲むプログラムのデータ項目を持ちます。
   - `CANCEL`（`cbl_cancel`）はそのプログラムとその中のプログラムのファイルを閉じ、それらは次の呼び出しで最初からやり直します。`NODYNAM` の下でリテラルでしか呼び出されていない IBM のプログラムには何もしません。
@@ -219,6 +219,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_n_literal`、`cbl_n_item`、`cbl_n_binary`、`cbl_n_negate`、`cbl_n_decimal`、`cbl_not_a_number` | 数値。 |
 | `cbl_arithmetic`、`cbl_computed`、`cbl_store`、`cbl_compute_start`、`cbl_compute_end` | 算術文。`ON SIZE ERROR` を含みます。 |
 | `cbl_limited_division`、`cbl_whole_quotient`、`cbl_remainder`、`cbl_puts_remainder` | `DIVIDE … REMAINDER`。 |
+| `cbl_area_kept` | 直前の `WRITE` がレコード領域を変えなかったかどうか。変えなかったなら、Micro Focus の `FDCLEAR` は領域をクリアしません。 |
 | `cbl_outcome`、`cbl_succeed` | 直前の文が失敗したかどうか。`ON SIZE ERROR`、`AT END` などのためのものです。 |
 | `cbl_occurrence`、`cbl_bad_occurrence`、`cbl_occurrences`、`cbl_part`、`cbl_beyond_parameter`、`cbl_missing_parameter` | 場所。 |
 | `cbl_order`、`cbl_order_floating`、`cbl_compare`、`cbl_class`、`cbl_characters`、`cbl_switch`、`cbl_target` | 条件と `GO TO … DEPENDING ON`。`cbl_compare` は照合順序のためにプログラムを受け取ります。 |
@@ -235,7 +236,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_number_function`、`cbl_n_from`、`cbl_text_function`、`cbl_as_stored`、`cbl_result_part`、`cbl_display_result` | 組み込み関数と、その結果に対して行うこと。 |
 | `cbl_shown_begin`、`cbl_shown_again`、`cbl_call_shown`、`cbl_every_shown`、`cbl_shown_argument` | GnuCOBOL 用の、`MAX`、`ORD-MAX`、`MEDIAN`、`ABS` などが表す引数の `DISPLAY`：それを選ぶ数値、次に各引数について `DISPLAY` が示すもの。インタプリタは二度計算するので、乱数は前と同じものを使います。 |
 | `cbl_open`、`cbl_page`、`cbl_open_page`、`cbl_close` | ファイルを開くことと閉じること。`cbl_open` はファイルが LINAGE 句を持つとき真を返し、プログラムはその値を評価して `cbl_page` に与え、その後 `cbl_open_page` が `OPEN` を終えます。 |
-| `cbl_read`、`cbl_write_begin`、`cbl_write`、`cbl_rewrite`、`cbl_delete`、`cbl_start_key`、`cbl_unlock` | 順ファイル、行順ファイル、相対ファイル、索引ファイルのレコードに対する文。`cbl_write_begin` は改行指定を受け取り、LINAGE がある場合はその後に `cbl_page` が続きます。インタプリタがそれらをレコードより前に評価するからです。 |
+| `cbl_read`、`cbl_write_begin`、`cbl_write`、`cbl_rewrite`、`cbl_delete`、`cbl_start_key`、`cbl_unnamed_key`、`cbl_unlock` | 順ファイル、行順ファイル、相対ファイル、索引ファイルのレコードに対する文。`NOKEYCHECK` のファイルでは、`KEY` のない `READ` と `START` の前に `cbl_unnamed_key` を呼びます。`cbl_write_begin` は改行指定を受け取り、LINAGE がある場合はその後に `cbl_page` が続きます。インタプリタがそれらをレコードより前に評価するからです。 |
 | `cbl_sort_begin`、`cbl_sort_using`、`cbl_sort_records`、`cbl_sort_giving`、`cbl_sort_end`、`cbl_release`、`cbl_return_record`、`cbl_stop_sort`、`cbl_sort_table` | `SORT` と `MERGE`。インタプリタも使う `cobaltite_runtime::sorting` によります。キーはメタデータにあります。SORT-RETURN はデータ項目として与え、プログラムが持たない場合はヌルポインタです。`cbl_stop_sort` は、プログラムが SORT-RETURN に 16 を入れた場合に `SORT` の後のブロックを返し、そのために実行されていたものから抜けます。 |
 | `cbl_used`、`cbl_defines`、`cbl_writing`、`cbl_read_marks`、`cbl_read_refused`、`cbl_carry_take`、`cbl_carry_put` | `READ` が未定義のまま残したバイト。`cobaltite_ir::undefined` の規則によるもので、それを持ちうるファイルを持つプログラムだけのものです：追跡しない文でそれらを忘れること、使われる場所の検査、`INITIALIZE`、続く `WRITE` や `REWRITE` のレコード、`READ` の後の印（外側のプログラムの `GLOBAL` ファイルまたは `EXTERNAL` ファイルで短いレコードを読んだ場合は、追跡しないため実行を終える）、そして文字の `MOVE` が送り出し項目から各受け取り項目へ運ぶ印です。何を変更するかわからない文では、プログラム自身の記憶域の印だけを忘れ（そのそれぞれに `cbl_defines`）、`CALL`、`INVOKE`、`EXEC CICS LINK` では `BY REFERENCE` の引数（`LINK` の `COMMAREA`）と `RETURNING` の項目の印だけを忘れます。その他の `EXEC CICS` コマンドと `EXEC DLI` では、項目にある名前や数値をまず検査します；これらと `EXEC SQL` は前もって印を忘れず、ランタイムが CICS、DL/I、SQL の入れたバイトの印をその場所で取り除き、記憶域から取り出すバイトちょうどを取り出す場所で検査します。記憶域に何かを入れる関数は、そこの印を自分で取り除きます。 |
 | `cbl_declared`、`cbl_perform_declarative`、`cbl_performing` | 宣言手続き：直前の文がどれを求めるか、そしてその `PERFORM`。これが失敗した文の次の文への戻りになります。`cbl_performing` はまだ戻っていないすべての呼び出しを見ます。 |
@@ -250,7 +251,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_markup`、`cbl_xml_start`、`cbl_xml_event`、`cbl_given_occurrence` | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE`：メタデータの文 `n`。`cbl_cics` と同じく、その場所を求める関数を伴い、この関数は出現番号も受け取ります（`cobaltite_native::markup::MarkupLocate`）。`cbl_xml_event` は、別のイベントについて処理手続きを実行するかどうかを返します。 |
 | `cbl_receive`、`cbl_message_count`、`cbl_send_advances`、`cbl_send_lines`、`cbl_send`、`cbl_purge`、`cbl_switch_paths` | 通信モジュール。インタプリタも使う `cobaltite_mcs::cd` によります。プログラムは CD の領域を与え、その名前と方向はメタデータにあります。`ADVANCING` の行数は、意味を持つときにだけ評価されます。末尾のデータ項目については `cbl_send_advances` がそれを知らせます。 |
 | `cbl_is_new`、`cbl_initial_cd` | プログラムが作り直されるときの、`INITIAL` 付きの CD の領域。実行が開始したプログラムでは、何のために実行が開始されたかを知らせます。 |
-| `cbl_find_program`、`cbl_no_program`、`cbl_calls`、`cbl_enter`、`cbl_came_back`、`cbl_leave`、`cbl_cancel` | `CALL` と `CANCEL`。インタプリタも使う `cobaltite_runtime::programs` によります。`cbl_came_back` はプログラムが返すものを受け取った後、`cbl_leave` はそれを行き先に置いた後に呼ばれます。 |
+| `cbl_find_program`、`cbl_no_program`、`cbl_calls`、`cbl_called_again`、`cbl_enter`、`cbl_came_back`、`cbl_leave`、`cbl_cancel` | `CALL` と `CANCEL`。インタプリタも使う `cobaltite_runtime::programs` によります。`cbl_came_back` はプログラムが返すものを受け取った後、`cbl_leave` はそれを行き先に置いた後に呼ばれます。 |
 | `cbl_with_1024` | Micro Focus の呼び出し規則 1024 で、項目中の名前の `CALL` に当たるプログラムがないとき：それが実行時システムのルーチンなら実行を終わらせます（`UCA021`）。インタプリタと同じく `cobaltite_description::services` が判断します。 |
 | `cbl_returning_from` | 実行時システムのルーチンの `CALL` で `RETURNING` の後に項目があるとき、ルーチンが何かをする前に実行を終わらせます（`UCA040`）。インタプリタと同じく `cobaltite_description::services` が判断します。受け入れるレベルではプログラムは先へ進み、警告は実行の終わりに出ます。 |
 | `cbl_activation`、`cbl_local` | プログラムの呼び出しごとに固有のもの：呼び出しのためにそれを最初の状態に作ることと、まだ戻っていない最後の呼び出しがそれを持つ場所。 |

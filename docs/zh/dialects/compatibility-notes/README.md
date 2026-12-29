@@ -65,7 +65,7 @@
 
 ## 注 21：Micro Focus 的 `SYNCHRONIZED`
 
-默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐（HRLHLHCLANU936、938）。不确定、没有偏移的：`IBMCOMP` 下带 `SYNC` 的 `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2` 和 `OBJECT REFERENCE`（HRLHLHCLANU944、945 没有给出填充字节数）；`MFSYNC` 下带 `SYNC` 的二进制数据项（HRCDRHCDIR83）；`ACUSYNC` 或 `DIALECT"ACU"` 下所有可对齐的数据项（GUID-363C40C7）。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_is_uncertain` 和 `micro_focus_acusync_is_uncertain`，以及 `crates/cobaltite-interp/tests/micro_focus.rs` 中的 `synchronized_items`。
+默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐（HRLHLHCLANU936、938）。不确定、没有偏移的：`IBMCOMP` 下带 `SYNC` 的 `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2` 和 `OBJECT REFERENCE`（HRLHLHCLANU944、945 没有给出填充字节数）；`MFSYNC` 下带 `SYNC`、而大小不是 1、2、4 或 8 字节的二进制数据项（HRCDRHCDIR83）；`ACUSYNC` 或 `DIALECT"ACU"` 下所有可对齐的数据项（GUID-363C40C7）。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_hrcdrhcdir83` 和 `micro_focus_acusync_is_uncertain`，以及 `crates/cobaltite-interp/tests/micro_focus.rs` 中的 `synchronized_items`。
 
 <a id="note-22"></a>
 
@@ -288,7 +288,7 @@ cobc 3.2 对 `GOBACK RETURNING` 的处理（`GIVING` 相同）：
 
 | 操作数 | cobc 3.2 |
 | --- | --- |
-| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 接受 |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`H"07"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 接受 |
 | `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒绝：“syntax error” |
 | `ADDRESS OF A`、指针 | 能解析，随后作为送往 `RETURN-CODE` 的 `MOVE` 被拒绝 |
 | `GOBACK 1`（无关键字） | 拒绝，`-std=acu` 下也一样 |

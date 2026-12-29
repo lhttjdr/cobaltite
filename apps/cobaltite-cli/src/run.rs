@@ -260,6 +260,16 @@ pub fn warn_as_first(all: &Lowered, sink: &mut Sink) {
     accepted_notices(first.as_first.notices.iter().filter(|n| !of_file().any(|t| t.code == n.code)), &all.sources[0], sink);
 }
 
+/// Names each CALL and SET ... TO ENTRY of a routine of the library which Cobaltite does not have, before the first statement:
+/// the run ends at one which is reached. Not those which the description of the input answers.
+pub fn warn_of_library(all: &Lowered, description: Option<&Description>, sink: &mut Sink) {
+    let is_answered = |p: &Program, name: &str| description.is_some_and(|d| cobaltite_interp::description::given::tells_of(d, name, p.rules.program_names.has_case()));
+    for (program, position, text) in cobaltite_ir::programs::missing_routines(&all.programs, &is_answered) {
+        let line = format!("{}: warning: {text}", all.place(program, &position));
+        sink.warning(&line, "library", ids::RUN_LIBRARY, &text, |paths| crate::json::ir_position(paths, &all.sources[program], &position));
+    }
+}
+
 /// Tells on which rules it depends what the program does.
 pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
     let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
@@ -332,6 +342,16 @@ impl Each {
     }
 }
 
+/// [MF OO COBOL] Copies into the classes WITH DATA of a source the data of the class each names, from the sources before it, which
+/// `before` has. `false` where that is not possible, which is told.
+pub fn has_data_of_classes(before: &[Rc<Tree>], tree: &Rc<Tree>, file: &Path, sink: &mut Sink) -> bool {
+    let done = cobaltite_semantics::inherited::inherit_data(before, tree);
+    if let Err(e) = &done {
+        sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, e, |p| p.file(file));
+    }
+    done.is_ok()
+}
+
 /// Lowers each of the files, which `read` reads, telling `sink` what is refused. With `has_suite` the first program of the first one
 /// is a test suite.
 pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
@@ -344,9 +364,7 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
             code = 1;
             continue;
         };
-        // [MF OO COBOL] WITH DATA copies the data of a class of a source before it.
-        if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
-            sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, &e.to_string(), |p| p.file(file));
+        if !has_data_of_classes(&trees, &tree, file, sink) {
             tell_reached(file, sink);
             code = 1;
             continue;
@@ -359,7 +377,8 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
         match lowering {
             Ok(programs) => {
                 accepted_points(&programs, file, sink);
-                warn_of_sqlca_copies(&model, file, sink);
+                tell_reported(programs.iter().flat_map(|p| &p.reported), file, sink);
+                warn_as_check(&model, file, sink);
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
                 texts.extend(programs.iter().map(|_| text.clone()));
@@ -413,12 +432,22 @@ pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode
     Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, ids, models })
 }
 
-/// What `check` finds uncertain in a program which moves the SQLCA as a whole or passes it on, as a warning of a command which
-/// executes or translates it: it goes on, though the copy can be asked for fields which are not filled (docs/using/input/sql.md).
-pub fn warn_of_sqlca_copies(model: &Model, file: &Path, sink: &mut Sink) {
+/// Two warnings of `check` which a command that executes or translates the program gives too, as it goes on: the SQLCA is moved as a
+/// whole or passed on, though the copy can be asked for fields which are not filled (docs/using/input/sql.md); and VALUE OF FILE-ID
+/// overrides the name in ASSIGN (docs/using/file-id.md).
+pub fn warn_as_check(model: &Model, file: &Path, sink: &mut Sink) {
     use cobaltite_cli::semantic;
-    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| *id == ids::SQL_SQLCA_NOT_FILLED) {
+    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| [ids::SQL_SQLCA_NOT_FILLED, ids::FILES_ID_OVERRIDES].contains(id)) {
         sink.warning(&format!("{}: warning: {text}", semantic::place(file, node)), "uncertain", id, text, |p| p.node(file, node));
+    }
+}
+
+/// [MF] What the manual has the compiler report as an error, and with what result: a warning, as the program is executed. `check`
+/// has it as a problem.
+pub fn tell_reported<'e>(errors: impl Iterator<Item = &'e cobaltite_ir::Error>, file: &Path, sink: &mut Sink) {
+    for e in errors {
+        let line = format!("{}:{}:{}: warning: {}", place(file, &e.position), e.position.line, e.position.column, e.text);
+        sink.warning(&line, "uncertain", ids::MOVES_NOT_INTEGER, &e.text, |p| json::ir_position(p, file, &e.position));
     }
 }
 
@@ -497,6 +526,27 @@ pub fn cmd_ir(o: &Options) -> ExitCode {
     }
 }
 
+/// The return code of the run where the system takes all of it, as Windows does and `ExitCode` cannot give.
+static ENDED: std::sync::OnceLock<i32> = std::sync::OnceLock::new();
+
+/// What the system keeps of a return code: on Windows the number, elsewhere its low 8 bits.
+fn kept(code: i32) -> i32 {
+    if cfg!(windows) { code } else { i32::from(code as u8) }
+}
+
+/// The end of a run with this return code.
+fn ends(code: i32) -> ExitCode {
+    if cfg!(windows) {
+        let _ = ENDED.set(code);
+    }
+    ExitCode::from(code as u8)
+}
+
+/// The number with which the process has to end, where `ExitCode` cannot give it. Asked at the very end, when all is closed.
+pub fn ended() -> Option<i32> {
+    ENDED.get().copied()
+}
+
 pub fn cmd_run(o: &Options) -> ExitCode {
     run(o).unwrap_or_else(|code| code)
 }
@@ -560,6 +610,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         Err(code) => return Err(code),
     };
     warn_as_first(&all, &mut sink);
+    warn_of_library(&all, described.as_ref().map(Described::description), &mut sink);
     report_assumed(&all, &mut sink);
     if let (true, Some(d)) = (has_described_one, &described) {
         let encoding = all.programs.first().and_then(|p| p.source_encoding.as_deref());
@@ -675,7 +726,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     if o.json {
         return run_document(o, sink, Some((&all, &result, &reached)), described.as_ref(), &written, &written_errors);
     }
-    Ok(result.map_or(ExitCode::from(3), |code| ExitCode::from(code as u8)))
+    Ok(result.map_or(ExitCode::from(3), ends))
 }
 
 /// The points of behaviour no manual settles which a run reached, with the program and the position.
@@ -688,8 +739,8 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     diagnostics.splice(0..0, crate::reading::settings_diagnostics());
     let files = inputs(o, 0)?;
     let (end, return_code, failure, exit) = match ran {
-        None => ("not-run", None, None, json::exit::FOUND),
-        Some((_, Ok(code), _)) => ("returned", Some(*code), None, *code as u8),
+        None => ("not-run", None, None, i32::from(json::exit::FOUND)),
+        Some((_, Ok(code), _)) => ("returned", Some(*code), None, kept(*code)),
         Some((all, Err(f), _)) => {
             let (end, position) = match f {
                 Failure::Program { program, position, .. } => ("error", all.json_position(&paths, *program, position)),
@@ -700,7 +751,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
                 Failure::Program { text, .. } => text.clone(),
                 other => other.to_string(),
             };
-            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), json::exit::IO)
+            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), i32::from(json::exit::IO))
         }
     };
     let mut document = serde_json::Map::new();
@@ -725,7 +776,8 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     json::written(&mut document, "errors", written_errors);
     document.insert("exit".into(), exit.into());
     json::print(&serde_json::Value::Object(document)).map_err(|_| ExitCode::from(json::exit::IO))?;
-    Ok(ExitCode::from(exit))
+    // The program ended with a return code, or its exit is one of json::exit.
+    Ok(return_code.map_or(ExitCode::from(exit as u8), ends))
 }
 
 /// What the EXEC SQL statements which were executed ended with, for `run --json` (docs/using/json.md):

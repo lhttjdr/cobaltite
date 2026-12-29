@@ -177,36 +177,90 @@ pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<
     Ok(())
 }
 
+/// Whether it is the special register RETURN-CODE. In the system area of Micro Focus it is COMP-5 (HRLHLHPDF907), whatever
+/// RTNCODE-TYPE makes of the register itself.
+pub fn is_register_code(p: &Place) -> bool {
+    p.item.is_none() && p.part.is_none() && p.name == "RETURN-CODE"
+}
+
 /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not have
 /// it, and give their RETURN-CODE. For Micro Focus a program without it gives what is in the
 /// system area, which has the size of an address, to an item of the same size (HRLHLHPDF804).
 /// Whether that item also has the type and usage of what is given back is only known when the
 /// program comes back: see [`is_of_type`].
-/// `rule` is the [`ByValue`] of the program which calls.
-pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
+/// `rule` is the [`ByValue`] of the program which calls, and `length` the bytes of the item where they are only known when the program is
+/// executed: see [`Place::known_size`].
+pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Returning>, length: Option<usize>) -> std::result::Result<(), String> {
     let name = &called.name;
-    match rule {
-        // GIVING is an argument, which either program may leave out: see `with_giving`.
-        ByValue::Integers | ByValue::GivingByReference => return Ok(()),
-        ByValue::SystemArea if called.returning.is_none() => {
-            let (size, _) = system_area(called)?;
-            return match returning {
-                Some(Returning::Item(to)) if to.size != size => {
-                    Err(format!("{name} gives back {size} bytes, but {} after RETURNING has {}", to.name, to.size))
-                }
-                _ => Ok(()),
-            };
-        }
-        _ => {}
+    let Some(size) = given_size(rule, called)? else {
+        return match (rule, returning) {
+            (ByValue::AsDescribed | ByValue::SystemArea, Some(_)) => Err(format!("{name} is called with RETURNING, but does not have it")),
+            // GIVING is an argument, which either program may leave out: see `with_giving`.
+            _ => Ok(()),
+        };
+    };
+    let own = |to: &Place| length.unwrap_or_else(|| returned_size(to));
+    if rule == ByValue::SystemArea && called.returning.is_none() {
+        return match returning {
+            Some(Returning::Item(to)) if own(to) != size => Err(not_of_size(rule, called, to, own(to))),
+            _ => Ok(()),
+        };
     }
     match (returning, &called.returning) {
-        (Some(Returning::Item(to)), Some(from)) if to.size != from.size || to.kind != from.kind => {
-            Err(format!("{name} gives back {}, which is not described as {}", from.name, to.name))
-        }
+        (Some(Returning::Item(to)), Some(from)) if own(to) != size || to.kind != from.kind => Err(not_of_size(rule, called, to, own(to))),
         (Some(_), None) => Err(format!("{name} is called with RETURNING, but does not have it")),
         (None, Some(_)) => Err(format!("{name} has RETURNING, but is called without it")),
         _ => Ok(()),
     }
+}
+
+/// How many bytes a program gives back to a CALL with RETURNING or GIVING, or a method to INVOKE: those of its item of RETURNING, or for Micro
+/// Focus those of the system area. None if it gives nothing, or by the rules of the dialect what a MOVE makes fit.
+pub fn given_size(rule: ByValue, called: &Program) -> std::result::Result<Option<usize>, String> {
+    Ok(match (rule, &called.returning) {
+        (ByValue::Integers | ByValue::GivingByReference, _) => None,
+        (_, Some(from)) => Some(from.size),
+        (ByValue::SystemArea, None) => Some(system_area(called)?.0),
+        (ByValue::AsDescribed, None) => None,
+    })
+}
+
+/// Why the item after RETURNING or GIVING cannot take what the program gives back: its size `own`, or its description, is another one.
+/// Compiled programs and Java, which know the size only when they are executed, give a mark for it.
+pub fn not_of_size(rule: ByValue, called: &Program, to: &Place, own: impl std::fmt::Display) -> String {
+    match (&called.returning, given_size(rule, called)) {
+        (None, Ok(Some(size))) => format!("{} gives back {size} bytes, but {} after RETURNING has {own}", called.name, to.name),
+        (Some(from), _) => format!("{} gives back {}, which is not described as {}", called.name, from.name, to.name),
+        (None, _) => format!("{} is called with RETURNING, but does not have it", called.name),
+    }
+}
+
+/// [MF] The refusal UCA022 of an item after RETURNING of a CALL which is not a number and is longer than the system area, which has `size`
+/// bytes. `own`: as for [`not_of_size`].
+pub fn beyond_system_area(to: &str, own: impl std::fmt::Display, size: usize, unspecified: &cobaltite_rules::unspecified::Policy) -> String {
+    let place = format!("not supported: {to} after RETURNING, which is not a number and has {own} bytes, more than the {size} of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602)");
+    crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UCA022", unspecified), &place)
+}
+
+/// The bytes which the item after RETURNING or GIVING of a CALL or INVOKE takes: those of the part with reference modification. One whose
+/// length is only known when the program is executed ([`Place::known_size`]) is asked for then.
+pub fn returned_size(to: &Place) -> usize {
+    to.known_size().unwrap_or(to.size)
+}
+
+/// Whether the subscripts of the item after RETURNING or GIVING of a CALL count as they are before the program is called, whatever that does
+/// to them, and where its reference modification starts: for Micro Focus. "Unless otherwise specified by the rules for a statement, any
+/// subscripting and reference modification are evaluated only once as the first operation of the execution of that statement" (ANSI
+/// X3.23-1985, 4.3.8, page IV-18), and HRLHLHPDF804 has no other rule.
+///
+/// IBM has one: the item gets the value by the rules of MOVE or SET (Enterprise COBOL 6.4 Language Reference, page 323), and "any length
+/// evaluation, subscripting, or reference-modification associated with a receiving field is evaluated immediately before the data is moved
+/// into that receiving field" (page 401; page 442 for SET): when the program has come back. cobc 3.2 does so too (measured).
+///
+/// The page of ANSI names nothing else. So all the rest is found when the program has come back, for every dialect: the address of an item
+/// of the LINKAGE SECTION, and what an OCCURS DEPENDING ON leaves out of the item (`cut`) or before it (`slides`).
+pub fn holds_returning_subscripts(rules: &crate::Rules) -> bool {
+    rules.by_value == ByValue::SystemArea
 }
 
 /// For Micro Focus the item after GIVING or RETURNING of a CALL has to have the type and usage
@@ -266,7 +320,7 @@ impl Lowerer<'_> {
         let mut all = nodes(&header);
         // [MF] The call convention of the program, see `conventions.rs`.
         let convention = all.iter().position(|n| n.is_node_named("mnemonicName")).map(|i| all.remove(i));
-        out.returning_is_first = self.has_returning_first(convention.as_ref())?;
+        out.returning_is_first = self.has_returning_first(convention.as_ref(), &header)?;
         let bare = convention.as_ref().map_or("PROCEDURE DIVISION".to_string(), |c| format!("PROCEDURE DIVISION {}", upper(c)));
         let mut giving = None;
         let mut first = None;
@@ -582,7 +636,7 @@ impl Lowerer<'_> {
         let prototyped = self.program.prototyped.get(&(Rc::as_ptr(s) as usize)).cloned();
         let returning_is_first = match (&convention, &prototyped) {
             (None, Some(p)) => p.returning_is_first,
-            _ => self.has_returning_first(convention.as_ref())?,
+            _ => self.has_returning_first(convention.as_ref(), s)?,
         };
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
@@ -686,7 +740,7 @@ impl Lowerer<'_> {
     }
 
     /// `SIZE integer-1` after a literal BY VALUE, for Micro Focus: the number of bytes in which
-    /// it is passed (HRLHLHPDF804).
+    /// it is passed (HRLHLHPDF804); also after LENGTH OF (HRCLRHCALL2C).
     fn size_by_value(&self, modifier: &Rc<Tree>) -> Result<usize> {
         let Some(size) = modifier.child_named("sizeIs").filter(|_| self.rules.by_value == ByValue::SystemArea) else { return unsupported(modifier) };
         let integer = only(&size)?;
@@ -731,7 +785,7 @@ impl Lowerer<'_> {
         }
         let to = self.target(&name)?;
         if to.part.is_some() {
-            return error(&name, format!("a part of {} cannot be after RETURNING", to.name));
+            self.check_part_returned(&to, &name)?;
         }
         if self.rules.passes_integers() && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(&name, format!("{} after RETURNING has to be a number", to.name));
@@ -745,6 +799,22 @@ impl Lowerer<'_> {
         Ok(Returning::Item(to))
     }
 
+    /// Reference modification of the item after GIVING or RETURNING of a CALL.
+    ///
+    /// - Micro Focus: it "is allowed anywhere an identifier referencing a data item of the class alphanumeric or national is permitted",
+    ///   unless otherwise specified (HRLHLHCLANU045F005), and HRLHLHPDF804 does not. The part has to have the size of what is given back:
+    ///   where its length is no number that is checked at the CALL, see [`check_returning`].
+    /// - RM/COBOL: the item is "functionally the same as any of the USING arguments" (Language Reference 12, page 283).
+    /// - IBM: "identifier-5 must not be reference-modified" (Enterprise COBOL 6.4 Language Reference, page 323).
+    /// - GnuCOBOL: cobc 3.2 has "invalid RETURNING field" for it (measured).
+    fn check_part_returned(&self, to: &Place, name: &Rc<Tree>) -> Result<()> {
+        match self.rules.by_value {
+            ByValue::SystemArea | ByValue::GivingByReference => Ok(()),
+            ByValue::AsDescribed => error(name, format!("a part of {} cannot be after RETURNING: \"identifier-5 must not be reference-modified\" (Enterprise COBOL 6.4 Language Reference, p. 323)", to.name)),
+            ByValue::Integers => error(name, format!("a part of {} cannot be after RETURNING: cobc 3.2 does not take it", to.name)),
+        }
+    }
+
     /// An item after GIVING or RETURNING of a CALL which is not a number, for Micro Focus with the standard call
     /// convention. HRLHLHPDF804 and HRLHLHDPF602 have no rule for its class: it has the type and usage of what the program
     /// gives back, or is described as the item after RETURNING of its header (HRLHLHPDF620S007, HRLHLHPDF620S008). That it
@@ -753,12 +823,18 @@ impl Lowerer<'_> {
     /// address: with a longer item "the system" may become "catastrophically corrupt" (HRLHLHDPF602), the point UCA022.
     fn check_nonnumeric(&self, to: &Place, name: &Rc<Tree>) -> Result<()> {
         let Some(size) = self.address_size() else { return error(name, "the length of addresses is not known") };
+        self.check_not_moved(to, name)?;
+        match to.known_size() {
+            Some(own) if own > size => error(name, beyond_system_area(&to.name, own, size, &self.program.settings.rules.unspecified)),
+            _ => Ok(()),
+        }
+    }
+
+    /// [MF] An item after RETURNING in which an OCCURS DEPENDING ON moves what comes after it is refused, as only its maximum length is told
+    /// (HRLHLHPDF620S007).
+    pub(crate) fn check_not_moved(&self, to: &Place, name: &Rc<Tree>) -> Result<()> {
         if to.slides.as_ref().is_some_and(|s| !s.size.is_empty()) {
             return error(name, format!("not supported: {} after RETURNING, as an OCCURS DEPENDING ON in it moves what comes after it", to.name));
-        }
-        if to.size > size {
-            let place = format!("not supported: {} after RETURNING, which is not a number and has {} bytes, more than the {size} of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602)", to.name, to.size);
-            return error(name, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UCA022", &self.program.settings.rules.unspecified), &place));
         }
         Ok(())
     }
@@ -885,6 +961,7 @@ impl Lowerer<'_> {
         let Value::Operand(operand) = value else { return unsupported(node) };
         let (size, from) = match operand {
             Operand::Item(place) if by == By::Reference => {
+                let place = self.passed_whole(place);
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
             }
             // Its bytes as they are.
@@ -997,7 +1074,7 @@ impl Lowerer<'_> {
             }
             // LITVAL-SIZE"1" to "3" (HRCDRHCDIR47): a numeric literal without SIZE has that many bytes. Its options
             // refuse it with addresses of 8 bytes, unless P64 came after it; a given "4" is kept as such for this.
-            let literal_size = self.program.settings.literal_value_size.filter(|_| !is_length && size.is_none());
+            let literal_size = self.program.settings_at(s).literal_value_size.filter(|_| !is_length && size.is_none());
             if literal_size.is_some() && area == 8 {
                 let why = "as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
                 // The point UDI038 of the registry, as where the options refuse LITVAL-SIZE after P64 (ledger T0361).
@@ -1040,7 +1117,8 @@ impl Lowerer<'_> {
         self.needs("run.by-value", node)?;
         let text = text_of(node);
         let is_length = self.length_of(node).is_some();
-        if size.is_some() && (is_length || !matches!(self.value(node)?, Value::Operand(Operand::Number(..)))) {
+        // "Use the BY VALUE LENGTH OF directory-name SIZE 4 construct" (HRCLRHCALL2C); HRLHLHPDF804 has SIZE after a literal.
+        if size.is_some() && !is_length && !matches!(self.value(node)?, Value::Operand(Operand::Number(..))) {
             return error(node, format!("SIZE can only follow a numeric literal, and not {text}"));
         }
         if let Some(n) = self.floating_literal(node).filter(|_| !is_length) {

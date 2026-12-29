@@ -1,6 +1,7 @@
 //! The options in the source, and for which programs they count: see
 //! [`cobaltite_rules::options`].
 
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -9,6 +10,8 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::directives::Directives;
 use cobaltite_rules::options::{Line, Place, Settings};
 use cobaltite_rules::Rules;
+
+use crate::MayClear;
 
 /// Goes through a source file.
 pub(crate) struct OptionsSoFar {
@@ -21,6 +24,12 @@ pub(crate) struct OptionsSoFar {
     has_programs: bool,
     /// Those which are not supported, with the reasons, since they were last asked for.
     refused: Vec<(Rc<Tree>, String)>,
+    /// Why options are refused, of those which count for the program which comes next: see [`crate::Program::refused_options`].
+    all_refused: Vec<String>,
+    /// [MF] Whether DIALECT"ENTCOBOL", which sets FDCLEAR too, is refused where it comes too late to be taken.
+    has_late_entcobol: bool,
+    /// How many of these come from outside the source.
+    refused_outside: usize,
     /// Whether the SQL is for Pro*COBOL: PREPROCESS(cobsql) needs it chosen before the source is read.
     pro_cobol: bool,
     /// The `$SET` and `$DISPLAY` lines at the start of the source, which `cobaltite_rules::cobsql::leading_sets`
@@ -79,7 +88,7 @@ impl OptionsSoFar {
             }
         }
         let flags_at = base.flags_by_both().map(|_| source.clone());
-        OptionsSoFar { flags_at, current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
+        OptionsSoFar { flags_at, current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, all_refused: refused.iter().map(|r| r.1.clone()).collect(), refused_outside: refused.len(), has_late_entcobol: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
     }
 
     /// The directives of cobol.dir which the compiler of the level rejects and goes on without, with why.
@@ -109,32 +118,49 @@ impl OptionsSoFar {
     /// the one before it, if it does not have some itself. With the rules for the names in
     /// ASSIGN clauses which directives in it change, see [`crate::Program::assigned`].
     /// And the directives in it after which SPZERO is on or off, see [`statements_with_spaces_zero`], those after
-    /// which DBSPACE is on or off, see [`turned_dbcs_space`], those with BINLIT, see [`boolean_literals`], those after which
-    /// LEVEL78-PREC is on or off, see [`constants_in_normal_order`], and those after which OLDNEXTSENTENCE is, see [`old_next_sentences`].
+    /// which DBSPACE is on or off, see [`turned_dbcs_space`], those with BINLIT, see [`boolean_literals`], and those after which
+    /// LEVEL78-PREC is on or off, see [`constants_in_normal_order`]. And all the settings after each directive in it which changes
+    /// one that [`crate::Program::settings_at`] tells.
     #[allow(clippy::type_complexity)]
-    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, Arc<Settings>)>) {
         let (mut directives, mut names) = (Vec::new(), Vec::new());
         in_order(unit, &mut false, &mut directives, &mut names);
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
         directives[..before].iter().for_each(|(d, _)| self.saw(d));
         self.refuse_flags_by_both();
-        let settings = Arc::new(self.current.clone());
+        let mut settings = Arc::new(self.current.clone());
         let mut assigned = Vec::new();
         let mut spaces_zero = Vec::new();
         let mut dbcs_space = Vec::new();
-        let mut next_sentence = Vec::new();
         let mut binary_literals = Vec::new();
         let mut order = Vec::new();
+        let mut turned: Vec<(Rc<Tree>, Arc<Settings>)> = Vec::new();
+        let early = before_statements(unit);
+        let whole = |s: &Settings| ((s.own_switches, s.iso_switches), s.rules.run.remainder_of_stored_quotient);
         let mut names = names.into_iter().peekable();
         for (i, (d, _)) in directives.iter().enumerate().skip(before) {
             while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
                 assigned.extend((self.current != *settings).then(|| (name, Arc::new(self.current.clone()))));
             }
             let (was, was_dbcs_space, was_in_order) = (self.current.spaces_zero, self.current.dbcs_space, self.current.constants_in_normal_order);
-            let continued = self.current.next_sentence_continues;
             // Also one which gives the same again counts: an item of PICTURE 1 can have set the other since.
             let had = self.current.binary_literals_are_boolean.take();
+            let was_whole = whole(&self.current);
             self.take(d, Place::InProgram);
+            // [MF] SWITCH-TYPE (HRCDRHCDIR6V) and REMAINDER (HRCDRHCDIR96) are one for a whole program here. "$SET: 任意": before the first
+            // statement nothing is compiled that they would count for.
+            let now = whole(&self.current);
+            if now != was_whole {
+                if now == whole(&settings) || early.contains(&(Rc::as_ptr(d) as usize)) {
+                    let settings = Arc::make_mut(&mut settings);
+                    (settings.own_switches, settings.iso_switches) = now.0;
+                    Arc::make_mut(&mut settings.rules).run.remainder_of_stored_quotient = now.1;
+                } else {
+                    let (name, page) = if now.0 != was_whole.0 { ("SWITCH-TYPE", "HRCDRHCDIR6V") } else { ("REMAINDER", "HRCDRHCDIR96") };
+                    let why = "but only one before the first statement is done here, for the whole program";
+                    self.refused.push((d.clone(), format!("not supported: the option {name} behind the first statement of a program: its page lets it be in any $SET ({page}), {why}")));
+                }
+            }
             match self.current.binary_literals_are_boolean {
                 Some(are_boolean) => binary_literals.push((d.clone(), are_boolean)),
                 None => self.current.binary_literals_are_boolean = had,
@@ -142,19 +168,19 @@ impl OptionsSoFar {
             if self.current.spaces_zero != was {
                 spaces_zero.push((d.clone(), self.current.spaces_zero));
             }
-            if self.current.next_sentence_continues != continued {
-                next_sentence.push((d.clone(), self.current.next_sentence_continues));
-            }
             if self.current.dbcs_space != was_dbcs_space {
                 dbcs_space.push((d.clone(), self.current.dbcs_space));
             }
             if self.current.constants_in_normal_order != was_in_order {
                 order.push((d.clone(), self.current.constants_in_normal_order));
             }
+            if turned.last().map_or(&*settings, |(_, last)| &**last) != &self.current {
+                turned.push((d.clone(), Arc::new(self.current.clone())));
+            }
         }
         assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, Arc::new(self.current.clone()))));
         (self.has_own, self.has_programs) = (false, true);
-        (settings, assigned, spaces_zero, dbcs_space, binary_literals, order, next_sentence)
+        (settings, assigned, spaces_zero, dbcs_space, binary_literals, order, turned)
     }
 
     /// [MF] Refuses FLAG with FLAGSTD (HRCDRHCDIR3E), once for each pair: after all the directives before a program, one of
@@ -169,7 +195,32 @@ impl OptionsSoFar {
         std::mem::take(&mut self.refused)
     }
 
+    /// See [`crate::Program::refused_options`].
+    pub fn all_refused(&self) -> &[String] {
+        &self.all_refused
+    }
+
+    /// [MF] What a FDCLEAR which is refused may clear, also that of DIALECT"ENTCOBOL".
+    pub fn may_clear(&self) -> MayClear {
+        let all: Vec<String> = self.all_refused.iter().map(|why| why.to_uppercase()).collect();
+        let any = |option: &str| all.iter().any(|why| why.contains(option));
+        // FDCLEAR"2" or FDCLEAR(2)
+        let is_two = |why: &String| why.split_once("OPTION FDCLEAR").is_some_and(|(_, value)| value.trim_start_matches(['"', '\'', '(', ' ']).starts_with('2'));
+        MayClear {
+            after_write: any("OPTION FDCLEAR") || any("OPTION NOFDCLEAR") || self.has_late_entcobol,
+            after_open: all.iter().any(is_two),
+        }
+    }
+
     fn take(&mut self, directive: &Rc<Tree>, place: Place) {
+        let from = self.refused.len();
+        self.take_all(directive, place);
+        let is_entcobol = |r: &(Rc<Tree>, String)| r.1.to_uppercase().contains("OPTION DIALECT\"ENTCOBOL");
+        self.has_late_entcobol |= place != Place::BeforeAll && self.refused[from..].iter().any(is_entcobol);
+        self.all_refused.extend(self.refused[from..].iter().map(|r| r.1.clone()));
+    }
+
+    fn take_all(&mut self, directive: &Rc<Tree>, place: Place) {
         // -INC and ++INCLUDE "include all of the data records of one source file" (HRLHLHCOMP0G to 0I): one
         // which the preprocessing did not apply leaves the program without that text, as a COPY statement
         // without its copybook; without LIBRARIAN or PANVALET Micro Focus does not recognise it and gives an
@@ -196,6 +247,7 @@ impl OptionsSoFar {
         }
         if matches!(line, Line::Process(_)) && self.base.start_anew() && place != Place::InProgram && !self.has_own {
             (self.current, self.has_own) = (self.base.clone(), true);
+            self.all_refused.truncate(self.refused_outside);
         }
         // DEFINE in a CBL or PROCESS line which the reader took otherwise than these rules do.
         if let Some(process) = directive.descendant(&["ibm", "process"]) {
@@ -280,15 +332,8 @@ fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRe
 /// "$SET: Any" with Phase Both, so it counts for the code of each statement after the `$SET` which sets it, up to one
 /// which sets it off (HRCDRHCDIR64; the legend of cyadir of Object COBOL 4.1). `on`: before the program; `changes`: the
 /// directives in it after which it is on or off, in their order.
-pub(crate) fn statements_with_spaces_zero(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+pub(crate) fn statements_with_spaces_zero(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> HashSet<usize> {
     statements_where(unit, on, changes, &|n| n.ends_with("Statement"))
-}
-
-/// [MF] The NEXT SENTENCE statements of a program, and of those in it, and the WHEN phrases of SEARCH, compiled with
-/// OLDNEXTSENTENCE, by the address of their node, among other statements: it is "$SET: Any", so it counts for those after
-/// the `$SET` which sets it (HRCDRHCDIR4Q). `on` and `changes` as for SPZERO.
-pub(crate) fn old_next_sentences(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
-    statements_where(unit, on, changes, &|n| n.ends_with("Statement") || n == "when")
 }
 
 /// [MF] The statements and data description entries of a program, and of those in it, compiled with the other setting of
@@ -296,7 +341,7 @@ pub(crate) fn old_next_sentences(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>
 /// "$SET: 任意" (HRCDRHCDIR2J of 2.1 to 2.3; cyadir of Object COBOL 4.1, Server Express 2.2 SP1 and 4.0 SP2), a directive
 /// in a later $SET counts for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), up to one which
 /// sets it back. `on`: DBSPACE before the program; `changes`: the directives in it after which it is on or off.
-pub(crate) fn turned_dbcs_space(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+pub(crate) fn turned_dbcs_space(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> HashSet<usize> {
     let turned: Vec<(Rc<Tree>, bool)> = changes.iter().map(|(d, now)| (d.clone(), *now != on)).collect();
     statements_where(unit, false, &turned, &|n| n.ends_with("Statement") || n == "dataDescriptionEntry")
 }
@@ -305,48 +350,89 @@ pub(crate) fn turned_dbcs_space(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>,
 /// address of their node: LEVEL78-PREC is "$SET: Any" (chq1747658133654 of Visual COBOL 11.0), and a directive in a later $SET counts
 /// for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3). `on`: before the program; `changes`: the
 /// directives in it after which it is on or off.
-pub(crate) fn constants_in_normal_order(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+pub(crate) fn constants_in_normal_order(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> HashSet<usize> {
     statements_where(unit, on, changes, &|n| n == "constantEntry")
+}
+
+/// The directives in a program which are before the first statement of its PROCEDURE DIVISION, by the address of their node.
+fn before_statements(unit: &Rc<Tree>) -> HashSet<usize> {
+    /// Whether the text of a statement was met. A directive can be in the node of the statement after it.
+    fn walk(node: &Rc<Tree>, is_in_division: bool, is_in_statement: bool, out: &mut HashSet<usize>) -> bool {
+        node.children().iter().any(|c| {
+            if c.is_node_named("directive") {
+                out.insert(Rc::as_ptr(c) as usize);
+                return false;
+            }
+            if !c.is_node() {
+                return is_in_statement && c.is_token() && !c.is_water() && !c.text().trim().is_empty();
+            }
+            let name = c.name().unwrap_or_default();
+            let is_in_division = is_in_division || name.starts_with("procedureDivision");
+            walk(c, is_in_division, is_in_statement || is_in_division && name.ends_with("Statement"), out)
+        })
+    }
+    let mut out = HashSet::new();
+    walk(unit, false, false, &mut out);
+    out
+}
+
+/// [MF] The settings with which the statements and descriptions of data in a program, and in those in it, are compiled, by the
+/// address of their node: those after the first of `changes`, the directives in the program with the settings after them, in
+/// their order. A SELECT is not among them, see [`crate::Program::settings_of_select`].
+pub(crate) fn settings_by_place(unit: &Rc<Tree>, changes: &[(Rc<Tree>, Arc<Settings>)]) -> HashMap<usize, Arc<Settings>> {
+    let counts = |n: &str| {
+        n.ends_with("Statement") && n != "selectStatement"
+            || n.ends_with("DescriptionEntry")
+            // WHEN of SEARCH with NEXT SENTENCE, for OLDNEXTSENTENCE, the names of paragraphs and sections, for AREACHECK, and the header, for DEFAULTCALLS.
+            || matches!(n, "when" | "constantEntry" | "header" | "section" | "paragraph" | "sentence" | "sectionName" | "paragraphName")
+    };
+    values_by_place(unit, None, changes, &counts)
 }
 
 /// The nodes with a name which `counts`, as statements, after which a setting is on, by the address of their
 /// node. `on`: before the unit; `changes`: the directives in it after which it is on or off, in their order.
-fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], counts: &dyn Fn(&str) -> bool) -> std::collections::HashSet<usize> {
-    fn walk(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)], counts: &dyn Fn(&str) -> bool, out: &mut std::collections::HashSet<usize>) {
+fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], counts: &dyn Fn(&str) -> bool) -> HashSet<usize> {
+    if !on && changes.is_empty() {
+        return HashSet::new();
+    }
+    values_by_place(unit, Some(on), changes, counts).into_iter().filter(|(_, on)| *on).map(|(node, _)| node).collect()
+}
+
+/// What holds at each node with a name which `counts`, as statements, by the address of the node. `first`: before the unit;
+/// `None`: the nodes before the first change are left out. `changes`: the directives in it with what holds after them, in their
+/// order.
+fn values_by_place<T: Clone>(unit: &Rc<Tree>, first: Option<T>, changes: &[(Rc<Tree>, T)], counts: &dyn Fn(&str) -> bool) -> HashMap<usize, T> {
+    fn walk<T: Clone>(node: &Rc<Tree>, now: &mut Option<T>, changes: &[(Rc<Tree>, T)], counts: &dyn Fn(&str) -> bool, out: &mut HashMap<usize, T>) {
         for c in node.children() {
-            if let Some((_, now)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
-                *on = *now;
+            if let Some((_, after)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
+                *now = Some(after.clone());
                 continue;
             }
             if !c.is_node() {
                 continue;
             }
             // A directive line can be the first child of the statement after it; it counts before the statement.
-            let is_counted = c.name().is_some_and(counts);
-            if is_counted {
-                leading(&c, on, changes);
+            if c.name().is_some_and(counts) {
+                leading(&c, now, changes);
+                out.extend(now.clone().map(|now| (Rc::as_ptr(&c) as usize, now)));
             }
-            if *on && is_counted {
-                out.insert(Rc::as_ptr(&c) as usize);
-            }
-            walk(&c, on, changes, counts, out);
+            walk(&c, now, changes, counts, out);
         }
     }
     /// The directives among `changes` before the first text of `node` which is not a directive or a comment.
-    fn leading(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)]) -> bool {
+    fn leading<T: Clone>(node: &Rc<Tree>, now: &mut Option<T>, changes: &[(Rc<Tree>, T)]) -> bool {
         for c in node.children() {
-            if let Some((_, now)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
-                *on = *now;
-            } else if (c.is_node() && !c.is_node_named("directive") && !leading(&c, on, changes)) || (c.is_token() && !c.is_water() && !c.text().trim().is_empty()) {
+            if let Some((_, after)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
+                *now = Some(after.clone());
+            } else if (c.is_node() && !c.is_node_named("directive") && !leading(&c, now, changes)) || (c.is_token() && !c.is_water() && !c.text().trim().is_empty()) {
                 return false;
             }
         }
         true
     }
-    let mut out = std::collections::HashSet::new();
-    if on || !changes.is_empty() {
-        let mut now = on;
-        walk(unit, &mut now, changes, counts, &mut out);
+    let mut out = HashMap::new();
+    if first.is_some() || !changes.is_empty() {
+        walk(unit, &mut first.clone(), changes, counts, &mut out);
     }
     out
 }
@@ -356,10 +442,10 @@ fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], cou
 /// (GUID-9B910ADC). The point is the data item, so the whole entry counts, also a VALUE before the PICTURE. `on`: BINLIT
 /// before the program; `changes`: the directives in it which give it. Whether what a PICTURE 1 sets still counts in the next
 /// program of the source is not told: there the literals are numbers again, which are refused.
-pub(crate) fn boolean_literals(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+pub(crate) fn boolean_literals(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> HashSet<usize> {
     // No other picture starts with 1.
     let is_of_bits = |picture: &Rc<Tree>| picture.child_named("pictureString").is_some_and(|p| p.all_text().trim_start().starts_with('1'));
-    fn walk(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)], is_of_bits: &dyn Fn(&Rc<Tree>) -> bool, out: &mut std::collections::HashSet<usize>) {
+    fn walk(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)], is_of_bits: &dyn Fn(&Rc<Tree>) -> bool, out: &mut HashSet<usize>) {
         let mut starts_item = node.child_named("pictureClause").is_some_and(|p| is_of_bits(&p));
         for c in node.children() {
             // A directive line can be the first child of the entry after it, or be in that: it counts before the entry.
@@ -379,7 +465,7 @@ pub(crate) fn boolean_literals(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, 
             *on |= is_first;
         }
     }
-    let mut out = std::collections::HashSet::new();
+    let mut out = HashSet::new();
     walk(unit, &mut { on }, changes, &is_of_bits, &mut out);
     out
 }

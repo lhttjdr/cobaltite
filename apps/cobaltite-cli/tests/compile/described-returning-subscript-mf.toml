@@ -1,0 +1,8 @@
+format = 1
+name = "described-returning-subscript"
+
+[[calls]]
+program = "OUTSIDE"
+returning = 7
+[calls.sets]
+I = 3

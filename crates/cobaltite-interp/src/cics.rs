@@ -415,7 +415,7 @@ impl<'a> Machine<'a> {
         self.eib_number("EIBCALEN", length);
         let has_commarea = self.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
         let parameters = if has_commarea { vec![commarea] } else { Vec::new() };
-        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), first_returned: None })
+        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() })
     }
 
     fn transfer(&mut self, c: &'a Cics) -> Done<Next> {
@@ -536,7 +536,10 @@ impl<'a> Machine<'a> {
                 };
                 let level = self.cics.levels.iter().rposition(|l| l.depth <= depth).expect("the program is in a level");
                 let (channel, commarea) = (self.cics.levels[level].channel, self.cics.levels[level].commarea.clone());
-                self.restarts_level(level, id, channel, commarea)
+                let entry = self.restarts_level(level, id, channel, commarea)?;
+                let depth = self.cics.levels[level].depth;
+                self.cics.state.entered_exit(depth, name);
+                Ok(entry)
             }
         }
     }

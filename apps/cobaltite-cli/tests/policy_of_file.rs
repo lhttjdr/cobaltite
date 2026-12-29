@@ -458,6 +458,33 @@ fn files_ufi033_ufi037_ufi038_hrlhlhpdfb03() {
     }
 }
 
+/// UFI045, an indexed file whose records were described with other sizes (HRLHLHGLOS01, HRLHLHPDFA07), and UFI046, one opened as a line sequential
+/// file (HRLHLPDF613U907), at the OPEN in a called program: of its own files, and of EXTERNAL ones which the first program has too, one object in Java.
+#[test]
+fn sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf613u907() {
+    let program = |name: &str, external: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    \
+             SELECT F ASSIGN TO \"path.dat\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY FK FILE STATUS ST.\n    \
+             SELECT G ASSIGN TO \"path.dat\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY GK FILE STATUS ST.\n    \
+             SELECT L ASSIGN TO \"path.dat\" ORGANIZATION LINE SEQUENTIAL FILE STATUS ST.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F{external} RECORD VARYING FROM 5 TO 8.\n01 FR.\n  05 FK PIC XX.\n  05 FT PIC X(6).\n\
+             FD G{external} RECORD VARYING FROM 5 TO 9.\n01 GR.\n  05 GK PIC XX.\n  05 GT PIC X(7).\nFD L{external}.\n01 LR PIC X(80).\n\
+             WORKING-STORAGE SECTION.\n01 ST PIC XX.\nPROCEDURE DIVISION.\n    {procedure}\n    GOBACK.\n"
+        )
+    };
+    let made = "OPEN OUTPUT F MOVE '01onetwo' TO FR WRITE FR CLOSE F DISPLAY 'START'";
+    for (code, file) in [("UFI045", "G"), ("UFI046", "L")] {
+        for external in ["", " IS EXTERNAL"] {
+            let first = program("M", external, &format!("{made} CALL 'P'"));
+            let below = program("P", external, &format!("OPEN INPUT {file} DISPLAY ST"));
+            let (name, files) = (format!("{}{}", code.to_lowercase(), if external.is_empty() { "" } else { "-external" }), [("A.cbl", first.as_str()), ("sub/B.cbl", below.as_str())]);
+            decided_below(&name, "mf", code, "unguaranteed", true, Compiled::Same, &files);
+            decided_below_in_java(&name, "mf", code, "unguaranteed", true, &files);
+        }
+    }
+}
+
 /// An EXTERNAL file which programs of Micro Focus and of GnuCOBOL share is one object, made with the rules of the first of them,
 /// and it asks by those: each program decides all that it can ask, by the policy of its own file. A.cbl and what is beside it are
 /// of GnuCOBOL, `sub/**` of Micro Focus. UFI030 at REWRITE in a program of Micro Focus of a file made by GnuCOBOL; UFI020 at CLOSE
@@ -556,6 +583,8 @@ fn examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03() {
     });
     assert_eq!((&pages[0], &pages[0]), (&pages[1], &pages[2]));
     let (blocks, message) = &pages[0];
+    // The guide has the path as Linux and macOS write it.
+    let message = &message.replace("lib/EDGES.cbl", &["lib", "EDGES.cbl"].join(std::path::MAIN_SEPARATOR_STR));
     let [statements, first, second] = &blocks[..] else { panic!("{blocks:?}") };
     let program = |name: &str, procedure: &str| {
         format!(

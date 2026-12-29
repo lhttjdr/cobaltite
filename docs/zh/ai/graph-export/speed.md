@@ -4,7 +4,7 @@
 
 本文是英文版 [`docs/ai/graph-export/speed.md`](../../../ai/graph-export/speed.md) 的翻译，以英文版为准。
 
-属于 [图导出：控制流与数据流的 JSON lines（格式 22）](README.md)。相关：[文档目录](../../README.md#文档目录)
+属于 [图导出：控制流与数据流的 JSON lines（格式 23）](README.md)。相关：[文档目录](../../README.md#文档目录)
 
 ## 压缩与速度
 
@@ -220,13 +220,13 @@
   - 静态与动态 CALL；
   - ENTRY USING；
   - 两个程序用同一个文件；
-  - 带主变量的 EXEC SQL SELECT、INSERT、UPDATE、DELETE；
+  - 带宿主变量的 EXEC SQL SELECT、INSERT、UPDATE、DELETE；
   - 带 COMMAREA 的 CICS LINK；
   - IBM MQ：按其页面方向的 MQOPEN 和 MQCLOSE，实参太少的 MQCLOSE，不是 MQI 调用的名字；
   - PUT 与 GET CONTAINER；
   - RETURN TRANSID；
-- 未知：CALL 数据项、ASSIGN 到数据项、主变量的 EXECUTE IMMEDIATE；
-- EXECUTE IMMEDIATE 和 PREPARE 中的字面量 SQL：与静态语句相同的表和列，主变量仍是 `sql-dynamic`；
+- 未知：CALL 数据项、ASSIGN 到数据项、宿主变量的 EXECUTE IMMEDIATE；
+- EXECUTE IMMEDIATE 和 PREPARE 中的字面量 SQL：与静态语句相同的表和列，宿主变量仍是 `sql-dynamic`；
 - `--level control`：没有到达定义的完整图，schema 保留它们的类型，上层可用；每个测试项目里，control 级别的单元文件等于 full 级别的去掉这些行，它的 `links.jsonl` 和 `shared.jsonl` 与 full 级别相同，control 和 summary 级别的清单与 full 级别只差 `level`；
 - `--program`：单元的行的与全量图相同（APOC 边的本地编号除外），带它用到的共享顶点，没有到其他单元的 CALLS 和 PASSES；项目里没有的名字和别的级别会报错；
 - 位置与 ID：

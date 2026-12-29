@@ -287,19 +287,25 @@ pub struct InputLines {
     /// (docs/unspecified-behaviour.md, "Points of EXEC SQL"): `refuse` by default.
     #[serde(default)]
     pub tabs: crate::unspecified::Level,
-    /// Whether the dialect gives the tab stops of the compiler, as SOURCETABSTOP of Micro Focus does
-    /// (HRCDRHCDIRCE), by which the source is then read: what `unguaranteed` of [`TAB_IN_SQL_LINE`] takes.
+    /// Whether the compiler has tab stops of its own, by which it pads the tabs of the source: SOURCETABSTOP of
+    /// Micro Focus (HRCDRHCDIRCE). See [`TAB_IN_SQL_LINE`].
     #[serde(default)]
     pub compiler_tab_stops: bool,
 }
 
-/// The point of the registry for a tab in a line of a block of EXEC SQL: no guide tells in which column
-/// the text after it is. They leave the format of input lines to the COBOL compiler: "These guidelines for
-/// source code format can be overridden by your compiler's rules" (Coding Areas, 26, GUID-776F3ADD; 19c,
-/// 2.2.4, 2-9/2-10) and "The format of input lines is system-dependent. Check your system-specific Oracle
-/// manuals, or your COBOL compiler" (FORMAT, 26, 14.8.19, GUID-B054DAC4; 19c, 14-20). Its `unguaranteed`
-/// value `compiler-tab-stops` reads the line as the compiler does, by SOURCETABSTOP of Micro Focus
-/// (HRCDRHCDIRCE), for the dialect MF only.
+/// The point of the registry for a tab in a literal of a block of EXEC SQL, or with a stop of Micro Focus other than that of 8 columns.
+///
+/// A tab goes to the next stop of 8 columns, as Oracle's sample LOBDEMO1.PCO has it: its blocks have lines with tabs in
+/// the guides 12.2 to 26 (26, GUID-F7E1C804), and the guides 11.2 and 12.1 print the same lines with the spaces of
+/// stops every 8 (docs/evidence/sql.md, procobol-tab-in-sql-text). So the line is read, in every dialect.
+///
+/// The sample leaves open:
+/// - in every dialect a tab in a literal, which reaches the database as x"09" or as spaces: Micro Focus pads the tabs of a source
+///   (SOURCETABSTOP, HRCDRHCDIRCE), and so does cobc 3.2, to stops every 8 columns (measured), but Pro*COBOL reads the line first;
+/// - with Micro Focus a tab for which SOURCETABSTOP gives another stop than that of 8 columns.
+///
+/// Its `unguaranteed` value `compiler-tab-stops` takes both as the compiler does: padded for Micro Focus and GnuCOBOL, and
+/// x"09" for the others.
 pub const TAB_IN_SQL_LINE: &str = "USQ052";
 
 fn ascii_only() -> bool {
@@ -374,11 +380,13 @@ pub struct InputLine<'a> {
     pub format: &'a str,
     /// Its characters, without the end of the line.
     pub text: &'a [char],
+    /// The column of each of them, from 1, by the tab stops of the source. Empty: by the bytes of `encoding`, with stops every 8.
+    pub columns: &'a [i32],
     /// Whether it is in a block from `EXEC SQL` (or ORACLE, TOOLS, IAF) to `END-EXEC`.
     pub in_block: bool,
-    /// Where its first tab was, if it had one: the index in `text` of the first character which the tab
-    /// became (or of the tab itself, where it was kept).
-    pub tab: Option<usize>,
+    /// Its tabs: the index in `text` of the first character which each became (or of the tab itself, where it was kept), and how
+    /// many characters it is.
+    pub tabs: &'a [(usize, usize)],
     /// Whether it starts in a comment `/* ... */` of SQL which a line before in the block left open, as
     /// [`input_line_check`] tells of that line.
     pub in_comment: bool,
@@ -413,8 +421,8 @@ pub type InputLineProblem = (&'static str, String, bool);
 /// - The format: with FORMAT=ANSI only FIXED, whose program text ends at column 72 as area B of ANSI
 ///   does (Coding Areas, GUID-776F3ADD; 10.2, 2-8); with FORMAT=VARIABLE only VARIABLE.
 /// - Text after column IRECLEN (GUID-251BA944), and after column 250, where Cobaltite's VARIABLE ends.
-/// - A tab in a block of EXEC SQL, as no page tells its column, but one after column 7 of a comment line
-///   (`comment_line`), whose text means nothing in any column.
+/// - A tab in a literal of a block of EXEC SQL, or which Micro Focus takes to another stop ([`TAB_IN_SQL_LINE`]), but one after column 7 of a
+///   comment line (`comment_line`), whose text means nothing in any column.
 /// - Columns count bytes of the encoding of the source (the user's decision of 2026-12-22, on indirect
 ///   evidence: the fixed bugs 265143 and 606918 cut lines by bytes, Pro*C reads its source as bytes of
 ///   NLS_LANG by COMP_CHARSET, and GUID-776F3ADD leaves the format of lines to the compiler; docs/evidence/sql.md,
@@ -454,12 +462,6 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
     // A comment line, by `*` in column 7 (Comments, 26, GUID-EA15DD4C; 19c, 2.2.6, 2-10): all its
     // text after column 7 is comment, so no column after 7 changes what Pro*COBOL reads of it.
     let comment = comment_line(line);
-    let tab_in_comment = matches!((line.tab, comment), (Some(tab), Some(indicator)) if tab > indicator);
-    if line.tab.is_some() && line.in_block && !tab_in_comment {
-        if let Some(text) = tab_refused(lines) {
-            out.push(("tab", text, true));
-        }
-    }
     let utf8 = cobaltite_core::util::is_utf8(line.encoding);
     if utf8 && lines.ascii_only && !line.text.iter().all(char::is_ascii) {
         out.push(("unicode", "not supported: a character which is not ASCII in a source of Pro*COBOL read as UTF-8, also in a comment: \"Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code\" (Programmer's Guide 11.1, B28428-03, 4-30; 26, GUID-E8EED541); read a source in Shift_JIS or EUC with --encoding".to_string(), true));
@@ -470,8 +472,10 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
     // GUID-776F3ADD), and so does Cobaltite in a source of Pro*COBOL, in UTF-8 too (`Dialect::counts_bytes`).
     let encoding = line.encoding.unwrap_or("UTF-8");
     let mut columns = Vec::with_capacity(line.text.len());
-    let mut byte = 0;
-    for &c in line.text {
+    // The bytes of the line in the file up to each character, where a tab is one, and its columns, where it goes to its stop.
+    let (mut byte, mut column, mut last) = (0, 0, 0);
+    let padding = |i: usize| line.tabs.iter().any(|&(at, n)| i > at && i < at + n);
+    for (i, &c) in line.text.iter().enumerate() {
         let bytes = match c.is_ascii() {
             true => 1,
             // U+FFFD stands for bytes which were no character of the encoding, also of UTF-8.
@@ -487,15 +491,29 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
                 }
             },
         };
-        columns.push((byte + 1, byte + bytes));
-        byte += bytes;
+        let from = line.columns.get(i).map_or(column + 1, |&c| c as usize);
+        column = if c == '\t' { from.div_ceil(8) * 8 } else { from + bytes - 1 };
+        columns.push((from, column));
+        byte += if padding(i) { 0 } else { bytes };
+        if i == end {
+            last = byte;
+        }
     }
-    let (_, last) = columns[end];
     let ireclen = lines.ireclen as usize;
     if last > ireclen {
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond IRECLEN={ireclen}, \"the record length of the input file\" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it"), true));
-    } else if lines.variable && last > 250 {
+    } else if lines.variable && columns[end].1 > 250 {
+        let last = columns[end].1;
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (docs/dialects/compatibility/README.md), though IRECLEN={ireclen} goes on; no page of Oracle gives that limit"), true));
+    }
+    if line.in_block && !line.tabs.is_empty() && !comment.is_some_and(|indicator| line.tabs[0].0 > indicator) {
+        let last = if format == "FIXED" { 72 } else { usize::MAX };
+        let other = lines.compiler_tab_stops && line.tabs.iter().any(|&(at, n)| at < end && columns.get(at + n).is_some_and(|next| next.0 != columns[at].0.div_ceil(8) * 8 + 1));
+        if other || straddle(line.text, &columns, line.in_comment, last, line.tabs).2 {
+            if let Some(text) = tab_refused(lines) {
+                out.push(("tab", text, true));
+            }
+        }
     }
     // In a block in FIXED, but for a comment line: each character on one side of the ends of areas which
     // change what Pro*COBOL reads (see `straddle`).
@@ -506,7 +524,7 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
         return (out, line.in_comment);
     }
     let span = |from: usize, to: usize| if from == to { format!("column {from}") } else { format!("columns {from} to {to}") };
-    let (across, open) = straddle(line.text, &columns, line.in_comment);
+    let (across, open, _) = straddle(line.text, &columns, line.in_comment, 72, line.tabs);
     if let Some((from, to)) = across {
         let bytes = span(from, to);
         out.push(("multibyte", format!("not supported: a character of more than one byte in a line of EXEC SQL of Pro*COBOL in {bytes} counted in bytes of {encoding}, across the end of an area (Coding Areas, GUID-776F3ADD; 10.2, 2-8), as no guide tells in which area Pro*COBOL takes it"), true));
@@ -514,28 +532,18 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
     (out, open)
 }
 
-/// What is told of a tab in a line of a block outside the text of a comment line: the point
-/// [`TAB_IN_SQL_LINE`] at the level of `lines.tabs`. Refused, with the text of the place and that of the
-/// registry; or taken with `unguaranteed`, where the dialect gives the tab stops of the compiler, by which
-/// the line was read already (SOURCETABSTOP of Micro Focus, HRCDRHCDIRCE), with the notice of the point
-/// in the sink of the thread (`unspecified::note`), which the command line tells as a warning. Without such
-/// a dialect `unguaranteed` has no tab stops to take, and the line is refused, with the code.
+/// What is told of a tab which is the point [`TAB_IN_SQL_LINE`], at the level of `lines.tabs`. Refused, with the text of the place
+/// and that of the registry; or taken with `unguaranteed` as the compiler has read it already (see [`TAB_IN_SQL_LINE`]), with the notice of the point in the sink of the thread (`unspecified::note`), which the command line tells as
+/// a warning.
 fn tab_refused(lines: InputLines) -> Option<String> {
-    use crate::unspecified::{refusal_text, registry, Decision, Policy, Why};
-    const PLACE: &str = "not supported: a tab in a line of EXEC SQL of Pro*COBOL, as no guide tells in which column the text after it is (Coding Areas, GUID-776F3ADD; IRECLEN, GUID-251BA944): they leave the format of input lines to the COBOL compiler (FORMAT, GUID-B054DAC4); only one after column 7 of a comment line, whose text is all comment, is taken (Comments, GUID-EA15DD4C)";
+    use crate::unspecified::{registry, Decision, Policy};
+    const PLACE: &str = "not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: Micro Focus (HRCDRHCDIRCE) and cobc 3.2 (measured) pad it with spaces, and no guide tells whether Pro*COBOL, which reads the line first, does so too; write spaces there, or CHR(9) for the one in a literal";
     // TAB_IN_SQL_LINE, written out, as the test of the registry finds the codes asked for by `decide("`.
     match registry().decide("USQ052", &Policy::all(lines.tabs)) {
         Decision::Refuse(r) => Some(r.with(PLACE)),
-        Decision::Accept { notice, .. } if lines.compiler_tab_stops => {
+        Decision::Accept { notice, .. } => {
             crate::unspecified::note(&notice);
             None
-        }
-        Decision::Accept { notice, .. } => {
-            // The point is in the registry, as `decide` accepted it.
-            let point = registry().point(&notice.code).expect("internal error: USQ052 accepted and not in the registry");
-            // No level takes it in this dialect: the registry's text with that, and why after the place.
-            let text = refusal_text(point, notice.level, Why::Refused, &[]);
-            Some(format!("{PLACE}; {} takes the tab stops of the compiler, which only the dialect MF gives, by SOURCETABSTOP (HRCDRHCDIRCE); give --dialect MF, or remove the tab ({text})", notice.level))
         }
     }
 }
@@ -545,6 +553,9 @@ fn tab_refused(lines: InputLines) -> Option<String> {
 /// GUID-EA15DD4C; 19c, 2.2.6, 2-10). `None` for other lines, and where the bytes of a character before it
 /// are not known (which [`input_line_problems`] refuses).
 fn comment_line(line: &InputLine) -> Option<usize> {
+    if !line.columns.is_empty() {
+        return line.columns.iter().position(|&c| c == 7).filter(|&i| line.text[i] == '*');
+    }
     let mut byte = 0;
     for (i, &c) in line.text.iter().enumerate() {
         let bytes = match c.is_ascii() {
@@ -583,7 +594,10 @@ fn comment_line(line: &InputLine) -> Option<usize> {
 /// after a word opens one, as in `:N--(note)`. Where the word goes on after it, it is a part of the name of a
 /// host variable, `:A--B`; in another word nothing after it opens a comment, and the line is refused, not
 /// taken, as the word may be the name of a paragraph.
-fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Option<(usize, usize)>, bool) {
+///
+/// `last` is the last column of the program text, 72 in FIXED. The third result is whether one of `tabs` is in a literal.
+fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool, last: usize, tabs: &[(usize, usize)]) -> (Option<(usize, usize)>, bool, bool) {
+    let mut literal_tab = false;
     let mut literal: Option<char> = None;
     let (mut comment, mut block_comment, mut ended) = (false, in_comment, false);
     let mut word = String::new();
@@ -596,7 +610,7 @@ fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Opt
         let next = text.get(i + 1).copied();
         if first.is_none() && !c.is_ascii_whitespace() {
             let indicator = (from <= 6 && to >= 7) || (from <= 7 && to >= 8);
-            let end_of_b = from <= 72 && to >= 73;
+            let end_of_b = from <= last && to > last;
             if indicator || (end_of_b && !(comment || block_comment)) {
                 first = Some((from, to));
             }
@@ -605,10 +619,11 @@ fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Opt
             skip = false;
             continue;
         }
-        if from < 8 || to > 72 || comment || ended {
+        if from < 8 || to > last || comment || ended {
             continue;
         }
         if let Some(d) = literal {
+            literal_tab |= tabs.iter().any(|t| t.0 == i);
             if c == d {
                 literal = None;
             }
@@ -623,7 +638,7 @@ fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Opt
         }
         if is_word(c) && (c != '-' || !word.is_empty()) {
             if c == '-' && next == Some('-') {
-                let mut rest = text.iter().zip(columns).skip(i).filter(|(_, (from, _))| *from <= 72).map(|(c, _)| *c);
+                let mut rest = text.iter().zip(columns).skip(i).filter(|(_, (from, _))| *from <= last).map(|(c, _)| *c);
                 let goes_on = rest.find(|c| *c != '-').is_some_and(is_word);
                 if !goes_on {
                     comment = true;
@@ -654,7 +669,7 @@ fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Opt
             _ => {}
         }
     }
-    (first, block_comment)
+    (first, block_comment, literal_tab)
 }
 
 /// The micro options which [`OracleOptions`] has.
@@ -1545,7 +1560,7 @@ mod tests {
     fn input_line_problems_by_format_and_ireclen() {
         let check = |lines: InputLines, format: &str, text: &str| {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, tab: None, encoding: None, in_comment: false, in_copybook: false })
+            input_line_problems(lines, &InputLine { format, text: &text, in_block: false, columns: &[], tabs: &[], encoding: None, in_comment: false, in_copybook: false })
         };
         let only = |found: Vec<InputLineProblem>| -> (&'static str, String) {
             assert_eq!(found.len(), 1, "{found:?}");
@@ -1583,7 +1598,7 @@ mod tests {
     #[test]
     fn exec_sql_in_a_copybook_of_copy() {
         let text: Vec<char> = format!("{:<80}TOO LONG", "           EXEC SQL INCLUDE M END-EXEC.").chars().collect();
-        let found = input_line_problems(InputLines::default(), &InputLine { format: "FREE", text: &text, in_block: true, tab: Some(0), encoding: None, in_comment: false, in_copybook: true });
+        let found = input_line_problems(InputLines::default(), &InputLine { format: "FREE", text: &text, in_block: true, columns: &[], tabs: &[(0, 1)], encoding: None, in_comment: false, in_copybook: true });
         assert_eq!(found, [("copybook", EXEC_IN_COPYBOOK.to_string(), true)]);
         assert!(EXEC_IN_COPYBOOK.contains("GUID-0499C071") && EXEC_IN_COPYBOOK.contains("8.0.5, 2-12"));
     }
@@ -1599,11 +1614,11 @@ mod tests {
     #[test]
     fn input_line_problems_by_counting() {
         let check = |lines: InputLines, encoding: Option<&str>, text: &str, in_block: bool, tab: bool| {
-            let tab = tab.then_some(0);
+            let text = if tab { text.replacen("        ", "\t", 1) } else { text.to_string() };
+            let tabs: Vec<(usize, usize)> = text.chars().position(|c| c == '\t').map(|i| (i, 1)).into_iter().collect();
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, in_block, tab, encoding, in_comment: false, in_copybook: false })
+            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, columns: &[], in_block, tabs: &tabs, encoding, in_comment: false, in_copybook: false })
         };
-        let kinds = |found: Vec<InputLineProblem>| found.into_iter().map(|(k, _, refused)| (k, refused)).collect::<Vec<_>>();
         let only = |found: Vec<InputLineProblem>, kind: &str, part: &str| {
             assert!(found.len() == 1 && found[0].0 == kind && found[0].2 && found[0].1.contains(part), "{kind} {part}: {found:?}");
         };
@@ -1611,8 +1626,9 @@ mod tests {
         let old = InputLines { ascii_only: false, ..ansi };
         let sql = "           EXEC SQL DELETE FROM T WHERE ID = 1";
         assert!(check(ansi, None, sql, true, false).is_empty());
-        assert_eq!(kinds(check(ansi, None, sql, true, true)), [("tab", true)]);
-        assert_eq!(kinds(check(ansi, Some("Shift_JIS"), sql, true, true)), [("tab", true)]);
+        // A tab goes to its stop, and is one byte of the record.
+        assert!(check(ansi, None, sql, true, true).is_empty());
+        assert!(check(ansi, Some("Shift_JIS"), sql, true, true).is_empty());
         assert!(check(ansi, None, sql, false, true).is_empty());
         // Columns 73 to 80: `OR X=2` there is left out silently; a sequence number too.
         let or = format!("{sql:<72}OR X=2");
@@ -1680,44 +1696,83 @@ mod tests {
         assert!(check(old, None, &format!("{:<74}", literal(60)), true, false).is_empty());
     }
 
-    /// A tab in a line of a block is the point USQ052: no guide tells its column, and they leave the format of
-    /// input lines to the compiler (Coding Areas, GUID-776F3ADD; FORMAT, GUID-B054DAC4). Refused at `refuse` and
-    /// `measured` (no source for the precompiler); taken at `unguaranteed`, with the notice of the point, where the
-    /// dialect gives the tab stops of the compiler (SOURCETABSTOP of Micro Focus, HRCDRHCDIRCE), else still refused.
+    /// A tab of a block goes to the next stop of 8 columns, as in the sample LOBDEMO1.PCO (Pro*COBOL Programmer's Guide 26,
+    /// GUID-F7E1C804). One in a literal, in every dialect, and one with another stop where the compiler has its own (SOURCETABSTOP of
+    /// Micro Focus, HRCDRHCDIRCE) are the point USQ052: refused at `refuse` and `measured` (no source for the precompiler),
+    /// taken at `unguaranteed` with the notice of the point.
     #[test]
-    fn tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4() {
+    fn tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce() {
         use crate::unspecified::{take_reached, Level};
-        let text: Vec<char> = "           EXEC SQL DELETE FROM T WHERE ID = 1".chars().collect();
-        let check = |tabs: Level, compiler_tab_stops: bool| {
-            let lines = InputLines { tabs, compiler_tab_stops, ..InputLines::default() };
-            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, in_block: true, tab: Some(20), encoding: None, in_comment: false, in_copybook: false })
+        // The text with its tabs padded to stops every `every` columns, as Micro Focus does, or kept.
+        let check = |tabs: Level, every: Option<usize>, format: &str, text: &str| {
+            let (mut read, mut columns, mut at) = (Vec::new(), Vec::new(), Vec::new());
+            let mut column = 1;
+            for c in text.chars() {
+                let next = if c == '\t' { (column - 1) / every.unwrap_or(8) * every.unwrap_or(8) + every.unwrap_or(8) + 1 } else { column + 1 };
+                match (c, every) {
+                    ('\t', Some(_)) => {
+                        at.push((read.len(), next - column));
+                        read.extend(vec![' '; next - column]);
+                        columns.extend((column..next).map(|c| c as i32));
+                    }
+                    _ => {
+                        if c == '\t' {
+                            at.push((read.len(), 1));
+                        }
+                        read.push(c);
+                        columns.push(column as i32);
+                    }
+                }
+                column = next;
+            }
+            let lines = InputLines { tabs, compiler_tab_stops: every.is_some(), variable: format == "VARIABLE", ..InputLines::default() };
+            input_line_problems(lines, &InputLine { format, text: &read, columns: &columns, in_block: true, tabs: &at, encoding: None, in_comment: false, in_copybook: false })
         };
         take_reached();
-        for (tabs, why) in [(Level::Refuse, "accepts it with unguaranteed)"), (Level::Measured, "measured was asked, but no source may be measured for SQL")] {
-            for stops in [false, true] {
-                let found = check(tabs, stops);
-                assert!(found.len() == 1 && found[0].0 == "tab" && found[0].2, "{found:?}");
-                assert!(found[0].1.contains("GUID-B054DAC4") && found[0].1.contains("(USQ052 unspecified.sql.tab-in-sql-line, unknown: ") && found[0].1.contains(why), "{found:?}");
+        let literal = "           EXEC SQL DELETE FROM T WHERE N = 'A\tB'";
+        for text in ["\t\tWHENEVER SQLERROR DO PERFORM Z900-SQLERROR", "\t      END-EXEC.", "\t\t\tSELECT SSS FROM LICENSE_TABLE", "\tDELETE\tFROM T -- it's\tnot", "\tWHERE N = 'A' /* it's\ta */", "\tWHERE N = 'A'\t"] {
+            for every in [None, Some(8)] {
+                assert!(check(Level::Refuse, every, "FIXED", text).is_empty(), "{every:?} {text}");
             }
         }
-        let found = check(Level::Unguaranteed, false);
-        assert!(found.len() == 1 && found[0].1.contains("USQ052 unspecified.sql.tab-in-sql-line, unknown: ") && found[0].1.contains("only the dialect MF gives") && found[0].1.ends_with("; no level accepts it)"), "{found:?}");
-        assert!(take_reached().is_empty());
-        assert!(check(Level::Unguaranteed, true).is_empty());
-        let reached = take_reached();
-        assert!(reached.len() == 1 && reached[0].0.code == TAB_IN_SQL_LINE && reached[0].0.value == "compiler-tab-stops", "{reached:?}");
+        let open = [(None, "FIXED", literal), (None, "VARIABLE", literal), (Some(8), "FIXED", literal), (Some(8), "VARIABLE", literal), (Some(4), "FIXED", "\t\tWHENEVER SQLERROR CONTINUE"), (Some(4), "FIXED", "   \t   WHENEVER SQLERROR CONTINUE")];
+        for (every, format, text) in open {
+            for (tabs, why) in [(Level::Refuse, "accepts it with unguaranteed)"), (Level::Measured, "measured was asked, but no source may be measured for SQL")] {
+                let found = check(tabs, every, format, text);
+                assert!(found.len() == 1 && found[0].0 == "tab" && found[0].2, "{text}: {found:?}");
+                assert!(["HRCDRHCDIRCE", "(USQ052 unspecified.sql.tab-in-sql-line, unknown: ", why].iter().all(|w| found[0].1.contains(w)), "{found:?}");
+            }
+            assert!(take_reached().is_empty());
+            assert!(check(Level::Unguaranteed, every, format, text).is_empty());
+            let reached = take_reached();
+            assert!(reached.len() == 1 && reached[0].0.code == TAB_IN_SQL_LINE && reached[0].0.value == "compiler-tab-stops", "{reached:?}");
+        }
+        // Stops of 4 which are those of 8 as well.
+        assert!(check(Level::Refuse, Some(4), "FIXED", "       \t   WHENEVER SQLERROR CONTINUE").is_empty());
+    }
+
+    /// The record length counts a tab as the byte which it is in the file, and the areas count its columns.
+    #[test]
+    fn a_tab_is_one_byte_of_the_record_guid_251ba944() {
+        let check = |body: usize| {
+            let text: Vec<char> = format!("\t\t{}", "X".repeat(body)).chars().collect();
+            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, columns: &[], in_block: false, tabs: &[(0, 1), (1, 1)], encoding: None, in_comment: false, in_copybook: false })
+        };
+        assert!(check(78).is_empty());
+        assert!(check(79).len() == 1 && check(79)[0].0 == "IRECLEN");
     }
 
     /// Comment lines of a block, by `*` in column 7 counted in bytes: "You can place COBOL comment
     /// lines within SQL statements. COBOL comment lines start with an asterisk (*) in the indicator area"
     /// (Comments, 26, GUID-EA15DD4C; 19c, 2.2.6, 2-10). All their text after column 7 is comment, so a
-    /// character across 11/12 or 72/73 and a tab after column 7 change nothing; a tab before column 7
-    /// still moves the indicator, and the line is refused as before (GUID-776F3ADD).
+    /// character across 11/12 or 72/73 and a tab after column 7 change nothing.
     #[test]
     fn pro_cobol_comment_lines_of_a_block_have_no_area_check() {
-        let check = |text: &str, tab: Option<usize>| {
+        // Padded by stops of 4 in Micro Focus: the first tab goes to column 5.
+        let check = |text: &str, tab: Option<(usize, usize)>| {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, tab, encoding: Some("Shift_JIS"), in_comment: false, in_copybook: false })
+            let lines = InputLines { compiler_tab_stops: true, ..InputLines::default() };
+            input_line_problems(lines, &InputLine { format: "FIXED", text: &text, columns: &[], in_block: true, tabs: tab.as_slice(), encoding: Some("Shift_JIS"), in_comment: false, in_copybook: false })
         };
         let kinds = |found: Vec<InputLineProblem>| found.into_iter().map(|(k, _, refused)| (k, refused)).collect::<Vec<_>>();
         // テ in columns 11 and 12, and in 72 and 73.
@@ -1733,15 +1788,14 @@ mod tests {
         assert_eq!(kinds(check(&format!("{:<69}テ", "顧客0* COMMENT"), None)), [("multibyte", true)]);
         // A character across 6/7 is refused in any line.
         assert_eq!(kinds(check("     顧* COMMENT", None)), [("multibyte", true)]);
-        // A tab after column 7 of a comment line is taken; before it, or in SQL text, it is refused.
-        assert!(check("      *  COMMENT", Some(8)).is_empty());
-        assert!(check("      * COMMENT\tAFTER", Some(15)).is_empty());
-        assert_eq!(kinds(check("      /  COMMENT", Some(8))), [("tab", true)]);
-        assert_eq!(kinds(check("      *  COMMENT", Some(2))), [("tab", true)]);
-        assert_eq!(kinds(check("           INTO :A FROM T", Some(18))), [("tab", true)]);
+        // A tab after column 7 of a comment line is taken, whatever its stop; in another line not.
+        assert!(check("      *  COMMENT", Some((8, 1))).is_empty());
+        assert_eq!(kinds(check("      /  COMMENT", Some((8, 1)))), [("tab", true)]);
+        assert_eq!(kinds(check("      *  COMMENT", Some((0, 4)))), [("tab", true)]);
+        assert_eq!(kinds(check("           INTO :A FROM T", Some((18, 1)))), [("tab", true)]);
         // A comment line outside a block is not checked either way.
         let outside: Vec<char> = "      *  COMMENT".chars().collect();
-        assert!(input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &outside, in_block: false, tab: Some(2), encoding: None, in_comment: false, in_copybook: false }).is_empty());
+        assert!(input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &outside, in_block: false, columns: &[], tabs: &[(2, 1)], encoding: None, in_comment: false, in_copybook: false }).is_empty());
     }
 
     /// A character across 72/73 in an SQL comment which the line opens, by `--`, `*>` or `/*` outside a
@@ -1754,7 +1808,7 @@ mod tests {
     fn pro_cobol_multibyte_across_72_in_an_sql_comment_is_read() {
         let check = |text: &str| {
             let text: Vec<char> = text.chars().collect();
-            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, tab: None, encoding: Some("Shift_JIS"), in_comment: false, in_copybook: false })
+            input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, columns: &[], tabs: &[], encoding: Some("Shift_JIS"), in_comment: false, in_copybook: false })
         };
         let at_72 = |text: &str| format!("{text:<71}テ");
         for read in [
@@ -1797,7 +1851,7 @@ mod tests {
     fn pro_cobol_sql_comments_over_lines_of_a_block() {
         let check = |text: &str, in_comment: bool| {
             let text: Vec<char> = text.chars().collect();
-            input_line_check(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, tab: None, in_comment, encoding: Some("Shift_JIS"), in_copybook: false })
+            input_line_check(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, columns: &[], tabs: &[], in_comment, encoding: Some("Shift_JIS"), in_copybook: false })
         };
         let at_72 = |text: &str| format!("{text:<71}テ");
         let sql = "           EXEC SQL SELECT A";
@@ -1818,7 +1872,7 @@ mod tests {
         assert_eq!(check("           END-EXEC. /* X", false), (vec![], false));
         // Outside a block, or in another format, nothing goes on.
         let text: Vec<char> = "           DISPLAY 'A'. /* X".chars().collect();
-        assert!(!input_line_check(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: false, tab: None, in_comment: false, encoding: None, in_copybook: false }).1);
+        assert!(!input_line_check(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: false, columns: &[], tabs: &[], in_comment: false, encoding: None, in_copybook: false }).1);
     }
 
     fn released(options: &[&str], release: u16) -> Result<OracleOptions, String> {

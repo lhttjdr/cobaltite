@@ -23,7 +23,8 @@ other dialects.
 Where IBM and GnuCOBOL differ is listed in
 [run.rs](../../../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
 of range end the program with an error for both, and so does a file of `USING` or
-`GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
+`GIVING` which cannot be read or written, unless a `USE` procedure for it is there
+(not for GnuCOBOL, see [sort-files.md](../../using/sort-files.md)). Only if it cannot be opened, GnuCOBOL
 leaves it out, and puts 16 in `SORT-RETURN`.
 
 With `--input` the input comes from a file which describes it, see [input.md](../../using/input/README.md). What
@@ -41,6 +42,7 @@ program is refused, or ends with an error at the `CALL`.
 | The parameter | `BY VALUE` as well, with the same size and kind | `BY VALUE` as well, and `COMP-5`, which can be shorter, or the same `COMP-1` or `COMP-2` |
 | Numeric literals `BY REFERENCE` or `BY CONTENT` | refused | `COMP-5` items of 4 bytes, or of 8 if they have decimals or are larger |
 | `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description | the `RETURN-CODE` of the other program |
+| The item, if the program changes a subscript of it | the one which it names when the program has come back: the value is moved by the rules of `MOVE`, by which subscripts and lengths are "evaluated immediately before the data is moved into that receiving field" (Enterprise COBOL 6.4 Language Reference, pp. 323 and 401) | the one which it names when the program has come back |
 | `RETURNING` in the header | in programs which are called and not nested | refused: cobc gives the item no storage, and using it crashes |
 
 For RM/COBOL (`by-value = "giving-by-reference"`, Language Reference Manual of RM/COBOL 12, pp. 189-191
@@ -48,8 +50,9 @@ and 283): there is no `BY VALUE`. `GIVING` or `RETURNING` of the `CALL` and of t
 `BY REFERENCE`, after those of `USING`; in the header it can also be before `USING`, and its item has level 01 or 77
 in the `LINKAGE SECTION`, without `REDEFINES`. If the `CALL` has fewer arguments of `USING`, the item still goes
 to that of `GIVING`. If the header has no `GIVING`, the item of the `CALL` is not changed; if the `CALL` has none,
-that of the header can only be the operand of `ADDRESS OF`, which is `NULL`. Tested in the interpreter and in
-compiled programs (`giving-rm` in `apps/cobaltite-cli/tests/compile`); Java refuses RM/COBOL.
+that of the header can only be the operand of `ADDRESS OF`, which is `NULL`. This is
+not executed yet: `run` and compiled programs refuse every `CALL` for RM/COBOL, as no manual tells whether the case of
+the letters of a program name counts (`URR042`), and `ADDRESS OF`, as there is no rule for `run.pointers`. Java refuses RM/COBOL.
 
 For Micro Focus, from its Language Reference:
 
@@ -83,11 +86,13 @@ For Micro Focus, from its Language Reference:
   - `SIZE` after the integer of `STOP RUN` is refused: only the picture has it (HRLHLHPDFC20IMG).
 - `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item with the size of the system area if the
   other program has no `RETURNING` in its header, and gets the bytes of the area. Without `GIVING`, `RETURN-CODE`
-  gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
+  gets it as a `MOVE` of what the program gave back, of whatever usage. When the program comes back, the item
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
   stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. With a program which has `RETURNING` both items need the same description, as for IBM.
-  - Not yet in a compiled program: characters, a part of an item, an item of `USAGE POINTER` or `ADDRESS OF` which come back to a `CALL` without `GIVING`. `run` and Java move them to `RETURN-CODE`; a compiled program ends there with a message.
+  - Characters which come back to a `CALL` without `GIVING`, those of a part of an item, a pointer or an address too, have to be a number. If not, the run ends with error 163. Not yet: Java refuses a program which gives back an object reference, as that has no bytes there.
+  - The item after `GIVING` is the one which its subscripts name before the `CALL`, whatever the program does to them: ANSI X3.23-1985, 4.3.8, page IV-18 ([evidence](../../evidence/README.md#subscript-of-returning)). `run`, compiled programs and Java do the same. If the program sets the address of an item of the `LINKAGE SECTION`, the value goes to where the item is after the `CALL`. If the program has `RETURNING` in its header, the item is the storage of the header's item from the `CALL` on (HRLHLHDPF602): the value goes to where it was at the `CALL`, and without an address the run ends there. Java refuses programs which pass `ADDRESS OF` such an item, not yet.
+  - The item after `GIVING` or `RETURNING` can be a part of an item, as `T(2:4)`: reference modification is allowed wherever an alphanumeric item is (HRLHLHCLANU045F005). Only the part is set, and where it starts counts before the `CALL`. The part needs the size of what is given back. Where an item or an expression tells its length, that counts before the `CALL` too: with another size, or beyond the end of the item, the run ends there, before the program. After `RETURNING` of `INVOKE` a part is the same (HRLHLHPDF90D), also for the methods of the class library, which can give less than the part has. For `INVOKE` the item is found once, before a class is initialized and before the class library asks a method such as "hash". IBM allows a part neither for `CALL` nor for `INVOKE` (Enterprise COBOL 6.4 Language Reference, pp. 323 and 364), and cobc 3.2 does not for `CALL`.
 - The item of `RETURNING` in the header of a program or method is the storage of the item after `RETURNING` of the `CALL` or `INVOKE`: "the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602; HRLHLHPDF307 in older versions; [evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)). This is so for numbers and other items, in all versions:
   - The called program finds the value which the item had, also in a second call and in a recursive one. If it does not set the item, that stays as it is.
   - What it puts there is there at once, also under another name: the same item after `USING`, or data of the object which a method uses.
@@ -630,10 +635,10 @@ These are refused, as it is not known what the compiler does:
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
   writing until the disk is full.
 
-Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ028` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
+Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ042` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
 
 - The message names the code, the point and what was searched, after what the program does there.
-- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take.
+- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take; only `UXJ029`, `UXJ030`, `UXJ032` to `UXJ035` and `UXJ039` to `UXJ042` have one, at `unguaranteed`.
 - Those met while the program runs are decided before it runs, so a compiled program refuses them with the same text.
 - Tests: `markup_points_are_refused_at_every_level` in `crates/cobaltite-interp/tests/unspecified_markup.rs`, and `markup-unspecified-mf` in `apps/cobaltite-cli/tests/compile`.
 
@@ -646,22 +651,35 @@ IBM, translated: how numbers and text are converted and trimmed, the names, the 
 `CONVERTING … BOOLEAN`, `OMITTED`, `COUNT` and `JSON-CODE` 1. So the implementation of IBM is used, with
 these differences:
 
-- The text is UTF-8, or UTF-16 for a national receiver; there is no `ENCODING`, `INDICATING`, `IGNORING` or
-  `CONVERTING … NULL`, which are errors. National items are [refused](national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+- The text is UTF-8, or UTF-16 for a national receiver; there is no `ENCODING`, which is an error. National items are [refused](national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+- `INDICATING`, `IGNORING`, `CONVERTING … NULL` and the subscript `ALL` of the group are those of Visual COBOL 11.0, level 24 (c5hUvFM3~REdTprn24lLIg, rO5PKRtYxXpyRfrc_2cbqw, ap9ZLBEBQgJvQ8RYDXbucA):
+  - The phrases do what they do for IBM 6.4. `IGNORING` of an item with any `CONVERTING` is an error, for IBM only with that from `NULL`.
+  - The indicator of `JSON PARSE` can be outside the group. It gets the value for "no null" also where the text has no name for its item.
+  - What no page tells is refused: `JSON-STATUS` after an indicated null, an array shorter than its table, `NAME` or `SUPPRESS` of the indicator and its name in the text (`UXJ032` to `UXJ035` and `UXJ039` to `UXJ042`, with a value at `unguaranteed`), phrases against each other (`UXJ036`, `UXJ037`) and `ALL` for a table with a name (`UXJ038`). [What changes for programs](../../using/json-null.md).
 - `JSON PARSE` gives `JSON-CODE` 105 for `true` or `false` without `CONVERTING` (IBM: 107), and `JSON-STATUS`
   2 for a name of an item which `SUPPRESS` leaves out (its Appendix E), as if there was no such item.
 - `JSON-CODE` has neither 102, 103, 107 and 108 nor `JSON-STATUS` 4. So these are refused when the program
   runs: text after the JSON value, a name twice in one object, and JSON text which is an array. So is a
   JSON number for an item which is not numeric, which IBM moves as an integer, and a `SUPPRESS` of an item
   whose name is not in the text, as the only example has it.
-- `JSON GENERATE` refuses when the program runs: a table without occurrences, for which the statement
-  writes `[]` and its Appendix B leaves the table out, or `null`; a `SUPPRESS` which leaves nothing, which
+- `JSON GENERATE` writes `[]` for a table without occurrences (general rule 8 of c5hUvFM3~REdTprn24lLIg, Visual COBOL 11.0; the output of the tutorial, cpb1742952288102 of Enterprise Developer 12.0). Appendix B of JSON GENERATE (GUID-6466D4E3) has `null` for a group with nothing but such tables; that does not decide, as the tutorial shows such a group as `"children":{"child":[]}`.
+- Items after a table with `OCCURS DEPENDING ON`:
+  - With `NOODOSLIDE`, the default, `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` take a group with such items. The table has the occurrences which there are, and the items after it stay behind the room for all of them (HRLHLHPDF40F of Enterprise Developer 2.1). With `ODOSLIDE` they are directly behind the occurrences; Java does not have that yet.
+  - The number of occurrences has to be from integer-1 to integer-2 of `OCCURS` (general rule 4b there), and can be 0 for `1 TO`, as in the tutorial (abk1742952287635). Any other number ends the run at the statement. [What changes for programs](../../using/json-tables.md).
+  - A table with `DEPENDING ON` inside another table is refused without `ODOSLIDE` (GUID-C0AA0079).
+  - In other statements, such as `MOVE`, a group with `NOODOSLIDE` and items after the table has all occurrences ([who is affected](../../using/occurs-count.md)).
+  - A receiver, an item of `COUNT` or a text in the room for occurrences which the table does not have now ends the run, as no page settles whether that room is a part of the group (`UXJ031`).
+- `JSON PARSE` refuses characters other than ASCII for an alphanumeric item when the program runs, as no page tells their code page there (`UXJ029`); `--unspecified UXJ029=unguaranteed` puts them in the encoding of the source.
+- `JSON GENERATE` refuses when the program runs: a `SUPPRESS` which leaves nothing, which
   3.0 and 4.0 write as `null` and 5.0 on as `{}`; and characters other than ASCII in alphanumeric items, as
   no page says from which code page they become UTF-8. Before the program runs it refuses `COMP-1` and `COMP-2`, as
   Appendix C gives `COMP-2` a picture which it calls invalid, and does not tell how `COMP-1` is rounded.
   Names other than ASCII in `NAME` are refused for the same reason as the
   characters.
-- `WITH DETAIL` is refused, as for IBM: it writes messages of the runtime.
+- A `#` at the start of a data name is not part of the name in JSON (AseJ0ppO6JrB4gBS5rE5FA, c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0), one only, in `XML GENERATE` too (Su1UnFQnEH6nn8hS27gU_Q). A name from `NAME` keeps it. The older editions do not mention it, and have the same rule here. [What changes for programs](../../using/json-names.md).
+- `JSON PARSE WITH DETAIL` runs as without the phrase when no message is due (ap9ZLBEBQgJvQ8RYDXbucA).
+  - A reason of `JSON-CODE` or `JSON-STATUS` is a message, and no page tells where it goes, in which order, or how its offset counts (`UXJ030`): the run ends at the statement then.
+  - `--unspecified UXJ030=unguaranteed` writes the sentences of the tables of codes (XFDxownIyb4srCaYz71Jpw, fuBtLnZ~pzGPW_x~V7aQ5g) to the error output, with a warning.
 
 ### XML of Micro Focus
 
@@ -687,7 +705,7 @@ implementation of IBM is used, with these differences; `XMLPARSE"COMPAT"` is ref
 - Refused, as the pages do not tell them: `WITH XML-DECLARATION`, of which only the encoding for a national
   receiver is told; an element with nothing in it (`XML GENERATE` refuses it when the program runs); names
   which start with `xml`, as only names which start with a digit are told to get a `_`; characters other
-  than ASCII; `COMP-1`, `COMP-2` and tables without occurrences, as for JSON.
+  than ASCII; `COMP-1` and `COMP-2`, as for JSON; and tables without occurrences (`UXJ002`).
 
 The pages of Enterprise Developer and Visual COBOL 3.0 to 11.0 were read (`XML GENERATE`, HRLHLHPDFC0G; `XML PARSE`,
 HRLHLHPDFC0F; `XMLPARSE`, GUID-958A71F1; the special registers, HRLHLHCLANU020), and agree on all this. The four
@@ -840,8 +858,8 @@ whose rest the next `READ` gets, and a control character without a NUL before it
 With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `OPEN EXTEND` take a file as `OPTIONAL`
 unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
 an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. For IBM
-and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE`, `I-O` gives
-35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
+and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE` both give
+35, also where `RM` sets the directive (BKCGCGRMCIS002F015, Enterprise Developer 2.3 Update 1).
 
 ## Environment variables of files, for IBM
 
@@ -927,7 +945,7 @@ Refused at the OPEN, before a file is made:
 - While COBDATA is set: a path of the list without a separator, or any list with `DIALECT"ACU"`, as no page tells
   whether COBDATA applies to the paths of a list.
 - In Java, `OUTPUT` where `SEARCHONCREATE` would give another path than the first, or one of the refusals above, and
-  there is a file handler configuration file, which Java does not read.
+  there is a file handler configuration file, of which Java does not read `SEARCHONCREATE`.
 
 Object COBOL 4.1 and COBOL 3.2 have their own rules for several paths (below). Tests:
 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009` of `cobaltite-runtime`, the programs of `micro_focus_2_3_files` of
@@ -1109,7 +1127,7 @@ by compiling with the relevant DIALECT or IDXFORMAT values" (HRENRHENVV01 of Ent
 
 - So `d/in.txt` with `COBDATA=/a:/b` is `/a/d/in.txt` or `/b/d/in.txt`, the first that can be read.
 - Only `DIALECT"ACU"` does it here: a program with `DIALECT"RM"` is refused before it runs, an `IDXFORMAT` other than
-  `"0"` and `"8"` — which `FILETYPE"21"` sets too — is refused where an indexed file is opened (see [the file handler
+  `"0"`, `"8"` and `"21"` is refused where an indexed file is opened (see [the file handler
   configuration](#the-file-handler-configuration-of-micro-focus)), and the `ACU` directive alone is not DIALECT.
 - Refused: a name from the root (`/` or `\` first, or a drive on Windows), as the page does not tell whether it
   is put after a location.
@@ -1412,6 +1430,9 @@ Limits:
   - `UFI035`: whether a file which locks one record still has it after another statement for it failed.
   - `UFI036`: whether `UNLOCK` frees the records which another `SELECT` of the run unit has locked on the same path.
   - `UFI037`: whether the `RELATIVE KEY` has the number of the locked record after `READ NEXT` or `PREVIOUS`. It is not asked if the item has that number already.
+    - The program goes on after the `READ`, and is refused at the first statement which uses the item before something is put into it. A loop which only reads until the record is free is not refused. A statement which leaves the item as it was, as with `ON SIZE ERROR`, `ON EXCEPTION` of a `CALL` with `RETURNING`, or `UNSTRING` without characters for it, puts nothing there.
+    - A use is also one of the group which has the item, such as a `MOVE` of it, `STRING` into the item, `READ` by the key, `START`, and `WRITE`, `REWRITE` and `DELETE` unless the access is sequential, and a `CALL` which passes the item or something before it in its record.
+    - The `READ` itself is refused where the uses are not followed: the item is `GLOBAL`, `EXTERNAL`, in the `LOCAL-STORAGE` or `LINKAGE SECTION` or in the record of a file, or its address is taken; a `CALL` passes it `BY REFERENCE`, and a program of the run takes the address of a `LINKAGE` item or has `STICKY-LINKAGE"2"`, or the program can be called again before it came back; or the program has statements for the screen, `XML`, `JSON`, `EXEC CICS`, `EXEC DLI`, `INVOKE` or `USE FOR DEBUGGING`.
 - **Records which are not together.** Two files see the locks and the changes of each other only if they have their records in memory together. Where they do not, the second `OPEN` is refused, unless both are `INPUT`:
   - by two hard links to one file. They are found by the device and the number of the file on UNIX, and by the serial number of the volume and the index of the file on Windows. Where Windows does not tell these, as for some network drives, the second `OPEN` is refused unless both only read or the two files were created at different times.
   - for an indexed file which something else changed on the disk after the first `OPEN`, such as a command which the program started.
@@ -1610,9 +1631,9 @@ COBOL 3.2 (`MF:COBOL-3.2`) has its own 14 run-time tunables, not the 53 tuners a
 - Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK), `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK) and `same_proc_excl_detection` (TRUE gives OPENs of the same run unit the checks of other run units, "file locked" 9/065: release notes of 3.2, User Guide pp. 35 and 36, Vol 1 p. 30; these checks inside the run unit are not done here).
 - `isam_open_key_check` takes both values, and decides whether OPEN of an indexed file by a program of 3.2 checks its keys.
   - TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes).
-  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
+  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys are not those of the file, or do not match the records, is refused: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
   - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels check the keys whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
-  - Not yet: the status 39 for a closed file whose keys were others when it was made (HRLHLHPDF209, HRLHLPDF613U907). The file does not hold its keys, so only keys which its records contradict are found, such as one value twice in a key without `DUPLICATES`. Else the `OPEN` gives 00 and the records are read by the keys of the program, in `run`, compiled programs and Java.
+  - An indexed file which a Micro Focus program makes records its keys, and a program with other keys gets 39 (HRLHLHPDF209, HRLHLPDF613U907), in `run`, compiled programs and Java. A file without that record gives 39 only where its records contradict the keys, else 00: [indexed files and their keys](../../using/indexed-files.md).
   - In a run whose first program is of a later level, the file is read by the rules of that level, which have no `isam_open_key_check`. A program of 3.2 there does not know what the file sets, so such an OPEN is refused, and the message says which level read the file.
   - Java refuses every file of 3.2 and of level 10 before running (file-name mapping, above), so it does not reach such an OPEN; compiled programs do what `run` does.
 - Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the pages do not tell what the run then gives: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59 tells "a file status error" for a name too long, with no code).
@@ -1664,21 +1685,40 @@ BKFHFHCNFGS008 for striping):
 | --- | --- |
 | `COMMITFLUSH`, `FASTREAD`, `FILEPOINTERSIZE`, `FSIDXINTEGRITY`, `IDXDATBUF`, `INDEXCOUNT`, `LOADONTOHEAP`, `LOG`, `LOGFILENAME`, `NODESIZE`, `RELDATBUF`, `SEQDATBUF`, `TRACE`, `TRACEFILEEXTEND`, `TRACEFILENAME` (15) | any value: they change only the speed, the memory, traces, logs, Fileshare or how a file is kept on the disk |
 | `WRITETHRU` | `OFF`, the default, and `ON` (HRFLRHEXFH26), under any tag for all files of the run: see [writing through](#writing-through). No page tells what another value does, `on` in small letters included, so it stops the run before it starts, in Java too |
-| `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT`, which wins over the file |
+| `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT` and that wins over the file, which [depends on the release](#directives-and-the-file-handler-configuration-file) |
 | `IDXNAMETYPE`, `LSFILETERM`, `LSRECDELIM`, `RELRECDELIM` | only the default of the platform (`0`, `ON`, `0D0A`, `0D0A` on Windows; `1`, `OFF`, `0A`, `0A` on UNIX); refused where the platform is not known |
 | `C$FORMAT`, `CONVERTSTATUS`, `DATAFILE`, `FILESUFFIX`, `INDEXFILE`, `INTEROP`, `STRIPE-x` | not at all: they have no default, and what they do is not done here |
 | `MAXSTRIPEDIGITS`, `MAXSTRIPEFILES`, `MAXSTRIPESIZE`, `STRIPENAMETYPE`, `STRIPING` (striping, BKFHFHCNFGS008) | only with their defaults, `2`, `16`, `1073741824` (1 GB), `0` and `OFF` |
 | `SEARCHONCREATE` | `OFF`, the default, and `ON` under `[XFH-DEFAULT]`, where OPEN OUTPUT looks for the file in the paths of a list (HRFLRHEXFH29, see [Micro Focus mapping](#environment-variables-of-files-for-micro-focus)); `ON` under another tag is refused: "[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
-| the other 43 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8` |
+| the other 43 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8`. What a written `KEYCHECK=ON` does to a program with `NOKEYCHECK` [depends on the release](#directives-and-the-file-handler-configuration-file) |
+
+<a id="directives-and-the-file-handler-configuration-file"></a>
+**Directives and the file handler configuration file.** Which one counts depends on the release:
+
+| Releases | `IDXFORMAT` of the program and of the file | `NOKEYCHECK`, and `KEYCHECK=ON` written in the file |
+| --- | --- | --- |
+| COBOL 3.2 and earlier, levels 13 to 15 | not settled: refused, [UFI050](../../unspecified-behaviour.md#registered-points); with `unguaranteed` the directive | not settled: refused, [UFI051](../../unspecified-behaviour.md#registered-points); with `unguaranteed` the directive |
+| Object COBOL 4.1 (level 10) | the directive, but the file if the directive is `"0"` (mgdirs of Server Express) | the same |
+| Server Express, level 11 | the file (mgdirs) | the file: other keys give 39 at `OPEN`. Under another tag than `[XFH-DEFAULT]` the run is refused when it starts |
+| Net Express, level 12 | the file. This is our choice: it is taken as Server Express of the same generation, as mgdirs of Net Express 5.1 names only Server Express | the same |
+| Enterprise Developer, Visual COBOL, from level 16 on | the directive (HRCDRHCDIR3N, HRFLRHEXFH15) | not settled: refused, UFI051, as HRCDRHCDIR3Z and HRFLRHEXFH1C contradict each other |
+
+- The file counts only against a run with a statement which opens an indexed file. With `0` or `8` in both, nothing depends on the order.
+- A directive with a format which is not done is refused when the program is checked, also where the file would win.
+- `run`, compiled programs and Java do the same. A translated program which Java code starts without its `main` reads the file before its first statement.
+- Of the other options Java reads only `WRITETHRU` and `CONVERTSTATUS`.
+- Tests: the rows IXF-109 to IXF-111 and from IXF-142 on in `file_cases` of `cobaltite-cli`, and `every_release_has_its_order_of_directive_and_handler_file` of `cobaltite-rules`.
 
 The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255 but `"2"`, which cannot be with
-`ANS85`. With `"0"` or `"8"` a program runs as without it; with another format, a program which opens an indexed file
-is refused at that statement when it is compiled, and one which opens none runs.
+`ANS85`. With `"0"` or `"8"` a program runs as without it; with `"21"`, from 2.2 Update 2 on, its
+indexed files are kept in the same format as without it, not in that of RM/COBOL, and the error output says so once for
+each file; a file with the mark of RM/COBOL is refused at `OPEN` and left as it is. With another format, a program which
+opens an indexed file is refused at that statement when it is compiled, and one which opens none runs.
 
 The directive `FILETYPE` (HRCDRHCDIR37 of Visual COBOL 11.0, nip1742952235334 of 12.0) is taken with `"0"`, the
 default, and with `"21"`, the files of RM/COBOL, from Enterprise Developer and Visual COBOL 2.2 Update 2 on (the pages
 of 2.1 to 2.2 Update 1 have 12 to 255 as reserved). Another value is refused. `FILETYPE"integer"` sets `IDXFORMAT"integer"`
-at once: `"0"` sets `IDXFORMAT"0"` and so wins over a file handler configuration file as a given `IDXFORMAT"0"` does
+at once: `"0"` sets `IDXFORMAT"0"` and so counts against a file handler configuration file as a given `IDXFORMAT"0"` does
 (`filetype-0-extfh-mf`), and a later `IDXFORMAT` changes the format which `"21"` set. `$SET: 任意`: in a program `$SET FILETYPE"0"` changes
 nothing, so that a program with it runs as without it, and `$SET FILETYPE"21"` there is refused as `IDXFORMAT"21"` is.
 
@@ -1686,8 +1726,7 @@ With `FILETYPE"21"` only indexed files have the format of RM/COBOL: "By default,
 and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM
 configuration option" (GUID-8F9ACEE9, GUID-D5474B13), which is refused ([the file handler
 configuration](#the-file-handler-configuration-of-micro-focus)). Sequential, line sequential and relative files are
-therefore byte for byte those without the directive, and the refusal is at the statement which opens an indexed file:
-`OPEN`, or `SORT` or `MERGE` with `USING` or `GIVING`. The page which asks for `FILETYPE"21"` for existing RM/COBOL
+therefore byte for byte those without the directive. Indexed files are kept as with `IDXFORMAT"21"`, with the warning. The page which asks for `FILETYPE"21"` for existing RM/COBOL
 files (sjz1742952238557, GUID-DE0AF376) names no organization; the pages which name it are followed. With
 `FILETYPE"21"` the statuses of all files are those of RM/COBOL, also where a later `IDXFORMAT` is given: "FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0), so a program with `FILE STATUS` and `FILETYPE"21"` is refused before it runs, whatever the organization of the file. `IDXFORMAT"21"` alone does not change the statuses.
 
@@ -1714,12 +1753,12 @@ code) pin it.
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE REPLACING` with an item after `BY` not for a group with `OCCURS DEPENDING ON` |
+| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE` of a group with `OCCURS DEPENDING ON`: Micro Focus from 7.0 on sets all occurrences there can be, and refuses it with `ODOSLIDE` (HRLHLHPDF90B); from Net Express 4.0 to 6.0 it sets those up to the count, and with `ODOSLIDE` it is `URR059`; before that, and for IBM and X3.23-1985, it is refused ([who is affected](../../using/initialize-depending.md)). `INITIALIZE REPLACING` with an item after `BY` for such a group is only for Micro Focus from 7.0 on. For Micro Focus also with `FILLER`, `VALUE` and `DEFAULT` (HRLHLHPDF90B), not yet for a group with pointers, object references or bit data items, nor in Java; for the other dialects not yet. |
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ for Micro Focus (and RM/COBOL), a size error without `ON SIZE ERROR` whose value the manual leaves undefined ends the program; `HOSTARITHMETIC`, `TRUNC` and items which hold their bytes are executed as their pages say ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)) |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
-| `STRING`, `UNSTRING`, `INSPECT` | ✔ |
+| `STRING`, `UNSTRING`, `INSPECT` | ✔ for Micro Focus not `STRING` into a group, a `POINTER` too small for the text, nor `DELIMITER IN` and `COUNT IN` without `DELIMITED BY`, which its manual forbids ([what to change](../../using/strings-functions.md)) |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X`, but from 4.0 on with the [dialects of the mainframe](option-effects.md#dialects-of-the-mainframe-which-run) also of `COMP-3` with a sign and of `SIGN LEADING` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
@@ -1731,13 +1770,14 @@ code) pin it.
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it. On a full disk `CLOSE` can fail after each `WRITE` had 00: [how it is told](#a-full-disk-and-sequential-files) |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
-| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ `SD` with `RECORD VARYING DEPENDING ON` too (HRLHLHPDF40I), except for GnuCOBOL. Not in the declaratives nor in a procedure of `SORT` or `MERGE`, and no file twice in `MERGE`, except for GnuCOBOL ([who is affected](../../using/sort-files.md)) |
 | `SORT` for tables | ✔ |
 | `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
 | `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ not for `EXTERNAL` files, nor can such a file be read, or the program change `LINAGE-COUNTER` |
 | `RECORD CONTAINS`, also with other lengths than the records have | ✔ |
-| `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ |
+| `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ `RECORD DELIMITER` of Micro Focus from 4.0 on is refused where it names another kind of file: [`UFI053`](../../using/record-delimiter.md) |
+| `VALUE OF FILE-ID` | ✔ [names the file](../../using/file-id.md) for Micro Focus, and for RM/COBOL beside a device alone; elsewhere the name in `ASSIGN` counts. Not with `ASSIGN TO PRINTER` alone |
 | `CODE-SET` | ✔ only for an alphabet with the characters of ASCII |
 | `SAME RECORD AREA` | ✔ |
 | `CLOSE` with `LOCK`, `REEL`, `UNIT` and `NO REWIND`, `OPEN` with `NO REWIND` | ✔ there are no tapes, so `REEL` and `UNIT` leave the file open, and the `FILE STATUS` is 07 |
@@ -1765,14 +1805,16 @@ code) pin it.
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
 | `BINARY (n)`, `COMP-5 (n)` and the like of Micro Focus, with n bytes, or with `IBMCOMP` those of the next word (2, 4, 8 or 16) | ◐ where the bytes hold every value of the picture, as any other binary item; with fewer bytes no page tells what happens to a number which does not fit (HRLHLHPDF40Q) |
 | Level 78 constants of Micro Focus with expressions | ◐ integers, from left to right, or with `LEVEL78-PREC` in the order of arithmetic expressions ([options.md](options.md#level78-prec)); from 11.0 on also `**`, `B-AND`, `B-OR` and `B-XOR`, but not `B-NOT`; `LENGTH OF` and `SIZE OF` an item without `OCCURS` or a literal (worked out also where a `PICTURE` after the constant needs it, as `PIC X(L)`, if the item is complete there; test `length_of_an_item_in_a_picture_hrlhlhpdf40r`), and `NEXT` and `START OF` an item in the `LINKAGE SECTION` or in an `EXTERNAL` record, where they count from its level 01 item (HRLHLHPDF40R, HRLHLHEXAM0B). Elsewhere they count from the start of the `DATA DIVISION`, and where its records lie is not told, so only the difference of two such offsets in one record is worked out, as `NEXT - START OF R` (a record is laid out all the same; `widget.cbl` of Personal COBOL 1.1); nor is it told whether `LENGTH OF` an item with `OCCURS` is that of one occurrence. These are refused where the constant is used, also in a PICTURE, OCCURS or VALUE clause, as the points UDT047 and UDT048 of the registry (test `constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt047_udt048_hrlhlhpdf40r`). `DATE-COMPILED` is the date the compilation started, as YYYYMMDD (HRLHLHPDF40R of 5.0 to 11.0): here the date of the analysis, which `run`, `java` and the compiler do first, or that of the environment variable `SOURCE_DATE_EPOCH` (seconds since 1970, in UTC) when it is set; the index cache keys a unit that uses it by that date (test `date_compiled_in_a_constant_hrlhlhpdf40r`); strict mode reports it before 5.0, as the pages of 3.0, 4.0 and 2.3 Update 2 do not have it (test `micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r`) |
+| `B-AND`, `B-OR`, `B-XOR`, `B-EXOR` and `B-NOT` of Micro Focus in arithmetic expressions | ◐ with `COMP-5` and `COMP-X` items of up to 8 bytes without a sign and numeric literals; other operands are refused, as the page does not allow them or no page tells their bits ([guide](../../using/bitwise.md)); refused with `ARITHMETIC"OSVS"` |
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs); for Micro Focus refused with the reason, see [there](national-dbcs.md#national-and-dbcs-items-of-micro-focus); other dialects refused with the option they need or because they have none, see [there](#national-and-dbcs-items-of-other-dialects) |
 | DBCS items, `PIC G` | ◐ for IBM only what does not depend on their code page; for Micro Focus with the directive `DBCS`, in the code page of the source (Shift_JIS or EUC-JP), with the refusals listed [there](national-dbcs.md#national-and-dbcs-items-of-micro-focus) |
 | `PIC U` | ✘ refused with the pages of its three forms (IBM: always UTF-8, see [there](#national-and-dbcs-items-of-other-dialects)); Micro Focus from 6.0 (level 21) with its pages, below that as not in the version, see [there](national-dbcs.md#utf-8-items-of-micro-focus) |
 | `DYNAMIC LENGTH`, for `PIC X` and `PIC U` | ✘ refused in every dialect, with the page: the length of such an item varies at run time, from zero to its `LIMIT`, and so does that of a group which holds one (IBM: Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; Micro Focus: GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi: COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435; others: ISO/IEC 1989:2014, 13.18.19). They have no layout, and `check` reports `check.layout.length`. cobc 3.2 has no such clause (a syntax error with every `-std`). Test: `crates/cobaltite-interp/tests/dynamic_length.rs` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
-| `OCCURS DEPENDING ON` at the end of a group | ✔ A table outside of the `LINKAGE SECTION` whose number is a group which has that table is refused before the run, also if no statement uses it: `A is not an integer` (HRLHLHPDF40F) |
-| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
+| Subscripts of Micro Focus with `BOUND`, `NOBOUND` and `BOUNDOPT` | ✔ by the whole table, or as far as the record or parameter goes ([who is affected](../../using/table-bounds.md)); in Java only the digits which `BOUNDOPT` ignores |
+| `OCCURS DEPENDING ON` at the end of a group | ✔ with a value from the first number of `OCCURS` to the second; for Micro Focus also 0 for `1 TO`, for GnuCOBOL any from 0. Any other ends the run; a smaller one from 0 on can be accepted (`URR060`) ([who is affected](../../using/occurs-count.md)). A table outside of the `LINKAGE SECTION` whose number is a group which has that table is refused before the run, also if no statement uses it: `A is not an integer` (HRLHLHPDF40F) |
+| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. For Micro Focus with `NOODOSLIDE` each group with the table has all occurrences where something follows the table in the record (HRLHLHPDF40F, [who is affected](../../using/occurs-count.md)), and a table with `DEPENDING` in another one needs `ODOSLIDE`. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way (how they [share their path](#two-files-of-micro-focus-open-on-one-path) can differ), and the items with their names, keys and lengths are `EXTERNAL` as well |

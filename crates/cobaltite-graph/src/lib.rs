@@ -20,6 +20,7 @@ mod calls;
 mod cics;
 mod control;
 mod data;
+mod handles;
 mod shared;
 pub mod mq;
 mod returns;
@@ -31,7 +32,7 @@ use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit. It rises when a shape or a value is new, not when a result is
 /// corrected: the key has the hash of the executable too.
-pub const FORMAT: u32 = 22;
+pub const FORMAT: u32 = 23;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -123,23 +124,32 @@ pub struct Unit {
     /// The bytes of the source and of what it includes which are no character of the encoding, which
     /// the graph reads as U+FFFD: filled in by whoever parsed the source.
     pub bad_bytes: Vec<BadBytes>,
-    /// The warnings of what was read which the graph does not show, such as a point of behaviour no manual settles
-    /// which was accepted (USR001, USR002 of the line endings, T0429): filled in by whoever parsed the source.
+    /// The warnings and errors of what was read which the graph does not show, such as a line which is not supported or
+    /// a point of behaviour no manual settles which was accepted: filled in by whoever parsed the source.
     pub warnings: Vec<Warning>,
+    /// Why the lines are not all of the file: the source could not be parsed, `warnings` has the errors of the parser, and
+    /// the programs after the place of the error are missing. One which the error cut has `cut`.
+    pub failed: Option<String>,
 }
 
-/// A warning of what was read for a unit, at its place; `line` and `column` are `None` where only
+/// A warning or error of what was read for a unit, at its place; `line` and `column` are `None` where only
 /// the file is known (a preprocessing problem which no statement of the source tells).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Warning {
+    /// `error` rather than `warning`, as `check --json` has it.
+    pub is_error: bool,
     pub file: String,
     pub line: Option<u32>,
     pub column: Option<u32>,
+    /// The line and column of its end, where it is about a word.
+    pub end: Option<(u32, u32)>,
+    /// The COPY statements which the word came through, the outermost first: file, line and column.
+    pub copy: Vec<(String, u32, u32)>,
     /// As `check --json` names it: the code of the point (`USR001`), the ID of the warning
-    /// (`check.source.lone-cr`), or `check.preprocessing.problem`.
+    /// (`check.source.lone-cr`), `check.preprocessing.problem`, or that of a message of the parser.
     pub id: String,
     /// As `check --json` has it: `unspecified` for a point, else the kind of the warning (`source`,
-    /// `preprocessing`, `problem`, `uncertain`).
+    /// `preprocessing`, `problem`, `uncertain`, `syntax`, `dialect`).
     pub kind: String,
     /// Of a point: its name, its class, the level which accepted it and, with `measured`, the source as name and
     /// version; `None` otherwise.
@@ -172,7 +182,7 @@ pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
 /// [`unit`], in the same order.
 pub fn unit_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Unit {
     let g = build_with(tree, model, source, with_reaches);
-    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new(), warnings: Vec::new() }
+    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new(), warnings: Vec::new(), failed: None }
 }
 
 /// Where the source file is.
@@ -194,6 +204,25 @@ pub struct Source<'a> {
     /// `cobaltite_project::storage_unknown`): the data items then have no `offset` or `length`, a group
     /// parameter of a method no size in its id, and each program has this as `storage_unknown`.
     pub storage_unknown: Option<&'a str>,
+    /// The source could not be parsed to its end: the programs which the text read does not end are cut ([`cut_programs`]).
+    pub is_broken: bool,
+}
+
+/// The programs of a source which could not be parsed to its end whose END PROGRAM was not read: the last one, and in it the
+/// last one, as far as they have none. What they have after the place of the error is missing. One without END PROGRAM
+/// which was whole is among them, as the text which could not be read may have been part of it.
+fn cut_programs(model: &Model) -> HashSet<usize> {
+    let is_ended = |node: &Rc<Tree>| {
+        let has_end = |t: &Rc<Tree>| t.children().iter().any(|c| c.is_token() && c.text().eq_ignore_ascii_case("END"));
+        has_end(node) || node.children().iter().any(|c| c.is_node() && c.name().is_some_and(|n| n.ends_with("Definition")) && has_end(c))
+    };
+    let mut cut = HashSet::new();
+    let mut within = None;
+    while let Some(last) = model.programs.iter().rposition(|p| p.parent == within).filter(|&i| !is_ended(&model.programs[i].node)) {
+        cut.insert(last);
+        within = Some(last);
+    }
+    cut
 }
 
 /// The graph of the programs of one source file.
@@ -213,13 +242,14 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
+    let cut = if source.is_broken { cut_programs(model) } else { HashSet::new() };
     let calls = cobaltite_semantics::calls::within(model);
     let shared = shared::Shared::new(model, &calls);
     let addresses = address::Addresses::new(model, &shared);
     for (i, p) in model.programs.iter().enumerate() {
         // The COPY statements of a program are not those of the programs in it.
         let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
-        cfgs.push(program(&mut g, &places, model, i, (&ids[i], &owns[i]), source, &data_ids, &inner, (&calls, &shared, &addresses)));
+        cfgs.push(program(&mut g, &places, model, i, (&ids[i], &owns[i], cut.contains(&i)), source, &data_ids, &inner, (&calls, &shared, &addresses)));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -346,19 +376,24 @@ fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &shared::Shared, &address::Addresses)) -> Cfg {
+fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own, is_cut): (&str, &str, bool), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &shared::Shared, &address::Addresses)) -> Cfg {
     let p = &model.programs[index];
     let id = format!("program:{prog}");
     let mut program_props = places.of(&p.node);
     program_props.insert("name".into(), json!(own));
     program_props.insert("source".into(), json!(source.unit));
     program_props.insert("analysed".into(), json!(true));
+    // What it has after the place where its source could not be read is missing.
+    program_props.insert("cut".into(), json!(is_cut));
     // Why none of its data items has an offset or a length (T0436).
     if let Some(why) = source.storage_unknown {
         program_props.insert("storage_unknown".into(), json!(why));
     }
+    if !p.refused_options.is_empty() {
+        program_props.insert("refused_options".into(), json!(p.refused_options));
+    }
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(addresses.unknowns(model, index)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(data::subscripts_unknown(&model.programs, index)).chain(data::storage_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(shared::twice(model, (shared, addresses), calls, index)).chain(addresses.unknowns(model, index)).chain(calls::inherited_unknown(p)).chain(again::members_unknown(model, index)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {
@@ -505,6 +540,9 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     // The id without `@<unit>`, by which a CICS transaction names the program (`RUNS`).
     if let Some(plain) = plain_id(prog, source) {
         summary["plain"] = json!(format!("program:{plain}"));
+    }
+    if is_cut {
+        summary["cut"] = json!(true);
     }
     summary["copybooks"] = Value::Array(by_book.iter().map(|(book, (props, _))| {
         let mut v = props.clone();

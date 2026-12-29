@@ -137,6 +137,12 @@ pub struct Settings {
     /// ("SSRANGE" in the Programming Guide of 6.4, "Reference modification" in the Language
     /// Reference of 6.4).
     pub allows_empty_parts: bool,
+    /// BOUND of Micro Focus, its default: a subscript which leaves its table ends the run (HRCDRHCDIR1H). CHECK and SSRANGE set it
+    /// too, and NOCHECK sets NOBOUND (HRCDRHCDIR8E, HRCDRHCDIR6Q).
+    pub checks_bounds: bool,
+    /// BOUNDOPT of Micro Focus, its default: with NOBOUND, a subscript of USAGE DISPLAY has only as many digits as the number of
+    /// occurrences (HRCDRHCDIR1I).
+    pub cuts_subscripts: bool,
     /// INITPTR or NOINITPTR of Micro Focus, if one is given: see [`Settings::initializes_pointers`].
     pub init_pointers_given: Option<bool>,
     /// FASTINIT of Micro Focus, its default from 3.0 on, which DIALECT"MF" sets as well from 3.0 on (HRCDRHCDIRB7; not in 2.1 to 2.3 Update 2): in a table of groups
@@ -228,6 +234,8 @@ pub struct Settings {
     /// FOLD-CALL-NAME"LOWER": the same in lower case, which makes [`ProgramNames::LowerCase`](crate::ProgramNames)
     /// of `AnyCase`.
     pub folds_to_lower: bool,
+    /// The rule `run.program-names` is "lower-case" by FOLD-CALL-NAME"LOWER", not by a rule file, so it goes with the directive.
+    pub names_folded_by_directive: bool,
     /// FDCLEAR of Micro Focus, or FDCLEAR"1", before the first SELECT: after each WRITE the
     /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
     /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
@@ -292,11 +300,13 @@ pub struct Settings {
     /// HOSTCONTZERO of Micro Focus: with RECORD CONTAINS 0 the length of the records is that of
     /// the catalog of Enterprise Server (HRCDRHCDIRCT), so such files are refused.
     pub length_from_catalog: bool,
-    /// RDW of Micro Focus: the 4 bytes before the record area of a file have the length of the
-    /// record which READ gave (HRCDRHCDIR95). They are not kept: subscripts which reach them end the
-    /// program as all subscripts out of range, and pointers, which could point to a record of another
-    /// program, cannot go up or down.
+    /// RDW of Micro Focus: the 4 bytes before the record area of a sequential file with records of varying length have the
+    /// length of the record which READ gave (HRCDRHCDIR95), which a subscript of 0 or less reaches; see `Reach` of
+    /// cobaltite-ir. Pointers, which could point to a record of another program, cannot go up or down.
     pub record_words: bool,
+    /// MFSYNC of Micro Focus: the largest boundary, 2, 4 or 8, of a binary item of 2, 4 or 8 bytes with SYNCHRONIZED, which goes on
+    /// one of its size up to this (HRCDRHCDIR83); 0: NOMFSYNC, the default.
+    pub synchronizes_up_to: u64,
     /// NATIVE-FLOATING-POINT of Micro Focus: COMP-1 and COMP-2 are IEEE whatever the environment variable
     /// MAINFRAME_FLOATING_POINT and the run-time tuner mainframe_floating_point say; with NONATIVE-FLOATING-POINT, its
     /// default, they decide (HRCDRHCDIRBD of Visual COBOL 8.0 and 11.0; HCOMCMFLTPS002 and HCOMCMFLTPS007 of Enterprise
@@ -321,8 +331,9 @@ pub struct Settings {
     /// DISPSIGN"SEP" of Micro Focus, not "COMPAT", its default. It counts with the dialects of the IBM mainframe only
     /// (GUID-D16C5A95), see `Settings::show_signs`.
     pub display_sign_separate: bool,
-    /// The rule `run.display-numbers` without a dialect of the IBM mainframe, while there is one: a rule file may have it.
-    pub shown_before_dialect: Option<crate::run::Shown>,
+    /// The rule `run.display-numbers` without a dialect of the IBM mainframe, while there is one, and where it is from: a rule file may
+    /// have it.
+    pub shown_before_dialect: Option<(crate::run::Shown, Option<Known>)>,
     /// TRACE of Micro Focus: READY TRACE shows the names of the paragraphs and sections as they are
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
     /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
@@ -394,6 +405,8 @@ pub struct Settings {
     /// of the program, and only I/O which names a key that does not match gets 3/9 (HRCDRHCDIR3Z); see
     /// `Keyed::checks_keys` in cobaltite-ir. KEYCHECK, the default, gives 3/9 at OPEN.
     pub checks_keys: bool,
+    /// KEYCHECK was written: a file which does not tell its keys is told when it is opened.
+    pub key_check_given: bool,
     /// AUTOLOCK of Micro Focus, or FILESHARE, which is AUTOLOCK with WRITELOCK: files opened INPUT, I-O or EXTEND are shared
     /// with all others (HRCDRHCDIR1F, HRCDRHCDIR36), see `one_path` in cobaltite-runtime.
     pub shares_files: bool,
@@ -635,6 +648,10 @@ pub(crate) enum Effect {
     ControlByte(bool),
     CheckVarying(bool),
     EmptyParts(bool),
+    /// SSRANGE of Micro Focus, with whether a part can be empty: it sets BOUND too.
+    SsRange(bool),
+    Bounds(bool),
+    CutsSubscripts(bool),
     InitializePointers(bool),
     FastInit(bool),
     /// OOCTRL: W, if it is given, and P, if it is given.
@@ -691,6 +708,8 @@ pub(crate) enum Effect {
     ByteModeMove(bool),
     LengthFromCatalog(bool),
     RecordWords(bool),
+    /// BOUND and CHECK, or with NO
+    SynchronizesUpTo(u64),
     NativeFloats(bool),
     ConvertsFileStatus(bool),
     HostFd(bool),
@@ -788,6 +807,12 @@ impl Settings {
         self.object_working_storage.or_else(|| self.rules.mf_level().filter(|&l| l <= 11).map(|_| false))
     }
 
+    /// [MF] Whether a nonnumeric literal which is moved to a number is an unsigned integer, or zero where it is none
+    /// (HRLHLHPDFA02). With RM its characters go to the number as to an item which is JUSTIFIED (HRLHLHDRMF01U917).
+    pub fn texts_are_integers(&self) -> bool {
+        self.rules.texts_as_integers == Some(true) && self.rm.is_none()
+    }
+
     pub fn new(rules: Arc<Rules>) -> Settings {
         // For Micro Focus NSYMBOL"DBCS" is the default (HRCDRHCDIR8A in Visual COBOL 8.0).
         let n_is_dbcs = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(true);
@@ -829,6 +854,8 @@ impl Settings {
             has_control_byte: false,
             checks_varying,
             allows_empty_parts: false,
+            checks_bounds: true,
+            cuts_subscripts: true,
             init_pointers_given: None,
             fast_init,
             object_working_storage: None,
@@ -855,6 +882,7 @@ impl Settings {
             given_mf_level: None,
             folds_call_names: false,
             folds_to_lower: false,
+            names_folded_by_directive: false,
             clears_after_write: false,
             acu: false,
             displays_on_crt: false,
@@ -874,6 +902,7 @@ impl Settings {
             byte_mode_move: false,
             length_from_catalog: false,
             record_words: false,
+            synchronizes_up_to: 0,
             native_floats: false,
             converts_file_status: false,
             hostfd: false,
@@ -907,6 +936,7 @@ impl Settings {
             locks_files: is_micro_focus,
             iso_switches: false,
             checks_keys: true,
+            key_check_given: false,
             shares_files: false,
             write_locks: false,
             writes_through: false,
@@ -958,9 +988,30 @@ impl Settings {
         Family::of(&self.rules) == Some(Family::MicroFocus) && matches!(self.rules.run.precision, Some(crate::Precision::Limited | crate::Precision::Limited31 | crate::Precision::OsVs))
     }
 
-    /// READY TRACE and RESET TRACE do nothing: Micro Focus with NOTRACE.
+    /// READY TRACE and RESET TRACE do nothing: Micro Focus with NOTRACE (HRCDRHCDIR71), IBM, where the statement "has no effect on
+    /// your program" (Enterprise COBOL 6.4 Language Reference, p. 699), and GnuCOBOL (measured with cobc 3.2 without -ftrace).
     pub fn ignores_trace(&self) -> bool {
-        Family::of(&self.rules) == Some(Family::MicroFocus) && !self.traces
+        match Family::of(&self.rules) {
+            Some(Family::MicroFocus) => !self.traces,
+            Some(Family::Ibm | Family::GnuCobol) => true,
+            _ => false,
+        }
+    }
+
+    /// ENTER is a comment: Micro Focus, in all its dialects (HRLHLHPDF901), and IBM, where it has "no effect" (Enterprise COBOL 6.4
+    /// Language Reference, p. 698).
+    pub fn ignores_enter(&self) -> bool {
+        matches!(Family::of(&self.rules), Some(Family::MicroFocus | Family::Ibm))
+    }
+
+    /// ORGANIZATION RECORD SEQUENTIAL: Micro Focus, in all releases (from 1.2 by its Compatibility Guide), and GnuCOBOL (measured with cobc 3.2).
+    pub fn has_record_sequential(&self) -> bool {
+        matches!(Family::of(&self.rules), Some(Family::MicroFocus | Family::GnuCobol))
+    }
+
+    /// ORGANIZATION BINARY SEQUENTIAL of Micro Focus (HRLHLHDRMF01U904), see [`crate::Rules::mf_has_binary_sequential`].
+    pub fn has_binary_sequential(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus)
     }
 
     /// How long a line of a report can be: REPORT-LINE of Micro Focus. What Micro Focus does with longer
@@ -1042,19 +1093,23 @@ impl Settings {
             return;
         }
         if old.is_none() {
-            self.shown_before_dialect = before.rules.run.shown;
+            let known = before.rules.known.get("run.display-numbers").cloned();
+            self.shown_before_dialect = before.rules.run.shown.map(|shown| (shown, known));
         }
-        let (shown, evidence) = match new {
-            Some(shown) => (Some(shown), Evidence::Manual),
-            // That of rules/MF-run.toml, or of the rule file.
-            None => (self.shown_before_dialect.take(), Evidence::Assumed),
-        };
-        let value = match shown {
-            Some(Shown::MicroFocusCompat) => "\"micro-focus-compat\"",
-            Some(Shown::MicroFocusSep) => "\"micro-focus-sep\"",
-            _ => "\"micro-focus\"",
-        };
-        self.change(&[("run.display-numbers", value)], evidence, &s.text);
+        if let Some(shown) = new {
+            let value = if shown == Shown::MicroFocusSep { "\"micro-focus-sep\"" } else { "\"micro-focus-compat\"" };
+            return self.change(&[("run.display-numbers", value)], Evidence::Manual, &s.text);
+        }
+        // That of rules/MF-run.toml, or of the rule file, which is told as its place again.
+        if let Some((shown, known)) = self.shown_before_dialect.take() {
+            let mut rules = Rules::clone(&self.rules);
+            rules.run.shown = Some(shown);
+            match known {
+                Some(known) => rules.known.insert("run.display-numbers".into(), known),
+                None => rules.known.remove("run.display-numbers"),
+            };
+            self.rules = Arc::new(rules);
+        }
     }
 
     pub fn start_anew(&self) -> bool {
@@ -1152,7 +1207,9 @@ impl Settings {
             // Hyphens do not count in the names of the directives.
             let bare = s.name.replace('-', "");
             let intlevel_never = never.filter(|_| matches!(bare.as_str(), "INTLEVEL" | "NOINTLEVEL"));
-            if let Some(page) = intlevel_never.filter(|_| !s.apostrophe && !is_long_intlevel(s.argument())) {
+            // Where every value is ignored none changes the program.
+            let is_long = intlevel_counts(&self.rules) && is_long_intlevel(s.argument());
+            if let Some(page) = intlevel_never.filter(|_| !s.apostrophe && !is_long) {
                 passed.push(format!("the directive {} in the source is taken here, but {page}", s.text));
             }
             if is_micro_focus && s.apostrophe {
@@ -1160,6 +1217,11 @@ impl Settings {
             } else if is_micro_focus && matches!(s.name.as_str(), "CONSTANT" | "DEFINE") && matches!(line, Line::Set(_)) {
                 // CONSTANT and DEFINE of Micro Focus, each with a name and a value: they count when the
                 // source is read, and are no options. See `definition_of_micro_focus`.
+                if let Some(named) = in_parentheses_together(s) {
+                    let alone = Setting { name: s.name.clone(), text: s.name.clone(), arguments: Vec::new(), whole: Vec::new(), ..*s };
+                    out.extend(definition_of_micro_focus(&alone, Some(&named)));
+                    continue;
+                }
                 let named = rest.next();
                 if named.is_some_and(|n| n.whole.is_empty()) {
                     // `CONSTANT A 1`: the value, which is refused, goes with it.
@@ -1209,7 +1271,7 @@ impl Settings {
                     Ok(()) if then.does_same(self) => passed.push(format!("the directive {} in the source is taken here, but {page}", s.text)),
                     Ok(()) => out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {page}, and it changes how arithmetic expressions are evaluated: give it outside the source, as with --directives"))),
                 }
-            } else if let Some(page) = intlevel_never.filter(|_| is_long_intlevel(s.argument())) {
+            } else if let Some(page) = intlevel_never.filter(|_| is_long) {
                 // Only the one given in $SET, not one which P64 or a DIALECT there sets.
                 out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {page}, and it changes how many digits numbers can have: give it outside the source, as with --directives")));
             } else if is_for_file(family, s) && !(family == Family::MicroFocus && place == Place::Outside) {
@@ -1333,6 +1395,9 @@ impl Settings {
             Effect::ControlByte(has) => self.has_control_byte = has,
             Effect::CheckVarying(checks) => self.checks_varying = Some(checks),
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
+            Effect::SsRange(allows) => (self.allows_empty_parts, self.checks_bounds) = (allows, true),
+            Effect::Bounds(checks) => self.checks_bounds = checks,
+            Effect::CutsSubscripts(cuts) => self.cuts_subscripts = cuts,
             Effect::InitializePointers(does) => self.init_pointers_given = Some(does),
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
             Effect::ObjectControls(w, p, n) => {
@@ -1435,7 +1500,9 @@ impl Settings {
             Effect::KeepLinks(keeps) => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(keeps), false, false),
             Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(true), true, false),
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
-            Effect::KeyCheck(checks) => self.checks_keys = checks,
+            // The settings of a program are those before it: what is asked for in it is what it has.
+            Effect::KeyCheck(true) if place == Place::InProgram && self.checks_keys => {}
+            Effect::KeyCheck(checks) => (self.checks_keys, self.key_check_given) = (checks, checks),
             Effect::SharesFiles(shares) => self.shares_files = shares,
             Effect::FileShare(shares) => (self.shares_files, self.write_locks) = (shares, shares),
             Effect::WriteLocks(locks) => self.write_locks = locks,
@@ -1449,7 +1516,6 @@ impl Settings {
             // "FILETYPE"integer" sets IDXFORMAT"integer" immediately", "$SET: 任意" (HRCDRHCDIR37). In a program the settings
             // are those before it here, as for IDXFORMAT; FILETYPE"0" changed nothing there before FILETYPE set IDXFORMAT
             // with it, and a program with it runs as before, so it changes nothing there either.
-            Effect::FileType(0) if place == Place::InProgram => {}
             Effect::FileType(format) => (self.file_type, self.index_format) = (format, Some(format)),
             Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
@@ -1490,6 +1556,7 @@ impl Settings {
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
+            Effect::SynchronizesUpTo(most) => self.synchronizes_up_to = most,
             Effect::NativeFloats(native) => self.native_floats = native,
             Effect::ConvertsFileStatus(converts) => self.converts_file_status = converts,
             Effect::HostFd(hostfd) => self.hostfd = hostfd,
@@ -1623,9 +1690,15 @@ impl Settings {
         self.show_signs(&before, s);
         // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
         match (self.folds_to_lower, self.rules.run.program_names) {
-            (true, Some(ProgramNames::AnyCase)) => self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text),
+            (true, Some(ProgramNames::AnyCase)) => {
+                self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text);
+                self.names_folded_by_directive = true;
+            }
             // Not where a rule file has it.
-            (false, Some(ProgramNames::LowerCase)) if before.folds_to_lower => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
+            (false, Some(ProgramNames::LowerCase)) if self.names_folded_by_directive => {
+                self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text);
+                self.names_folded_by_directive = false;
+            }
             _ => {}
         }
         if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
@@ -1665,19 +1738,8 @@ impl Settings {
             *self = before;
             return Err(refused(&format!("the option {}", s.text), &why));
         }
-        // LITVAL-SIZE: "$SET: 任意" (HRCDRHCDIR47), but here the settings of a program are those before it.
-        let is_literal_size = family == Family::MicroFocus && s.name.replace('-', "").eq_ignore_ascii_case("LITVALSIZE");
-        if is_late && is_literal_size && !self.does_same(&before) {
-            *self = before;
-            return Err(refused(
-                &format!("the option {}", s.text),
-                "which is not before a program: its page lets it be in any $SET, but the settings of a program are those before it here (HRCDRHCDIR47)",
-            ));
-        }
         // SPZERO and NOSPZERO: "$SET: Any", Phase Both, each statement after them has its setting (HRCDRHCDIR64), see
         // `Program::spaces_zero` of cobaltite-semantics.
-        // OLDNEXTSENTENCE and NOOLDNEXTSENTENCE: "$SET: Any" too (HRCDRHCDIR4Q; cyadir of Object COBOL 4.1), see
-        // `Program::old_next_sentences`.
         // DBSPACE and NODBSPACE where their page has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to 2.3; cyadir of Object COBOL
         // 4.1, Server Express 2.2 SP1 and 4.0 SP2): between programs they are for the programs after them, in a program
         // for what is compiled after their $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), each statement and data
@@ -1686,12 +1748,22 @@ impl Settings {
         // `Program::normal_order` of cobaltite-semantics.
         // BINLIT: each literal B"..." after it has its setting (GUID-9B910ADC), see `Program::boolean_literals` of
         // cobaltite-semantics.
-        let is_for_statements_after = can_be == Some(InSource::Anywhere)
-            && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE" | "SPZERO" | "NOSPZERO" | "LEVEL78PREC" | "NOLEVEL78PREC" | "BINLIT" | "OLDNEXTSENTENCE" | "NOOLDNEXTSENTENCE");
+        // APOST and QUOTE (HRCDRHCDIR19, HRCDRHCDIR5E), FP-ROUNDING (HRCDRHCDIR8R) and ZEROLENGTHFALSE (HRCDRHCDIR7G), each
+        // "$SET: 任意": see `Program::settings_at` of cobaltite-semantics.
+        // IGNOREEXEC and NOIGNOREEXEC: the EXEC statements after it (GUID-BD48A3B0), see `Dialect::drop_ignored_exec` of
+        // cobaltite-grammars.
+        // The others of `COUNTS_BY_PLACE`, as OLDNEXTSENTENCE ("$SET: Any", HRCDRHCDIR4Q; cyadir of Object COBOL 4.1): see
+        // `Program::settings_at` too.
+        let is_anywhere = can_be == Some(InSource::Anywhere);
+        let is_for_statements_after = is_anywhere && counts_by_place(&s.name);
         if is_late && !is_for_clauses_after(family, s) && !is_for_statements_after && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
-            return Err(refused(&format!("the option {}", s.text), &format!("which is not before {what}")));
+            let why = match is_anywhere {
+                true => format!("which is not before {what}: its page lets it be in any $SET ({}), but only one before a program is done here", page_of(&s.name, &self.rules)),
+                false => format!("which is not before {what}"),
+            };
+            return Err(refused(&format!("the option {}", s.text), &why));
         }
         Ok(())
     }
@@ -1942,6 +2014,7 @@ impl Settings {
             // What DISPLAY does by it is in the rules.
             display_sign_separate: false,
             shown_before_dialect: None,
+            names_folded_by_directive: false,
             ..s.clone()
         };
         plain(self) == plain(other)
