@@ -2,7 +2,7 @@
 id: T0917
 title: Audit of finished work - data description entries and the structure of programs
 short: 补查：数据定义和程序结构
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0917-audit-data-descriptions

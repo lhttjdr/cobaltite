@@ -2,13 +2,13 @@
 id: T1060
 title: Pro*COBOL blocks behind a tab missed in IBM and GnuCOBOL
 short: 制表符后的 EXEC SQL 可能漏掉
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1
-owner: grammar-engineer
-worktree:
-branch:
+owner: runtime-engineer
+worktree: ../koopa-rs-t1060-exec-tabs
+branch: (detached, on the snapshot of the files tree with t0958.patch)
 depends: [T0957]
 claims: [crates/cobaltite-cobol (compiler_directives.rs)]
 progress: 0
@@ -22,6 +22,8 @@ Found by reading in T0957: exec_after in compiler_directives.rs counts character
 ## Log
 
 ## Time
+
+- 2026-12-29 09:05 → (open) runtime-engineer
 
 ## Result
 
