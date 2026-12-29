@@ -75,9 +75,9 @@ pub struct Call<P = Rc<Tree>> {
     /// [MF] What is wrong with it, by the ID of the rule, if it is of a routine which Cobaltite executes
     /// ([`libraries::executed`]), as far as the text tells it.
     pub misused: Vec<Misused>,
-    /// [MF] The flags of a CBL_READ_FILE are a literal other than 128, so that it does not change its file-offset (HRCLRHCALL3K).
+    /// [MF] The flags of a CBL_READ_FILE are a literal whose first byte is not X"80", so that it does not change its file-offset (HRCLRHCALL3K).
     pub(crate) keeps_offset: bool,
-    /// [MF] They are the literal 128, with which it only gives the size of the file in file-offset: it reads neither that nor
+    /// [MF] They are a literal which begins with X"80", with which it only gives the size of the file in file-offset: it reads neither that nor
     /// byte-count (HRCLRHCALL3K).
     pub(crate) asks_size: bool,
     /// [MF] The arguments, by their places, in which the routine of the library that it names is proved to stay, by the table of
@@ -440,19 +440,32 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let has_returning = p.settings.passes_returning && call.has_child("giving");
         let shared = shared(model, &targets, arguments.as_deref().unwrap_or_default(), returned.as_ref());
         let misused = misused(model, p, &targets, &to, arguments.as_deref(), &call);
-        let keeps_offset = arguments.as_ref().and_then(|a| a.get(3)).is_some_and(|flags| {
-            let text = flags.text.to_ascii_uppercase();
-            flags.place.child_named("literal").is_some() && !text.contains("80") && !text.contains("128")
-        });
-        let asks_size = arguments.as_ref().and_then(|a| a.get(3)).and_then(|flags| flags.place.child_named("literal")).is_some_and(|literal| {
-            let text = text_of(&literal).to_ascii_uppercase();
-            matches!(text.trim(), "128" | "X\"80\"" | "X'80'" | "H\"80\"" | "H'80'")
-        });
+        let flags = arguments.as_ref().and_then(|a| a.get(3)).and_then(|flags| flags.place.child_named("literal")).and_then(|l| first_byte(&text_of(&l)));
+        let (keeps_offset, asks_size) = (flags.is_some_and(|b| b != 128), flags == Some(128));
         let is_refused = misused.iter().any(|m| m.certainty == Certainty::Sure);
         let stays_in = to.first().filter(|_| !is_refused).zip(arguments.as_deref()).and_then(|(name, all)| crate::given::stays_in(model, p.library(), &targets, name, all));
         out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, stays_in, step });
     }
     out
+}
+
+/// The first byte of a literal which is passed BY REFERENCE or BY CONTENT: a numeric one, H"" too, is passed in 4 bytes of COMP-X (HRLHLHPDF804),
+/// so 128 begins with x"00" and is not X"80". `None` for another form.
+fn first_byte(literal: &str) -> Option<u8> {
+    let text = literal.trim();
+    let start = text.chars().next()?;
+    let quoted = |text: &str| -> Option<String> {
+        let quote = text.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+        text[1..].split_once(quote).map(|(inside, _)| inside.to_string())
+    };
+    let of_number = |n: u64| u32::try_from(n).ok().map(|n| n.to_be_bytes()[0]);
+    match start {
+        '"' | '\'' => quoted(text)?.bytes().next().filter(u8::is_ascii),
+        'x' | 'X' => u8::from_str_radix(quoted(&text[1..])?.get(..2)?, 16).ok(),
+        'h' | 'H' => of_number(u64::from_str_radix(&quoted(&text[1..])?, 16).ok()?),
+        '0'..='9' | '+' => of_number(text.parse().ok()?),
+        _ => None,
+    }
 }
 
 /// What is wrong with the arguments of a CALL of a routine of the library which is executed (design/mf-library-text-logic.md).

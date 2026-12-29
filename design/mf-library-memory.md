@@ -232,7 +232,7 @@ address   No | GivenOut | Given | Ended
 - `reaches_behind` gives the argument with the number, also where its value is not known before the run.
 - The routines of Pro*COBOL and of the unit tests are a second list in the same form (`answered`), as they are not of the library whose names `executed` finds.
 - A routine which is in neither list is "not known", never "no".
-- With the literal 128 for flags the graph and lint have file-offset of `CBL_READ_FILE` as only written (MLM-136).
+- With the literal `X"80"` for flags the graph and lint have file-offset of `CBL_READ_FILE` as only written. The numeric literal 128 is passed in 4 bytes of COMP-X (HRLHLHPDF804), so its first byte is `x"00"` and it is an ordinary read (MLM-136).
 
 ### How the ways are held to the same
 

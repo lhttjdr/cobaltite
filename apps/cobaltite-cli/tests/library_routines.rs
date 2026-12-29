@@ -665,6 +665,32 @@ fn graph_and_check_of_the_routines_for_memory() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// MLM-044: with MS and without UPDATE a field of the screen starts empty (HRLHLHDMSO01U909), so ACCEPT does not look at an item in new
+/// memory (HRCLRHCALL1B), and what is typed is known, with `run` and compiled.
+#[test]
+fn accept_of_an_empty_field_into_new_memory_hrlhlhdmso01u909() {
+    let work = work("library-memory-screen");
+    let source = "      $set ms\"2\" sourceformat\"free\"\nidentification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 p pointer.\nlinkage section.\n\
+                  01 a pic x(6).\nprocedure division.\ncall \"CBL_ALLOC_MEM\" using p by value 6 0\nset address of a to p\naccept a at 0101\n\
+                  if a = \"abc\" move 7 to return-code end-if\nstop run.\n";
+    fs::write(work.join("m.cbl"), source).unwrap();
+    fs::write(work.join("in.toml"), "format = 1\nkeys = [\"abc{Enter}\"]\n").unwrap();
+    let ran = command(&work, &["run", "--dialect", "MF", "--input", "in.toml", "m.cbl"]);
+    assert_eq!(ran.status.code(), Some(7), "{}", shown(&ran));
+    match native::options() {
+        Ok(options) => {
+            let mut words = vec!["compile", "--dialect", "MF", "m.cbl", "-o", "program"];
+            words.extend(options.iter().map(String::as_str));
+            let made = command(&work, &words);
+            assert!(made.status.success(), "{}", shown(&made));
+            let compiled = Command::new(work.join("program")).current_dir(&work).stdin(Stdio::null()).env("COBALTITE_INPUT", work.join("in.toml")).output().unwrap();
+            assert_eq!((compiled.status.code(), &compiled.stdout), (Some(7), &ran.stdout), "{}", shown(&compiled));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A suite whose second test case reaches the CALL (HRCLRHCALL5R): the warning is told once before the first test case, the
 /// other one passes, and this one ends the run with exit code 42, as all that is not supported, interpreted and compiled.
 #[test]

@@ -571,17 +571,19 @@ pub fn more_records(input: &mut dyn std::io::BufRead, text: &mut Vec<u8>, wanted
 
 /// [MF] ACCEPT with INDD (HRCDRHCDIR3O): fills `target` with the first characters of the next records of a file, each of `size`
 /// characters: "additional data is requested" until all of it is filled, and what is left of the last record is dropped (HRLHLHPDF801).
-/// `read` reads one into the area which it gets, and tells whether there was one. False if the file ended before: the rest of
-/// `target` is as it was.
-pub fn accept_from_file<E>(target: &mut [u8], size: usize, mut read: impl FnMut(&mut [u8]) -> Result<bool, E>) -> Result<bool, E> {
+/// `read` reads one into the area which it gets, and tells whether there was one. Gives how many characters `target` got: fewer than
+/// it has if the file ended before, and the rest of it is as it was.
+pub fn accept_from_file<E>(target: &mut [u8], size: usize, mut read: impl FnMut(&mut [u8]) -> Result<bool, E>) -> Result<usize, E> {
+    let mut given = 0;
     for part in target.chunks_mut(size) {
         let mut record = vec![charset::local(b' '); size];
         if !read(&mut record)? {
-            return Ok(false);
+            break;
         }
         part.copy_from_slice(&record[..part.len()]);
+        given += part.len();
     }
-    Ok(true)
+    Ok(given)
 }
 
 /// [MF] After ACCEPT for the item `name` found the end of the file `file` of INDD: UDI078, or why the run is refused there. `CobolFile.accept` has

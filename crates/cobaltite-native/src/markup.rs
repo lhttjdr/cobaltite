@@ -159,6 +159,19 @@ impl Executes for MarkupRun<'_> {
         Ok(unsafe { bytes(ptr, len) }.to_vec())
     }
 
+    fn length_of(&mut self, i: &u32, numbers: &[usize]) -> Result<usize, Problem> {
+        Ok(self.located(*i, PLACE, numbers).1 as usize)
+    }
+
+    fn put_first(&mut self, i: &u32, put: &[u8]) -> Result<(), Problem> {
+        let (ptr, len) = self.located(*i, PLACE, &[]);
+        assert!(put.len() as u64 <= len, "internal error: more than the item has");
+        self.ctx_mut().undefined.defines(ptr, put.len() as u64);
+        // SAFETY: as `bytes`, of which it is the start.
+        unsafe { bytes_mut(ptr, put.len() as u64) }.copy_from_slice(put);
+        Ok(())
+    }
+
     fn change<R>(&mut self, i: &u32, numbers: &[usize], f: impl FnOnce(&mut [u8]) -> R) -> Result<R, Problem> {
         let (ptr, len) = self.located(*i, PLACE, numbers);
         self.ctx_mut().undefined.defines(ptr, len);

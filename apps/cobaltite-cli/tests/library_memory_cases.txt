@@ -1947,6 +1947,36 @@ move 0 to return-code stop run.
 0000
 --- told
 memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B)
+=== mlm-045-xml XML GENERATE puts only its text, and the rest is as it was (HRLHLHPDFC0G HRCLRHCALL1B)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 q pointer.
+01 n pic x(4) comp-5 value 64.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 99.
+01 r pic 9(10).
+01 w pic x(10).
+01 G.
+03 K pic x(2) value "ab".
+01 cnt pic 9(4).
+linkage section.
+01 a pic x(64).
+01 b pic x(64).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value n f returning rc
+set address of a to p
+xml generate a from G count in cnt end-xml
+display a(1:cnt)
+display a(60:5)
+move 0 to return-code stop run.
+--- out
+<G><K>ab</K></G>
+--- told
+UCA072
 === mlm-046 a record which is not all filled is moved, and only filled items are used (HRCLRHCALL1B)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -3878,6 +3908,198 @@ if d8 is numeric display "date" end-if
 move 0 to return-code stop run.
 --- out
 date
+=== mlm-044-accept-indd filled by records of INDD (HRCDRHCDIR3O HRCLRHCALL1B)
+--- status 0 dialect MF compiled yes java yes
+$set indd"in 4 R"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 q pointer.
+01 n pic x(4) comp-5 value 64.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 99.
+01 r pic 9(10).
+01 w pic x(10).
+01 o pic x(8) comp-x.
+01 c pic x(4) comp-x.
+linkage section.
+01 a pic x(64).
+01 b pic x(64).
+01 d8 pic x(6).
+01 d12 pic x(12).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value n f returning rc
+set address of d8 to p set address of d12 to p
+call "CBL_CREATE_FILE" using "in" x"03" x"00" x"00" n
+move 0 to o move 8 to c
+call "CBL_WRITE_FILE" using n o c x"00" "abcdefgh"
+call "CBL_CLOSE_FILE" using n
+accept d8
+display d8
+move 0 to return-code stop run.
+--- out
+abcdef
+=== mlm-044-accept-indd-end the file ends within the item, which is told (HRCDRHCDIR3O HRCLRHCALL1B)
+--- status stops dialect MF compiled yes java yes accept UDI078
+$set indd"in 4 R"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 q pointer.
+01 n pic x(4) comp-5 value 64.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 99.
+01 r pic 9(10).
+01 w pic x(10).
+01 o pic x(8) comp-x.
+01 c pic x(4) comp-x.
+linkage section.
+01 a pic x(64).
+01 b pic x(64).
+01 d8 pic x(6).
+01 d12 pic x(12).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value n f returning rc
+set address of d8 to p set address of d12 to p
+call "CBL_CREATE_FILE" using "in" x"03" x"00" x"00" n
+move 0 to o move 8 to c
+call "CBL_WRITE_FILE" using n o c x"00" "abcdefgh"
+call "CBL_CLOSE_FILE" using n
+accept d12
+display d12(1:8)
+display d12(8:2)
+move 0 to return-code stop run.
+--- out
+abcdefgh
+--- told
+UCA072
+=== mlm-044-accept-line a line of the input (HRLHLHPDF801 HRCLRHCALL1B)
+--- status 0 dialect MF compiled yes java stops
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 q pointer.
+01 n pic x(4) comp-5 value 64.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 99.
+01 r pic 9(10).
+01 w pic x(10).
+linkage section.
+01 a pic x(64).
+01 b pic x(64).
+01 d8 pic x(6).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value n f returning rc
+set address of d8 to p
+accept d8
+display d8
+move 0 to return-code stop run.
+--- input
+format = 1
+accept = ["abc"]
+--- out
+abc   
+--- java
+accept is not taken by a program translated to Java
+--- java out
+=== mlm-044-accept-screen a field of the screen shows what the item has (HRLHLHPDF801 HRCLRHCALL1B)
+--- status stops dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 q pointer.
+01 n pic x(4) comp-5 value 64.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 99.
+01 r pic 9(10).
+01 w pic x(10).
+linkage section.
+01 a pic x(64).
+01 b pic x(64).
+01 d8 pic x(6).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value n f returning rc
+set address of d8 to p
+accept d8 at 0101
+if d8 = "abc" display "typed" upon console end-if
+move 0 to return-code stop run.
+--- input
+format = 1
+keys = ["abc{Enter}"]
+--- out
+--- told
+UCA072
+--- java
+ACCEPT on the screen
+=== mlm-044-accept-command-line the command line (HRLHLHPDF801 HRCLRHCALL1B)
+--- status 0 dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 q pointer.
+01 n pic x(4) comp-5 value 64.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 99.
+01 r pic 9(10).
+01 w pic x(10).
+linkage section.
+01 a pic x(64).
+01 b pic x(64).
+01 d8 pic x(6).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value n f returning rc
+set address of d8 to p
+accept d8 from command-line
+display d8
+move 0 to return-code stop run.
+--- input
+format = 1
+arguments = ["abc"]
+--- out
+abc   
+--- java
+accept d8 from command-line
+=== mlm-044-accept-environment a variable of the environment (HRLHLHPDF801 HRCLRHCALL1B)
+--- status 0 dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 q pointer.
+01 n pic x(4) comp-5 value 64.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 99.
+01 r pic 9(10).
+01 w pic x(10).
+linkage section.
+01 a pic x(64).
+01 b pic x(64).
+01 d8 pic x(6).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value n f returning rc
+set address of d8 to p
+display "V" upon environment-name
+accept d8 from environment-value
+display d8
+move 0 to return-code stop run.
+--- input
+format = 1
+environment = { V = "abc" }
+--- out
+abc   
+--- java
+accept d8 from environment-value
 === mlm-099-write WRITE of memory which is not filled (HRCLRHCALL1B)
 --- status stops dialect MF compiled yes java yes
 identification division.

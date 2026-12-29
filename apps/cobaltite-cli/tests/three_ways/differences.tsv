@@ -141,6 +141,7 @@ compiled errors	crates/cobaltite-parser/tests/detect.rs::hints_only_tell_what_is
 compiled errors	apps/cobaltite-cli/tests/library_byte_files.rs::graph_and_check_of_the_byte_stream_routines#ced4d221	a message has another position: run tells the refusal of the status at STOP RUN without a line
 compiled errors	apps/cobaltite-cli/tests/library_byte_files.rs::graph_and_check_of_the_byte_stream_routines#0db48867	a message has another position: run tells the refusal of the status at STOP RUN without a line
 compiled errors	crates/cobaltite-semantics/tests/calls.rs::arguments_of_library_routines_which_are_executed#f38d28d7	a message has another position: run tells the refusal of the status at STOP RUN without a line
+compiled errors	crates/cobaltite-semantics/tests/calls.rs::arguments_of_library_routines_which_are_executed#e62c162f	a message has another position: run tells the refusal of the status at STOP RUN without a line
 java errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::several_prototypes_of_a_name_are_uca032_hrlhlhpdf101#5c660b2f	a message has another position: Java names the statement, not the file or operand in it
 java errors	generated::GC call-reference packed ElementByItem with T low	a message has another name: Java names the packed item which was passed, not the parameter, and has no position
 java errors	generated::GC call-reference packed-unsigned Field with T spaces	a message has another name: Java names the packed item which was passed, not the parameter, and has no position

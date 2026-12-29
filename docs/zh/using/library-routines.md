@@ -347,7 +347,7 @@ Hello!
 - **状态**为 0；没有这么多内存时为 157，上限是与 `ALLOCATE` 合计 1 GiB；flags 的位 1 与位 2 或位 3 同时设置时为 181。这些情况都不执行 `ON EXCEPTION`。
 - **先写入内存，再查看它。** 页面说内存 "not initialized to any value"，因此查看没有写入过的字节会使运行结束（[UCA072](../unspecified-behaviour.md#已登记的点)）。`INITIALIZE` 会跳过 `FILLER`；对整个记录使用 `MOVE SPACES TO` 则全部写入。`--unspecified UCA072=unguaranteed` 给出 `x"00"`，并发出警告。
 - **`CANCEL` 会释放由该程序分配的内存。** 用 flags 4（位 2）或 1（共享内存）时，内存保留到运行结束。`INITIAL` 程序结束之后如何，没有页面说明：下一次使用会使运行结束（`UCA077`）；可以改用 flags 4。
-- **没有页面说明，因此运行在 `CALL` 处结束：**大小为 0（`UCA069`），flags 中有保留位（`UCA070`），共享内存超过 64000 字节（`UCA071`），对 `NULL`（`UCA075`）或对不属于这种内存的地址（`UCA076`）使用 `CBL_FREE_MEM`。状态不为 0 时，原先不是 `NULL` 的指针的值没有说明（`UCA073`）：请在 `CALL` 之前把它设为 `NULL`。
+- **没有页面说明，因此运行在 `CALL` 处结束**：大小为 0（`UCA069`），flags 中有保留位（`UCA070`），共享内存超过 64000 字节（`UCA071`），对 `NULL`（`UCA075`）或对不属于这种内存的地址（`UCA076`）使用 `CBL_FREE_MEM`。状态不为 0 时，原先不是 `NULL` 的指针的值没有说明（`UCA073`）：请在 `CALL` 之前把它设为 `NULL`。
 - **`FREE` 不接受这种内存**，`CBL_FREE_MEM` 也不接受 `ALLOCATE` 的内存。类库的 `malloc` 和 `dealloc` 可以与这两个例程配合使用。
 - **在 Java 中**，被调用的程序尚不能把 `LINKAGE` 的记录放到这种内存上，运行之前就会拒绝；第一个程序可以。
 

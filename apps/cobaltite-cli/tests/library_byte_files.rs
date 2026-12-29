@@ -331,7 +331,7 @@ stop run.
         uses.sort();
         assert_eq!(uses.iter().map(|(i, a)| (i.as_str(), a.as_str())).collect::<Vec<_>>(), expected, "{name}");
     }
-    // MLM-136: with the literal 128 for flags file-offset only gets the size, and byte-count is not looked at (HRCLRHCALL3K).
+    // MLM-136: with X"80" for flags file-offset only gets the size, and byte-count is not looked at (HRCLRHCALL3K).
     fs::write(work.join("p/src/m.cbl"), format!("{DATA}call \"CBL_READ_FILE\" using h off cnt x\"80\" buf\nstop run.\n")).unwrap();
     let out = command(&["analyze", "--compress", "none", "--project", "p", "-o", "out"]);
     assert_eq!(out.status.code(), Some(0), "{}", shown(&out));

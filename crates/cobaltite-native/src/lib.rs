@@ -2254,7 +2254,7 @@ pub unsafe extern "C" fn cbl_accept_file(ctx: *mut Ctx, program: u32, file: u32,
     }
     let (ctx, areas) = (&mut *ctx, &*areas);
     let size = ctx.meta.files[file as usize].shape.largest;
-    let whole = statements::accept_from_file(bytes_mut(ptr, len), size, |record| {
+    let given = statements::accept_from_file(bytes_mut(ptr, len), size, |record| {
         ctx.pass_displayed(file);
         ctx.feed(file);
         let (status, ..) = ctx.files[file as usize].opened.read(record, Reading::Next, None);
@@ -2266,8 +2266,9 @@ pub unsafe extern "C" fn cbl_accept_file(ctx: *mut Ctx, program: u32, file: u32,
         ctx.done("reading", file, areas, status, false);
         Ok(true)
     });
-    let Ok(is_whole) = whole;
-    if !is_whole {
+    let Ok(given) = given;
+    ctx.undefined.knows(ptr, given as u64);
+    if (given as u64) < len {
         let ended = statements::accept_at_end(ctx.text(name), &ctx.meta.files[file as usize].name, &ctx.meta.programs[program as usize].unspecified);
         if let Err(text) = ended {
             ctx.fail(&text);

@@ -153,6 +153,19 @@ impl Executes for ScreenRun<'_> {
         Ok(unsafe { bytes(ptr, len) }.to_vec())
     }
 
+    fn length_of(&self, i: &u32) -> Result<usize, Problem> {
+        Ok(self.located(*i, PLACE).1 as usize)
+    }
+
+    fn put_first(&mut self, i: &u32, put: &[u8]) -> Result<(), Problem> {
+        let (ptr, len) = self.located(*i, PLACE);
+        assert!(put.len() as u64 <= len, "internal error: more than the item has");
+        self.ctx_mut().undefined.knows(ptr, put.len() as u64);
+        // SAFETY: as `bytes`, of which it is the start.
+        unsafe { bytes_mut(ptr, put.len() as u64) }.copy_from_slice(put);
+        Ok(())
+    }
+
     fn put_bytes(&mut self, i: &u32, put: &[u8]) -> Result<(), Problem> {
         let (ptr, len) = self.located(*i, PLACE);
         self.ctx_mut().undefined.knows(ptr, len);

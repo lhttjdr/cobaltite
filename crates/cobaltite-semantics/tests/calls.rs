@@ -989,6 +989,11 @@ fn arguments_of_library_routines_which_are_executed() {
     assert_eq!(reading("X'80'"), [written, Some((false, false)), written]);
     assert_eq!(reading("X'00'"), [read, read, written]);
     assert_eq!(reading("A"), [changed, read, written]);
+    // A numeric literal is passed in 4 bytes of COMP-X (HRLHLHPDF804), so the flags of 128 and H'80' are x'00': an ordinary read.
+    for literal in ["128", "H'80'", "0"] {
+        assert_eq!(reading(literal), [read, read, written], "{literal}");
+    }
+    assert_eq!(reading("X'8000'"), reading("X'80'"));
     // Another routine, one which is refused, and a program of the user with the name (HRLHLHPDF804).
     assert_eq!(of("CALL 'PC_PRINT_FILE' USING W.", 0), None);
     assert_eq!(of("CALL 'CBL_TOUPPER' USING W.", 0), None);

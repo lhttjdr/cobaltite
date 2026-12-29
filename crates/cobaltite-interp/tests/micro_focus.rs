@@ -5239,6 +5239,8 @@ fn command_line_accept() {
     assert_eq!(run("set command_line_accept=FALSE\n", "accept"), "in1  |in2");
     assert_eq!(run(on, "accept"), "x y  |in1");
     assert_eq!(run(on, "read"), "x y  |in1");
+    // What it puts into memory of CBL_ALLOC_MEM is known (HRCLRHCALL1B).
+    assert_eq!(run(on, "memory"), "x y  |x y");
     assert_eq!(run("", "read"), "in1  |in2");
     for (case, why) in [
         ("numeric", "takes only an alphanumeric item"),
@@ -5262,6 +5264,7 @@ fn command_line_accept_run() {
         "accept" => "ACCEPT A ACCEPT B",
         "read" => "OPEN INPUT F READ F INTO A READ F INTO B CLOSE F",
         "numeric" => "ACCEPT N",
+        "memory" => "CALL 'CBL_ALLOC_MEM' USING P BY VALUE 5 0 SET ADDRESS OF G TO P ACCEPT G MOVE G TO A B",
         "called" => "ACCEPT A CALL 'U'",
         "read-accept" => "OPEN INPUT F READ F INTO A ACCEPT B",
         "accept-read" => "ACCEPT A OPEN INPUT F READ F INTO B",
@@ -5270,7 +5273,7 @@ fn command_line_accept_run() {
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO ':CI:' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(5).\n\
-         WORKING-STORAGE SECTION.\n01 A PIC X(5).\n01 B PIC X(5).\n01 N PIC 9(3).\nPROCEDURE DIVISION.\n{procedure}\n\
+         WORKING-STORAGE SECTION.\n01 A PIC X(5).\n01 B PIC X(5).\n01 N PIC 9(3).\n01 P POINTER.\nLINKAGE SECTION.\n01 G PIC X(5).\nPROCEDURE DIVISION.\n{procedure}\n\
          DISPLAY A '|' B.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
          01 C PIC X(5).\nPROCEDURE DIVISION.\nACCEPT C.\nEND PROGRAM U.\nEND PROGRAM T.\n"
     );
