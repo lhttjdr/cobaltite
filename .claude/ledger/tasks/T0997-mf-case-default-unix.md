@@ -2,7 +2,7 @@
 id: T0997
 title: Micro Focus - CASE is the default on UNIX
 short: MF：UNIX 上程序名区分大小写
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -80,3 +80,16 @@ ja, section:
 
 ## Decisions (pm, 2026-12-29 07:05)
 CASE at platform = unix from ED 2.1 and VC 2.3 U2 on; FOLD-CALL-NAME goes with CASE and folds both sides; an unquoted lower-case PROGRAM-ID with CASE is a registered point. Without platform: refused only where a name differs in case.
+
+## Review 1 (RETURN)
+
+T0997 design review (a4561589f): **RETURN**. Nothing was run compiled or as Java; both are only read. My trial programs are in /tmp/claude-1000/s/124976812947/scratchpad/t0997-design-review.
+1. **Call prototypes and `CALL pp` of a program prototype are missing; wrong results today.** `semantics/src/prototypes.rs` (`called`, `externalized`, the filter `s.name == name`) takes names in capitals, and `ir/src/calls.rs:808` calls by that name. Tried with CASE: prototype `"f"` (`DELIMITED`) and `CALL "F" USING B` show `M ab`; without the prototype `M zz` (q1/q3.cbl), no word. `pp AS "sub"` with `CALL pp` does not find program `"sub"` (p5.cbl). In the new design it would find an unquoted `sub` in capitals and settle the wrong reading. Needs the rule for quoted and unquoted prototypes, and rows.
+2. **Certain results are refused once a reading is settled** (`judge` rows 2 and 4). Row 7 says a program that works has that reading, so every later statement is decided: CALLS-1286 is "none", CALLS-1298 is `e` (both end with status 0 today, tried). Simpler rule: settled means `Goes` by that reading; points only while nothing is settled. `Point(Settled)` and its text go; CALLS-1283 becomes "there is no program". This changes point "otherwise the point" of D1, so **the PM decides**.
+3. **"Programs which change" is incomplete, and one sentence is wrong.** Missing: CALLS-1286 and 1298 (if 2 is not taken), 1289, 1299, 1300, 1301, 1331. "A source with NOCASE changes only by the row on ENTRY" is contradicted by CALLS-1304 and 1305 (NOCASE caller; 1305 shows "none" today and would stop). The guide text lacks the same cases: routine, description, `CALL "SUB"` beside `"SUB"`, NOCASE caller.
+4. **`unguaranteed` can go on unchecked.** With two findings `refused_calls` "says nothing, and the statement ends in the point", but at that level it goes on as written, with convention, RETURNING first and shared storage unchecked. Check the program of each half, or check again at the statement; add a row with RETURNING.
+5. **ADDRESS OF PROGRAM (T1108) has no place here.** `By` has only Call, Cancel and Set; `look` also finds contained programs and entry points, which that form must not. T1108's `outermost_program` compares only `name()`, so an open program would give NULL. State the `By`, an outer-only search, that not found goes on (row 8), and whether FOLD-CALL-NAME applies.
+6. **FOLD-CALL-NAME and SET.** The table cites HRCDRHCDIR3F (ED 2.1 ja) for "does not change SET … TO ENTRY"; that page does not say it, ED 2.2 U2 ja and VC 11.0 ja do. `lower-case` (NOCASE with "LOWER") still folds the SET name, against that sentence, without a reason or a row (today `SET P TO ENTRY "SUB"` finds `sub`, s1.cbl). Give the ground, or a point.
+7. **Coder would guess:** which half's text and program `Both` names when a half finds several programs or an entry; and `CANCEL` when a half finds several programs (row 5 or 6), which has no case row.
+Checked and right: the pages for CASE, folding of unquoted names, contained programs and CANCEL; ENTRY by the caller's rules (names are stored by their own file's rules); Java's `isEntered` (an ENTRY needs its program called first, Java refuses CICS); one reading per run; no clash of row numbers or UCA079 in the T0886 and T1108 worktrees. Size: two commits are fine; put prototypes with quoted names in the first.
+Outside the task: none.

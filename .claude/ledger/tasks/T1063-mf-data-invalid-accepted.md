@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1063-295
-branch: t1063-295 (on 22171cf94, uncommitted)
+worktree: ../koopa-rs-t1063-slice1
+branch: t1063-slice1
 depends: [T0917]
 claims: [crates/cobaltite-semantics (rules of data descriptions)]
 progress: 0

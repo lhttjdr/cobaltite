@@ -335,3 +335,14 @@ T1017 code review (code.patch on b2e5eb195): **RETURN**, 4 points and 1 on rows.
 **Compile:** the errors of the first two checks (`join` in syntax.rs, `unused_half.rs`) are in files outside this patch; check3 finishes without errors or warnings. t1017-unit.log was still running: no failure so far, given_away 15/15.
 Doubt: `managedArguments` (:117) has no test for being in a statement, so `CUSTOM-ATTRIBUTE IS X(…)` in a data entry would be a reason too.
 For cases.md: "A walk by node name: does the tree of EXEC SQL or CICS have nodes of the same name?"
+
+## Review 13 (RETURN)
+
+T1017 design-after-code-review.diff: **RETURN**, 3 points and 3 missing rows. Read, tried with .296; no cargo.
+1. **`INVOKE O AS C`, O an object reference: the reason is not on any page, and LKP-165 and 166 rest on a program that is refused.** HRLHLHPDF90D and opfwin 18.2.2 know `AS` only for a data item. .296 says `INVOKE ... AS sends a message to data, but O is an object reference` (ir/src/objects.rs, `invoke_of_micro_focus`). The form that runs is `INVOKE G AS OBJECT "m"` (HRLHLHPDF922IMG), where G can also be `PIC X(4)`, so the usage does not decide. Text: "`INVOKE G AS OBJECT` invokes the method on the object which G refers to; G is not given away, whatever its usage. `INVOKE O AS C` with an object reference is refused by the run; nothing is told of O." In both rows, use `AS OBJECT` for O, once as an object reference and once as `PIC X(4)`.
+2. **The scope of contained programs is wrong at two ends** (HRLHLHCLANU008). A `COMMON` program is seen by all programs directly or indirectly in its container, but not by itself or what is in it, unless it is recursive. A recursive one can also name itself without `COMMON`. `Linker::find` (semantics calls.rs:2084) does this. It also finds no contained program for LINK and XCTL, which the design does not say. The new `can_name` in graph calls.rs:466 is asked for these too, so lint and graph can differ. Add a lint and a graph row: `COMMON` called from a sibling (among the sources), from a program inside it (not), and LINK from the container (not).
+3. **Addresses:** "gets an address" lacks CICS, as `GETMAIN SET(ADDRESS OF L)` (missed before): add it to that line, with a row.
+
+**EVALUATE: right.** HRLHLHPDF60E names IF, PERFORM, EVALUATE and SEARCH; subject and object both run with .296. Add a row for the opposite: `IF F(ADDRESS OF QA) = 1` passes the address on, so QD has the words `the address of QA`.
+**`OB::M(...)`: yes, a row is needed**, lint and graph, as the sources without INVOKE have no other reason: `MOVE OB::"go"(QA) TO W` gives QD the words (`the method "go"`); `CUSTOM-ATTRIBUTE IS X(...)` alone in a data entry gives none.
+**Right:** `INVOKE A AS C`, FREEMAIN, EXEC SQL (LKP-169, 170), LKP-039, LKP-171 and 172 as far as they go, T1161 on its own.

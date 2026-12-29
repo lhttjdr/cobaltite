@@ -2,7 +2,7 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 7
@@ -31,6 +31,8 @@ The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf
 
 - 2026-12-30 00:05 → 00:19 internal-designer (14 min)
 
+- 2026-12-30 00:24 → (open) internal-designer
+
 ## Result
 
 ## Notes for others
@@ -58,3 +60,19 @@ New rows MDV-164 to 173 in `~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv
 - Evidence `#mf-odoosvs-native-guides` (8a6fee193, t0997-mf-research); rows in ~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv.
 - Changed: MDV-122 and 172: HIGH-VALUES is X"FF" (article 33342 of the vendor; HRLHLHCLANU014F004), no longer the new point. The author of t0993's evidence drops "which byte HIGH-VALUE is".
 - 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.
+
+## Review 1 (RETURN)
+
+T1001 slice 1 (d2ad2a80b): **RETURN**. Two findings block, the rest are small. The order, the ranges and the sort hold. All in the first round; compiled and Java by reading only.
+1. **MDV-230 cannot hold, nor the national half of MDV-131.** MF refuses every `USAGE NATIONAL` item before the run (`crates/cobaltite-ir/src/national.rs:107`, DAT-072; tried with run on main's binary, also with `DBCS(3) NSYMBOL"NATIONAL"`). "Equal and greater, as without NATIVE" contradicts that. Make them the refusal or drop them. MDV-131, DBCS half: Java refuses DBCS items (comment in `crates/cobaltite-java/src/texts.rs`), and the row does not say so.
+2. **The refusals before the run give no way out**, neither in the three texts nor in the guide plan (design lines 147-149, 170). This includes `CLASS "0" THRU "9"`, whose result is certain. Name a remedy for each and test it:
+   - CLASS: `"0123456789"` as a literal (`IS "0123456789"` runs on main today).
+   - `SORT ... SEQUENCE` of an EBCDIC or NATIVE alphabet: leave the phrase out.
+   - Symbolic character: `IN` a STANDARD-1 alphabet (MDV-206).
+   - The guide must also say that the STANDARD-1 remedy for UDI084 gives ASCII order, so another result.
+3. **THRU stops where every reading agrees.** `ir` lowers level 88 `"[" THRU "5"` to `>= "[" and <= "5"`. For `"9"` the first half asks UDI084, though the second is false by every reading. The decision "each relation is asked alone" names only a written `OR`. Ask a THRU as one question, or state this as a decision; either way add a row for level 88 and for EVALUATE.
+4. **The text of `code-page-37` is not true for the bytes that were moved.** With `unguaranteed`, `CHAR(66)` gives X"C9" where code page 37 has X"FF"; X"B0" and X"B1" are moved too. Say so in the value text and add a row for ORD or CHAR at that level.
+5. **To guess in Java:** `Order.position` lets characters above 255 through; `lowest` and `highest` have 256 characters, so `charAt` would throw. Say what `inOrder` and `ord` do there.
+6. **Indexed files (small):** ASCII keys are right by HRCDRHCDIR4I. But prnals 7.9.3, which the design cites, lists "writing data to indexed files" among the areas affected. Record why the later page wins.
+Checked and right: the list of 124 against HRLHLHACHA01 (11.0 ja) and 256 different places, by script; the neighbour check (ranges are intervals, so it finds exactly the undecided sorts); HIGH/LOW-VALUES, unequal lengths, MAX/MIN, NOT, SEARCH ALL, SUPPRESS; results of the new rows recalculated, MDV-226's count of 5 too. UDI084 is free in the worktrees. Size is fine for one reading.
+Outside the task: none.

@@ -167,3 +167,16 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:21	T0997	submit	design	aaa37767816567a7e	a4561589f, CALLS-1280 to 1334	
 2026-12-30 00:24	T0886	submit	design	a70b0296274df26c6	design-sticky.diff corrected, rows 1271, 1274, 1275	
 2026-12-30 00:24	T1017	submit	design	a0b3be8e0af3100eb	design-after-code-review.diff, LKP-165 to 172	
+2026-12-30 00:24	T1001	return	design	ad4fd79cebf756402	NATIONAL rows cannot hold; refusals without a way out; THRU asked in halves	
+2026-12-30 00:24	T0997	return	design	aabe03d91e56a6248	prototypes missing; settled reading still refuses; list of changed programs incomplete	
+2026-12-30 00:25	T1063	return	study	a848dc108fb703a7e	decision 3 stops a CALL the vendor calls valid; CALL RETURNING, SET ADDRESS OF not covered	
+2026-12-30 00:25	T1063	submit	study	a848dc108fb703a7e	studies/T1063.md section 11: decisions taken	
+2026-12-30 00:25	T0886	pass	design	aa2e9b8b674cbe87b	design-sticky.diff, rows 1267 to 1275	
+2026-12-30 00:25	T0739	return	design	a17ed7ae529ca077e	points answered wrongly for certain cases; rows missing	
+2026-12-30 00:25	T1108	submit	design	abab55dee6c3f1ea8	05bd46ca8: seven points, 99 rows	
+2026-12-30 00:25	T1127	submit	design	a6bc64f262f87b286	554b1a9db: section 4 pairs asked at the start, 97 rows	
+2026-12-30 00:26	T1063	submit	study	pm	studies/T1063.md section 11, decisions	
+2026-12-30 00:26	T1063	pass	study	a848dc108fb703a7e	slice 1 as cut in section 11, four corrections	
+2026-12-30 00:26	T1017	return	design	a9d3ad5529121b558	INVOKE O AS C is refused by the run; scope of COMMON; GETMAIN SET(ADDRESS OF)	
+2026-12-30 00:26	T0964	submit	design	aa7386d0b9d4e67b3	c1fe031fa: design/mf-oldcopy.md, OLC-001 to 061	
+2026-12-30 00:27	T1108	return	design	a1575db4e3a5343fc	%only does not refuse below level 12; reference to T0997 wrong; --json of the warning	

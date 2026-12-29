@@ -2,7 +2,7 @@
 id: T1153
 title: OpenESQL through ODBC: DISCONNECT is refused though the vendor's examples end with it
 short: ODBC：DISCONNECT 被拒
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -29,3 +29,18 @@ Found by studies/T0739.md, section 8. Check which forms (CURRENT, ALL, a name) t
 ## Result
 
 ## Notes for others
+
+## Review 1 (RETURN)
+
+**T0739 C, DESCRIBE CURSOR: RETURN. T1153, DISCONNECT: RETURN.** Checked by reading only (pages, code, psqlODBC source on `main`); nothing was run. `to_odbc.rs`, `driver.rs` and `connections.rs` are under `/home/demo/Workspaces/koopa-rs-t0739-describe/crates/cobaltite-description/src/sql/`.
+**T0739 C** (`design/openesql-describe-cursor.md`)
+1. Certain result refused: declared NUMERIC(28+, s) need not be refused (ODC-053). `getNumericColumnSizeX` returns the declared precision before it looks at UnknownSizes; with UnknownSizes=1 only an undeclared column gives 0. The driver takes this per connection: SQLSetConnectAttr 65542 (`SQL_ATTR_PGOPT_UNKNOWNSIZES`, also in REL-16_00_0000). Read it, set 1, describe, restore; or rule this out with a reason. A trial on PostgreSQL has to confirm it. The CAST "below 28" is also no remedy for values that need more digits.
+2. Unknown passes without a word: with UnknownSizes=2 an undeclared NUMERIC gives the precision and scale of the rows read so far, with no USQ074 (listed only under "Known limits"). The method of 1 settles this too.
+3. Two answers to one question: the cursor is at A and the current connection B has ended. With answers it is described (ODC-027); through ODBC it is USQ130 (ODC-060), though the design says the statement goes to the cursor's connection and its handle is there. Let `at_its_cursor()` decide at the ODBC gate as well, or give the reason. FETCH has the same split today.
+4. Missing rows: through ODBC with AUTOCOMMIT (OPEN itself marks the cursor, so every DESCRIBE CURSOR is refused; the guide must say so); and, both ways, after DISCONNECT or CONNECT RESET of the cursor's connection while another one is current.
+**T1153** (`design/openesql-odbc-disconnect.md`)
+1. "No point after a statement which failed" (The points, ODD-014) is not true in general. After a query in the same transaction, an INSERT that fails on a duplicate key already has a transaction id; the savepoint rollback keeps it, so `txid_current_if_assigned` answers and USQ058 is asked (PostgreSQL's rules, not run). The row must name the error: one row for a conversion error (0), one for a duplicate key (the point, "wrote or locked rows").
+2. Step 5 leaves a guess: do cursors that already have `ended_by` get DISCONNECT and `closed = true`? Today's code skips them (`to_odbc.rs`, `ended_by.is_none()`); the answers overwrite them (`connection_ends`). It shows with AUTOCOMMIT and ANSI92ENTRY: FETCH after DISCONNECT is -19519 or a refusal. The page closes "all cursors". Decide, add the row, and correct "CONNECT RESET does what it does now" if that changes. Also missing: FETCH of a cursor at A after DISCONNECT of the current B (next row with answers, OES-011; USQ130 through ODBC).
+3. Guide: the design's list omits `openesql.md:590` (USQ131 names only CONNECT RESET).
+**In order:** the cited pages say what the rows claim, where opened (not hqm's -19519, the 10.0 release notes or obl). The OPEN text (`other` plus AT) fits `find_answer`; DISCONNECT's four operands, its place above the gate, and USQ058 for COMMIT, ROLLBACK, AUTOCOMMIT and nothing changed are right. T0913 fits (`Query::Text { text, .. }`; its new field is None for OpenESQL), and T1102 does not collide. The evidence of `t1153-disconnect` must be joined before the code. Size is fine; apart from the points above a coder need not guess.
+**Outside the task:** through ODBC the session does not follow the current connection (`connections_after` is skipped), so by reading COMMIT at B also marks the cursors of A as closed, and FETCH of them is refused, or -19519 with ANSI92ENTRY. DESCRIBE CURSOR would then say "which COMMIT closed", which is false.

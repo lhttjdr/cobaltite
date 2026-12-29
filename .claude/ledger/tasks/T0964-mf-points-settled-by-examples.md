@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0964-oldcopy
+branch: t0964-oldcopy
 depends: []
 claims: [crates/cobaltite-rules/unspecified]
 progress: 60
@@ -20,6 +20,7 @@ batch: 298
 OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32768 (URR002, Upgrading to VC for VS 10.0 p. 113), we stop; the results of HRCDRHCDIR8R with 7.7 + 1 (UAR001: 9 8 / 8 8 / 8 7), refused by default today; DE-EDIT"1" (UDI033, HP system-reference-2-35); 9(13) BINARY(5) (UDT046, a community thread: decide whether it counts as evidence, see evidence.md); USQ089 (BKDBDBESQLS028); UDI077 (sources disagree). Execute what is settled by default, with the page in the test; narrow the text of the others. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
 
 ## Log
+- 2026-12-30 00:28 internal-designer: design of slice 1 written: design/mf-oldcopy.md, design/cases/mf-oldcopy.tsv (OLC-001 to 061, all no-test), search record docs/evidence/micro-focus.md#mf-oldcopy; IBM GC28-6394-6 in reference/ibm, README, SHA256SUMS and the S3 backup. Report groups stay as not yet. Found beside it: `01 X PIC X(4) COPY NOTHERE.` (missing copybook, no OLDCOPY) tells the problem and then runs, rc 0, with run, check, compile and java.
 - 2026-12-30 PM: slice 1 is `01 name COPY` and `77 name COPY`; with REDEFINES refused until a page is found (decision a). 3 h. Design next.
 - 2026-12-29 PM: decisions on studies/T0964.md: slice 1 is OLDCOPY, for 77 and REDEFINES too by IBM GC26-3857-3; a forum thread is no evidence (UDT046 stays); UDI077 stays registered with a corrected text; COMP-1 goes with T0857; UAR012, UXJ001, USQ081 are T1155.
 
@@ -29,6 +30,7 @@ OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32
 ## Time
 
 - 2026-12-29 08:43 → 08:59 manual-researcher
+- 2026-12-30 00:08 → 00:28 internal-designer
 
 ## Result
 

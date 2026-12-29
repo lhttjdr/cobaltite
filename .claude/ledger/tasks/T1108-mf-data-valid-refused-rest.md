@@ -9,10 +9,10 @@ estimate_h: 4
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1108-address-of-program
 branch: t1108-address-of-program
-depends: [T1062, T1049]
+depends: [T1062, T1049, T0997]
 claims: []
 progress: 20
-actual_min: 31
+actual_min: 36
 batch: 298
 ---
 
@@ -31,17 +31,18 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 - 2026-12-29 23:52 feasibility-checker: A PASS with corrections, C RETURN (full search first); studies/T1108.md, "Checked". No code.
 - 2026-12-29 23:59 internal-designer: design of cause A started
 - 2026-12-30 00:15 internal-designer: design committed (1718df9c9), 72 rows PGA-001 to 072; for the design review. No code.
+- 2026-12-30 00:25 internal-designer: the seven points of review 1 are in the design (05bd46ca8); 99 rows PGA-001 to 099, all tried with `run` of cobaltite.296. The code comes after T0997 (UCA079, rows CALLS-1280 on).
 
 ## Time
 
 - 2026-12-29 23:36 → 2026-12-29 23:42 task-investigator (study) (6 min)
 - 2026-12-29 23:44 → 2026-12-29 23:52 feasibility-checker (study check, start from the first scratch file) (9 min)
 - 2026-12-29 23:59 → 2026-12-30 00:15 internal-designer (16 min)
-- 2026-12-30 00:20 → (open) internal-designer (return 1 of the design)
+- 2026-12-30 00:20 → 2026-12-30 00:25 internal-designer (return 1 of the design) (5 min)
 
 ## Result
 
-Design: `design/mf-program-address.md`, `design/cases/mf-program-address.tsv` (1718df9c9). Slice: SET and relation conditions. Left out, with the reason in "Known limits": arguments and GIVING, EVALUATE ... WHEN, prototype, national item, in Java items in conditions.
+Design: `design/mf-program-address.md`, `design/cases/mf-program-address.tsv` (1718df9c9, 05bd46ca8). Slice: SET and relation conditions. Left out, with the reason in "Known limits": arguments and GIVING, EVALUATE ... WHEN, prototype, national item, in Java items in conditions.
 
 ## Notes for others
 
@@ -49,3 +50,13 @@ Design: `design/mf-program-address.md`, `design/cases/mf-program-address.tsv` (1
 - `SET P TO ENTRY "MQCONN"` gives the address of the error procedure without a word that Cobaltite executes the routine only for a CALL.
 - `EVALUATE P WHEN ADDRESS OF PROGRAM "S"` is an incomplete parse, though HRLHLHPDF60E allows it (WHEN: T1126).
 - An item of category national as the name of a program is refused in CALL, TO ENTRY and here.
+
+## Review 1 (RETURN)
+
+T1108 design review, round 2 (05bd46ca8): **RETURN**, three points for the design. Only what changed was read. Tried with `run` and `check`; compiled and Java by reading.
+Closed from round 1: 2 (HOSTFD), 3 (list form, AS, Java `case`), 5 (HRLHLHPDF804 against PDF40Q; the sentence is in Net Express 3.0, 3.1 and 4.0, as claimed), 7 (rows; the words of 091, 092, 096 and 098 agree with trials).
+1. **Below level 12 the form would run (missed before; I wrongly called the grammar change right).** `%only` and `%except` do not change what is parsed (`docs/execution/semantic-rules.md`, "Marks in grammars"); they only give a warning with `--strict`. Tried on forms which already have such a mark: `CALL … BY VALUE 1 + 2` (`%except(MF<12)`) at NE-3.1 with `--rules MF` is parsed and gets to lowering like at NE-4.0; `--strict` only adds "does not have this arg, which came with 12". So `%only(MF>=12)` gives no "Incomplete parse": PGA-014, step 1 and "Effect on programs" are wrong, and NE-3.1 would execute the form. Needed: a refusal in lowering, for value and receiver. The model is there: `before_net_express_4` in `ir/src/conditions.rs`, by `mf_level()`. Add its words to "Refusals", and correct PGA-014. Keep the mark for `--strict`, with a row for its warning.
+2. **Letters: the reference does not fit T0997's design.** (a) `outermost_programs` compares with `names.referenced(…)`, which folds with CASE and FOLDCALLNAME"UPPER": "sub" would be found, against PGA-079. T0997 has `pointed(name, is_outer)` for this. (b) The rule is not in calls.md but in `design/mf-names-of-programs.md` (`look`, `judge`, `By`), a4561589f in koopa-rs-t0997-names; name that page and these functions, and say which `By` this form passes. (c) Delete the sentences which repeat the rule ("the run ends there with the point … unless", "NULL is given only if neither reading finds a program …"): with the change to a settled reading the second one becomes wrong. PGA-073 to 077 stay valid, as nothing is settled in them or the same name was called. One row is missing: after `CALL "sub"`, the address of "SUB", with the result "as T0997's rule for a settled reading".
+3. **Warning in the run (R7): `--json` is not specified.** R7 writes to the standard error at once. `run --json` keeps notices out of the text and puts them into the document, and the warning for a literal has the id `run.program.not-given` there. Say where the item's warning goes with `--json` (same id, position of the statement), and add a row. Also say why it does not use the way which exists for things reached in a run (told at the end, "(reached n times)", in all three ways), or use it.
+Small, not for the verdict: "as an argument of INVOKE the grammar does not parse it" holds for BY VALUE only; `INVOKE O "m" USING ADDRESS OF PROGRAM "S"` is parsed and refused with `not supported: INVOKE …` (tried). PGA-086 is refused, so its graph column is `n/a`.
+Outside the task: none. For the PM: T1108's code has to come after T0997's (`pointed`, `look`, `judge`), and T0997 is now in batch 298 while T1108 is in 297.
