@@ -633,3 +633,6 @@ batch	task	first review	cause of each return
 298	T1169	return	a decision of the PM ("warned and goes on") that did not name the forms; a warning lost in a filter for errors
 298	T1170	return	a clause that acts once, at an entry that is not the first; a remedy not tried for each form
 298	T0997	return	Java has copies of a rule of its own, tested with one file and literals: name in an item, contained program, caller with another directive
+298	T1165	return	code round 3: a walk over definitions without one `seen` for all: endless recursion; a name looked up without its qualifiers
+298	IT case 42	return	a table whose rows have the two numbers side by side: Java finds the subscript again for each piece, seen only with an item between
+298	T1169	return	round 2: a table over the forms of one cause missing (each section, with and without its division header)

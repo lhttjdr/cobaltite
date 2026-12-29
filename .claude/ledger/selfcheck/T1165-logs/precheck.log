@@ -1,16 +1,16 @@
-pool-run: took i-0572c386aee9afbd6 (0 other runs there)
+pool-run: took i-0572c386aee9afbd6 (2 other runs there)
 commit   ok        1 s
-text     ok        4 s
-check    ok        4 s
-clippy   ok       25 s
-rules    ok        8 s
-results  ok      167 s
-tests    ok       79 s
+text     ok        6 s
+check    ok       43 s
+clippy   ok       37 s
+rules    ok       11 s
+results  ok      132 s
+tests    ok      122 s
 
-precheck of 9332ee1fd against d7647f1db: ok (289 s)
+precheck of 75ab847b8 against d7647f1db: ok (352 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 45734 programs, 45722 of them in the list, 0 changed, 1 vary by the list, in 153 s
+  run results: 45734 programs, 45722 of them in the list, 0 changed, 1 vary by the list, in 125 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3621 IBM, 1002 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 6 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 137 ISO, 252 ISO:1985, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -24,4 +24,132 @@ precheck of 9332ee1fd against d7647f1db: ok (289 s)
   cargo test -p cobaltite-parser --lib: 13 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-rules --test unspecified_sql: 46 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 158 Cache hits 0 Cache misses 5 Non-cacheable calls 153 
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Finished `test` profile [optimized] target(s) in 2.43s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-backend/771d048fd099015b/out/cobaltite_backend-771d048fd099015b)
+  Executable tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/3fbf5bd529643f22/out/backend-3fbf5bd529643f22)
+  Executable tests/changes.rs (/home/ubuntu/t/debug/build/cobaltite-backend/a772def3c1e3df5f/out/changes-a772def3c1e3df5f)
+  Executable tests/dialog.rs (/home/ubuntu/t/debug/build/cobaltite-backend/889280fd20523817/out/dialog-889280fd20523817)
+  Executable tests/hirdb.rs (/home/ubuntu/t/debug/build/cobaltite-backend/e6c83b3420bc345e/out/hirdb-e6c83b3420bc345e)
+  Executable tests/le.rs (/home/ubuntu/t/debug/build/cobaltite-backend/fe89ff8ae5828bed/out/le-fe89ff8ae5828bed)
+  Executable tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-backend/95e79cb8d40fd7b0/out/mq-95e79cb8d40fd7b0)
+  Executable tests/project.rs (/home/ubuntu/t/debug/build/cobaltite-backend/313d11f9be55055e/out/project-313d11f9be55055e)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-backend/771d048fd099015b/out/cobaltite_backend-771d048fd099015b)
+
+running 4 tests
+test grammars::tests::rule_lines_skip_modifiers ... ok
+test index::tests::programs_and_entry_points_named_with_a_prefix_hrlhlhpdfx02_hrlhlhpdf902 ... ok
+test index::tests::the_program_of_a_statement_is_found_up_its_parents ... ok
+test index::tests::the_program_of_calls_by_cics_in_declaratives_and_in_methods ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/3fbf5bd529643f22/out/backend-3fbf5bd529643f22)
+
+running 30 tests
+test unreadable_files_are_errors ... ok
+test xpath_queries ... ok
+test mixed_line_endings_usr002 ... ok
+test incomplete_parse_is_where_the_text_starts_which_could_not_be_parsed ... ok
+test batch_parsing_with_custom_columns ... ok
+test errors_point_at_the_offending_token ... ok
+test semantics_of_types ... ok
+test micro_focus_tabs_of_the_settings_hrcdrhcdirce ... ok
+test semantics_of_a_program_with_a_copybook ... ok
+test storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q ... ok
+test directives_and_copy_statements_have_tokens ... ok
+test a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02 ... ok
+test the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d ... ok
+test basis_points_follow_the_policy_of_the_settings_usr007 ... ok
+test detects_the_dialect_of_a_file ... ok
+test conditions_are_told_without_preprocessing_hrlhlhcomp0l_ngz1742953186086 ... ok
+test outline_of_the_data_division ... ok
+test data_in_and_out_of_a_program ... ok
+test free_format_and_auto_detection ... ok
+test matches_the_java_batch_results ... ok
+test tokens_tree_outline_and_metrics ... ok
+test the_parse_of_a_file_decides_the_line_endings_usr001_usr002 ... ok
+test versions_of_pro_cobol ... ok
+test data_of_another_class_hrlhlhooxt02 ... ok
+test preprocessing_expands_copybooks ... ok
+test constants_which_micro_focus_defines ... ok
+test a_comma_ends_a_picture_hrlhlhclanu904 ... ok
+test whole_cobol85_suite ... ok
+test grammars_from_a_folder ... ok
+test sources_of_a_class_in_any_order_11_3_2_1 ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+     Running tests/changes.rs (/home/ubuntu/t/debug/build/cobaltite-backend/a772def3c1e3df5f/out/changes-a772def3c1e3df5f)
+
+running 1 test
+test changes_give_the_same_analysis ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.82s
+
+     Running tests/dialog.rs (/home/ubuntu/t/debug/build/cobaltite-backend/889280fd20523817/out/dialog-889280fd20523817)
+
+running 4 tests
+test not_for_other_names ... ok
+test control_block ... ok
+test character_mode ... ok
+test by_setting ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/hirdb.rs (/home/ubuntu/t/debug/build/cobaltite-backend/e6c83b3420bc345e/out/hirdb-e6c83b3420bc345e)
+
+running 4 tests
+test names_are_those_of_the_copybook ... ok
+test an_sqlca_of_its_own_comes_first ... ok
+test only_for_hirdb_and_programs_with_sql ... ok
+test names_and_descriptor_areas ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/le.rs (/home/ubuntu/t/debug/build/cobaltite-backend/fe89ff8ae5828bed/out/le-fe89ff8ae5828bed)
+
+running 2 tests
+test codes_fit_their_values ... ok
+test feedback_codes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-backend/95e79cb8d40fd7b0/out/mq-95e79cb8d40fd7b0)
+
+running 1 test
+test mq_copybooks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/project.rs (/home/ubuntu/t/debug/build/cobaltite-backend/313d11f9be55055e/out/project-313d11f9be55055e)
+
+running 17 tests
+test an_include_which_is_a_comment_guid_bd48a3b0 ... ok
+test text_of_copybooks ... ok
+test programs_of_transactions ... ok
+test indexes_and_refreshes ... ok
+test calls_between_files ... ok
+test strict_warns_about_the_syntax_of_others ... ok
+test encodings_do_not_mix ... ok
+test names_of_programs_in_items ... ok
+test editor_text_honours_an_override_of_the_project_hrlhlhpdf205 ... ok
+test calls_between_files_and_unsaved_text ... ok
+test files_with_several_names ... ok
+test data_goes_to_programs_in_other_files ... ok
+test executed_sql ... ok
+test db2_copybooks_and_types ... ok
+test cics_names_without_the_files_of_cics ... ok
+test opentp1_copybooks ... ok
+test oracle_copybooks_unless_the_project_has_its_own ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+   Doc-tests cobaltite_backend
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+pool-run: sccache: Compile requests 394 Cache hits 4 Cache misses 20 Non-cacheable calls 370 

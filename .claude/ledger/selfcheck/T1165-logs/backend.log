@@ -1,10 +1,72 @@
+test grammars::tests::rule_lines_skip_modifiers ... ok
+test index::tests::programs_and_entry_points_named_with_a_prefix_hrlhlhpdfx02_hrlhlhpdf902 ... ok
+test index::tests::the_program_of_a_statement_is_found_up_its_parents ... ok
+test index::tests::the_program_of_calls_by_cics_in_declaratives_and_in_methods ... ok
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
-test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.56s
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
-test text_of_copybooks ... FAILED
-test result: FAILED. 16 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test unreadable_files_are_errors ... ok
+test xpath_queries ... ok
+test mixed_line_endings_usr002 ... ok
+test incomplete_parse_is_where_the_text_starts_which_could_not_be_parsed ... ok
+test batch_parsing_with_custom_columns ... ok
+test errors_point_at_the_offending_token ... ok
+test semantics_of_types ... ok
+test micro_focus_tabs_of_the_settings_hrcdrhcdirce ... ok
+test semantics_of_a_program_with_a_copybook ... ok
+test storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q ... ok
+test directives_and_copy_statements_have_tokens ... ok
+test a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02 ... ok
+test the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d ... ok
+test basis_points_follow_the_policy_of_the_settings_usr007 ... ok
+test detects_the_dialect_of_a_file ... ok
+test conditions_are_told_without_preprocessing_hrlhlhcomp0l_ngz1742953186086 ... ok
+test outline_of_the_data_division ... ok
+test data_in_and_out_of_a_program ... ok
+test free_format_and_auto_detection ... ok
+test matches_the_java_batch_results ... ok
+test tokens_tree_outline_and_metrics ... ok
+test the_parse_of_a_file_decides_the_line_endings_usr001_usr002 ... ok
+test versions_of_pro_cobol ... ok
+test data_of_another_class_hrlhlhooxt02 ... ok
+test preprocessing_expands_copybooks ... ok
+test constants_which_micro_focus_defines ... ok
+test a_comma_ends_a_picture_hrlhlhclanu904 ... ok
+test whole_cobol85_suite ... ok
+test grammars_from_a_folder ... ok
+test sources_of_a_class_in_any_order_11_3_2_1 ... ok
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+test changes_give_the_same_analysis ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.82s
+test not_for_other_names ... ok
+test control_block ... ok
+test character_mode ... ok
+test by_setting ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test names_are_those_of_the_copybook ... ok
+test an_sqlca_of_its_own_comes_first ... ok
+test only_for_hirdb_and_programs_with_sql ... ok
+test names_and_descriptor_areas ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test codes_fit_their_values ... ok
+test feedback_codes ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test mq_copybooks ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+test an_include_which_is_a_comment_guid_bd48a3b0 ... ok
+test text_of_copybooks ... ok
+test programs_of_transactions ... ok
+test indexes_and_refreshes ... ok
+test calls_between_files ... ok
+test strict_warns_about_the_syntax_of_others ... ok
+test encodings_do_not_mix ... ok
+test names_of_programs_in_items ... ok
+test editor_text_honours_an_override_of_the_project_hrlhlhpdf205 ... ok
+test calls_between_files_and_unsaved_text ... ok
+test files_with_several_names ... ok
+test data_goes_to_programs_in_other_files ... ok
+test executed_sql ... ok
+test db2_copybooks_and_types ... ok
+test cics_names_without_the_files_of_cics ... ok
+test opentp1_copybooks ... ok
+test oracle_copybooks_unless_the_project_has_its_own ... ok
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

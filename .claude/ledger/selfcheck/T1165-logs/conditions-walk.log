@@ -1,0 +1,20 @@
+=== conditions
+build 1 NO END within 60 s | red: 
+   HANGS one memory: each constant once | 
+   GREEN a literal is no name | 
+build 2 ran | red: PHC-048g PHC-050f PHC-059d PHC-059e PHC-061d
+   RED   the qualifiers | PHC-059e
+   RED   the items below | PHC-059d
+   RED   VALUE of the item does not count | PHC-061d
+   RED   COMP5: the PICTURE of VARYING | PHC-048g PHC-050f
+build 3 ran | red: PHC-048f PHC-059a PHC-059b PHC-059d PHC-059e PHC-059f PHC-062b
+   GREEN a level 66 below does not count | 
+   RED   the chain | PHC-059a PHC-062b PHC-048f
+   RED   the item after LENGTH OF at all | PHC-059b PHC-059d PHC-059e
+pool-run: sccache: Compile requests 119 Cache hits 0 Cache misses 43 Non-cacheable calls 76 
+--- the two which a neighbour in the same build hid, alone
+=== conditions
+build 1 ran | red: PHC-059f PHC-061e
+   RED   a literal is no name | PHC-059f
+   RED   a level 66 below does not count | PHC-061e
+pool-run: sccache: Compile requests 22 Cache hits 9 Cache misses 9 Non-cacheable calls 4 

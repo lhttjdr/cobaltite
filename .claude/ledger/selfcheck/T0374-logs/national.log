@@ -1,0 +1,1 @@
+nat.cbl:8:1: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine

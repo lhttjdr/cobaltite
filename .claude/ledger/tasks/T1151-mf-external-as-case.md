@@ -2,13 +2,13 @@
 id: T1151
 title: Micro Focus: EXTERNAL AS "rec" and AS "REC" share one record though the letters count
 short: MF：EXTERNAL 名称大小写
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0374-suppress
+branch: t0374-suppress
 depends: []
 claims: []
 progress: 0

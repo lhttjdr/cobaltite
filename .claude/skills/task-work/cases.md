@@ -430,3 +430,7 @@ Every line comes from a review return. Go through the common part and the part o
 - A refusal turned into a warning: which filter, `--for` or JSON path passes only errors?
 - A clause that acts once for the whole statement, written at an entry which is not the first.
 - A remedy for each form of the clause that is refused (SIGN with and without SEPARATE), not for one of them.
+- A name in an item: contained program, name of a routine, and a caller with another directive than the called file, in Java too.
+- A walk over definitions (constants, types, LENGTH OF): one `seen` for the whole walk, a cycle and a long chain as rows; and the item which the name with its qualifiers means, not every item of that name.
+- Pieces of a group which are set one after the other: rows where they are side by side hide that the place is found again; put an item between.
+- Text before PROGRAM-ID, before a header, behind an end: a table over each section and paragraph of each division, with and without the division header.

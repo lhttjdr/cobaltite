@@ -13,8 +13,8 @@ depends: [T0967, T0987, T0886]
 claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
 progress: 95
 actual_min: 195
-commits: [a6cd3a9dd, b3be935ec, 9e5eb39d2, 45495cd67, a8967c4bf]
-batch: 298
+commits: [a6cd3a9dd, b3be935ec, 9e5eb39d2, 45495cd67, a8967c4bf, 817121c9b, 00d007f09, 0e99ec5a9]
+batch: 299
 ---
 
 ## Brief
@@ -22,6 +22,10 @@ batch: 298
 HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has NOCASE, and HRCDRHCDIR3F speaks of upper-case names. Research by version and platform: the default, what CASE does to PROGRAM-ID, CALL literal, ENTRY and CANCEL, and how FOLD-CALL-NAME goes with it. Then implement for platform = unix with the versions whose page says it. Affected: CALL "s" no longer finds S (calls-128); the guide says who, old, new and what to set.
 
 ## Log
+- 2026-12-30 07:57 runtime-engineer: **handed in 0e99ec5a9** on t0997-names-code: CALLS-1358 run in Java (second.cbl with a description without SUB): the same as run and compiled, the row stays yes; it names the WHENEVER ... DO CALL program, which crates/cobaltite-java/tests/sql.rs runs in Java.
+  name_letters 11 passed, whenever_do_call_settles in Java 1 passed, design_cases 5 passed.
+- 2026-12-30 07:41 runtime-engineer: **handed in 00d007f09** on t0997-names-code: the two texts after the pass (design section 7, self-check line 12); docs_contents, manual_pages, design_cases passed. (A message to the PM ends my run, so while T1108 goes on a hand-in is told here.)
+- 2026-12-30 07:37 runtime-engineer: return 1 of the code review (6 points and the doubt) corrected: 817121c9b on t0997-names-code, ready for the next review. 3296 tests in 76 binaries passed, precheck against c935aa488 ok, 0 results of run changed. New programs: calls-1282-, 1294-, 1299-, 1300-, 1304-, 1318-, 1350-… in name_letters_cases.txt, 4 functions in name_letters.rs. Lines "return 1" to "return 6" of selfcheck/T0997-code.tsv.
 - 2026-12-30 07:05 runtime-engineer: Q1 of B298 is in a8967c4bf (written in 9e5eb39d2): a program without PROGRAM-ID has the name of its file as the file is written, with CASE; rows CALLS-1356 and 1357, program calls-1356-phrase.
 - 2026-12-30 07:04 runtime-engineer: handed to the code review, a8967c4bf. P15 and P16 answered; for P16 Java had two defects of its own ("active" of the first program always 0; the names of the programs given only before "invoke"). Precheck against c935aa488 ok.
 - 2026-12-30 05:57 runtime-engineer: second part committed (9e5eb39d2), with Q1 of B298 (name of the file with CASE, CALLS-1356, 1357) and ON EXCEPTION beside a description (CALLS-1358). main d7647f1db merged, not yet compiled. The control runs: 45 conditions switched off one at a time in a copy on the pool. Hand-in expected about 07:00 (the suites need about 45 min after it). cobc 3.2 measured here: sub1, none (CALLS-1359).
@@ -54,7 +58,7 @@ Left:
 - CALLS-251 (the default under UNIX) is T1150, CALLS-1334 (index) T1149.
 - With CASE the name as written is not cut by IDENTIFIERLEN (crates/cobaltite-ir/src/lower.rs, written_name), as before.
 - refused_calls refuses before the run in fewer cases than the design: the statement is then refused when it is reached.
-- apps/cobaltite-cli/src/java.rs:193 compares names on its own; only a warning depends on it.
+- Java, `World::is_routine` (crates/cobaltite-java/src/calls.rs): beside `PROGRAM-ID. cbl_or.`, once a CALL has settled capitals, `CALL "cbl_or"` is the routine, but its arguments are looked at for undefined data as those of a program. Java decides that while translating, in six places (missing.rs, undefined.rs, calls.rs), so both would have to be written there: not small, not done.
 - 45 conditions were switched off one at a time: 24 turned a test red, the rest are named as read, removed or equivalent in the self-check.
 
 Research (docs/evidence/micro-focus.md#mf-case-default):

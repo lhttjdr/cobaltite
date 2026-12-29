@@ -517,3 +517,29 @@ time	task	verb	gate	who	what	back to
 2026-12-30 07:05	T1170	submit	design	a795d6ec0a97f972c	small: staged state, read ahead	
 2026-12-30 07:10	T1170	return	design	ab57f13bca72b1082	BLANK SCREEN not first; CONTROL clears per item; two remedies give two screens; rows of options; told; search	
 2026-12-30 07:09	T0997	return	code	a940153f5b3091374	Java's own copies of the name rule (contained, items, routines, repeated); check silent where the run stops	
+2026-12-30 07:38	T0997	submit	code	aaa8f7169513172cf	817121c9b	
+2026-12-30 07:39	T0997	return	code	a940153f5b3091374	small: two texts (design line 208, a stale line of the self-check); the code passes	
+2026-12-30 07:40	T1165	submit	design	a20e41030ff5681e4	small: 75ab847b8	
+2026-12-30 07:40	T1165	return	design	af7242a2a37f9db9a	small: VARYING with a constant of a copybook told but not done	
+2026-12-30 07:41	T1171	submit	study	a85729c6ad8f3c81e	studies/T1171.md	
+2026-12-30 07:41	T1172	submit	study	a85729c6ad8f3c81e	studies/T1172.md	
+2026-12-30 07:41	T1161	submit	study	a85729c6ad8f3c81e	studies/T1161.md	
+2026-12-30 07:41	T0651	submit	study	a85729c6ad8f3c81e	studies/T0651.md	
+2026-12-30 07:41	T0816	submit	study	a85729c6ad8f3c81e	studies/T0816.md	
+2026-12-30 07:41	T0374	submit	study	a85729c6ad8f3c81e	studies/T0374.md	
+2026-12-30 07:41	T1151	submit	study	a85729c6ad8f3c81e	studies/T1151.md	
+2026-12-30 07:40	T1165	submit	code	a20e41030ff5681e4	75ab847b8 (entered late)	
+2026-12-30 07:42	T1165	return	code	a6ff34113a0f5e2c6	endless recursion through LENGTH OF; wrong item by name; old reason in the evidence (entered late)	
+2026-12-30 07:46	T1169	submit	design	a436cbbf8ccdae318	small: 55cb6a0b5	
+2026-12-30 07:46	T1169	submit	code	a436cbbf8ccdae318	small: 55cb6a0b5 (entered late)	
+2026-12-30 07:47	T1169	return	design	a684355f46be0cd11	one cause: PROGRAM-ID skipped by the grammar behind any section: check silent	
+2026-12-30 07:52	T1170	submit	design	a795d6ec0a97f972c	small: 7ba2e5bbe	
+2026-12-30 07:52	T1170	submit	code	a795d6ec0a97f972c	small: 7ba2e5bbe (entered late, PASS by a6ff34113a0f5e2c6 at 07:54)	
+2026-12-30 07:53	T1170	return	design	ab57f13bca72b1082	nearest CONTROL does not win for BLANK SCREEN; two stale lines	
+2026-12-30 07:55	T0997	submit	code	aaa8f7169513172cf	small: 00d007f09, two texts	
+2026-12-30 07:55	T0997	pass	code	a940153f5b3091374	00d007f09	
+2026-12-30 07:55	T0997	submit	unit	aaa8f7169513172cf	run18, precheck3 on 817121c9b; after it design only	
+2026-12-30 07:56	T0997	return	unit	a4c3cbe01dfbf4793	CALLS-1358 claims Java, its test does not run it	code
+2026-12-30 08:07	T1137	submit	code	a27f30c7bd44c778d	small: 610184bb1, b2407d84e (integration case 42)	
+2026-12-30 08:07	T1137	pass	code	a51cb69a03f57039a	610184bb1 PASS with the second commit for GnuCOBOL	
+2026-12-30 08:07	T1137	submit	unit	a27f30c7bd44c778d	evaluate_when 14, gnucobol 40, looks 15, micro_focus 166; full test follows	

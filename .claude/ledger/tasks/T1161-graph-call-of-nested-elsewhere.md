@@ -2,13 +2,13 @@
 id: T1161
 title: Graph: a CALL is joined to a program contained in another file, which only its container can call
 short: 图：CALL 错连到别的文件里的嵌套程序
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1161-graph-calls
+branch: t1161-graph-calls
 depends: []
 claims: []
 progress: 0
@@ -22,6 +22,7 @@ crates/cobaltite-graph/src/calls.rs:443, is_there :580. HRLHLHCLANU008: only its
 ## Log
 
 ## Time
+- 2026-12-30 07:43 → (open) runtime-engineer
 
 ## Result
 

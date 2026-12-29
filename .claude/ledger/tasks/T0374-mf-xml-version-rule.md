@@ -6,9 +6,9 @@ priority: high
 size: S
 actual_min: 0
 progress: 0
-state: planned
-worktree: ../koopa-rs-t0374-mf-xml-version-rule
-branch: t0374-mf-xml-version-rule
+state: running
+worktree: ../koopa-rs-t0374-suppress
+branch: t0374-suppress
 depends: T0364
 claims: crates/cobaltite-rules MF rules files, markup lowering
 batch: 299
@@ -20,6 +20,8 @@ estimate_h: 1
 Split from T0364 (tasks/T0364-ub-xml-json.md Result): the Micro Focus behaviour behind the retired UXJ026 differs by product version (GUID-EA039140), so it belongs in the version rules, with tests per version.
 
 ## Time
+
+- 2026-12-30 07:41 → (open) runtime-engineer
 
 ## Log
 
