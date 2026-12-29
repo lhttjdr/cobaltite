@@ -471,7 +471,7 @@ fn short_record(name: &str, statements: &str, expected: &str, ends: Ends) {
         name,
         &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
         "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n01 G.\n 05 T PIC X OCCURS 6.\n01 H.\n 05 TN PIC 9 OCCURS 6.",
-        "01 S PIC XX.\n01 L PIC 9.\n01 GI.\n 02 I PIC 9 VALUE 0.\n01 W PIC X(6).\n01 XWS VALUE ALL '-'.\n 02 XW PIC X(6) OCCURS 2.",
+        "01 S PIC XX.\n01 L PIC 9.\n01 GI.\n 02 I PIC 9 VALUE 0.\n01 W PIC X(6).\n01 XWS VALUE ALL '-'.\n 02 XW PIC X(6) OCCURS 2.\n01 XWN REDEFINES XWS.\n 02 XI PIC 9.",
         &format!("OPEN OUTPUT F. MOVE '{record}' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n{statements}.\nDISPLAY 'after'. GOBACK."),
     );
     let group = [vec![source.clone()]];
@@ -512,24 +512,39 @@ fn marks_of_initialize_at_its_operation() {
     short_record("LOOKCARR", by_item, "------\n", With("XW is used, but READ left it undefined"));
 }
 
+/// The SQLCA of a statement whose answer does not tell the rows, moved to `@TO`.
+const SQL_MOVED: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. @NAME.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+    01 SQLCA. 05 SQLCODE PIC S9(9) COMP-5. 05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70).\n\
+    05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5. 05 SQLWARN. 10 SQLWARN0 PIC X. 05 SQLEXT. 10 SQLSTATE PIC X(5).\n\
+    01 SVS.\n 02 SV OCCURS 2.\n  03 FILLER PIC X(76).\n  03 E PIC S9(9) COMP-5 OCCURS 6.\n  03 FILLER PIC X(6).\n@INDEX\n\
+    PROCEDURE DIVISION.\nMOVE LOW-VALUES TO SVS\n@SET\nEXEC SQL DELETE FROM T1 END-EXEC\nMOVE SQLCA TO @TO\n\
+    IF I = 0 DISPLAY 'none' END-IF\nIF E(2 3) = 0 DISPLAY 'zero' END-IF\nIF E(1 3) = 0 DISPLAY 'zero' END-IF\nDISPLAY 'after' GOBACK.\n";
+
 /// CALLS-1370: each receiver of a MOVE gets the marks of what is sent right after its own store, before a later one changes its subscript.
 #[test]
 fn marks_of_a_move_at_each_receiver() {
     let undefined = With("XW is used, but READ left it undefined");
     short_record("LOOKFIRST", "2BC| MOVE 1 TO I MOVE R TO XW(I) GI DISPLAY I DISPLAY XW(2) DISPLAY XW(1)", "2\n------\n", undefined);
     short_record("LOOKLAST", "2BC| MOVE 1 TO I MOVE R TO GI XW(I) DISPLAY I DISPLAY XW(1) DISPLAY XW(2)", "2\n------\n", undefined);
+    // The receiver has its own subscript in it: the marks go to the element which was stored.
+    short_record("LOOKOWN", "2BC| MOVE 1 TO XI MOVE R TO XW(XI) DISPLAY XI DISPLAY XW(2) DISPLAY XW(1)", "2\n------\n", undefined);
     // The same for what EXEC SQL left not known: I is 0 after it.
     let toml = "format = 1\nother-sql = { sqlcode = 0 }\n";
-    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. LOOKSQLM.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
-        01 SQLCA. 05 SQLCODE PIC S9(9) COMP-5. 05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70).\n\
-        05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5. 05 SQLWARN. 10 SQLWARN0 PIC X. 05 SQLEXT. 10 SQLSTATE PIC X(5).\n\
-        01 SVS.\n 02 SV OCCURS 2.\n  03 FILLER PIC X(76).\n  03 E PIC S9(9) COMP-5 OCCURS 6.\n  03 FILLER PIC X(6).\n01 GI.\n 02 I PIC 99 COMP-5 VALUE 1.\n01 GX REDEFINES GI PIC X.\n\
-        PROCEDURE DIVISION.\nMOVE LOW-VALUES TO SVS\nEXEC SQL DELETE FROM T1 END-EXEC\nMOVE SQLCA TO SV(I) GI\n\
-        IF I = 0 DISPLAY 'none' END-IF\nIF E(2 3) = 0 DISPLAY 'zero' END-IF\nIF E(1 3) = 0 DISPLAY 'zero' END-IF\nDISPLAY 'after' GOBACK.\n";
+    let program = |name: &str, index: &str, set: &str, to: &str| {
+        SQL_MOVED.replacen("@NAME", name, 1).replacen("@INDEX", index, 1).replacen("@SET", set, 1).replacen("@TO", to, 1)
+    };
+    let own = "01 SVN REDEFINES SVS.\n 02 I PIC 99 COMP-5.";
+    let sources = [
+        program("LOOKSQLM", "01 GI.\n 02 I PIC 99 COMP-5 VALUE 1.\n01 GX REDEFINES GI PIC X.", "", "SV(I) GI"),
+        program("LOOKSQLO", own, "MOVE 1 TO I", "SV(I)"),
+    ];
     let not_known = "is used, but what is in it is not known, as it comes from the description of the input, which has no `row-count`";
-    let (ours, why) = interpreted_with(source, toml, Dialect::MicroFocus);
-    assert!(ours == "none\nzero\n" && why.as_ref().is_some_and(|w| w.contains(not_known)), "the interpreter shows {ours} and tells {why:?}: {source}");
-    java_ends(&shown_with("looks-sql-move", toml, &[source.to_string()], Dialect::MicroFocus).concat(), "none\nzero\n", With(not_known), source);
+    let shown = shown_with("looks-sql-move", toml, &sources, Dialect::MicroFocus);
+    for (source, theirs) in sources.iter().zip(&shown) {
+        let (ours, why) = interpreted_with(source, toml, Dialect::MicroFocus);
+        assert!(ours == "none\nzero\n" && why.as_ref().is_some_and(|w| w.contains(not_known)), "the interpreter shows {ours} and tells {why:?}: {source}");
+        java_ends(theirs, "none\nzero\n", With(not_known), source);
+    }
 }
 
 /// CALLS-1217 and 1218: what a READ of a shorter record left undefined, by the variable of a loop.

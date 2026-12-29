@@ -382,21 +382,25 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// Before a move stores into `to`: the number of the marks which this gets then, and its area. Where storing changes what tells where `to`
-    /// is, that is a variable.
+    /// Before a move stores into `to`: the number of the marks which this gets then, and its area.
     pub(crate) fn area_for_marks(&mut self, to: &Place) -> Result<Option<(usize, String)>> {
         let Some(moving) = self.moving else { return Ok(None) };
         let Some(n) = self.taken.iter().position(|t| std::ptr::eq(*t, moving)) else { return Ok(None) };
         let element = self.element_of(to)?;
-        let mut area = self.watched_area(element.as_ref().unwrap_or(to))?.expect("what a watched item is moved to is watched");
+        let area = self.watched_area(element.as_ref().unwrap_or(to))?.expect("what a watched item is moved to is watched");
+        Ok(Some((n, self.found_before(to, area))))
+    }
+
+    /// The area of a receiver, found before it is stored: a variable, where storing changes what tells where it is.
+    pub(crate) fn found_before(&mut self, to: &Place, area: String) -> String {
         let mut places = Vec::new();
         crate::data::place(to, &mut places);
         if places[1..].iter().any(|p| self.can_touch(p, to)) {
             let name = self.method.names.add("receiver");
             self.method.line(format!("Cobol.Area {name} = {area};"));
-            area = name;
+            return name;
         }
-        Ok(Some((n, area)))
+        area
     }
 
     /// After it: the marks.

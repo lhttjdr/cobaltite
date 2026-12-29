@@ -306,16 +306,24 @@ impl Translator<'_> {
         to.iter().all(gets)
     }
 
-    /// After the MOVE has stored into `t`: this gets the marks. The sending item has them again after all receivers.
-    pub fn give_not_known(&mut self, taken: &str, from: &Operand, t: &Place) -> Result<()> {
+    /// Before the MOVE stores into `t`: its area, if it gets what is not known.
+    pub(crate) fn area_for_not_known(&mut self, t: &Place) -> Result<Option<String>> {
+        if self.not_known.is_none() {
+            return Ok(None);
+        }
         let area = self.area_of(t.item.expect("an item in an area"), t)?;
+        Ok(Some(self.found_before(t, area)))
+    }
+
+    /// After it: this area gets the marks. The sending item has them again after all receivers.
+    pub(crate) fn give_not_known(&mut self, from: &Operand, t: &Place, area: Option<String>) {
+        let (Some(taken), Some(area)) = (self.not_known.clone(), area) else { return };
         // Another form of a number of the SQLCA: nothing of it is known.
         let is_count = matches!(from, Operand::Item(from) if unknown::moves_number(self.ir, from, t));
         self.method.line(match is_count {
             true => format!("{taken}.toAll({area}, {});", quoted_text(&t.name)),
             false => format!("{taken}.to({area});"),
         });
-        Ok(())
     }
 
     /// Whether the characters of a place are a `Cobol.Area` of a size which is known here.
