@@ -82,7 +82,10 @@ fn the_example_of_the_guide() {
     assert_eq!(f.passes(run.trim().strip_prefix("cobaltite ").unwrap()), ("'\n".to_string(), String::new()));
     let (text, _) = f.passes(why.trim().strip_prefix("cobaltite ").unwrap());
     let path = std::fs::canonicalize(f.0.join("our.toml")).unwrap();
-    assert!(text.starts_with("For MF:VC-2.3-U2-OURS:\n\nrun.quote = \"apostrophe\"\n  evidence: -\n  from ") && text.contains(&format!("{}:12, from VC-2.3-U2-OURS on\n    Our handbook, page 7.\n", path.display())), "{text}");
+    // Windows gives the path with \\?\ before it, which no message has.
+    let path = path.display().to_string();
+    let path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    assert!(text.starts_with("For MF:VC-2.3-U2-OURS:\n\nrun.quote = \"apostrophe\"\n  evidence: -\n  from ") && text.contains(&format!("{}:12, from VC-2.3-U2-OURS on\n    Our handbook, page 7.\n", path)), "{text}");
     assert!(text.contains("  in place of \"quotation-mark\" from MF-run:"), "{text}");
     // In a project.
     f.write("cobaltite.toml", blocks(&PAGES[0], "toml")[1]);

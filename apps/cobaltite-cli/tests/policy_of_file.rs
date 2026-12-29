@@ -583,6 +583,8 @@ fn examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03() {
     });
     assert_eq!((&pages[0], &pages[0]), (&pages[1], &pages[2]));
     let (blocks, message) = &pages[0];
+    // The guide has the path as Linux and macOS write it.
+    let message = &message.replace("lib/EDGES.cbl", &["lib", "EDGES.cbl"].join(std::path::MAIN_SEPARATOR_STR));
     let [statements, first, second] = &blocks[..] else { panic!("{blocks:?}") };
     let program = |name: &str, procedure: &str| {
         format!(
