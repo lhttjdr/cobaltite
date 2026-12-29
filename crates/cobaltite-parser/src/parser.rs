@@ -128,6 +128,14 @@ impl Message {
     pub fn unparsed_position(&self) -> Option<&Position> {
         self.unparsed.as_ref().map(|t| t.start())
     }
+
+    /// The text, with where the text starts which could not be parsed, if the message tells it.
+    pub fn full_text(&self) -> String {
+        match self.unparsed_position() {
+            Some(u) => format!("{} The text which could not be parsed starts at {}:{}.", self.text, u.linenumber, u.position_in_line),
+            None => self.text.clone(),
+        }
+    }
 }
 
 impl fmt::Display for Message {

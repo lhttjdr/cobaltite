@@ -1264,10 +1264,7 @@ fn messages(file: &Path, results: &ParseResults) -> String {
 /// The messages of the parser for --json. Those of --strict which check counts are errors.
 fn json_messages(paths: &json::Paths, file: &Path, results: &ParseResults, strict: &[(cobaltite_core::data::TokenRef, String)]) -> Vec<serde_json::Value> {
     let at = |m: &cobaltite_parser::Message| m.token.as_ref().map_or_else(|| paths.file(file), |t| paths.token(file, t));
-    let text = |m: &cobaltite_parser::Message| match m.unparsed_position() {
-        Some(u) => format!("{} The text which could not be parsed starts at {}:{}.", m.text, u.linenumber, u.position_in_line),
-        None => m.text.clone(),
-    };
+    let text = cobaltite_parser::Message::full_text;
     let counted = |m: &cobaltite_parser::Message| {
         m.token.as_ref().is_some_and(|t| strict.iter().any(|(s, text)| std::rc::Rc::ptr_eq(s, t) && *text == m.text))
     };

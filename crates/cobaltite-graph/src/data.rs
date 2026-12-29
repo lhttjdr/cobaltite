@@ -3,7 +3,7 @@
 //! (`USES`, from `Program::uses`), and which writes may reach which reads (`Definitions`,
 //! `DEFINES_INTO`, `REACHES`), over the control flow between the statements of the blocks.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -22,7 +22,7 @@ use crate::control::{Cfg, Node};
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool, sizes: bool, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &crate::shared::Shared, &crate::address::Addresses)) -> BTreeSet<usize> {
     for (i, p) in model.programs.iter().enumerate() {
-        items(g, places, p, &ids[i], &data_ids[i], sizes, &|item| crate::shared::is_external(p, item));
+        items(g, places, p, &ids[i], &data_ids[i], sizes, &|item| crate::shared::is_external(p, item) || crate::shared::is_open(p, item));
         files(g, places, p, &ids[i], &data_ids[i]);
     }
     // The uses of each program's statements, with the program of the item.
@@ -46,7 +46,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         if with_reaches {
             let pairs = |is_called: bool| reaches(model, q, &cfgs[q], list, (shared, addresses), &again, is_called);
             let found = pairs(again.is_called(q));
-            if again.may_be_called(q) && pairs(true) != found || crate::again::may_come_round(&model.programs[q], &calls[q]) && has_kept(model, q, list, &again) {
+            if again.may_be_called(q) && pairs(true) != found || crate::again::may_come_round(model, q, calls, &again) && has_kept(model, q, &again) {
                 left.insert(q);
             }
             // Each read of an item, with the writes that reach it.
@@ -66,12 +66,13 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     left
 }
 
-/// Whether a program writes and reads an item whose storage stays from one call to the next.
-fn has_kept(model: &Model, q: usize, list: &[(usize, &Use)], again: &crate::again::Again) -> bool {
-    let kept = |reads: bool| -> BTreeSet<(usize, usize)> {
+/// Whether an item of a program whose storage stays from one call to the next is written and read, by it or by one in it.
+fn has_kept(model: &Model, q: usize, again: &crate::again::Again) -> bool {
+    let p = &model.programs[q];
+    let kept = |reads: bool| -> BTreeSet<usize> {
         let is = |a: Access| if reads { !matches!(a, Access::Write | Access::Length) } else { !matches!(a, Access::Read | Access::Length) };
-        let roots = list.iter().filter(|(_, u)| is(u.access)).map(|&(owner, u)| (owner, storage_root(&model.programs[owner], u.item)));
-        roots.filter(|&(owner, root)| owner == q && model.programs[q].flow.entries.iter().any(|&e| again.is_kept(model, owner, root, e))).collect()
+        let roots = p.uses.iter().filter(|u| u.step.is_some() && is(u.access)).map(|u| storage_root(p, u.item));
+        roots.filter(|&root| p.flow.entries.iter().any(|&e| again.is_kept(model, q, root, e))).collect()
     };
     !kept(true).is_disjoint(&kept(false))
 }
@@ -328,6 +329,38 @@ pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tr
         _ => None,
     };
     files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
+}
+
+/// [MF] The reasons `pointer`, for the storage at an address which is not known, and `option`, for a FDCLEAR which is refused:
+/// the statement may clear the record area.
+pub(crate) fn storage_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let p = &programs[q];
+    let of_step = |s: &cobaltite_semantics::flow::Step| match &s.kind {
+        StepKind::Statement(t) => Some(Rc::as_ptr(t)),
+        _ => None,
+    };
+    let statements: HashSet<*const Tree> = p.flow.steps.iter().filter_map(of_step).collect();
+    let mut out: HashMap<*const Tree, Vec<&'static str>> = HashMap::new();
+    for d in &p.unknown_dereferences {
+        let mut around = std::iter::successors(Some(d.node.clone()), |n| n.parent()).map(|n| Rc::as_ptr(&n));
+        if let Some(at) = around.find(|at| statements.contains(at)) {
+            out.insert(at, vec!["pointer"]);
+        }
+    }
+    for owner in programs {
+        let clears = |u: &&Use| u.program == q && u.implicit && u.may_keep && owner.items[owner.record_of(u.item)].file.is_some();
+        for u in owner.uses.iter().filter(clears) {
+            let Some(StepKind::Statement(t)) = u.step.map(|s| &p.flow.steps[s].kind) else { continue };
+            let is = |name: &str| t.child_named(name).is_some();
+            if is("writeStatement") && p.may_clear.after_write || is("openStatement") && p.may_clear.after_open {
+                let all = out.entry(Rc::as_ptr(t)).or_default();
+                if !all.contains(&"option") {
+                    all.push("option");
+                }
+            }
+        }
+    }
+    out
 }
 
 fn fd_id(prog: &str, file: &str) -> String {

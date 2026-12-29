@@ -470,17 +470,23 @@ fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
 }
 
 /// `docs/using/unused-values.md`: the remarks about the items of its programs are those which it tells, in each language (Pro*COBOL
-/// Programmer's Guide 10.2, 6-3 to 6-9 and 6-16; HRLHLHDPF602; RM/COBOL Language Reference 12, p. 283).
+/// Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; RM/COBOL Language Reference 12, p. 283).
 #[test]
 fn unused_values_as_the_guide_tells() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n"));
+    // The example of DAT002 has a test of its own.
+    let pages = pages.map(|p| p.split("\n## ").filter(|s| !s.contains("program-id. pays.")).collect::<Vec<_>>().join("\n## "));
     let programs = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>());
-    assert!(programs[0].len() == 3 && programs.iter().all(|p| *p == programs[0]));
+    assert!(programs[0].len() == 6 && programs.iter().all(|p| *p == programs[0]));
     let work = std::env::temp_dir().join(format!("cobaltite-unused-values-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let new = ["AMOUNT is used, but never given a value", "RESULT is given a value, but it is never used"];
-    let of: [(&str, &[&str]); 3] = [("--dialect MF --sql oracle", &new), ("--dialect MF", &[]), ("--dialect RM", &[])];
+    // `T(1)::E(2)` (HRLHLHCLANU045F001), and the statements after GETTER (GUID-DC9A6B61).
+    let of_group = ["F is used, but never given a value", "E is given a value, but it is never used"];
+    let of_getter = ["SEEN is given a value, but it is never used", "RATE is used, but never given a value"];
+    let of: [(&str, &[&str]); 6] =
+        [("--dialect MF --sql oracle", &new), ("--dialect MF --sql oracle", &[]), ("--dialect MF", &[]), ("--dialect RM", &[]), ("--dialect MF", &of_group), ("--dialect MF", &of_getter)];
     for (i, (options, expected)) in of.into_iter().enumerate() {
         let file = work.join(format!("p{i}.cbl"));
         std::fs::write(&file, &programs[0][i]).unwrap();
@@ -491,6 +497,39 @@ fn unused_values_as_the_guide_tells() {
             let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
             let found: Vec<&str> = text.lines().filter(|l| l.contains("[DAT001]") || l.contains("[DAT003]")).collect();
             assert!(found.len() == expected.len() && expected.iter().all(|e| found.iter().any(|l| l.contains(e))), "{command} {options}: {text}");
+            // `SELF::TOTAL` names the item (GUID-C5989ABA).
+            assert!(!text.contains("TOTAL"), "{command} {options}: {text}");
+        }
+    }
+    std::fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/unused-values.md`: the item which one CALL has after USING and after RETURNING, and which the program uses, has the
+/// remark which each language tells, and none with a value before the CALL (HRLHLHPDF804).
+#[test]
+fn item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let sections = ["", "zh/", "ja/"].map(|l| {
+        let page = std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n");
+        page.split("\n## ").find(|s| s.contains("program-id. pays.")).unwrap().to_string()
+    });
+    let programs = sections.each_ref().map(|s| s.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0);
+    assert!(programs.iter().all(|p| *p == programs[0]));
+    let remark = "AMOUNT is used by SUB, but it is not given a value before that";
+    assert!(sections.iter().all(|s| s.contains("`cobaltite check --dialect MF`") && s.contains(&format!("| `amount` | `{remark}` |"))));
+    let call = "           call \"sub\"";
+    assert!(programs[0].contains(call));
+    let with_value = programs[0].replace(call, &format!("           move 1 to amount\n{call}"));
+    let work = std::env::temp_dir().join(format!("cobaltite-item-twice-{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
+    let file = work.join("pays.cbl");
+    for (program, expected) in [(programs[0], &[remark][..]), (with_value.as_str(), &[][..])] {
+        std::fs::write(&file, program).unwrap();
+        for command in ["check", "lint"] {
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", "MF"]).arg(&file).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            let found: Vec<&str> = text.lines().filter(|l| ["[DAT001]", "[DAT002]", "[DAT003]"].iter().any(|c| l.contains(c))).collect();
+            assert!(found.len() == expected.len() && expected.iter().zip(&found).all(|(e, l)| l.contains("[DAT002]") && l.contains(e)), "{command}: {text}");
         }
     }
     std::fs::remove_dir_all(&work).unwrap();

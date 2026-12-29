@@ -297,7 +297,7 @@ OpenESQL 的关键字（HRDBRHESQL14：自身的 130 个，ODBC 的 239 个；BK
 
 - Enterprise Developer 2.2 的 update 1 和 update 2 的每个语法图都与 2.2 相同（页面只在 HTML 头部、正文语言和示例的引号上不同）。
 - `PERSIST`（BKDBDBESQLS027）：Enterprise Developer 2.1 到 2.3 在“构文は次のとおりです”（The syntax is:）之后用一行给出 `PERSIST cursor_name TO xml_destination`，即 3.0 的语句，没有 `AT`；其规格现为 `BKDBDBESQLS027a@2.1-3.0`。
-- 有的页面把主变量写作 `:row_count`、有的写作 `:host_integer`（HRDBRHESQL0F、0G、0H、10），或者画的线长一个字符（HRDBRHESQL11），语法相同，只用一个规格。
+- 有的页面把宿主变量写作 `:row_count`、有的写作 `:host_integer`（HRDBRHESQL0F、0G、0H、10），或者画的线长一个字符（HRDBRHESQL11），语法相同，只用一个规格。
 
 各版本的差异：
 

@@ -546,6 +546,8 @@ fn commareas_which_are_missing() {
     cics("LINK PROGRAM('SUB')", AREA, "DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB') CHANNEL('C')", AREA, "DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB')", AREA, "IF EIBCALEN > 0 DISPLAY CA-1.", &[]);
+    // A name which begins as EIBCALEN is not it.
+    cics("LINK PROGRAM('SUB')", &format!("{AREA} 01 EIBCALEN2 PIC 9."), "IF EIBCALEN2 > 0 DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB')", AREA, "CONTINUE.", &[]);
     let unused = "SUB does not use DFHCOMMAREA, but gets V";
     cics("XCTL PROGRAM('SUB') COMMAREA(V)", P, "CONTINUE.", &[unused]);
@@ -829,6 +831,32 @@ fn an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602() {
     };
     assert_eq!(on("MOVE 2 TO Q. ADD 1 TO P."), [] as [&str; 0]);
     assert_eq!(on("DISPLAY P."), [needed]);
+}
+
+/// [MF] A program without RETURNING in its header gives the item of the CALL a value only when it comes back, from the system area
+/// (HRLHLHPDF804): what it uses of the same item through USING was not given a value by that.
+#[test]
+fn value_of_the_system_area_comes_after_the_program_hrlhlhpdf804() {
+    let of = |caller: &str, using: &str, sub: &str| findings_of(Dialect::MicroFocus, caller, P, using, sub);
+    let early = "A is used by SUB, but it is not given a value before that";
+    let call = "CALL 'SUB' USING A RETURNING A. DISPLAY A. STOP RUN.";
+    for sub in ["DISPLAY P. MOVE 3 TO RETURN-CODE.", "ADD 1 TO P.", "DISPLAY P."] {
+        assert_eq!(of(call, " USING P", sub), [early], "{sub}");
+        assert_eq!(of(&call.replace("RETURNING", "GIVING"), " USING P", sub), [early], "{sub}");
+        // It has a value.
+        assert_eq!(of(&format!("MOVE 1 TO A. {call}"), " USING P", sub), [] as [&str; 0], "{sub}");
+    }
+    // It does not need it, or gives it a value itself, by the same parameter or by another.
+    assert_eq!(of(call, " USING P", "GOBACK."), [] as [&str; 0]);
+    assert_eq!(of(call, " USING P", "MOVE 2 TO P. DISPLAY P."), [] as [&str; 0]);
+    assert_eq!(of("CALL 'SUB' USING A A RETURNING A. DISPLAY A. STOP RUN.", " USING P Q", "MOVE 2 TO P. DISPLAY Q."), [] as [&str; 0]);
+    // With RETURNING in its header the two are one storage while it runs.
+    assert_eq!(of(call, " USING P RETURNING Q", "MOVE 2 TO Q. DISPLAY P."), [] as [&str; 0]);
+    // A group and its field; the program passes both on.
+    assert_eq!(findings_of(Dialect::MicroFocus, "CALL 'SUB' USING G RETURNING G1. DISPLAY G. STOP RUN.", "01 P PIC X(4).", " USING P", "DISPLAY P. MOVE 3 TO RETURN-CODE."), ["G is used by SUB, but it is not given a value before that"]);
+    let files = [("MAIN", "", "CALL 'SUB' USING A. DISPLAY A. STOP RUN."), ("SUB", " USING P", "CALL 'SUB2' USING P RETURNING P."), ("SUB2", " USING Q", "DISPLAY Q.")]
+        .map(|(name, using, procedure)| units_of(&program(name, P, using, procedure), Dialect::MicroFocus));
+    assert_eq!(link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>(), ["A is used by SUB, but never given a value"]);
 }
 
 /// [MF] An item which only RETURNING of a CALL gives a value, and which nothing uses: the remark is there if the program is known and

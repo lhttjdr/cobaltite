@@ -151,6 +151,30 @@ pub fn high_low_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
         return None;
     }
     let mut out = vec![(qualified.child_named("dataName")?, qualified.children_named("subscript"))];
+    out.extend(members_with_subscripts(members, false)?);
+    Some(out)
+}
+
+/// [MF] The names after `SELF::`, `TYPE C::` or `C::`, as those of [`high_low_names`] without the first. They are data only if
+/// the last one is resolved to an item, a condition or a constant. After SELF a name can be a literal, as in `self::"gpa"` (GUID-C5989ABA of
+/// Enterprise Developer 11.0). `None` if there is anything else, as a subscript in square brackets.
+pub fn member_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
+    if !node.is_node_named("managedExpression") {
+        return None;
+    }
+    let parts: Vec<Rc<Tree>> = node.children().into_iter().filter(|c| !c.is_token()).collect();
+    let (first, members) = parts.split_first()?;
+    let is_base = ["type", "identifier_format2", "identifier_format6"].iter().any(|n| first.is_node_named(n));
+    if members.is_empty() || !is_base || !members.iter().all(|m| m.is_node_named("memberAccess")) {
+        return None;
+    }
+    members_with_subscripts(members, first.is_node_named("identifier_format6"))
+}
+
+/// The names of `memberAccess` nodes, each with its subscripts.
+fn members_with_subscripts(members: &[Rc<Tree>], takes_literals: bool) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
+    let own = |n: &Tree| n.children().into_iter().filter(|c| !c.is_token()).collect::<Vec<_>>();
+    let mut out = Vec::new();
     for (i, m) in members.iter().enumerate() {
         // A reference modification after the last one (see [`high_low_modifier`]).
         let mut parts = own(m);
@@ -174,7 +198,7 @@ pub fn high_low_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
             }
             _ => return None,
         };
-        if !member.is_node_named("memberName") || !is_word(&text_of(&member)) {
+        if !member.is_node_named("memberName") || !takes_literals && !is_word(&text_of(&member)) {
             return None;
         }
         out.push((member, arguments));
@@ -227,6 +251,17 @@ pub(crate) fn all_below(node: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
 
 pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { first_below(c, name) })
+}
+
+/// Whether a method, property or iterator has the name, which METHOD-ID can give as a literal (HRLHLHPDFX06).
+pub fn is_member_called(p: &crate::Program, name: &str) -> bool {
+    let of_literal = || {
+        let heading = first_below(&p.node, "methodIdParagraph")?;
+        let literal = heading.child_named("alphanumericLiteral")?;
+        Some(name_of(&literal).trim_matches(['"', '\'']).to_string())
+    };
+    let own = Some(p.name.trim()).filter(|n| !n.is_empty()).map(String::from).or_else(of_literal);
+    own.is_some_and(|own| own.eq_ignore_ascii_case(name))
 }
 
 /// Whether a word is in the node's text.

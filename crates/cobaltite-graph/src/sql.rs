@@ -280,12 +280,20 @@ fn given_by(list: &Rc<Tree>) -> Given {
     given
 }
 
+/// Whether COLUMNS of JSON_TABLE has a column of this name, itself or in NESTED PATH. A name with a digit is several tokens.
+fn has_json_column(columns: &Rc<Tree>, name: &str) -> bool {
+    columns.children().iter().any(|c| match c.is_node_named("jsonColumnSpec") {
+        true => c.child_named("identifier").is_some_and(|i| all_text_upper(&i) == name),
+        false => has_json_column(c, name),
+    })
+}
+
 /// Whose column `name` of a query is: of no table if its list names it, as the columns of the list are found in it; of a
 /// table if `*` gives it from there. None if the query surely does not give it.
 fn column_of_query(query: &Rc<Tree>, name: &str, depth: usize) -> Option<Owner> {
     if query.is_node_named("jsonTable") {
         let columns = below(query, "jsonColumnsClause")?;
-        return columns.tokens().iter().any(|t| t.text().trim().to_uppercase() == name).then_some(Owner::NoTable);
+        return has_json_column(&columns, name).then_some(Owner::NoTable);
     }
     let select = own_select(query).filter(|_| depth > 0);
     let Some((select, list)) = select.and_then(|s| s.child_named("selectList").map(|l| (s, l))) else {

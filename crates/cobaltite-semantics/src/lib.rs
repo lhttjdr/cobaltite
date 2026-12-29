@@ -72,7 +72,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, share_storage, Access, Use};
-pub use syntax::{at_pointer, high_low_modifier, high_low_names, is_copied, screen_at, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
+pub use syntax::{at_pointer, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -172,6 +172,23 @@ pub struct Dereference {
     pub record: ItemId,
 }
 
+/// [MF] When the record area of a file may be cleared by a FDCLEAR which is refused (HRCDRHCDIR35).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MayClear {
+    pub after_write: bool,
+    /// FDCLEAR"2": also after "the first OPEN", of which the page does not tell more.
+    pub after_open: bool,
+}
+
+/// [MF] A dereference of a pointer whose storage is not known, as the pointer has no type, or the type is of a program
+/// which contains this one, or does not have the name.
+#[derive(Clone, Debug)]
+pub struct UnknownDereference {
+    /// The `pointerDereference`, or the name with `::`.
+    pub node: Rc<Tree>,
+    pub pointer: Rc<Tree>,
+}
+
 #[derive(Debug)]
 pub struct Program {
     pub name: String,
@@ -207,6 +224,11 @@ pub struct Program {
     /// Options and other directives which are not supported, and why. They are in the program, before
     /// it, or after it if it is the last one.
     pub refused: Vec<(Rc<Tree>, String)>,
+    /// Why options are refused which come before the end of the program, also those before an earlier one: what they would
+    /// change is not known.
+    pub refused_options: Vec<String>,
+    /// [MF] What a FDCLEAR among them may clear.
+    pub may_clear: MayClear,
     /// A class, or an object, factory or property in it: its methods, which are
     /// programs as well, see all of its data.
     pub is_object: bool,
@@ -235,6 +257,8 @@ pub struct Program {
     pub references: Vec<Reference>,
     /// [MF] What stands for the storage at the address in a pointer.
     pub dereferences: Vec<Dereference>,
+    /// [MF] Those of which the storage is not known: each has an issue, and only the pointer is known to be read.
+    pub unknown_dereferences: Vec<UnknownDereference>,
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,

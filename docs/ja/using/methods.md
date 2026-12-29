@@ -93,3 +93,46 @@ END METHOD "rate".
 END CLASS-OBJECT.
 END CLASS Account.
 ```
+
+## クラスの名前で指す項目
+
+クラス `C` のメソッドの中で、`C::N`、`TYPE C::N`、`N OF C` は `C` の `STATIC` の項目 `N`、またはレベル 78 の定数です（HRLHLHCLANU911、GUID-CF8F85BD）。`C::T(2)` のような添字も書けます。`SELF::N` はオブジェクトの項目 `N` で、`SELF::"N"` のようにリテラルでも書けます（GUID-C5989ABA）。メソッドにある同じ名前の項目は別のものです。
+
+| | 古い版 | 現在 |
+| --- | --- | --- |
+| `run`、`compile`、`java` | 拒否：`not supported: N here`、`not supported: TYPE C::N`、`not supported: SELF::N` | `C` が `CLASS-CONTROL` にあれば動く。なければ `C is not a class in the CLASS-CONTROL paragraph` |
+| `check`、`C` が `CLASS-CONTROL` にないとき | `N OF C is not defined` | 指摘なし |
+| `check`、`N` に `STATIC` がないとき | `N OF C is not defined`（`C` が `CLASS-CONTROL` にないときだけ） | 同じ。ただし `INHERITS` のあるクラスは継承しているかもしれないので指摘なし：`N` か `SELF::N` と書く |
+
+**すること：**
+
+- 例のように、クラス自身の `CLASS-CONTROL` 段落に `C` を書いてください。`check` は求めませんが、`run`、`compile`、`java` には必要です。
+- 条件名（レベル 88）と、部分参照の付いた項目 `N(2:3)` は `C::` や `SELF::` を付けずに書いてください。クラスの名前や `SELF` の後にこれらの書き方をするページはなく、拒否されます。クラスの名前の後のリテラル `C::"N"` も拒否されます。`C::N` と書いてください。
+- 別のクラスの項目 `D::N` はまだ実行できません。`D` が使わせる項目（`PUBLIC`、`INTERNAL`、または継承したクラスの中の `PROTECTED`）なら `N, which belongs to another program`、そうでなければ `not supported: N here` か `not supported: TYPE D::N` で拒否されます。`D` のメソッドで値を受け取ってください。
+- クラスに `N` という名前のメソッドやプロパティもあるとき、`C::N` はそちらを指すため拒否されます。項目には `N` と書いてください。
+- `CLASS-OBJECT` 段落や `OBJECT` 段落の項目には `N` と書いてください。継承したクラスや各オブジェクトがそれぞれ自分のものを持つため、`C::N` は拒否されます。
+
+次のクラスは 35 を返します（クラスの 3 を使い、メソッドの 9 は使いません）。
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 3 STATIC.
+78 M VALUE 5.
+CLASS-OBJECT.
+METHOD-ID. "rate".
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 9.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION RETURNING L.
+    COMPUTE L = Account::N * 10 + Account::M
+    EXIT METHOD.
+END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```

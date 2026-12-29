@@ -2120,3 +2120,14 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - **The example with `VALUE H"0A"`:** `78 NEWLINE VALUE H"0A"` in `DISPLAY MESSAGE BOX` (BKRFRFPROC00000001S138; `FLMgboAJJcvDqXjJ4SxvaQ` of 9.2.5) is a line feed in a text. It fits the nonnumeric form and says nothing on `GIVING`.
 - **Micro Focus differs:** there `H"nn"` is numeric (HRLHLHCLANU014F002).
 - **Searched:** the reference manuals 8.1.3, 9.2.5 and 10.0 to 10.2, the appendices of 8.1.3 and the release notes of 9.0 to 10.2 for hexadecimal literals and for examples of `GIVING` with a literal. No example has a hexadecimal literal there.
+
+## Micro Focus: which forms may follow the name of a class or SELF and `::`
+
+Question: beside `type-specifier::member-name` (GUID-CF8F85BD), which page has a subscript, a reference modifier, a literal or a condition-name (level 88) there?
+
+Searched: every page and sample with `::` in all folders of `reference/micro-focus`, in English and Japanese. The web was not searched.
+
+- Subscript in parentheses, `C::T(2)`: yes. GUID-CF8F85BD (subscript-expression): counted from 1, only for items defined with OCCURS in the COBOL program, not for the elements of an array which a member access gives. A table of level 02 to 49 in a STATIC group is defined with OCCURS and gives no array object. Samples of the form with a group: `n1::array1(1)` (SxqxYvQ3NfNo9YB4zwNvCw of Visual COBOL 10.0), `grp1::x1(1,1)` (MINrWe_o30Xc_kMAiR6GUg).
+- Reference modifier in parentheses, `C::S(2:3)`: no. After `::` it is shown for a group and a pointer (`n1::array1(2)(2:5)`, `p1::buff1(3:2)`, SxqxYvQ3NfNo9YB4zwNvCw); after a member GUID-CF8F85BD has only `[offset:length]`, counted from 0. Refused.
+- Literal: `self::"gpa"` (GUID-C5989ABA). After the name of a class a literal is only shown for a method (HRLHLHCLANU045F009), and after an object reference for a property (8m4wJvsnzx4lF9Lvirx8zg of Visual COBOL 11.0). `C::"N"` for an item is refused, `SELF::"N"` runs.
+- Condition-name: only with the name of its item, `ACCOUNT-STATUS::ACCOUNT-ACTIVE` (rlRppUBKNCDXgMM6GkykxA of Visual COBOL 11.0, OwYk6qVkCsqGtjdp2nZbLA of 12.0). After a class or SELF refused.

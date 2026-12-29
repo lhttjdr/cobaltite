@@ -2330,3 +2330,15 @@ Compared without an answer:
 - **A power with a fraction as exponent** (`UAR004`): `zqh1742953045959` tells of 40 digits only; `vmh1742952208291` (ILEXPONENTIATION) is for .NET COBOL.
 - **A class condition of an empty group** (`UDT060`): the Class Condition and `ego1742953133019` (ZEROLENGTHFALSE) contradict each other in 12.0 as before.
 - **`LITVAL-SIZE` with addresses of 8 bytes** (`UDI038`): `mmv1742953129579` and `awc1742952400451` have 4 bytes, CALL (`iaq1742951816041`) the size of a pointer.
+
+<a id="fdclear-and-rewrite"></a>
+
+## FDCLEAR and REWRITE
+
+Question: does FDCLEAR clear the record area after a REWRITE too? No page says so; Cobaltite reads it as WRITE only.
+
+- HRCDRHCDIR35 (Enterprise Developer 2.1 to 11.0, Japanese): the buffer is cleared "書き込み操作のたびに", at each write operation. No statement is named.
+- WRITE, HRLHLHPDFC0E (Enterprise Developer 2.1, English): FDCLEAR "causes the contents of the record area to be predictable after a WRITE statement". It is among the directives which may change that statement.
+- REWRITE, HRLHLHPDFB07 (lhpdfb07 or lrpdfb in the older versions): none of the 48 copies in `reference/micro-focus` names FDCLEAR.
+- Getting Started of Micro Focus COBOL for UNIX 5.0 (HP MPE/iX): the area is cleared "after a WRITE operation".
+- Searched: all HTML pages of `reference/micro-focus` for FDCLEAR. The web was not searched.

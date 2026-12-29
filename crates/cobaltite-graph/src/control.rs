@@ -14,6 +14,7 @@ use cobaltite_semantics::flow::{Case, Flow, Step, StepId, StepKind};
 use cobaltite_semantics::Program;
 use serde_json::json;
 
+use super::handles::{Edges, Handles, Ways};
 use super::returns::{Call, Frames};
 use super::{Graph, Places};
 
@@ -136,8 +137,8 @@ impl Walk<'_> {
 }
 
 /// The edges between nodes, with their cases.
-fn edges_of(walk: &Walk, frames: &Frames, declaratives: &[(StepId, usize)], nodes: &[Node]) -> BTreeMap<(Node, Node), BTreeSet<String>> {
-    let mut edges: BTreeMap<(Node, Node), BTreeSet<String>> = BTreeMap::new();
+fn edges_of(walk: &Walk, frames: &Frames, declaratives: &[(StepId, usize)], nodes: &[Node]) -> Edges {
+    let mut edges = Edges::new();
     let mut direct: HashMap<usize, Vec<Node>> = HashMap::new();
     for &n in nodes {
         let (next, ends) = walk.successors(n);
@@ -179,6 +180,36 @@ fn edges_of(walk: &Walk, frames: &Frames, declaratives: &[(StepId, usize)], node
     edges
 }
 
+/// The ways of CICS to the labels of HANDLE, from the commands instead of the HANDLE ([`super::handles`]). Gives the edges
+/// of the flow with them; `None` if it has no labels.
+fn with_handles(flow: &mut Flow, empty: &[bool], declaratives: &[(StepId, usize)], nodes: &[Node]) -> Option<Edges> {
+    let handles = Handles::take(flow)?;
+    let mut phase = 0;
+    loop {
+        let (edges, entries, labels) = {
+            let walk = Walk { flow, empty, rounds: false };
+            let first = |step: StepId| {
+                let mut out = Vec::new();
+                walk.follow(step, Case::Next, &mut HashSet::new(), &mut out, &mut Vec::new());
+                out.into_iter().map(|x| x.0).collect::<Vec<Node>>()
+            };
+            let mut entries: Vec<Node> = flow.entries.iter().flat_map(|&e| first(e)).collect();
+            entries.sort();
+            entries.dedup();
+            let labels = handles.label_steps().into_iter().map(|l| (l, first(l))).collect();
+            (edges_of(&walk, &Frames::new(flow, declaratives), declaratives, nodes), entries, labels)
+        };
+        let ways = Ways { nodes, entries: &entries, edges: &edges, labels };
+        // Without further ways the edges stay.
+        while !handles.link(flow, &ways, phase) {
+            if phase == 2 {
+                return Some(edges);
+            }
+            phase += 1;
+        }
+    }
+}
+
 pub(crate) fn control(
     g: &mut Graph,
     places: &Places,
@@ -188,7 +219,7 @@ pub(crate) fn control(
     procedure_ids: &[(&str, String)],
     statement_ids: &HashMap<*const Tree, (String, (&str, String))>,
 ) -> Cfg {
-    let flow = &with_uses_of_sort(p, index);
+    let mut flow = with_uses_of_sort(p, index);
     // The procedures with no statement: those of a section are in its paragraphs.
     let mut empty = vec![true; p.procedures.len()];
     for s in &flow.steps {
@@ -199,19 +230,22 @@ pub(crate) fn control(
             }
         }
     }
+    let declaratives = declaratives(p, index, &flow.steps);
+    let mut nodes: Vec<Node> = Vec::new();
+    for (i, s) in flow.steps.iter().enumerate() {
+        if matches!(&s.kind, StepKind::Statement(t) if statement_ids.contains_key(&Rc::as_ptr(t))) {
+            nodes.push(Node::Statement(i));
+        }
+    }
+    nodes.extend((0..empty.len()).filter(|&i| empty[i]).map(Node::Empty));
+    let edges = with_handles(&mut flow, &empty, &declaratives, &nodes);
+    let flow = &flow;
     let walk = Walk { flow, empty: &empty, rounds: false };
 
     let statement = |step: StepId| match &flow.steps[step].kind {
         StepKind::Statement(t) => statement_ids.get(&Rc::as_ptr(t)),
         _ => None,
     };
-    let mut nodes: Vec<Node> = Vec::new();
-    for (i, s) in flow.steps.iter().enumerate() {
-        if statement(i).is_some() && matches!(s.kind, StepKind::Statement(_)) {
-            nodes.push(Node::Statement(i));
-        }
-    }
-    nodes.extend((0..empty.len()).filter(|&i| empty[i]).map(Node::Empty));
     let id_of = |n: Node| -> String {
         match n {
             Node::Statement(s) => statement(s).map(|x| x.0.trim_start_matches("statement:").to_string()).unwrap_or_default(),
@@ -238,9 +272,8 @@ pub(crate) fn control(
     };
     nodes.sort_by_key(|&n| order(n));
 
-    let declaratives = declaratives(p, index, &flow.steps);
     let frames = Frames::new(flow, &declaratives);
-    let edges = edges_of(&walk, &frames, &declaratives, &nodes);
+    let edges = edges.unwrap_or_else(|| edges_of(&walk, &frames, &declaratives, &nodes));
 
     // Blocks: a node starts one unless it has one node before it, of the same procedure, which
     // goes on to it alone and for `next`.

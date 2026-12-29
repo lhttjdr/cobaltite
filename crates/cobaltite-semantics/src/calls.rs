@@ -165,6 +165,8 @@ pub struct Effect {
     pub writes: Depends,
     /// It uses the value which it has at the start.
     pub needs: Depends,
+    /// It may use the value which it has at the start, if only to change it: on some path nothing gives all of it another before.
+    pub takes: Depends,
     /// Statements use that many bytes of it; it can be more.
     pub extent: u64,
     /// The same for the arguments it, or a part of it, is passed on as; with
@@ -178,6 +180,7 @@ pub struct Effect {
 /// What other programs, or those they call, do with an argument.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Done {
+    /// They may use the value which it has at the call, if only to change it.
     pub reads: bool,
     pub writes: bool,
 }
@@ -1095,7 +1098,13 @@ fn commarea_parameter(p: &Program, using: Option<&[Declared]>) -> Option<Vec<Dec
 
 /// Whether one of these words is in a program, or in one which it contains.
 fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
-    node.tokens().iter().any(|t| counts(t) && words.iter().any(|w| t.text().eq_ignore_ascii_case(w)))
+    let is_one = |text: &str| words.iter().any(|w| text.eq_ignore_ascii_case(w));
+    node.children().iter().any(|c| match c.token() {
+        Some(t) => counts(t) && is_one(t.text()),
+        // A name is several tokens where a digit follows a letter: EIBCALEN2 does not have the word EIBCALEN.
+        None if c.is_node_named("cobolWord") => is_one(&text_of(c)),
+        None => mentions(c, words),
+    })
 }
 
 /// The text of a literal, as the name of a program. A national or DBCS literal has `N` or `G`
@@ -1566,6 +1575,8 @@ struct Does {
     needs: bool,
     /// It needs it also if other places of the call have the same storage: none of them is given a value. Not in [`Settled`].
     is_needed: bool,
+    /// See [`Effect::takes`].
+    takes: bool,
     /// See [`Effect::extent`].
     extent: u64,
     /// See [`Effect::is_guess`].
@@ -1661,7 +1672,7 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
         let arguments = files[0][u].calls[c].arguments.iter().flatten().enumerate();
         let done = |a: usize| {
             let d = l.effect(0, u, (c, a));
-            (!d.is_guess).then_some(Done { reads: d.reads || d.needs, writes: d.writes })
+            (!d.is_guess).then_some(Done { reads: d.takes, writes: d.writes })
         };
         Passed { arguments: arguments.map(|(a, _)| done(a)).collect(), returned: done(RETURNED) }
     };
@@ -1711,6 +1722,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                 reads: so(does.reads),
                 writes: so(does.writes),
                 needs: so(does.needs),
+                takes: so(does.takes),
                 extent: does.extent,
                 extent_on: Vec::new(),
                 is_guess: does.is_guess,
@@ -1762,10 +1774,10 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// What is done with an argument by the programs it is passed to.
     fn effect(&self, f: usize, u: usize, (c, a): ArgumentId) -> Does {
-        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, extent: 0, is_guess: true };
+        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, takes: true, extent: 0, is_guess: true };
         let call = &self.files[f][u].calls[c];
         let Some(targets) = self.targets(f, u, call) else { return UNKNOWN };
-        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, extent: u64::MAX, is_guess: false };
+        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, takes: false, extent: u64::MAX, is_guess: false };
         for t in targets {
             let entry = self.entry(t);
             let of = |a: usize| match &entry.parameters {
@@ -1782,12 +1794,15 @@ impl<'a, P: Clone> Linker<'a, P> {
             let mut does = of(a);
             // The parameters of one storage are one: the value which it needs can be that which it gives another of them.
             let others = call.shared.iter().filter_map(|&(x, y)| if x == a { Some(y) } else { Some(x).filter(|_| y == a) });
-            does.is_needed &= !others.into_iter().any(|o| of(o).writes);
+            // What comes from the system area is there only when the program has ended.
+            let is_after = |o: usize| o == RETURNED && entry.returned.is_none() && !entry.returns_unknown;
+            does.is_needed &= !others.into_iter().any(|o| of(o).writes && !is_after(o));
             out = Does {
                 reads: out.reads | does.reads,
                 writes: out.writes | does.writes,
                 needs: out.needs & does.needs,
                 is_needed: out.is_needed & does.is_needed,
+                takes: out.takes | does.takes,
                 extent: out.extent.min(does.extent),
                 is_guess: out.is_guess | does.is_guess,
             };
@@ -1816,6 +1831,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                                 writes: is(&p.effect.writes, |d| d.writes),
                                 needs: is(&p.effect.needs, |d| d.needs),
                                 is_needed: is(&p.effect.needs, |d| d.is_needed),
+                                takes: is(&p.effect.takes, |d| d.takes),
                                 extent: passed_on.chain([p.effect.extent]).max().unwrap_or(0),
                                 is_guess: p.effect.is_guess || unknown(&p.effect.reads) || unknown(&p.effect.writes),
                             };

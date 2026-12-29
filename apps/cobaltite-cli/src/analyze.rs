@@ -751,6 +751,8 @@ struct Analyzed {
     /// The warnings of what was read which the graph does not show (`cobaltite_graph::Warning`), such as a point
     /// of behaviour no manual settles which was accepted (T0429).
     warnings: Vec<Value>,
+    /// The source was refused or could not be parsed, so that programs of it may be missing.
+    is_incomplete: bool,
     programs: Vec<Value>,
     file: String,
 }
@@ -764,6 +766,11 @@ struct Context<'a> {
     level: Level,
     /// The ids of programs which more than one unit has, for each unit with one ([`shared_of`]).
     shared: &'a BTreeMap<String, Vec<String>>,
+}
+
+/// The hash of the interface summaries of a unit.
+fn hash_of(interface: &[Value]) -> String {
+    index_cache::hex(&Sha256::digest(serde_json::to_string(interface).unwrap_or_default().as_bytes()))
 }
 
 fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit: &str) -> Analyzed {
@@ -783,11 +790,14 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     inputs.extend(files.into_iter().map(|f| json!({"path": relative(ctx.root, Path::new(f)), "sha256": sha256_of(Path::new(f))})));
     let file = ctx.units.rel(unit);
     let path = ctx.out.join(&file);
+    // A source which was refused or could not be parsed: programs of it may be missing.
+    let is_incomplete = lines.as_ref().map_or(true, |u| u.failed.is_some());
     let (lines, interface, bad_bytes, warnings, mut errors, mut message) = match lines {
         Ok(u) => {
             let bad = u.bad_bytes.iter().map(|b| json!({"file": relative(ctx.root, Path::new(&b.file)), "line": b.line, "column": b.column, "text": b.text, "in": if b.in_comment { "comment" } else { "program" }})).collect();
             let warnings = u.warnings.iter().map(|w| warning(ctx.root, w)).collect();
-            (Some(u.lines), u.interface, bad, warnings, Vec::new(), None)
+            let message = u.failed.as_ref().map(|e| format!("{unit}: {e}"));
+            (Some(u.lines), u.interface, bad, warnings, u.failed.into_iter().collect(), message)
         }
         Err(e) => (None, Vec::new(), Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
     };
@@ -811,8 +821,8 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
         errors.push(format!("{}: {e}", path.display()));
         message = Some(format!("{}: {e}", path.display()));
     }
-    let interface_hash = index_cache::hex(&Sha256::digest(serde_json::to_string(&interface).unwrap_or_default().as_bytes()));
-    Analyzed { unit: unit.to_string(), key, inputs, read, interface, interface_hash, errors, bad_bytes, warnings, message, programs, file }
+    let interface_hash = hash_of(&interface);
+    Analyzed { unit: unit.to_string(), key, inputs, read, interface, interface_hash, errors, bad_bytes, warnings, is_incomplete, message, programs, file }
 }
 
 fn shared_grammars(entries: &[(String, IndexJob)]) -> Result<Option<(std::sync::Arc<cobaltite_backend::grammars::GrammarSet>, cobaltite_api::ParserSettings)>, String> {
@@ -909,6 +919,11 @@ fn with_shared_names(
     Ok(analyzed.into_iter().map(|a| redone.remove(&a.unit).unwrap_or(a)).collect())
 }
 
+/// The programs of a unit which the error of its source cut, by their summaries (`cobaltite_graph::Source::is_broken`).
+fn cut_of(interface: &[Value]) -> Vec<Value> {
+    interface.iter().filter(|s| s["cut"] == json!(true)).map(|s| s["program"].clone()).collect()
+}
+
 /// A unit of the run: analyzed now or reused from the base.
 struct UnitState {
     unit: String,
@@ -923,6 +938,10 @@ struct UnitState {
     bad_bytes: Vec<Value>,
     /// See [`Analyzed::warnings`].
     warnings: Vec<Value>,
+    /// See [`Analyzed::is_incomplete`].
+    is_incomplete: bool,
+    /// Those of `programs` which are as the base has them ([`UnitState::keep_from`]).
+    kept: Vec<Value>,
     file: String,
     not_found: Vec<String>,
     analyzed: bool,
@@ -941,6 +960,16 @@ impl UnitState {
         m.insert("errors".into(), json!(self.errors));
         m.insert("bad_bytes".into(), Value::Array(self.bad_bytes.clone()));
         m.insert("warnings".into(), Value::Array(self.warnings.clone()));
+        if self.is_incomplete {
+            m.insert("incomplete".into(), json!(true));
+        }
+        let cut = cut_of(&self.interface);
+        if !cut.is_empty() {
+            m.insert("cut".into(), Value::Array(cut));
+        }
+        if !self.kept.is_empty() {
+            m.insert("kept".into(), Value::Array(self.kept.clone()));
+        }
         if let Some(read) = &self.read {
             m.insert("read".into(), serde_json::to_value(read).unwrap_or(Value::Null));
         }
@@ -948,11 +977,81 @@ impl UnitState {
         m.insert("not_found".into(), json!(self.not_found));
         Value::Object(m)
     }
+
+    /// For an incomplete unit of an upper layer: the programs which its entry in the base (`old`) has and which are missing now
+    /// stay as the base has them, with their vertices, edges and summaries, since a source which cannot be read does not tell
+    /// that they were removed. A program which the error cut and the base has whole is one of them, with the programs in it: what
+    /// was read of it is left out. Not one which another unit has now (`elsewhere`, without `@<unit>`): it was moved there.
+    fn keep_from(&mut self, old: &Value, base_dir: &Path, out: &Path, elsewhere: &BTreeSet<String>) -> Result<(), String> {
+        let suffix = format!("@{}", self.unit);
+        let plain = |id: &Value| id.as_str().unwrap_or_default().trim_start_matches("program:").replacen(&suffix, "", 1);
+        let outermost = |id: &Value| plain(id).split('/').next().unwrap_or_default().to_string();
+        let is_moved = |id: &Value| !id.as_str().is_some_and(|i| i.contains(&suffix)) && elsewhere.contains(&outermost(id));
+        let programs = old["programs"].as_array().cloned().unwrap_or_default();
+        let cut_in_base: Vec<Value> = old["cut"].as_array().cloned().unwrap_or_default();
+        let whole: BTreeSet<String> = programs.iter().filter(|id| !plain(id).contains('/') && !cut_in_base.contains(id) && !is_moved(id)).map(plain).collect();
+        let replaced: BTreeSet<String> = cut_of(&self.interface).iter().map(outermost).filter(|name| whole.contains(name)).collect();
+        let (dropped, stay): (Vec<Value>, Vec<Value>) = std::mem::take(&mut self.programs).into_iter().partition(|id| replaced.contains(&outermost(id)));
+        self.programs = stay;
+        let now: BTreeSet<String> = self.programs.iter().map(plain).collect();
+        let (kept, others): (Vec<Value>, Vec<Value>) = programs.into_iter().partition(|id| !now.contains(&plain(id)) && !is_moved(id));
+        if kept.is_empty() {
+            return Ok(());
+        }
+        const KEPT: &str = "kept";
+        let owners = program_units(&[(KEPT.to_string(), kept.clone()), (String::new(), others)]);
+        let is_kept = |id: &str| unit_of_id(id, &owners).is_some_and(|o| o == KEPT);
+        let path = out.join(&self.file);
+        let (mut nodes, mut edges): (Vec<String>, Vec<String>) = unit_lines(&path).map_err(|e| format!("{}: {e}", path.display()))?.into_iter().partition(|l| l.starts_with(NODE_TYPE));
+        let parsed = |line: &str| serde_json::from_str::<Value>(line).map_err(|e| format!("{}: {e}", self.unit));
+        let id_of = |v: &Value| v["id"].as_str().unwrap_or_default().to_string();
+        if !dropped.is_empty() {
+            self.interface.retain(|s| !dropped.contains(&s["program"]));
+            const DROPPED: &str = "dropped";
+            let owners = program_units(&[(DROPPED.to_string(), dropped), (String::new(), self.programs.clone())]);
+            let is_dropped = |id: &str| unit_of_id(id, &owners).is_some_and(|o| o == DROPPED);
+            for (list, ends) in [(&mut nodes, &[""][..]), (&mut edges, &["/start", "/end"][..])] {
+                let mut left = Vec::with_capacity(list.len());
+                for line in list.drain(..) {
+                    let v = parsed(&line)?;
+                    if !ends.iter().any(|end| v.pointer(end).is_some_and(|e| is_dropped(&id_of(e)))) {
+                        left.push(line);
+                    }
+                }
+                *list = left;
+            }
+        }
+        let mut there = nodes.iter().map(|l| parsed(l).map(|v| id_of(&v))).collect::<Result<HashSet<String>, String>>()?;
+        let base_file = base_dir.join(old["file"].as_str().unwrap_or_default());
+        // The vertices come first in a unit file.
+        for line in unit_lines(&base_file).map_err(|e| format!("{}: {e}", base_file.display()))? {
+            let v = parsed(&line)?;
+            if line.starts_with(NODE_TYPE) {
+                let id = id_of(&v);
+                if is_kept(&id) && there.insert(id) {
+                    nodes.push(line);
+                }
+                continue;
+            }
+            // Its other end may be gone with a program which is read anew; one in no program is a shared vertex.
+            let ends = [id_of(&v["start"]), id_of(&v["end"])];
+            if ends.iter().any(|id| is_kept(id)) && ends.iter().all(|id| there.contains(id) || unit_of_id(id, &owners).is_none()) {
+                edges.push(line);
+            }
+        }
+        nodes.append(&mut edges);
+        write_lines(&path, &nodes).map_err(|e| format!("{}: {e}", path.display()))?;
+        self.interface.extend(old["summary"].as_array().into_iter().flatten().filter(|s| kept.contains(&s["program"])).cloned());
+        self.interface_hash = hash_of(&self.interface);
+        self.programs.extend(kept.iter().cloned());
+        self.kept = kept;
+        Ok(())
+    }
 }
 
-/// A warning of what was read for a unit (`cobaltite_graph::Warning`), as `check --json` has it: a point accepted as
-/// `cobaltite_cli::unspecified::noticed` gives it, another as `json::diagnostic` does (docs/using/json.md). Its
-/// `copy` is empty, as in check: the place is in the file read, copybook or not. `line` and `column` are left out
+/// A warning or error of what was read for a unit (`cobaltite_graph::Warning`), as `check --json` has it: a point accepted as
+/// `cobaltite_cli::unspecified::noticed` gives it, another as `json::diagnostic` does (docs/using/json.md). `copy`
+/// has the COPY statements for a message of the parser; it is empty for the others, as in check. `line` and `column` are left out
 /// where the warning has none, as check --json leaves them out for a preprocessing problem which no statement tells.
 fn warning(root: &Path, w: &cobaltite_graph::Warning) -> Value {
     let mut m = Map::new();
@@ -963,8 +1062,13 @@ fn warning(root: &Path, w: &cobaltite_graph::Warning) -> Value {
     if let Some(column) = w.column {
         m.insert("column".into(), json!(column));
     }
-    m.insert("copy".into(), json!([]));
-    let mut d = json!({"severity": "warning", "kind": w.kind, "id": w.id, "text": w.text, "position": Value::Object(m)});
+    if let Some((line, column)) = w.end {
+        m.insert("end_line".into(), json!(line));
+        m.insert("end_column".into(), json!(column));
+    }
+    let copy = w.copy.iter().map(|(file, line, column)| json!({"file": relative(root, Path::new(file)), "line": line, "column": column})).collect();
+    m.insert("copy".into(), Value::Array(copy));
+    let mut d = json!({"severity": if w.is_error { "error" } else { "warning" }, "kind": w.kind, "id": w.id, "text": w.text, "position": Value::Object(m)});
     if w.kind == cobaltite_cli::unspecified::KIND {
         d["name"] = json!(w.name);
         d["class"] = json!(w.class);
@@ -974,7 +1078,7 @@ fn warning(root: &Path, w: &cobaltite_graph::Warning) -> Value {
     d
 }
 
-/// The warnings of a unit analyzed (`Analyzed::warnings`) on standard error, a line each, as check tells them.
+/// The warnings and errors of a unit analyzed (`Analyzed::warnings`) on standard error, a line each, as check tells them.
 fn tell_warnings(warnings: &[Value]) {
     for w in warnings {
         let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_string);
@@ -983,7 +1087,7 @@ fn tell_warnings(warnings: &[Value]) {
             (Some(line), Some(column)) => format!("{}:{line}:{column}", text(&p["file"])),
             _ => text(&p["file"]),
         };
-        eprintln!("{at}: warning: {}", text(&w["text"]));
+        eprintln!("{at}: {}: {}", text(&w["severity"]), text(&w["text"]));
     }
 }
 
@@ -1362,6 +1466,8 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
             errors: a.errors,
             bad_bytes: a.bad_bytes,
             warnings: a.warnings,
+            is_incomplete: a.is_incomplete,
+            kept: Vec::new(),
             file: a.file,
             not_found: Vec::new(),
             analyzed: true,
@@ -1702,8 +1808,11 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let mut analyzed_map: HashMap<usize, Analyzed> = HashMap::new();
     for k in 0..first.len() {
         if let Some(a) = first_results.get(k) {
+            if let Some(m) = &a.message {
+                eprintln!("{m}");
+            }
             tell_warnings(&a.warnings);
-            analyzed_map.insert(first[k], Analyzed { unit: a.unit.clone(), key: a.key.clone(), inputs: a.inputs.clone(), read: a.read.clone(), interface: a.interface.clone(), interface_hash: a.interface_hash.clone(), errors: a.errors.clone(), bad_bytes: a.bad_bytes.clone(), warnings: a.warnings.clone(), message: a.message.clone(), programs: a.programs.clone(), file: a.file.clone() });
+            analyzed_map.insert(first[k], Analyzed { unit: a.unit.clone(), key: a.key.clone(), inputs: a.inputs.clone(), read: a.read.clone(), interface: a.interface.clone(), interface_hash: a.interface_hash.clone(), errors: a.errors.clone(), bad_bytes: a.bad_bytes.clone(), warnings: a.warnings.clone(), is_incomplete: a.is_incomplete, message: a.message.clone(), programs: a.programs.clone(), file: a.file.clone() });
         }
     }
     // Actually `analyze_indices` keeps the order of `indices`; map them directly.
@@ -1724,6 +1833,8 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 errors: old["errors"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
                 bad_bytes: old["bad_bytes"].as_array().cloned().unwrap_or_default(),
                 warnings: old["warnings"].as_array().cloned().unwrap_or_default(),
+                is_incomplete: old["incomplete"] == json!(true),
+                kept: Vec::new(),
                 file: units.rel(unit),
                 not_found: old["not_found"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
                 analyzed: false,
@@ -1741,6 +1852,8 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 errors: a.errors,
                 bad_bytes: a.bad_bytes,
                 warnings: a.warnings,
+                is_incomplete: a.is_incomplete,
+                kept: Vec::new(),
                 file: a.file,
                 not_found: Vec::new(),
                 analyzed: true,
@@ -1752,6 +1865,15 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     }
     if !missing.is_empty() {
         return Err("internal error: units not analyzed".into());
+    }
+    // What an incomplete unit had in the base and has not now stays.
+    let keep = |states: &mut Vec<UnitState>, i: usize| -> Result<(), String> {
+        let Some(old) = base_units.get(&states[i].unit).filter(|_| states[i].analyzed && states[i].is_incomplete) else { return Ok(()) };
+        let elsewhere = states.iter().enumerate().filter(|(k, _)| *k != i).flat_map(|(_, s)| top_programs(&s.unit, &s.programs).0).collect();
+        states[i].keep_from(old, base_dir, out, &elsewhere)
+    };
+    for i in 0..states.len() {
+        keep(&mut states, i)?;
     }
     // Programs of one id in more than one unit (docs/ai/graph-export/README.md#ids). A unit whose ids do not
     // have `@<unit>` as the project now asks is analyzed again: one analyzed above without it, and
@@ -1772,11 +1894,18 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             errors: a.errors,
             bad_bytes: a.bad_bytes,
             warnings: a.warnings,
+            is_incomplete: a.is_incomplete,
+            kept: Vec::new(),
             file: a.file,
             not_found: Vec::new(),
             analyzed: true,
             in_out: true,
         };
+        keep(&mut states, i)?;
+    }
+    for s in states.iter().filter(|s| !s.kept.is_empty()) {
+        let names: Vec<&str> = s.kept.iter().filter_map(Value::as_str).collect();
+        eprintln!("{}: kept as the base has them, as the source could not be read to its end: {}", s.unit, names.join(", "));
     }
     let mut summaries = Vec::new();
     for s in &states {
@@ -1983,7 +2112,11 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 } else {
                     base_units.get(u).and_then(|e| e["programs"].as_array().cloned()).unwrap_or_default()
                 };
-                json!({"unit": u, "programs": programs})
+                let mut entry = json!({"unit": u, "programs": programs});
+                if from_current && current.get(u).is_some_and(|&i| states[i].is_incomplete) {
+                    entry["incomplete"] = json!(true);
+                }
+                entry
             })
             .collect()
     };
@@ -2109,6 +2242,7 @@ mod name_cache_test {
             message: None,
             bad_bytes: Vec::new(),
             warnings: Vec::new(),
+            is_incomplete: false,
             programs: vec![json!("program:P")],
             file: String::new(),
         };

@@ -222,3 +222,22 @@ fn old_next_sentence_hrcdrhcdir4q() {
     assert_eq!(never(&format!("A.\n$SET OLDNEXTSENTENCE\n{sentence}\nB. {search}\nC. MOVE 3 TO N.")), [""; 0]);
     assert_eq!(never(&format!("A.\n$SET OLDNEXTSENTENCE\n{sentence}\nB.\n$SET NOOLDNEXTSENTENCE\n{search}\nC. MOVE 3 TO N.")), ["MOVE 2 TO N"]);
 }
+
+/// [MF] The statements after GETTER and after SETTER are executed when the property is read and when it is set (GUID-DC9A6B61 of
+/// Enterprise Developer 11.0): each is entered on its own, and the end of one does not go on to the other.
+#[test]
+fn accessors_of_a_property_guid_dc9a6b61() {
+    let source = "CLASS-ID. C.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\nPROPERTY-ID. PR BINARY-LONG.\nGETTER.\n    MOVE 1 TO N.\n    MOVE 2 TO N.\nSETTER.\n    MOVE 3 TO N.\nEND PROPERTY.\nEND CLASS.\n";
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}", results.errors);
+    let model = analyze(&results.tree.unwrap(), Options::default());
+    let property = model.programs.iter().find(|p| p.node.is_node_named("propertyDefinition")).unwrap();
+    let flow = &property.flow;
+    let line = |step: usize| match &flow.steps[step].kind {
+        cobaltite_semantics::flow::StepKind::Statement(s) => Some(s.line()),
+        _ => None,
+    };
+    assert_eq!(flow.entries.iter().map(|&e| line(e)).collect::<Vec<_>>(), [Some(6), Some(9)]);
+    let next = |step: usize| flow.steps[step].next.iter().map(|&n| line(n)).collect::<Vec<_>>();
+    assert_eq!(flow.entries.iter().map(|&e| next(e)).collect::<Vec<_>>(), [[Some(7)], [None]]);
+}

@@ -77,6 +77,10 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
             p.boolean_literals = boolean_literals;
             p.old_next_sentences = old_next_sentences;
             p.refused.extend(options.refused());
+            (p.refused_options, p.may_clear) = match parent {
+                Some(p) => (model.programs[p].refused_options.clone(), model.programs[p].may_clear),
+                None => (options.all_refused().to_vec(), options.may_clear()),
+            };
             // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
             // Database Access Preprocessors, pda1742952467598).
             if p.settings.cobsql.is_some() && (parent.is_some() || p.is_object || !c.is_node_named("sourceUnit")) {
@@ -135,7 +139,7 @@ fn program(
     let precompiler = Precompiler { open_esql: precompiler.open_esql || settings.open_esql.is_some(), ..precompiler };
     let rules = &settings.rules.clone();
     let name = part(unit, "identificationDivision")
-        .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))
+        .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")).or_else(|| first_below(&d, "valuetypeName")))
         .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
         .unwrap_or_default();
     let contained = ["classDefinition", "valueTypeDefinition", "interfaceDefinition"];
@@ -159,6 +163,8 @@ fn program(
         boolean_literals: Rc::default(),
         normal_order,
         refused: Vec::new(),
+        refused_options: Vec::new(),
+        may_clear: MayClear::default(),
         items: Vec::new(),
         conditions: Vec::new(),
         indexes: Vec::new(),
@@ -169,6 +175,7 @@ fn program(
         others: Vec::new(),
         references: Vec::new(),
         dereferences: Vec::new(),
+        unknown_dereferences: Vec::new(),
         flow: Flow::default(),
         uses: Vec::new(),
         calls: Vec::new(),
@@ -325,7 +332,7 @@ impl Program {
     fn record_areas(&mut self, unit: &Rc<Tree>) {
         let mut areas: Vec<usize> = (0..self.files.len()).collect();
         for clause in part(unit, "environmentDivision").iter().flat_map(|d| all_below(d, "sameAreaClause")) {
-            if !clause.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("RECORD")) {
+            if !clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("RECORD")) {
                 continue;
             }
             let names = clause.children_named("fileName");

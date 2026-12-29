@@ -75,6 +75,7 @@ impl Lowerer<'_> {
                     }
                     let subscripts = node.children_named("subscript");
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
+                    self.modified_member(&name, &modifier)?;
                     return Ok(Name { node: name, subscripts, modifier });
                 }
                 // [MF] Qualification format 5 with subscripts, which the analysis has resolved to
@@ -82,10 +83,16 @@ impl Lowerer<'_> {
                 // (cobaltite_semantics::high_low_names). Otherwise managed COBOL.
                 "managedExpression" => {
                     let names = cobaltite_semantics::high_low_names(&node).filter(|n| self.outcome(&n[n.len() - 1].0).is_some());
+                    // `SELF::N` and `TYPE C::N`, whose last name is resolved to data; otherwise a method or property.
+                    let names = names.or_else(|| {
+                        let is_data = |n: &Tree| matches!(self.outcome(n), Some(cobaltite_semantics::Outcome::Resolved(_)));
+                        cobaltite_semantics::member_names(&node).filter(|n| n.last().is_some_and(|(last, _)| is_data(last)))
+                    });
                     let Some(names) = names else { return unsupported(&node) };
                     let last = names[names.len() - 1].0.clone();
                     let subscripts = names.into_iter().flat_map(|(_, s)| s).collect();
                     let modifier = cobaltite_semantics::high_low_modifier(&node).or(modifier);
+                    self.modified_member(&last, &modifier)?;
                     return Ok(Name { node: last, subscripts, modifier });
                 }
                 // [MF] Pointer Dereferencing: the name of an item of the TYPEDEF, or for DATA the
@@ -153,6 +160,9 @@ impl Lowerer<'_> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
+        }
+        if self.is_member(&name.node) {
+            return error(node, format!("not supported: the condition-name {} after SELF or the name of a class, which no page shows: write it without", upper(&name.node)));
         }
         let Some((_, there)) = self.around(program) else { return unsupported(node) };
         let definition = Definition::Item(there.program.conditions[condition].item);
