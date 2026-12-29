@@ -166,6 +166,7 @@
 | `check.value.alphabetic` | 英字項目の VALUE が ZERO |
 | `check.moves.kinds` | 転記できない種類の項目の間の転記 |
 | `check.moves.literal` | その項目に転記できないリテラル |
+| `check.moves.not-integer` | 整数を表さない文字定数の数への転記で、ゼロになるもの |
 | `check.moves.decimals` | 小数を取らないところへの小数のある数の転記 |
 | `check.arithmetic.not-numeric` | 算術演算の中の数でないもの |
 | `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |

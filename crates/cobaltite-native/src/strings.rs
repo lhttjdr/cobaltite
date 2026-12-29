@@ -188,7 +188,7 @@ pub unsafe extern "C" fn cbl_unstring_field(ctx: *mut Ctx, what: u32, kind: u32,
         _ => ctx.undefined.knows(ptr, len),
     }
     ctx.checked(r);
-    ctx.undefined.defines(ptr, len);
+    ctx.undefined.is_defined(ptr, len);
 }
 
 /// After the fields: whether all was taken.

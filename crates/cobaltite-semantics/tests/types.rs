@@ -58,6 +58,9 @@ fn moves_between_items() {
     check("MOVE F TO X.", &["~F is floating point, which not all compilers can move to X, which is alphanumeric"]);
     check("MOVE PT TO X.", &["PT is a pointer, so it cannot be moved to X, which is alphanumeric"]);
     check("MOVE X TO PT.", &["X is alphanumeric, so it cannot be moved to PT, which is a pointer"]);
+    // "An index-name or an index data item may not be specified as an operand of a MOVE statement" (HRLHLHPDFA02).
+    check("MOVE IX TO N.", &["IX is an index, so it cannot be moved to N, which is numeric"]);
+    check("MOVE N TO IX.", &["N is numeric, so it cannot be moved to IX, which is an index"]);
     // A part is alphanumeric, whatever the item is.
     check("MOVE A(1:2) TO N. MOVE N(1:2) TO X.", &[]);
     check("MOVE CORRESPONDING G TO TT.", &[]);
@@ -90,7 +93,24 @@ fn moves_of_constants() {
     // Binary items may have more than their picture says.
     check("MOVE 32767 TO B. MOVE -32768 TO B.", &[]);
     check("MOVE 32768 TO B.", &["~32768 loses leading digits in B"]);
-    check("MOVE 'AB' TO N.", &["~'AB' is not a number, but it is moved to N, which is numeric"]);
+    // Micro Focus: "an error is reported, and zero moved to the target" (HRLHLHPDFA02); what no page tells is refused.
+    check("MOVE 'AB' TO N.", &["'AB' does not represent an integer, so zero is moved to N (HRLHLHPDFA02)"]);
+    check("MOVE '1.5' TO NE. MOVE ALL '1' TO N. MOVE ALL '1.' TO N.", &["'1.5' does not represent an integer, so zero is moved to NE (HRLHLHPDFA02)", "ALL '1.' does not represent an integer, so zero is moved to N (HRLHLHPDFA02)"]);
+    let points = [
+        ("MOVE '-5' TO N.", "not supported: moving '-5' to N, as no page tells", "(UAR014 "),
+        ("MOVE ' 12' TO NE.", "not supported: moving ' 12' to NE, as no page tells", "(UAR014 "),
+        ("MOVE ALL '1' TO P.", "not supported: MOVE ALL to P, as no page tells", "(UAR015 "),
+        ("MOVE ALL '1' TO B.", "not supported: MOVE ALL to B, as no page tells", "(UAR015 "),
+    ];
+    for (statement, start, code) in points {
+        let found = found(ITEMS, statement);
+        assert!(matches!(&found[..], [one] if one.starts_with(start) && one.contains(code)), "{statement} {found:?}");
+    }
+    check("MOVE ALL '0' TO P B.", &[]);
+    check("MOVE ALL 'AB' TO P.", &["ALL 'AB' does not represent an integer, so zero is moved to P (HRLHLHPDFA02)"]);
+    // Not to a floating-point item, of which the page does not tell it, and which the lowering refuses.
+    check("MOVE '1.5' TO F.", &["~'1.5' is not a number, but it is moved to F, which is floating point"]);
+    check("MOVE '1' TO IX.", &["IX is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)"]);
     check("MOVE SPACES TO N.", &["~SPACES is not a number, but it is moved to N, which is numeric"]);
     check("MOVE SPACES TO NE.", &["~Not all compilers can move SPACES to NE, which is numeric-edited"]);
     check("MOVE 'ABCDE' TO X.", &["~'ABCDE' does not fit in X, which has 4 characters"]);
@@ -382,7 +402,13 @@ fn values() {
     check_item("01 A PIC 9 VALUE 12.", &["~12 loses leading digits in A"]);
     check_item("01 A PIC 9 VALUE SPACES.", &["A is numeric, but its VALUE SPACES is not a number"]);
     check_item("01 A PIC 9 VALUE '1'.", &["~A is numeric, but its VALUE '1' is not a number"]);
-    check_item("01 A PIC ZZ9 VALUE 1.", &["~Not all compilers can use 1 as VALUE of A, which is numeric-edited"]);
+    // Micro Focus has it (HRLHLHPDF40R), and IBM not.
+    check_item("01 A PIC ZZ9 VALUE 1.", &[]);
+    let signed = "a numeric-edited item cannot have a numeric VALUE with a sign, only a signed numeric item can (HRLHLHPDF40R)";
+    check_item("01 A PIC ZZ9- VALUE -1.\n01 B PIC ZZ9- VALUE +1.", &[signed, signed]);
+    check_item("78 C VALUE -1.\n01 A PIC ZZ9- VALUE C.", &[signed]);
+    check_item("01 A PIC ZZ9-.\n 88 C VALUE -1 1.", &[signed]);
+    check_item("01 A PIC ZZ9-.\n 88 C VALUE 1 THRU 2 -1.", &[signed]);
     check_item("01 A PIC A VALUE ZERO.", &["A is alphabetic, so its VALUE cannot be ZERO"]);
 }
 

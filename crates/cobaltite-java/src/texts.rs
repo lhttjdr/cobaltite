@@ -336,7 +336,7 @@ impl Translator<'_> {
             return self.no(format!("MOVE of the edited {} to a number in floating point", from.name));
         }
         let text = self.text(sent, 1)?.full;
-        let code = format!("Cobol.deEdit({text}, {}, {scale})", quoted(e.symbol_codes().as_bytes()));
+        let code = format!("Cobol.{}({text}, {}, {scale})", if e.others_are_zero() { "deEditOrZero" } else { "deEdit" }, quoted(e.symbol_codes().as_bytes()));
         // With P at its end the number which it shows is its digits times 10^-scale, which
         // `Cobol.deEdit` gives as a `BigDecimal` with that (negative) scale, as `Editing::number_by_symbols` of
         // the interpreter; as an integer it has the zeros which P stands for.
@@ -690,8 +690,12 @@ impl Translator<'_> {
 
     /// The number which some characters are when they are moved to a number.
     fn number_in(&self, text: &Text) -> Num {
-        let max = power(text.size.min(31) as u32) - 1;
-        Num::new(format!("Cobol.number({})", text.full), PRIMARY, Type::Big, max, 0, false)
+        // [MF] A number has up to 38 digits (HRLHLHPDF40G).
+        let is_mf = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        let most = if is_mf { 38 } else { 31 };
+        let max = power(text.size.min(most) as u32) - 1;
+        let code = if is_mf && text.size > 31 { format!("Cobol.number({}, 38)", text.full) } else { format!("Cobol.number({})", text.full) };
+        Num::new(code, PRIMARY, Type::Big, max, 0, false)
     }
 
     pub fn set_text(&mut self, to: &Place, target: &str, code: &str) -> String {

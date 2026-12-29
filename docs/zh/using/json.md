@@ -166,6 +166,7 @@
 | `check.value.alphabetic` | 字母项的 VALUE 是 ZERO |
 | `check.moves.kinds` | 不能互相传送的两种数据项之间的传送 |
 | `check.moves.literal` | 不能传送给该项的字面量 |
+| `check.moves.not-integer` | 不表示整数的文字常量传送到数字项，得到零 |
 | `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
 | `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
 | `check.arithmetic.not-integer` | 需要整数的地方不是整数 |

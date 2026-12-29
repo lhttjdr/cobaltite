@@ -332,6 +332,9 @@ pub struct Program {
     /// what it gives back is for the runner, which gets it as the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804,
     /// GUID-338FFB06).
     pub is_suite: bool,
+    /// [MF] What the manual has the compiler report as an error and tells the result of, so that the program is executed: a
+    /// text literal which is no integer, moved to a number (HRLHLHPDFA02).
+    pub reported: Vec<Error>,
 }
 
 /// What only a run which starts with the program meets, known before it: the status of the run from an item after GIVING

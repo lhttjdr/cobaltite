@@ -93,8 +93,31 @@ OBJECT-REFERENCE = 1
 [names]
 assign-to-items = true
 
+# "An index-name or an index data item may not be specified as an operand of a MOVE statement" (HRLHLHPDFA02).
+[move]
+index = { group = false, alphanumeric = false, alphanumeric-edited = false, integer = false, decimal = false, computational-integer = false, computational-decimal = false, floating-point = false, numeric-edited = false, national = false, pointer = false, index = false }
+group = { index = false }
+alphanumeric = { index = false }
+alphanumeric-edited = { index = false }
+integer = { index = false }
+decimal = { index = false }
+computational-integer = { index = false }
+computational-decimal = { index = false }
+floating-point = { index = false }
+numeric-edited = { index = false }
+national = { index = false }
+pointer = { index = false }
+
 [types]
 compute-addresses = false
+# HRLHLHPDF40R: "If the item is numeric edited, the value can be a numeric literal".
+numbers-for-edited = true
+# "the value contained in the item will be the same as if the numeric literal were moved", and "If a signed numeric literal is
+# specified, the subject of the entry must be a signed numeric data item" (HRLHLHPDF40R).
+moved-edited-values = true
+# "as if the sending item were described as an unsigned numeric integer"; a literal which does not represent an integer, and an
+# edited item with other data than its picture, give zero (HRLHLHPDFA02).
+texts-as-integers = true
 # TYPEDEF, and USAGE with the name of a type, as HRLHLHPDF40P and HRLHLHPDF40Q of Visual COBOL 11.0
 # have them. They are not what GnuCOBOL does: see docs/dialects/typedef.md.
 micro-focus = true
@@ -149,6 +172,10 @@ constant-powers-and-bits = true
 "types.constant-powers-and-bits" = "manual"
 "types.odd-hexadecimal-digits" = "manual"
 "types.micro-focus" = "manual"
+"types.numbers-for-edited" = "manual"
+"types.moved-edited-values" = "manual"
+"types.texts-as-integers" = "manual"
+"move" = "manual"
 "storage.binary.given-bytes" = "manual"
 "storage.embedded-sign" = "manual"
 "storage.default-sign" = "manual"

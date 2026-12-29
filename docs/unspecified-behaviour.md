@@ -194,6 +194,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
 | `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR014` | `unspecified.arithmetic.signed-or-spaced-literal-mf` | unknown | MF | refuse |
+| `UAR015` | `unspecified.arithmetic.all-to-number-not-display-mf` | unknown | MF | refuse |
 | `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
 | `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
 | `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
@@ -772,6 +774,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused at the statement, and only when the value has more digits. `unguaranteed` takes the last digits, as many as the picture has, with a warning. `measured` refuses.
   - No point: `PIC X(n)` of `COMP-5` and `COMP-X`, whose digits are told (HRLHLHPDF40Q).
   - Tests: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293).
+- `UAR014` and `UAR015` (MF): an alphanumeric literal moved to a number, refused at every level before anything runs ([evidence](evidence/micro-focus.md#mf-literal-as-integer)).
+  - `UAR014`: whether digits with a sign or with spaces (`"-5"`, `" 12"`) represent an integer. HRLHLHPDFA02 moves zero where a literal does not, and an unsigned integer where it does. Write a numeric literal.
+  - `UAR015`: how often `ALL` is repeated for a number which is not of USAGE DISPLAY or NATIONAL, as `COMP-3`: HRLHLHCLANU014F004 counts "character positions". Refused where the result depends on that count: `ALL "0"` is zero for each. Write the number.
+  - Test: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-280, NUM-281, NUM-284, NUM-302, NUM-303, NUM-310, NUM-320, NUM-326).
 - `UAR016` to `UAR018` (MF): operands of `B-AND`, `B-OR`, `B-XOR` and `B-NOT` whose bits no page tells ([evidence](evidence/micro-focus.md#mf-bitwise-operands)). None has a value to take, so every level refuses them. What to do: [the user guide](using/bitwise.md).
   - `UAR016`: an item with a sign, or a negative number (HRLHLPDF603S002). Refused before the run; an operand which is computed is refused at the statement, when it is below zero.
   - `UAR017`: `B-NOT` of a literal or of an arithmetic result, and `B-OR` or `B-XOR` with a literal which is larger than the items; a computed operand is refused at the statement, when it is larger than the largest item used (with `B-AND`, when the result is). `UAR018`: an operand which may have decimals or has `P` in its picture. Refused before the run.
@@ -1549,7 +1555,7 @@ The three must do the same at every level.
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
 | `URR` | 52 | 4 undefined, 9 unspecified, 39 unknown | GC values for `ISO1985` only |
-| `UAR` | 16 | 4 undefined, 12 unknown | none |
+| `UAR` | 18 | 4 undefined, 14 unknown | none |
 | `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 49 | 7 undefined, 42 unknown | 1 GnuCOBOL |

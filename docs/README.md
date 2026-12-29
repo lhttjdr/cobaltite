@@ -25,7 +25,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` of Micro Focus is refused.
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
 - [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
-- [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus.
+- [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero.
 - [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
 - [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.
 - [strings and functions](using/strings-functions.md): what to change when a function or a string statement of Micro Focus is refused or stops a program.

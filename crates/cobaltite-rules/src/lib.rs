@@ -103,6 +103,11 @@ pub struct Rules {
     pub move_spaces_to_edited: Option<bool>,
     /// The VALUE of a numeric-edited item can be a number.
     pub numbers_for_edited: Option<bool>,
+    /// Such a VALUE is as if the number were moved, and has no sign.
+    pub moved_edited_values: Option<bool>,
+    /// A text literal, and ALL with one, are unsigned integers where they are moved to a number. What is no integer, and an
+    /// edited item whose characters do not fit its picture, give zero.
+    pub texts_as_integers: Option<bool>,
     /// STRING takes binary, packed and floating point items.
     pub string_computational: Option<bool>,
     /// What AND, OR and the like do in the expression of a level 78 constant.

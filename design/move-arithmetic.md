@@ -57,6 +57,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 1. What is sent is evaluated once, before the first item.
 2. For each receiving item its subscripts are evaluated just before its own move, then the value is converted by the category of the item.
 3. A group on either side makes it a move of bytes.
+4. A text literal, or `ALL` with one, to a number or an edited item becomes a number in the lowering (`number_of_literal`), so the three ways share it. What it is decides `text_as_number` of `cobaltite-semantics` (`texts_as_numbers.rs`), which `check` asks too, and `Settings::texts_are_integers` whether the rule holds (not with RM). A literal which is no integer becomes zero, and the error of the page goes into `Program::reported`, which `run`, `compile` and `java` tell as a warning.
 
 ### A comparison of a number with characters
 
@@ -81,6 +82,10 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 - **The rule for the operands wins over the examples of 6.0 to 12.0**, which have a DISPLAY item ([evidence](../docs/evidence/micro-focus.md#mf-bitwise-operands)).
 - **A COMP-3 item holds 38 digits at most.** Its bytes have room for one more, which is error 163 as other bytes that are no number.
 
+- **A text literal which is no integer is reported, and the program goes on with zero** (HRLHLHPDFA02: "an error is reported, and zero moved to the target"). `check` has it as an error; refusing the run was ruled out, as the page gives the result.
+- **A numeric VALUE of an edited item is edited without BLANK WHEN ZERO** (HRLHLHPDF40R), also in a report, and is the value of a level 88 as characters (`edited_value`), so SET and IF agree. SET with the literal 0 for an item with BLANK WHEN ZERO is UDT061 ([control-flow.md](control-flow.md)). A text of a level 88 goes into the item unedited (HRLHLHPDFC03).
+- **An edited item whose characters do not fit its picture is zero as a number** (HRLHLHPDFA02), for Micro Focus only (`Editing::with_zero_for_others`).
+
 ## Refusals
 
 | What | Where | Code |
@@ -95,6 +100,10 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | A computed operand of a bitwise operator with more than 127 bits | at the statement | - |
 | Division by zero without ON SIZE ERROR | at the statement | - |
 | A size error without ON SIZE ERROR whose value no page gives | at the statement | - |
+| An index-name or index data item as an operand of MOVE | before the run | - |
+| A numeric VALUE with a sign for an edited item | before the run | - |
+| A text literal of digits with a sign or with spaces, moved to a number | before the run | UAR014 |
+| ALL with a literal, moved to a number not of USAGE DISPLAY or NATIONAL, where the result depends on the count of positions | before the run | UAR015 |
 | Characters that are no number | at the statement, error 163 | - |
 | A binary item with a numeric picture and more digits than it, moved to or compared with characters | at the statement | UAR013 |
 

@@ -1225,7 +1225,7 @@ pub(crate) fn computes(e: &Expression, operators: &[Operator]) -> bool {
 /// The one operand which an expression has without any operator.
 fn alone(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     match node.name().unwrap_or_default() {
-        "arithmeticExpression" | "nested" | "expression" | "term" | "factor" | "base" => match nodes(node).as_slice() {
+        "arithmeticExpression" | "nested" | "bitwiseInclusiveDisjunction" | "bitwiseExclusiveDisjunction" | "bitwiseConjunction" | "expression" | "term" | "factor" | "base" => match nodes(node).as_slice() {
             [n] => alone(n),
             _ => None,
         },
