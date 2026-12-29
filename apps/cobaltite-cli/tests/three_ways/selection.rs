@@ -187,13 +187,14 @@ pub struct TableCase {
     pub known: Vec<&'static str>,
 }
 
-/// The cases of all files of cases in `folder`: each `.txt` which begins with a case, whatever its name is, so that a new one is not left out.
+/// The cases of all files of cases in `folder`: each `.txt` which has a case, whatever its name is, so that a new one is not left out.
 pub fn table_cases(root: &Path, folder: &Path) -> Vec<TableCase> {
     let mut files: Vec<_> = fs::read_dir(folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "txt")).collect();
     files.sort();
     let of = |f: &std::path::PathBuf| {
         let (name, text) = (f.strip_prefix(root).unwrap().display().to_string(), fs::read_to_string(f).unwrap().replace("\r\n", "\n"));
-        match (text.starts_with("=== "), name.ends_with("_programs.txt")) {
+        // Something can stand before the first case.
+        match (format!("\n{text}").contains("\n=== "), name.ends_with("_programs.txt")) {
             (true, true) => of_programs(&name, &text),
             (true, false) => of_table(&name, &text),
             (false, _) => Vec::new(),
@@ -403,8 +404,12 @@ fn programs_of_the_case_tables() {
     let without: BTreeSet<&str> = real.iter().map(|c| c.place.split_once("::").unwrap().1).filter(|id| !rows.contains_key(&id.to_uppercase()) && !rows.contains_key(&row_of(id).to_uppercase())).collect();
     assert!(!real.is_empty() && without.is_empty(), "{without:?}");
     // No file with cases is left out: neither one with another name nor one of another form.
-    for file in ["arithmetic_cases.txt::NUM-001", "evaluate_when_programs.txt::WHN-018", "floating_moves.txt::MFL-001"] {
-        assert!(real.iter().any(|c| c.place.ends_with(file)), "{file}");
+    let files: BTreeSet<&str> = real.iter().map(|c| c.place.split_once("::").unwrap().0.rsplit_once('/').unwrap().1).collect();
+    for file in fs::read_dir(root.join("apps/cobaltite-cli/tests")).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).filter(|f| f.ends_with(".txt")) {
+        assert!(files.contains(&*file), "{file} brings no program");
+    }
+    for file in ["evaluate_when_programs.txt", "file_cases.txt", "floating_moves.txt"] {
+        assert!(files.contains(file), "{file}");
     }
     let o = Outcome { differs: vec!["java out".into(), "compiled out".into()], refused: vec![("java".into(), "no".into())], ..Default::default() };
     let left = without_known(o, &["java"]);

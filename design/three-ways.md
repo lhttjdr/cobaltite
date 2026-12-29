@@ -52,7 +52,7 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 | `compile.rs::locks_in_compiled_programs` | those of the test; with `*` at the end, of all tests which begin so |
 | `compile.rs::locks_in_compiled_programs#38e79c9d` | that one, as the messages of the test name it |
 | `generated::MF accept*` | generated ones |
-| `NUM-024` | the case of a table in `design/cases`: its program in a file of cases, which is each `.txt` beside the tests that begins with one, and those of the tests which its row names |
+| `NUM-024` | the case of a table in `design/cases`: its program in a file of cases, which is each `.txt` beside the tests that has one, and those of the tests which its row names |
 | any other text | those whose name or source has it |
 
 - A name for which there is no program fails, before anything runs. A test without a program, and a case which needs options, files or a description of the input, is only told, unless nothing else is selected.
@@ -70,6 +70,7 @@ The test `results_of_run` runs all programs only with `run` and tells each one w
 - **The same on each day and machine**: the clock of the program stands at 2024-12-25 13:14:15, which is also the date of compilation, and the names of folders are taken out. A program which came to no end, or only once of two times, runs once more before it is told, as that can be the load of the machine.
 - **A program which is not the same twice** is told as changed and keeps its old line, as a defect can have made it so. Only a line `varies - - - <why>`, written by hand, says that it may; then it is not compared. How many do so is in the summary, and a new program which varies gets no line.
 - **A program which does not run any more**, as the rules of its dialect do not load, is told as changed. The programs left out are counted by reason and dialect.
+- **What is gone from the list** is told by test, with what is new there: `other texts`, `FEWER` or `LOST`. The tests of the commit which has the list are read for that, not run. All lines are in `target/tmp/run-results-by-test.txt`.
 - **When**: with `COBALTITE_RUN_RESULTS=1`, which takes about 100 seconds for all programs, or for a part (`COBALTITE_THREE_WAYS`); and in the full test. `tools/dev/precheck.sh` runs it, always as a whole, where a file changed on which `run` depends: not for Java, the native back end, lint, graph and the applications.
 - **Not in it**: programs with EXEC SQL, CICS or DL/I. What a change does to them only their own tests see. Nor cases of the tables which need options, files or a description of the input, nor a test whose program is not in its text: the summary of `three_ways` names these tests.
 
