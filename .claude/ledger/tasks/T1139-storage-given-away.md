@@ -28,3 +28,5 @@ A LINKAGE item longer than the one whose address it has reaches the neighbours w
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | lint DAT001 and graph, SET ADDRESS OF L TO ADDRESS OF A | `DISPLAY L(1:N)` which reads into the neighbour B of A: false "B is given a value, but it is never used"; the graph does not name the neighbour either | HRLHLHCLANU045F005 | review T1017 | 2 | 44 points
+- 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | lint DAT001 to 003, dialects other than Micro Focus | storage given away by a CALL whose program is not among the files: the remark has no words of doubt (LKP-136) | by reading | review T1017 | 1 | 29.5 points; with T1139

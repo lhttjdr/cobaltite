@@ -37,6 +37,10 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 - 2026-12-30 04:15 runtime-engineer: started the code; merging t1132-uses into t1132-uses-code first.
 
+- 2026-12-30 04:22 runtime-engineer: merge committed, dbc994650 (rows of both sides; the row of index-names is FLT-044, as FLT-022 is that of T1138 on main). First draft of semantics, handles.rs, recorder and record in the worktree, not committed, not compiled; the comparison is not begun. Waiting for selfcheck/T1132-points.md, meanwhile the list of readers.
+
+- 2026-12-30 04:23 runtime-engineer: readers listed in selfcheck/T1132-code.tsv (no other place answers these questions; run, compile and Java do not see the new accesses). To try once compiled: a redefinition of a locator, and a group with one, filled only by INTO (DAT003).
+
 ## Time
 
 - 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)

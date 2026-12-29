@@ -43,6 +43,7 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   - Compiled was not tried, as in round 1.
   - PM decisions after round 2, commit 3653324e8: PROCEDURE DIVISION RETURNING K in LINKAGE runs (Known limits, DAT-625); UDT073 also for EXEC CICS which sets the address (DAT-629).
   - After review 2, commit ca9820cec: ENTRY USING K of Working-Storage refused (DAT-630; ENTRY USING is refused as not supported today in every way); MOVE TO V(2) refused (DAT-631).
+- 2026-12-30 04:23 runtime-engineer: t1063-slice1 merged into t1063-slice1-code, union of five conflicts (not committed yet, its table and docs tests run). forbidden.rs is a draft, not compiled, kept out of the merge; waits for selfcheck/T1063-points.md. Readers listed in selfcheck/T1063-code.tsv.
 
 ## Time
 - 2026-12-29 11:46 → 12:23 runtime-engineer (37 min), code only

@@ -7,11 +7,12 @@ size: S
 estimate_h: 1
 actual_min: 0
 progress: 0
-state: planned
+state: merged
 worktree:
 branch:
 depends: T0478
 claims: reader / fixed-format column handling for ISO-2022-JP (cobaltite-core reader), tests
+updated: 2026-12-30 04:28
 ---
 
 ## Brief
@@ -28,3 +29,4 @@ Done: tests, COBALTITE_GOLDEN=full golden, 0 warnings, docs en/zh/ja if behaviou
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:28 pm: done already (studies/backlog-2.tsv): tests in core/src/util.rs:358-390 count an escape as no width; tried (main binary of 29 Dec 23:43): an ISO-2022-JP source with a kanji over column 72 is refused as "counted in bytes of ISO-2022-JP, across the end of column 72" (HRLHLHDBCS01S015)

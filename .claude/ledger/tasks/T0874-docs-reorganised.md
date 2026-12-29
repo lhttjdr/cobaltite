@@ -44,3 +44,6 @@ What the user docs do not name yet (docs check of batch 292, 2026-12-29); each i
 
 docs/ai/graph-export/units.md: the example of the manifest has format 9 and the text says 12; `FORMAT` is 21 after batch 291.
 - 2026-12-30 04:24 pm: takes over T0031 (tasks/done/T0031-docs-translations.md): Its method is obsolete (translations go with each commit); what is behind in content is met when T0874 rewrites the docs.
+- 2026-12-30 04:28 pm: takes over T0717 (tasks/done): grep of task ids in docs/dialects, using, execution, translation, ai, unspecified-behaviour.md: 0
+- 2026-12-30 04:28 pm: takes over T0718 (tasks/done): docs/evidence 416 ids, inventory 309, reference/README.md 182; no test for ids in rules/tests
+- 2026-12-30 04:28 pm: takes over a line of found.md: C | 2026-12-30 | docs, wording and history | about 350 lines with task ids or dates in docs/evidence (5 files) and docs/unspecified-inventory.tsv; zh uses 图像, 图片 and PICTURE, 组项 and 集团项 side by side; two old anchors in the frozen zh and ja evidence README | docs check of 297a | 1 | with the reorganisation of the docs
