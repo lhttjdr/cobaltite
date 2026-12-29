@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3.5
@@ -62,3 +62,18 @@ For the code commit; `design/` is English only, so they stand here. The program,
 - zh: `| Java：对表中的项执行 INITIALIZE REPLACING BY 字面量 | javac 拒绝该类，或翻译被拒绝 | 与 run 相同 | 重新翻译 |`
 - ja: `| IBM、ISO 1985、RM/COBOL、Micro Focus：[自分のオペランドの添字を変更する INITIALIZE](move-subscripts.md) | 後の項目は変更後の添字を使用 | すべて文の実行前の添字を使用。それが有効でなければ実行は停止 | 変更後の添字が必要なら、項目ごとに INITIALIZE を書く |`
 - ja: `| Java：表の中の項目に対する、定数による INITIALIZE REPLACING | javac がクラスを拒否、または変換が拒否された | run と同じ | 変換し直す |`
+
+## Review 1 (RETURN)
+
+T1137 slices 1 and 2, design review (`/home/demo/Workspaces/koopa-rs-t1137-initialize/design/evaluate-when.md` section 12, WHN-200 to 249): **RETURN**
+1. **Refuses certain results.** "What is held is evaluated although no item needs it" newly stops programs that run today. Trials: `INITIALIZE G REPLACING NUMERIC BY 0 ALPHANUMERIC BY CX(GK)`, G only digits, GK in G without a value: `00` (MF, IBM, ISO 1985, RM; Java MF). `INITIALIZE KN CX(KN) REPLACING NUMERIC BY 3`, CX PIC X, KN without a value: runs in all four.
+   - Worst case: G and LK are two different parameters, LK OMITTED, `INITIALIZE G REPLACING NUMERIC BY 7 ALPHANUMERIC BY C(LK)`. It gives `7` today (MF, IBM). `can_share` holds LK, so by reading the run would stop, though nothing overlaps.
+   - It is also uneven: an unused subscript of 0 would still run, as the range is looked at on use, but an invalid number stops. No row, no guide line. Hold only what an operation of the second pass uses (an item of that category exists, identifier-1 is set), with rows for BY and for identifier-1; or ground the stop on a page and list it.
+2. **Stops, rows 207 to 209:** the stop itself is grounded (IV-18, IBM p. 67, RM PDF p. 195). But "an item which has no number yet" has rows for MF and IBM only. `C(KN)` today: RM stops for the invalid number, ISO 1985 with "a subscript of C is 0". Both need a row and a guide line.
+3. **Remedies not tested:** WHN-249 runs the two statements with K = 3 only, not for the stops (K = 0, KN without a value). "Within one group, write one INITIALIZE for each item" has no row, and cannot give the old result of FASTINIT (WHN-223), whose copies are FILLER. Say so, or give another way out.
+4. **List of changed programs is wrong:** WHN-224 is missing. 226 and 238 have several identifier-1 and belong in the second line. 229 stops today, so it belongs under "the run stopped, now runs".
+5. **Forms without a row:** `DATA-POINTER BY ADDRESS OF XE(K)` and `OBJECT-REFERENCE BY O(K)`, with K set by the same statement. Both take the item of the new K today (tried, MF). They are the `Address::Of` and `from` arms the design adds; 226 has only `Address::In`, 228 only a plain N. NCHAR by an alphanumeric literal is in the table of kinds, also without a row.
+Held up: "once" is on the page for ISO 1985, IBM and RM; MF has HRLHLHPDF90B for identifier-1 and ANSI only for the item after BY, and the design says so. No page of INITIALIZE says otherwise (VI-92/93, IBM pp. 351-352, RM p. 334 = PDF 350); p. 787 is quoted rightly and marked as a conclusion.
+Also right: the results I worked out by hand (about 25 rows), REPLACING BY an item in the group (214, 239, 240), DEPENDING ON (237; variably located items are refused already), reference modification, GC unchanged. `check` finds nothing for WHN-248; `analyze` not tried. Length 0 has no row; not tried.
+Codable: yes, from the page and the T1126 code (`hold_subscripts`, `check_after_held`, `after_held`, `initialize_replacing` fit), but for point 1. Size: one reading, no cut. Compiled only read.
+Outside the task: none.

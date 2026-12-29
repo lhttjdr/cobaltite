@@ -2,7 +2,7 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 7
@@ -35,6 +35,7 @@ The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf
 
 - 2026-12-30 00:24 → 00:32 internal-designer (8 min, return 1)
 - 2026-12-30 00:33 → 00:44 internal-designer (return 2; with a stop by the usage limit in it, about 6 min of work)
+- 2026-12-30 00:45 → (open) runtime-engineer (code)
 
 ## Result
 

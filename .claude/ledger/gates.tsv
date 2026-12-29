@@ -212,3 +212,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:45	T1153	pass	study	a80002cf14dbfe08d	4018877d1, 1d4500f04	
 2026-12-30 00:45	T1153	submit	design	aa90be12ebbc72c87	0eb0148d1	
 2026-12-30 00:45	T1153	pass	design	a17ed7ae529ca077e	0eb0148d1; join t1153-disconnect before the code	
+2026-12-30 00:45	T1108	pass	design	a1575db4e3a5343fc	66ff8568c; coder: both calls pass Reading::AsWritten	
+2026-12-30 00:45	T1001	pass	design	ad4fd79cebf756402	1d52c1751; hostfd.rs condition_files needs the new leaf	
+2026-12-30 00:47	T0964	submit	design	aa7386d0b9d4e67b3	68363d325: ten points, OLC-001 to 094	
+2026-12-30 00:47	T1137	return	design	a0bfb0a17519fe54b	holds what no item needs: stops programs with a certain result	
+2026-12-30 00:49	T1132	submit	design	afdf2ea431642afe1	7276a630f: DFL-836 to 879, FLT-022 to 035, RDS-009 to 011	

@@ -330,3 +330,4 @@ T1161	7	4	5	4	9	false edge in the graph the indexer reads
 T1162	5	2	2	2	5	valid CALL by the vendor page, stays as it is today
 T1163	8	2	4	2	8	a program runs without its copybook text, without a word
 T1164	8	2	3	3	6	a cursor of another connection lost at COMMIT; T0739 C rests on it
+T1165	7	2	4	2	8	accepted here, refused by the precompiler; sample programs may stop

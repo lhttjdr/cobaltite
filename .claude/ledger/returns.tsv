@@ -579,3 +579,4 @@ batch	task	first review	cause of each return
 298	T0739	return	a wrong reason in a message (missed in round 1)
 298	T1001	return	a correction changes another rule (length 0); a row contradicts the rule
 298	T1108	return	a row fixes the result of another task's rule; words of a warning not tried
+298	T1137	return	evaluating an operand nobody uses stops programs with a certain result; rows of two dialects missing
