@@ -2,7 +2,7 @@
 id: T0651
 title: Micro Focus - two OPEN INPUT of one path with LOCKING IS EXCLUSIVE
 short: 同一文件打开两次
-state: running
+state: review
 priority: high
 owner: manual-researcher
 size: S
@@ -23,7 +23,7 @@ Two OPENs for INPUT on one path give 00, also with LOCKING IS EXCLUSIVE and the 
 
 ## Time
 
-- 2026-12-30 07:41 → (open) runtime-engineer
+- 2026-12-30 07:41 → 2026-12-30 08:41 runtime-engineer (60 min)
 
 ## Log
 
@@ -32,6 +32,12 @@ Two OPENs for INPUT on one path give 00, also with LOCKING IS EXCLUSIVE and the 
 - 2026-12-26 12:38 pm: research of T0666: LOCK MODE IS EXCLUSIVE with two INPUTs is settled (second gets 9/065; done in T0667); MS LOCKING IS EXCLUSIVE is not settled by any page.
 
 - 2026-12-30 07:44 runtime-engineer: study and points read; attack rows written before the code; code: SELECT and OPEN with EXCLUSIVE give NoOther in the lowering, line sequential stays.
+
+- 2026-12-30 08:41 runtime-engineer: precheck of 9514ea08c ok; self-check whole; logs in selfcheck/T0651-logs.
+
+## Result
+
+Commit 9514ea08c in t0651-exclusive. Rows FBR-120 to 124 and 127 to 136 (132 to 136 are new ids, taken here: please enter them in row-ids.md).
 
 ## Notes for others
 
