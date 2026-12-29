@@ -351,6 +351,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 02:20	T0739	submit	code	a08799a9bd39987c5	slice C: 81fcab8a3, caac30234	
 2026-12-30 02:20	T1009	submit	code	ae11c621a23555bd5	code-loop2.patch, design-loop2.patch on 507ad680f	
 2026-12-30 02:21	T0739	return	code	a89bcbcb11ea39f5d	an answer -19516 leaves the cursor open	
+2026-12-30 02:22	T0886	submit	design	afde0684d071ea0c8	late rows and CALLS-929	
+2026-12-30 02:22	T0886	pass	design	aa56e840088377ecc	CALLS-1137 to 1272 changed late, CALLS-929; entered late by the PM	
 2026-12-30 02:22	T0886	submit	code	afde0684d071ea0c8	patches of 02:22: questions for the dialect are rules	
 2026-12-30 02:23	T0886	pass	code	a9309021332d35963	patches of 02:22	
 2026-12-30 02:23	T0886	submit	unit	afde0684d071ea0c8	t12, t13: dialect questions are rules	
+2026-12-30 02:23	T0886	pass	unit	aaaafc39e35f158cb	t12, t13	
