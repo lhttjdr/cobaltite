@@ -588,7 +588,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | JSON_TABLE の、名前に数字がある列 | 別の表の列への `READS` | ない |
 | 同じ記憶域を 2 か所で渡すこと（`USING A A` など） | 何も示さない | `unknown` に `alias` |
 | メソッドの後の括弧の中の引数、`OB::M(A)` など（Micro Focus） | `read` | `update`。BY VALUE、BY CONTENT、式は除く |
-| `C::N`、`N OF C`、`TYPE C::N`：クラス C の中でその `STATIC` の項目を指すもの（Micro Focus） | `USES` なし | N の `USES` と `REACHES`。N が見つからないときは `unknown` に `member` |
+| `C::N`、`N OF C`、`TYPE C::N`：クラス C の中や同じファイルのほかの場所でその `STATIC` の項目を指すもの（Micro Focus） | `USES` なし | N の `USES` と `REACHES`。N が見つからない、非公開である、または C が別のファイルにあるときは `unknown` に `member` |
 | `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id にその名前が入る |
 | 項目にアドレスを与える EXEC CICS（`GETMAIN SET(ADDRESS OF LK)` など） | 何も示さない | `unknown` に `address` |
 

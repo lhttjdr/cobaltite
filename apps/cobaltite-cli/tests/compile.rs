@@ -874,6 +874,46 @@ fn method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// [MF] A STATIC item of another class of the source (GUID-1DFADC8F), a subscript in square brackets (GUID-FB81E549) and an item
+/// of the CLASS-OBJECT paragraph by the name of the class are refused when compiling, as `run` refuses them, and nothing is
+/// executed. What is accepted is in oo-static-item-mf and oo-type-static-mf.
+#[test]
+fn static_items_are_refused_when_compiling_as_run_does_guid_cf8f85bd() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-static-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let shared = fs::read_to_string(Path::new(PROGRAMS).join("oo-type-static-mf.cbl")).unwrap();
+    for (n, (from, to, expected)) in [
+        ("DISPLAY \"part \" S(2:3)", "DISPLAY BANK::T[1]", "not supported: BANK::T[1]"),
+        ("DISPLAY \"part \" S(2:3)", "DISPLAY BANK::S(2:3)", "not supported: a reference modifier after S"),
+        ("DISPLAY \"part \" S(2:3)", "IF BANK::C1 DISPLAY 1 END-IF", "not supported: the condition-name C1"),
+        ("INVOKE BANK \"show\"", "DISPLAY BANK::P", "not supported: P, which belongs to another program"),
+        ("INVOKE BANK \"show\"", "DISPLAY TYPE BANK::P", "not supported: P, which belongs to another program"),
+        ("INVOKE BANK \"show\"", "DISPLAY P OF BANK", "not supported: P, which belongs to another program"),
+        ("INVOKE BANK \"show\"", "DISPLAY N OF BANK", "not supported: N here"),
+        ("INVOKE BANK \"show\"", "DISPLAY TYPE BANK::N", "not supported: TYPE BANK::N"),
+        ("DISPLAY \"part \" S(2:3)", "DISPLAY BANK::O", "not supported: O by the name of its class"),
+    ].into_iter().enumerate() {
+        let text = shared
+            .replace("       78 M VALUE 5.\n       CLASS-OBJECT.\n", "       01 P PIC 9 STATIC PUBLIC.\n       78 M VALUE 5.\n       CLASS-OBJECT.\n       OBJECT-STORAGE SECTION.\n       01 O PIC 9.\n")
+            .replace(from, to);
+        assert!(text.contains(to) && text.contains("01 O PIC 9."), "{to}");
+        let (source, program) = (work.join(format!("s{n}.cbl")), work.join(format!("s{n}")));
+        fs::write(&source, text).unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        let ran = cobaltite().arg("run").args(["--dialect", "MF"]).arg(&source).output().unwrap();
+        for o in [&compiled, &ran] {
+            assert!(!o.status.success() && o.stdout.is_empty(), "{to}: {}", shown(o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(expected), "{to}: {}", shown(o));
+        }
+        assert!(!program.exists(), "{to}");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// Pro*COBOL: a block which gives a host variable a longer text, which is cut (Programmer's Guide 26, 6.1.3.2). Whether SQLWARN and
 /// SQLSTATE tell it is not known: a compiled program cannot mark bytes, so one which looks at them anywhere, by any name of their storage,
 /// stops at the statement. One which only has the SQLCA goes on, also where it moves or passes it as a whole: compile warns of it.

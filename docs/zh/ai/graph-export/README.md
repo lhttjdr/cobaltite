@@ -588,7 +588,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | JSON_TABLE 中名字带数字的列 | 对另一个表的列的 `READS` | 没有 |
 | 在两处传递同一存储，如 `USING A A` | 不说明 | `unknown` 中有 `alias` |
 | 方法之后括号中的实参，如 `OB::M(A)`（Micro Focus） | `read` | `update`，BY VALUE、BY CONTENT 和表达式除外 |
-| `C::N`、`N OF C`、`TYPE C::N`：在类 C 中指它的 `STATIC` 项（Micro Focus） | 没有 `USES` | 有 N 的 `USES` 和 `REACHES`；找不到 N 时 `unknown` 中有 `member` |
+| `C::N`、`N OF C`、`TYPE C::N`：在类 C 中或同一文件的别处指它的 `STATIC` 项（Micro Focus） | 没有 `USES` | 有 N 的 `USES` 和 `REACHES`；找不到 N、N 为私有或 C 在另一个文件中时，`unknown` 中有 `member` |
 | `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id 中有它的名字 |
 | 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
 

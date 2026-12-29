@@ -113,7 +113,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 
 - 名前がリテラルまたは語の `METHOD-ID`。`USING`（`BY VALUE` も）と `RETURNING` は呼ばれるプログラムと同じです（11.6.1、lrpdf9 の 13.1.13）。`LOCAL-STORAGE`、`EXIT METHOD`。
 - `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE`、`SYNC` のある `METHOD-ID`、および `CLASS-OBJECT` 段落の中の `STATIC` のあるもの（HRLHLHPDFX06）。
-- クラス `C` のメソッドの中の `C::N` と `N OF C`：そのクラスの `STATIC` の項目 `N`、またはレベル 78 の定数（HRLHLHCLANU911、GUID-CF8F85BD、GUID-AD6B1202）。`TYPE C::N` と `C::"N"` は未対応：拒否。`CLASS-OBJECT` 段落や `OBJECT` 段落の項目をクラスの名前で指すことも拒否。
+- クラス `C` のメソッドの中の `C::N`、`TYPE C::N`、`N OF C`（添字付きも可）：そのクラスの `STATIC` の項目 `N`、またはレベル 78 の定数（HRLHLHCLANU911、GUID-CF8F85BD、GUID-AD6B1202）。`SELF::N` と `SELF::"N"` はオブジェクトの項目（GUID-C5989ABA）。ページがないため拒否：`C::"N"`、および `C::` や `SELF::` の後の部分参照と条件名。別のクラスの項目 `D::N` は未対応：拒否。`CLASS-OBJECT` 段落や `OBJECT` 段落の項目をクラスの名前で指すことも拒否。
   - 正しいプログラムでは何も変えません。誰がメソッドを呼び出せるか、上書きできるかを示すもので、メソッドは `OVERRIDE` の有無にかかわらず、オブジェクトのクラスから順に名前で探されます。
   - プログラムがこれらを守っているかは検査しません。たとえば、別のクラスからの `PRIVATE` メソッドの `INVOKE` や、スーパークラスにそのメソッドがない `OVERRIDE` です。
   - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）はほかのスレッドを締め出すものですが、プログラムのスレッドは 1 つだけです。スレッドの `START`（HRLHLHPDFC05）と ThreadedCallback（clmclb02）は拒否し、`CBL_THREAD_…` ルーチンはありません（テスト `micro_focus_starts_no_threads_hrlhlhpdfc05`）。`SYNC` 文そのものは拒否します。

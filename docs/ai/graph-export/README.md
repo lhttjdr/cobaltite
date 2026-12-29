@@ -924,7 +924,7 @@ What the analysis cannot know is said so, never guessed.
 | a column of JSON_TABLE with a digit in its name | `READS` of a column of another table | none |
 | one storage passed at two places, as `USING A A` | nothing told | `alias` in `unknown` |
 | an argument in the parentheses after a method, `OB::M(A)` (Micro Focus) | `read` | `update`, unless BY VALUE, BY CONTENT or an expression |
-| `C::N`, `N OF C`, `TYPE C::N`: a `STATIC` item of the class C, in it (Micro Focus) | no `USES` | `USES` and `REACHES` of N; `member` in `unknown` where N is not found |
+| `C::N`, `N OF C`, `TYPE C::N`: a `STATIC` item of the class C, in it or elsewhere in its file (Micro Focus) | no `USES` | `USES` and `REACHES` of N; `member` in `unknown` where N is not found, is private or C is in another file |
 | a `VALUETYPE-ID` (Micro Focus) | `program:PROGRAM` | the id has its name |
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
 

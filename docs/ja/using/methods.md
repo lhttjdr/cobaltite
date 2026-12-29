@@ -96,19 +96,19 @@ END CLASS Account.
 
 ## クラスの名前で指す項目
 
-クラス `C` のメソッドの中で、`C::N` と `N OF C` は `C` の `STATIC` の項目 `N`、またはレベル 78 の定数です（HRLHLHCLANU911、GUID-CF8F85BD）。メソッドにある同じ名前の項目は別のものです。
+クラス `C` のメソッドの中で、`C::N`、`TYPE C::N`、`N OF C` は `C` の `STATIC` の項目 `N`、またはレベル 78 の定数です（HRLHLHCLANU911、GUID-CF8F85BD）。`C::T(2)` のような添字も書けます。`SELF::N` はオブジェクトの項目 `N` で、`SELF::"N"` のようにリテラルでも書けます（GUID-C5989ABA）。メソッドにある同じ名前の項目は別のものです。
 
 | | 古い版 | 現在 |
 | --- | --- | --- |
-| `run`、`compile`、`java` | 拒否：`not supported: N here` | `C` が `CLASS-CONTROL` にあれば動く。なければ `C is not a class in the CLASS-CONTROL paragraph` |
+| `run`、`compile`、`java` | 拒否：`not supported: N here`、`not supported: TYPE C::N`、`not supported: SELF::N` | `C` が `CLASS-CONTROL` にあれば動く。なければ `C is not a class in the CLASS-CONTROL paragraph` |
 | `check`、`C` が `CLASS-CONTROL` にないとき | `N OF C is not defined` | 指摘なし |
 | `check`、`N` に `STATIC` がないとき | `N OF C is not defined`（`C` が `CLASS-CONTROL` にないときだけ） | 同じ。ただし `INHERITS` のあるクラスは継承しているかもしれないので指摘なし：`N` か `SELF::N` と書く |
 
 **すること：**
 
 - 例のように、クラス自身の `CLASS-CONTROL` 段落に `C` を書いてください。`check` は求めませんが、`run`、`compile`、`java` には必要です。
-- 条件名（レベル 88）と、部分参照の付いた項目 `N(2:3)` は `C::` を付けずに書いてください。クラスの名前の後にこれらの書き方をするページはなく、拒否されます。
-- `TYPE C::N` と `C::"N"` はまだ実行できません。`C::N` と書いてください。
+- 条件名（レベル 88）と、部分参照の付いた項目 `N(2:3)` は `C::` や `SELF::` を付けずに書いてください。クラスの名前や `SELF` の後にこれらの書き方をするページはなく、拒否されます。クラスの名前の後のリテラル `C::"N"` も拒否されます。`C::N` と書いてください。
+- 別のクラスの項目 `D::N` はまだ実行できません。`D` が使わせる項目（`PUBLIC`、`INTERNAL`、または継承したクラスの中の `PROTECTED`）なら `N, which belongs to another program`、そうでなければ `not supported: N here` か `not supported: TYPE D::N` で拒否されます。`D` のメソッドで値を受け取ってください。
 - クラスに `N` という名前のメソッドやプロパティもあるとき、`C::N` はそちらを指すため拒否されます。項目には `N` と書いてください。
 - `CLASS-OBJECT` 段落や `OBJECT` 段落の項目には `N` と書いてください。継承したクラスや各オブジェクトがそれぞれ自分のものを持つため、`C::N` は拒否されます。
 

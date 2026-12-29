@@ -815,17 +815,18 @@ fn micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06() {
 
 /// [MF] `C::N` and `N OF C` in a method of the class C are its STATIC item (HRLHLHCPRO01U992), of which there is one for all
 /// invocations, or its constant of level 78, "always implicitly static" (GUID-AD6B1202): `type-specifier::member-name`
-/// (GUID-CF8F85BD). The item of the method with the same name is another one. With TYPE or as a literal it is refused before
-/// anything runs.
+/// (GUID-CF8F85BD). The item of the method with the same name is another one.
 #[test]
 fn micro_focus_static_item_by_its_class_guid_cf8f85bd() {
     let source = free_fixture("oo-static-item-mf");
     let expected = "local 9, of the class 1\nwith OF 2\nlevel 78 5\nlocal 9, of the class 2\nwith OF 3\nlevel 78 5\n";
     assert_eq!(outcome_in(&[&source], Dialect::MicroFocus), expected);
-    for form in ["TYPE BANK::N", "BANK::\"N\""] {
-        let changed = source.replace("MOVE BANK::N TO K", &format!("MOVE {form} TO K"));
-        assert_ne!(changed, source);
-        refused(&[&changed], Dialect::MicroFocus, &format!("not supported: {form}"));
+    let changed = source.replace("MOVE BANK::N TO K", "MOVE TYPE BANK::N TO K");
+    assert_ne!(changed, source);
+    assert_eq!(outcome_in(&[&changed], Dialect::MicroFocus), expected);
+    // After the name of a class a literal is only shown for a method (docs/evidence/README.md).
+    for form in ["BANK::\"N\"", "TYPE BANK::\"N\""] {
+        refused(&[&source.replace("MOVE BANK::N TO K", &format!("MOVE {form} TO K"))], Dialect::MicroFocus, &format!("not supported: {form}"));
     }
     // C has to be in the CLASS-CONTROL paragraph also in the class itself.
     let undeclared = source.replace("     BANK IS CLASS \"bank\"\n", "");
@@ -850,6 +851,50 @@ fn micro_focus_static_item_by_its_class_guid_cf8f85bd() {
     // The same without the name of the class.
     let plain = condition.replace("MOVE BANK::N TO K", "MOVE 0 TO K IF C1 MOVE 1 TO K END-IF");
     assert_eq!(outcome_in(&[&plain], Dialect::MicroFocus), "local 9, of the class 1\nwith OF 2\nlevel 78 5\nlocal 9, of the class 0\nwith OF 3\nlevel 78 5\n");
+}
+
+/// [MF] The STATIC item by TYPE and the name of the class and with a subscript, which the page has for items defined with
+/// OCCURS (GUID-CF8F85BD, HRLHLHCPRO01U992), and the items of the object by SELF, also as a literal, where the method has items
+/// of the same names (GUID-C5989ABA). A subscript in square brackets, which counts from 0 (GUID-FB81E549), a property, and the
+/// forms which no page has after SELF or the name of a class (docs/evidence/README.md) are refused.
+#[test]
+fn micro_focus_static_item_by_type_and_with_subscripts_guid_cf8f85bd() {
+    let mf = Dialect::MicroFocus;
+    let source = free_fixture("oo-type-static-mf");
+    let expected = "type 1 local 9\ncondition\ntwo\ncomputed 8\nelement 4 56\nall 0456\ngroup 37\npart bcd\n\
+                    object 22 method 98\nas a literal 2\nobject 34 method 98\nas a literal 3\nthree\nobject 22 method 98\nas a literal 2\n";
+    assert_eq!(outcome_in(&[&source], mf), expected);
+    for (from, to, told) in [
+        ("MOVE BANK::T(I) TO K", "MOVE BANK::T[1] TO K", "not supported: BANK::T[1]"),
+        ("MOVE BANK::T(I) TO K", "MOVE SELF::Z TO K", "not supported: SELF::Z"),
+        ("S(2:3)", "TYPE BANK::S(2:3)", "not supported: a reference modifier after S with SELF or the name of a class"),
+        ("IF C1 DISPLAY \"condition\"", "IF TYPE BANK::C1 DISPLAY \"condition\"", "not supported: the condition-name C1 after SELF or the name of a class"),
+        ("SELF::N SELF::T(2)", "SELF::N(1:1) SELF::T(2)", "not supported: a reference modifier after N with SELF or the name of a class"),
+        ("IF C1 DISPLAY \"three\"", "IF SELF::C1 DISPLAY \"three\"", "not supported: the condition-name C1 after SELF or the name of a class"),
+        ("MOVE BANK::T(I) TO K", "MOVE TYPE BANK::\"rate\" TO K", "not supported: TYPE BANK::\"rate\""),
+    ] {
+        assert_eq!(source.matches(from).count(), 1, "{from}");
+        refused(&[&source.replace(from, to)], mf, told);
+    }
+}
+
+/// [MF] The STATIC item of another class of the source, PUBLIC (GUID-1DFADC8F), is not executed yet: refused before anything
+/// runs, in a program and in a class.
+#[test]
+fn micro_focus_static_item_of_another_class_refused_guid_1dfadc8f() {
+    for form in ["D::N", "N OF D", "TYPE D::N"] {
+        let source = format!(
+            "CLASS-ID. D INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    D IS CLASS \"d\"\n    Base IS CLASS \"base\".\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9 VALUE 1 STATIC PUBLIC.\nEND CLASS D.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. MAINP.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\n\
+             CLASS-CONTROL.\n    D IS CLASS \"d\".\nPROCEDURE DIVISION.\n    DISPLAY {form}\n    STOP RUN.\nEND PROGRAM MAINP.\n"
+        );
+        refused(&[&source], Dialect::MicroFocus, "not supported: N, which belongs to another program");
+        // Without a word it is PRIVATE.
+        let told = if form == "TYPE D::N" { "not supported: TYPE D::N" } else { "not supported: N here" };
+        for private in ["STATIC", "STATIC PRIVATE"] {
+            refused(&[&source.replace("STATIC PUBLIC", private)], Dialect::MicroFocus, told);
+        }
+    }
 }
 
 /// [MF] `C::N` where the class has a method N in its CLASS-OBJECT paragraph (HRLHLHPDFX06) is not its STATIC item N, also in a

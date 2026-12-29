@@ -83,6 +83,11 @@ impl Lowerer<'_> {
                 // (cobaltite_semantics::high_low_names). Otherwise managed COBOL.
                 "managedExpression" => {
                     let names = cobaltite_semantics::high_low_names(&node).filter(|n| self.outcome(&n[n.len() - 1].0).is_some());
+                    // `SELF::N` and `TYPE C::N`, whose last name is resolved to data; otherwise a method or property.
+                    let names = names.or_else(|| {
+                        let is_data = |n: &Tree| matches!(self.outcome(n), Some(cobaltite_semantics::Outcome::Resolved(_)));
+                        cobaltite_semantics::member_names(&node).filter(|n| n.last().is_some_and(|(last, _)| is_data(last)))
+                    });
                     let Some(names) = names else { return unsupported(&node) };
                     let last = names[names.len() - 1].0.clone();
                     let subscripts = names.into_iter().flat_map(|(_, s)| s).collect();

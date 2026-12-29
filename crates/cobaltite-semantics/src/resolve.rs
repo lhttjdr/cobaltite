@@ -771,8 +771,8 @@ impl Resolver<'_> {
     /// [MF] `SELF::N` is the item N of the object, also where the method has an item N of its own
     /// (`set self::"gpa" to gpa`, GUID-C5989ABA of Enterprise Developer 11.0), and `SELF::G::X` is X in
     /// its group G. `TYPE C::N` and `C::"N"` are the STATIC item N of the class C the statement is in
-    /// ([`Self::class_around`]). Not so for the name of a method or property of the object, and nothing is
-    /// said about a name which is none of these: it can be a member of a class this one inherits from.
+    /// ([`Self::class_around`]), or of another one of the source ([`Self::open_static_of`]). Not so for
+    /// the name of a method or property of the object, and nothing is said about a name which is none of these: it can be a member of a class this one inherits from.
     fn member_of_own(&mut self, node: &Rc<Tree>, place: Place) -> bool {
         let parts: Vec<Rc<Tree>> = node.children().into_iter().filter(|c| c.is_node()).collect();
         let Some((base, members)) = parts.split_first() else { return false };
@@ -786,7 +786,8 @@ impl Resolver<'_> {
         };
         // SELFCLASS is the class of the object, whose items are not those of the object.
         let class = if is_special && words == "SELFCLASS" { self.innermost_class() } else { of_class.and_then(|name| self.class_around(name)) };
-        if !is_self && class.is_none() {
+        let other = of_class.filter(|_| class.is_none()).and_then(|name| self.other_class(name, base.is_node_named("type")));
+        if !is_self && class.is_none() && other.is_none() {
             return false;
         }
         // Up to the first which is certainly a method: with `()`, or with arguments of types.
@@ -795,16 +796,20 @@ impl Resolver<'_> {
             members.iter().filter(|m| m.is_node_named("memberAccess")).take_while(|m| !is_method(m)).filter_map(|m| m.child_named("memberName")).collect();
         let texts: Vec<String> = names.iter().map(|n| name_of(n).trim_matches(['"', '\'']).to_string()).collect();
         let Some(first) = texts.first() else { return false };
-        if self.has_statements(first, class) {
+        if other.is_none() && self.has_statements(first, class) {
             return false;
         }
         let programs = &self.model.programs;
         let of_object = |t: &Target| {
-            if is_self { !self.is_of_member(t.program) && matches!(t.definition, Definition::Item(_)) } else { self.is_static(t) }
+            if is_self { !self.is_of_member(t.program) && matches!(t.definition, Definition::Item(_) | Definition::Condition(_)) } else { self.is_static(t) }
         };
-        let found = self.candidates_where(first, &[], &of_object);
+        let candidates = |name: &str, groups: &[String]| match other {
+            Some(class) => self.open_static_of(class, name, groups),
+            None => self.candidates_where(name, groups, &of_object),
+        };
+        let found = candidates(first, &[]);
         let (name, node, qualifiers, found) = if found.is_empty() {
-            if !crate::inherited::lacks_data(&self.program().node) {
+            if other.is_some() || !crate::inherited::lacks_data(&self.program().node) {
                 return false;
             }
             // It may be in the data which was not found, as for a name without SELF.
@@ -813,7 +818,7 @@ impl Resolver<'_> {
             let has_members = |t: &Target| self.item_of(*t).is_some_and(|i| matches!(programs[t.program].items[i].usage, Usage::ObjectReference | Usage::Pointer));
             let (last, above) = texts.split_last().expect("there is one");
             let wanted: Vec<String> = above.iter().rev().cloned().collect();
-            let below = if above.is_empty() || found.iter().any(has_members) { Vec::new() } else { self.candidates_where(last, &wanted, &of_object) };
+            let below = if above.is_empty() || found.iter().any(has_members) { Vec::new() } else { candidates(last, &wanted) };
             if below.is_empty() {
                 (first.clone(), names[0].clone(), Vec::new(), found)
             } else {
@@ -896,9 +901,78 @@ impl Resolver<'_> {
     fn static_of_class(&self, name: &str, wanted: &[String]) -> Vec<Target> {
         let Some((class, groups)) = wanted.split_last() else { return Vec::new() };
         match self.class_around(class) {
-            Some(class) if !self.has_statements(name, Some(class)) => self.candidates_where(name, groups, &|t| self.is_static(t)),
-            _ => Vec::new(),
+            Some(class) if self.has_statements(name, Some(class)) => Vec::new(),
+            Some(_) => self.candidates_where(name, groups, &|t| self.is_static(t)),
+            None => self.other_class(class, false).map_or_else(Vec::new, |other| self.open_static_of(other, name, groups)),
         }
+    }
+
+    /// [MF] The class of the source which a name stands for, if that is not one this is in: "only one class definition can
+    /// be defined in the compilation group" for a class name, which the REPOSITORY or CLASS-CONTROL paragraph declares
+    /// (HRLHLHCLANU911), or TYPE before it (`is_type`, HRLHLHCPRO01U991). `None` if these paragraphs give the name to a class
+    /// which another file has.
+    fn other_class(&self, name: &str, is_type: bool) -> Option<ProgramId> {
+        let programs = &self.model.programs;
+        let is_class = |t: &Target| matches!(t.definition, Definition::Other(i) if programs[t.program].others[i].kind == "class");
+        let declared = self.candidates(name, &[]);
+        if self.rules.run.objects != Some(cobaltite_rules::Objects::MicroFocus) || declared.is_empty() && !is_type || !declared.iter().all(is_class) {
+            return None;
+        }
+        let unit = &programs[std::iter::successors(Some(self.id), |&id| programs[id].parent).last()?].node;
+        let mut of_name = programs.iter().enumerate().filter(|(_, p)| p.parent.is_none() && p.node.has_child("classDefinition") && p.name.trim().eq_ignore_ascii_case(name));
+        let (class, p) = of_name.next()?;
+        if of_name.next().is_some() {
+            return None;
+        }
+        let is_there = crate::inherited::file_of(unit, name).is_none_or(|file| p.node.child_named("classDefinition").is_some_and(|c| crate::inherited::is_class_of_file(&c, &file)));
+        let literal = |n: &Rc<Tree>| first_below(n, "literal").map(|l| name_of(&l).trim_matches(['"', '\'']).to_string());
+        let named = all_below(unit, "classSpecifier").iter().find(|c| first_below(c, "className").is_some_and(|n| name_of(&n) == name)).and_then(literal);
+        let own = first_below(&p.node, "classIdParagraph").as_ref().and_then(literal);
+        let is_named = named.is_none_or(|n| own.map_or_else(|| n == name, |o| o == n));
+        (is_there && is_named).then_some(class)
+    }
+
+    /// [MF] The STATIC data of another class which this can use: with PUBLIC, or INTERNAL, as it is in the same source; with
+    /// PROTECTED where this is in a class which inherits from that one. Without a word a field is PRIVATE (GUID-1DFADC8F of
+    /// Enterprise Developer 11.0).
+    fn open_static_of(&self, class: ProgramId, name: &str, groups: &[String]) -> Vec<Target> {
+        let programs = &self.model.programs;
+        let p = &programs[class];
+        let is_method = |(id, m): (ProgramId, &Program)| {
+            self.is_of_member(id) && std::iter::successors(m.parent, |&up| programs[up].parent).any(|up| up == class) && is_member_called(m, name)
+        };
+        if groups.is_empty() && programs.iter().enumerate().any(is_method) {
+            return Vec::new();
+        }
+        let is_open = |t: &Target| {
+            let entry = match (self.item_of(*t), t.definition) {
+                (Some(item), _) => &p.items[p.record_of(item)].node,
+                (None, Definition::Constant(i)) => &p.constants[i].node,
+                _ => return false,
+            };
+            let says = |word: &str| entry.child_tokens().iter().any(|w| w.text().eq_ignore_ascii_case(word));
+            says("PUBLIC") || says("INTERNAL") || says("PROTECTED") && self.inherits(class)
+        };
+        let all = p.names.get(name).into_iter().flatten().map(|&definition| Target { program: class, definition });
+        let all = all.filter(|t| !self.item_of(*t).is_some_and(|i| p.is_in_type(i)) && qualifies(&self.chain(*t), groups));
+        all.filter(|t| self.is_static(t) && is_open(t)).collect()
+    }
+
+    /// Whether a class this is in inherits from a class of the source, directly or through others of it.
+    fn inherits(&self, from: ProgramId) -> bool {
+        let programs = &self.model.programs;
+        let class_of = |name: &str| programs.iter().position(|p| p.parent.is_none() && p.node.has_child("classDefinition") && p.name.trim().eq_ignore_ascii_case(name));
+        let mut at = std::iter::successors(Some(self.id), |&id| programs[id].parent).last();
+        // A circle ends after as many steps as there are programs.
+        for _ in 0..programs.len() {
+            let parent = at.and_then(|id| programs[id].node.child_named("classDefinition")).and_then(|c| crate::inherited::inherits_from(&c)).and_then(|name| class_of(&name));
+            match parent {
+                Some(id) if id == from => return true,
+                Some(id) => at = Some(id),
+                None => return false,
+            }
+        }
+        false
     }
 
     /// The subscripts given up to each name of [`Self::high_low`] are at most as many as the

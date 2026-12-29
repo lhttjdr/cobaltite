@@ -1082,6 +1082,23 @@ fn static_item_by_its_class_guid_cf8f85bd() {
     check("oo-static-item", fixture("oo-static-item-mf"));
 }
 
+/// The STATIC item by TYPE and the name of the class and with a subscript (GUID-CF8F85BD), and the items of the object by SELF,
+/// also as a literal (GUID-C5989ABA).
+#[test]
+fn static_item_by_type_and_with_subscripts_guid_cf8f85bd() {
+    check("oo-type-static", fixture("oo-type-static-mf"));
+}
+
+/// The STATIC item of another class of the source is refused, as `run` refuses it (GUID-1DFADC8F).
+#[test]
+fn static_item_of_another_class_refused_guid_1dfadc8f() {
+    let source = "CLASS-ID. D INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    D IS CLASS \"d\"\n    Base IS CLASS \"base\".\nWORKING-STORAGE SECTION.\n\
+                  01 N PIC 9 VALUE 1 STATIC PUBLIC.\nEND CLASS D.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. MAINP.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\n\
+                  CLASS-CONTROL.\n    D IS CLASS \"d\".\nPROCEDURE DIVISION.\n    DISPLAY D::N\n    STOP RUN.\nEND PROGRAM MAINP.\n";
+    let errors = translated_together(&[source.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(format!("{errors:?}").contains("not supported: N, which belongs to another program"), "{errors:?}");
+}
+
 /// The point UDT058, a method with the name of a PRIVATE one of the superclass (HRLHLHPDFX06): not translated by default, and
 /// with `unguaranteed` as the interpreter executes it.
 #[test]

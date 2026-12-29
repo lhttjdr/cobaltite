@@ -379,7 +379,7 @@ fn insert(own: &Rc<Tree>, mine: Option<Rc<Tree>>, theirs: &Rc<Tree>, entries: &[
 }
 
 /// Whether the class is that of this file in its own CLASS-CONTROL paragraph.
-fn is_class_of_file(class: &Rc<Tree>, file: &str) -> bool {
+pub(crate) fn is_class_of_file(class: &Rc<Tree>, file: &str) -> bool {
     let Some(heading) = below(class, "classIdParagraph") else { return false };
     own_name(&parts_of(&heading)).is_some_and(|name| file_of(class, name).as_deref() == Some(file))
 }
@@ -398,6 +398,11 @@ pub(crate) fn superclass(units: impl Iterator<Item = Rc<Tree>>, file: &str) -> O
         return Some(None);
     }
     file_of(&class, name_after(&parts, "INHERITS")?).map(Some)
+}
+
+/// The class which a class inherits from, by its name there.
+pub(crate) fn inherits_from(class: &Rc<Tree>) -> Option<String> {
+    name_after(&parts_of(&below(class, "classIdParagraph")?), "INHERITS").map(String::from)
 }
 
 /// The file which CLASS-CONTROL gives a class, in lower case.

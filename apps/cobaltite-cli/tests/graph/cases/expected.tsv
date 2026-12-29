@@ -952,7 +952,8 @@ ok	DFL547	uses SHOW().1=w:CLASS-OBJECT/SHOW()/N
 ok	DFL547	uses SHOW().2=w:N
 ok	DFL547	reach SHOW().3:CLASS-OBJECT/SHOW()/N<SHOW().1
 ok	DFL548	unknown SHOW().1:member SHOW().2:member
-ok	DFL549	unknown SHOW().1:member
+ok	DFL549	uses SHOW().1=r:N
+ok	DFL549	unknown
 ok	DFL550	uses SHOW().1=w:N
 ok	DFL551	reach SHOW().3:M<SHOW().1,PR.1
 ok	DFL551	unknown
@@ -991,3 +992,32 @@ ok	DFL563	uses SHOW().1=u:T
 ok	DFL563	uses SHOW().2=u:T r:CLASS-OBJECT/SHOW()/I
 ok	DFL563	uses SHOW().3=u:T
 ok	DFL563	unknown SHOW().2:alias SHOW().3:alias
+ok	DFL564	uses SHOW().1=w:N
+ok	DFL564	uses SHOW().2=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL564	uses SHOW().3=w:X r:CLASS-OBJECT/SHOW()/K
+ok	DFL564	uses SHOW().4=w:CLASS-OBJECT/SHOW()/K
+ok	DFL564	reach SHOW().2:N<SHOW().1
+ok	DFL564	unknown
+ok	DFL565	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL565	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
+ok	DFL565	uses SHOW().3=w:CLASS-OBJECT/SHOW()/K
+ok	DFL565	unknown SHOW().1:member SHOW().2:member SHOW().3:member
+ok	DFL566	uses SHOW().1=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL566	unknown
+ok	DFL567	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL567	unknown SHOW().1:member
+ok	DFL568	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL568	unknown SHOW().1:member
+ok	DFL569	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL570	uses 1=w:N
+ok	DFL570	uses 2=r:N w:K
+ok	DFL570	reach 2:N<1
+ok	DFL570	unknown
+ok	DFL571	uses 2=r:A
+ok	DFL571	unknown
+ok	DFL572	uses 2=r:R w:X
+ok	DFL572	unknown 1:address
+ok	DFL575	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
+ok	DFL575	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
+ok	DFL575	uses SHOW().3=r:N w:CLASS-OBJECT/SHOW()/K
+ok	DFL575	unknown SHOW().1:member SHOW().2:member
