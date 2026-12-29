@@ -3702,7 +3702,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// OpenESQL: an OPEN which failed has closed the cursor if it was open, as NOCHECKDUPCURSOR "automatically closes the cursor and
-    /// then re-opens it" (ssm1742952490517 of Visual COBOL 12.0); -19516 of an open one is given before this. The driver may have it
+    /// then re-opens it" (ssm1742952490517 of Visual COBOL 12.0); -19516, "Cursor is duplicated", closes nothing. The driver may have it
     /// open still, where the server gave the error before the OPEN went to it (`from_odbc`).
     fn closed_by_failed_open(&mut self, key: &(usize, String)) {
         if let Some(open) = self.session.open.get_mut(key).filter(|o| !o.closed) {
@@ -4746,7 +4746,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let key = self.cursor_key();
                 let a = answer?;
                 if a.ending.code < 0 {
-                    if s.open_esql.is_some() {
+                    // -19516, which an answer can tell too, says that the cursor is open (ssm1742952490517).
+                    if s.open_esql.is_some() && a.ending.code != -19516 {
                         self.closed_by_failed_open(&key);
                     }
                     return only(&a.ending);

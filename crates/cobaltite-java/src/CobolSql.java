@@ -8990,8 +8990,8 @@ final class CobolSql {
                     Open was = session.open.get(key);
                     CobolDescription.Answer a = required(answer, error);
                     if (a.ending.code < 0) {
-                        // `closed_by_failed_open`: NOCHECKDUPCURSOR has closed it before (ssm1742952490517).
-                        if (s.openEsql != null && was != null && !was.closed) {
+                        // `closed_by_failed_open`: NOCHECKDUPCURSOR has closed it before (ssm1742952490517); -19516 says that it is open.
+                        if (s.openEsql != null && was != null && !was.closed && a.ending.code != -19516) {
                             was.endedBy = FAILED_OPEN;
                             was.closed = true;
                         }

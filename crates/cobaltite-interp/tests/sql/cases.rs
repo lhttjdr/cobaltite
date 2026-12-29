@@ -16039,6 +16039,28 @@ fn cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih17
     }
 }
 
+/// An answer with -19516, "Cursor is duplicated" (hqm1742952528237), for a second OPEN says that the cursor is open (CHECKDUPCURSOR,
+/// ssm1742952490517, and ANSI92ENTRY, pih1742952490398, of Visual COBOL 12.0), so it closes nothing. With AUTOCOMMIT the OPEN gets to
+/// its answer, as the commit after the first one may have closed the cursor: FETCH and
+/// DESCRIBE CURSOR say that, not -19519 nor that the OPEN closed it.
+#[test]
+fn second_open_answered_with_minus_19516_ssm1742952490517_pih1742952490398() {
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}{}", answer("SELECT A FROM T", "rows = [[\"A1\"]]"), answer("SELECT A FROM T", "sqlcode = -19516\nsqlstate = \"24000\""));
+    for directive in ["SQL(AUTOCOMMIT ANSI92ENTRY)", "SQL(AUTOCOMMIT CHECKDUPCURSOR)"] {
+        for (statement, why) in [
+            ("FETCH C1 INTO :NAME", "whether the cursor C1 is still open after the commit of autocommit mode depends on the database"),
+            ("DESCRIBE CURSOR C1 INTO :SQLDA", "DESCRIBE CURSOR of the cursor C1, which the commit of autocommit mode may have closed"),
+        ] {
+            let procedure = format!("SQL{{DECLARE C1 CURSOR FOR SELECT A FROM T}} SQL{{OPEN C1}} SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{{statement}}} DISPLAY 'AFTER' SQLCODE.");
+            let (out, result) = with_sql_directive(directive, &toml, &procedure);
+            assert!(out == "-0000019516\n" && result.as_ref().is_err_and(|e| e.contains(why)), "{directive} {statement}: {out}{result:?}");
+        }
+        // CLOSE goes by `other-sql`, as without the second OPEN.
+        let closed = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{OPEN C1} DISPLAY SQLCODE. SQL{CLOSE C1} DISPLAY SQLCODE.";
+        assert_eq!(with_sql_directive(directive, &toml, closed), ("-0000019516\n+0000000000\n".into(), Ok(0)), "{directive}");
+    }
+}
+
 /// Through ODBC too a cursor whose second OPEN failed is closed (NOCHECKDUPCURSOR, ssm1742952490517 of Visual COBOL 12.0): FETCH, CLOSE,
 /// GET NEXT RESULT SET and DESCRIBE CURSOR (elf1742952514882) are refused with the name of the cursor, and the next OPEN opens it.
 #[test]
