@@ -29,7 +29,7 @@ Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about
 | `is_host_variable`, there | Whether a name in SQL is a host variable: all but the parameters of `WHENEVER … DO CALL`. Asked by the refusal, the check of Declare Sections, the bytes of the areas of SQLLIB (UDT053) and the resolver |
 | `unread_of`, there | What is not read of all that describes an item: its entry, the groups above, the items below, and the entries of the decision below. Asked by the refusal and for the remedies |
 | `native_binaries`, there | COMP5=YES leaves an item whose `USAGE` begins with a word that Pro\*COBOL does not read, and asks the point USQ141 where the `USAGE` is in the program and the entry with it, that of the item or a level 78 in its `PICTURE` is not read whole |
-| `unread_constants`, there | What is not read of the level 78 in a `PICTURE` (only between its parentheses, as `X` in `X(5)` is a symbol) and in `OCCURS`: of the program or `GLOBAL` of one around it, and on through the constants which its value names, and the items after `LENGTH OF`, `SIZE OF` and `START OF` |
+| `unread_constants`, there | What is not read of the level 78 in a `PICTURE` (only between its parentheses, as `X` in `X(5)` is a symbol) and in `OCCURS`: of the program or `GLOBAL` of one around it, and on through the constants which its value names. One walk over all names of the question, in which each constant is looked at once. Of an item after `LENGTH OF`, `SIZE OF` or `START OF`, found with its qualifiers as for the value of the constant (`item_named`), only its own entry and those of the items in it are asked |
 | `over_copybook` of `crates/cobaltite-parser/src/preprocessing/replacing.rs` | Puts the tag `OVER_COPYBOOK` on a word which a replacement writes over text of a copybook |
 | `host_candidates`, `generated_qualifiers`, `partly_unread` of `resolve.rs` | Which of several entries of a name is meant, and what is told if that is not known |
 
@@ -77,7 +77,7 @@ A token is not read by Pro\*COBOL if one of these holds:
    | `01 G COMP.` with whole items of a copybook below it | COMP-5: the entry with the `USAGE` is read whole, and the items take it from the group |
    | `01 N COMP COPY P9.`, `01 N PIC S9(4) COMP COPY V1.`, `VARYING` with a `COPY` | USQ141: the entry with the `USAGE` is not read whole |
    | `01 G COMP.` with `05 N COPY P9.` | USQ141: the entry of N is not read whole |
-   | `01 N PIC S9(ML) COMP.` with `78 ML` in a copybook | USQ141: the `PICTURE` cannot be read |
+   | `01 N PIC S9(ML) COMP.` and `01 V PIC X(ML) VARYING.` with `78 ML` in a copybook | USQ141: the `PICTURE` cannot be read |
 
    The refusal is at the item or the group, one for each.
 - **A word which REPLACE writes over a copybook is of the copybook** (PHC-052). Pro\*COBOL reads neither the text which is replaced nor, in the place of the entry, what comes instead. The word has the tag `OVER_COPYBOOK`, and no `Replaced`, as its place is in the REPLACE statement: messages, JSON and the graph go by that. The view of the desktop application (`convert.rs`) shows such a word as that of its operand, found by its place, and knows by it that the word was there before.
@@ -116,6 +116,7 @@ For the entry of a group, of an item in it or of what else describes it, `as the
 
 ## Known limits
 
+- **What describes an item after `LENGTH OF` in a constant is not followed**: `78 L VALUE LENGTH OF A.` with A in the program counts as read whole, also if the `PICTURE` of A needs a constant of a copybook, A has a type of one, or, for `START OF A`, an item before A is in one. Such a program runs with `PIC X(L)`, as it did before. To follow it would lead back to the item asked about, as in `05 A PIC X(L)` in another group.
 - `DO CALL "SUB" USING G.P` runs with P of G. No page shows such a parameter, and the guide does not name it.
 - An entry of the program whose words `REPLACE` writes, `01 P XX X(5)` with `REPLACE ==XX== BY ==PIC==`, runs: not yet settled what Pro\*COBOL makes of it. For text in `EXEC SQL` that is `USR013`.
 - A block of `EXEC SQL` in the text of `REPLACING` runs: not refused yet, as the check of the blocks goes by lines of copybooks.

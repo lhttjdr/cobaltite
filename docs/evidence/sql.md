@@ -211,7 +211,7 @@ Question: does Pro\*COBOL take `:P` with `01 P COPY M.` or `01 P PIC X(5) COPY V
 - The web, twice on 2026-12-30:
   - in English (two queries), Japanese and Chinese: the guides of Oracle 8.0.4 to 26 (chapters 2 and 4, the appendix on operating systems), the thread "pro cobol use of copybook in fetch command" (22486) of community.rocketsoftware.com, Broadcom 234899 (another product) and pages of IBM (Db2). None tells what the precompiler does with an entry which is partly in a `COPY`;
   - by the HTML page of DuckDuckGo without a browser: Japanese and Chinese gave the README of 11.1, the guides and pages of Db2; three queries in English gave no result to read.
-- COMP5=YES for such an entry (`USQ141`): "All COMP data items (if they are potential host variables) are converted to COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2) against "Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5" (Net Express 3.1 and 4.0, `dbcsql.htm`; Visual COBOL 12.0, wsr1742952511382). Under the first the answer depends on whether the item can be a host variable, which is the question above.
+- COMP5=YES for such an entry (`USQ141`): "All COMP data items (if they are potential host variables) are converted to COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2) against "Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5" (Net Express 3.1 and 4.0, `dbcsql.htm`; Visual COBOL 12.0, wsr1742952511382). They disagree on items which cannot be host variables, and neither tells whether the precompiler changes an entry of which a part is in a `COPY`, or one whose `PICTURE` needs a constant of a copybook.
 
 <a id="procobol-areas-tabs-host-whenever"></a>
 
@@ -964,7 +964,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ133`, searched 2026-12-29**: what `EXECUTE` and `EXECUTE IMMEDIATE` of a query give. No page settles it: [record](README.md), "EXECUTE and EXECUTE IMMEDIATE of a query".
 - **`USQ137`, `USQ138` and `USQ139`, searched 2026-12-29**: a group outside of `SELECT`, `FETCH` and `INSERT`, the SQLCA after `FOR` of 0, and one table of indicators for a table of groups. No page settles them: [record](#procobol-groups-and-for).
 - **`USQ140`, searched 2026-12-30**: a host variable whose definition is in the program and whose entry goes on in a `COPY` without one. No page settles it: [record](#procobol-entry-partly-in-copy).
-- **`USQ141`, searched 2026-12-30**: whether COMP5=YES converts a binary item whose entry has a `COPY` in it. The pages disagree on what is converted: [record](#procobol-entry-partly-in-copy).
+- **`USQ141`, searched 2026-12-30**: whether COMP5=YES converts a binary item where the precompiler does not read all of the entry which it would change, or of its `PICTURE`. No page tells it: [record](#procobol-entry-partly-in-copy).
 - **`USQ134`, searched 2026-12-29**: what `EXECUTE ... USING` does with host tables beside single items, and which element it takes. No page settles it: [record](README.md), "EXECUTE with tables and single items in USING".
 - **The directions of `EXECSP`, searched 2026-12-26**: whether its `OUT` may stand for an `INOUT` parameter. It may, as that of `CALL`.
   - `dbesql.htm` of Net Express 5.1 and BKDBDBESQL of Enterprise Developer 2.2 Update 2 give the words which "indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" for the parameters of both statements. The page of `EXECSP` (gmc1742952483983) has only `OUT` and `OUTPUT`, and the grammar takes only these.

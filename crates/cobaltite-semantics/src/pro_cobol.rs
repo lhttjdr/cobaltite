@@ -276,6 +276,7 @@ pub(crate) fn unread_of(model: &Model, program: usize, item: ItemId) -> Vec<(Opt
     if let Some((from, to)) = of.items[item].renames {
         next.extend((from..of.items.len()).filter(|&i| i <= to || is_in(of, i, to)).filter(|&i| of.items[i].renames.is_none()).map(|i| (program, i)));
     }
+    let mut sizes = Vec::new();
     let mut at = 0;
     while let Some(&(program, i)) = next.get(at) {
         at += 1;
@@ -289,14 +290,14 @@ pub(crate) fn unread_of(model: &Model, program: usize, item: ItemId) -> Vec<(Opt
             next.push((of_type, kind));
             next.extend(below(of_type, kind));
         }
-        found.extend(unread_constants(model, program, i, true).into_iter().map(|(name, u)| (Some(name), u)));
+        sizes.extend(names_of_sizes(model, program, i, true));
     }
+    found.extend(unread_constants(model, sizes).into_iter().map(|(name, u)| (Some(name), u)));
     found
 }
 
-/// What Pro*COBOL does not read of the level 78 in the PICTURE of an item, and with `occurs` in its OCCURS: their entries, and those of
-/// the constants and items which their values name, each with its name.
-fn unread_constants(model: &Model, program: usize, item: ItemId, occurs: bool) -> Vec<(String, Unread)> {
+/// The names in the PICTURE of an item which can be constants, and with `occurs` those in its OCCURS, with the program.
+fn names_of_sizes(model: &Model, program: usize, item: ItemId, occurs: bool) -> Vec<(usize, String)> {
     let node = &model.programs[program].items[item].node;
     let text = |clause: &str| -> String { all_below(node, clause).iter().flat_map(|c| c.tokens_after_preprocessing()).map(|t| t.text().to_uppercase()).collect() };
     // In a PICTURE a name stands in parentheses, as in `X(MAX-LEN)`: the X before them is a symbol.
@@ -305,10 +306,7 @@ fn unread_constants(model: &Model, program: usize, item: ItemId, occurs: bool) -
     if occurs {
         names.extend(words_of(&text("occursClause")));
     }
-    let mut found = Vec::new();
-    let mut seen = HashSet::new();
-    names.iter().for_each(|n| unread_constant(model, program, n, &mut seen, &mut found));
-    found
+    names.into_iter().map(|n| (program, n)).collect()
 }
 
 /// The words of a text in which a name can be.
@@ -316,33 +314,51 @@ fn words_of(text: &str) -> Vec<String> {
     text.split(|c: char| !c.is_alphanumeric() && c != '-' && c != '_').filter(|w| !w.is_empty()).map(str::to_uppercase).collect()
 }
 
-/// The same for the constant of this name: of the program, or a GLOBAL one of a program around it.
-fn unread_constant(model: &Model, program: usize, name: &str, seen: &mut HashSet<String>, found: &mut Vec<(String, Unread)>) {
-    if !seen.insert(name.to_string()) {
-        return;
-    }
-    let around = std::iter::successors(Some(program), |&p| model.programs[p].parent);
-    let Some((at, constant)) = around.flat_map(|p| model.programs[p].constants.iter().map(move |c| (p, c))).find(|(p, c)| c.name.eq_ignore_ascii_case(name) && (*p == program || c.global)) else {
-        return;
-    };
-    if let Some(unread) = model.copies.unread(&constant.node) {
-        found.push((constant.name.clone(), unread));
-        return;
-    }
-    // `78 MAX-LEN VALUE BASE-LEN + 1.`, `78 MAX-LEN VALUE LENGTH OF A.`
-    let text: String = constant.node.tokens_after_preprocessing().iter().filter(|t| !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::STRING)).map(|t| t.text().to_string()).collect();
-    let words = words_of(&text);
-    for (n, word) in words.iter().enumerate() {
-        let before: Vec<&str> = words[..n].iter().rev().filter(|w| *w != "OF").take(1).map(String::as_str).collect();
-        if matches!(before[..], ["LENGTH" | "SIZE" | "START"]) && word != "OF" {
-            let items = &model.programs[at].items;
-            for i in (0..items.len()).filter(|&i| items[i].copy_of.is_none() && items[i].name.as_deref().is_some_and(|x| x.eq_ignore_ascii_case(word))) {
-                found.extend(unread_of(model, at, i).into_iter().map(|(other, u)| (other.unwrap_or_else(|| word.clone()), u)));
+/// What Pro*COBOL does not read of the level 78 with these names, of the program or GLOBAL of one around it: their entries, those of the
+/// constants which their values name, and so on, each with its name. One walk, in which each constant is looked at once.
+///
+/// Of an item after LENGTH OF, SIZE OF or START OF only its own entry and those of the items in it are asked, not what describes these:
+/// no type, no constant of a PICTURE, no group above. So the walk never comes back to an item.
+fn unread_constants(model: &Model, names: Vec<(usize, String)>) -> Vec<(String, Unread)> {
+    let mut found = Vec::new();
+    let mut seen: HashSet<(usize, String)> = HashSet::new();
+    let mut next = std::collections::VecDeque::from(names);
+    while let Some((program, name)) = next.pop_front() {
+        let around = std::iter::successors(Some(program), |&p| model.programs[p].parent);
+        let Some((at, constant)) = around.flat_map(|p| model.programs[p].constants.iter().map(move |c| (p, c))).find(|(p, c)| c.name.eq_ignore_ascii_case(&name) && (*p == program || c.global)) else {
+            continue;
+        };
+        if !seen.insert((at, name)) {
+            continue;
+        }
+        if let Some(unread) = model.copies.unread(&constant.node) {
+            found.push((constant.name.clone(), unread));
+            continue;
+        }
+        // `78 MAX-LEN VALUE BASE-LEN + 1.`, `78 MAX-LEN VALUE LENGTH OF A OF G.`; a literal is no name.
+        let is_literal = |t: &TokenRef| t.has_tag(Tag::STRING);
+        let text: String = constant.node.tokens_after_preprocessing().iter().filter(|t| !t.has_tag(Tag::COMMENT)).map(|t| if is_literal(t) { "0" } else { t.text() }.to_string()).collect();
+        let mut words = words_of(&text).into_iter().peekable();
+        while let Some(word) = words.next() {
+            if !matches!(word.as_str(), "LENGTH" | "SIZE" | "START") {
+                next.push_back((at, word));
+                continue;
             }
-        } else {
-            unread_constant(model, at, word, seen, found);
+            words.next_if(|w| w == "OF");
+            let Some(mut reference) = words.next() else { break };
+            while let Some(of) = words.next_if(|w| w == "OF" || w == "IN") {
+                reference = format!("{reference} {of} {}", words.next().unwrap_or_default());
+            }
+            let of = &model.programs[at];
+            let Some(item) = crate::constant_expressions::item_named(of, &reference) else { continue };
+            let is_in = |i: ItemId| std::iter::successors(Some(i), |&j| of.items[j].parent).any(|j| j == item);
+            for i in (0..of.items.len()).filter(|&i| i == item || of.items[i].renames.is_none() && is_in(i)) {
+                let unread = model.copies.unread(&of.items[i].node).filter(|u| u.how != How::Goes);
+                found.extend(unread.map(|u| (of.items[i].name.clone().unwrap_or_else(|| "FILLER".into()), u)));
+            }
         }
     }
+    found
 }
 
 /// Why a host variable is refused of which Pro*COBOL does not read all; `other`: the group which holds it or the item in it whose
@@ -609,7 +625,7 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
     }
     // What is not read of the level 78 in the PICTURE of each item.
     let constants: Vec<HashMap<ItemId, (String, Unread)>> = (0..model.programs.len())
-        .map(|p| (0..model.programs[p].items.len()).filter_map(|i| Some((i, unread_constants(model, p, i, false).into_iter().next()?))).collect())
+        .map(|p| (0..model.programs[p].items.len()).filter_map(|i| Some((i, unread_constants(model, names_of_sizes(model, p, i, false)).into_iter().next()?))).collect())
         .collect();
     for ((p, open), constants) in model.programs.iter_mut().zip(&mut open).zip(&constants) {
         let declared = in_declare_section(p);
@@ -664,10 +680,12 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
                     let own = of_entry(id).filter(|_| !item.is_varying_part());
                     // An item which begins in a copybook takes the USAGE of its group, whose entry is changed.
                     let is_of_copybook = own.as_ref().is_some_and(|(_, u)| matches!(u.how, How::Copied | How::Written));
-                    let constant = constants.get(&id).filter(|_| !is_of_copybook && !item.is_varying_part());
+                    // The PICTURE of a length is that of the item with VARYING.
+                    let described = if item.is_varying_part() { written } else { id };
+                    let constant = constants.get(&described).filter(|_| !is_of_copybook);
                     let doubt = match of_entry(written).or(own.filter(|_| !is_of_copybook)) {
                         Some((i, u)) => Some((i, format!("whose entry is partly in {}", u.place()))),
-                        None => constant.map(|(name, u)| (id, format!("whose PICTURE needs {name}, which is in {}", u.place()))),
+                        None => constant.map(|(name, u)| (described, format!("whose PICTURE needs {name}, which is in {}", u.place()))),
                     };
                     if let Some(doubt) = doubt.filter(|(i, _)| !partly.iter().any(|(j, _)| i == j)) {
                         partly.push(doubt);
