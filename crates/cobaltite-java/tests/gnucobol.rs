@@ -242,7 +242,10 @@ fn records() {
          END-PERFORM. CLOSE F G. STOP RUN.",
     );
     check_groups_by("gc-records", &[vec![copy.clone()]], &[("in.dat", b"abc01def02")], Dialect::GnuCobol);
-    assert!(java(copy).contains("CobolFile.fixed(\"F\", \"@/in.dat\", 5).asGnuCobol().onlyWhole().opensDirectories();"));
+    // The line is long and wrapped.
+    let text: String = java(copy).split_whitespace().collect();
+    let made = "CobolFile.fixed(\"F\",\"@/in.dat\",5).asGnuCobol().onIndexedFile(true).onlyWhole().opensDirectories().decidedBy(POINTS_OF_FILES);";
+    assert!(text.contains(made), "{text}");
 }
 
 /// What is after a shorter record stays in the area, and goes to a relative
