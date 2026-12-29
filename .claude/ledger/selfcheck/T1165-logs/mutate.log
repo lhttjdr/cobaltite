@@ -1,0 +1,19 @@
+pool-run: took i-0572c386aee9afbd6 (1 other runs there)
+RED   DO CALL is a host variable again | PHC-045a PHC-045b PHC-045c PHC-045e PHC-046 
+RED   words of REPLACING count as read | OLC-072b OLC-073 PHC-001 PHC-002 PHC-017 PHC-022 PHC-040 
+RED   level 66 counts as an item | PHC-036b 
+RED   VALUE counts as definition | PHC-003b PHC-018 PHC-043a PHC-044 
+RED   the period counts as definition | OLC-068a OLC-069 PHC-003a PHC-003b PHC-007 PHC-018 PHC-043a PHC-043b PHC-043d PHC-044 PHC-047 
+RED   every word counts as VALUE | OLC-067 OLC-072a OLC-072c OLC-073 PHC-003c PHC-005 PHC-006 PHC-008 PHC-009a PHC-009b PHC-010 PHC-012a PHC-012b PHC-013 PHC-014a PHC-014b PHC-015a PHC-015b PHC-016 PHC-017 PHC-039 PHC-049 
+RED   a COPY without a word is not seen | PHC-004 PHC-043c 
+RED   the first entry decides, not the forbidden one | OLC-068a PHC-047 
+GREEN comments count as words |  
+RED   the statement in a member is that of INCLUDE | PHC-008 
+RED   the groups above do not count | OLC-069 PHC-007 PHC-043d 
+RED   the items below do not count | OLC-068a PHC-006 PHC-047 
+RED   COMP5 asks the copybook alone | PHC-040 
+RED   DO CALL passes no bytes | PHC-046 
+RED   an entry partly in COPY is no candidate | PHC-020a PHC-020b PHC-020c PHC-020d 
+RED   the text of a second entry is the general one | PHC-020a PHC-020b PHC-020c PHC-020d 
+RED   the point is not asked | PHC-043a PHC-043b PHC-043c PHC-043d 
+pool-run: sccache: Compile requests 187 Cache hits 0 Cache misses 153 Non-cacheable calls 34 

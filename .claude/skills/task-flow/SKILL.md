@@ -12,6 +12,7 @@ Rule and roles: ledger `README.md`, "Stages". Commands run in `.claude/ledger`.
 1. `python3 -I gate.py list <batch>` says for each task what the PM has to do next.
 2. The order: `task-investigator` → `feasibility-checker` → PM's decision (go, cut, root first, not at all) → `internal-designer` → `design-reviewer` → engineer of the area → `rules-reviewer` → unit tests in the pool by the engineer → `test-reviewer`. Beside it, for the batch: `integration-designer` → `design-reviewer`; when all tasks are through, `merge-tester` → `test-reviewer`. `small:` tasks skip the study.
 3. The points of the review go to the author with the task (user, 2026-12-30): `selfcheck/T####-points.md`, written by a reviewer from study, design, `cases.md` and `returns.tsv`. No author begins without them; `gate.py` takes nothing without an answer to each.
+   When the code stands, before it is handed over: a reader who had no part in it looks for what the points miss (programs around the change, as an attacker) and adds them; the author answers them first. In batch 298 every first review was returned for a case the points did not have; this reading found seven in three tasks.
 4. A brief: task id, worktree, study or design by path, range of row ids (`row-ids.md`), decisions already made. Nobody gets a second role in a task that the rule forbids; `gate.py` refuses it.
 
 ## A report arrives (in the same turn)

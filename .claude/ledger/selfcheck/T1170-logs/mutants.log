@@ -1,0 +1,62 @@
+pool-run: took i-02a29dca452c0b2a3 (0 other runs there)
+MUTANT has_sign 6 results; red: DAT-692 data_cases
+MUTANT nobwzstar 6 results; red: DAT-694 data_cases
+MUTANT counts_below 5 results; red: blank_when_zero_of_no_number_hrlhlhpdf404
+MUTANT group-gate 5 results; red: clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r
+MUTANT gc-gate 5 results; red: groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501 measured_points_of_gnucobol_usc
+MUTANT blank-line 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505 groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501
+MUTANT sign-left-out 5 results; red: clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r
+MUTANT sign-of-items 5 results; red: clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r
+MUTANT inner-first 5 results; red: clauses_of_a_group_are_those_of_its_items_hrlhlhpdf501
+MUTANT just-inner 5 results; red: clauses_of_a_group_are_those_of_its_items_hrlhlhpdf501
+MUTANT prompt 5 results; red: clauses_of_a_group_are_those_of_its_items_hrlhlhpdf501
+MUTANT around 6 results; red: DAT-699 data_cases
+MUTANT around-level 6 results; red: DAT-699 data_cases
+MUTANT only-blank-screen 6 results; red: DAT-704 data_cases
+MUTANT section-only 5 results; red: groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501
+MUTANT flag 5 results; red: blank_when_zero_of_the_current_field_hrlhlhpdf506 screen::tests::blank_when_zero_in_the_current_field_hrlhlhpdf506
+MUTANT source 5 results; red: groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501
+MUTANT source-semantics 5 results; red: blank_when_zero_of_no_number_hrlhlhpdf404
+MUTANT star-stand-in 5 results; red: blank_when_zero_of_no_number_hrlhlhpdf404
+MUTANT current 5 results; red: blank_when_zero_of_the_current_field_hrlhlhpdf506
+MUTANT not-current 5 results; red: blank_when_zero_of_the_current_field_hrlhlhpdf506
+MUTANT all-spaces 6 results; red: DAT-691 data_cases
+MUTANT zero-only 5 results; red: blank_when_zero_of_the_current_field_hrlhlhpdf506
+MUTANT changed 5 results; red: screen::tests::blank_when_zero_in_the_current_field_hrlhlhpdf506
+ M apps/cobaltite-cli/tests/data_cases.rs
+ M apps/cobaltite-cli/tests/data_cases.txt
+ M crates/cobaltite-description/src/screens.rs
+ M crates/cobaltite-interp/tests/screens.rs
+ M crates/cobaltite-interp/tests/screens_gnucobol.rs
+ M crates/cobaltite-interp/tests/unspecified_screens.rs
+ M crates/cobaltite-ir/src/screens.rs
+ M crates/cobaltite-java/src/Unspecified.java
+ M crates/cobaltite-rules/src/lib.rs
+ M crates/cobaltite-rules/tests/unspecified_screens.rs
+ M crates/cobaltite-rules/unspecified/screens.toml
+ M crates/cobaltite-runtime/src/screen.rs
+ M crates/cobaltite-semantics/src/number_clauses.rs
+ M crates/cobaltite-semantics/tests/options.rs
+ M design/cases/data-descriptions.tsv
+ M design/data-descriptions.md
+ M docs/dialects/compatibility/README.md
+ M docs/dialects/compatibility/screens.md
+ M docs/evidence/micro-focus.md
+ M docs/ja/dialects/compatibility/README.md
+ M docs/ja/dialects/compatibility/screens.md
+ M docs/ja/unspecified-behaviour.md
+ M docs/ja/using/numbers.md
+ M docs/ja/using/other-results.md
+ M docs/unspecified-behaviour.md
+ M docs/unspecified-inventory.tsv
+ M docs/using/numbers.md
+ M docs/using/other-results.md
+ M docs/zh/dialects/compatibility/README.md
+ M docs/zh/dialects/compatibility/screens.md
+ M docs/zh/unspecified-behaviour.md
+ M docs/zh/using/numbers.md
+ M docs/zh/using/other-results.md
+ M tools/screens/cases.txt
+ M tools/screens/gnucobol.out
+pool-run: sccache: Compile requests 230 Cache hits 16 Cache misses 118 Non-cacheable calls 96 
+DONE

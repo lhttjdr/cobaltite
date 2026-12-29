@@ -619,3 +619,17 @@ batch	task	first review	cause of each return
 297	IT case 23	return	two tasks read the sender of a MOVE by their own path (T1133 half byte, T1126 held copy)
 298	T1165	return	a place that holds names of another kind (parameters of DO CALL) under one rule for all names; a refusal taken as certain without a page
 298	T1063	return	an exemption or condition wider than the sentence it rests on; one question (which K) answered in five places in two ways
+298	T1137	return	other pages and rows which tell the state before the task (calls.md, calls.tsv) not looked for; a row claims dialects its test does not have
+298	T1063	return	round 2: a decision of the PM took the word CONSTANT for the clause although the pages lean to the name; parameters narrower than the page
+298	T1137	return	code: P1 to P14 hold; an expected value of a new test taken from our own output, not from the page (DEBUG-SUB-1)
+298	T1132	return	a condition of a rule without a control: no test fails when the condition is dropped
+298	T1132	return	code: product code right; an excuse of the comparison wider than its table (second destination), names compared over all programs
+298	T1137	return	unit: a column says yes for a way (compiled, Java, lint) which the test does not call
+298	T1165	return	round 2: a quote cut short; a program that stops now told only in the design; a search told that had not been made
+298	T1165	return	code: REPLACE over the text of a copybook; an item described by another one (RENAMES); a remedy that is refused in turn
+298	T1132	return	round 2: a thing recognised by size and section instead of by what it is
+298	join	return	test programs of one task use a form which another one refuses; the check of changed results does not read their file
+298	T1165	return	code round 2: a word of a PICTURE taken for a name; a chain followed one step; conditions proved by reading only
+298	T1169	return	a decision of the PM ("warned and goes on") that did not name the forms; a warning lost in a filter for errors
+298	T1170	return	a clause that acts once, at an entry that is not the first; a remedy not tried for each form
+298	T0997	return	Java has copies of a rule of its own, tested with one file and literals: name in an item, contained program, caller with another directive

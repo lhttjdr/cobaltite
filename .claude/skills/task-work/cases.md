@@ -414,3 +414,19 @@ Every line comes from a review return. Go through the common part and the part o
 - A table of routines or functions asked by an analysis: under which condition does the run have each (Pro*COBOL, a directive, a dialect)? And the name in an item instead of a literal?
 - A copy is sent instead of the original: which rules write to the original (sign correction of GnuCOBOL) or look at its place (overlap)? They must still see it.
 - An exemption ("implicit", "in a file"): which other statements fall under its condition? Write the narrowest form, and the program just outside of it.
+- After a change of behaviour: which other guide pages and rows tell the state before it? Search the statement in docs/using and in design/cases, also rows which say "once ..." or "not yet".
+- A value which is held: do debugging sections, traces, coverage and messages tell the held one or the one of now? By the page.
+- For each condition of a new rule: which test fails if this condition alone is dropped?
+- A table asked by position or by name: tables of more than one entry (OCCURS), and the same name in another program of the run or under another OF.
+- Each `yes` in the columns of a row (run, compiled, Java, check, lint, graph): is there a call of that way in its test, for each statement of the row?
+- A quoted sentence: is it whole? What stands in parentheses or behind "if" is a condition.
+- REPLACE over the text of a copybook: whose text is it then? And COPY REPLACING followed by REPLACE.
+- An item described by another one (RENAMES, REDEFINES, LIKE, SAME AS, TYPE, a constant in the PICTURE): the rule holds for the other one too.
+- A remedy tried with the plain program: does it also hold where the second item has the same fault?
+- A thing recognised by its size, section or position instead of by what it is: which other item has the same?
+- A run named "whole": three_ways, golden and NIST take a sample unless COBALTITE_GOLDEN=full; the count in the log says it (414 of 41248).
+- Words of a clause searched for names: symbols of a PICTURE (X, N, 9) and reserved words are not names, also when an item or constant has that name.
+- A chain (constant of a constant, type of a type, RENAMES of a group): follow it to its end, also into programs around.
+- A refusal turned into a warning: which filter, `--for` or JSON path passes only errors?
+- A clause that acts once for the whole statement, written at an entry which is not the first.
+- A remedy for each form of the clause that is refused (SIGN with and without SEPARATE), not for one of them.

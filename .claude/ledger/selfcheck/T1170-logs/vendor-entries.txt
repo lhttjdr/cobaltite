@@ -1,0 +1,27 @@
+0 Error messages are never displayed, but the bell is rung. || 1 micro-focus/cobol-for-unix-hp-mpeix-5.0/system-reference-1-13.htm
+000200 02 unit-size pic 9(4). || 39 micro-focus/mainframe-express-2.5-sp1/lrintr.htm
+000280 02 ask-size pic x(21) value "unit size < >". || 39 micro-focus/mainframe-express-2.5-sp1/lrintr.htm
+000350 02 crt-unit-size pic 9(4). || 39 micro-focus/mainframe-express-2.5-sp1/lrintr.htm
+02 blank screen. || 1 micro-focus/object-cobol-4.1/uisckb.htm
+03 blank screen. || 14 micro-focus/cobol-for-unix-hp-mpeix-5.0/system-reference-1-11.htm
+03 colormap-size cblt-x2-compx. || 1 micro-focus/server-express-4.0-sp2/uiattr.htm
+03 colormap-size pic xx comp-x. || 1 micro-focus/server-express-4.0-sp2/uiattr.htm
+1 Error messages are never displayed, but the bell is rung. || 1 micro-focus/cobol-for-unix-hp-mpeix-5.0/system-reference-1-13.htm
+13 Illegal size or type of data for variable xxx || 2 micro-focus/visual-cobol-5.0-ja/mf-toc.html
+2 Error messages are displayed and the bell is rung if the || 1 micro-focus/cobol-for-unix-hp-mpeix-5.0/system-reference-1-13.htm
+24 The page size or date buffer size is invalid. || 7 micro-focus/enterprise-developer-10.0-ja/mf-toc.html
+3 Error messages are displayed and the bell is rung if the || 1 micro-focus/cobol-for-unix-hp-mpeix-5.0/system-reference-1-13.htm
+89 05 blank screen. || 2 micro-focus/object-cobol-4.1/uisckb.htm
+import re,html,os,sys,collections
+seen=collections.defaultdict(list)
+for root,d,fs in os.walk(sys.argv[1]):
+  for f in fs:
+    if not f.lower().endswith(('.html','.htm','.txt','.cbl','.cob','.cpy','.at')): continue
+    p=os.path.join(root,f); b=open(p,'rb').read()
+    if not re.search(rb'(?i)screen\s+section|blank\s+screen',b): continue
+    t=b.decode('utf-8','replace')
+    t=html.unescape(re.sub(r'<[^>]+>','',re.sub(r'(?i)<(br|/p|/div|/tr|/li)[^>]*>','\n',t)))
+    for m in re.finditer(r'(?im)^.*\b(blank\s+(screen|line)|erase|bell|beep|sign\b|just|size)\b.*$',t):
+      s=re.sub(r'\s+',' ',m.group(0)).strip()
+      if re.match(r'^(\d{1,6} )?\d\d? ',s): seen[s[:160]].append(p)
+for k,v in sorted(seen.items()): print(k,'||',len(v),v[0])

@@ -8,6 +8,7 @@ owner: manual-researcher
 size: S
 estimate_h: 0.5
 depends: [T0641]
+batch: 299
 ---
 
 ## Brief
