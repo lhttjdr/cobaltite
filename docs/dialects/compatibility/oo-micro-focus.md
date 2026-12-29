@@ -52,7 +52,7 @@ The `PROCEDURE DIVISION` of a class, which holds "class initialization code", in
 - A class which is in none of them is told once, at `CLASS-ID`: `check.objects.inherited-data`, a warning. Names which are not defined in the inheriting class are then not told, as its data may have them.
 - The same warning says that several of the sources given, or several of the project, have the class; that its source could not be read or parsed; that it is in the same source; or that it gets data back from the class.
 - Data which cannot be inherited, as private data (HRLHLHOOXT02), is an error with the same ID.
-- `run` needs the source of the other class before that of the class.
+- `run`, `compile` and `java` need the source of the other class before that of the class.
 
 Refused as the manuals say:
 
@@ -126,6 +126,7 @@ Refused:
 - `GET PROPERTY` and `SET PROPERTY` in `METHOD-ID` (HRLHLHPDFX06): the name of the method is `GET` or `SET` and that of the property in upper case, by which the program invokes it.
   - Refused before anything runs: `GET PROPERTY` with `USING` or without `RETURNING`; `SET PROPERTY` without exactly one parameter, or with `RETURNING`; `AS` with a literal.
   - Test `micro_focus_property_methods_refused_hrlhlhpdfx06`, and `oo-method-abstract-mf` compiled and in Java.
+- `PROPERTY-VALUE` after `GETTER` and `SETTER` of a property (GUID-DC9A6B61) or an indexer (GUID-3148BD21) is the value given or got; `check` and `lint` know it there only, as only managed COBOL reserves the word (HRLHLHARES01U005). `run`, `compile` and `java` refuse `PROPERTY-ID` and `INDEXER-ID` themselves.
 - A method with the name of a `PRIVATE` one of a superclass is refused by default ([UDT058](../../unspecified-behaviour.md#registered-points)): no page tells which of the two `INVOKE SELF` executes in the superclass ([evidence](../../evidence/micro-focus.md#mf-oo-private-same-name)).
   - `UDT058=unguaranteed` executes that of the class of the object, with a warning.
   - Test `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`, and `oo-method-private-mf` compiled and in Java.

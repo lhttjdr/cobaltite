@@ -1202,6 +1202,9 @@ impl Resolver<'_> {
             || (wanted.is_empty() && matches!(name.as_str(), "LIN" | "COL") && self.program().settings.ms)
             // Micro Focus: NIL, which the Checker inserts ("OO Programming with Object COBOL", 11.7).
             || (wanted.is_empty() && name == "NIL" && self.rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus))
+            // [MF managed COBOL] The value which GETTER gives and SETTER gets (GUID-DC9A6B61, GUID-3148BD21); the word is reserved
+            // there only (column MGD of HRLHLHARES01U005).
+            || (wanted.is_empty() && name == "PROPERTY-VALUE" && node.ancestor("accessor").is_some())
             // The class itself, as in `INVOKE C "new"`.
             || (wanted.is_empty() && found.is_empty() && self.class_around(&name).is_some())
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };

@@ -50,7 +50,7 @@
 - 都找不到的类，在 `CLASS-ID` 处报告一次：`check.objects.inherited-data`，是警告。这时不再报告该继承类中未定义的名字，因为那些数据里可能有它们。
 - 下列情况也用同一警告说明：给出的源程序中有几个，或项目中有几个，都含有该类；它的源程序无法读取或解析；它在同一个源程序中；它又反过来取得该类的数据。
 - 不能继承的数据，如私有数据（HRLHLHOOXT02），是同一 ID 的错误。
-- `run` 要求另一个类的源程序排在该类之前。
+- `run`、`compile` 和 `java` 要求另一个类的源程序排在该类之前。
 
 按手册拒绝的有：
 
@@ -124,6 +124,7 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 - `METHOD-ID` 中的 `GET PROPERTY` 和 `SET PROPERTY`（HRLHLHPDFX06）：方法名是 `GET` 或 `SET` 加上大写的属性名，程序用这个名字调用它。
   - 在执行任何东西之前拒绝：带 `USING` 或没有 `RETURNING` 的 `GET PROPERTY`；参数不是恰好一个或带 `RETURNING` 的 `SET PROPERTY`；带字面值的 `AS`。
   - 测试 `micro_focus_property_methods_refused_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-abstract-mf`。
+- 属性（GUID-DC9A6B61）或索引器（GUID-3148BD21）的 `GETTER` 和 `SETTER` 之后的 `PROPERTY-VALUE` 是给出或得到的值；`check` 和 `lint` 只在那里认识它，因为只有托管 COBOL 保留这个词（HRLHLHARES01U005）。`run`、`compile` 和 `java` 拒绝 `PROPERTY-ID` 和 `INDEXER-ID` 本身。
 - 与超类的 `PRIVATE` 方法同名的方法默认拒绝（[UDT058](../../unspecified-behaviour.md#已登记的点)）：没有页面说明超类中的 `INVOKE SELF` 执行两者中的哪一个（[证据](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
   - `UDT058=unguaranteed` 执行对象所属类的方法，并给出警告。
   - 测试 `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-private-mf`。

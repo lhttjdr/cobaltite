@@ -50,7 +50,7 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - どこにもないクラスは、`CLASS-ID` の位置で 1 回だけ報告します。`check.objects.inherited-data` の警告です。このとき、継承するクラスで定義されていない名前は報告しません。そのデータにあるかもしれないからです。
 - 次の場合も同じ警告で知らせます。与えられたソースのいくつか、またはプロジェクトのいくつかがそのクラスを持つ場合、そのソースを読めない、または構文解析できない場合、同じソースにある場合、そのクラスが逆にこのクラスのデータを得る場合です。
 - 継承できないデータ、たとえば private のデータ（HRLHLHOOXT02）は、同じ ID のエラーです。
-- `run` では、もう一方のクラスのソースがそのクラスより前に必要です。
+- `run`、`compile`、`java` では、もう一方のクラスのソースがそのクラスより前に必要です。
 
 マニュアルのとおり拒否するもの：
 
@@ -124,6 +124,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 - `METHOD-ID` の `GET PROPERTY` と `SET PROPERTY`（HRLHLHPDFX06）：メソッドの名前は `GET` または `SET` と大文字のプロパティ名で、プログラムはこの名前で呼び出します。
   - 何も実行する前に拒否するもの：`USING` があるか `RETURNING` のない `GET PROPERTY`、パラメーターがちょうど 1 つでないか `RETURNING` のある `SET PROPERTY`、定数を伴う `AS`。
   - テスト `micro_focus_property_methods_refused_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-abstract-mf`。
+- プロパティ（GUID-DC9A6B61）かインデクサー（GUID-3148BD21）の `GETTER` と `SETTER` の後の `PROPERTY-VALUE` は、渡す値または受け取る値です。この語を予約するのはマネージ COBOL だけなので（HRLHLHARES01U005）、`check` と `lint` はそこでだけこの語を知っています。`run`、`compile`、`java` は `PROPERTY-ID` と `INDEXER-ID` そのものを拒否します。
 - スーパークラスの `PRIVATE` メソッドと同じ名前のメソッドは既定で拒否します（[UDT058](../../unspecified-behaviour.md#登録済みの点)）。スーパークラスの中の `INVOKE SELF` がどちらを実行するかを述べるページはありません（[証拠](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
   - `UDT058=unguaranteed` はオブジェクトのクラスのメソッドを実行し、警告を出します。
   - テスト `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-private-mf`。
