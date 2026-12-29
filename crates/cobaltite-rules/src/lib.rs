@@ -1098,6 +1098,13 @@ impl Rules {
         Arc::new(rules)
     }
 
+    /// Whether they stand in for those of another dialect, which has none, so that what they say of programs is not told of its
+    /// sources. A version of the same dialect whose storage rules are not known has them as its own.
+    pub fn stand_in(&self) -> bool {
+        let family = |name: &str| name.split(':').next().unwrap_or_default().to_ascii_uppercase();
+        self.stands_in_for.as_deref().is_some_and(|name| family(name) != family(self.syntax.as_deref().unwrap_or_default()))
+    }
+
     /// The library of run-time routines of the compiler.
     pub fn library(&self) -> Option<libraries::Library> {
         libraries::Library::of(self.stands_in_for.as_deref().or(self.syntax.as_deref()))

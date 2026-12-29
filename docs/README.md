@@ -20,6 +20,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [input](using/input/README.md): the input of a program for `cobaltite run`, and `EXEC SQL`: Pro*COBOL, an Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL, directives of Micro Focus.
 - [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype or of two arguments for one parameter, or the first program because of its `RETURNING`.
 - [program names](using/program-names.md): which program a `CALL` finds, and what to change when it finds none or another one than with an earlier Cobaltite.
+- [sources which execute nothing](using/source-units.md): what to change when a source of Micro Focus with text before its program is refused, or when there is no program.
 - [routines of the compiler's library](using/library-routines.md): what to do when a program calls a routine such as `PC_PRINT_FILE`, `X"91"` or `CEEDAYS` which Cobaltite does not have, how to use memory of `CBL_ALLOC_MEM`, and what differs from earlier builds.
 - [calls in Java](using/java-calls.md): which programs give another result when they are translated to Java again, and what to change when a call is refused there.
 - [status](using/status.md): what to change or set when the item after `GIVING` of `STOP RUN` or `GOBACK` of Micro Focus is refused, and which results of test suites and exit codes of translated Java programs differ from an earlier Cobaltite. Also what `EXTERNAL` records and record areas of Micro Focus start with.

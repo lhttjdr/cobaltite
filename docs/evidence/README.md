@@ -2729,3 +2729,16 @@ In `PIC 99, .`, does the comma belong to the picture? With IBM yes. With ISO fro
 - The draft of 2009 has the rule. The FCD of 2010 adds "without an intervening separator space" (p. 341; 8.3.2, rule 8 d, p. 85).
 - COBOL2002 拡張仕様編 (3021-3-605-60) has the functions of ISO/IEC 1989:2002 and does not tell it.
 - The web: IBM lists the space as implemented (rlstdim); an unofficial copy of a later standard has "immediately (without an intervening separator space)". Neither settles it.
+
+
+<a id="class-control-before-the-program"></a>
+
+## Micro Focus: CLASS-CONTROL before the Identification Division
+
+Can the paragraph, or another part of the Environment or Data Division, stand before the header of the program? No: it is refused.
+
+- HRLHLHPDF101 (Enterprise Developer 2.1): the statements, entries, paragraphs and sections of a source unit "are grouped into four divisions that are sequenced in the following order", the Identification Division first.
+- HRLHLHOOXT04 and HRLHLHCLANU911 (2.1): the names of CLASS-CONTROL hold "throughout the scope of the containing Environment Division", in the paragraph "of a source element".
+- HRLHLHPDF102: a source unit which precedes or contains another one has an end marker, so the text before a program is no unit of its own either.
+- All 159 places with the header `CLASS-CONTROL.` in the manuals of `reference/micro-focus` (Object COBOL 4.1 to Enterprise Developer 12.0, HTML and text) and in the class library source of Personal COBOL 1.1 (1996) were read by a script for the header before it: each one with a whole example has PROGRAM-ID or CLASS-ID before it, as `opexcl` (Server Express 2.0) and `dijadt` (Server Express 4.0 SP2) with PROGRAM-ID directly before it, without a header of the Environment Division. The rest are parts of examples without any header.
+- Of the PDFs there, seven name the paragraph; none was found to show it before a program.

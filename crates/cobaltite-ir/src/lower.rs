@@ -357,7 +357,7 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     }));
     let rules = model.programs.iter().map(|p| known(&*p.settings)).collect::<std::result::Result<Vec<_>, _>>()?;
     if model.programs.is_empty() {
-        return Err(whole("there is no program"));
+        return Err(whole(sem::source_units::NO_PROGRAM));
     }
     // [MF] A name such as A#C was read as two, so nothing else which would be told is about the program as it is meant.
     let no_names = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.id == sem::ids::NAMES_NUMBER_SIGN);
@@ -509,11 +509,12 @@ fn program<'a>(
         // of a point names its code here too.
         let mut errors = crate::syntax::errors_of_gaps(p);
         errors.extend(p.refused.iter().map(|(node, why)| Error { position: position(node), text: why.clone() }));
-        errors.extend(wrong(match (sem::operator_symbol(&p.node), p.name.as_str()) {
+        let text = match (sem::operator_symbol(&p.node), p.name.as_str()) {
             (Some(symbol), _) => format!("not supported: OPERATOR-ID {symbol}, as only managed COBOL has operators and Cobaltite does not execute managed COBOL (HRLHLHPDFX11)"),
-            (None, "") => "not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)".into(),
+            (None, "") => sem::source_units::why_no_program(model, id),
             (None, name) => format!("not supported: {name} is not a program"),
-        }));
+        };
+        errors.push(Error { position: position(&sem::source_units::first_word(p)), text });
         return Err(errors);
     };
     // "PGMNAME(LONGMIXED)" in the Programming Guide of IBM: "all program-name definitions must be
@@ -530,9 +531,8 @@ fn program<'a>(
     let is_abstract = || unit == Some("method") && rules.objects == cobaltite_rules::Objects::MicroFocus && crate::objects::is_abstract_method(&heading);
     // [MF] "The Procedure Division is optional" in a program (HRLHLHPDF601): one without it does nothing.
     let can_be_without = unit.is_none() && p.settings.rules.optional_procedure_division == Some(true);
-    // Its sentences are in the tree of the program itself then, where nothing looks for them: without this it would do nothing.
-    if can_be_without && p.node.child_named("programDefinition").is_some_and(|d| d.has_child("procedureWithoutHeader")) {
-        return Err(wrong("not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)".into()));
+    if let Some(why) = sem::source_units::sentences_alone(p) {
+        return Err(vec![Error { position: position(&sem::source_units::first_word(p)), text: why.into() }]);
     }
     if division.is_none() && !is_data && !can_be_without && !is_abstract() {
         // It can be in a copybook which was not read.

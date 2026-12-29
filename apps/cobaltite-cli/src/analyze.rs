@@ -1406,6 +1406,9 @@ impl Drop for Scratch {
 fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, units: Units, gzip: bool, stats: bool, level: Level, program: Option<&str>) -> Result<(), String> {
     let out = &analyze_output::checked(out, root, &[])?;
     let entries = job_entries(workspace, root);
+    if entries.is_empty() {
+        eprintln!("warning: the project has no source, so its graph is empty");
+    }
     // A drill (`program`) is analysed in a folder of its own first: an earlier output goes only once the program is found.
     let (begun, scratch) = match program {
         None => (Some(Output::begin(out, &entries.iter().map(|(unit, _)| units.rel(unit)).collect::<Vec<_>>())?), None),

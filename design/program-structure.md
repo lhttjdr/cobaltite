@@ -14,6 +14,7 @@ What a source of Micro Focus consists of: its programs with their divisions, sec
 | --- | --- | --- |
 | `crates/cobaltite-grammars/kg` | Which divisions, sections and clauses there are, and their order | all |
 | `crates/cobaltite-semantics/src/build.rs` | The programs of a source, their items, procedures and the names of SPECIAL-NAMES | all |
+| `crates/cobaltite-semantics/src/source_units.rs` | Units which do nothing, and sources without one | check, lint, analyze, the editor, and the lowering of the three ways |
 | `crates/cobaltite-semantics/src/resolve.rs` | What a name means: qualifiers, GLOBAL, the program around | all |
 | `crates/cobaltite-ir/src/environment.rs`, `nested.rs`, `programs.rs` | Alphabets, classes, switches and mnemonic-names; contained programs; which program a CALL can reach | run, compiled, Java |
 | `crates/cobaltite-java/src/nest.rs`, `sections.rs` | Contained programs and sections with parameters as methods | Java |
@@ -33,12 +34,49 @@ What a source of Micro Focus consists of: its programs with their divisions, sec
 - **MEMORY SIZE and SEGMENT-LIMIT are documentary.** Segment-numbers from 50 on are not: an independent segment gets its altered `GO TO` back when control comes from another one (HRLHLHSEGM01S008F001).
 - **HIGH-VALUE and LOW-VALUE follow the program collating sequence**, and where characters share the last or first position, the last or first of them is it (HRLHLHPDF205).
 
+## Units which do nothing
+
+In Micro Focus each part of a program can be left out: the Identification Division and PROGRAM-ID (HRLHLHPDF101, HRLHLHPDFX01) and the Procedure Division (HRLHLHPDF601). So the parser takes any division before the header of a program for a program of its own, the first of the source. `crates/cobaltite-semantics/src/source_units.rs` decides what such units are, after the model is built and once for all commands:
+
+| Unit without a Procedure Division | Result | Why |
+| --- | --- | --- |
+| No PROGRAM-ID, and it contains another source unit or has no end marker before one | an error: `check.program.lost-text` | The divisions have one order (HRLHLHPDF101), so the text is meant for the unit behind it |
+| No PROGRAM-ID, alone or with its end marker | runs, with a warning: `check.program.does-nothing` | Valid, but nothing says that it is meant so |
+| PROGRAM-ID, and it contains another program or has no end marker before one | runs, with the same warning | HRLHLHPDF102 asks for the marker, but the name says that it is a program |
+| PROGRAM-ID, alone or with its end marker | runs, no word | HRLHLHPDF601 |
+
+- **The rule is about the unit, not about the words it begins with**, so it holds for each division, section and paragraph, and for each kind of unit behind it. The grammar is not changed: `analyze`, `flow` and `uses` show both units.
+- It holds where `types.optional-procedure-division` of the rules is true: Micro Focus alone. The other dialects refuse a unit without PROGRAM-ID (`why_no_program`), with a page only where it is one of theirs. Where the rules of Micro Focus only stand in for those of a dialect which has none (`Rules::stand_in`, in `check`), they do not count for this.
+- **A unit in which a COPY or REPLACE is left over** is told for that alone, since what it lacks can be there.
+- A unit without PROGRAM-ID which does not have the name of the file, and a program of sentences alone, are refused by the lowering. `check`, `lint`, `analyze` and the editor have the same text as uncertain (`check.program.not-executed`).
+- **A source without any unit is valid** (HRLHLHPDF101: "zero, one, or more source units"), so `check` and `lint` warn and end with 0 (`check.program.none`), and `run`, `compile` and `java`, which have nothing to execute, refuse it. Nothing is told of a copybook: by its extension, or in a folder of copybooks without a PROGRAM-ID, as in the list of the files of a project.
+- `check --for` gives the refusal of the commands in place of the warning.
+
+## Units which do nothing
+
+In Micro Focus each part of a program can be left out: the Identification Division and PROGRAM-ID (HRLHLHPDF101, HRLHLHPDFX01) and the Procedure Division (HRLHLHPDF601). So the parser takes any division before the header of a program for a program of its own, the first of the source. `crates/cobaltite-semantics/src/source_units.rs` decides what such units are, after the model is built and once for all commands:
+
+| Unit without a Procedure Division | Result | Why |
+| --- | --- | --- |
+| No PROGRAM-ID, and it contains another source unit or has no end marker before one | an error: `check.program.lost-text` | The divisions have one order (HRLHLHPDF101), so the text is meant for the unit behind it |
+| No PROGRAM-ID, alone or with its end marker | runs, with a warning: `check.program.does-nothing` | Valid, but nothing says that it is meant so |
+| PROGRAM-ID, and it contains another program or has no end marker before one | runs, with the same warning | HRLHLHPDF102 asks for the marker, but the name says that it is a program |
+| PROGRAM-ID, alone or with its end marker | runs, no word | HRLHLHPDF601 |
+
+- **The rule is about the unit, not about the words it begins with**, so it holds for each division, section and paragraph, and for each kind of unit behind it. The grammar is not changed: `analyze`, `flow` and `uses` show both units.
+- It holds where `types.optional-procedure-division` of the rules is true: Micro Focus alone. The other dialects refuse a unit without PROGRAM-ID (`why_no_program`), with a page only where it is one of theirs.
+- **A unit in which a COPY or REPLACE is left over** is told for that alone, since what it lacks can be there.
+- A unit without PROGRAM-ID which does not have the name of the file, and a program of sentences alone, are refused by the lowering. `check`, `lint`, `analyze` and the editor have the same text as uncertain (`check.program.not-executed`).
+- **A source without any unit is valid** (HRLHLHPDF101: "zero, one, or more source units"), so `check` and `lint` warn and end with 0 (`check.program.none`), and `run`, `compile` and `java`, which have nothing to execute, refuse it. Nothing is told of a copybook: by its extension, or in a folder of copybooks without a PROGRAM-ID, as in the list of the files of a project.
+- `check --for` gives the refusal of the commands in place of the warning.
+
 ## Refusals
 
 | What | Where |
 | --- | --- |
 | Divisions in another order, statements behind an end marker, a prototype behind a program | the parser, before anything runs |
 | An alphabet with a character twice, or with a number outside 1 to 256; signs which a currency string or a PICTURE SYMBOL cannot have | `check` and the three ways |
+| Text before a program, which is one of its own without a name and a Procedure Division | `check`, `lint` and the three ways, at the text (HRLHLHPDF101) |
 | A program without PROGRAM-ID which is not the first of its file | `run`, compiled and Java, at its first word (HRLHLHPDFX01) |
 | A name which is not unique, a wrong qualifier, a name of another program | where it is used |
 

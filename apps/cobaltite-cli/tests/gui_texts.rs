@@ -56,3 +56,23 @@ fn remarks_with_what_is_not_known() {
         assert_eq!(shown, texts);
     }
 }
+
+/// What is told of source units which do nothing (HRLHLHPDF101), with the words of crates/cobaltite-semantics/src/source_units.rs.
+#[test]
+fn units_which_do_nothing() {
+    let messages = [
+        "there is no program",
+        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind PROGRAM-ID M",
+        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); leave it out",
+        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind PROGRAM-ID M, without its header IDENTIFICATION DIVISION",
+        "a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)",
+        "E has neither a PROCEDURE DIVISION nor END PROGRAM before PROGRAM-ID M, so it does nothing: a source unit before another one has its end marker (HRLHLHPDF102)",
+        "E has no PROCEDURE DIVISION, so it does nothing, and PROGRAM-ID M in it is not executed: a program contains others only in its Procedure Division (HRLHLHPDF101)",
+    ];
+    for (language, words) in [("zh", ["没有程序", "请把它放到 PROGRAM-ID M 之后", "请删除它", "PROGRAM-ID M 之后，并去掉", "什么都不做（HRLHLHPDF601）", "E 在 PROGRAM-ID M 之前既没有", "其中的 PROGRAM-ID M 也不会执行"]), ("ja", ["プログラムがありません", "PROGRAM-ID M の後ろに置いてください", "消してください", "PROGRAM-ID M の後ろに置いてください（その見出し", "何もしません（HRLHLHPDF601）", "E には PROGRAM-ID M の前に", "その中の PROGRAM-ID M も実行されません"])] {
+        let Some(shown) = shown(language, &messages) else { return };
+        for (text, words) in shown.iter().zip(words) {
+            assert!(text.contains(words), "{language}: {text}");
+        }
+    }
+}

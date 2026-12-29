@@ -61,6 +61,7 @@ pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
 mod sort_places;
+pub mod source_units;
 pub mod areas;
 pub mod registers;
 mod report_groups;
@@ -1127,7 +1128,11 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
         let mut up = Some(s.at.clone());
         while let Some(node) = up {
             if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
-                p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                let mut text = format!("{} is not known in {}: the grammar skips it", s.text, s.place);
+                if s.text.to_uppercase().starts_with("PROGRAM-ID") && source_units::needs_no_procedure_division(p) {
+                    text += "; the Identification Division comes before the other divisions (HRLHLHPDF101)";
+                }
+                p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, text);
                 break;
             }
             up = node.parent();
@@ -1214,6 +1219,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
             p.issue(certainty, ids::UNSUPPORTED, &node, why);
         }
     }
+    source_units::check(&mut model);
     number_signs::check(&mut model, tree);
     model
 }
