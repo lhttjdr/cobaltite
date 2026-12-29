@@ -492,3 +492,12 @@ T0886 code review, round 2, by reading. Old behaviour tried with `cobaltite.296`
 **UCA078:** default and `unguaranteed` are reached at its place in all three ways, with nothing printed before the refusal. Unspecified.java differs from the registry only in UAR020/027. I ran the row programs with 296: apart from point 1, the guide names every kind that changed.
 **Logs:** call_cases, address_cases and address_beside_parameters are green. The other reds are also in the base logs, except `examples_of_the_guide_on_calls`: not run on the base, it stops at the UCA066 warning you listed. No vendor comparison.
 **Proposed line for cases.md:** "A guide table that says 'uses only B': is reading, testing or passing the address of A a use of A? Try the first-CALL test with NULL."
+
+## Review 11 (RETURN)
+
+T0886 unit gate: **RETURN (code, its own tests).** Rows CALLS-1114 to 1179 and 1250 to 1275 are fine: each `yes` is green after its last change (address_cases 128/128 in t4, then the 34 selected of 132 in t7; address_beside_parameters 7/7). Only 1145 has no test (`defect`). No skip shows; passing tests hide "Skipped".
+1. **UCA066 and UCA067 are not of the base: T0886 made them** (first in 7a0f8e395 "join297: t0886", absent from main 4df51b4d7). So six reds are its own: four in interp entries.rs, `a_parameter_with_two_storages…` (cli unspecified.rs) and `examples_of_the_guide_on_calls`.
+2. **Five of them look for the warning in the wrong place** (by reading). The point is decided at the CALL while the program runs. entries.rs:221 and `accepted` (micro_focus_prototypes.rs:67) ask `cobaltite_rules::unspecified::take_reached()`; ask `cobaltite_interp::reached()` after the run. cli `warnings` (:125) wants `: warning: `, but run prints `warning: UCA066 …` at the start of the line, and does give it.
+3. **`names_after_using_which_are_refused` (entries.rs:270):** a FUNCTION-ID with `USING A A` gives "F is not a program", not the text of the test. Compare with the row and decide: the message, or the test.
+4. **Run again:** these three files. The guide test stops at its first UCA066, so what follows in it has not run since the change.
+**For the join:** four tests of java first_without_parameters are red here and on the base, two with a panic at cobaltite-java/src/numbers.rs:605. Your list lacks them, and they need an owner (the file came with T1118).

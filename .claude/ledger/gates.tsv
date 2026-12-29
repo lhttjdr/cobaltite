@@ -328,3 +328,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 02:00	T0966	return	code	ab9b595b79d78229a	ENTCOBOL: a function of the source counts as before	
 2026-12-30 02:01	T0886	pass	code	a9309021332d35963	patches of 02:00	
 2026-12-30 02:01	T0886	submit	unit	afde0684d071ea0c8	t3 to t8, res-*	
+2026-12-30 02:02	T0886	return	unit	aaaafc39e35f158cb	UCA066/067: six reds are its own tests, the warning is looked for in the wrong place	code
+2026-12-30 02:03	T0913	pass	code	a24a31a7449bc059c	9a2778b5c	
+2026-12-30 02:03	T0922	pass	code	a24a31a7449bc059c	e04ffb635	
+2026-12-30 02:03	T0913	submit	unit	a8ec36a7f98d9068d	Oracle 9/9, file_cases, sql suites	
+2026-12-30 02:03	T0922	submit	unit	a8ec36a7f98d9068d	Oracle 9/9, file_cases, sql suites	
