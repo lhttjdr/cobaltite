@@ -99,6 +99,6 @@ A function gives an item of its own, with its own length: MAX and MIN that of th
 
 - National items and their functions are not executed for Micro Focus: its manuals do not tell their bytes.
 - LENGTH-AN, UUID4 and the functions of UTF-8 text (ULENGTH, UPOS, USUBSTR, USUPPLEMENTARY, UVALID, UWIDTH) are not executed yet.
-- Java does not have TEST-NUMVAL, TEST-NUMVAL-C, TEST-NUMVAL-F, a part of the result of TRIM, ALL for functions of characters, items of class DBCS, a MOVE within one item, nor the characters of a number with decimals yet.
+- Java does not have TEST-NUMVAL, TEST-NUMVAL-C, TEST-NUMVAL-F, a part of the result of TRIM, ALL for functions of characters, items of class DBCS, nor the characters of a number with decimals yet.
 - Items which share storage in one of the three statements have an undefined result, which is not told: the statement runs in the order of its steps.
 - The rows with the state `defect` in the table are known to be wrong.
