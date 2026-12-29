@@ -3297,3 +3297,41 @@ Searched without an answer: whether `REDEFINES` before `COPY` stays, an entry wi
 - The pages above, HRCDRHCDIR90 and HRLHLHCOMP03.
 - IBM: Programmer's Guide of OS/VS COBOL, SC28-6483-2; its Program Logic Manual, LY28-6486-2 (the copy phase, pp. 51, 211, 212); both on the mirror of bitsavers. Migration guides SC28-1939-02 (p. 134) and those of Enterprise COBOL 6.4 and 6.5: they give the statement to write instead, `REPLACING ==01 OLD.== BY == ==`, for an entry of level 01 only.
 - The web through Yahoo! JAPAN in English, Japanese and Chinese: only the pages above. DuckDuckGo and Bing gave no usable result without a browser.
+
+<a id="mf-constant-address-redefines-01"></a>
+## Micro Focus: CONSTANT with addresses and types, and REDEFINES at level 01 past another record
+
+Four questions. No page answers one of them in a sentence of its own; the pages below tell how far they go. The identifiers are of Visual COBOL 12.0 and its book of messages.
+
+**`SET ADDRESS OF K TO …` with `K` a CONSTANT record of LINKAGE: not settled. No page forbids it, and none shows it.**
+
+- For it: the receiver is "the COBOL system area implied by ADDRESS OF identifier-1", and the record is afterwards "located at the address represented by the sending value" (The SET Statement, `djy1776928851455`). The content of `K` is not changed. Identifier-1 has rules on its section and level, none on CONSTANT.
+- Against it: a CONSTANT item "can only be used as sending item in a COBOL statement, and cannot be used in an operand that the statement could modify" (The CONSTANT Clause, `bfc1742953038379`). The page does not tell whether `ADDRESS OF K` is such an operand.
+
+**Changing a CONSTANT through a pointer to it: not permitted in the one form a page names; what else happens is not told.**
+
+- COBCH1966 (`iqj1742953274468`): `SET ADDRESS OF <linkage-item> TO ADDRESS OF <constant>` "is not permissible as it indirectly allows CONSTANT items to be modified".
+- `SET pointer TO ADDRESS OF K` is not named. Its result can be used to read as well.
+- CONSTANT items of WORKING-STORAGE "will be placed in read-only memory for native code execution" (`bfc1742953038379`). No page tells what a write into it through a pointer gives: no run-time message, no status.
+
+**REDEFINES at level 01 in LINKAGE with another record between: not settled.**
+
+- Against it: "The entries giving the new descriptions of the character positions must follow the entries defining the area being redefined, without intervening entries that define new character positions" (The REDEFINES Clause, `khr1742953038820`). The rule has no exception for level 01. COBCH0222 (`exa1742953156328`) asks that the clause "is placed immediately after the data-name which it describes".
+- For it: "No storage is allocated for data items defined in the Linkage Section" (Linkage Section, `wyf1742952256024`), so whether a record there defines new positions is open. Data-name-1 of USING may "be the object of a REDEFINES clause elsewhere in the Linkage Section" (The PROCEDURE DIVISION Header, `rxe1765796229471`); "elsewhere" does not say that a record may stand between.
+- In WORKING-STORAGE the first rule stands without this doubt.
+
+**An item of a group TYPEDEF with CONSTANT: not settled.**
+
+- CONSTANT may stand with TYPEDEF, then without a VALUE (`bfc1742953038379`).
+- An elementary type gives "an elementary item with the same attributes as the programmer-defined usage". A group type gives "a group item with an identical structure", as if the declarations "subordinate to" the type had been written under the item (The USAGE Clause, `bbu1742952254820`). CONSTANT stands at the type's own level 01, not subordinate to it, and so is not among what the page says is taken over; it does not say either that it is lost.
+- As a hint only: the TYPE clause of the ISO draft of 2010 takes the whole description but for the level, name, alignment, GLOBAL, SELECT WHEN and TYPEDEF, and its CONSTANT RECORD is not in that list. That is another clause of another text.
+
+**Examples of REDEFINES at level 01 with a record between: none found.** That of COBCH1982 (`zmy1742953275771`) has the two records next to each other.
+
+Searched:
+
+- `reference/micro-focus`, the pages named above and an earlier scan of all entries for examples; the titles of the messages with CONSTANT or REDEFINES.
+- The search of docs-be.rocketsoftware.com, 18 queries in English and Japanese: the same pages in 8.0 to 12.0 and Server Express 5.1. Other products: ACUCOBOL-GT (extend 11.0, `redefines_clause_rol1742856198319`) has the rule on intervening entries too.
+- WebSearch in English, Japanese and Chinese: the same pages. IBM's APAR PH15434 has IGYDS1066-S, by which IBM discards such a REDEFINES in LINKAGE; that is IBM's compiler. A post of 2005 (gnucobol-users, msg00016) says that Micro Focus allows REDEFINES at any level, nothing on a record between.
+- A browser without a window, 5 queries each: Yahoo! JAPAN gave the CONSTANT and OCCURS clauses and the messages of Server Express 4.0 on amc.rocketsoftware.co.jp; Bing only pages on other subjects; Google a captcha; DuckDuckGo nothing.
+- Not read: microfocus.com and ibmmainframes.com (403), computer-programming-forum.com (an empty page).
