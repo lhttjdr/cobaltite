@@ -7,11 +7,12 @@ size: S
 estimate_h: 1
 actual_min: 0
 progress: 0
-state: planned
+state: dropped
 worktree:
 branch:
 depends:
 claims:
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -27,3 +28,4 @@ From docs/todo.md (todo.md:357-360), found untagged by the T0448/T0451/T0449 rev
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: goes on inside T0022 (backlog check): retired todo.md L316-326 (@OPTIONS, CONTROL DIVISION); not tried

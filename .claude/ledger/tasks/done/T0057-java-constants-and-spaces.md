@@ -2,7 +2,7 @@
 id: T0057
 title: "Java: keep constant names; readable initial values of spaces"
 owner: java-engineer
-state: planned
+state: dropped
 priority: low
 size:
 estimate_h:
@@ -17,7 +17,7 @@ claims:
   - crates/cobaltite-java/**
 evidence: []
 commits: []
-updated: 2026-12-21 23:00
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -35,3 +35,4 @@ Sample: tools/ai-loop/sample, on EC2 `cobaltite java --dialect MF --preprocess -
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: goes on inside T0055 (backlog check): tried: level 78 ERR-NONE becomes equals("0000")

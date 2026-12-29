@@ -7,11 +7,12 @@ size: M
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
+state: merged
 worktree:
 branch:
 depends: T0361
 claims: crates/cobaltite-runtime configuration.rs, Java runtime config, rules directives.toml UDI053-058
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -27,3 +28,4 @@ Left over from T0361 (tasks/T0361-ub-arith-display.md, Result/Open): UDI053-058:
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: done already, found by the backlog check (studies/backlog-1.tsv): URR045 to URR050 (T0528) in crates/cobaltite-rules/unspecified/run.toml; Java: crates/cobaltite-java/tests/micro_focus.rs:2393 configuration_of_jvm_cobol. Tuners are registered and JVM COBOL does not read COBCONFIG by the page HRRTRHRTCF01.

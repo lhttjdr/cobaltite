@@ -2,7 +2,7 @@
 id: T0718
 title: Docs - evidence records and unspecified inventory: shorten to question, places, result; no task ids; a test that keeps ids out
 short: 证据记录精简
-state: planned
+state: dropped
 priority: high
 owner: docs-writer
 size: M
@@ -10,6 +10,7 @@ estimate_h: 2
 actual_min: 0
 progress: 0
 depends: [T0663, T0676, T0677, T0685, T0686, T0689]
+updated: 2026-12-30 04:28
 ---
 
 ## Brief
@@ -27,3 +28,4 @@ The status column is out of date: every UCI row says "refused" though its code i
 - 2026-12-26 18:40 pm: created.
 
 ## Result
+- 2026-12-30 04:28 pm: goes on inside T0874: docs/evidence 416 ids, inventory 309, reference/README.md 182; no test for ids in rules/tests

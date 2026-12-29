@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1017-on-296
 branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 100
+progress: 97
 actual_min: 175
 batch: 297
 ---
@@ -21,6 +21,9 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-30 03:29 runtime-engineer (code): review 11: how the arguments of the unit-test routines are passed counts too, LKP-204; since-join-2.patch renewed; given_away 29/29 (t1017-j7.log).
+- 2026-12-30 03:28 runtime-engineer (code): code review 10: the routines of SQLLIB count only with Pro*COBOL and with their number of arguments, those of the unit tests with theirs (`fits_answered`); LKP-201 to 203. since-join-2.patch, on top of since-join.patch, which is joined. Log t1017-j6.
+- 2026-12-30 03:20 runtime-engineer (code, for the join): storage_which_is_given_away_hrlhlhexam04 was red by its new lines for LKP-162 (a58d90bb1): the table of T1009 was in the tree, but given.rs did not ask it. Now it does (`given::stays_in`, `sets_address`), by the passed design; so LKP-131, 139, 142, 146, 162, DFL-816, 818 have their tests. LKP-142 names its item SB (SD is a reserved word). since-join.patch; logs t1017-j1 to j4. Found, not T1017's: the join's run refuses DELETE FILE with an internal error (when.rs has no deleteFileStatement), and reads has no line for dfl821.
 - 2026-12-30 02:57 runtime-engineer (code, for the join): TABLE-504, 508 were a fault of `parts::beyond` (literals within all occurrences of a group with OCCURS DEPENDING ON counted as beyond it), corrected, LKP-199. Found with flow_trace: since the correction of AS (code review 4) the graph had no `USES` with `update` of A in INVOKE A AS C; corrected by `is_sent_to` in `is_passed`, LKP-200; the address after RETURNING has its role in the run record. known.tsv: the line `invoke` is for two programs only. Not T1017's, red on 7a0f8e395 and 83106ab44 too: flow_trace oo-system-handler-status-mf, coverage jacoco_report_maps_to_the_cobol. Logs t1017-r17 to r21, r18-base, r18-t0886.
 - 2026-12-30 01:52 runtime-engineer (code): code-review-5.md and design-review-late-rows.md: LKP-186 to 198 (RETURNING), STF-123 right in Java, STF-423, a national item in java programs.rs; guide directives.md (SSRANGE) and other-results.md in en, zh, ja with tested examples; commit-message.txt. Java refuses LKP-191 and STF-423 before the run. gui_texts ran in the pool with Node.js fetched there. results_of_run: the same 80 differences as on 83106ab44 (t1017-results-base.log, t1017-results-mine.log). Logs r11 to r13.
 - 2026-12-30 01:39 runtime-engineer (code): code-review-4.md, points 1 to 5, and the four red run cases; code.patch and design.patch renewed, not committed. New rows LKP-182 to 185 and one sentence each on LKP-085, `keyword_after` and the desktop application in mf-linkage-parts.md: the design reviewer has not seen them.

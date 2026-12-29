@@ -27,3 +27,4 @@ Two points of T1054's report: measure the first with cobc 3.2; the second from t
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:28 pm: takes over a line of found.md: C | 2026-12-30 | GC, INSPECT TALLYING, a phrase behind LEADING | counts otherwise than cobc without shared storage: 4 against 5, 140 against 144; LEADING of cobc can alter later INSPECTs of a run, measure one process a case | measured, cobc 3.2 (lead2.cbl, lea3.cbl) | T1127 | 1 | other dialect; T1127 slice 2 refuses part of it

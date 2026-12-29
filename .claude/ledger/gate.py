@@ -8,6 +8,7 @@ gate.py return <T####> <study|design|code|unit> <who> "<reason>" [study|design|c
 gate.py submit|pass <B###> <itdesign|it> <who> "<...>"      integration test of a batch: its cases, then its result
 gate.py return <B###> itdesign <who> "<reason>"
 gate.py return <B###> it <who> "<reason>" "T0001:code T0002:design join"    each task named goes back there; join: the merge itself is wrong
+gate.py proof <T####> <design|code>      what is missing in selfcheck/T####-<loop>.tsv, which a hand-over of design or code needs
 gate.py json               the same for web/, the live board
 gate.py list [batch]      stage of each task in work, and what the PM has to do next
 gate.py check <batch>     exit 1 when a task of the batch has not passed all its loops
@@ -49,12 +50,51 @@ def status(task, ev):
                 for g in GATES[GATES.index(to[0]) + 1:]: st[g] = 'open'
     return st, back, by
 
+# The self-check of the author (user, 2026-12-30: passed at the first review, by better work and not by a lower bar).
+KINDS = {
+    'reader': 'every place that answers the same question or reads the same value (semantics, ir, interp, llvm and native, java, check, lint, graph, formatter), with the search that found it',
+    'valid': 'a valid program that looks like a refused one, or runs on main today, tried: the log',
+    'refusal': 'each refusal: page, place, words, and its remedy tried as the message says it: the log; or "none"',
+    'claim': 'each sentence about what the code or a program does: file:line or log',
+    'when': 'the conditions of each rule: dialects, versions, directives, Pro*COBOL, platform, and what holds without them',
+    'question': 'a question of cases.md that applies, and the row that answers it',
+}
+PROVED = {'reader', 'valid', 'claim'}
+
+def proof(task, gate, returns):
+    """What is missing in the self-check: lines `kind<TAB>what<TAB>evidence`."""
+    points = f'selfcheck/{task}-points.md'
+    P = re.findall(r'^(P\d+)\b', open(points, encoding='utf8').read(), re.M) if os.path.exists(points) else []
+    if not P: return [f'{points} is missing: the reviewer writes the points of the review BEFORE the work begins (lines "P1 ..."); ask the PM']
+    f = f'selfcheck/{task}-{gate}.tsv'
+    if not os.path.exists(f): return [f'{f} is missing (kinds: {", ".join(KINDS)}; see task-work, "Self-check with proof")']
+    rows = [l.rstrip('\n').split('\t') for l in open(f, encoding='utf8') if l.strip() and l[0] != '#']; bad = []
+    for r in rows:
+        if len(r) < 3 or not r[1].strip() or not r[2].strip(): bad.append('no evidence: ' + ' '.join(r)[:80]); continue
+        if r[0] in PROVED:
+            at = [re.sub(r':\d+(-\d+)?$', '', p.strip('`,;()')) for p in r[2].split() if '/' in p]
+            here = [p for p in at if any(os.path.exists(os.path.join(b, os.path.expanduser(p))) for b in ('', '../..', *glob.glob('../../../koopa-rs-*')))]
+            if not here and not r[2].startswith('none'): bad.append(f'{r[0]}: names no file or log that exists: {r[1][:60]}')
+    told = {p for r in rows if len(r) > 2 and r[2].strip() for p in re.findall(r'\bP\d+\b', r[1])}
+    bad += [f'point {p} of {points} has no line which answers it (name it in the second column)' for p in P if p not in told]
+    bad += [f'no line of kind {k}: {w}' for k, w in KINDS.items() if not any(r[0] == k for r in rows)]
+    if returns > 1 and sum(r[0] == 'cause' for r in rows) < returns - 1:
+        bad.append(f'{returns} returns: a line `cause` for each from the second on: the common cause, found with the PM, and the search that shows no other place has it')
+    return bad
+
 def record(verb, task, gate, who, what, to=''):
     ev = events(); st, back, by = status(task, ev); at = GATES.index(gate)
     if task not in {t[0] for t in tasks()}: sys.exit(f'no open task {task}')
     for g in GATES[:at]:
         if g == 'study' and gate == 'design' and what.startswith('small:'): continue
         if st[g] != 'passed': sys.exit(f'{task}: {gate} cannot be {verb}ed, {g} is {st[g]}')
+    if verb == 'submit' and gate in ('design', 'code'):
+        # Not for tasks whose code had been handed over before the rule.
+        old = any(e[1] == task and e[3] == 'code' and e[2] == 'submit' and e[0] < '2026-12-30 04:15' for e in ev)
+        bad = [] if old else proof(task, gate, back[gate])
+        if bad: sys.exit(f'{task}: not handed over, the self-check is not whole:\n  ' + '\n  '.join(bad))
+    if verb == 'pass' and gate == 'study' and not os.path.exists(f'selfcheck/{task}-points.md'):
+        sys.exit(f'{task}: the checker of the study writes selfcheck/{task}-points.md first: what the reviews of design and code will ask')
     if verb != 'submit':
         if st[gate] != 'submitted': sys.exit(f'{task}: {gate} was not submitted (it is {st[gate]})')
         if who == by[gate]: sys.exit(f'{task}: the author cannot review the own work')
@@ -138,6 +178,8 @@ def main():
     a = sys.argv[1:]
     if not a: sys.exit(__doc__)
     if a[0] == 'json': as_json()
+    elif a[0] == 'proof' and len(a) == 3 and a[2] in ('design', 'code'):
+        bad = proof(a[1], a[2], status(a[1], events())[1][a[2]]); print('\n'.join(bad) or 'whole'); sys.exit(bool(bad))
     elif a[0] == 'list': listing(a[1] if len(a) > 1 else '')
     elif a[0] == 'check': sys.exit(bool(listing(a[1])))
     elif a[0] == 'push': sys.exit(bool(listing(a[1])) or batch_status(f'B{a[1]}', events())[0]['it'] != 'passed')
