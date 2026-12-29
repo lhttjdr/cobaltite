@@ -612,21 +612,29 @@ fn results_of_run() {
         take(format!("generated::{}", s.name), &[], vec![generated::together(&[&s])], s.dialect.clone());
     }
     assert!(!cases.is_empty(), "{} names no program", selection::VARIABLE);
-    let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
-    let outcomes = each(&numbered, || Worker::start(&work, true), |worker, (n, case)| worker.ask(&work, *n, case));
-    let of_run: Vec<results::Result> = cases
-        .iter()
-        .zip(outcomes)
-        .filter(|(_, o)| o.as_ref().is_none_or(|o| o.left_out.is_none()))
-        .map(|(c, o)| results::Result { id: &c.id, dialect: &c.dialect, key: named("", &c.dialect, &c.sources)[1..].to_string(), is: o.and_then(|o| o.result).unwrap_or_else(|| "stopped - - -".into()) })
-        .collect();
+    let ran = |some: &[usize]| -> Vec<results::Result> {
+        let numbered: Vec<(usize, &Case)> = some.iter().map(|&n| (n, &cases[n])).collect();
+        let outcomes = each(&numbered, || Worker::start(&work, true), |worker, (n, case)| worker.ask(&work, *n, case));
+        let of = |(&n, o): (&usize, Option<Outcome>)| {
+            let c = &cases[n];
+            let is = match o {
+                Some(Outcome { left_out: Some(why), .. }) => Err(why),
+                o => Ok(o.and_then(|o| o.result).unwrap_or_else(|| results::STOPPED.into())),
+            };
+            results::Result { id: &c.id, dialect: &c.dialect, key: named("", &c.dialect, &c.sources)[1..].to_string(), is }
+        };
+        some.iter().zip(outcomes).map(of).collect()
+    };
+    let mut of_run = ran(&(0..cases.len()).collect::<Vec<_>>());
     // Read now: a new list needs no new build.
     let before = fs::read_to_string(root().join(results::FILE)).unwrap_or_default();
     let before = results::read(&before);
-    let changed = results::changed(&before, &of_run);
-    let known = of_run.iter().filter(|r| before.contains_key(&*r.key)).count();
-    let mut shown: String = changed.iter().map(|c| format!("{c}\n")).collect();
-    shown += &format!("run results: {} programs, {known} of them in the list, {} changed, in {} s\n", of_run.len(), changed.len(), start.elapsed().as_secs());
+    let once_more: Vec<usize> = (0..cases.len()).filter(|&n| results::can_be_the_load(&before, &of_run[n])).collect();
+    if !once_more.is_empty() {
+        once_more.iter().zip(ran(&once_more)).for_each(|(&n, r)| of_run[n] = r);
+    }
+    // On a line of its own, whatever the harness has written before.
+    let mut shown: String = std::iter::once(String::new()).chain(results::changed(&before, &of_run)).chain(results::summary(&before, &of_run, selection.is_none(), start.elapsed().as_secs())).map(|l| l + "\n").collect();
     if selection.is_none() {
         let list = folder.join("run-results.tsv");
         fs::write(&list, results::list(&before, &of_run)).unwrap();

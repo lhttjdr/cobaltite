@@ -118,7 +118,7 @@ fn tests_of(cell: &str) -> Vec<String> {
 }
 
 /// What is wrong with a test which a row names: `file::function`, `file::function[case]` for one of a
-/// folder, `script.sh::text` for a script and a text which it has at the case, and ` (ignored)` or ` (windows)` behind it if a plain `cargo test` on Linux does not run it.
+/// folder, `script.sh::text` or `script.py::text` for a script and a text which it has at the case, and ` (ignored)` or ` (windows)` behind it if a plain `cargo test` on Linux does not run it.
 fn faults_of_test(named: &str, repository: &Repository) -> Vec<String> {
     let (plain, mark) = match named.strip_suffix(')').and_then(|n| n.rsplit_once(" (")) {
         Some((plain, mark)) if !mark.contains(']') => (plain, mark),
@@ -132,7 +132,7 @@ fn faults_of_test(named: &str, repository: &Repository) -> Vec<String> {
         return vec![format!("\"{named}\" is not a file, `::` and the name of a test")];
     };
     let Some(text) = (repository.read)(file) else { return vec![format!("there is no file {file}")] };
-    if file.ends_with(".sh") {
+    if file.ends_with(".sh") || file.ends_with(".py") {
         return if !function.is_empty() && text.contains(function) { Vec::new() } else { vec![format!("{file} has no text \"{function}\"")] };
     }
     let Some(attributes) = test_of(&text, function) else { return vec![format!("{file} has no test {function}")] };

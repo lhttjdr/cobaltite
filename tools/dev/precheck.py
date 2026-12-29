@@ -495,6 +495,7 @@ def form_changes(change):
 def text_checks(change):
     out = languages(change)
     out += form_checks(change)
+    out += list_checks(change)
     for path in change.files:
         if path.startswith("docs/") and path.endswith(".md"):
             out += docs_text(path, change.old(path), change.new(path), change.added.get(path, set()))
@@ -572,40 +573,99 @@ def clippy(stream, added, read):
 # The list of what `run` does with each program of the tests, made by the full test of a batch.
 RESULTS = "apps/cobaltite-cli/tests/three_ways/results.tsv"
 TOLD = "Changed-results:"
+# In the message of the commit which puts the new list in the place of the old one.
+OF_BATCH = "Results-of-batch:"
+
+
+# What `run` does not use.
+OTHERS = r"cobaltite-(java|llvm|native|lint|graph|gui|lsp|vscode)/"
 
 
 def is_code(path):
-    """Whether what a program does can depend on a file."""
-    return bool(re.match(r"(crates|apps)/[^/]+/(?!tests/)|Cargo\.|vendor/", path)) and not path.endswith(".md")
+    """Whether what `run` does can depend on a file."""
+    return bool(re.match(rf"(crates|apps)/(?!{OTHERS})[^/]+/(?!tests/)|Cargo\.|vendor/", path)) and not path.endswith(".md")
 
 
-def told_results(messages):
-    """The names of each line `Changed-results: <name>, <name>: <why>`: (names, without a reason)."""
-    names, bare = [], []
-    for line in messages.splitlines():
+def results_of(text):
+    """The list: key -> result."""
+    return dict(line.split("\t", 1) for line in text.splitlines() if line and line[0] != "#")
+
+
+def replaces_list(before, after):
+    """Whether the list is made anew. A line which only says that a program varies, with the reason, is written by hand."""
+    before, after = results_of(before), results_of(after)
+    return bool(before.keys() - after.keys()) or any(before.get(k) != r and not re.match(r"varies - - - \S", r) for k, r in after.items())
+
+
+def list_commit(head):
+    """The commit which made the list of `head`; lines written by hand make none."""
+    commits = git("log", "--format=%H", head, "--", RESULTS).split()
+    return next((c for c in commits if replaces_list(show(f"{c}^", RESULTS), show(c, RESULTS))), None)
+
+
+def list_checks(change):
+    """A branch with a list of its own would tell nobody what it changed."""
+    if not change.old(RESULTS) or change.old(RESULTS) == change.new(RESULTS):
+        return []
+    sha = list_commit(change.head)
+    if sha is None or sha not in git("rev-list", f"{change.base}..{change.head}").split() or OF_BATCH in git("log", "-1", "--format=%B", sha):
+        return []
+    return [f"{RESULTS}: {sha[:9]} makes this list anew, which only the full test of a batch does (its commit has a line `{OF_BATCH} <batch>`);"
+            f" take it back: git checkout {change.base[:9]} -- {RESULTS}"]
+
+
+def commits_since(listed, head, base):
+    """The commits since the list, the newest first: (hash, message, whether it is one since `base`)."""
+    own = set(git("rev-list", f"{base}..{head}").split())
+    out = git("log", "--format=%H%x00%B%x01", f"{listed}..{head}" if listed else head)
+    all_of = [c.strip("\n").split("\0", 1) for c in out.split("\1") if c.strip()]
+    return [(sha, message, sha in own) for sha, message in all_of]
+
+
+def told_results(message):
+    """The names of each line `Changed-results: <name>, <name>: <why>`: [(name, whether there is a reason)]."""
+    out = []
+    for line in message.splitlines():
         if line.strip().startswith(TOLD):
             of, _, why = line.strip()[len(TOLD):].strip().partition(": ")
-            (names if why.strip() else bare).extend(n.strip() for n in of.split(",") if n.strip())
-    return names, bare
+            out += [(n.strip().rstrip(":"), bool(why.strip())) for n in of.split(",") if n.strip()]
+    return out
 
 
 def is_named(name, program, dialect):
-    """Whether a name is that of the dialect, or the beginning of the program's, with or without its folders."""
-    return dialect == name or dialect.startswith(name + ":") or program.startswith(name) or "/" + name in program
+    """Whether a name is that of the dialect or of all its versions, or of the program, its test or its file: whole, with or without
+    the folders."""
+    place = program.split("#")[0]
+    whole = (program, place, place.split("::")[0])
+    return dialect == name or dialect.startswith(name + ":") or any(w == name or w.endswith("/" + name) for w in whole)
 
 
-def results(lines, messages):
-    """What to correct and what to tell, of the lines `changed` of the test results_of_run."""
-    names, bare = told_results(messages)
-    wrong = [f"{TOLD} {name}: the reason is missing" for name in bare]
-    untold, told = {}, Counter()
+def results(lines, commits):
+    """What to correct and what to tell, of what the test results_of_run wrote. `commits`: as commits_since gives them."""
+    lines = [line.rstrip("\n") for line in lines]
+    wrong = []
+    # Without its last line nothing was compared, which is not the same as no change.
+    ends = [line for line in lines if re.match(r"run results: \d+ programs, ", line)]
+    if not ends:
+        wrong.append("results_of_run did not come to its end: there is no line `run results: <n> programs`")
+    elif any("not a whole run" in line for line in ends):
+        wrong.append("results_of_run ran only a part of the programs: unset COBALTITE_THREE_WAYS")
+    names = []
+    for sha, message, is_own in commits:
+        for name, has_reason in told_results(message):
+            if is_own and not has_reason:
+                wrong.append(f"{TOLD} {name}: the reason is missing ({sha[:9]})")
+            names.append((name, sha[:9], is_own))
+    # Those of the branch first: what only an earlier commit told may be another change of the same program.
+    names.sort(key=lambda n: not n[2])
+    untold, told = {}, {}
     for line in lines:
         if not line.startswith("changed\t"):
             continue
-        _, program, dialect, parts, old, new = line.rstrip("\n").split("\t")
-        name = next((n for n in names if is_named(n, program, dialect)), None)
-        if name:
-            told[name] += 1
+        _, program, dialect, parts, old, new = line.split("\t")
+        by = next((n for n in names if is_named(n[0], program, dialect)), None)
+        if by:
+            told.setdefault(by, Counter())[f"{program.split('#')[0]} ({dialect})"] += 1
         else:
             untold.setdefault((program.split("#")[0], dialect), []).append((program, parts, old, new))
     for (place, dialect), all_of in sorted(untold.items()):
@@ -615,7 +675,13 @@ def results(lines, messages):
     if untold:
         wrong.append(f"run gives another result for {sum(map(len, untold.values()))} programs. If it is meant, tell in the guide who is affected, and in a"
                      f" commit message in one line: {TOLD} <dialect, file or file::test>, ...: <why, or the page of the guide>")
-    return wrong, [f"run gives another result, as told: {n} programs of {name}" for name, n in told.items()]
+    known = []
+    for (name, sha, is_own), places in told.items():
+        known.append(f"run gives another result, as told: {places.total()} programs of {name} ({sha}{'' if is_own else ', before this branch'})")
+        # A dialect says nothing of which programs; nor does a name which an earlier commit told say that this change is the same.
+        if "." not in name or not is_own:
+            known += [f"  {place}" + (f", {n} programs" if n > 1 else "") for place, n in sorted(places.items())]
+    return wrong, known
 
 
 # ---- what to build and test ----
@@ -653,9 +719,8 @@ def main():
         print("\n".join(p for p in git("diff", "--name-only", change.base, change.head).splitlines() if is_code(p)))
         return
     elif what == "results":
-        # The list is as old as its last commit: what was changed since then is told by then.
-        listed = git("log", "-1", "--format=%H", change.head, "--", RESULTS).strip()
-        found, known = results(sys.stdin, git("log", "--format=%B", f"{listed}..{change.head}"))
+        found, known = results(sys.stdin, commits_since(list_commit(change.head), change.head, change.base))
+        found += list_checks(change)
         print(*known, sep="\n", end="\n" if known else "")
     elif what == "clippy":
         found = clippy(sys.stdin, change.added, change.new)

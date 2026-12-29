@@ -131,9 +131,11 @@ impl Did {
 
 /// The date of compilation in runs whose results are kept, as `SOURCE_DATE_EPOCH`: 2024-12-25.
 pub const A_DAY: &str = "1735084800";
-/// The results of a program which has no end, and of one which is not the same twice.
+/// The results of a program which has no end, of one which is not the same twice, and of one which came to its end only once: that can be
+/// the load of the machine.
 pub const NO_END: &str = "no-end - - -";
 pub const VARIES: &str = "varies - - -";
+pub const LATE: &str = "late - - -";
 
 /// A few digits which tell two texts apart; `-` for none.
 fn digits(text: &[u8]) -> String {
@@ -168,7 +170,7 @@ impl Did {
         let errors = [warned.iter().map(|w| format!("{w}\n")).collect::<String>().into_bytes(), self.errors.clone()].concat();
         // Each case has these two folders.
         let made = self.files.iter().filter(|(name, _)| !["cobol", "java"].contains(&name.as_str()));
-        let files: Vec<u8> = made.flat_map(|(name, bytes)| [format!("{name}\n{}\n", bytes.len()).into_bytes(), plain(bytes)].concat()).collect();
+        let files: Vec<u8> = made.flat_map(|(name, bytes)| [format!("{name}\n{}\n", plain(bytes).len()).into_bytes(), plain(bytes)].concat()).collect();
         format!("{} {} {} {}", self.status.unwrap(), digits(&plain(&self.out)), digits(&plain(&errors)), digits(&files))
     }
 }
@@ -557,25 +559,28 @@ pub fn ask(work: &Path, number: usize, case: &Case) -> String {
     format!("{number} {}\n", case.id)
 }
 
-/// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus.
-fn settings(kit: &Kit, dialect: &str) -> Option<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>)> {
+/// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus; or why there are none.
+fn settings(kit: &Kit, dialect: &str) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
     use cobaltite_semantics::Dialect;
-    let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect))?;
-    let base = Dialect::ALL.into_iter().find(|d| d.name() == dialect).or_else(|| Dialect::ALL.into_iter().find(|d| d.name() == syntax.name))?;
+    let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect)).ok_or("a dialect which is not known")?;
+    let base = Dialect::ALL.into_iter().find(|d| d.name() == dialect).or_else(|| Dialect::ALL.into_iter().find(|d| d.name() == syntax.name)).ok_or("a dialect without rules")?;
     if base.name() != dialect && dialect != "ISO:1985" && !cobaltite_rules::storage_checked(&syntax.full_name()) {
-        return None;
+        return Err("a version whose storage rules are not known".into());
     }
     let rules = match dialect {
         "MF" => std::sync::Arc::new(cobaltite_rules::Rules::load(&[kit.rules.display().to_string()], Path::new("")).unwrap()),
         _ => cobaltite_rules::Rules::of(base),
     };
-    let syntax = syntax.with_rules(&rules).ok()?;
-    Some((syntax, rules.with_syntax(&syntax.full_name())))
+    let syntax = syntax.with_rules(&rules).map_err(|e| format!("a dialect whose rules do not load: {e}"))?;
+    Ok((syntax, rules.with_syntax(&syntax.full_name())))
 }
 
 fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize) -> Outcome {
     use cobaltite_parser::{CobolParser, CodeTarget, ParserConfig, SourceFormat};
-    let Some((syntax, rules)) = settings(kit, &case.dialect) else { return left_out("a version whose storage rules are not known") };
+    let (syntax, rules) = match settings(kit, &case.dialect) {
+        Ok(both) => both,
+        Err(why) => return left_out(&why),
+    };
     if case.needs_a_description() {
         return left_out("EXEC SQL, CICS or DL/I, which needs a description of the input");
     }
@@ -637,9 +642,7 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
             Some(did) => did.kept(&here.join(folder), &warned),
             None => NO_END.to_string(),
         };
-        let result = run("run");
-        // One which is not the same twice says nothing of a change.
-        return only_run(if result == NO_END || result == run("again") { result } else { VARIES.to_string() });
+        return only_run(of_two(run("run"), || run("again")));
     }
     let lowered = lowered.ok().filter(|l| cobaltite_ir::check_classes(l).errors.is_empty());
     forget();
@@ -700,6 +703,18 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
 /// The time in a run whose result is kept, which is to be the same on each day: that of [`A_DAY`].
 fn a_day() -> cobaltite_runtime::functions::Now {
     cobaltite_runtime::functions::Now { year: 2024, month: 12, day: 25, hour: 13, minute: 14, second: 15, hundredths: 16, offset_minutes: 0 }
+}
+
+/// One which is not the same twice says nothing of a change.
+fn of_two(first: String, again: impl FnOnce() -> String) -> String {
+    if first == NO_END {
+        return first;
+    }
+    match again() {
+        second if second == first => first,
+        second if second == NO_END => LATE.into(),
+        _ => VARIES.into(),
+    }
 }
 
 fn only_run(result: String) -> Outcome {
@@ -833,10 +848,21 @@ mod tests {
         assert_ne!(made("F", b"x"), made("G", b"x"));
         let at = |n: u32| did(Some(0), &format!("{}/F and {}", folder(n).display(), folder(n).parent().unwrap().display()), "").kept(&folder(n), &[]);
         assert_eq!(at(1), at(2));
+        let written = |n: u32| Did { files: [("F".to_string(), folder(n).display().to_string().into_bytes())].into(), ..good.clone() }.kept(&folder(n), &[]);
+        assert_eq!(written(1), written(12), "a longer name of the folder");
         assert_eq!(kept(&panic(1)), kept(&panic(2)));
         let refused = |n: u32, why: &str| refused_as(&[format!("{}/m0.cbl: line 1: {why}", folder(n).parent().unwrap().display())], &folder(n));
         assert_eq!(refused(1, "a"), refused(2, "a"));
         assert_ne!(refused(1, "a"), refused(1, "b"));
+    }
+
+    #[test]
+    fn a_result_is_that_of_two_runs() {
+        let of = |first: &str, second: &str| of_two(first.into(), || second.into());
+        assert_eq!(of("0 aa - -", "0 aa - -"), "0 aa - -");
+        assert_eq!(of("0 aa - -", "0 bb - -"), VARIES);
+        assert_eq!(of("0 aa - -", NO_END), LATE);
+        assert_eq!(of_two(NO_END.into(), || panic!("it would take the whole time again")), NO_END);
     }
 
     #[test]

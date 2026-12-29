@@ -17,8 +17,11 @@
 #   rules    the tests which read the code and docs: dialect_questions, docs_contents, manual_pages, unspecified, old_names,
 #            design_cases, every_form; and precheck_test.py, the tests of this check
 #   results  what `run` does with each program of the tests, where code changed: each one whose result is not that of
-#            apps/cobaltite-cli/tests/three_ways/results.tsv has to be told in a commit message since that list was made, in one line:
+#            apps/cobaltite-cli/tests/three_ways/results.tsv, or which does not run any more, has to be told in a commit message since
+#            that list was made, in one line, with whole names:
 #              Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
+#            Only the full test of a batch makes that list (design/three-ways.md, section 5). Programs with EXEC SQL, CICS or DL/I are
+#            not in it: what a change does to them is not seen here, and their own tests have to run.
 #   tests    the changed test files, and the unit tests of the changed crates; --no-tests leaves them out
 #
 # The block at its end goes into the report: the commit, the state of each step and the counts of the tests. Behind it
@@ -101,12 +104,14 @@ changed_tests() {
 }
 
 results() {
-  COBALTITE_RUN_RESULTS=1 "${cargo[@]}" test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture >"$out/results.log" 2>&1
+  # A selection which the shell has would compare a part.
+  env -u COBALTITE_THREE_WAYS COBALTITE_RUN_RESULTS=1 "${cargo[@]}" test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture >"$out/results.log" 2>&1
   local code=$?
-  if [ $code != 0 ] || ! grep '^run results: .* programs' "$out/results.log" >>"$out/counts"; then tail -n 30 "$out/results.log"; return 1; fi
+  if [ $code != 0 ] || ! grep '^run results: [^t]' "$out/results.log" >>"$out/counts"; then tail -n 30 "$out/results.log"; return 1; fi
   python3 "$here/precheck.py" results "$base" <"$out/results.log" >"$out/changed"
   code=$?
-  grep '^run gives another result, as told' "$out/changed" >>"$out/counts"
+  # Those told, with the programs below a name which does not say which.
+  awk '/^run gives another result, as told/ { t = 1; print; next } t && /^  / { print; next } { t = 0 }' "$out/changed" >>"$out/counts"
   cat "$out/changed"
   return $code
 }

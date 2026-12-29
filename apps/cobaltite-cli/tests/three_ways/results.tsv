@@ -1,4 +1,4 @@
-# What `run` does with each program: see results.rs. Made by the full test, never by hand but for `varies - - -`.
+# What `run` does with each program: see results.rs. Made by the full test, never by hand but for `varies - - - <why>`.
 0000c364	0 f95b81 - -
 00047219	refused - 0b5382 -
 0004ff54	0 965cb3 - 90ccf0
@@ -26526,7 +26526,7 @@ c3ed0272	refused - 2307f2 -
 c3f06a69	refused - 6b1656 -
 c3f22879	0 6603cd - -
 c3f2af1a	0 08d990 - -
-c3f305d8	varies - - -
+c3f305d8	varies - - - the message of the pipe `lp`, which is not there, comes before or after that of the program
 c3f4d22a	0 cad31d - -
 c3f56afc	0 8383b7 - -
 c3f79dec	0 3df873 - -

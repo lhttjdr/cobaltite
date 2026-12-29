@@ -65,11 +65,41 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 The test `results_of_run` runs all programs only with `run` and tells each one whose result is not that of `three_ways/results.tsv`. So a change for one dialect which alters another is seen, whoever thought of it.
 
 - **Which programs**: those of the tests, the generated ones each alone, and those of the case tables, each once for each dialect.
-- **The result** is the exit status and six hexadecimal digits each for the output, the messages and the files, or `refused` with those of the messages, `panics`, `no-end`, `varies`. The key is the hash in the id of the program: a changed program is a new one, and only told as new.
-- **The same on each day and machine**: the clock of the program stands at 2024-12-25 13:14:15, which is also the date of compilation, and the names of folders are taken out. A program which is not the same twice has `varies` and is not compared any more.
-- **When**: with `COBALTITE_RUN_RESULTS=1`, which takes about 100 seconds for all programs, or for a part (`COBALTITE_THREE_WAYS`); and in the full test. `tools/dev/precheck.sh` runs it where code changed.
-- **Who writes the list**: the full test of a batch, to `target/tmp/run-results.tsv`; it is committed in the place of the old one. A branch does not touch it, so there is nothing to merge.
-- **What fails**: the test itself does not, as a change can be meant. `precheck.sh` does, unless a commit since the last change of the list has a line `Changed-results: <dialect, file or file::test>, …: <why, or the page of the guide>` for the program.
+- **The result** is the exit status and six hexadecimal digits each for the output, the messages and the files, or `refused` with those of the messages, `panics`, `no-end`. The key is the hash in the id of the program: a changed program is a new one, and only told as new.
+- **The same on each day and machine**: the clock of the program stands at 2024-12-25 13:14:15, which is also the date of compilation, and the names of folders are taken out. A program which came to no end, or only once of two times, runs once more before it is told, as that can be the load of the machine.
+- **A program which is not the same twice** is told as changed and keeps its old line, as a defect can have made it so. Only a line `varies - - - <why>`, written by hand, says that it may; then it is not compared. How many do so is in the summary, and a new program which varies gets no line.
+- **A program which does not run any more**, as the rules of its dialect do not load, is told as changed. The programs left out are counted by reason and dialect.
+- **When**: with `COBALTITE_RUN_RESULTS=1`, which takes about 100 seconds for all programs, or for a part (`COBALTITE_THREE_WAYS`); and in the full test. `tools/dev/precheck.sh` runs it, always as a whole, where a file changed on which `run` depends: not for Java, the native back end, lint, graph and the applications.
+- **Not in it**: programs with EXEC SQL, CICS or DL/I. What a change does to them only their own tests see.
+
+### What fails
+
+The test itself does not, as a change can be meant. `tools/dev/precheck.py results <base>`, a step of `precheck.sh`, reads what the test wrote and fails
+
+- unless each change is told by a commit since the one which made the list, in a line `Changed-results: <name>, …: <why, or the page of the guide>`. A name is whole: a dialect with all its versions (`MF`) or one version, a file, or a test, with or without the folders before it.
+- for a line without a reason in a commit of the branch. One of an earlier commit cannot be corrected any more, and counts.
+- when the test did not come to its end, or ran a part.
+- when a commit of the branch makes the list anew, as it would tell nobody then. `precheck.py text` fails for it too. Lines `varies` are no new list, and a commit with the line `Results-of-batch: <batch>` is that of a batch.
+
+What is told is shown with its commit. Below a dialect, and below a name which only a commit before the branch told, stand the programs: they can have changed again.
+
+### The batch
+
+Two branches can change together what neither does alone. So the merged tree is judged before the list is replaced, with `main` or whatever the batch was cut from as its base:
+
+```
+COBALTITE_RUN_RESULTS=1 cargo test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture > results.log 2>&1
+python3 tools/dev/precheck.py results main < results.log
+```
+
+The full test has run the first command already; what it wrote for `three_ways` serves the second one, which needs no cargo. What it names is a defect of the merge, or is told in a further commit. When it passes and the full test is green, the new list, `target/tmp/run-results.tsv` of that test, is committed:
+
+```
+cp <target>/tmp/run-results.tsv apps/cobaltite-cli/tests/three_ways/results.tsv
+git commit -m "Results of run after batch <n>" -m "Results-of-batch: <n>" -- apps/cobaltite-cli/tests/three_ways/results.tsv
+```
+
+Commits of a branch from before the list count after its merge. If two sides have made the list, either is taken and it is made anew.
 
 ## 6. Decisions
 

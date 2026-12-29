@@ -257,24 +257,118 @@ class Results(unittest.TestCase):
     def line(self, program, dialect="MF"):
         return f"changed\t{program}\t{dialect}\toutput\t0 aa - -\t0 bb - -\n"
 
+    end = "run results: 3 programs, 3 of them in the list, 3 changed, 0 vary by the list, in 9 s\n"
+
+    def judged(self, lines, *messages):
+        """Each message is that of a commit of the branch, or (message,) of one before it; the newest first."""
+        commits = [(f"{n}" * 40, m if isinstance(m, str) else m[0], isinstance(m, str)) for n, m in enumerate(messages, 1)]
+        return p.results([*lines, self.end], commits)
+
     def test_a_changed_result_is_told_in_a_commit(self):
-        lines = [self.line("crates/a/tests/a.rs::one#01"), self.line("crates/a/tests/a.rs::one#02"), self.line("crates/b/tests/b.rs::two#03", "GC"), "run results: 3 programs\n"]
-        wrong, told = p.results(lines, "A change\n\nIt is one.\n")
+        lines = [self.line("crates/a/tests/a.rs::one#01"), self.line("crates/a/tests/a.rs::one#02"), self.line("crates/b/tests/b.rs::two#03", "GC")]
+        wrong, told = self.judged(lines, "A change\n\nIt is one.\n")
         self.assertEqual(wrong[0], "crates/a/tests/a.rs::one#01 (MF) and 1 more of it: output changed: 0 aa - - -> 0 bb - -")
         self.assertEqual((len(wrong), told), (3, []))
         self.assertIn("for 3 programs", wrong[2])
         # By a dialect, a test, and a file without its folders.
-        for names in ("MF, GC", "a.rs::one, crates/b/tests/b.rs::two", "a.rs,GC"):
-            wrong, told = p.results(lines, f"A change\n\nChanged-results: {names}: docs/using/calls.md\n")
-            self.assertEqual((wrong, len(told)), ([], 2), names)
+        for names in ("MF, GC", "a.rs::one, crates/b/tests/b.rs::two", "a.rs,GC", "a.rs::one#01, a.rs::one#02, tests/b.rs"):
+            self.assertEqual(self.judged(lines, f"A change\n\nChanged-results: {names}: docs/using/calls.md\n")[0], [], names)
         # Another dialect which nobody thought of.
-        self.assertEqual(len(p.results(lines, "Changed-results: MF: why\n")[0]), 2)
-        self.assertEqual(p.results([], "Changed-results: MF\n")[0], ["Changed-results: MF: the reason is missing"])
-        self.assertEqual(p.results(lines[3:], "")[0], [])
+        self.assertEqual(len(self.judged(lines, "Changed-results: MF: why\n")[0]), 2)
+        self.assertEqual(self.judged([])[0], [])
+
+    def test_a_name_is_whole(self):
+        for name in ("a.rs::one", "crates/a/tests/a.rs", "tests/a.rs::one", "a.rs::one#01", "MF", "MF:VC-2.3"):
+            self.assertTrue(p.is_named(name, "crates/a/tests/a.rs::one#01", "MF:VC-2.3"), name)
+        for name in ("c", "crates", "crates/a", "a.rs::on", "s::one", "one", "ba.rs", "a.rs::one#0", "M", "MF:VC-2", "GC"):
+            self.assertFalse(p.is_named(name, "crates/a/tests/a.rs::one#01", "MF:VC-2.3"), name)
+        self.assertFalse(p.is_named("a.rs::one", "crates/a/tests/a.rs::one_more#01", "MF"))
+        self.assertFalse(p.is_named("a.rs", "crates/a/tests/aa.rs::one#01", "MF"))
+
+    def test_who_told_it(self):
+        lines = [self.line("crates/a/tests/a.rs::one#01"), self.line("crates/a/tests/a.rs::one#02"), self.line("crates/b/tests/b.rs::two#03")]
+        # A dialect names its commit and the programs, also one of the branch.
+        self.assertEqual(self.judged(lines, "Changed-results: MF: why")[1], [
+            "run gives another result, as told: 3 programs of MF (111111111)", "  crates/a/tests/a.rs::one (MF), 2 programs", "  crates/b/tests/b.rs::two (MF)"])
+        self.assertEqual(self.judged(lines[2:], "Changed-results: b.rs::two: why")[1], ["run gives another result, as told: 1 programs of b.rs::two (111111111)"])
+        # What an earlier commit told is not taken for that of the branch.
+        known = self.judged(lines, "Changed-results: b.rs: why", ("Changed-results: MF: why",))[1]
+        self.assertEqual(known[0], "run gives another result, as told: 2 programs of MF (222222222, before this branch)")
+        self.assertEqual(known[1:], ["  crates/a/tests/a.rs::one (MF), 2 programs", "run gives another result, as told: 1 programs of b.rs (111111111)"])
+
+    def test_a_reason_is_asked_of_the_branch_only(self):
+        lines = [self.line("crates/a/tests/a.rs::one#01")]
+        wrong = self.judged(lines, "Changed-results: MF\n")[0]
+        self.assertEqual(wrong, ["Changed-results: MF: the reason is missing (111111111)"])
+        self.assertEqual(self.judged(lines, "Changed-results: MF:\n")[0], wrong)
+        # A merged commit cannot be corrected any more.
+        self.assertEqual(self.judged(lines, ("Changed-results: MF\n",))[0], [])
+
+    def test_a_program_which_does_not_run_any_more_is_told(self):
+        gone = ["changed\ta.rs::one#01\tGC\twhether it runs\t0 aa - -\tleft out: its rules do not load\n"]
+        self.assertIn("a.rs::one#01 (GC): whether it runs changed: 0 aa - - -> left out: its rules do not load", self.judged(gone)[0])
+        self.assertEqual(self.judged(gone, "Changed-results: GC: why")[0], [])
+
+    def test_nothing_compared_is_not_nothing_changed(self):
+        self.assertIn("did not come to its end", p.results([], [])[0][0])
+        self.assertIn("only a part", p.results([self.end.replace("9 s", "9 s, not a whole run")], [])[0][0])
+
+    def test_the_commits_and_the_list_in_a_repository(self):
+        head = "# a comment\n"
+        with tempfile.TemporaryDirectory() as folder:
+            before = os.getcwd()
+            os.chdir(folder)
+            try:
+                def commit(message, text=None, path=p.RESULTS):
+                    if text is not None:
+                        os.makedirs(os.path.dirname(path), exist_ok=True)
+                        with open(path, "w", encoding="utf-8") as f:
+                            f.write(text)
+                        p.git("add", "-A")
+                    p.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", message)
+                    return p.git("rev-parse", "HEAD").strip()
+
+                def told(base):
+                    change = p.Change(base)
+                    return [(m.split("\n")[0], own) for _, m, own in p.commits_since(p.list_commit(change.head), change.head, change.base)], p.list_checks(change)
+
+                p.git("init", "-q", "-b", "main")
+                root = commit("before the list")
+                p.git("checkout", "-qb", "old")
+                commit("an old branch", "x", "crates/a/src/a.rs")
+                p.git("checkout", "-q", "main")
+                made = commit("the first list", head + "01\t0 aa - -\n02\t0 aa - -\n")
+                self.assertEqual(told(root), ([], []), "the first list replaces none")
+                on_main = commit("on main")
+                # A branch from before the list counts after its merge.
+                p.git("-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-ff", "-m", "merged", "old")
+                self.assertEqual(p.list_commit("HEAD"), made)
+                self.assertEqual(sorted(told(on_main)[0]), [("an old branch", True), ("merged", True), ("on main", False)])
+                base = p.git("rev-parse", "HEAD").strip()
+                # A line written by hand makes no list.
+                commit("by hand", head + "01\tvaries - - - a pipe\n02\t0 aa - -\n")
+                self.assertEqual(p.list_commit("HEAD"), made)
+                self.assertEqual(told(base)[1], [])
+                # A list of the branch does, and is refused, also with a line by hand after it.
+                own = commit("a list of its own", head + "01\tvaries - - - a pipe\n02\t0 bb - -\n")
+                commit("by hand again", head + "01\tvaries - - - a pipe\n02\t0 bb - -\n03\tvaries - - - a pipe\n")
+                self.assertEqual(p.list_commit("HEAD"), own)
+                self.assertEqual(len(told(base)[1]), 1)
+                self.assertIn(own[:9], told(base)[1][0])
+                for text in ("01\tvaries - - -\n02\t0 bb - -\n", "02\t0 bb - -\n"):
+                    self.assertTrue(p.replaces_list("01\t0 aa - -\n02\t0 bb - -\n", text), text)
+                # That of a batch is taken, and what was told before it is not counted any more.
+                commit("the batch\n\nResults-of-batch: 7", head + "01\t0 cc - -\n")
+                self.assertEqual(told(base), ([], []))
+            finally:
+                os.chdir(before)
 
     def test_what_a_program_does_depends_on_code(self):
         for path in ("crates/a/src/a.rs", "crates/a/kg/Cobol.kg", "crates/a/directives/MF.toml", "apps/a/build.rs", "Cargo.lock"):
             self.assertTrue(p.is_code(path), path)
+        for path in ("crates/cobaltite-java/src/a.rs", "crates/cobaltite-llvm/src/a.rs", "crates/cobaltite-native/build.rs", "crates/cobaltite-lint/src/a.rs",
+                     "crates/cobaltite-graph/src/a.rs", "apps/cobaltite-gui/src/a.ts", "apps/cobaltite-lsp/src/a.rs", "apps/cobaltite-vscode/a.json"):
+            self.assertFalse(p.is_code(path), path)
         for path in ("crates/a/tests/a.rs", "docs/a.md", "design/a.md", "tools/dev/a.py", "crates/a/README.md"):
             self.assertFalse(p.is_code(path), path)
 
