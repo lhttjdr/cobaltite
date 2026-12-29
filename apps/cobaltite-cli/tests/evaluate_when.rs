@@ -431,6 +431,12 @@ fn check_and_the_graph_of_initialize_hrlhlhpdf90b() {
     let json: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
     assert_eq!(json["diagnostics"].as_array().unwrap().len(), 0, "{json}");
     assert_eq!(["run", "compile", "java"].map(|way| json["for"][way]["refused"].as_u64().unwrap()), [0, 0, 0], "{json}");
+    let o = command(&["lint", "--json", "--format", "FREE", "--dialect", "MF", "src/m.cbl"]);
+    let json: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+    assert!(o.status.success() && json["command"] == "lint" && json["files"].as_array().unwrap().len() == 1 && json["diagnostics"].as_array().unwrap().is_empty(), "{json}");
+    for (way, o) in folder.ways(source, &options("MF", None)) {
+        assert!(o.status.success() && text(&o.stdout) == "223542\n", "{way}: {}", shown(&o));
+    }
     let o = command(&["analyze", "--compress", "none", "--project", ".", "-o", "out"]);
     assert!(o.status.success(), "{}", shown(&o));
     let graph = fs::read_to_string(project.join("out/graph.ndjson")).unwrap();
@@ -507,9 +513,9 @@ fn the_debugging_section_gets_what_initialize_has_set_hrlhlhdebu0a() {
     }
     // WHN-269: without REPLACING K is 0 with GnuCOBOL when C(K) is found. That the run stops there is ours: cobc 3.2 does so with -debug only.
     let source = fs::read_to_string(folder.0.join("m.cbl")).unwrap().replace("initialize k cx(k) replacing numeric by 2", "initialize k c(k)");
-    fs::write(folder.0.join("m.cbl"), source).unwrap();
-    let o = folder.cobaltite("run", &options("GC", None));
-    assert!(!o.status.success() && text(&o.stderr).contains("a subscript of C is 0, and has to be from 1 to 5"), "{}", shown(&o));
+    for (way, o) in folder.ways(&source, &options("GC", None)) {
+        assert!(!o.status.success() && o.stdout.is_empty() && text(&o.stderr).contains("a subscript of C is 0, and has to be from 1 to 5"), "WHN-269, {way}: {}", shown(&o));
+    }
 }
 
 /// WHN-255: REPLACING NCHAR by an alphanumeric literal is a MOVE of its own for each item, which gets it with a DBCS space (HRLHLHEDBC0Y).
