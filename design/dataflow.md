@@ -159,7 +159,7 @@ Four kinds of statements read an item which they also change, or can. `check`, `
 | DESCRIBE and PREPARE ... INTO an SQLDA | the SQLDA | `Any` for `check`; `Update` in the graph | `embedded.rs`: `sql`; `areas.rs`: `names_of_descriptors` |
 | OPEN, FETCH and EXECUTE with an SQLDA, after USING or INTO | the SQLDA | `Any` for `check`; `Read` in the graph, with `address` | the same |
 | SELECT INTO, FETCH INTO and RETURNING INTO a locator or SQL-ROWID (Pro\*COBOL) | the locator | `Update` | `uses.rs`: `Finder::embedded` |
-| any other statement which gives a value to a locator or SQL-ROWID, but ALLOCATE and the LOB statements | the locator | `Any` | the same |
+| any other statement which gives a value to a locator or SQL-ROWID, but the LOB statements | the locator | `Write`, as for any item | the same |
 
 **INVOKE ... AS.** The method has the item as its instance data: "setValue" sets it (clintr0k; 18.2.2 of opfwin, Server Express 2.0).
 
@@ -182,11 +182,11 @@ Four kinds of statements read an item which they also change, or can. `check`, `
 
 **Locators and SQL-ROWID.** ALLOCATE puts the locator there (13-5, E-7), and the examples have it before SELECT INTO (13-19, 13-24; for SQL-ROWID 4-26), FETCH INTO (SQL-ROWID, 5-13) and RETURNING INTO (13-6). `run` refuses INTO without it.
 
-- The rule: a host variable of an EXEC SQL statement with `Write`, whose item has `SqlPseudo::Rowid`, `Blob`, `Clob`, `Nclob` or `Bfile`. In `into`, `fetchInto` and `returningInto` outside of a block of PL/SQL it gets `Update`. Elsewhere it gets `Any`, without `in_out`: no page tells whether the statement needs the locator which is there. These are GET DESCRIPTOR, EXECUTE ... INTO, CALL ... INTO, and in a block `:CL := ...`, an OUT bind and each INTO (DFL-857, 885 to 887).
-- `Any` has no flow in the graph: from these statements no edge goes to what reads the locator later.
+- The rule: a host variable of an EXEC SQL statement with `Write`, whose item has `SqlPseudo::Rowid`, `Blob`, `Clob`, `Nclob` or `Bfile`. In `into`, `fetchInto` and `returningInto` outside of a block of PL/SQL it gets `Update`. Elsewhere it stays `Write`: that the statement sets it is certain, and whether it also reads the locator which is there no page tells. These are GET DESCRIPTOR, EXECUTE ... INTO, CALL ... INTO, and in a block `:CL := ...`, an OUT bind and each INTO (DFL-857, 885 to 887).
+- So the edge from these statements to a later LOB READ is there, and one from ALLOCATE to them is not: the graph does not tell that this read is not known.
 - ALLOCATE, and a LOB statement, whose own table says it, stay as they are.
 - `SqlPseudo::Cursor` and `Context` stay `Write`: no page of the guide has them as a target of INTO. An indicator and a character item for a ROWID stay `Write` (DFL-854, 855).
-- INTO a group writes the group. For each locator in it, at any depth, there is an `Update` more (`Any` where the rule gives that), which is `implicit` (DFL-856).
+- INTO a group writes the group. For each locator in it, at any depth, there is an `Update` more, which is `implicit` (DFL-856); where the rule leaves `Write` there is none, as the group has it.
 - `Update` and not `Any`, so that a remark on the group stays (DFL-879). `check` has no remark for an item of a pseudotype itself.
 - The edges READS and WRITES of the statement have the locator under `from` too, and not only under `into`; an implicit one is under neither.
 
