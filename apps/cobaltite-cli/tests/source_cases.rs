@@ -111,7 +111,8 @@ fn source_cases() {
 }
 
 /// The programs of OLDCOPY and those about host variables of Pro*COBOL and COPY (GUID-0499C071), compiled and in Java, do what the row
-/// says, as with `run` in [`source_cases`]. Those with SQL statements which run get the description of the input too.
+/// says, as with `run` in [`source_cases`]. Those with SQL statements which run get the description of the input too. What is told of a
+/// program which runs, as the warning of a point, is told when it is compiled or translated, or when it runs.
 #[test]
 fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("old-copy-{}", std::process::id()));
@@ -131,10 +132,10 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
             c.args([name, "a.cbl", "--dialect", "MF", "--preprocess", "-I", "."]).args(options(case)).current_dir(&folder).stdin(Stdio::null());
             c
         };
-        let differs = |way: &str, o: &Output| {
+        let differs = |way: &str, translated: &Output, o: &Output| {
             let (out, told) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
             let holds = match shows {
-                true => o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])),
+                true => o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])) && is_told(case, &(String::from_utf8_lossy(&translated.stderr) + &*told)),
                 false => o.status.code() == Some(1) && out.is_empty() && case["told"].is_string() && is_told(case, &told),
             };
             (!holds).then(|| format!("{} {way}: {:?}\n{out}{told}", text(case, "id"), o.status.code()))
@@ -143,13 +144,14 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
         if !shows || native.is_ok() {
             let made = command("compile").args(native.unwrap_or_default()).args(["-o", "made"]).output().unwrap();
             let is_made = made.status.success() && shows;
-            let o = if is_made { with_input(&mut Command::new(folder.join("made")), &folder).current_dir(&folder).stdin(Stdio::null()).output().unwrap() } else { made };
-            faults.extend(differs("compiled", &o));
+            let o = if is_made { with_input(&mut Command::new(folder.join("made")), &folder).current_dir(&folder).stdin(Stdio::null()).output().unwrap() } else { made.clone() };
+            faults.extend(differs("compiled", &made, &o));
             assert!(shows || !folder.join("made").exists(), "{}: a program was made", text(case, "id"));
         }
         let java = folder.join("java");
         fs::create_dir_all(&java).unwrap();
-        let mut o = command("java").args(["-o", "java"]).output().unwrap();
+        let translated = command("java").args(["-o", "java"]).output().unwrap();
+        let mut o = translated.clone();
         let files: Vec<PathBuf> = fs::read_dir(&java).unwrap().map(|e| e.unwrap().path()).collect();
         assert!(shows || files.is_empty(), "{}: classes were made", text(case, "id"));
         if o.status.success() && shows {
@@ -165,7 +167,7 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
                 let holds = o.status.code() == Some(1) && files.is_empty() && told.contains(why);
                 faults.extend((!holds).then(|| format!("{} java: {:?}\n{told}", text(case, "id"), o.status.code())));
             }
-            None => faults.extend(differs("java", &o)),
+            None => faults.extend(differs("java", &translated, &o)),
         }
         faults
     });
