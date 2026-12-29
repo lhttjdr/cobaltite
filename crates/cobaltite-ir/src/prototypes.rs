@@ -20,7 +20,8 @@ fn whole(n: &Number, is_little: bool, size: usize) -> Rc<Kind> {
     Rc::new(Kind::Number(Number { repr: Repr::Wrapped { is_little }, digits: Number::digits_held(size), scale: 0, signed: n.signed, signs: Signs::Ascii }))
 }
 
-/// What was found wrong or not understood in a prototype, as `Lowerer::check` has it for the other programs.
+/// What was found wrong or not understood in a program before it is lowered, as `Lowerer::check` has it: of a prototype, which is
+/// never lowered, and of all programs where a data description is wrong.
 pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
     let mut out: Vec<Error> = Vec::new();
     let mut fail = |position: Position, text: String| {
@@ -42,7 +43,8 @@ pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
     for g in &p.gaps {
         fail(position(g), format!("something is missing here: {}", text_of(g)));
     }
-    for i in p.issues.iter().filter(|i| i.certainty == Certainty::Sure) {
+    // A literal which is no integer has a result which the manual tells, so it is no error, as in `Lowerer::check`.
+    for i in p.issues.iter().filter(|i| i.certainty == Certainty::Sure && i.id != sem::ids::MOVES_NOT_INTEGER) {
         fail(position(&i.node), i.text.clone());
     }
     let copies = crate::syntax::copies(&p.node.root());

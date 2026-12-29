@@ -1,0 +1,57 @@
+cobc 3.2 -free -fsyntax-only, the program with this entry in Working-Storage; without a line behind the option it is taken.
+== 01 X PIC S99 BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have S in PICTURE string and BLANK WHEN ZERO
+-std=ibm: error: 'X' cannot have S in PICTURE string and BLANK WHEN ZERO
+== 01 X PIC S99 SIGN TRAILING SEPARATE BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have S in PICTURE string and BLANK WHEN ZERO
+-std=ibm: error: 'X' cannot have S in PICTURE string and BLANK WHEN ZERO
+== 01 X PIC 9(4) COMP BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+-std=ibm: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+== 01 X PIC 9(3) COMP-3 BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+-std=ibm: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+== 01 G COMP. 05 X PIC 9(4) BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+-std=ibm: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+== 01 X COMP-1 BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+-std=ibm: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+== 01 X BLANK WHEN ZERO. 05 Y PIC 99. 
+-std=default: error: group item 'X' cannot have BLANK WHEN ZERO clause
+-std=ibm: error: group item 'X' cannot have BLANK WHEN ZERO clause
+== 01 X PIC X(3) BLANK WHEN ZERO. 
+-std=default: error: 'X' is not numeric, so cannot have BLANK WHEN ZERO
+-std=ibm: error: 'X' is not numeric, so cannot have BLANK WHEN ZERO
+== 01 X PIC -ZZ9.99 BLANK WHEN ZERO. 
+-std=default: 
+-std=ibm: 
+== 01 G COMP. 05 X PIC 9(4) DISPLAY BLANK WHEN ZERO. 
+-std=default: 
+-std=ibm: 
+
+== valid.cbl, cobc -m -free, run with cobcrun:
+[05][ 05][0005]
+[  ][   ][    ]
+
+== Groups of reports and screens, entries without PICTURE, S beside other symbols; the same with -std=default and -std=ibm; without a line behind the entry it is taken.
+== REPORT SECTION: 01 D TYPE DETAIL BLANK WHEN ZERO, with items below it
+error: group item 'D' cannot have BLANK WHEN ZERO clause
+== REPORT SECTION: 05 COL 1 VALUE "x" BLANK WHEN ZERO
+== SCREEN SECTION: 01 S BLANK WHEN ZERO, with an item below it
+error: group item 'S' cannot have BLANK WHEN ZERO clause
+== SCREEN SECTION: 05 LINE 1 COL 1 PIC S99 FROM N BLANK WHEN ZERO
+error: 'FILLER' cannot have S in PICTURE string and BLANK WHEN ZERO
+== SCREEN SECTION: 05 LINE 1 COL 1 VALUE "x" BLANK WHEN ZERO. 05 BELL BLANK WHEN ZERO
+== SCREEN SECTION: 05 LINE 1 COL 1 FROM N BLANK WHEN ZERO, without PICTURE
+== 01 X VALUE "ABC" BLANK WHEN ZERO.
+error: PICTURE clause required for 'X'
+== 01 X PIC SZZ9. (also in a report and in a screen)
+error: a Z or * which is before the decimal point cannot follow S
+== 01 X PIC S9,999.
+error: , cannot follow S
+== 01 X PIC S99CR.
+error: CR or DB cannot follow S
+== 01 X PIC SX(3).
+error: A or X cannot follow S
+== 01 X PIC S99, VALUE 5. 01 Y PIC S99, COMP. (a separator comma)

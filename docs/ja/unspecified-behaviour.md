@@ -379,6 +379,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT068` | `unspecified.data.numeric-class-of-binary-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT072` | `unspecified.data.blank-when-zero-with-sign` | unknown | ISO | refuse |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -994,6 +995,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT071`（MF）：`BOOLEAN-OF-INTEGER` の argument-1 が 0 でもよいか。ページは argument-1 を "a positive integer"、argument-2 を "a positive nonzero integer" としています（HRLHLHPDF910）（[証拠](../evidence/micro-focus.md#mf-boolean-expressions)）。
   - 既定では拒否します。定数はプログラムの実行前に、項目は値が 0 のときに拒否します。MF には測定してよい対象がないので、`measured` も拒否します。
   - `unguaranteed` はすべての桁を 0 とし、警告を出します。
+- `UDT072`（ISO:1985）：PICTURE に `S` のある項目が `BLANK WHEN ZERO` を持てるか。X3.23-1985 の VI-22 は `S` に触れていません。ISO/IEC FCD 1989:2001 の 829 ページは、この規格がそれを定めていなかったと述べ、以後は禁じています（[証拠](../evidence/README.md#blank-when-zero-with-sign)）。
+  - 記録された値がないので、どの段階でもプログラムの実行前に拒否します。[代わりの書き方](using/numbers.md#符号や-usage-のある-blank-when-zero)。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。

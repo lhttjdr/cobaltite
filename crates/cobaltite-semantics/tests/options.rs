@@ -400,6 +400,177 @@ fn blank_when_zero_with_star_hrcdrhcdir1l() {
     assert!(of("      $SET BWZSTAR\n").is_empty());
 }
 
+/// BLANK WHEN ZERO is for an elementary item of USAGE DISPLAY which is numeric without S or numeric-edited, and S for a picture of
+/// 9, V and P: HRLHLHPDF404, HRLHLHPDF40Q, HRLHLHPDF40G and message 0212 of Micro Focus; SC27-8713-03, pp. 195 and 218; X3.23-1985,
+/// VI-22 and VI-30; ISO/IEC FCD 1989:2001, 13.16.8.2 and 13.16.38; RM/COBOL Language Reference 12, pp. 117 and 125; SC09-2539-11,
+/// pp. 164 and 188; BKRFRFDATAS048 and BKRFRFDATAS041; B1WD-3304-05, pp. 155 and 167; HPE NonStop COBOL Manual, pp. 206 and 229.
+#[test]
+fn blank_when_zero_of_no_number_hrlhlhpdf404() {
+    use std::sync::Arc;
+    type Told = Vec<(Certainty, &'static str, String, String)>;
+    const CLAUSE: &str = ids::DATA_BLANK_WHEN_ZERO;
+    let parsed = |source: &str, options: Options| -> Told {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let model = analyze(&results.tree.unwrap(), options);
+        let of_data = |i: &&Issue| i.id.starts_with("check.data.") || i.id.starts_with("check.types.") || i.id == ids::LAYOUT_LENGTH;
+        model.programs.iter().flat_map(|p| &p.issues).filter(of_data).map(|i| (i.certainty, i.id, i.text.clone(), text_of(&i.node).to_uppercase())).collect()
+    };
+    let by = |rules: &Arc<Rules>, data: &str| parsed(&program("A", data, "CONTINUE"), Options { rules: rules.clone(), ..Options::of(Dialect::Ibm) });
+    let of = |dialect: Dialect, data: &str| by(&Rules::of(dialect), data);
+    let named = |syntax: Option<&str>| Arc::new(Rules { syntax: syntax.map(String::from), ..(*Rules::of(Dialect::Ibm)).clone() });
+
+    // The orders 3 to 6 and 0, with the page of each dialect.
+    let sign_of_rm = "RM/COBOL Language Reference 12, p. 117; not yet: the compile option S, with which the sign is a trailing +";
+    let pages = [
+        (Rules::of(Dialect::MicroFocus), "HRLHLHPDF404, HRLHLHPDF40Q", "HRLHLHPDF404; message 0212", "HRLHLHPDF40G"),
+        (Rules::of(Dialect::Ibm), "SC27-8713-03, p. 195", "SC27-8713-03, p. 195", "SC27-8713-03, p. 218"),
+        (Rules::of(Dialect::GnuCobol), "cobc 3.2, measured", "cobc 3.2, measured", "cobc 3.2, measured"),
+        (Rules::of(Dialect::Iso1985), "X3.23-1985, VI-22", "UDT072", "X3.23-1985, VI-30"),
+        (named(Some("ISO:2002")), "ISO/IEC FCD 1989:2001, 13.16.8.2", "ISO/IEC FCD 1989:2001, 13.16.8.2", "ISO/IEC FCD 1989:2001, 13.16.38"),
+        (Rules::of(Dialect::Rm), "RM/COBOL Language Reference 12, p. 117", sign_of_rm, "RM/COBOL Language Reference 12, p. 125"),
+        (named(Some("ILE")), "SC09-2539-11, p. 164", "SC09-2539-11, p. 164", "SC09-2539-11, p. 188"),
+        (named(Some("ACU")), "BKRFRFDATAS048", "BKRFRFDATAS048", "BKRFRFDATAS041"),
+        (Rules::of(Dialect::Fujitsu), "B1WD-3304-05, p. 155", "B1WD-3304-05, p. 155", "B1WD-3304-05, p. 167"),
+        (named(Some("TANDEM")), "HPE NonStop COBOL Manual, p. 229", "", "HPE NonStop COBOL Manual, p. 206"),
+        (Rules::of(Dialect::Hitachi), "", "", ""),
+        (named(None), "", "", ""),
+    ];
+    let group = "it has items in it, and the clause is only for elementary items: write it at each number in the group";
+    let no_number = "its picture X(3) is neither numeric nor numeric-edited: leave the clause out, or write the picture of a number, such as ZZ9";
+    let usage = "its USAGE, its own or that of a group around it, is not DISPLAY";
+    let shown = format!("{usage}: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO");
+    let left_out = format!("{usage}: leave the clause out");
+    let sign = "its picture S99 has the sign S: write a picture which shows the sign, such as -99 or +99";
+    let with = |text: String, page: &str| if page.is_empty() { (Certainty::Unsure, text) } else { (Certainty::Sure, format!("{text} ({page})")) };
+    for (rules, clause, of_sign, edited) in &pages {
+        let syntax = rules.syntax.as_deref().unwrap_or("no dialect");
+        let usages = [("01 X PIC 9(3) COMP-3 BLANK WHEN ZERO.", &shown), ("01 X COMP-1 BLANK WHEN ZERO.", &shown), ("01 X INDEX BLANK WHEN ZERO.", &left_out), ("01 X POINTER BLANK WHEN ZERO.", &left_out)];
+        let of_clause = [("01 X BLANK WHEN ZERO.\n    05 Y PIC 99.", group), ("01 X PIC X(3) BLANK WHEN ZERO.", no_number)].into_iter().chain(usages.map(|(data, why)| (data, why.as_str())));
+        for (data, why) in of_clause {
+            let (certainty, text) = with(format!("X cannot have BLANK WHEN ZERO, as {why}"), clause);
+            // The size of COMP-1, INDEX and POINTER is not known for each dialect: that is told beside it, and is uncertain.
+            let mut found = by(rules, data);
+            found.retain(|f| f.1 != ids::LAYOUT_LENGTH || f.0 == Certainty::Sure);
+            assert_eq!(found, [(certainty, CLAUSE, text, "BLANK WHEN ZERO".to_string())], "{syntax}: {data}");
+        }
+        let found = by(rules, "01 X PIC S99 BLANK WHEN ZERO.");
+        if *of_sign == "UDT072" {
+            assert!(found.len() == 1 && (found[0].0, found[0].1) == (Certainty::Sure, CLAUSE), "{found:?}");
+            let start = "not supported: BLANK WHEN ZERO of X, whose picture S99 has the sign S: write a picture which shows the sign, such as -99 or +99 (UDT072 ";
+            assert!(found[0].2.starts_with(start) && found[0].2.contains("blank-when-zero-with-sign: X3.23-1985, VI-22 and VI-30"), "{found:?}");
+        } else {
+            let (certainty, text) = with(format!("X cannot have BLANK WHEN ZERO, as {sign}"), of_sign);
+            assert_eq!(found, [(certainty, CLAUSE, text, "BLANK WHEN ZERO".to_string())], "{syntax}");
+        }
+        let why = "the picture SZZ9 of X has S, which is only for a picture of 9, V and P: write - or + for the sign of an edited number, such as -ZZ9, or leave S out";
+        let (certainty, text) = with(why.to_string(), edited);
+        // Of two faults the picture is told first.
+        for data in ["01 X PIC SZZ9.", "01 X PIC SZZ9 BLANK WHEN ZERO."] {
+            assert_eq!(by(rules, data), [(certainty, ids::DATA_PICTURE, text.clone(), "SZZ9".to_string())], "{syntax}");
+        }
+        // NATIONAL is refused by the pages which have only DISPLAY beside it.
+        let national = by(rules, "01 X PIC 99 NATIONAL BLANK WHEN ZERO.").into_iter().filter(|f| f.1 == CLAUSE).map(|f| f.2).collect::<Vec<_>>();
+        let expected = if matches!(syntax, "ILE" | "TANDEM") { vec![format!("X cannot have BLANK WHEN ZERO, as {shown} ({clause})")] } else { Vec::new() };
+        assert_eq!(national, expected, "{syntax}");
+    }
+
+    // Each clause is told once, where it is written.
+    let mf = |data: &str| of(Dialect::MicroFocus, data);
+    let ids_of = |found: &Told| found.iter().map(|f| f.1).collect::<Vec<_>>();
+    assert_eq!(ids_of(&mf("01 T PIC S99 BLANK WHEN ZERO TYPEDEF.\n01 X USAGE T.\n01 Y USAGE T.")), [CLAUSE]);
+    assert_eq!(ids_of(&mf("01 T TYPEDEF.\n    05 P PIC S99 BLANK WHEN ZERO.\n01 X USAGE T.\n01 Y USAGE T.")), [CLAUSE]);
+    assert_eq!(ids_of(&of(Dialect::GnuCobol, "01 A PIC S99 BLANK WHEN ZERO.\n01 B SAME AS A.")), [CLAUSE]);
+    let inner = program("B", "01 X PIC S99 BLANK WHEN ZERO.", "CONTINUE");
+    let outer = program("A", "01 Y PIC 99.", "CONTINUE").replace("       END PROGRAM A.\n", &format!("{inner}       END PROGRAM A.\n"));
+    assert_eq!(ids_of(&parsed(&outer, Options::of(Dialect::MicroFocus))), [CLAUSE]);
+
+    // Beside a type: with its picture, and in place of the message that no clause can be given there, which stays where the type is right.
+    for (dialect, typed) in [(Dialect::MicroFocus, "USAGE"), (Dialect::Ibm, "TYPE"), (Dialect::GnuCobol, "TYPE"), (Dialect::Iso1985, "TYPE")] {
+        let beside = |picture: &str| of(dialect, &format!("01 T PIC {picture} TYPEDEF.\n01 X {typed} T BLANK WHEN ZERO."));
+        let found = beside("S99");
+        assert!(found.len() == 1 && (found[0].0, found[0].1) == (Certainty::Sure, CLAUSE), "{dialect:?} {found:?}");
+        assert_eq!(ids_of(&beside("99")), [ids::TYPES_REFUSED], "{dialect:?}");
+    }
+
+    // Left to other messages.
+    let star = parsed(&format!("      $SET NOBWZSTAR\n{}", program("A", "01 X PIC **9 COMP BLANK WHEN ZERO.", "CONTINUE")), Options::of(Dialect::MicroFocus));
+    assert!(ids_of(&star).contains(&ids::DATA_BWZ_STAR) && !ids_of(&star).contains(&CLAUSE), "{star:?}");
+    for data in ["01 X PIC SZZ9 COMP.", "01 X PIC X(3) COMP BLANK WHEN ZERO.", "01 X BLANK WHEN ZERO."] {
+        let found = of(Dialect::Ibm, data);
+        assert!(found.len() == 1 && (found[0].0, found[0].1) == (Certainty::Sure, ids::LAYOUT_LENGTH), "{data} {found:?}");
+    }
+    let nchar = parsed(&format!("      $SET NCHAR\n{}", program("A", "01 X PIC N USAGE NCHAR BLANK WHEN ZERO.", "CONTINUE")), Options::of(Dialect::MicroFocus));
+    assert!(!ids_of(&nchar).contains(&CLAUSE), "{nchar:?}");
+
+    // What Pro*COBOL makes of VARYING is a group.
+    let varying = |data: &str| parsed(&program("A", data, "CONTINUE"), Options { pro_cobol: true, ..Options::of(Dialect::MicroFocus) });
+    let found = varying("01 X PIC X(5) VARYING BLANK WHEN ZERO.");
+    assert!(ids_of(&found) == [CLAUSE] && found[0].2.contains("it has items in it"), "{found:?}");
+    let found = varying("01 X PIC SX(5) VARYING.");
+    assert!(ids_of(&found) == [ids::DATA_PICTURE] && found[0].2.contains("the picture SX(5) of X has S"), "{found:?}");
+
+    // ISO:1985 has no rule for the sizes, nor for a picture by VALUE: the clause is wrong all the same.
+    for data in ["PIC 9(4) COMP", "PIC 9(3) COMP-3", "INDEX", "POINTER", "VALUE \"ABC\""] {
+        let found = of(Dialect::Iso1985, &format!("01 X {data} BLANK WHEN ZERO."));
+        assert_eq!(found.iter().filter(|f| f.0 == Certainty::Sure).map(|f| f.1).collect::<Vec<_>>(), [CLAUSE], "{data} {found:?}");
+    }
+    let found = of(Dialect::Iso1985, "01 X USAGE NOSUCH BLANK WHEN ZERO.");
+    assert_eq!(found.iter().map(|f| (f.0, f.1)).collect::<Vec<_>>(), [(Certainty::Unsure, ids::LAYOUT_LENGTH)], "{found:?}");
+
+    // With a gap the lost text can be a clause or a level.
+    let found = mf("    COPY NOSUCH.\n01 X PIC S99 BLANK WHEN ZERO.");
+    assert!(found.iter().any(|f| (f.0, f.1) == (Certainty::Unsure, CLAUSE)), "{found:?}");
+
+    // Entries of reports and screens, which are no items.
+    let report = |entry: &str| mf(&format!("01 N PIC 99.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1.\n    05 COL 1 {entry}."));
+    let screen = |dialect: Dialect, entry: &str| of(dialect, &format!("01 N PIC 99.\nSCREEN SECTION.\n01 S.\n    05 LINE 1 COL 1 {entry}."));
+    let in_both = |entry: &str| [report(&format!("{entry} SOURCE N")), screen(Dialect::MicroFocus, &format!("{entry} FROM N")), screen(Dialect::GnuCobol, &format!("{entry} FROM N"))];
+    for (entry, id, words) in [
+        ("PIC S99 BLANK WHEN ZERO", CLAUSE, "FILLER cannot have BLANK WHEN ZERO, as its picture S99 has the sign S"),
+        ("PIC X(3) BLANK WHEN ZERO", CLAUSE, "FILLER cannot have BLANK WHEN ZERO, as its picture X(3) is neither numeric nor numeric-edited"),
+        ("PIC SZZ9", ids::DATA_PICTURE, "the picture SZZ9 of FILLER has S, which is only for a picture of 9, V and P"),
+    ] {
+        for found in in_both(entry) {
+            assert!(found.len() == 1 && (found[0].0, found[0].1) == (Certainty::Sure, id) && found[0].2.starts_with(words), "{entry} {found:?}");
+        }
+    }
+    for entry in ["PIC 99 BLANK WHEN ZERO", "PIC -99 BLANK WHEN ZERO", "PIC ZZ9 BLANK WHEN ZERO", "PIC S99"] {
+        in_both(entry).iter().for_each(|found| assert!(found.is_empty(), "{entry} {found:?}"));
+    }
+    let found = mf("01 N PIC 99.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1 BLANK WHEN ZERO.\n    05 COL 1 PIC 99 SOURCE N.");
+    assert!(ids_of(&found) == [CLAUSE] && found[0].2.starts_with("D cannot have BLANK WHEN ZERO, as it has items in it"), "{found:?}");
+    assert!(report("VALUE \"x\" BLANK WHEN ZERO").is_empty());
+    let on_group = |dialect: Dialect, below: &str| of(dialect, &format!("01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK WHEN ZERO.\n    05 H.\n        10 LINE 1 COL 1 {below}."));
+    let found = on_group(Dialect::GnuCobol, "PIC 99 FROM N");
+    assert!(ids_of(&found) == [CLAUSE] && found[0].2.starts_with("S cannot have BLANK WHEN ZERO, as it has items in it"), "{found:?}");
+    let not_yet = "not yet: BLANK WHEN ZERO of the screen group S, which counts for the items in it: write it at each number in the group (HRLHLHPDF501)";
+    for below in ["PIC 99 FROM N", "PIC ZZ9 FROM N"] {
+        assert_eq!(on_group(Dialect::MicroFocus, below), [(Certainty::Sure, CLAUSE, not_yet.to_string(), "BLANK WHEN ZERO".to_string())], "{below}");
+    }
+    for below in ["VALUE \"HELLO\"", "PIC XX FROM N", "PIC 99 FROM N BLANK WHEN ZERO", "PIC S99 SIGN TRAILING SEPARATE FROM N"] {
+        assert!(on_group(Dialect::MicroFocus, below).is_empty(), "{below}");
+    }
+    for dialect in [Dialect::MicroFocus, Dialect::GnuCobol] {
+        for entry in ["VALUE \"x\" BLANK WHEN ZERO", "BELL BLANK WHEN ZERO", "BLANK WHEN ZERO"] {
+            assert!(screen(dialect, entry).is_empty(), "{dialect:?} {entry}");
+        }
+    }
+
+    // What is right: the clause with 9, V, P and the symbols of an edited number, S with 9, V and P, and a separator comma behind them.
+    for picture in ["99", "9V99", "99PP", "+99", "-99", "99DB", "99CR", "$$9", "ZZ9.99", "**9"] {
+        assert!(mf(&format!("01 X PIC {picture} BLANK WHEN ZERO.")).is_empty(), "{picture}");
+    }
+    for data in ["PIC S9(4)V99", "PIC SPP9", "PIC S9PP", "PIC S99, .", "PIC 99, BLANK WHEN ZERO"] {
+        assert!(mf(&format!("01 X {data}.").replace(" ..", ".")).is_empty(), "{data}");
+    }
+    let comma = mf("01 X PIC S99, COMP.");
+    assert!(comma.iter().all(|f| f.1 == ids::LAYOUT_LENGTH), "{comma:?}");
+    assert!(mf("01 G COMP.\n    05 X PIC 9(4) DISPLAY BLANK WHEN ZERO.").is_empty());
+    assert!(of(Dialect::Ibm, "01 X PIC 99 NATIONAL BLANK WHEN ZERO.").is_empty());
+}
+
 /// PICTURE "can be specified only at the elementary item level" (HRLHLHPDF40G; Enterprise COBOL 6.4, SC27-8713-03, p. 207): an
 /// error at the clause of a group, for every dialect; not of an item with only a level 88 or 66 after it.
 #[test]

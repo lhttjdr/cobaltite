@@ -560,7 +560,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p, blank, blank_message, blank_remedy] = &english[..] else { panic!("{english:?}") };
     let message = message.trim();
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-numbers-{}", std::process::id()));
@@ -720,6 +720,17 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
             }
         }
     }
+
+    // BLANK WHEN ZERO of a number with S or a USAGE (HRLHLHPDF404, HRLHLHPDF40Q): refused by each before anything runs, and by `check`;
+    // an item with an edited picture shows the number.
+    fs::write(work.join("m.cbl"), changed(blank, "           MOVE ", "           DISPLAY \"S\"\n           MOVE ")).unwrap();
+    for (command, folder) in ["run", "compile", "java", "check"].into_iter().zip(folders.iter().chain([&folders[0]])) {
+        let mut c = cobaltite(command, "MF", folder, None);
+        let o = if matches!(command, "compile" | "java") { c.args(["-o", "refused"]) } else { &mut c }.output().unwrap();
+        let told = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert!(o.status.code() == Some(1) && !told.starts_with("S\n") && told.matches(blank_message.trim()).count() == 1, "{command}: {}", shown(&o));
+    }
+    every(&changed(blank_remedy, "PROGRAM-ID. BLANKS.", "PROGRAM-ID. M."), None, true).iter().for_each(|o| shows(o, "[  -12]\n[     ]"));
 
     // A command within the text, the same in the three languages.
     let in_the_text = |start: &str| {

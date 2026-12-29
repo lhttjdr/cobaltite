@@ -2498,7 +2498,7 @@ impl DataBuilder<'_> {
     }
 }
 
-fn name_of_item(item: &DataItem) -> &str {
+pub(crate) fn name_of_item(item: &DataItem) -> &str {
     item.name.as_deref().unwrap_or("FILLER")
 }
 

@@ -346,6 +346,17 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     if !no_names.is_empty() {
         return Err(no_names);
     }
+    // The first values of the items are computed while the programs are lowered, for which their descriptions have to be right.
+    let is_of_data = |i: &sem::Issue| i.certainty == Certainty::Sure && (i.id.starts_with("check.data.") || i.id.starts_with("check.types."));
+    if model.programs.iter().flat_map(|p| &p.issues).any(is_of_data) {
+        let mut all: Vec<Error> = Vec::new();
+        for e in model.programs.iter().flat_map(crate::prototypes::errors) {
+            if !all.contains(&e) {
+                all.push(e);
+            }
+        }
+        return Err(all);
+    }
     let (mut out, mut errors) = (Vec::new(), Vec::new());
     // Pro*COBOL: WHENEVER holds to the end of the source file, also in the program units after
     // the one in which it is (Pro*COBOL Programmer's Guide 10.2, 8-15, E-69).

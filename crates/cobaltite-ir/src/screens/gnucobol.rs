@@ -328,10 +328,15 @@ impl Lowerer<'_> {
     // -- SCREEN SECTION ------------------------------------------------------
 
     /// `05 USING A`, without a PICTURE, is like the item.
-    pub(super) fn like_item_for_gnucobol(&mut self, node: &Rc<Tree>, item: &Rc<Tree>, from: Option<Rc<Tree>>, to: Option<Rc<Tree>>) -> Result<(usize, Content)> {
+    pub(super) fn like_item_for_gnucobol(&mut self, node: &Rc<Tree>, item: &Rc<Tree>, from: Option<Rc<Tree>>, to: Option<Rc<Tree>>, blank_when_zero: bool) -> Result<(usize, Content)> {
         let Operand::Item(like) = self.operand(item)? else { return error(node, "an item of the screen with FROM a literal needs a PICTURE") };
         if like.varies() || !matches!(&*like.kind, Kind::Text | Kind::RightText | Kind::Edited(_) | Kind::Number(_)) {
             return error(node, format!("not supported: an item of the screen like {}", like.name));
+        }
+        // An edited or alphanumeric item is shown as it is, also with the clause (measured: design/probes/blank-when-zero/screen.out).
+        if blank_when_zero && from.is_some() && matches!(&*like.kind, Kind::Number(_)) {
+            let name = node.child_named("screenName").map_or("FILLER".into(), |n| upper(&n));
+            return error(node, format!("not yet: BLANK WHEN ZERO of {name}, which has no PICTURE and shows a number: write the picture of the number, such as PIC ZZ9 (cobc 3.2, measured)"));
         }
         let name = node.child_named("screenName").map_or("(screen)".into(), |n| upper(&n));
         let place = Place { kind: like.kind.clone(), ..self.temporary(&name, like.size) };

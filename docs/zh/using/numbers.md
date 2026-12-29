@@ -271,6 +271,8 @@ not supported: MOVE ALL to N, as no page tells how many character positions a nu
 | 把超过 31 个字符的文字传送到数字项 | 只计最后 31 个字符 | 计最后 38 个字符 |
 | 组项的 `PICTURE` 子句，例如 `01 A PIC X(3).` 之后有 `02 B PIC X.` | 可以运行，图像被忽略：`A` 的长度是 `B` 的长度 | 在任何方言下都在运行前拒绝：`A cannot have a PICTURE clause, as it has items in it`。请去掉该子句，或者改变下面各项的层号 |
 | 图像中有 `*` 的项的 `BLANK WHEN ZERO`，如 `PIC **9`，并使用级别 11 及以前的版本（`--dialect MF:SX-2.2`、`MF:NE-3.1`、`MF:OC-4.1`） | 能运行，该项为零时显示为空白 | 在运行之前被拒绝，因为这些版本默认是 `NOBWZSTAR`：`BLANK WHEN ZERO cannot be given for the picture **9, which has *`。请指定 `BWZSTAR`（级别 11），或去掉该子句。Object COBOL 4.1 及更早的版本中 `BWZSTAR` 也被拒绝，因为它需要 `EARLY-RELEASE` |
+| 带 `S` 的数字项（包括 `SIGN SEPARATE`）、不是 `DISPLAY` 的 `USAGE`、`X(3)` 之类的图像（包括没有 `PICTURE`、只有 `VALUE "ABC"` 的项），以及组项的 `BLANK WHEN ZERO`；数据项、报表和屏幕都一样 | 向带 `S` 的数字项或大多数二进制、压缩十进制项存入值时崩溃；有 `SIGN SEPARATE` 时，5 和 -5 都显示为 `S05`。没有存入值时能运行；`COMP-1`、`INDEX`、`POINTER`、`X(3)` 和组项也能运行，但该子句不起作用；IBM 和 RM/COBOL 的短 `COMP` 项也能运行 | 在任何方言下都[在运行之前被拒绝](#带符号或带-usage-的-blank-when-zero) |
+| `PIC SZZ9`、`S9,999`、`S99CR`、`SX(3)`：`S` 与 `9`、`V`、`P` 以外的符号同用 | 第一次存入值时崩溃，没有存入值时能运行 | 在任何方言下都[在运行之前被拒绝](#带符号或带-usage-的-blank-when-zero) |
 | `cobaltite java`：`DIVIDE A BY Z GIVING R ON SIZE ERROR …`，其中 Z 为零而 A 中的字符不是数字，方言为 Micro Focus 或 IBM | 执行 `ON SIZE ERROR` 短语 | 程序停止，与 `run` 和编译后的程序相同：先读取 A（Micro Focus 为错误 163）。如果 A 可能含有其他字符，请在 `DIVIDE` 之前用 `IF A NUMERIC` 检查 |
 
 ## 带负号的零
@@ -463,3 +465,56 @@ not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTU
 
 - **`ADD` 或 `SUBTRACT`：** 使用 `COMPUTE`，它忽略该半字节（NUM-695），或描述该项时不用 `P`。
 - **`PERFORM VARYING`：** 改正数据，使该半字节为零，或使用不带 `P` 的项。
+
+## 带符号或带 USAGE 的 BLANK WHEN ZERO
+
+**`BLANK WHEN ZERO` 只能用于不带 `S` 的 `DISPLAY` 数字项和数字编辑项**（HRLHLHPDF404、HRLHLHPDF40Q）。其他情况在任何方言下都在运行之前被拒绝。下面的程序被拒绝：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BLANKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(4) COMP BLANK WHEN ZERO.
+       PROCEDURE DIVISION.
+           MOVE -12 TO AMOUNT
+           DISPLAY AMOUNT
+           GOBACK.
+```
+
+消息为
+
+```text
+AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO
+```
+
+请去掉数字项的该子句，用带编辑图像的项来显示这个数：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BLANKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(4) COMP VALUE -12.
+       01 SHOWN PIC -(4)9 BLANK WHEN ZERO.
+       PROCEDURE DIVISION.
+           MOVE AMOUNT TO SHOWN
+           DISPLAY "[" SHOWN "]"
+           MOVE 0 TO AMOUNT
+           MOVE AMOUNT TO SHOWN
+           DISPLAY "[" SHOWN "]"
+           GOBACK.
+```
+
+它显示 `[  -12]` 和 `[     ]`。
+
+- `-(4)9` 和 `-9(4)` 显示符号，比 `S9(4)` 多一个字节：如果该项在记录中，记录的布局会改变。从不为负的数只需去掉 `S`。
+- 在 `COMP` 组中，请给该项写上 `USAGE DISPLAY`。
+- 对于组项（包括报表和屏幕的组项），请把该子句写在其中的每个数字项上。
+- `COMP-1` 和 `COMP-2`：请把该项传送到带编辑图像的项，例如 `ZZ9.99 BLANK WHEN ZERO`。
+- `INDEX`：先 `SET N TO X`，再把数字项 `N` 传送到编辑项。`POINTER`：请去掉该子句，因为没有可显示的数。
+- `X(3)` 之类的图像，或没有 `PICTURE` 的 `VALUE "ABC"`：请去掉该子句，或写数字的图像，例如 `ZZ9`。
+- GnuCOBOL：用 `FROM` 或 `USING` 显示数字而没有 `PICTURE` 的屏幕项：请写上数字的图像。
+- `PIC SZZ9` 没有该子句也被拒绝：请写 `-ZZ9` 或 `+ZZ9`。
+- `ISO:1985`：关于 `S` 的消息带有 [`UDT072`](../unspecified-behaviour.md#已登记的点)，因为 1985 年的标准没有说明是否允许。`--unspecified` 的任何级别都不接受它。
+- RM/COBOL：编译选项 S（符号成为末尾的 `+`）尚不支持；请写 `9(4)+`。

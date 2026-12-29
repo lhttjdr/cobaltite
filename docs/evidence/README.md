@@ -2677,3 +2677,23 @@ No page tells the value of `PIC 9(4) COMP-3` with `X"12345F"`, whose first half 
   - www.ibm.com/docs answered 403 (NUMCHECK, IGZ0279W, computational items); NUMCHECK was read in the PDF named above. IGZ0279W was not read.
   - Read without a value for it: Stack Overflow 43078191 (the compiler "has to generate code so that it can only contain a zero", an answer by a user, no source), 22812755, 52160061 and 73894328; simotime.com `datapk01.htm`; cobol.gr.jp `base029`; codehero.co on COMP-3; mainframemaster.com on COMP-6; stackmf.com on S0C7.
 - Fujitsu, Hitachi, ACUCOBOL-GT and HPE NonStop have no rules to execute here. NonStop sets the unused half byte to zero; the books of the others name it nowhere.
+
+<a id="blank-when-zero-with-sign"></a>
+
+## BLANK WHEN ZERO with S in the standard of 1985
+
+Can an item with `S` in its picture have the clause in COBOL 85? Not settled: the point `UDT072`.
+
+In `reference/iso`:
+
+- X3.23-1985, VI-22, asks for a numeric or numeric-edited picture and `USAGE DISPLAY`, and does not name `S`. VI-30 has no `S` among the symbols of a numeric-edited item.
+- X3.23a-1989 and X3.23b-1993 have nothing on it.
+- ISO/IEC FCD 1989:2001, p. 829, item 34: the standard "did not specify whether" it was valid, which "may have led to different behavior across implementations". It is forbidden from then on (13.16.8.2), by "an interpretation of the previous COBOL standard".
+
+On the web, in English and Japanese:
+
+- FIPS 21-1 (X3.23-1974, page 11-14) has the rule of 1985, without `S`.
+- cobol.co.jp (`z052-blankwhenzerobun`) says that a signed item cannot have the clause, without a dialect or a source.
+- ACUCOBOL-GT 9.2.5 (BKRFRFDATAS048) and isCOBOL 2020 R1 exclude `S` in rules of their own. COBOL85 V2.3 of BS2000 does not mention it.
+- Of X/Open COBOL (`009680799`) only the contents are there. The VSI COBOL Reference was not reachable.
+- The text of the interpretation was not found. DuckDuckGo, Startpage and Mojeek gave no results, Bing nothing on it. No browser was used.

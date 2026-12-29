@@ -36,6 +36,17 @@ pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
 pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
 
+/// Which rule on BLANK WHEN ZERO, see [`Rules::page_of_blank_when_zero`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlankWhenZero {
+    /// It is for an elementary item, numeric or numeric-edited, of USAGE DISPLAY.
+    Clause,
+    /// It is not for a picture with S.
+    Sign,
+    /// S is no symbol of the picture of a numeric-edited item, with or without the clause.
+    EditedSign,
+}
+
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Rules {
@@ -786,6 +797,50 @@ impl Rules {
             "RM" => Some("RM/COBOL Language Reference 12, PDF p. 162"),
             _ => None,
         }
+    }
+
+    /// The page with the rule on BLANK WHEN ZERO, or on S in a picture; none where no page was read, or none tells it.
+    pub fn page_of_blank_when_zero(&self, which: BlankWhenZero) -> Option<&'static str> {
+        use BlankWhenZero::{Clause, EditedSign, Sign};
+        let syntax = self.syntax.as_deref().unwrap_or_default();
+        Some(match (syntax.split(':').next().unwrap_or_default(), which) {
+            ("MF", Clause) => "HRLHLHPDF404, HRLHLHPDF40Q",
+            // Message 0212 of Server Express 4.0 SP2 (emsynt) has S taken away.
+            ("MF", Sign) => "HRLHLHPDF404; message 0212",
+            ("MF", EditedSign) => "HRLHLHPDF40G",
+            ("IBM", Clause | Sign) => "SC27-8713-03, p. 195",
+            ("IBM", EditedSign) => "SC27-8713-03, p. 218",
+            ("GC", _) => "cobc 3.2, measured",
+            ("ISO", Clause) if syntax == "ISO:1985" => "X3.23-1985, VI-22",
+            // The point UDT072.
+            ("ISO", Sign) if syntax == "ISO:1985" => return None,
+            ("ISO", EditedSign) if syntax == "ISO:1985" => "X3.23-1985, VI-30",
+            ("ISO", Clause | Sign) => "ISO/IEC FCD 1989:2001, 13.16.8.2",
+            ("ISO", EditedSign) => "ISO/IEC FCD 1989:2001, 13.16.38",
+            ("RM", Clause) => "RM/COBOL Language Reference 12, p. 117",
+            ("RM", Sign) => "RM/COBOL Language Reference 12, p. 117; not yet: the compile option S, with which the sign is a trailing +",
+            ("RM", EditedSign) => "RM/COBOL Language Reference 12, p. 125",
+            ("ILE", Clause | Sign) => "SC09-2539-11, p. 164",
+            ("ILE", EditedSign) => "SC09-2539-11, p. 188",
+            ("ACU", Clause | Sign) => "BKRFRFDATAS048",
+            ("ACU", EditedSign) => "BKRFRFDATAS041",
+            ("FUJITSU", Clause | Sign) => "B1WD-3304-05, p. 155",
+            ("FUJITSU", EditedSign) => "B1WD-3304-05, p. 167",
+            // It does not name S for the clause.
+            ("TANDEM", Clause) => "HPE NonStop COBOL Manual, p. 229",
+            ("TANDEM", EditedSign) => "HPE NonStop COBOL Manual, p. 206",
+            _ => return None,
+        })
+    }
+
+    /// Whether the standard does not tell if BLANK WHEN ZERO can be given with S: the point UDT072.
+    pub fn blank_when_zero_with_sign_is_untold(&self) -> bool {
+        self.syntax.as_deref() == Some("ISO:1985")
+    }
+
+    /// Whether BLANK WHEN ZERO is only for USAGE DISPLAY and not for NATIONAL, by the page of a dialect which has both.
+    pub fn blank_when_zero_is_not_national(&self) -> bool {
+        matches!(self.syntax.as_deref().unwrap_or_default().split(':').next(), Some("ILE" | "TANDEM"))
     }
 
     /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with

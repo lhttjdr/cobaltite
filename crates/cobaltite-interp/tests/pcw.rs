@@ -94,8 +94,8 @@ fn types_of_a_contained_program_lrclan() {
     assert_eq!(shown(lowered_source(&source("01 X USAGE HDC.\n01 Y USAGE INT."))), "000000002 000000002\n");
     let twice = "01 INT IS TYPEDEF PIC S9(9) COMP-5.\n01 INT IS TYPEDEF PIC S9(9) COMP-5.\n01 X USAGE INT.\n01 Y PIC X.";
     let errors = lowered_source(&source(twice)).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("there are several types INT before this")), "{errors:?}");
-    assert!(errors.iter().any(|e| e.contains("length of X is not known")), "{errors:?}");
+    // Nothing of X is computed, so that its length is not known then is not told besides.
+    assert_eq!(errors, ["there are several types INT before this"]);
 }
 
 /// Where the class library of Personal COBOL 1.1 is: COBALTITE_PCW, `reference/` of this checkout,

@@ -269,6 +269,8 @@ With `$SET DE-EDIT"1"` the digits are taken as they stand, without the picture, 
 | a text of more than 31 characters, moved to a number | the last 31 characters counted | the last 38 characters count |
 | a `PICTURE` clause of a group, as `01 A PIC X(3).` with `02 B PIC X.` after it | ran, and the picture was left out: `A` had the length of `B` | refused before the run, for every dialect: `A cannot have a PICTURE clause, as it has items in it`. Take the clause away, or give the items below it another level |
 | `BLANK WHEN ZERO` of a picture with `*`, as `PIC **9`, with a release up to level 11 (`--dialect MF:SX-2.2`, `MF:NE-3.1`, `MF:OC-4.1`) | ran, and the item was blank when it was zero | refused before the run, as `NOBWZSTAR` is the default of these releases: `BLANK WHEN ZERO cannot be given for the picture **9, which has *`. Give `BWZSTAR` (level 11), or take the clause away. In Object COBOL 4.1 and older `BWZSTAR` is refused too, as it needs `EARLY-RELEASE` |
+| `BLANK WHEN ZERO` of a number with `S` (also `SIGN SEPARATE`), of a `USAGE` which is not `DISPLAY`, of a picture such as `X(3)` (also by `VALUE "ABC"` without `PICTURE`), and of a group; in data items, reports and screens | crashed when a value was stored in a number with `S`, or in most binary and packed ones; with `SIGN SEPARATE` 5 and -5 both showed `S05`. Ran where nothing was stored, and for `COMP-1`, `INDEX`, `POINTER`, `X(3)` and groups, where the clause did nothing, and for short `COMP` items of IBM and RM/COBOL | [refused before the run](#blank-when-zero-with-a-sign-or-a-usage), for every dialect |
+| `PIC SZZ9`, `S9,999`, `S99CR`, `SX(3)`: `S` with other symbols than `9`, `V` and `P` | crashed at the first value, or ran where nothing was stored | [refused before the run](#blank-when-zero-with-a-sign-or-a-usage), for every dialect |
 | `cobaltite java`: `DIVIDE A BY Z GIVING R ON SIZE ERROR …`, where Z is zero and the characters of A are no number, with the dialects of Micro Focus and IBM | the phrase `ON SIZE ERROR` was carried out | the program stops, as with `run` and compiled: A is read first (error 163 with Micro Focus). Test A with `IF A NUMERIC` before the `DIVIDE` if it can have other characters |
 
 ## Zero with a minus sign
@@ -461,3 +463,56 @@ not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTU
 
 - **`ADD` or `SUBTRACT`:** use `COMPUTE`, which leaves the half byte out (NUM-695), or describe the item without `P`.
 - **`PERFORM VARYING`:** correct the data, so that the half byte is zero, or take an item without `P`.
+
+## BLANK WHEN ZERO with a sign or a USAGE
+
+**`BLANK WHEN ZERO` is only for a number without `S` which is `DISPLAY`, and for a numeric-edited item** (HRLHLHPDF404, HRLHLHPDF40Q). Everything else is refused before the run, in every dialect. This program is refused:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BLANKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(4) COMP BLANK WHEN ZERO.
+       PROCEDURE DIVISION.
+           MOVE -12 TO AMOUNT
+           DISPLAY AMOUNT
+           GOBACK.
+```
+
+with the message
+
+```text
+AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO
+```
+
+Take the clause away from the number, and show the number through an item with an edited picture:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BLANKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(4) COMP VALUE -12.
+       01 SHOWN PIC -(4)9 BLANK WHEN ZERO.
+       PROCEDURE DIVISION.
+           MOVE AMOUNT TO SHOWN
+           DISPLAY "[" SHOWN "]"
+           MOVE 0 TO AMOUNT
+           MOVE AMOUNT TO SHOWN
+           DISPLAY "[" SHOWN "]"
+           GOBACK.
+```
+
+It shows `[  -12]` and `[     ]`.
+
+- `-(4)9` and `-9(4)` show the sign and are one byte longer than `S9(4)`: if the item is in a record, its layout changes. A number which is never negative needs only `S` taken away.
+- In a `COMP` group give the item `USAGE DISPLAY`.
+- Of a group, also of a report or a screen, give the clause to each number in it.
+- `COMP-1` and `COMP-2`: move the item to one with an edited picture, such as `ZZ9.99 BLANK WHEN ZERO`.
+- `INDEX`: `SET N TO X`, then move the number `N` to the edited item. `POINTER`: leave the clause out, as there is no number to show.
+- A picture such as `X(3)`, or `VALUE "ABC"` without `PICTURE`: leave the clause out, or write the picture of a number, such as `ZZ9`.
+- GnuCOBOL: a screen item which shows a number with `FROM` or `USING` and has no `PICTURE`: write the picture of the number.
+- `PIC SZZ9` is refused also without the clause: write `-ZZ9` or `+ZZ9`.
+- `ISO:1985`: the message for `S` names [`UDT072`](../unspecified-behaviour.md#registered-points), as the standard of 1985 does not tell whether it is allowed. No level of `--unspecified` accepts it.
+- RM/COBOL: the compile option S, with which the sign is a trailing `+`, is not supported yet; write `9(4)+`.
