@@ -810,3 +810,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 04:27 pm: a second shared machine for the six coders of 298 (one is not enough for seven worktrees).
 - 2026-12-30 04:46 pm: third shared machine i-02a29dca452c0b2a3: seven worktrees build, and three_ways of 297b runs whole again.
 - 2026-12-30 05:27 pm: i-0572c386aee9afbd6 replaces i-0a6b7f36b5ba4dcc1, which reaches 3 hours at 05:42 and gets no new runs.
+- 2026-12-30 05:28 pm: second part of batch 297 pushed (cd678f834). Shared machines go on for batch 298.

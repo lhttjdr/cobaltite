@@ -2,7 +2,7 @@
 id: T1126
 title: Root 4: subscripts and senders are found when the page says: each operation says once or late (held.rs of T1046)
 short: 根源：下标求值时机不统一
-state: running
+state: merged
 priority: high
 size: S
 estimate_h: 6
@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1126-evaluate-when
 branch: t1126-evaluate-when
 depends: [T1122, T1046]
 claims: []
-progress: 96
+progress: 100
 batch: 297
 commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98, 7c05b004f, 3bee8f855, 42597097f, a743dbf69]
 started: 2026-12-29
-updated: 2026-12-30 04:11
 actual_min: 331
+updated: 2026-12-30 05:28
 ---
 
 ## Brief
@@ -326,3 +326,4 @@ T1126 part (a), code: **RETURN** (points 1 to 3; 4 and 5 in the same round). I r
 **No finding, by reading:** order of the hold and the first operation; `check_turns`; CORRESPONDING groups; IBM fill in run, compiled and Java; `can_share` against `can_touch`; Java parts and one value per function (GC STRING is refused before it matters); refusals 091, 173 and 180 have a test at their place. A MOVE without LINKAGE gets no copy unless a receiver can change its sender; with a LINKAGE receiver before another kind it does (the root of point 1).
 **Not checked:** `results_of_run`, any test run. The guide was edited at 02:45, after code.patch (02:42): in the patch the 173 and 291 lines lack `ISO:1985` and the reason. Make a new patch.
 **Outside the task:** nothing.
+- 2026-12-30 05:28 pm: pushed with the second part of batch 297 (cd678f834).

@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: running
+state: merged
 priority: high
 size: S
 estimate_h: 5
@@ -11,9 +11,10 @@ worktree: ../koopa-rs-t1017-on-296
 branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 97
+progress: 100
 actual_min: 175
 batch: 297
+updated: 2026-12-30 05:28
 ---
 
 ## Brief
@@ -388,3 +389,4 @@ T1017 code review 5: **RETURN**, 3 points; no wrong result found in the code of 
 **(b), by reading:** the end is found as for an argument BY REFERENCE. With less storage given, run and compiled end at what the caller got, and Java asks the piece (`pieceFirst`, `pieceSize`). Only programs with `returning_storage` take this way, so other dialects keep their result. An item of WORKING-STORAGE in the called header also keeps its own way. The check of a returned object again takes the item alone (red in run4, objects 115/115 in r9).
 **Not T1017's, as far as I see:** `call_cases` is red in r2, run4 and r8 (calls-947, calls-1043: `aArea`/`fArea has private access in S`). This patch does not touch that code, and calls-1043 came with join297 t0886; it is not in your list of known ones.
 For cases.md: "A refusal of Java is removed: search all case files for its words behind `not yet`."
+- 2026-12-30 05:28 pm: pushed with the second part of batch 297 (cd678f834).

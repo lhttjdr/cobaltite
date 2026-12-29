@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: review
+state: merged
 priority: high
 size: L
 estimate_h: 8
@@ -11,10 +11,11 @@ worktree: /home/demo/Workspaces/koopa-rs-t0966
 branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
-progress: 90
+progress: 100
 actual_min: 172
 commits: [1450d6f6c, 8d48ee950, 167490d7f, 35a2bd201, 355f696a3, 8bd0463bb]
 batch: 297
+updated: 2026-12-30 05:28
 ---
 
 ## Brief
@@ -340,3 +341,4 @@ T0966 slice 1, changed design rows (`git diff 8bd0463bb -- design/`): **RETURN**
 Outside the changed rows (does not count): the page says "Slice 1 is built", but MUF-298 of slice 1 is still `no-test`.
 
 - 2026-12-30 02:13 PM: design rows changed with the code: reviewer acc22b81c345f1f09, all settled but MUF-042, corrected as he asked (signed item in both groups).
+- 2026-12-30 05:28 pm: pushed with the second part of batch 297 (cd678f834).

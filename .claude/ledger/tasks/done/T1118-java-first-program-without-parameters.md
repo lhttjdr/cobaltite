@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 4
@@ -11,8 +11,9 @@ worktree: ../koopa-rs-t1118-on-t1126
 branch: t1118-looks
 depends: [T1126]
 claims: []
-progress: 98
+progress: 100
 batch: 297
+updated: 2026-12-30 05:28
 ---
 
 ## Brief
@@ -281,3 +282,4 @@ T1118, code 2c732db52: **RETURN** (code 1 and 2, guide and texts 3 and 4). By re
 **No finding:** CALLS-1227 and 1208 are right, not bent. Each operation of MOVE, arithmetic, CHECKDIV"ACOS" and SET of numbers has its looks before it, bytes first, the sender before receiver 0; `known` alone gives the turns; other statements are outside by the page. The three corrected defects are right. Without USING there are no looks, and loop variables read by lambdas are fields. The four red-test causes fit the code. Apart from 3, en, zh and ja agree.
 For cases.md: "One operation with several receivers of another kind (pointers)"; "what a statement does to marks after it, when it changed the subscript"; "a claim about compiled programs is tried with a compiled program".
 Scratch: /tmp/claude-1000/s/880630107846/scratchpad/t1118r (n.cbl, b.cbl, g1.cbl, g6.cbl, h.py).
+- 2026-12-30 05:28 pm: pushed with the second part of batch 297 (cd678f834).

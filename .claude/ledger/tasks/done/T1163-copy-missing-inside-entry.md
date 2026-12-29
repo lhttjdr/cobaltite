@@ -2,7 +2,7 @@
 id: T1163
 title: A COPY inside a data description whose copybook is missing is ignored and the program runs
 short: 描述中的 COPY 缺文件仍执行
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 2
@@ -12,10 +12,10 @@ branch: t1163-copy-left
 depends: []
 claims: [design/copy-replace.md, design/cases/copy-left.tsv, crates/cobaltite-semantics/src/build.rs, crates/cobaltite-semantics/src/layout.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-ir/src/syntax.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-ir/src/prototypes.rs, crates/cobaltite-parser/src/parser.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/preprocessing/, crates/cobaltite-backend/src/parser.rs, docs/using/copybooks.md]
 progress: 100
-batch: 298
+batch: 297
 actual_min: 47
 commits: [b978c23eb, 6af9db355, 07ffd2515, a05e0c86f, 2a5dd1862, 6f93a2d60]
-updated: 2026-12-30 01:42
+updated: 2026-12-30 05:28
 ---
 
 ## Brief
@@ -85,3 +85,4 @@ T1163 code review, a05e0c86f: **RETURN** (1 and 2 share a root, which is also in
 **No fault found in:** entries of every data section, nested and second programs, prototypes, units without a heading; other files given to the same run (refused before output); the `lacks_clauses` readers; order of certainty; `check --for`; one warning per file; `as_written` for the formatter; dfl286; json.md and lint.md in three languages. OLC-039 and 095 will get this message. The two tests named for the 5 stopped programs fit the PANVALET change; I did not count the 5.
 **Doubt, for the design:** a REPLACE between two programs is a gap only of its own unit, so names in the next program stay "problem" though it covers them.
 **Proposed line for cases.md:** "Text which the lowering skips as a comment (USE FOR DEBUGGING without the mode, IGNOREEXEC): does a COPY, REPLACE or directive in it still count for the rest?"
+- 2026-12-30 05:28 pm: pushed with the second part of batch 297 (cd678f834).

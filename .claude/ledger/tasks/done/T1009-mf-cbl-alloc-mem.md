@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 4
@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1009-alloc-mem
 branch: t1009-alloc-mem
 depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
-progress: 98
+progress: 100
 batch: 297
 actual_min: 256
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-30 03:21
+updated: 2026-12-30 05:28
 ---
 
 ## Brief
@@ -534,3 +534,4 @@ T1009 code review (loop 2), by reading; the only thing run was main's old `targe
 **No fault found in:** use behind the end, after free, freed twice or with a pointer inside; size 0, negative and very large; no access outside a block in compiled code; CANCEL, contained and INITIAL programs; status item in the freed block; order of the looks in all three ways, described once; UCA069 to 077, each with a case at the default, and at `unguaranteed` where it has one; remedies; INITIALIZE with FILLER, told in the guide in en, zh, ja with a tested example; compatibility rows.
 **The 10 corrected case groups: none is bent to the output.** 008 (`end-display`), 025 (capitals), 021 and 047 (`nop64`) and 007 (status item X(4)) change only the source or the spelling. 012-nop64 now expects the earlier general BY VALUE refusal, which still fits its row. 137, 164 and 165 fit their rows; their earlier text was not in `code.patch`, so I could not compare it. Only 081 changes an expectation (Java refuses EBCDIC data): a stated limit, for the design reviewer.
 **For cases.md:** "A new kind of unknown bytes: does each form of ACCEPT (line, INDD, command line, date, screen) mark what it puts, in each way, and only that?" and "A flag given as a numeric literal: which byte does the routine read?"
+- 2026-12-30 05:28 pm: pushed with the second part of batch 297 (cd678f834).

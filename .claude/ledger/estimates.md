@@ -936,3 +936,10 @@ Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median fac
 - Full test 20 minutes on 3 machines (31 before) with the cache of javac. It found one defect which the unit test did not run: a packed MOVE of GnuCOBOL in Java (T1133), seen only by three_ways. Changed: a change of a number's bytes in Java runs three_ways for all dialects in its unit test.
 - The correction after the full test cost 20 minutes more, as the rest ran after three_ways and on one shared machine.
 - The first whole run of 297b left out three_ways to save time, and the full test was then red only there: 20 lines, one more round of about 25 minutes. Changed: the first run of a joined tree has three_ways in it.
+
+### Batch 297, second part (pushed 2026-12-30 05:28, cd678f834; 9 tasks closed, 40 h estimated; with it slice C of T0739)
+
+- First reviews passed in batch 297 (18 tasks): design 5, code 6, unit test 11. Returns: 53, 29, 10. Half of all came from five tasks (T1126, T1017, T0886, T1009, T1118), which changed the same statements in run, compiled and Java at the same time. Changed (user, 2026-12-30): the points of the review are written before the work, and nothing is handed over without a self-check with proof; the bar of the review stays.
+- Of those returns the ones after the join found real wrong results: a file emptied before the stop (Java), a stop lost, two GnuCOBOL results. They came where two tasks met. Changed: tasks which change one function go one after the other, not beside each other.
+- From "all code there" (03:00) to the push 2 h 28 min: corrections of the seams 70 min, full test 19, the lines of three_ways 55 (they were left out of the first run of the joined tree). Next time the first run is whole.
+- Windows: the job of GitHub ends at 120 minutes and never reaches interp and java. The split waits for the user's scope.

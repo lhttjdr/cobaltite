@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: review
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -13,8 +13,8 @@ claims: []
 size: M
 estimate_h: 5
 actual_min: 269
-progress: 97
-updated: 2026-12-30 03:07
+progress: 100
+updated: 2026-12-30 05:28
 ---
 
 ## Brief
@@ -507,3 +507,4 @@ T0886 unit gate: **RETURN (code, its own tests).** Rows CALLS-1114 to 1179 and 1
 3. **`names_after_using_which_are_refused` (entries.rs:270):** a FUNCTION-ID with `USING A A` gives "F is not a program", not the text of the test. Compare with the row and decide: the message, or the test.
 4. **Run again:** these three files. The guide test stops at its first UCA066, so what follows in it has not run since the change.
 **For the join:** four tests of java first_without_parameters are red here and on the base, two with a panic at cobaltite-java/src/numbers.rs:605. Your list lacks them, and they need an owner (the file came with T1118).
+- 2026-12-30 05:28 pm: pushed with the second part of batch 297 (cd678f834).

@@ -2,7 +2,7 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 3
@@ -11,9 +11,10 @@ worktree: ../koopa-rs-comma298
 branch: comma298
 depends: [T1157]
 claims: []
-progress: 97
+progress: 100
 batch: 297
 commits: [5d44eeff6, 5c6f9e4da, 1a1d342a4, 89497fb48]
+updated: 2026-12-30 05:28
 ---
 
 ## Brief
@@ -234,3 +235,4 @@ T1166 code review (5c6f9e4da, 1a1d342a4): **RETURN**. Found by reading; points 1
 **The two corrections are right:** `PictureEnd` for every parse (CobolParser and GrammarParser, `Kept` compares it), and FML-122.
 **No fault found:** the cut and the GC table against the probe, all readers of a picture, IBM p. 794 with matching rules, DECIMAL-POINT IS COMMA, column 72, `*>`, tab, U+3000, EJECT and SQL INCLUDE before a period, formatter, guide and compatibility notes in en/zh/ja, inventory lines, parsing speed (by reading, not measured). Golden and Java Koopa: no list changed; the counts are the coder's.
 **Outside the task:** nothing new. For `cases.md`: "a rule read in the parser by `--dialect` and in semantics by `Rules::syntax`: try `--rules` of another dialect".
+- 2026-12-30 05:28 pm: pushed with the second part of batch 297 (cd678f834).
