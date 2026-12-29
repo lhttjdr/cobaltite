@@ -2805,3 +2805,19 @@ Searched for an example with both directives:
 
 - `reference/micro-focus`, all pages and the 76 COBOL sources: none gives `CHARSET"EBCDIC"` and `SIGN"ASCII"` together. The table of the signs (HRLHLHCLANU933, lhclan) has three columns, `CHARSET(ASCII)` with each `SIGN` and `CHARSET(EBCDIC)` with `SIGN(EBCDIC)` only. prnals of Object COBOL 4.1 and Server Express 4.0 SP2: with `CHARSET(EBCDIC)` "you also have the behavior of" `SIGN(EBCDIC)`.
 - The web in English, Japanese and Chinese, with `site:` for docs.rocketsoftware.com and amc.rocketsoftware.co.jp: Yahoo! JAPAN gave pages which are in `reference/` and pages of other vendors; Bing in a browser gave nothing on COBOL. Google and DuckDuckGo gave a browser without a window no results. The pages "Default Sign Representation", "ASCII/EBCDIC" and "Setting Compiler Directives" of Enterprise Developer 9.0 on docs.rocketsoftware.com do not name the order of the two directives.
+
+<a id="mf-structure-by-release"></a>
+
+## Micro Focus: from which release on REPOSITORY has functions, a file names its program, and a level 66 renames another
+
+**Question:** which releases before level 12 have the three forms of HRLHLHPDF206, HRLHLHPDFX01 and HRLHLHPDF40L?
+
+**Searched:** the text of every page in `reference/micro-focus` of COBOL 3.2 (Sun), 4.0.5 and 4.1.10 (DG/UX), HP MPE/iX 5.0, Object COBOL 4.1, 4.1.20, 4.1.40 and 4.2, Net Express 3.0, 3.1 and 4.0, Server Express 1.0, 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0, and Mainframe Express 2.5 SP1.
+
+| Form | Has it | Does not have it |
+| --- | --- | --- |
+| Functions without `FUNCTION` by `REPOSITORY` | `lrpdf2` of Net Express 3.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1, and later | `lrpdf2` of Net Express 3.0: the paragraph has classes, interfaces and properties only. Its `lrares`, as that of Server Express 1.0, has `INTRINSIC` as a word of the standard of 2002 alone. Object COBOL 4.1 to 4.1.40: no such paragraph |
+| The first program has the name of its file | `lrcpro` of Object COBOL 4.1, 4.1.20 and 4.1.40, language-reference-17 of HP MPE/iX 5.0, and later. "Program-id paragraph is optional" from LEVEL II COBOL on (compatibility-guide-99 there) | none; the pages kept of Object COBOL 4.2 lack that chapter |
+| A level 66 renames another | `lrpdf4` of Server Express 2.0.11 SP1 and 2.2 SP1, Object COBOL 4.1.40 and 4.2, Mainframe Express 2.5 SP1, Net Express 4.0, and later | `lrpdf4` of Object COBOL 4.1 and 4.1.20, Net Express 3.0 and 3.1, Server Express 1.0 and 2.0: "cannot" alone |
+
+The releases which have no name of their own as a version (Server Express 2.0.11 SP1, Object COBOL 4.1.40 and 4.2) are not versions which can be set. `MF:SX-2.2` has the third form for the first of them; `MF:OC-4.1` refuses it.

@@ -365,3 +365,5 @@ DAT-363	level 78: LENGTH of an element which the table does not have is refused	
 DAT-364	level 78: START of an element in two dimensions, a subscript which is a constant	status 0, shown: 0012 / 0002	HRLHLHPDF40R (ED 7.0 en)	yes	yes	yes	apps/cobaltite-cli/tests/data_cases.rs::data_cases	ok		yes	yes
 DAT-365	FLOAT-LONG of a group is that of its items	status 0, shown: 0016 / 2.50	HRLHLHPDF40Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/data_cases.rs::data_cases	ok		yes	yes
 DAT-366	RENAMES of a level 66 THRU an item after it	status 0, shown: ABCDE	HRLHLHPDF40L (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/data_cases.rs::data_cases	ok		yes	yes
+DAT-367	RENAMES of another level 66 at Server Express 2.2	status 0, shown: AB34C	HRLHLHPDF40L (ED 2.1 en); lrpdf4 (SX 2.0.11 SP1, SX 2.2 SP1)	yes	yes	yes	apps/cobaltite-cli/tests/data_cases.rs::data_cases	ok	mf/HRLHLHPDF409IMG	yes	yes
+DAT-368	RENAMES of another level 66 is refused at Server Express 2.0	refused before anything is executed	lrpdf4 (SX 2.0): "A 66 level entry cannot rename another 66 level entry"; HRLHLHPDF40L (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/data_cases.rs::data_cases	refused		yes	n/a

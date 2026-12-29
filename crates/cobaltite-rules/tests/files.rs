@@ -251,8 +251,8 @@ fn composite_subscripts_initialize_and_ebcdic_alphabets_hrcdrhcdir1h_hrlhlhpdf90
 
 /// What Micro Focus takes in the structure of a program and in data descriptions: functions by the REPOSITORY paragraph (HRLHLHPDF206), no
 /// Procedure Division (HRLHLHPDF601), no PROGRAM-ID (HRLHLHPDFX01), VALUE with FROM (HRLHLHPDF40R), texts in a group of numbers
-/// (HRLHLHPDF40Q), and RENAMES of a level 66, which Object COBOL 4.1 and Net Express
-/// 3.0 and 3.1 do not take (HRLHLHPDF40L, lrpdf4).
+/// (HRLHLHPDF40Q), and RENAMES of a level 66 (HRLHLHPDF40L). By their books Object COBOL 4.1, Net Express 3.0 and 3.1 and Server Express
+/// 2.0 do not take the last (lrpdf4), and Object COBOL 4.1 and Net Express 3.0 not the first (lrpdf2).
 #[test]
 fn structure_and_data_of_micro_focus_hrlhlhpdf206_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf40r_hrlhlhpdf40q_hrlhlhpdf40l() {
     let f = Folder::new("structure-and-data");
@@ -276,9 +276,13 @@ fn structure_and_data_of_micro_focus_hrlhlhpdf206_hrlhlhpdf601_hrlhlhpdfx01_hrlh
             assert_eq!(all(&r), [Some(name == "MF"); 6], "{name}");
         }
     }
-    for (release, renames) in [("OC-4.1", false), ("NE-3.0", false), ("NE-3.1", false), ("SX-2.0", true), ("SX-2.2", true), ("NE-4.0", true), ("SX-4.0-SP1", true), ("NE-5.1", true), ("VC-12.0", true)] {
+    for (release, functions, renames) in [
+        ("COBOL-3.2", false, false), ("OC-4.1", false, false), ("LEVEL-10", false, false), ("NE-3.0", false, false), ("NE-3.1", true, false), ("SX-2.0", true, false),
+        ("SX-2.2", true, true), ("LEVEL-11", true, true), ("NE-4.0", true, true), ("SX-4.0-SP1", true, true), ("NE-5.1", true, true), ("VC-12.0", true, true),
+    ] {
         f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\nsyntax = 'MF:{release}'\n"));
-        assert_eq!(f.load(&["x.toml"]).unwrap().renames_of_renames, Some(renames), "{release}");
+        // The other four are in the oldest books too, or the grammar has the form by release.
+        assert_eq!(all(&f.load(&["x.toml"]).unwrap()), [functions, true, true, true, true, renames].map(Some), "{release}");
     }
 }
 

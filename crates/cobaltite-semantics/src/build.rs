@@ -2315,7 +2315,12 @@ impl DataBuilder<'_> {
             });
             if target.is_none() {
                 let certainty = self.certainty();
-                self.p.issue(certainty, ids::DATA_RENAMES, &name_node, format!("{name} is not in this record, so it cannot be renamed"));
+                let is_renaming = |i: ItemId| self.p.items[i].level == 66 && self.p.items[i].name.as_ref() == Some(&name) && self.p.record_of(i) == record;
+                let text = match (record + 1..id).any(is_renaming) {
+                    true => format!("{name} is a level 66 itself, which another one cannot rename here (HRLHLHPDF40L, rule types.renames-of-renames)"),
+                    false => format!("{name} is not in this record, so it cannot be renamed"),
+                };
+                self.p.issue(certainty, ids::DATA_RENAMES, &name_node, text);
             }
             self.resolved(&name_node, name, target);
             found.push(target?);

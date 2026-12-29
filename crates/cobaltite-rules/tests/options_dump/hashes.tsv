@@ -141,7 +141,7 @@ mf	(none) rules.compute_addresses	7fe82d2660d282c8	-	-
 mf	(none) rules.computed_subscripts	81bb76a0a6c51ed4	-	-
 mf	(none) rules.constant_logic	ee609f0d95bbcaec	-	-
 mf	(none) rules.constant_powers_and_bits	074df4a5dd7c7316	-	-
-mf	(none) rules.functions_by_repository	b2f32228ac65b3f8	-	-
+mf	(none) rules.functions_by_repository	5aeb36651d3ac2a3	-	-
 mf	(none) rules.hp_octal_literals	af02599116823642	-	-
 mf	(none) rules.implicit_items	243c6db54e99325c	-	-
 mf	(none) rules.initialize_phrases	b2f32228ac65b3f8	-	-
@@ -1219,7 +1219,7 @@ mf	(none) rules.known.types.constant-powers-and-bits.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.constant-powers-and-bits.value	cf4a9db6c6e6191e	-	-
 mf	(none) rules.known.types.functions-by-repository.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.functions-by-repository.file	951cf3c32ef45944	-	-
-mf	(none) rules.known.types.functions-by-repository.value	1e9437fdbf576cda	-	-
+mf	(none) rules.known.types.functions-by-repository.value	60a5e67277f6b049	-	-
 mf	(none) rules.known.types.initialize-phrases.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.initialize-phrases.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.initialize-phrases.value	1e9437fdbf576cda	-	-
@@ -1243,7 +1243,7 @@ mf	(none) rules.known.types.programs-named-by-file.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.programs-named-by-file.value	1e9437fdbf576cda	-	-
 mf	(none) rules.known.types.renames-of-renames.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.renames-of-renames.file	951cf3c32ef45944	-	-
-mf	(none) rules.known.types.renames-of-renames.value	3e2533d88eba04ec	-	-
+mf	(none) rules.known.types.renames-of-renames.value	a68e7a959ba34cad	-	-
 mf	(none) rules.known.types.sort-by-ebcdic-alphabet.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.sort-by-ebcdic-alphabet.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.sort-by-ebcdic-alphabet.value	1e9437fdbf576cda	-	-
@@ -1286,7 +1286,7 @@ mf	(none) rules.provided.file_registers	fc6ebb30f0b547ae	-	-
 mf	(none) rules.provided.intrinsics	fc6ebb30f0b547ae	-	-
 mf	(none) rules.provided.registers	fc6ebb30f0b547ae	-	-
 mf	(none) rules.rename_records	af02599116823642	-	-
-mf	(none) rules.renames_of_renames	4835506ad6baea9c	-	-
+mf	(none) rules.renames_of_renames	ea70536b065cc4f5	-	-
 mf	(none) rules.reserved_words	af02599116823642	-	-
 mf	(none) rules.restricts_sort_places	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.accepts_numbers	7fe82d2660d282c8	-	-
