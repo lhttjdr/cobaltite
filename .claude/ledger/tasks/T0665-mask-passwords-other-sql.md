@@ -2,15 +2,15 @@
 id: T0665
 title: Mask passwords in SQL other than CONNECT (CREATE or ALTER USER ... IDENTIFIED BY, database links)
 short: SQL 里的密码遮盖
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 size: S
-worktree: ../koopa-rs-t1007-sql
-branch: t1007-t0627-t0665
+worktree: ../koopa-rs-six
+branch: t0907-to-t0665-295
 estimate_h: 0.4
 depends: [T0513]
-actual_min: 15
+actual_min: 18
 ---
 
 ## Brief
@@ -18,6 +18,7 @@ actual_min: 15
 T0513 masks every CONNECT form in messages, the statement record, JSON, ir, Java comments and the graph export (cobaltite-core). Statements such as CREATE USER, ALTER USER, CREATE DATABASE LINK, SET ROLE ... IDENTIFIED BY are not masked. Go by the SQL Language Reference; the same outputs, the same table test.
 
 ## Time
+- 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 
 - 2026-12-29 11:43 → 12:25 procobol-engineer (T1007, T0627 and T0665 together)
 
@@ -27,13 +28,14 @@ Pages: SQL Language Reference 26, chapters 10 to 19 (syntax of each statement wi
 
 | where | cases | rows |
 |---|---|---|
-| form | each statement of crates/cobaltite-core/tests/data/statement-passwords.txt; EXTERNALLY, GLOBALLY, USING package, EXTERNAL STORE are none | PST-366 |
-| place | static; literal of EXECUTE IMMEDIATE, PREPARE, block; host variable with the statement; variable joined with `||`; USING | PST-367 |
-| output | message, refusal, record (json, sql), ir, unknown, graph (format 24), Java comment; not the SQL sent | PST-366 |
-| nested | CONNECT in a refused statement of COBOL (`shortened`) | PST-368 |
+| form | each statement of crates/cobaltite-core/tests/data/statement-passwords.txt; EXTERNALLY, GLOBALLY, USING package, EXTERNAL STORE are none | PST-396 |
+| place | static; literal of EXECUTE IMMEDIATE, PREPARE, block; host variable with the statement; variable joined with `||`; USING | PST-397 |
+| output | message, refusal, record (json, sql), ir, unknown, graph (format 24), Java comment; not the SQL sent | PST-396 |
+| nested | CONNECT in a refused statement of COBOL (`shortened`) | PST-398 |
 | none | value of INSERT, SELECT; MOVE and VALUE of COBOL; statements of SQL Server and Db2 (not yet) | unit tests, guide |
 
 ## Log
+- 2026-12-29 12:42: in one tree with the others, commits 2095d5693, 0b7d5ad63 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree. Review: `not_known` and `notKnown` mask the text too (test text_known_in_part). `:P||` and `:P)` without spaces, and a function around the variable (`DBMS_ASSERT.ENQUOTE_NAME(:P)`), showed the value: corrected in Rust and Java. The two cases still shown are in the guide. ADMINISTER KEY MANAGEMENT and the passwords of SQL Server and Db2: found.md.
 
 - 2026-12-26 11:58 pm: created from T0513.
 - 2026-12-26 12:13 pm: also: `shortened` in crates/cobaltite-ir/src/syntax.rs quotes the first 60 characters of an unsupported statement, which could hold the password of a nested CONNECT (from T0513, not proven). Test the masking of EXECUTE SQL CONNECT in Java too.

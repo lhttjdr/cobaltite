@@ -2,11 +2,11 @@
 id: T0928
 title: Micro Focus - NUMERIC of binary and packed items, class conditions in WHEN, SET TO FALSE, 88 of BLANK WHEN ZERO; EXIT SECTION and GO TO without a name in Java
 short: MF 被拒绝的条件写法
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
-worktree: ../koopa-rs-t0928-mf-conditions
-branch: t0928-mf-conditions
+worktree: ../koopa-rs-t0928-on-java
+branch: t0928-on-java
 depends: [T0927, T0915]
 claims: []
 size: M
@@ -22,11 +22,13 @@ Every corrected row changes from `defect` to `ok` in run, compiled programs and 
 control-flow.tsv: all former `defect` rows corrected (none left); new rows CTL-187 to CTL-201. mf-perform-type.tsv: Java marks, MPT-024 changed, MPT-025 new.
 
 ## Time
+- 2026-12-29 12:27 → 12:36 runtime-engineer (Review 2, join; within the time of T0942)
 - 2026-12-29 12:03 → 12:14 runtime-engineer (corrections after Review 1)
 - 2026-12-29 11:33 → 11:45 runtime-engineer
 - 2026-12-29 11:22 → 11:27 runtime-engineer
 
 ## Log
+- 12:36: Review 2 answered, on top of java-values-294 in ../koopa-rs-t0928-on-java. DBCS and KANJI in the `%at` list are `%only(MF>=VC-2.3-U1)`; rows CTL-276 to 279 (GC and RM, NOT KANJI and NOT DBCS; GC measured with cobc 3.2), parser and interpreter tests, a guide line (en, zh, ja) for MF items with these names (reserved, HRLHLHARES01U005). `is_alphabetic` was there twice after the join, renamed here. Compiles without warnings; no test of it has run. Open and commands: T0942, "Log".
 - 12:14: Review 1 answered, still NOTHING compiled or run; patch ~/.cobaltite/patches/batch295/t0928.patch renewed (on a7707779f). precheck.py text: nothing found.
   - 1: parameterized sections are in `perform_type_hrcdrhcdir53`. 2: a function after EVALUATE says "not supported" (CTL-265). 3: DBCS, KANJI, JAPANESE in the `%at` list with the limits of `classType` (CTL-266, parser test `class_condition_after_when_…`); they and a class condition of a function are in the list of refusals of the compatibility README.
   - Found on the way: the marks of the grammar do not filter, so the patch before would have run `WHEN NUMERIC` for IBM and GC. Now refused outside Micro Focus (CTL-267); an IBM item named JAPANESE stays the item (CTL-268). GC: T1111.

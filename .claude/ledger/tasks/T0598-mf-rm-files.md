@@ -7,7 +7,7 @@ priority: high
 size: M
 estimate_h: 2.4
 actual_min: 0
-progress: 20
+progress: 80
 state: running
 worktree: ../koopa-rs-t0598-rm
 branch: t0598-t0694-rm
@@ -22,8 +22,12 @@ RM status codes (BKCGCGRMSCS003), LOCK MODE AUTOMATIC/RETRYLOCK, RECORD DELIMITE
 ## Time
 
 - 2026-12-29 12:00 → 12:08 runtime-engineer: pages, programs tried with the binary of main, case table (with T0694)
+- 2026-12-29 12:09 → 12:38 runtime-engineer: code, tests, rows and docs, with T0694 and FBR-051
+- 2026-12-29 12:39 → (open) runtime-engineer: compile and test on i-0cf62056fb373ce80
 
 ## Log
+
+- 2026-12-29 12:38 runtime-engineer: blocked: waits for a machine. The answers to the three questions are done as told; UFI061 `unguaranteed` gives the statuses of RM/COBOL.
 
 - 2026-12-26 17:26 pm: narrowed to split b of T0687: status codes (BKCGCGRMSCS003), locks, RECORD DELIMITER, CODE-SET in SELECT, NO REWIND. The formats are T0693 to T0696.
 
@@ -78,6 +82,23 @@ Not in the table: what else only DIALECT"RM" changes for files (OPEN waits only 
 
 ## Result
 
+Written, nothing compiled or tested: no machine. All in `../koopa-rs-t0598-rm` (uncommitted, base 183f1c474), as `~/.cobaltite/patches/batch295/t0598-t0694-fbr051-untested.patch` (T0598, T0694 and FBR-051 together; `t0598-t0694-untested.patch` is the state before FBR-051). Checked here: rustfmt reads each changed Rust file, `precheck.py text`. Java was not compiled.
+
+- T0598: statuses of RM/COBOL with FILETYPE"21" (`rm_statuses.rs`, `CobolFile.java`); UFI061 (`unguaranteed`: 34 or 24, 98, 30); RECORD DELIMITER and CODE-SET with DIALECT"RM"; FIL002. RM with FILE STATUS runs from level 18.
+- T0694: INTEROP=RM: record sequential of one length runs, line sequential and printer are UFI062, the others are refused at the start.
+- FBR-051: `apart_by_names` (marks in /var/tmp by device and number) and CLOSE in place for a file with several names, Rust and Java; row FBR-051 and IXF-126, test `hard_links_are_one_file_between_runs_hrlhlhpdfa07`.
+- Rows FILES-830 to 859, FML-107, IXF-101, IXF-130.
+
+To run, in this order:
+
+1. `cargo check --locked --workspace --tests` (warnings).
+2. `COBALTITE_WRITE_UNSPECIFIED=1` with the test `unspecified` of cobaltite-java, copy `Unspecified.java` back; `COBALTITE_WRITE_OVERVIEW=1 cargo test -p cobaltite-parser --test diagrams`, copy `docs/{,zh/,ja/}dialects/syntax-diagrams*` back (the diagram GUID-4D853FB7 lost two `known` lines).
+3. cobaltite-rules (`unspecified_files`, `manual_pages`, `mf_directives`), cobaltite-runtime, cobaltite-lint, cobaltite-semantics, cobaltite-interp, cobaltite-java `micro_focus`.
+4. cobaltite-cli: `file_cases`, `two_runs`, `compile`, `lint_file`, `docs_contents`, `three_ways` (its lists name programs of `mf_run_time_directives` by hash).
+5. The grammar changed: `COBALTITE_GOLDEN=full` golden.
+
+Where a first run is most likely red: the programs with DIALECT"RM" in `mf_organization.rs` (the national record as sign of the organization), and `apart_by_names` in Java.
+
 ## Notes for others
 - 2026-12-26 00:46 pm: note (T0594 review): the RM tests pin exact refusal messages; when you clear a refused directive of the list, do not just update the expected text: implement or refuse the IBMCOMP subset / CALL flag effects first.
 
@@ -98,3 +119,101 @@ Neither is settled. Searched with WebSearch/WebFetch, no browser, in English, Ja
 - INTEROP (GUID-D5474B13, Visual COBOL 11.0 ja): with RM all file organizations of the folder use RMFM, the file handler of RM/COBOL. It does not name line sequential files, nor what is passed on as the device of ASSIGN.
 - Articles and threads read, none with a word on line sequential files under INTEROP: 11014 ("all files"), 22951 (example only), 11903, 1651, 16413. Thread 6952 tells that RM/COBOL keeps trailing spaces which Visual COBOL removes, for files of the Micro Focus file handler.
 - Trailing Blanks in Line Sequential Files (BKCGCGRMCIS002F001, title from the results, not in `reference/`, not read: 403). By the summary it compares the two systems and does not name INTEROP.
+
+## Review 1 (PASS)
+
+Batch 295, t0598-t0694-fbr051. By reading only: nothing compiled or run. I read the patch and the tree of 12:41, which is newer (guide rows, `file_cases.rs`). Paths are under /home/demo/Workspaces/koopa-rs-t0598-rm.
+
+**FBR-051: RETURN**
+1. **Confirmed by reading: if writing in place fails halfway, the only complete copy is deleted.**
+   - Rust `crates/cobaltite-runtime/src/keyed.rs`, `write_content` (~2507-2525): `write_in_place(..)`, then `remove_file(&new)` whatever the result.
+   - Java `crates/cobaltite-java/src/KeyedFile.java`, `writeContent`: the `catch` does `next.toFile().delete()`.
+   - Program: OPEN I-O, REWRITE, CLOSE of an indexed file with a second name. An I/O error, quota, or full copy-on-write or sparse disk hits while the old bytes are overwritten. The file then has parts of both contents, and `.new` is gone. The rename used before could not do this.
+   - Correction: once old bytes were touched, keep `.new` and name it in the message.
+2. **Confirmed by reading: a kill in that moment leaves a mixed file, which the next OPEN can read as 00.**
+   - It is found only if the structure is broken (9/041) or the changes file no longer fits.
+   - Nothing looks at `<name>.<pid>.new`. Only `design/files-between-runs.md:183` tells it; `docs/using/indexed-files.md:144` and `execution.md:1486-1490` do not (nor zh, ja).
+   - Best: OPEN refuses while the `.new` of a dead process is beside a file with several names. At least the guide must say it, and what to do.
+3. **No test** of a kill or a full disk for a file with several names. Both are cases of their own now.
+
+Asked, and in order:
+- Full disk while the file grows: the extension is written first and cut back.
+- Reused inode: a stale mark has no lock, so it does not count.
+- Another user: the mark is 0666; an empty one can stay, harmless.
+- Run and Java: same order, same names of marks.
+
+Notes:
+- If the own mark cannot be made (`/var/tmp` full, a foreign non-empty file), `one_path.rs` `apart_by_names` and Java `isApartByNames` return without looking at the others' marks. Only a writer is warned. They could still look and refuse.
+- A mark that cannot be opened counts as free, without a word.
+- Not told: containers, `PrivateTmp` and NFS hosts have another `/var/tmp`, so hard links are not found there.
+- Doubt: Rust sums the bytes of the name, Java its UTF-8 text. A name Java cannot decode would look like a second name.
+- The in-place CLOSE is for every dialect, the marks for Micro Focus only (seen in Java). A GnuCOBOL or IBM run can read a half-written file.
+
+**T0598: PASS by reading, once its tests are green**
+- The table matches BKCGCGRMSCS003 (I read the 9.0 page): 9/065 is 93; 9/071 and 9/139 are 98; 9/068 is 99.
+- UFI061 is reached in the three ways, at the default and at `unguaranteed`.
+- The status change is behind `rm_statuses` (FILETYPE 21), so other dialects keep theirs.
+- The guide has both affected groups in en, zh and ja: the end message, and EXTERNAL files with mixed FILETYPE.
+- DIALECT"RM" stays refused, so RECORD DELIMITER and CODE-SET change no program that ran.
+- Note: UFI061 is driven in a program only with 9/007. 9/041 to 98 and 9/042 to 30 have only the Rust unit test; Java has its own `switch`. Add a case with a corrupt index.
+
+**T0694: RETURN, one test**
+- **UFI062 is tested at its place only at the default level**: FILES-857, the guide test, and `handler.rs:602` with `Policy::default()`. Other levels are only in the registry test (`unspecified_files.rs:417`). The policy goes a new way here (`Shape.unspecified` compiled, `Handled` in Java), so a loss would not be seen. Add FILES-857 with `--unspecified UFI062=unguaranteed`: still refused, in three ways.
+- The rest is right by GUID-D5474B13 (2.3 U2): capitals only, invalid values ignored, INTEROP before IDXFORMAT. The Java change (INTEROP was ignored) is told with old, new and what to do.
+- Note: the page limits INTEROP to the folder of its tag; here any tag refuses the run. The message says so.
+
+**Outside, line for found.md**
+| B | 2026-12-29 | run, compiled, Java: CLOSE of a relative or indexed file in a folder closed to the run | written in place with no copy beside it; a kill or I/O error leaves a mixed file, not told in the guide | - | review FBR-051 |
+
+**Proposed for cases.md:** "A replacement in one step becomes a write in place: kill, I/O error and full disk in the middle; is the complete copy kept, and does the next OPEN see it?"
+
+**Join:** `meta.rs` VERSION is 46 here; take the highest of the batch plus 1.
+
+## Review 2 (RETURN)
+
+Batch 295, t0598-t0694-fbr051. By reading only: nothing compiled or run. I read the patch and the tree of 12:41, which is newer (guide rows, `file_cases.rs`). Paths are under /home/demo/Workspaces/koopa-rs-t0598-rm.
+
+**FBR-051: RETURN**
+1. **Confirmed by reading: if writing in place fails halfway, the only complete copy is deleted.**
+   - Rust `crates/cobaltite-runtime/src/keyed.rs`, `write_content` (~2507-2525): `write_in_place(..)`, then `remove_file(&new)` whatever the result.
+   - Java `crates/cobaltite-java/src/KeyedFile.java`, `writeContent`: the `catch` does `next.toFile().delete()`.
+   - Program: OPEN I-O, REWRITE, CLOSE of an indexed file with a second name. An I/O error, quota, or full copy-on-write or sparse disk hits while the old bytes are overwritten. The file then has parts of both contents, and `.new` is gone. The rename used before could not do this.
+   - Correction: once old bytes were touched, keep `.new` and name it in the message.
+2. **Confirmed by reading: a kill in that moment leaves a mixed file, which the next OPEN can read as 00.**
+   - It is found only if the structure is broken (9/041) or the changes file no longer fits.
+   - Nothing looks at `<name>.<pid>.new`. Only `design/files-between-runs.md:183` tells it; `docs/using/indexed-files.md:144` and `execution.md:1486-1490` do not (nor zh, ja).
+   - Best: OPEN refuses while the `.new` of a dead process is beside a file with several names. At least the guide must say it, and what to do.
+3. **No test** of a kill or a full disk for a file with several names. Both are cases of their own now.
+
+Asked, and in order:
+- Full disk while the file grows: the extension is written first and cut back.
+- Reused inode: a stale mark has no lock, so it does not count.
+- Another user: the mark is 0666; an empty one can stay, harmless.
+- Run and Java: same order, same names of marks.
+
+Notes:
+- If the own mark cannot be made (`/var/tmp` full, a foreign non-empty file), `one_path.rs` `apart_by_names` and Java `isApartByNames` return without looking at the others' marks. Only a writer is warned. They could still look and refuse.
+- A mark that cannot be opened counts as free, without a word.
+- Not told: containers, `PrivateTmp` and NFS hosts have another `/var/tmp`, so hard links are not found there.
+- Doubt: Rust sums the bytes of the name, Java its UTF-8 text. A name Java cannot decode would look like a second name.
+- The in-place CLOSE is for every dialect, the marks for Micro Focus only (seen in Java). A GnuCOBOL or IBM run can read a half-written file.
+
+**T0598: PASS by reading, once its tests are green**
+- The table matches BKCGCGRMSCS003 (I read the 9.0 page): 9/065 is 93; 9/071 and 9/139 are 98; 9/068 is 99.
+- UFI061 is reached in the three ways, at the default and at `unguaranteed`.
+- The status change is behind `rm_statuses` (FILETYPE 21), so other dialects keep theirs.
+- The guide has both affected groups in en, zh and ja: the end message, and EXTERNAL files with mixed FILETYPE.
+- DIALECT"RM" stays refused, so RECORD DELIMITER and CODE-SET change no program that ran.
+- Note: UFI061 is driven in a program only with 9/007. 9/041 to 98 and 9/042 to 30 have only the Rust unit test; Java has its own `switch`. Add a case with a corrupt index.
+
+**T0694: RETURN, one test**
+- **UFI062 is tested at its place only at the default level**: FILES-857, the guide test, and `handler.rs:602` with `Policy::default()`. Other levels are only in the registry test (`unspecified_files.rs:417`). The policy goes a new way here (`Shape.unspecified` compiled, `Handled` in Java), so a loss would not be seen. Add FILES-857 with `--unspecified UFI062=unguaranteed`: still refused, in three ways.
+- The rest is right by GUID-D5474B13 (2.3 U2): capitals only, invalid values ignored, INTEROP before IDXFORMAT. The Java change (INTEROP was ignored) is told with old, new and what to do.
+- Note: the page limits INTEROP to the folder of its tag; here any tag refuses the run. The message says so.
+
+**Outside, line for found.md**
+| B | 2026-12-29 | run, compiled, Java: CLOSE of a relative or indexed file in a folder closed to the run | written in place with no copy beside it; a kill or I/O error leaves a mixed file, not told in the guide | - | review FBR-051 |
+
+**Proposed for cases.md:** "A replacement in one step becomes a write in place: kill, I/O error and full disk in the middle; is the complete copy kept, and does the next OPEN see it?"
+
+**Join:** `meta.rs` VERSION is 46 here; take the highest of the batch plus 1.

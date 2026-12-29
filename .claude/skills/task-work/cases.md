@@ -178,6 +178,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A replacement in one step becomes a write in place: kill, I/O error and full disk in the middle; is the complete copy kept, and does the next OPEN see it?
 - A state of a file which another patch of the batch adds (unreadable side file): does each new reader of that state ask it too?
 - A name of a file with a separator at its end, and a link to a folder with one: Java drops it, the system does not
 - A routine that copies, renames, deletes or reads a data file by its bytes: what about the side file with changes of a killed run?

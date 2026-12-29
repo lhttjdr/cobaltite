@@ -6,11 +6,11 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 0.6
-actual_min: 15
-progress: 0
-state: review
-worktree: ../koopa-rs-t1007-sql
-branch: t1007-t0627-t0665
+actual_min: 18
+progress: 90
+state: blocked
+worktree: ../koopa-rs-six
+branch: t0907-to-t0665-295
 depends: T0622
 claims: crates/cobaltite-grammars/kg/SQL.kg (insertStatement), crates/cobaltite-parser/tests/sql_insert.rs
 ---
@@ -20,6 +20,7 @@ claims: crates/cobaltite-grammars/kg/SQL.kg (insertStatement), crates/cobaltite-
 Seen in T0622: these forms of INSERT are not in the grammar and were not looked into. Find from which version they exist and whether Pro*COBOL's own manual allows them in static SQL (its precompiler grammar may be older than the server), then add them by version or refuse with the page. Medium: only the newest database has them.
 
 ## Time
+- 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 
 - 2026-12-29 11:43 → 12:25 procobol-engineer (T1007, T0627 and T0665 together)
 
@@ -29,14 +30,15 @@ Pages: SQL Language Reference 23ai, INSERT, chapter 18, pages 70 (diagrams), 78,
 
 | form | places | rows |
 |---|---|---|
-| SET a = v, ...; SET (..), (..); DEFAULT, NULL; with alias, RETURNING, AT, FOR n | static, multitable INSERT, PL/SQL block | PST-360, 363 |
-| VALUES (..), (..) | static, PL/SQL block | PST-361, 363 |
-| BY NAME, BY POSITION before SELECT, a parenthesis, WITH | static, PL/SQL block | PST-362 |
-| host variable, host table, table with scalar, FOR n; SQLERRD(3) | run, Java, compiled (same library) | PST-363 |
-| not of Pro*COBOL (Db2, OpenESQL) | refused before the run where a host variable is in it; strict mode of OpenESQL | PST-364 |
-| strict mode by version; graph (columns written and read); remark lint.sql.values-first-element | check, graph, lint | PST-365, graph.rs |
+| SET a = v, ...; SET (..), (..); DEFAULT, NULL; with alias, RETURNING, AT, FOR n | static, multitable INSERT, PL/SQL block | PST-390, 363 |
+| VALUES (..), (..) | static, PL/SQL block | PST-391, 363 |
+| BY NAME, BY POSITION before SELECT, a parenthesis, WITH | static, PL/SQL block | PST-392 |
+| host variable, host table, table with scalar, FOR n; SQLERRD(3) | run, Java, compiled (same library) | PST-393 |
+| not of Pro*COBOL (Db2, OpenESQL) | refused before the run where a host variable is in it; strict mode of OpenESQL | PST-394 |
+| strict mode by version; graph (columns written and read); remark lint.sql.values-first-element | check, graph, lint | PST-395, graph.rs |
 
 ## Log
+- 2026-12-29 12:42: in one tree with the others, commits 33e215a75, 0b7d5ad63 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree. The message of INSERT without Pro*COBOL is "not supported yet without Pro*COBOL"; GRANT and REVOKE of the SQL Language Reference 26 are read (PST-399).
 
 - 2026-12-26 03:34 pm: created from the T0622 report.
 
@@ -44,7 +46,7 @@ Pages: SQL Language Reference 23ai, INSERT, chapter 18, pages 70 (diagrams), 78,
 
 INSERT with SET, BY NAME, BY POSITION and several rows in VALUES (SQL Language Reference 23ai, chapter 18) is read, runs with host variables and tables in run and Java, and is reported by strict mode before 23. SQLERRD(3) counts each row of each element.
 
-Affected: such a program was refused before the run and goes to the database now; strict mode with a version before 23 reports it (docs/using/input/sql.md, "Programs this changes", PST-360 to 363, 365).
+Affected: such a program was refused before the run and goes to the database now; strict mode with a version before 23 reports it (docs/using/input/sql.md, "Programs this changes", PST-390 to 363, 365).
 
 Open: the ROWID after INSERT ... SET in Java is not measured (T1007, Commands, 5).
 

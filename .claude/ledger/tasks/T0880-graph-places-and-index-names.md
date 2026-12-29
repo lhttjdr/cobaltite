@@ -12,8 +12,8 @@ depends: [T0878]
 claims: [crates/cobaltite-graph/src/data.rs, crates/cobaltite-semantics/src/uses.rs]
 size: L
 estimate_h: 4
-actual_min: 49
-progress: 75
+actual_min: 72
+progress: 88
 updated: 2026-12-29
 ---
 
@@ -34,12 +34,18 @@ design/cases/dataflow.tsv.
 ## Log
 - 2026-12-29 11:35 runtime-engineer: defects 5, 12, 13, 17 and the subscripts and parts of 22 written, with rows, tests and docs; NOTHING compiled or tested (no machine); patch, not committed
 - 2026-12-29 12:10 runtime-engineer: the one tree with T1074, T0987, T1029, T0880, T1059, T1031 is quiet. Nothing in it compiled or tested. The `unquoted` places are left to T1087.
+- 2026-12-29 12:35 runtime-engineer: MDR-556..560 are MDR-570..574. First run on i-0d52693e7ee1cfb95 (14 min): failures collected and corrected, with the five points of the review (rows DFL-768 to 777). `cargo check` of all crates touched with their tests: clean, no warning. The second run ended after 15 s: the machine was closed while it compiled. Nothing committed.
+- 2026-12-29 12:35 DFL-637 and 764 expected `write` for the item after GIVING; docs/ai/graph-export say `update` for Micro Focus (HRLHLHDPF602, as DFL-076): the two rows are corrected, not the code.
+- 2026-12-29 12:35 expected.jsonl of calls, control, copybooks, data, mq, structure read: new are `sets_return_code` and `hands_on_return_code`. Two REACHES go away, both false: data.cbl MOVE 1 TO ENTRY-VALUE (1) to DISPLAY ENTRY-VALUE (2) (other bytes); kills.cbl MOVE SPACES TO BUF-PARTS to DISPLAY BUF-L (the MOVE to BUF between them writes all 8 bytes). reaches.tsv follows. The files are from the first run, before the review points: the second run has to confirm them.
+- 2026-12-29 12:35 red on 569d9b11d itself, corrected in batch295: check_for json_after_a_variable_table, compile json-range-mf, guide_directives `starting`. The same lines are taken over here, so that they merge without a conflict.
+- 2026-12-29 12:35 to go on: a machine, `bash ~/.cobaltite/patches/batch295/t0880-tree/second-run.sh t2` (has the id of the old machine and writes to the scratchpad), then commits, precheck. Tree as a patch on b810e5993: ~/.cobaltite/patches/batch295/t0880-tree/all-after-review-points.patch
 
 ## Time
 
 - 2026-12-29 11:22 → 11:35 runtime-engineer (13 min)
 - 2026-12-29 11:34 → 12:10 runtime-engineer (36 min)
-- 2026-12-29 12:12 → (open) runtime-engineer
+- 2026-12-29 12:12 → 12:35 runtime-engineer (23 min)
+- 2026-12-29 12:36 → (open) runtime-engineer
 
 ## Result
 
@@ -134,3 +140,5 @@ The guide says who, the message and the remedy for both tasks. The `NOP64` asked
 **Proposed lines for cases.md**
 - "A helper that asks for the statement around a name: try it with that statement nested in ON SIZE ERROR, AT END or WHEN of another one."
 - "A write of a group ends earlier writes only for the occurrences that DEPENDING ON counts at that time."
+
+- 2026-12-29 12:36 pm: machine given (i-001a82d76178da5dc); the tree holds T0880, T1059, T1031, T0987, T1029.

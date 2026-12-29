@@ -455,3 +455,6 @@ batch	task	first review	cause of each return
 295	T1007	return	Java refuses REF of a parameter of a parameterized section: no test, guide or row
 295	T0665	return	password of the dynamic text comes out in the not-known message
 295	T1062	return	symbolic character with a function's name refused; test lines behind column 72
+295	T0598	pass	passed by reading; needs its run; a corrupt index case missing
+295	T0694	return	UFI062 tested only at the default level
+295	T0598	return	FBR-051: the complete copy is deleted when the write in place fails; a kill leaves a mixed file which OPEN reads

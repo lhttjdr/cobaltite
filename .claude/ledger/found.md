@@ -16,3 +16,5 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-29 | formatter and lint | FML-036, 037, 053, 054; two are false findings of lint | see the rows | T0976 |
 | C | 2026-12-29 | Java | CALLS-433 to 474 refused and told | see the rows | T0883 |
 | C | 2026-12-29 | CICS | CHA-014 refused and told (IBM CICS) | see the row | T0983 |
+| B | 2026-12-29 | SQL of SQL Server and Db2 | the passwords of their own statements are shown (`CREATE LOGIN ... WITH PASSWORD`, `SET ENCRYPTION PASSWORD`): crates/cobaltite-core/src/password.rs, CobolSql.java | - | T0665 |
+| B | 2026-12-29 | Pro*COBOL | `ADMINISTER KEY MANAGEMENT` is refused as not understood: SQL.kg and the lists of data definition statements in Rust and Java; valid code refused | SQL Language Reference 26, chapter 10 | T0665 |

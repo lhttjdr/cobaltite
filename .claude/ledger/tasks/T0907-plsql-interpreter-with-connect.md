@@ -5,14 +5,14 @@ short: PL/SQL 解释器连数据库
 state: blocked
 priority: high
 owner: procobol-engineer
-worktree: ../koopa-rs-openesql-layers
-branch: t0907-t1051-on-join (1deb5a6a5)
+worktree: ../koopa-rs-six
+branch: t0907-to-t0665-295
 depends: [T0659, T0906]
 claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src/sql/interpreted.rs]
 size: M
 estimate_h: 4
-actual_min: 268
-progress: 95
+actual_min: 271
+progress: 90
 updated: 2026-12-29
 ---
 
@@ -21,6 +21,7 @@ updated: 2026-12-29
 Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all with `plsql = "interpreter"` and `connect`. 5 and 8 leave wrong data in the database: first. Each is compared with `plsql = "database"` on Oracle Database Free. Also: messages of cobaltite-plsql contain ids of ledger tasks; take them out.
 
 ## Time
+- 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 - 2026-12-29 03:06 → 03:18 procobol-engineer
 - 2026-12-29 03:28 → 05:32 procobol-engineer (T0906 beside it until 03:50)
 - 2026-12-29 09:00 → 09:23 procobol-engineer (review 1, points 2 to 9; no machine)
@@ -67,6 +68,7 @@ Interpreter with `connect`, unless said. "As database" = what `plsql = "database
 Java: the interpreter is not there; does not apply.
 
 ## Log
+- 2026-12-29 12:42: in one tree with the others, commits b4e03e846, b3c2f7caf, 31f96b6f9 (T1051 and T1053: a0d4f0860) in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree.
 - 2026-12-29 03:16 Measured on Oracle Database Free 23.26.4 by JDBC (scratch `t0907/P.java`, `j.log`): a failed block or CALL undoes what it did since its start or its last COMMIT/ROLLBACK, also a block of EXECUTE IMMEDIATE which the outer block handles; a local subprogram and the rows before the missing element of a handled FORALL stay; SAVEPOINT and a block without DML do not begin a transaction (SET TRANSACTION after them runs). CREATE and DROP commit, also with ORA-00955, ORA-04043 and errors of compilation, but not ORA-04050 (no name). Invalid unit: CALL ORA-06575, block PLS-00905, invalid package body ORA-04063. DBMS_SQL.PARSE of `BEGIN name; END;`: PLS-00201 only for a name which is not there. Territory: formats, numeric characters, currency and D differ (JAPAN RR-MM-DD, GERMANY DD.MM.RR and `,.`). No code yet.
 - 2026-12-29 03:18 Paused: the review of T0906 first.
 - 2026-12-29 05:25 Code, tests, tables and docs written, not committed. Run k5 on i-0df59ad9d056aa3b5 (Oracle, both sets): cobaltite-plsql, interp `--test sql` (339) and cobaltite-rules ok; description lib with Oracle 118 of 119, the one (ORA-06512 line of a CALL) corrected after it, not run again; cli Oracle suite: failures to be looked at, other suites ran in the same database.
@@ -233,23 +235,23 @@ Proposed line for cases.md: "A rule for a host variable in a PL/SQL block: does 
 
 ## Commands for the Oracle run (T0907, T1051, T1053, T0908, T0937, in one go)
 
-One tree has all: /home/demo/Workspaces/koopa-rs-t0908-binds at 43121110d (branch t0908-t0937-binds). `M` is a machine with both databases. In this order, one at a time; stop at a compile error of 1.
+One tree has all: /home/demo/Workspaces/koopa-rs-six (branch t0907-to-t0665-295, with T1007, T0627 and T0665 too: their steps are in T1007, "Commands"; compile once). `M` is a machine with both databases. In this order, one at a time; stop at a compile error of 1.
 
 ```
 # 1. compile, warnings, the tests without a database, Unspecified.java and the diagram pages
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'cargo check --locked --workspace --tests --features cobaltite-description/oracle 2>&1 | tail -40; export KOOPA_JAVA=$HOME/koopa; cargo test --locked --no-fail-fast -p cobaltite-plsql -p cobaltite-rules -p cobaltite-description; cargo test --locked --no-fail-fast -p cobaltite-interp --test sql; cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified; cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_sqlerrd --test compile'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'cargo check --locked --workspace --tests --features cobaltite-description/oracle 2>&1 | tail -40; export KOOPA_JAVA=$HOME/koopa; cargo test --locked --no-fail-fast -p cobaltite-plsql -p cobaltite-rules -p cobaltite-description; cargo test --locked --no-fail-fast -p cobaltite-interp --test sql; cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified; cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_sqlerrd --test compile'
 # 2. the new points and sizes, with both databases (description library)
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'until [ -e /run/oracle-ready ]; do sleep 2; done; export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=plsql RUST_TEST_NOCAPTURE=1 bash tools/oracle-test.sh _upl00'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=plsql bash tools/oracle-test.sh _t0570'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'until [ -e /run/oracle-ready ]; do sleep 2; done; export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=plsql RUST_TEST_NOCAPTURE=1 bash tools/oracle-test.sh _upl00'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=plsql bash tools/oracle-test.sh _t0570'
 # 3. the changed programs of the command line, run and Java
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh in_a_block'
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh _t0908'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh in_a_block'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh _t0908'
 # 4. everything, once 1 to 3 are green
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES="plsql oracle sjis settings" bash tools/oracle-test.sh --no-fail-fast'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES="plsql oracle sjis settings" bash tools/oracle-test.sh --no-fail-fast'
 # 5. ODBC (T1051, T1053): the script installs unixODBC and PostgreSQL with sudo; "Skipped" in the output is not a pass
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'bash tools/odbc-test.sh'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'bash tools/odbc-test.sh'
 # 6. before the review
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'tools/dev/precheck.sh 6bb293871'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-six 'tools/dev/precheck.sh 7f213a5d1'
 ```
 
 - 1: if only the Java unspecified test is red, `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified` writes the rows of UPL005; copy crates/cobaltite-java/src/Unspecified.java back.

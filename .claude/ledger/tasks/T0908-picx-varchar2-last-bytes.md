@@ -5,14 +5,14 @@ short: 最长字符变量的末尾字节
 state: blocked
 priority: high
 owner: procobol-engineer
-worktree: ../koopa-rs-t0908-binds
-branch: t0908-t0937-binds (f393de8e7)
+worktree: ../koopa-rs-six
+branch: t0907-to-t0665-295
 depends: [T0659, T0906]
 claims: []
 size: S
 estimate_h: 1
-actual_min: 14
-progress: 85
+actual_min: 17
+progress: 90
 updated: 2026-12-29
 ---
 
@@ -23,9 +23,11 @@ Open point 1 of T0659 (its Result): PIC X(32767) with PICX=VARCHAR2 and NLS_LANG
 ## Cases
 
 ## Time
+- 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 - 2026-12-29 11:14 → 11:42 procobol-engineer (T0907, T0908 and T0937 together)
 
 ## Log
+- 2026-12-29 12:42: in one tree with the others, commits 8858d8b2f, 44afccc21 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree.
 - 2026-12-29 11:42 Code, Java, tests, tables, guide and evidence written; not compiled in Rust (javac without errors, precheck text ok): waits for a machine. Patch ~/.cobaltite/patches/batch295/t0937-t0908/0001-*.patch, on 1deb5a6a5.
 
 ## Result

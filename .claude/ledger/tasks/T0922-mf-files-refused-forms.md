@@ -118,19 +118,20 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 
 ## Log
 
+- 2026-12-29 12:45: points, rows, guide and docs written; waits for the join of T0921 and T0990, and for a place on the machine.
 - 2026-12-29 11:45: worktree from d71e71e8d (T0921, T0990). Code only, no machine.
 - 2026-12-29 11:44: review of the table and the web search taken in; what stays open is listed under Cases. Code waits for T0921.
 - 2026-12-29 11:31: rows moved to FILES-800 to 854.
 - 2026-12-29 11:32: case table written from the pages and a search of reference/micro-focus (REVERSED, DELETE FILE, key length, part record, record 0, CLOSE WITH LOCK). No code, no program run. Code waits for T0921.
 
 ## Result
-State at 12:06: nothing compiled, nothing committed.
+State at 12:45: code, rows, points and docs are written. Nothing is compiled or tested, nothing is committed.
 
-- **Written** (snapshot 0808f6406, patch `~/.cobaltite/patches/batch295/t0922-disk-line-advancing-on-d71e71e8d.patch`): ASSIGN TO DISK without a name, VALUE OF FILE-ID, LINE ADVANCING FILE: code, rows FILES-219, 224, 225, 845 to 855, guide (docs/using/files.md) with its test, option-effects, design/files.md.
-- **Not written, only designed**: REVERSED, DELETE FILE, START WITH SIZE, split keys (rows 800 to 844), 065 as 9/018, 107 as 9/129, the points 808, 829, 830, 016, 028, 103, 127 and 856 to 858 with their guide lines. New codes from UFI060 on.
-- **Affected so far**: a program with VALUE OF FILE-ID beside a name in ASSIGN is refused; before, the clause was ignored.
-- Design: START gets the size as an expression, a literal is asked at lowering, an item at the START. OPEN gets `reversed`; the reader seeks back from the end fixed at OPEN. DELETE FILE is an operation of its own: open 9/029, locked 38, missing 35, side files go too. A key gets further parts, also in the description on disk (`file_keys.rs`, `KeyedFile.java`, a new version of design/indexed-file-format.md).
-- Machine: `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases`; `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_assign_printer --test mf_organization`; `cargo test --locked -p cobaltite-semantics`; `cargo test --locked -p cobaltite-rules --test manual_pages`.
+- **Tree:** `/home/demo/Workspaces/koopa-rs-t0922-refused-forms` on d71e71e8d (T0921 and T0990 uncompiled); snapshot b513398fb (`refs/snapshots/t0922`), patch `~/.cobaltite/patches/batch295/t0922-all-code-on-d71e71e8d.patch`. It goes on top of the join of T0921 and T0990 (`koopa-rs-join-t0990-t1104-t0669`); on f8c6d4dc7 alone it conflicts.
+- **Written:** REVERSED, DELETE FILE, START WITH SIZE, split keys, ASSIGN TO DISK, VALUE OF FILE-ID, LINE ADVANCING FILE, 9/018 for a cut last record, 9/129 for WRITE of record 0; in run, compiled and Java. Points UFI061 to UFI065, UFI067, UFI068. Rows FILES-016, 028, 033, 034, 051, 065, 103, 107, 127, 158, 165, 800 to 843 and 856 to 867. Guide, inventory, evidence, compatibility and design pages.
+- **Not written:** row 844 (graph and `check` name the parts of a split key). `Unspecified.java` has to be generated. BKMAMASCODS004 is not in `reference/`, and nothing cites it any more.
+- **Affected:** see docs/using/files.md. 9/018 instead of 04, 9/129 instead of 24; the run ends at UFI063, UFI064, UFI067 and UFI068, which ran before. VALUE OF FILE-ID beside a name in ASSIGN counts, and `check` reports it as an error; before, it was ignored.
+- **Machine**, in this order: `cargo check --locked --workspace --tests`; `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified` (copy `crates/cobaltite-java/src/Unspecified.java` back); `cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases`; `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_assign_printer --test mf_organization`; `cargo test --locked --no-fail-fast -p cobaltite-rules -p cobaltite-runtime -p cobaltite-semantics -p cobaltite-java`.
 
 ### Web search for the open points (manual-researcher, 2026-12-29)
 
