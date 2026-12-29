@@ -173,6 +173,7 @@ sqlcode = -501
 
 - 对未打开的游标执行 `FETCH` 时，`ANSI92ENTRY` 的页面只给出 SQLSTATE。-19519 来自默认的 SQLCODE 映射，它对应 Db2 的 -501，即 "the cursor identified in a FETCH or CLOSE statement is not open"（rbd1742951809525；Db2 12 for z/OS，SC27-8845-02）。
 - 游标在 `OPEN` 之前、`CLOSE` 之后，以及确定关闭了它的语句之后，是未打开的。自动提交模式之后，这一点不确定：`FETCH` 需要答案。
+- 第二次 `OPEN` 失败后游标保持关闭，因为 `OPEN` 会先关闭它（ssm1742952490517）。其后的 `FETCH`、`CLOSE` 和 `DESCRIBE CURSOR` 停止运行并要求答案；经 ODBC 时被拒绝，与任何未打开的游标相同。再次 `OPEN` 会打开它。
 - `FETCH` 自己的带 `sqlcode` 的答案保持该 SQLCODE，有 `ANSI92ENTRY` 时的 0 也一样；此时其他列照常放入。
 - -19516 之后的 `SQLERRMC` 是 "Cursor is duplicated"（hqm1742952528237）。没有页面给出 -19519 和 -19425 的文本：查看它的程序被拒绝，-19425 之后查看 `SQLERRD(3)` 的程序也一样。
 - 没有页面说明取到这样的 NULL 之后宿主变量的内容。`run` 和 Java 在程序查看它时停止；编译后的程序无法标记它，因此拒绝该 `FETCH`。`SELECT INTO` 取到这样的 NULL 时被拒绝，因为它的页面没有提到。
@@ -188,6 +189,8 @@ sqlcode = -501
 | 解释执行或在 Java 中，取到 NULL 而没有指示变量 | 运行停止："has NULL for" | 表中的值 | 程序使用该值时加上指示变量 |
 | 使用答案，用 `EXECUTE IMMEDIATE` 执行查询 | 运行停止："has rows" | +1 | 无需处理 |
 | 在 `CHECKDUPCURSOR` 的 -19516 之后读取 `SQLERRMC` | 空格 | "Cursor is duplicated" | 无需处理 |
+| 使用答案，在第二次 `OPEN` 失败后读取或关闭该游标 | 第一次 `OPEN` 的行，以及 0 | 运行停止："the failed OPEN closed the cursor" | 在 `OPEN` 之后检查 SQLCODE，或为 `FETCH` 或 `CLOSE` 给出答案 |
+| 经 ODBC，在第二次 `OPEN` 失败后关闭该游标 | 0 | 运行停止："which is not open" | 在 `OPEN` 之后检查 SQLCODE |
 
 有了这个答案，不带指示变量的 `FETCH` 到 `:N, :NAME, :PRICE` 给出 0、`22002` 和 `SQLWARN2`，`:N` 和 `:PRICE` 得到 1 和 1.5。有 `ANSI92ENTRY` 时给出 -19425，`:PRICE` 保持原样：
 
@@ -197,7 +200,23 @@ statement = "SELECT A, B, C FROM T"
 rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
 ```
 
-测试：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`；经 ODBC：`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`；编译：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
+有了这些答案，第二次 `OPEN` 给出 -10000，其后的 `FETCH` 给出 -501：
+
+```toml
+[[sql]]
+statement = "SELECT A FROM T"
+rows = [["A1"]]
+
+[[sql]]
+statement = "SELECT A FROM T"
+sqlcode = -10000
+
+[[sql]]
+statement = "FETCH C1 INTO :NAME"
+sqlcode = -501
+```
+
+测试：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`、`cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`；经 ODBC：`cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`、`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`；编译：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
 
 ## 日期和时间
 

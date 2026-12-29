@@ -148,13 +148,14 @@ When it runs, with the SQLDA and the SQLCA untouched. `{text}` is the short text
 | Never opened, or closed by `CLOSE` | `not supported: DESCRIBE CURSOR of the cursor C1, which is not open, as the page describes the result set of an open cursor and gives no SQLCODE for another (elf1742952514882): {text}` |
 | `ended_by` is set and `closed` | the same with `which COMMIT closed` for `which is not open`, and the statement which closed it |
 | `ended_by` is set and not `closed` | the same with `which COMMIT may have closed`; with AUTOCOMMIT `which the commit of autocommit mode may have closed` |
-| These three with answers | behind it: `; the description of the input needs an answer for {text}` |
+| The second `OPEN` of the open cursor failed | the same with `which the failed OPEN closed` |
+| These four with answers | behind it: `; the description of the input needs an answer for {text}` |
 | No result set, ODBC | `not supported: DESCRIBE CURSOR of the cursor C1, which has no result set, as the page describes the result set of an open cursor (elf1742952514882): {text}` |
 | The row of a call at PostgreSQL, ODBC | `not supported with a database through ODBC yet: DESCRIBE CURSOR of the cursor C1 of a stored procedure whose OUT parameters PostgreSQL gives as its row: {text}` |
 | A NUMERIC without a precision, ODBC | in the list of USQ074: `the precision and the scale of the NUMERIC column X, which has none declared, as the driver gives its default or that of the rows read so far and SQLLEN has those of the result (BKDBDBDATAS022); a CAST in the query to a NUMERIC with a precision and a scale which hold its values settles it` |
 | The same, `NotKnown` | the same with `of which the driver does not tell whether they are declared` for `which has none declared`, and at the end `a CAST in the query to a NUMERIC with a precision below 28, without UnknownSizes in the connection string, settles it` |
 
-One function makes the first four, for both ways; Java has the same.
+One function makes the first five, for both ways; Java has the same.
 
 ## What changes for programs
 

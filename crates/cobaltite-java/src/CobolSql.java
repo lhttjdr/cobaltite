@@ -8605,13 +8605,19 @@ final class CobolSql {
             return false;
         }
 
+        /** `FAILED_OPEN` of connections.rs */
+        private static final String FAILED_OPEN = "the failed OPEN";
+
         /** `closed_with_connection` of connections.rs */
-        private static final List<String> CLOSED_WITH_CONNECTION = List.of("DISCONNECT", "CONNECT RESET", "COMMIT RELEASE", "ROLLBACK RELEASE", "RESET CONNECTION", "SYNCPOINT");
+        private static final List<String> CLOSED_WITH_CONNECTION = List.of(FAILED_OPEN, "DISCONNECT", "CONNECT RESET", "COMMIT RELEASE", "ROLLBACK RELEASE", "RESET CONNECTION", "SYNCPOINT");
 
         /** `closed_with_connection` of connections.rs */
         private static String closedWithConnection(String cursor, String by, String text, boolean fetches) {
             String tells = fetches ? "the pages of OpenESQL tell what a FETCH of a closed cursor gives only with ANSI92ENTRY (pih1742952490398)"
                     : "a cursor \"must be declared and opened before it can be closed\" (CLOSE, upl1742952514415), and no page tells what a CLOSE gives else";
+            if (by.equals(FAILED_OPEN)) {
+                return by + " closed the cursor " + cursor + ", as OPEN of an open cursor closes it and then opens it again (ssm1742952490517), and " + tells + ": the description of the input needs an answer for " + text;
+            }
             return by + " closed the cursor " + cursor + ", or may have where it is not known which connection it ends, and " + tells + ": the description of the input needs an answer for " + text;
         }
 
@@ -8984,6 +8990,11 @@ final class CobolSql {
                     Open was = session.open.get(key);
                     CobolDescription.Answer a = required(answer, error);
                     if (a.ending.code < 0) {
+                        // `closed_by_failed_open`: NOCHECKDUPCURSOR has closed it before (ssm1742952490517).
+                        if (s.openEsql != null && was != null && !was.closed) {
+                            was.endedBy = FAILED_OPEN;
+                            was.closed = true;
+                        }
                         return only(a.ending);
                     }
                     if (a.rows == null) {

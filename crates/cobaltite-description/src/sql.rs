@@ -3701,6 +3701,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(value)
     }
 
+    /// OpenESQL: an OPEN which failed has closed the cursor if it was open, as NOCHECKDUPCURSOR "automatically closes the cursor and
+    /// then re-opens it" (ssm1742952490517 of Visual COBOL 12.0); -19516 of an open one is given before this. The driver may have it
+    /// open still, where the server gave the error before the OPEN went to it (`from_odbc`).
+    fn closed_by_failed_open(&mut self, key: &(usize, String)) {
+        if let Some(open) = self.session.open.get_mut(key).filter(|o| !o.closed) {
+            (open.ended_by, open.closed) = (Some(connections::FAILED_OPEN), true);
+        }
+        if let Some(db) = self.session.odbc.as_deref_mut() {
+            db.close(&format!("{} {}", key.0, key.1));
+        }
+    }
+
     /// Why DESCRIBE CURSOR is refused, where its cursor is not open for certain ([`connections::not_described`]).
     fn not_described(&self, s: &Sql<M::Place>) -> Option<String> {
         if !matches!(s.action, SqlAction::DescribeCursor { .. }) {
@@ -4734,6 +4746,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let key = self.cursor_key();
                 let a = answer?;
                 if a.ending.code < 0 {
+                    if s.open_esql.is_some() {
+                        self.closed_by_failed_open(&key);
+                    }
                     return only(&a.ending);
                 }
                 let Some(rows) = &a.rows else { return lacks(a, "rows", "a cursor is opened") };

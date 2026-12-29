@@ -173,6 +173,7 @@ sqlcode = -501
 
 - 開いていないカーソルの `FETCH` について、`ANSI92ENTRY` のページは SQLSTATE だけを示します。-19519 は既定の SQLCODE マッピングのもので、Db2 の -501、"the cursor identified in a FETCH or CLOSE statement is not open" に当たります（rbd1742951809525、Db2 12 for z/OS、SC27-8845-02）。
 - カーソルが開いていないのは、`OPEN` の前、`CLOSE` の後、そして確実に閉じた文の後です。自動コミット モードの後は確実ではないので、`FETCH` に答えが要ります。
+- 2 回目の `OPEN` が失敗すると、カーソルは閉じたままです。`OPEN` が先に閉じるからです（ssm1742952490517）。その後の `FETCH`、`CLOSE`、`DESCRIBE CURSOR` は実行を止めて答えを求めます。ODBC 経由では、開いていないほかのカーソルと同じく拒否します。もう一度 `OPEN` すれば開きます。
 - `FETCH` 自身の `sqlcode` のある答えは、その SQLCODE を保ちます。`ANSI92ENTRY` があるときの 0 も同じで、ほかの列も入ります。
 - -19516 の後の `SQLERRMC` は "Cursor is duplicated" です（hqm1742952528237）。-19519 と -19425 のテキストを示すページはなく、それを見るプログラムは拒否します。-19425 の後の `SQLERRD(3)` も同じです。
 - そのような NULL の後にホスト変数が何を持つかを示すページはありません。`run` と Java はプログラムがそれを見るところで止まります。コンパイルしたプログラムは印を付けられないため、その `FETCH` を拒否します。`SELECT INTO` のそのような NULL は、ページが述べていないため拒否します。
@@ -188,6 +189,8 @@ sqlcode = -501
 | インタープリターか Java で、標識変数なしに NULL を取り出す | 実行が止まる："has NULL for" | 表の値 | プログラムがその値を使うなら標識変数を加える |
 | 答えを使い、`EXECUTE IMMEDIATE` で問い合わせを実行する | 実行が止まる："has rows" | +1 | 何もしない |
 | `CHECKDUPCURSOR` の -19516 の後で `SQLERRMC` を読む | 空白 | "Cursor is duplicated" | 何もしない |
+| 答えを使い、2 回目の `OPEN` が失敗した後でカーソルを読む、または閉じる | 最初の `OPEN` の行と 0 | 実行が止まる："the failed OPEN closed the cursor" | `OPEN` の後で SQLCODE を調べるか、`FETCH` か `CLOSE` に答えを書く |
+| ODBC 経由で、2 回目の `OPEN` が失敗した後でカーソルを閉じる | 0 | 実行が止まる："which is not open" | `OPEN` の後で SQLCODE を調べる |
 
 この答えがあれば、標識変数のない `:N, :NAME, :PRICE` への `FETCH` は 0、`22002`、`SQLWARN2` を返し、`:N` と `:PRICE` は 1 と 1.5 を受け取ります。`ANSI92ENTRY` があれば -19425 を返し、`:PRICE` は元のままです：
 
@@ -197,7 +200,23 @@ statement = "SELECT A, B, C FROM T"
 rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
 ```
 
-テスト：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`。ODBC 経由：`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`。コンパイル：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
+これらの答えがあれば、2 回目の `OPEN` は -10000 を、その後の `FETCH` は -501 を返します：
+
+```toml
+[[sql]]
+statement = "SELECT A FROM T"
+rows = [["A1"]]
+
+[[sql]]
+statement = "SELECT A FROM T"
+sqlcode = -10000
+
+[[sql]]
+statement = "FETCH C1 INTO :NAME"
+sqlcode = -501
+```
+
+テスト：`checkdupcursor_of_open_esql`、`open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`、`fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`、`null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`、`execute_immediate_which_returns_rows_ezh1742952515167`、`rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`、`cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`。ODBC 経由：`cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`、`open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`、`null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`。コンパイル：`sql-ansi92-mf.cbl`、`sql-immediate-mf.cbl`、`a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`。
 
 ## 日付と時刻
 

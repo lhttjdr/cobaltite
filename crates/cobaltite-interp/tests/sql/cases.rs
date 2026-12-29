@@ -12357,6 +12357,46 @@ fn checkdupcursor_of_open_esql() {
     }
 }
 
+/// NOCHECKDUPCURSOR, the default, "automatically closes the cursor and then re-opens it" (ssm1742952490517 of Visual COBOL 12.0), so a
+/// cursor whose second OPEN failed is closed: FETCH, CLOSE ("must be declared and opened before it can be closed", upl1742952514415), GET
+/// NEXT RESULT SET and DESCRIBE CURSOR (elf1742952514882) need an answer of their own, whatever `other-sql` says, and the next OPEN opens
+/// it. With CHECKDUPCURSOR or ANSI92ENTRY the second OPEN is -19516 before it closes anything, so the cursor goes on. The example is that
+/// of the guide (docs/using/input/openesql.md, "Errors of cursors, NULL and EXECUTE IMMEDIATE"), the same in each language.
+#[test]
+fn cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882() {
+    let query = answer("SELECT A FROM T", "rows = [[\"A1\"], [\"A2\"]]") + &answer("SELECT A FROM T", "sqlcode = -10000") + &answer("SELECT A FROM T", "rows = [[\"C1\"]]");
+    let columns = answer("SELECT A FROM T", "columns = [{ name = 'A', type = 452, length = 5, ccsid = 37 }]\nrepeat = true");
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{query}{columns}");
+    let begin = "MOVE 5 TO SQLN. SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NAME} SQL{OPEN C1} DISPLAY SQLCODE.";
+    for (statement, why) in [
+        ("FETCH C1 INTO :NAME", "the failed OPEN closed the cursor C1, as OPEN of an open cursor closes it and then opens it again (ssm1742952490517), and the pages of OpenESQL tell what a FETCH of a closed cursor gives only with ANSI92ENTRY (pih1742952490398): the description of the input needs an answer for FETCH C1 INTO :NAME"),
+        ("CLOSE C1", "the failed OPEN closed the cursor C1, as OPEN of an open cursor closes it and then opens it again (ssm1742952490517), and a cursor \"must be declared and opened before it can be closed\""),
+        ("GET NEXT RESULT SET FOR C1", "the cursor C1 is not open"),
+        ("DESCRIBE CURSOR C1 INTO :SQLDA", "not supported: DESCRIBE CURSOR of the cursor C1, which the failed OPEN closed, as the page describes the result set of an open cursor"),
+    ] {
+        let (out, result) = with_sql_directive("SQL", &toml, &format!("{begin} SQL{{{statement}}} DISPLAY 'AFTER'."));
+        let failed = result.unwrap_err();
+        assert!(out == "-0000010000\n" && failed.contains(why), "{statement}: {out}{failed}");
+    }
+    let again = format!("{begin} SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME. SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLD. SQL{{CLOSE C1}} DISPLAY SQLCODE.");
+    assert_eq!(with_sql_directive("SQL", &toml, &again), ("-0000010000\n+0000000000\nC1   \n+0001\n+0000000000\n".into(), Ok(0)));
+    let goes_on = format!("{begin} SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLD. SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME. SQL{{CLOSE C1}} DISPLAY SQLCODE.");
+    for directive in ["SQL(CHECKDUPCURSOR)", "SQL(ANSI92ENTRY)"] {
+        assert_eq!(with_sql_directive(directive, &toml, &goes_on), ("-0000019516\n+0001\nA2   \n+0000000000\n".into(), Ok(0)), "{directive}");
+    }
+    let example = |language: &str| {
+        let guide = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/openesql.md"));
+        let text = std::fs::read_to_string(guide).unwrap().replace("\r\n", "\n");
+        let sqlcode = text.find("sqlcode = -10000\n").unwrap();
+        let from = text[..sqlcode].rfind("```toml\n").unwrap() + 8;
+        text[from..from + text[from..].find("```").unwrap()].to_string()
+    };
+    let toml = example("");
+    assert_eq!((example("zh/"), example("ja/")), (toml.clone(), toml.clone()));
+    let procedure = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} DISPLAY SQLCODE. SQL{OPEN C1} DISPLAY SQLCODE. SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE.";
+    assert_eq!(with_sql_directive("SQL", &toml, procedure), ("+0000000000\n-0000010000\n-0000000501\n".into(), Ok(0)));
+}
+
 /// OPEN of a cursor which is open with ANSI92ENTRY gives -19516 and 07005 (pih1742952490398 of Visual COBOL 12.0) before the
 /// answer for it is taken, in Java as in the interpreter: the second answer, whose `sets` would be refused, is not looked at, and
 /// the cursor stays open on its rows.
@@ -15997,6 +16037,28 @@ fn cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih17
         );
         assert_eq!(run("SQL", &other), ("+0000000000\n+0000000000+0001\n+0000000000\n+0000000100 02000\n+0000000000\n".into(), Ok(0)), "{end}");
     }
+}
+
+/// Through ODBC too a cursor whose second OPEN failed is closed (NOCHECKDUPCURSOR, ssm1742952490517 of Visual COBOL 12.0): FETCH, CLOSE,
+/// GET NEXT RESULT SET and DESCRIBE CURSOR (elf1742952514882) are refused with the name of the cursor, and the next OPEN opens it.
+#[test]
+fn cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882() {
+    let Some(c) = odbc_connection("cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let begin = "MOVE 5 TO SQLN. SQL{DECLARE C1 CURSOR FOR SELECT CAST(:NAME AS INTEGER) AS K} SQL{CONNECT USING :CS} MOVE '1' TO NAME. SQL{OPEN C1} DISPLAY SQLCODE.
+        MOVE 'X' TO NAME. SQL{OPEN C1} DISPLAY SQLSTATE.";
+    for (statement, why) in [
+        ("FETCH C1 INTO :N", "not supported: FETCH of the cursor C1, which is not open"),
+        ("CLOSE C1", "not supported: CLOSE of the cursor C1, which is not open"),
+        ("GET NEXT RESULT SET FOR C1", "not supported: GET NEXT RESULT SET for the cursor C1, which is not open"),
+        ("DESCRIBE CURSOR C1 INTO :SQLDA", "not supported: DESCRIBE CURSOR of the cursor C1, which the failed OPEN closed, as the page describes the result set of an open cursor"),
+    ] {
+        let (out, result) = odbc_outcome(&toml, &format!("{begin} SQL{{{statement}}} DISPLAY 'AFTER'."), &c);
+        let failed = result.unwrap_err();
+        assert!(out == "+0000000000\n22P02\n" && failed.contains(why), "{statement}: {out}{failed}");
+    }
+    let again = format!("{begin} MOVE '3' TO NAME. SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{DESCRIBE CURSOR C1 INTO :SQLDA}} DISPLAY SQLD. SQL{{FETCH C1 INTO :N}} DISPLAY N. SQL{{CLOSE C1}} DISPLAY SQLCODE.");
+    assert_eq!(odbc_outcome(&toml, &again, &c), ("+0000000000\n22P02\n+0000000000\n+0001\n+0003\n+0000000000\n".into(), Ok(0)));
 }
 
 /// A cursor whose second OPEN failed, which the driver has closed then, is closed by DISCONNECT and CONNECT RESET of its connection as

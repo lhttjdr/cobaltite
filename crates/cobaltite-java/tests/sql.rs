@@ -69,6 +69,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("prepared_before_disconnect_through_odbc_usq131_iij1742952484981", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),

@@ -1614,7 +1614,6 @@ fn kept_as_asked(asked: &[(usize, &str)], read: &[Result<usize, i16>]) -> Result
 mod tests {
     use super::*;
 
-
     /// The attributes of a cursor read back after all are set (DECLARE CURSOR vrs1742952484075, BEHAVIOR
     /// HRDBRHSQLO08): all as asked open the cursor; one which the driver changed, or could not read, is
     /// refused with its name. psqlODBC changes none silently, so this is not reached through it.

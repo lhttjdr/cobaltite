@@ -336,12 +336,18 @@ pub(super) fn not_described(cursor: &str, ended: Option<(&str, bool)>, text: &st
     format!("not supported: DESCRIBE CURSOR of the cursor {cursor}, {state}, as the page describes the result set of an open cursor and gives no SQLCODE for another (elf1742952514882): {text}")
 }
 
+/// What `Open::ended_by` has after an OPEN of an open cursor of OpenESQL which failed.
+pub(super) const FAILED_OPEN: &str = "the failed OPEN";
+
 /// Why FETCH or CLOSE of a cursor of OpenESQL which `by` closed needs an answer of its own.
 pub(super) fn closed_with_connection(cursor: &str, by: &str, text: &str, fetches: bool) -> Option<String> {
     let tells = match fetches {
         true => "the pages of OpenESQL tell what a FETCH of a closed cursor gives only with ANSI92ENTRY (pih1742952490398)",
         false => "a cursor \"must be declared and opened before it can be closed\" (CLOSE, upl1742952514415), and no page tells what a CLOSE gives else",
     };
+    if by == FAILED_OPEN {
+        return Some(format!("{by} closed the cursor {cursor}, as OPEN of an open cursor closes it and then opens it again (ssm1742952490517), and {tells}: the description of the input needs an answer for {text}"));
+    }
     ["DISCONNECT", "CONNECT RESET", "COMMIT RELEASE", "ROLLBACK RELEASE", "RESET CONNECTION", "SYNCPOINT"].contains(&by).then(|| {
         format!("{by} closed the cursor {cursor}, or may have where it is not known which connection it ends, and {tells}: the description of the input needs an answer for {text}")
     })

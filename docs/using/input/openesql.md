@@ -173,6 +173,7 @@ What the pages of Visual COBOL and Enterprise Developer 12.0 give for these stat
 
 - The page of `ANSI92ENTRY` gives only the SQLSTATE of a `FETCH` of a cursor which is not open. The -19519 is from the default SQLCODE mappings, which have it for -501 of Db2, "the cursor identified in a FETCH or CLOSE statement is not open" (rbd1742951809525; Db2 12 for z/OS, SC27-8845-02).
 - A cursor is not open before its `OPEN`, after `CLOSE`, and after a statement which closed it for certain. After autocommit mode that is not certain: the `FETCH` needs an answer.
+- A second `OPEN` which fails leaves the cursor closed, as `OPEN` closes it first (ssm1742952490517). `FETCH`, `CLOSE` and `DESCRIBE CURSOR` after it stop the run and ask for an answer; through ODBC they are refused, as for any cursor which is not open. Another `OPEN` opens it.
 - An answer of its own with `sqlcode` for the `FETCH` keeps that SQLCODE, also 0 with `ANSI92ENTRY`; the other columns are put then.
 - `SQLERRMC` after -19516 is "Cursor is duplicated" (hqm1742952528237). No page has a text for -19519 and -19425: a program which looks at it is refused, and so is `SQLERRD(3)` after -19425.
 - No page tells what the host variable has after such a NULL. `run` and Java stop where the program looks at it; a compiled program, which cannot mark it, refuses the `FETCH`. `SELECT INTO` of such a NULL is refused, as its page does not tell of it.
@@ -188,6 +189,8 @@ What the pages of Visual COBOL and Enterprise Developer 12.0 give for these stat
 | Fetches a NULL without an indicator, interpreted or in Java | The run stops: "has NULL for" | The values of the table | Add an indicator if the program uses the value |
 | Executes a query by `EXECUTE IMMEDIATE`, with answers | The run stops: "has rows" | +1 | Nothing |
 | Reads `SQLERRMC` after -19516 of `CHECKDUPCURSOR` | Spaces | "Cursor is duplicated" | Nothing |
+| Reads or closes a cursor after a second `OPEN` of it failed, with answers | The rows of the first `OPEN`, and 0 | The run stops: "the failed OPEN closed the cursor" | Look at SQLCODE after `OPEN`, or give the `FETCH` or `CLOSE` an answer |
+| Closes a cursor after a second `OPEN` of it failed, through ODBC | 0 | The run stops: "which is not open" | Look at SQLCODE after `OPEN` |
 
 With this answer a `FETCH` into `:N, :NAME, :PRICE` without indicators gives 0, `22002` and `SQLWARN2`, and `:N` and `:PRICE` get 1 and 1.5. With `ANSI92ENTRY` it gives -19425, and `:PRICE` stays as it was:
 
@@ -197,7 +200,23 @@ statement = "SELECT A, B, C FROM T"
 rows = [[1, { null = true }, 1.5], [2, "B2", 2.5]]
 ```
 
-Tests: `checkdupcursor_of_open_esql`, `open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`, `fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`, `null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`, `execute_immediate_which_returns_rows_ezh1742952515167`, `rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`; through ODBC: `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`, `null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`; compiled: `sql-ansi92-mf.cbl`, `sql-immediate-mf.cbl`, `a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`.
+With these answers the second `OPEN` gives -10000, and the `FETCH` after it -501:
+
+```toml
+[[sql]]
+statement = "SELECT A FROM T"
+rows = [["A1"]]
+
+[[sql]]
+statement = "SELECT A FROM T"
+sqlcode = -10000
+
+[[sql]]
+statement = "FETCH C1 INTO :NAME"
+sqlcode = -501
+```
+
+Tests: `checkdupcursor_of_open_esql`, `open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a`, `fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525`, `null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103`, `execute_immediate_which_returns_rows_ezh1742952515167`, `rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498`, `cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882`; through ODBC: `cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882`, `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`, `null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157`; compiled: `sql-ansi92-mf.cbl`, `sql-immediate-mf.cbl`, `a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157`.
 
 ## Dates and times
 

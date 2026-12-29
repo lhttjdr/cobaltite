@@ -52,6 +52,7 @@ Before 1, a statement whose answer does not tell its SQLCODE goes through `by_it
 - **No connection takes the place of the current one which ended**: the page has only the most recent `CONNECT` and `SET CONNECTION`, so `USQ130` refuses at every level.
 - **Connections are compared by their name**, that of `AT` as that of `CONNECT ... AS`; `DEFAULT` is the one without a name.
 
+- **An `OPEN` which fails has closed the cursor**, as NOCHECKDUPCURSOR "automatically closes the cursor and then re-opens it" (ssm1742952490517): its entry in the session gets `ended_by` "the failed OPEN" and `closed`, with answers and through ODBC (`closed_by_failed_open`). `FETCH`, `CLOSE`, `GET NEXT RESULT SET` and `DESCRIBE CURSOR` follow from that. The -19516 of CHECKDUPCURSOR and ANSI92ENTRY comes before it and closes nothing.
 - **-19519 is the SQLCODE of a `FETCH` of a cursor which is not open.** The page of `ANSI92ENTRY` has only the SQLSTATE; the default SQLCODE mappings have -19519 for -501 of Db2, which is that error, as they have -19516 for -502.
 - **A NULL without an indicator leaves the host variable not known**: the page of `FETCH` has the SQLCODE, the SQLSTATE and the flag, not the value. `run` and Java mark it; a compiled program refuses the `FETCH`.
 - **Too long a text and a wrong number of values are mistakes of the answer**, not what the database does with them: the run stops.
