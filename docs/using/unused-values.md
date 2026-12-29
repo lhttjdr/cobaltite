@@ -15,6 +15,8 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | Pro\*COBOL: a host variable of `EXECUTE ... USING`, if the prepared text can give it a value: a block of PL/SQL, `CALL`, `RETURNING`, or a text which is not a literal in the file | `DAT003` if nothing else gave it a value | nothing |
 | Micro Focus: the item after `RETURNING` of `INVOKE` | `DAT001` if nothing else used it | nothing: the method gets the item, with its value |
 | Micro Focus: an argument in the parentheses after a method, `OB::M(A)` | `DAT003` if A never got a value | nothing, as for `INVOKE OB "M" USING A`: the method can give it a value. With `BY VALUE`, `BY CONTENT` or in an expression as before |
+| Micro Focus: the item of `INVOKE A AS C "m"` | `DAT003` if nothing else gave A a value; `CAL002` for a program which A named before | nothing: the method can read it and give it a value. `DAT002` if A is used before that, and `CAL001` for `CALL A` after it ([example](#other-remarks-the-item-of-invoke--as)) |
+| Db2 and OpenESQL: an SQLDA without a colon, as in `DESCRIBE S1 INTO DA` | `DAT001` for `SQLN` and `DAT003` for `SQLD`, as if nothing named DA | nothing, as for `:DA`; `DA is not defined` if it is not described |
 | Micro Focus: `T(1)::E(2)`, with subscripts | the table T was taken as used in the same way, and after `COMPUTE` nothing was said about E | as for `E(1 2)`: `DAT001` and `DAT003` for E and for the other items of T |
 | Micro Focus: the statements after `GETTER` and `SETTER` of a property | nothing | `DAT001` and `DAT003`, as in a method |
 | Micro Focus: `SELF::N` | `lint` said `DAT010` (never referenced) for N if nothing else named it | nothing: N is referenced |
@@ -28,7 +30,8 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 - Micro Focus: an item beside one which a program, a method, a section or a user function gets: the remark stays, with [words behind it](#words-in-a-remark-storage-which-is-passed-to-a-program).
 - The value after `RETURNING` of such a `CALL` comes when the program is done, not before (HRLHLHPDF804).
 - An argument of a stored procedure, as `:A` in `CALL P(:A)`, can be read and written: it has no remark.
-- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHPDF801; HRLHLHEXAM04; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283.
+- Which method an INVOKE names is not looked at, so A has no `DAT003` either if the method only reads it, as "size".
+- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHPDF801; HRLHLHEXAM04; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283; clintr0k of Server Express 4.0 SP2; Db2 12 for z/OS SQL Reference SC27-8859-02, p. 1985; ELF1742952514882 of Enterprise Developer 11.0.
 
 ## New remarks: a CALL with the same item twice
 
@@ -224,6 +227,43 @@ Older versions: `RESULT is given a value, but it is never used`. `cobaltite chec
 | `cur` | `CUR is given a value, but it is never used` | nothing |
 
 `accept answer` is not from the screen, so the cursor does not go to the place in `cur`. Write `accept answer at 0101` if the screen is meant, and the remark is gone; else take `cur` and its clause out. An `ACCEPT` is from the screen with a screen-name, with `AT`, `FROM CRT`, `WITH`, `MODE IS BLOCK` or an `EXCEPTION` phrase, or with `CONSOLE IS CRT` in the program.
+
+## Other remarks: the item of INVOKE ... AS
+
+```cobol
+       identification division.
+       program-id. sends.
+       data division.
+       working-storage section.
+       01 c        object reference.
+       01 new-text pic x(8) value "NEWP".
+       01 shown    pic x(8).
+       01 early    pic x(8).
+       01 prog     pic x(8).
+       procedure division.
+           invoke shown as c "setValue" using new-text
+           display shown
+           display early
+           invoke early as c "setValue" using new-text
+           move "OLDP" to prog
+           invoke prog as c "setValue" using new-text
+           call prog using shown
+           stop run.
+       end program sends.
+       identification division.
+       program-id. oldp.
+       procedure division.
+           goback.
+       end program oldp.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `shown` | nothing | `SHOWN is used, but never given a value` |
+| `early` | `EARLY is used before it is given a value` | `EARLY is used, but never given a value` |
+| `prog` | `the programs which prog names are not all known: PROG is set by INVOKE; it can name OLDP` | `OLDP has only 0 parameters, but gets 1 argument` |
+
+"setValue" gives the item a value. So `shown` has one, `early` is shown too soon, and `call prog` can call another program than `oldp`. Give `early` a value before the `display`; `prog` needs no change if each program which it can name takes the argument.
 
 ## Words in a remark: storage which is passed to a program
 

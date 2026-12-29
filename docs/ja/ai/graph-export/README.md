@@ -311,6 +311,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
 - `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
   - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目。REPLACING があれば、その中の指定された項類の項目、HRLHLHPDF90B）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL と INVOKE の BY REFERENCE の実引数（`update`：呼ばれたプログラムやメソッドが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
+  - Micro Focus の `INVOKE A AS C "m"` の A は `update`：メソッドのデータであり、"setValue"（clintr0k）のようにメソッドが読み書きするかもしれない。どのメソッドかは見ない。そこにあるオブジェクト参照は `read`
   - CALL または INVOKE の RETURNING または GIVING の後の項目は `write`。Micro Focus では `update`。呼ばれるプログラムやメソッドの見出しの項目がその記憶域を使い（HRLHLHDPF602）、呼び出し規約 1024 では最初のパラメーターになる（HHMXCHMIXL19）ので、プログラムはそれを読むことも、そのままにすることもできる。RM/COBOL の CALL でも `update`：USING の実引数と同じである（Language Reference 12、283 ページ）。
   - EXEC SQL のホスト変数は、文の中の位置によって `read` か `write` になる。PL/SQL ブロックとストアドプロシージャの CALL では次のとおり。
     - INTO と `:=` の対象、関数の結果、`OUT` のバインドは `write`。USING のバインドは方向を書かなければ `IN` で、`read`。
@@ -390,6 +391,8 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - ORACA=YES があると、文は ORACA のフラグを読み、その文について述べる項目を書く（8-17 から 8-21）。このオプションがなければ、ORACA にこれらの使用はない
   - `SET DESCRIPTOR 'd' ... REF DATA = :A` の後、`'d'` を使う EXECUTE、OPEN、FETCH は A を読むか書く（10-6）。REF のない記述子を通る値の流れは示さない
   - SQLDA は DESCRIBE が書き、OPEN、EXECUTE、FETCH が読む。そのアドレスにある項目は分からない
+  - INTO の先が LOB のロケーターか SQL-ROWID である SELECT、FETCH、RETURNING は `update` である。ALLOCATE がそこに置いたものを必要とするためである（4-26、5-13、13-5、13-6）。ロケーターを含む集団では、集団が `write`、その中の各ロケーターが暗黙の `update` になる。PL/SQL ブロックの中と、INTO のある GET DESCRIPTOR、EXECUTE、CALL では、ロケーターは `write` である。元の値を使うかどうかを述べたページはない
+- Db2 と OpenESQL の SQLDA は、コロンの有無にかかわらず、それを埋めて SQLN を残す DESCRIBE と PREPARE INTO では `update`、OPEN、FETCH、EXECUTE（INTO DESCRIPTOR も含む）では `read` である（Db2 12 for z/OS SQL Reference SC27-8859-02、pp. 1979、1981、1985、2165）。後の三つがそのアドレスで使うものは示さない：`unknown` に `address`。
 - OCCURS DEPENDING ON の表を持つ集団項目を使う文は、DEPENDING ON の項目も暗黙に読む。「操作の開始時」の反復回数を使うためである（HRLHLHPDF40F）。表そのものの SEARCH と SORT も同じである。
   - その項目が集団の中にあり、集団が値を受け取るだけのときは読まない。集団の最大の長さを使うためである。
   - その項目が集団の外にあるとき、集団の書き込みは最小の反復回数の範囲でだけ前の書き込みを終わらせる。残りの要素は数えられないことがあり、そのときは前の値を保つ。
@@ -417,7 +420,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - 1 つの EXTERNAL レコードの 2 つの記述は、バイトで比べる。
   - ファイルの間はたどらない：EXTERNAL の項目のレコード、または EXTERNAL のファイルのレコードは、その `DataItem` の `unknown` に `external` を持つ。メソッドの中でも同じである。別のファイルのプログラムがそれを読み書きできる。
   - そのような項目を、自分の名前でもそれを使うプログラム（またはそのようなプログラムを呼ぶプログラム）に参照で渡す CALL は、`unknown` に `alias` を持つ：一方の名前による読み書きは、もう一方の名前については示さない。
-  - 同じ記憶域を 2 か所で参照渡しする CALL や INVOKE も `alias` を持つ（`USING A A`、集団とその中の項目など、HRLHLHPDF804）：呼ばれるプログラムは、一方のパラメーターで書いたものをもう一方で読むことがある。呼ばれるプログラムが読むだけのときも示す。リテラルから重ならないとわかる部分（`T(1) T(2)`、`A(1:4) A(5:4)`）と IBM MQ の呼び出しは除く。メソッドの後の括弧の中の引数（`OB::M(A A)`）は INVOKE の引数と同じである。
+  - 同じ記憶域を 2 か所で参照渡しする CALL や INVOKE も `alias` を持つ（`USING A A`、`INVOKE A AS C "m" USING A`、集団とその中の項目など、HRLHLHPDF804）：呼ばれるプログラムは、一方のパラメーターで書いたものをもう一方で読むことがある。呼ばれるプログラムが読むだけのときも示す。リテラルから重ならないとわかる部分（`T(1) T(2)`、`A(1:4) A(5:4)`）と IBM MQ の呼び出しは除く。メソッドの後の括弧の中の引数（`OB::M(A A)`）は INVOKE の引数と同じである。
 - 形式 12 からは、読み取りに届く書き込みはその集合である `Definitions` 頂点を通る：`書き込み -DEFINES_INTO-> Definitions -REACHES-> 読み取り`。同じ項目を同じ書き込みが届く読み取りはこの頂点を共有するので、グラフは書き込みと読み取りの組ごとの辺の代わりに、各集合を一度だけ持つ。
   - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が得られ、違うのは後の形式が正した三つ組だけである（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](speed.md#圧縮と速度)の生成プログラムでもテストした）。
   - `item` は頂点にある：読まれる項目である。読み取りは、読む項目のうち書き込みが届くものごとに、その項目の集合から `REACHES` を 1 本持つ。形式 11 は 1 つの書き込みが 1 つの読み取りに複数の項目で届くとき `REACHES[<項目の ID>]` を書いたが、形式 12 では項目ごとに集合がある。
@@ -599,7 +602,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `sql-name`：列がどの表のものか、またはどの表を変更するかがテキストからわからない（ほかの名前の辺はある）
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
   - `abend`：HANDLE ABEND LABEL。どの文でのプログラム検査もラベルへ行くが、辺があるのは CICS のコマンドだけ
-  - `abend-program`：HANDLE ABEND PROGRAM。どの文でもタスクが異常終了すると、そのプログラムに制御が移る。そこへの辺はない
+  - `abend-program`：HANDLE ABEND PROGRAM。どの文でもタスクが異常終了すると、そのプログラムに制御が移る。そこへの辺はない。HANDLE ABEND RESET も、LABEL か PROGRAM のある HANDLE ABEND を通らずにプログラムの始まりからそこへ制御が来うるとき、またはプログラムのどこかに PUSH HANDLE か POP HANDLE があるときに、これを持つ。別のプログラムの HANDLE ABEND PROGRAM が指すプログラムでは、次の異常終了でこのプログラムに再び入り、COMMAREA は出たときのままである（SC34-7401-00、p. 372）
   - `handle-label`：HANDLE が、プログラムにない段落や節を指す（その登録集がないときなど）。そこへの辺はない
   - `handle-condition`：HANDLE または IGNORE CONDITION が、マニュアルのどのコマンドにもない条件を指す。その後の RESP も NOHANDLE もない各コマンドから、そのラベルへの辺がある
   - `option`：Micro Focus の FDCLEAR が拒否された（`"2"`、`"3"`、SELECT 文の間に書いたとき）。WRITE は（`"2"` では OPEN も）レコード領域を消去するかもしれない。両方の値が後の読み取りに届く
@@ -610,7 +613,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `use-reporting`：USE BEFORE REPORTING の手続きを実行する GENERATE または TERMINATE（HRLHLHRWRI11）。その手続きへの辺も、それを通る `REACHES` もない
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   - `user-function`：ユーザー関数（Micro Focus の `FUNCTION-ID`）を参照する文。その関数への辺はなく、関数が引数をどう変えるかも示さない
-  - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）。Pro\*COBOL では、SQLDA を使う文と、REF を使う文や REF を持ちうる記述子の名前が項目にある文も同じである
+  - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）。Pro\*COBOL では、SQLDA を使う文と、REF を使う文や REF を持ちうる記述子の名前が項目にある文も同じである。Db2 と OpenESQL では、SQLDA を使う OPEN、FETCH、EXECUTE である
   - `oraca-text`：ORACA=YES のとき、OPEN、CLOSE、ROLLBACK のように、そのテキストを ORACA が受け取るかどうかをどのページも述べていない文（8-20）
   - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL、または同じ記憶域を 2 か所で渡す CALL か INVOKE。一方の名前で書き、もう一方の名前で読むことがあり、それは `REACHES` にない（[データフロー](#データフロー)）
   - `linkage-memory`（Micro Focus）：文が、プログラムのどの名前も示さないバイトを使うことがある。次のものに付く
@@ -642,6 +645,15 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | 連絡節の項目を越えることがある `L(1:N)`（Micro Focus） | 何も示さない | その文の `unknown` に `linkage-memory` |
 | `CALL`、メソッド、参照渡しの節、利用者関数に渡した項目、または `ADDRESS OF` を取った項目の記憶域にほかの項目があり、項目を越えることのあるものがプロジェクトにある場合（Micro Focus） | 何も示さない | その文とほかの項目の `unknown` に `linkage-memory` |
 | ユーザー関数、すなわち `FUNCTION-ID` の参照（Micro Focus） | 何も示さない | 文の `unknown` に `user-function`、参照渡しの引数は `update` |
+| `INVOKE A AS C "m"`、A はオブジェクト参照でない（Micro Focus） | `read` | `update`。A が引数か RETURNING の項目でもあれば `unknown` に `alias` |
+
+結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 25 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
+
+| ソースにあるもの | 古い版の Cobaltite | 現在 |
+| --- | --- | --- |
+| Db2 か OpenESQL の EXEC SQL の SQLDA | `any`、コロンがなければ `USES` なし | DESCRIBE と PREPARE は `update`、OPEN、FETCH、EXECUTE は `read` と `unknown` の `address`。コロンがなくても同じ |
+| INTO の先がロケーターか SQL-ROWID の `SELECT`、`FETCH`、`RETURNING`（Pro\*COBOL） | `write` | `update` |
+| ほかのプログラムの出口プログラムになりうるプログラムの HANDLE ABEND RESET | 何も示さない | `unknown` に `abend-program` |
 
 形式 24 は Oracle の文の中のパスワードを `***` とする（[パスワード](#パスワード)）。ほかに下の 2 つ目の表の違いがある。
 

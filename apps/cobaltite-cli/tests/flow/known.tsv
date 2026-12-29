@@ -1,13 +1,7 @@
 cause	edge	has	verbs	writers	kinds	in	shown by
-handlers	reaches	no-path	DISPLAY	MOVE	linkage	cics-abend-exit-reset-ibm	cics-abend-exit-reset-ibm
 debugging	reaches	no-path	*	*	working-storage	debugging|DB101A|DB104A|DB105A|DB201A|DB202A|DB203A|DB204A|DB205A	debugging
+debugging	reaches	no-path	MOVE|IF|INSPECT|ADD|SET	SET	index	DB105A	DB105A
 debugging	reaches	no-path	MOVE	WRITE	file	DB202A	DB202A
-index-names	read	-	*	-	index|below:index	*	index-names
-index-names	write	-	SET|SEARCH|PERFORM	-	index|below:index	*	index-names
-later-call	reaches	later-call	*	*	linkage	*	calls
-global-across-call	read	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
-global-across-call	write	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
-global-across-call	write	read	CALL	-	below:working-storage	giving-subscript-global-mf	giving-subscript-global-mf
 depending-on	read	-	*	-	count|below:count	*	odo
 depending-on	read	write	EXEC SQL|READ	-	count	*	sql-places-ibm
 after-a-table	reaches	-	DISPLAY	MOVE|OPEN|READ|WRITE	working-storage	dli-depending-ibm|file-places-ibm|odo	odo
@@ -15,25 +9,18 @@ sort-status	reaches	ended	DISPLAY	CLOSE	working-storage	sort	sort
 debugging	read	write	WRITE	-	file	DB202A	DB202A
 screens	read	-	ACCEPT|DISPLAY	-	working-storage	screens-section-gc|screens-section-mf	screens-section-gc
 accept-old-contents	read	write	ACCEPT	-	working-storage	*	screens-accept-mf
-exec-sql	read	any	EXEC SQL	-	working-storage|count	*	sql-ibm
-exec-sql	write	any	EXEC SQL	-	working-storage	*	sql-ibm
-link-commarea	write	read	EXEC CICS	-	working-storage	cics-link-described-ebcdic-mf	cics-link-described-ebcdic-mf
 address-of	write	-	*	-	address|below:address	*	pointers-ibm
 address-of	read	-	CALL	-	address	returning-address-header-mf|returning-address-header-none-mf	returning-address-header-mf
-invoke	write	read	INVOKE	-	below:working-storage	invoke-returning-asked-mf|invoke-returning-subscript-mf	invoke-returning-asked-mf
 signs-in-the-source	write	read	MOVE	-	working-storage	zoned-moves-gc	zoned-moves-gc
 depending-on	read	-	MOVE	-	working-storage	registers-rm	registers-rm
-reports	read|write	no-statement	-	-	*	report|report-mf|rwhardpage-hardpg1-mf|rwhardpage-hardpg2-mf|RW101A|RW102A|RW103A|RW104A	report-mf
 debugging	read|write	no-statement	-	-	register	arguments|debugging|described|DB101A|DB102A|DB104A|DB105A|DB201A|DB204A	debugging
-sqlda	write	-	EXEC SQL	-	register	sql-arrays-ibm|sql-ibm	sql-ibm
-lob-locators	read	write	EXEC SQL	-	working-storage	sql-oracle-lob-measured|sql-oracle-lob-refused	sql-oracle-lob-measured
 depending-on	read	write	EXEC DLI|MOVE	-	count	dli-depending-ibm	dli-depending-ibm
 cics-below	read	-|write	CALL	-	below:register	cics-ibm|cics-return-ibm	cics-ibm
-communication	reaches	-	SEND|RECEIVE|ENABLE|DISABLE|ACCEPT	SEND|RECEIVE|ENABLE|DISABLE|ACCEPT	communication	mcs|CM101M|CM102M|CM103M|CM104M|CM105M|CM201M|CM202M|DB205A	mcs
 address-of	read	-	CALL|GOBACK	-	address	*	address-passed	reads
-reports	read|write	no-statement	-	-	*	mf/dfl075|mf/dfl281|mf/dfl747|mf/dfl748|mf/dfl749|mf/dfl750|mf/dfl751|mf/dfl753|mf/dfl754|mf/dfl757|mf/dfl758	mf/dfl075	reads
+reports	read|write	no-statement	-	-	*	mf/dfl075|mf/dfl281|mf/dfl747|mf/dfl748|mf/dfl749|mf/dfl750|mf/dfl751|mf/dfl753|mf/dfl754|mf/dfl757|mf/dfl758|report|report-mf|rwhardpage-hardpg1-mf|rwhardpage-hardpg2-mf	mf/dfl075	reads
 returning	read	-|no-statement	GOBACK|-	-	linkage	recursive-ibm|returning-address-ibm|returning-edited-ibm|returning-subscript-depending-ibm|returning-subscript-ibm	recursive-ibm	reads
 debugging	read	write	MOVE	-	working-storage	debugging	debugging	reads
 depending-on	read	any	SORT|MERGE	-	working-storage	mf/dfl026|mf/dfl027	mf/dfl026	reads
 initialize	read	write	INITIALIZE	-	working-storage	mf/dfl615	mf/dfl615	reads
 function-length	read	length	MOVE	-	working-storage	mf/dfl627	mf/dfl627	reads
+search-all	read	write	SEARCH	-	index	mf/dfl005|mf/dfl624	mf/dfl005	reads

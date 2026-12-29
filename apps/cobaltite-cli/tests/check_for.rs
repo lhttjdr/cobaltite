@@ -635,8 +635,8 @@ fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
 fn unused_values_as_the_guide_tells() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n"));
-    // The examples of DAT002, of CURSOR IS and of storage which is passed have tests of their own.
-    let pages = pages.map(|p| p.split("\n## ").filter(|s| ["pays", "asks", "gives"].iter().all(|n| !s.contains(&format!("program-id. {n}.")))).collect::<Vec<_>>().join("\n## "));
+    // The examples of DAT002, of CURSOR IS, of INVOKE ... AS and of storage which is passed have tests of their own.
+    let pages = pages.map(|p| p.split("\n## ").filter(|s| ["pays", "asks", "sends", "gives"].iter().all(|n| !s.contains(&format!("program-id. {n}.")))).collect::<Vec<_>>().join("\n## "));
     let programs = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>());
     assert!(programs[0].len() == 6 && programs.iter().all(|p| *p == programs[0]));
     let work = std::env::temp_dir().join(format!("cobaltite-unused-values-{}", std::process::id()));
@@ -942,5 +942,57 @@ fn groups_and_for_of_pro_cobol_4_17_7_13_usq137() {
     let into = edges.iter().filter(|e| e["label"] == "DEFINES_INTO" && e["start"]["id"] == "statement:G//#1");
     let reaches = |d: &Value| edges.iter().any(|e| e["label"] == "REACHES" && e["start"]["id"] == d["end"]["id"] && e["end"]["id"] == "statement:G//#2");
     assert!(into.into_iter().any(reaches), "{graph}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `docs/using/unused-values.md`: the item of INVOKE ... AS, which the method can read and set, has the remarks which each language tells
+/// (DFL-866, 868, 873; clintr0k of Server Express 4.0 SP2; 18.2.2 of opfwin, Server Express 2.0).
+#[test]
+fn data_of_invoke_as_as_the_guide_tells_clintr0k() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let sections = ["", "zh/", "ja/"].map(|l| {
+        let page = std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n");
+        page.split("\n## ").find(|s| s.contains("program-id. sends.")).unwrap().to_string()
+    });
+    let programs = sections.each_ref().map(|s| s.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0);
+    assert!(programs.iter().all(|p| *p == programs[0]));
+    let early = "EARLY is used before it is given a value";
+    let called = "the programs which prog names are not all known: PROG is set by INVOKE; it can name OLDP";
+    for s in &sections {
+        assert!(s.contains("`cobaltite check --dialect MF`") && s.contains(&format!("| `early` | `{early}` |")) && s.contains(&format!("| `prog` | `{called}` |")), "{s}");
+    }
+    let dir = folder("sends", &[("sends.cbl", programs[0])]);
+    for command in ["check", "lint"] {
+        let out = cobaltite(&dir, &[command, "--dialect", "MF", "sends.cbl"]);
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        let mut found: Vec<&str> = text.lines().filter(|l| l.contains("[DAT") || l.contains("[CAL")).collect();
+        found.sort_by_key(|l| l.contains("[CAL"));
+        assert!(found.len() == 2 && found[0].contains(early) && found[0].contains("[DAT002]") && found[1].contains(called) && found[1].contains("[CAL001]"), "{command}: {text}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// DFL-872 and 877. A program which gives its parameter to INVOKE ... AS can set it (clintr0k); an SQLDA without a colon which is not
+/// described is told as one with it, as uncertain where a copybook was not read (SC27-8859-02, p. 1985).
+#[test]
+fn a_parameter_of_invoke_as_and_an_sqlda_which_is_not_described() {
+    let called = program("", "K2", "       01 C OBJECT REFERENCE.\n       01 Q PIC X(4) VALUE \"NEW\".\n       LINKAGE SECTION.\n       01 LK PIC X(4).\n", "           INVOKE LK AS C \"setValue\" USING Q.\n           GOBACK.\n");
+    let called = called.replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING LK.");
+    let calls = program("", "K1", "       01 X PIC X(4).\n", "           CALL \"K2\" USING X.\n           DISPLAY X.\n           STOP RUN.\n");
+    let sqlda = |name: &str, copy: &str| program("", "D1", &format!("{copy}       01 N PIC 9.\n"), &format!("           EXEC SQL DESCRIBE S2 INTO {name} END-EXEC.\n           STOP RUN.\n"));
+    let dir = folder("invoke-as", &[("K1.cbl", calls), ("K2.cbl", called), ("P.cbl", sqlda("DA", "")), ("PC.cbl", sqlda(":DA", "")), ("Q.cbl", sqlda("DA", "       COPY NOBOOK.\n")), ("QC.cbl", sqlda(":DA", "       COPY NOBOOK.\n"))]);
+    let texts = |args: &[&str]| -> Vec<String> {
+        let out = cobaltite(&dir, &[&["check", "--json"], args].concat());
+        let all: Value = serde_json::from_slice(&out.stdout).unwrap();
+        all["diagnostics"].as_array().unwrap().iter().map(|d| format!("{} {}", d["severity"].as_str().unwrap(), d["text"].as_str().unwrap())).filter(|t| t.contains("X is") || t.contains("DA is")).collect()
+    };
+    assert!(texts(&["--dialect", "mf", "K1.cbl", "K2.cbl"]).is_empty());
+    for options in [&["--dialect", "ibm"][..], &["--dialect", "mf", "--sql", "openesql"]] {
+        let of = |file: &str| texts(&[options, &[file]].concat());
+        let (plain, copied) = (of("P.cbl"), of("Q.cbl"));
+        assert!(plain.len() == 1 && plain[0].ends_with(" DA is not defined"), "{plain:?}");
+        assert!(copied.len() == 1 && copied[0].contains("DA is not defined (it may be in a copybook or other text which was not understood)"), "{copied:?}");
+        assert_eq!((of("PC.cbl"), of("QC.cbl")), (plain, copied), "{options:?}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

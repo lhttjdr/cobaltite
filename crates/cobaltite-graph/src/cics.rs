@@ -217,6 +217,12 @@ pub(crate) fn unknowns(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
             tell("handle-condition");
         }
     }
+    // The exit which HANDLE ABEND RESET makes active again can be this program itself, which has no edge to its entry for that.
+    for step in super::handles::resets_of_outside(&p.flow) {
+        if let StepKind::Statement(t) = &p.flow.steps[step].kind {
+            out.entry(Rc::as_ptr(t)).or_default().push("abend-program");
+        }
+    }
     // HANDLE ABEND LABEL: any statement may end with a program check (SC34-7401-00, p. 372), and only
     // the commands have an edge to the label.
     for s in &p.flow.steps {

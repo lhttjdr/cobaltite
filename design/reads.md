@@ -58,6 +58,7 @@ What a statement reads and writes is known twice. `access` in `cobaltite-semanti
 - **A number of EXEC CICS in an item** is any use: a command can take it, give it back or both, as LENGTH.
 - **STRING and UNSTRING keep** what they do not fill. The checks of cobaltite-ir look at these items before the statement; the statement does not read them, and the graph has that the write may keep them.
 - **A special register** is asked for as in [flow-trace.md](flow-trace.md#decisions).
+- **What is right although the edge is missing**: only the rule `index-name` of [flow-trace.md](flow-trace.md#what-is-right-although-the-edge-is-missing). The others need a fact of a run, so reports and arguments of FUNCTION LENGTH stay lines of `known.tsv`. An argument of a CALL which the graph lost is found here also where the called program does not touch it.
 - **Options from the command, not from the test**: the programs are lowered as `run` does it, with their directives, rules and copybooks.
 
 ## Known limits

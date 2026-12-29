@@ -15,6 +15,8 @@
 | Pro\*COBOL：`EXECUTE ... USING` のホスト変数で、準備したテキストが値を与えうるもの：PL/SQL ブロック、`CALL`、`RETURNING`、またはファイルの中でリテラルでないテキスト | ほかで値を得なければ `DAT003` | 指摘なし |
 | Micro Focus：`INVOKE` の `RETURNING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：メソッドが項目をその値とともに受け取る |
 | Micro Focus：メソッドの後の括弧の中の引数 `OB::M(A)` | A が値を得ることがなければ `DAT003` | `INVOKE OB "M" USING A` と同じく指摘なし：メソッドが値を与えることがある。`BY VALUE`、`BY CONTENT`、式の中は以前と同じ |
+| Micro Focus：`INVOKE A AS C "m"` の項目 | ほかで A が値を得なければ `DAT003`。A がそれまで指していたプログラムに `CAL002` | 指摘なし：メソッドは A を読むことも、値を与えることもある。その前に A を使えば `DAT002`、後の `CALL A` には `CAL001`（[例](#違う指摘invoke--as-の項目)） |
+| Db2 と OpenESQL：コロンのない SQLDA（`DESCRIBE S1 INTO DA` など） | DA を指す文がないかのように、`SQLN` に `DAT001`、`SQLD` に `DAT003` | `:DA` と同じく指摘なし。DA の記述がなければ `DA is not defined` |
 | Micro Focus：添字付きの `T(1)::E(2)` | 表 T も同じように使われたものとし、`COMPUTE` の後の E には指摘なし | `E(1 2)` と同じ：E と T のほかの項目に `DAT001`、`DAT003` |
 | Micro Focus：プロパティの `GETTER` と `SETTER` の後の文 | 指摘なし | メソッドと同じく `DAT001`、`DAT003` |
 | Micro Focus：`SELF::N` | ほかで N を名指さなければ `lint` が `DAT010`（参照されない） | 指摘なし：N は参照されている |
@@ -28,7 +30,8 @@
 - Micro Focus：プログラム、メソッド、節、利用者関数が受け取る項目の隣の項目：指摘は残り、後に[語句](#指摘に付く語句プログラムに渡した記憶域)が付きます。
 - このような `CALL` の `RETURNING` の後の項目が値を得るのは、プログラムの終了時です（HRLHLHPDF804）。
 - ストアドプロシージャの引数（`CALL P(:A)` の `:A` など）は読まれることも書かれることもあるので、指摘はありません。
-- 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9、6-16、9-22、HRLHLHDPF602、HRLHLHPDF801、HRLHLHEXAM04、HRLHLHCLANU045F001、Enterprise Developer 11.0 の GUID-DC9A6B61 と GUID-C5989ABA、RM/COBOL Language Reference 12 の p. 283。
+- INVOKE がどのメソッドを指すかは見ないので、メソッドが A を読むだけのとき（"size" など）も `DAT003` は出ません。
+- 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9、6-16、9-22、HRLHLHDPF602、HRLHLHPDF801、HRLHLHEXAM04、HRLHLHCLANU045F001、Enterprise Developer 11.0 の GUID-DC9A6B61 と GUID-C5989ABA、RM/COBOL Language Reference 12 の p. 283、Server Express 4.0 SP2 の clintr0k、Db2 12 for z/OS SQL Reference SC27-8859-02 の p. 1985、Enterprise Developer 11.0 の ELF1742952514882。
 
 ## 新しい指摘：CALL に同じ項目が 2 回ある場合
 
@@ -224,6 +227,43 @@
 | `cur` | `CUR is given a value, but it is never used` | 指摘なし |
 
 `accept answer` は画面からの入力ではないので、カーソルは `cur` の位置に移りません。画面を使うつもりなら `accept answer at 0101` と書けば、指摘は消えます。そうでなければ `cur` とその句を取り除きます。画面名、`AT`、`FROM CRT`、`WITH`、`MODE IS BLOCK`、`EXCEPTION` 句のどれかがある `ACCEPT` は画面からの入力です。プログラムに `CONSOLE IS CRT` がある場合も同じです。
+
+## 違う指摘：INVOKE ... AS の項目
+
+```cobol
+       identification division.
+       program-id. sends.
+       data division.
+       working-storage section.
+       01 c        object reference.
+       01 new-text pic x(8) value "NEWP".
+       01 shown    pic x(8).
+       01 early    pic x(8).
+       01 prog     pic x(8).
+       procedure division.
+           invoke shown as c "setValue" using new-text
+           display shown
+           display early
+           invoke early as c "setValue" using new-text
+           move "OLDP" to prog
+           invoke prog as c "setValue" using new-text
+           call prog using shown
+           stop run.
+       end program sends.
+       identification division.
+       program-id. oldp.
+       procedure division.
+           goback.
+       end program oldp.
+```
+
+| 項目 | `cobaltite check --dialect MF` | 古い版 |
+| --- | --- | --- |
+| `shown` | 指摘なし | `SHOWN is used, but never given a value` |
+| `early` | `EARLY is used before it is given a value` | `EARLY is used, but never given a value` |
+| `prog` | `the programs which prog names are not all known: PROG is set by INVOKE; it can name OLDP` | `OLDP has only 0 parameters, but gets 1 argument` |
+
+"setValue" は項目に値を与えます。そのため `shown` には値があり、`early` は表示が早すぎ、`call prog` は `oldp` 以外のプログラムを呼ぶことがあります。`early` には `display` の前に値を与えてください。`prog` が指しうるどのプログラムもその引数を受け取るなら、`prog` を変える必要はありません。
 
 ## 指摘に付く語句：プログラムに渡した記憶域
 

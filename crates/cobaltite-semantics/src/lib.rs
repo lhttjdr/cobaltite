@@ -95,6 +95,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use index_items::with_index_names;
 pub use initialize::initialized;
+pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, leaves_its_table, measures, share_storage, undecided, Access, Use};
 pub use cobaltite_core::trees::is_left;

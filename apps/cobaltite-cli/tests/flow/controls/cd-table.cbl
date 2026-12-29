@@ -1,0 +1,22 @@
+      * An output CD with two destinations.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CDTABLE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(33) VALUE "HELLO".
+       COMMUNICATION SECTION.
+       CD O FOR OUTPUT
+           DESTINATION COUNT IS OCNT
+           TEXT LENGTH IS OLEN
+           STATUS KEY IS OSTAT
+           DESTINATION TABLE OCCURS 2 TIMES
+           ERROR KEY IS OERR
+           SYMBOLIC DESTINATION IS ODEST.
+       PROCEDURE DIVISION.
+           MOVE 2 TO OCNT.
+           MOVE 5 TO OLEN.
+           MOVE "ORDERS" TO ODEST(1).
+           MOVE "ORDERS" TO ODEST(2).
+           SEND O FROM X WITH EMI.
+           DISPLAY OSTAT OERR(2).
+           STOP RUN.

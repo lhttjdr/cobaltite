@@ -13,6 +13,13 @@ const REGISTERS: &[&str] = &["RETURN-CODE", "SORT-", "XML-", "JSON-", "DEBUG-", 
 /// longer shows it, the line goes.
 const KNOWN: &str = include_str!("known.tsv");
 
+/// The fields of the CD areas.
+const CD_FIELDS: &str = include_str!("cd_fields.tsv");
+
+/// The rules of "What is right although the edge is missing" in design/flow-trace.md, as [`Counts::right`] has them.
+#[allow(dead_code)] // nist.rs only prints what it needed.
+pub const RULES: [&str; 9] = ["index-name", "inside", "external", "report", "control", "xctl", "inside, pairs", "later-call", "fields"];
+
 /// A line of `known.tsv`. Each field has alternatives, separated by `|`; `*` is any.
 struct Known {
     /// Only the lowered program shows it, not a run ([`By::Reads`]).
@@ -76,6 +83,12 @@ pub fn differences_by(found: &Found, by: By) -> Vec<String> {
         }
     }
     out
+}
+
+/// The rules of [`RULES`] which no program of a whole run needed: such a one is to go.
+#[allow(dead_code)] // Only flow_trace.rs has a program for each.
+pub fn unneeded(all: &Counts) -> Vec<String> {
+    RULES.iter().filter(|r| !all.right.contains_key(**r)).map(|r| format!("no program needs the rule {r} of design/flow-trace.md")).collect()
 }
 
 /// The programs which the lines of `known.tsv` need.
@@ -149,6 +162,8 @@ pub struct Counts {
     pub reaches: usize,
     /// What the run shows and `unknown` of the graph tells that it is not there.
     pub told: usize,
+    /// What is right although the edge is missing, by the rule which says so ([`RULES`]).
+    pub right: BTreeMap<&'static str, usize>,
     /// Edges of the graph which the run did not show.
     pub more: usize,
     /// What the run did and nothing was compared with, by why, access and verb: each statement once.
@@ -174,6 +189,9 @@ impl Counts {
         self.reaches += other.reaches;
         self.told += other.told;
         self.more += other.more;
+        for (rule, n) in &other.right {
+            *self.right.entry(rule).or_default() += n;
+        }
         for (what, n) in &other.skipped {
             *self.skipped.entry(what.clone()).or_default() += n;
         }
@@ -183,6 +201,8 @@ impl Counts {
 struct Statement {
     id: String,
     verb: String,
+    /// In upper case.
+    words: Vec<String>,
     unknown: Vec<String>,
 }
 
@@ -191,8 +211,17 @@ type Extent = (usize, String, usize, usize);
 
 #[derive(Default)]
 struct Graph {
-    /// By file, line, column and COPY.
+    /// By program, file, line, column and COPY: two sources in different folders can have one name.
     statements: HashMap<String, Statement>,
+    names: HashMap<String, String>,
+    /// The index-names, by their ids: the program and the name.
+    indexes: HashMap<String, (String, String)>,
+    /// The items with `external` in `unknown`.
+    external: HashSet<String>,
+    /// The HANDLE ABEND RESET with `abend-program`.
+    resets: Vec<String>,
+    /// The GENERATE and TERMINATE with `use-reporting`: the program, and what each names, with the report after OF or IN.
+    before_reporting: Vec<(String, Vec<(String, Option<String>)>)>,
     sections: HashMap<String, String>,
     without_layout: HashSet<String>,
     /// The names of the special registers which are items of the graph, by their ids.
@@ -228,6 +257,20 @@ fn place(p: &Value, copies: Vec<String>) -> String {
     format!("{}:{}:{} {}", last(p["file"].as_str().unwrap_or_default()), p["line"], p["column"], copies.join(" "))
 }
 
+/// The names in the words of a statement, each with the one after OF or IN: `D1 OF R2`.
+fn names_of(words: &[String]) -> Vec<(String, Option<String>)> {
+    let words: Vec<&str> = words.iter().map(|w| w.trim_end_matches(['.', ','])).collect();
+    let is_of = |w: &str| w == "OF" || w == "IN";
+    let mut out: Vec<(String, Option<String>)> = Vec::new();
+    for (i, w) in words.iter().enumerate().filter(|(_, w)| !is_of(w)) {
+        match (i.checked_sub(1).is_some_and(|before| is_of(words[before])), out.last_mut()) {
+            (true, Some(last)) => last.1 = Some(w.to_string()),
+            _ => out.push((w.to_string(), None)),
+        }
+    }
+    out
+}
+
 /// `PROG` of `statement:PROG//PARA#3`: what is before the section and the paragraph.
 fn program_of(statement: &str) -> &str {
     let name = statement.split_once(':').map_or(statement, |(_, n)| n);
@@ -250,7 +293,15 @@ fn graph(lines: &[Value]) -> Graph {
                 if unknown.iter().any(|u| u == "alter") {
                     g.altered.insert(program_of(&id).to_string());
                 }
-                g.statements.insert(place(p, copies), Statement { id, verb: text(&p["verb"]), unknown });
+                let words: Vec<String> = text(&p["text"]).split_whitespace().map(str::to_uppercase).collect();
+                if unknown.iter().any(|u| u == "abend-program") && words.get(2..5).is_some_and(|w| w == ["HANDLE", "ABEND", "RESET"]) {
+                    g.resets.push(id.clone());
+                }
+                if unknown.iter().any(|u| u == "use-reporting") {
+                    g.before_reporting.push((program_of(&id).to_string(), names_of(&words[1..])));
+                }
+                let at = format!("{} {}", program_of(&id), place(p, copies));
+                g.statements.insert(at, Statement { id, verb: text(&p["verb"]), words, unknown });
             }
             "Program" => {
                 let name = id.trim_start_matches("program:").to_string();
@@ -266,6 +317,14 @@ fn graph(lines: &[Value]) -> Graph {
                 if list(&p["unknown"]).iter().any(|u| u != "external") {
                     g.without_layout.insert(id.clone());
                 }
+                if list(&p["unknown"]).iter().any(|u| u == "external") {
+                    g.external.insert(id.clone());
+                }
+                if p["usage"] == "index-name" {
+                    let of = id.trim_start_matches("data:").rsplit_once('/').map_or("", |(program, _)| program).to_string();
+                    g.indexes.insert(id.clone(), (of, text(&p["name"])));
+                }
+                g.names.insert(id.clone(), text(&p["name"]));
                 if p["special_register"] == true {
                     g.registers.insert(id.clone(), text(&p["name"]));
                 }
@@ -342,6 +401,53 @@ fn bytes(v: &Value) -> Bytes {
     Bytes { program: number("program"), item: v["item"].as_str().map(String::from), name: text(&v["name"]), area: text(&v["area"]), from: number("from"), to: number("to") }
 }
 
+/// A statement below a CALL, on the way to the one which used the bytes.
+struct Step {
+    by: usize,
+    program: usize,
+    item: Option<String>,
+    name: String,
+    area: String,
+}
+
+/// Those of `path`. One which does not name the bytes has no name.
+fn steps(path: &Value) -> Vec<Step> {
+    let number = |v: &Value| v.as_u64().map_or(usize::MAX, |n| n as usize);
+    path.as_array().into_iter().flatten().map(|b| Step { by: number(&b["by"]), program: number(&b["program"]), item: b["item"].as_str().map(String::from), name: text(&b["name"]), area: text(&b["area"]) }).collect()
+}
+
+/// One of the fields of a CD, by `cd_fields.tsv`.
+type Field = (&'static str, Bytes);
+
+/// Why a use which the graph does not have at a statement is right.
+enum Excuse<'a> {
+    /// The other statement has it.
+    By(&'static str, &'a Statement),
+    /// Nothing is there to look up.
+    Always(&'static str),
+}
+
+/// What the graph has of a use.
+struct Has {
+    is_there: bool,
+    /// The accesses which are there; for a CD each field which lacks its own.
+    instead: Vec<(Option<&'static str>, String)>,
+    /// The fields of a CD were asked for in place of its area: how many.
+    fields: Option<usize>,
+}
+
+/// A use which the run shows.
+struct Shown<'a> {
+    site: usize,
+    by: usize,
+    of: &'a Bytes,
+    writes: bool,
+    /// The statement below the CALL which counts for the item: see [`Compared::counts`].
+    named_by: Option<usize>,
+    /// Such a one names it by its own EXTERNAL description.
+    is_external_below: bool,
+}
+
 /// The level 01 or 77 item of an id.
 fn record(id: &str) -> &str {
     id.split('.').next().unwrap_or(id)
@@ -355,6 +461,8 @@ struct Compared<'a> {
     /// Of each program, the words of its source.
     words: Vec<HashSet<String>>,
     run: &'a Value,
+    /// By the statement, what a CALL and the like passes.
+    passes: HashMap<usize, Vec<Bytes>>,
 }
 
 impl Compared<'_> {
@@ -365,8 +473,8 @@ impl Compared<'_> {
         }
         match (self.extents.get(item), &b.item) {
             (Some((program, area, from, to)), _) => *program == b.program && *area == b.area && *from < b.to && b.from < *to,
-            // The run has the register by its name only.
-            (None, None) => self.is_register(item, b),
+            // The run has the register and the index-name by their names only.
+            (None, None) => self.is_register(item, b) || self.is_index(item, b),
             // The run tells no fixed place for it: a level 66 item, or one after an OCCURS DEPENDING ON.
             (None, Some(own)) => record(own) == record(item),
         }
@@ -374,6 +482,12 @@ impl Compared<'_> {
 
     fn is_register(&self, item: &str, b: &Bytes) -> bool {
         b.item.is_none() && self.g.registers.get(item) == Some(&b.name)
+    }
+
+    /// Rule `index-name`: the graph has an item for an index-name.
+    fn is_index(&self, item: &str, b: &Bytes) -> bool {
+        let is_it = |(program, name): &(String, String)| *name == b.name && self.run["programs"][b.program]["id"] == program.as_str();
+        self.g.indexes.get(item).is_some_and(is_it)
     }
 
     /// Whether a program describes an item of this name.
@@ -404,6 +518,7 @@ impl Compared<'_> {
         let is_all = |item: &str| {
             b.item.as_deref() == Some(item)
                 || self.is_register(item, b)
+                || self.is_index(item, b)
                 || self.extents.get(item).is_some_and(|(program, area, from, to)| *program == b.program && *area == b.area && *from <= b.from && b.to <= *to)
         };
         self.g.uses.get(statement).into_iter().flatten().any(|(item, access)| matches!(access.as_str(), "write" | "update") && is_all(item))
@@ -412,6 +527,163 @@ impl Compared<'_> {
     /// The accesses which a statement of the graph has to an item with the bytes.
     fn accesses(&self, statement: &str, b: &Bytes) -> BTreeSet<&str> {
         self.g.uses.get(statement).into_iter().flatten().filter(|(item, _)| self.covers(item, b)).map(|(_, access)| access.as_str()).collect()
+    }
+
+    /// For a statement which uses the area of a CD: the fields which it reads and those which it sets, as far as the bytes have them and
+    /// they have a name, or a record after the CD describes the area again. The error key and the name of each destination.
+    fn fields_of_cd(&self, s: &Statement, b: &Bytes) -> Option<[Vec<Field>; 2]> {
+        // Not a record behind the CD, which can be as long: `SEND O FROM BREC` uses that as any item.
+        let id = b.item.as_deref().filter(|id| list(&self.run["programs"][b.program]["cds"]).iter().any(|cd| cd == id))?;
+        let (program, area, from, to) = self.extents.get(id)?;
+        let kind = match to - from {
+            87 => "input",
+            33 => "i-o",
+            size if size > 10 && (size - 10) % 13 == 0 => "output",
+            _ => return None,
+        };
+        let has = |word: &str| s.words.iter().any(|w| w == word);
+        let lines = || CD_FIELDS.lines().filter(|l| !l.starts_with('#')).map(|l| l.split('\t').collect::<Vec<&'static str>>());
+        let terminal = if has("TERMINAL") { "yes" } else { "no" };
+        let row = lines().find(|l| l[0] == "statement" && l[1] == kind && l[2] == s.verb && (l[3] == "-" || l[3] == terminal))?;
+        let others = || self.extents.iter().filter(|(i, (p, a, f, t))| *i != id && p == program && a == area && f < to && from < t);
+        let is_described = others().any(|(i, _)| record(i) != record(id));
+        let field = |name: &'static str| -> Vec<Field> {
+            let l = lines().find(|l| l[0] == "bytes" && l[1] == kind && l[2] == name).unwrap_or_else(|| panic!("tests/flow/cd_fields.tsv: no bytes of {name}"));
+            let start = from + l[3].parse::<usize>().unwrap();
+            let end_of_field = l[4].parse::<usize>().unwrap();
+            let end = start + end_of_field;
+            let is_named = || others().any(|(i, (_, _, f, t))| *f == start && *t >= end && self.g.names.get(i).is_some_and(|n| n != "FILLER"));
+            if !is_described && !is_named() {
+                return Vec::new();
+            }
+            // Those of a table go up to the end of the area.
+            let ends = if matches!(name, "ERROR" | "DESTINATION") { *to } else { end };
+            let at = (start..ends).step_by(13).map(|start| (start, start + end_of_field)).filter(|&(start, end)| start < b.to && b.from < end);
+            at.map(|(from, to)| (name, Bytes { program: *program, item: None, name: name.into(), area: area.clone(), from, to })).collect()
+        };
+        let of = |list: &'static str| list.split(' ').flat_map(field).collect();
+        Some([of(row[4]), of(row[5])])
+    }
+
+    /// What the graph has of a use by a statement. `either`: in whatever way.
+    fn has(&self, s: &Statement, b: &Bytes, writes: bool, either: bool) -> Has {
+        let look = |b: &Bytes| {
+            let all = self.accesses(&s.id, b);
+            let is_there = either && !all.is_empty() || all.iter().any(|a| *a == "update" || *a == if writes { "write" } else { "read" });
+            (is_there, all.into_iter().collect::<Vec<_>>().join("+"))
+        };
+        match self.fields_of_cd(s, b).filter(|_| !either) {
+            Some(fields) => {
+                let lost = fields[usize::from(writes)].iter().map(|(name, b)| (*name, look(b))).filter(|(_, (is_there, _))| !is_there);
+                let instead: Vec<_> = lost.map(|(name, (_, has))| (Some(name), has)).collect();
+                Has { is_there: instead.is_empty(), instead, fields: Some(fields[usize::from(writes)].len()) }
+            }
+            None => {
+                let (is_there, has) = look(b);
+                Has { is_there, instead: vec![(None, has)], fields: None }
+            }
+        }
+    }
+
+    /// Whether what a statement below names is the item itself, not a parameter or another item which has its bytes. The id of an item has its
+    /// program. An index-name and the record area of a file, which the run names by the file, have no item: they are the same by their
+    /// names. A special register is neither.
+    fn is_same_item(&self, b: &Bytes, item: Option<&str>, name: &str) -> bool {
+        let is_register = || !self.index_names[b.program].contains(name) && REGISTERS.iter().any(|r| name.starts_with(r));
+        b.item.as_deref() == item && (item.is_some() || b.name == name && !is_register())
+    }
+
+    /// Whether the statement passes some of the bytes itself, by reference or as its item of RETURNING.
+    fn is_passed(&self, site: usize, b: &Bytes) -> bool {
+        self.passes.get(&site).into_iter().flatten().any(|p| p.program == b.program && p.area == b.area && p.from < b.to && b.from < p.to)
+    }
+
+    /// The statement of a way below a CALL which has the `USES` of the item: of those which name the item itself, by the name of each, the
+    /// innermost which passes it on, or which is the last and so uses it. Another one names it only to find something, as a subscript.
+    fn counts<'p>(&self, b: &Bytes, way: impl DoubleEndedIterator<Item = (usize, bool)> + ExactSizeIterator + 'p) -> Option<usize> {
+        way.rev().enumerate().find(|&(i, (by, is_named))| is_named && (i == 0 || self.is_passed(by, b))).map(|(_, (by, _))| by)
+    }
+
+    /// The rules `inside`, `external`, `report`, `control` and `xctl`, for a use which the statement of the graph lacks.
+    fn excuse<'s>(&self, sites: &[(Option<&'s Statement>, String)], u: &Shown) -> Option<Excuse<'s>> {
+        let (s, b) = (sites[u.site].0, u.of);
+        let has_it = |site: usize| sites[site].0.filter(|s| self.has(s, b, u.writes, false).is_there);
+        if !self.is_passed(u.site, b) {
+            if let Some(below) = u.named_by.and_then(has_it) {
+                return Some(Excuse::By("inside", below));
+            }
+            if u.is_external_below && b.item.as_ref().is_some_and(|i| self.g.external.contains(i)) {
+                return Some(Excuse::Always("external"));
+            }
+        }
+        // A statement is by itself, and that one lacks the use.
+        if let Some(by) = has_it(u.by) {
+            return Some(Excuse::By("report", by));
+        }
+        if self.is_control(sites, u) {
+            return Some(Excuse::Always("control"));
+        }
+        let is_xctl = |s: &Statement| s.words.get(..3).is_some_and(|w| w == ["EXEC", "CICS", "XCTL"]) && self.has(s, b, false, false).is_there;
+        let is_working = || b.item.as_ref().and_then(|i| self.g.sections.get(i)).is_some_and(|x| x == "working-storage");
+        // It has the read, so what it lacks is a write.
+        (s.is_some_and(is_xctl) && is_working()).then_some(Excuse::Always("xctl"))
+    }
+
+    /// The run puts the prior value of a control there for a footing, and takes the value back, at the first group entry of the report. At
+    /// TERMINATE the footings get what the last GENERATE has saved.
+    fn is_control(&self, sites: &[(Option<&Statement>, String)], u: &Shown) -> bool {
+        let site = &self.run["sites"][u.site];
+        let Some(item) = &u.of.item else { return false };
+        // A site has its program.
+        let reports = self.run["programs"].as_array().unwrap().iter().flat_map(|p| p["reports"].as_array().into_iter().flatten());
+        reports.filter(|r| list(&r["controls"]).contains(item)).any(|r| {
+            let is_first = r["first"] == *site;
+            let is_footing = r["footings"].as_array().unwrap().contains(site);
+            let ends = sites[u.by].0.is_some_and(|s| s.verb == "TERMINATE");
+            u.writes && is_first || !u.writes && ends && (is_first || is_footing)
+        })
+    }
+
+    /// Rule `later-call`: the program which called has a pair of the same two statements, through its CALLs.
+    fn is_pair_of_caller(&self, r: &Value) -> bool {
+        let of = |r: &Value, side: &str| -> Vec<usize> {
+            let own = r[format!("by_{side}").as_str()].as_u64();
+            let path = r[format!("{side}_path").as_str()].as_array().into_iter().flatten();
+            own.into_iter().chain(path.filter_map(|b| b.as_u64().or_else(|| b["by"].as_u64()))).map(|n| n as usize).collect()
+        };
+        let (writer, reader) = (of(r, "writer"), of(r, "reader"));
+        self.run["reaches"].as_array().unwrap().iter().any(|x| of(x, "writer").get(1..) == Some(&writer[..]) && of(x, "reader").get(1..) == Some(&reader[..]))
+    }
+
+    /// Whether `use-global` tells that a pair has no edge: a side goes from a statement with that word to one of a program around its own, so
+    /// that this is in the USE GLOBAL procedure which it performs. For a later call that can be the statement which entered the activation; the
+    /// record has it only for such a pair.
+    fn is_through_use_global(&self, sites: &[(Option<&Statement>, String)], r: &Value) -> bool {
+        let program = |site: usize| self.run["sites"][site]["program"].as_str().unwrap();
+        let performs = |from: usize, to: usize| {
+            let is_told = sites[from].0.is_some_and(|s| s.unknown.iter().any(|u| u == "use-global"));
+            is_told && program(from).strip_prefix(program(to)).is_some_and(|rest| rest.starts_with('/'))
+        };
+        ["writer", "reader"].iter().any(|side| {
+            let entered = r[format!("entered_{side}").as_str()].as_u64();
+            let path = r[format!("{side}_path").as_str()].as_array().into_iter().flatten().filter_map(|b| b.as_u64().or_else(|| b["by"].as_u64()));
+            let way: Vec<usize> = entered.into_iter().chain(r[*side].as_u64()).chain(path).map(|n| n as usize).collect();
+            way.windows(2).any(|w| performs(w[0], w[1]))
+        })
+    }
+
+    /// Whether `use-reporting` tells it: a side is in a USE BEFORE REPORTING section, which a statement for that report performs.
+    fn is_before_reporting(&self, r: &Value) -> bool {
+        let sides = [&r["writer"], &r["reader"]].map(|n| &self.run["sites"][n.as_u64().unwrap() as usize]);
+        let is_performed = |x: &Value| x["procedures"].as_array().unwrap().iter().any(|p| sides.contains(&p));
+        // The report itself, by its name, or that of a group of it.
+        let is_named = |x: &Value, (name, of): &(String, Option<String>)| list(&x["names"]).contains(name) && of.as_ref().is_none_or(|of| x["names"][0] == of.as_str());
+        // A report is of the program itself: `run` takes no GLOBAL one.
+        self.g.before_reporting.iter().any(|(program, names)| {
+            let own = self.run["programs"].as_array().unwrap().iter().filter(|p| p["id"] == program.as_str());
+            let mut reports = own.flat_map(|p| p["reports"].as_array().into_iter().flatten()).filter(|x| is_performed(x));
+            reports.any(|x| names.iter().any(|name| is_named(x, name)))
+        })
     }
 
     /// `is_count`: it was read only for the number of occurrences of a table. `below` and `global`: see [`Finding::kind`].
@@ -453,7 +725,11 @@ pub fn compare(file: &Path) -> Outcome {
         index_names.push(list(&p["index_names"]).into_iter().collect());
         words.push(list(&p["words"]).into_iter().collect());
     }
-    let c = Compared { g: graph(&lines), extents, index_names, words, run: &run };
+    let mut passes: HashMap<usize, Vec<Bytes>> = HashMap::new();
+    for p in run["passes"].as_array().into_iter().flatten() {
+        passes.entry(p["site"].as_u64().unwrap() as usize).or_default().push(bytes(&p["of"]));
+    }
+    let c = Compared { g: graph(&lines), extents, index_names, words, run: &run, passes };
     // What a method gives back is written while the one which called it goes on, and that has no name for it.
     let is_foreign = |site: &Value, b: &Bytes| {
         let of = |program: usize| run["programs"][program]["id"].as_str().unwrap();
@@ -463,24 +739,23 @@ pub fn compare(file: &Path) -> Outcome {
     let mut counts = Counts { more: c.g.pairs, ..Default::default() };
     let mut found: BTreeSet<Finding> = BTreeSet::new();
     let sites: Vec<(Option<&Statement>, String)> =
-        c.run["sites"].as_array().unwrap().iter().map(|s| (c.g.statements.get(&place(s, list(&s["copy"]))), format!("{}:{}", s["line"], s["column"]))).collect();
+        c.run["sites"].as_array().unwrap().iter().map(|s| (c.g.statements.get(&format!("{} {}", s["program"].as_str().unwrap(), place(s, list(&s["copy"])))), format!("{}:{}", s["line"], s["column"]))).collect();
     let site = |v: &Value| v.as_u64().unwrap() as usize;
+    // Of a record without it, as that of the lowered program, the statement itself.
+    let number = |v: &Value, own: usize| v.as_u64().map_or(own, |n| n as usize);
     // Each statement once for each reason.
     let mut skipped: BTreeSet<(&str, bool, usize)> = BTreeSet::new();
     for w in c.run["without_place"].as_array().unwrap() {
         skipped.insert(("no place", w["writes"] == true, site(&w["site"])));
     }
-    let has = |s: &Statement, b: &Bytes, writes: bool, either: bool| {
-        let all = c.accesses(&s.id, b);
-        let is_there = either && !all.is_empty() || all.iter().any(|a| *a == "update" || *a == if writes { "write" } else { "read" });
-        (is_there, all.into_iter().collect::<Vec<_>>().join("+"))
-    };
     let is_told = |s: &Statement, b: &Bytes| {
         s.unknown.iter().any(|u| matches!(u.as_str(), "sql-text" | "mq-arguments" | "subscript"))
             || c.g.not_analysed.contains(program_of(&s.id))
             || b.item.as_ref().is_some_and(|i| c.g.without_layout.contains(i))
             || c.g.without_layout.iter().any(|i| c.is_register(i, b))
             || b.item.is_none() && b.name == "RETURN-CODE" && s.unknown.iter().any(|u| u == "return-code")
+            // What lies at the addresses of an SQLDA.
+            || b.item.is_none() && b.name.starts_with("SQLVAR(") && s.unknown.iter().any(|u| u == "address")
     };
     for u in c.run["uses"].as_array().unwrap() {
         let (s, at) = &sites[site(&u["site"])];
@@ -504,25 +779,41 @@ pub fn compare(file: &Path) -> Outcome {
         let either = u["either"] == true;
         let edge = if either { "use" } else if writes { "write" } else { "read" };
         let example = format!("{} at {at}", b.name);
+        let path = steps(&u["path"]);
+        let named_by = |path: &[Step], b: &Bytes| c.counts(b, path.iter().map(|p| (p.by, c.is_same_item(b, p.item.as_deref(), &p.name))));
+        let shown = Shown { site: site(&u["site"]), by: number(&u["by"], site(&u["site"])), of: &b, writes, named_by: named_by(&path, &b), is_external_below: path.iter().any(|p| p.program != b.program && p.area.starts_with("External")) };
+        let excuse = || c.excuse(&sites, &shown).map(|e| match e {
+            Excuse::By(rule, _) | Excuse::Always(rule) => rule,
+        });
         let Some(s) = s else {
-            match c.g.not_analysed.contains(run["sites"][site(&u["site"])]["program"].as_str().unwrap()) {
-                true => counts.told += 1,
-                false => {
-                    found.insert(Finding { edge, has: "no-statement".into(), verb: "-".into(), writer: "-".into(), kind, example });
-                }
+            if c.g.not_analysed.contains(run["sites"][site(&u["site"])]["program"].as_str().unwrap()) {
+                counts.told += 1;
+            } else if let Some(rule) = excuse() {
+                *counts.right.entry(rule).or_default() += 1;
+            } else {
+                found.insert(Finding { edge, has: "no-statement".into(), verb: "-".into(), writer: "-".into(), kind, example });
             }
             continue;
         };
-        let (is_there, instead) = has(s, &b, writes, either);
-        if is_there {
+        let has = c.has(s, &b, writes, either);
+        if has.is_there {
+            let rule = if has.fields.is_some() { Some("fields") } else { kind.ends_with("index").then_some("index-name") };
+            rule.into_iter().for_each(|rule| *counts.right.entry(rule).or_default() += 1);
             continue;
         }
         if is_told(s, &b) {
             counts.told += 1;
             continue;
         }
-        let has = if instead.is_empty() { "-".into() } else { instead };
-        found.insert(Finding { edge, has, verb: s.verb.clone(), writer: "-".into(), kind, example });
+        if let Some(rule) = excuse() {
+            *counts.right.entry(rule).or_default() += 1;
+            continue;
+        }
+        for (field, instead) in has.instead {
+            let has = if instead.is_empty() { "-".into() } else { instead };
+            let example = field.map_or_else(|| example.clone(), |f| format!("{f} of {example}"));
+            found.insert(Finding { edge, has, verb: s.verb.clone(), writer: "-".into(), kind: kind.clone(), example });
+        }
     }
     // Also if there are some, but none could be compared.
     if counts.uses == 0 {
@@ -530,29 +821,63 @@ pub fn compare(file: &Path) -> Outcome {
     }
     // Where each statement wrote, as far as it is known.
     let mut written: HashMap<usize, Vec<Bytes>> = HashMap::new();
+    let mut written_by: HashMap<usize, Vec<Bytes>> = HashMap::new();
     for u in c.run["uses"].as_array().unwrap().iter().filter(|u| u["writes"] == true) {
         written.entry(site(&u["site"])).or_default().push(bytes(&u["of"]));
+        written_by.entry(number(&u["by"], site(&u["site"]))).or_default().push(bytes(&u["of"]));
     }
     let mut shown: HashSet<(String, String, String)> = HashSet::new();
     for r in c.run["reaches"].as_array().unwrap() {
-        let of = |k: &str| &sites[site(&r[k])];
-        // Without a statement its USES is a finding already.
-        let ((Some(reader), at), (Some(writer), from)) = (of("reader"), of("writer")) else { continue };
+        let (reader_site, writer_site) = (site(&r["reader"]), site(&r["writer"]));
         let b = bytes(&r["of"]);
         // What is no item is counted with the USES.
         let Some(kind) = c.kind(&b, false, false, false) else { continue };
+        // The statement of the graph which the pair is to have there: its own, or where a rule looked for its USES.
+        let side = |at: usize, by: &Value, writes: bool, named_by: Option<usize>| -> Option<(&Statement, Option<&'static str>)> {
+            if let Some(s) = sites[at].0.filter(|s| c.has(s, &b, writes, false).is_there) {
+                return Some((s, None));
+            }
+            match c.excuse(&sites, &Shown { site: at, by: number(by, at), of: &b, writes, named_by, is_external_below: false })? {
+                Excuse::By(rule, s) => Some((s, Some(rule))),
+                Excuse::Always(_) => None,
+            }
+        };
+        // The run has the whole area of a CD. Where the bytes of a pair have no field which the statement uses, as the text length for
+        // ENABLE, it uses none of them, so there is no edge.
+        let has_no_field = |at: usize, writes: bool| sites[at].0.is_some_and(|s| c.has(s, &b, writes, false).fields == Some(0));
+        if has_no_field(reader_site, false) || has_no_field(writer_site, true) {
+            *counts.right.entry("fields").or_default() += 1;
+            continue;
+        }
+        let read_below = c.counts(&b, steps(&r["reader_path"]).iter().map(|p| (p.by, c.is_same_item(&b, p.item.as_deref(), &p.name))));
+        let is_it = |w: &Bytes| c.is_same_item(&b, w.item.as_deref(), &w.name);
+        let path: Vec<usize> = r["writer_path"].as_array().into_iter().flatten().filter_map(|n| n.as_u64()).map(|n| n as usize).collect();
+        let written_below = c.counts(&b, path.into_iter().map(|by| (by, written_by.get(&by).is_some_and(|all| all.iter().any(is_it)))));
+        let (reads, writes) = (side(reader_site, &r["by_reader"], false, read_below), side(writer_site, &r["by_writer"], true, written_below));
+        let (at, from) = (&sites[reader_site].1, &sites[writer_site].1);
+        if sites[reader_site].0.is_none() && reads.is_none() || sites[writer_site].0.is_none() && writes.is_none() {
+            // Without a statement its USES is a finding already, or right.
+            continue;
+        }
         counts.reaches += 1;
+        // Without the USES there can be no REACHES: that is one defect, not two.
+        let (Some((reader, read_rule)), Some((writer, write_rule))) = (reads, writes) else {
+            // A CALL for what the called program wrote by a name of its own (EXTERNAL): no USES was looked for.
+            let is_same = |w: &Bytes| w.program == b.program && w.area == b.area && w.from < b.to && b.from < w.to;
+            if !written.get(&writer_site).is_some_and(|all| all.iter().any(is_same)) {
+                skipped.insert(("no use for what reaches a read", true, writer_site));
+            }
+            continue;
+        };
+        let mut right = |rule: &'static str| *counts.right.entry(rule).or_default() += 1;
         let edges: Vec<&(String, String)> = c.g.reaches.get(&reader.id).into_iter().flatten().filter(|(item, w)| *w == writer.id && c.covers(item, &b)).collect();
         if !edges.is_empty() {
             shown.extend(edges.iter().map(|(i, w)| (i.clone(), w.clone(), reader.id.clone())));
-            continue;
-        }
-        // Without the USES there can be no REACHES: that is one defect, not two.
-        if !has(reader, &b, false, false).0 || !has(writer, &b, true, false).0 {
-            // A CALL for what the called program wrote by a name of its own (EXTERNAL): no USES was looked for.
-            let is_same = |w: &Bytes| w.program == b.program && w.area == b.area && w.from < b.to && b.from < w.to;
-            if !written.get(&site(&r["writer"])).is_some_and(|all| all.iter().any(is_same)) {
-                skipped.insert(("no use for what reaches a read", true, site(&r["writer"])));
+            match (read_rule, write_rule) {
+                (Some("inside"), _) | (_, Some("inside")) => right("inside, pairs"),
+                (Some(rule), _) | (_, Some(rule)) => right(rule),
+                (None, None) if kind == "index" => right("index-name"),
+                (None, None) => {}
             }
             continue;
         }
@@ -560,14 +885,40 @@ pub fn compare(file: &Path) -> Outcome {
             counts.told += 1;
             continue;
         }
-        let has = match () {
-            _ if r["later"] == true => "later-call",
+        // What the control flow of the graph has between them.
+        let way = match () {
             _ if !c.g.has_path(&writer.id, &reader.id, |_| false) => "no-path",
             _ if !c.g.has_path(&writer.id, &reader.id, |s| c.writes_all(s, &b)) => "ended",
             _ => "-",
+        };
+        if way != "-" && c.is_through_use_global(&sites, r) || way == "no-path" && c.is_before_reporting(r) {
+            counts.told += 1;
+            continue;
         }
-        .to_string();
-        found.insert(Finding { edge: "reaches", has, verb: reader.verb.clone(), writer: writer.verb.clone(), kind, example: format!("{} from {from} to {at}", b.name) });
+        let is_linkage = b.item.as_ref().and_then(|i| c.g.sections.get(i)).is_some_and(|x| x == "linkage");
+        if r["later"] == true && b.area.starts_with("Parameter") && c.is_pair_of_caller(r) {
+            right("later-call");
+            continue;
+        }
+        if let (Some([_, sets]), Some([uses, _])) = (c.fields_of_cd(writer, &b), c.fields_of_cd(reader, &b)) {
+            if !sets.iter().any(|(name, _)| uses.iter().any(|(other, _)| name == other)) {
+                right("fields");
+                continue;
+            }
+        }
+        let has = if r["later"] == true { "later-call" } else { way }.to_string();
+        // The exit program is entered again after its HANDLE ABEND RESET, with the COMMAREA as it left it.
+        let is_reset = |reset: &&String| {
+            // A way is always within a program.
+            c.g.has_path(&writer.id, reset, |_| false) || c.g.has_path(reset, &writer.id, |_| false)
+        };
+        if has == "no-path" && is_linkage && c.g.resets.iter().any(|r| is_reset(&r)) {
+            counts.told += 1;
+            continue;
+        }
+        let verb = |site: usize, s: &Statement| sites[site].0.unwrap_or(s).verb.clone();
+        let example = format!("{} from {from} to {at}", b.name);
+        found.insert(Finding { edge: "reaches", has, verb: verb(reader_site, reader), writer: verb(writer_site, writer), kind, example });
     }
     counts.more -= shown.len();
     for (why, writes, site) in skipped {

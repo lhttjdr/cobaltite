@@ -1,0 +1,31 @@
+      * DEEPI changes an index-name of OUTI2 and one of MIDI.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OUTI2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 T GLOBAL VALUE "ABC".
+          05 E PIC X OCCURS 3 INDEXED BY IX.
+       PROCEDURE DIVISION.
+           SET IX TO 1.
+           CALL "MIDI".
+           DISPLAY E(IX).
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MIDI.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 U GLOBAL VALUE "DEF".
+          05 F PIC X OCCURS 3 INDEXED BY IY.
+       PROCEDURE DIVISION.
+           SET IY TO 1.
+           CALL "DEEPI".
+           DISPLAY F(IY).
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DEEPI.
+       PROCEDURE DIVISION.
+           SET IX IY UP BY 1.
+           GOBACK.
+       END PROGRAM DEEPI.
+       END PROGRAM MIDI.
+       END PROGRAM OUTI2.

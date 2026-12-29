@@ -82,6 +82,29 @@ pub struct Used {
     pub is_below: bool,
     /// By its GLOBAL name in the program which was called: the statement does not pass it.
     pub is_global: bool,
+    /// The site of the statement which did it: `site`, or in an entry of the REPORT SECTION, where no statement stands, the last GENERATE,
+    /// INITIATE or TERMINATE which its program came to.
+    pub by: usize,
+    /// Of each program which was called and has not come back, from the statement on down to the one which used the bytes.
+    pub path: Vec<Below>,
+}
+
+/// What a program below a CALL does while the bytes are used.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Below {
+    /// As [`Used::by`].
+    pub by: usize,
+    /// The bytes as this statement names them, if it does.
+    pub of: Option<OfItem>,
+}
+
+/// [`Named`] without its bytes.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct OfItem {
+    pub program: usize,
+    pub item: Option<usize>,
+    pub name: String,
+    pub area: Area,
 }
 
 /// A statement read what the other one was the last to write.
@@ -92,6 +115,25 @@ pub struct Reached {
     pub named: Named,
     /// The program was called again since: what one call left for the next.
     pub is_later_call: bool,
+    /// As [`Used::by`], of the two statements.
+    pub by_writer: usize,
+    pub by_reader: usize,
+    /// The statements below the one which wrote, as [`Used::path`]: each by its [`Used::by`]. What each of them names is a
+    /// write of it in [`Flow::uses`].
+    pub writer_path: Vec<usize>,
+    pub reader_path: Vec<Below>,
+    /// For a later call: the statements which entered the activations of the writer and of the reader.
+    pub entered_writer: Option<usize>,
+    pub entered_reader: Option<usize>,
+}
+
+/// What the lowered programs do not tell of the reports of a program, for the recorder.
+#[derive(Clone, Debug, Default)]
+pub struct ReportPlaces {
+    /// Each node in the entries of the REPORT SECTION.
+    pub entries: Vec<Position>,
+    /// The statements in the USE BEFORE REPORTING sections.
+    pub procedures: Vec<Position>,
 }
 
 /// The execution of a statement which wrote something.
@@ -100,6 +142,12 @@ struct Node {
     activation: u32,
     site: u32,
     execution: u32,
+    /// As [`Used::by`].
+    by: u32,
+    /// As [`Level::own_run`].
+    report_run: u32,
+    /// As [`Level::entered`].
+    entered: u32,
     /// That of the statement which called the program.
     above: u32,
 }
@@ -141,16 +189,35 @@ struct Level {
     program: usize,
     site: u32,
     execution: u32,
+    /// As [`Used::by`].
+    by: u32,
+    /// The last GENERATE, INITIATE or TERMINATE, or [`NONE`].
+    report: u32,
+    /// The number of the execution of that statement, from its start until the program executes another statement outside of a USE
+    /// BEFORE REPORTING section; else 0. `execution` is another one after each entry at which the statement prints.
+    report_run: u32,
+    /// `report_run` if what is executed is by that statement, else 0.
+    own_run: u32,
+    /// The statement which called the program, or [`NONE`].
+    entered: u32,
     /// Its [`Node`], once it wrote something.
     node: u32,
     found: Vec<Found>,
+    /// The places which a CALL and the like passes by reference, and its item of RETURNING.
+    passed: Vec<Key>,
 }
 
 #[derive(Default)]
 struct Recorder {
-    /// Of each program, where its statements start and end.
+    /// Of each program, where its statements start and end, and those among them which are for reports.
     statements: Vec<Vec<(Position, Position)>>,
+    of_reports: Vec<Vec<Position>>,
+    /// Of each program, if the caller tells them.
+    report_places: Vec<ReportPlaces>,
+    report_runs: u32,
     sites: Vec<(usize, Position)>,
+    /// Of each site.
+    kinds: Vec<Kind>,
     by_position: HashMap<(usize, i32, i32, String), u32>,
     levels: Vec<Level>,
     activations: u32,
@@ -168,6 +235,20 @@ struct Recorder {
     /// While the number of occurrences of a table is looked up.
     is_counting: bool,
     is_cut: bool,
+}
+
+/// What stands at a site.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Statement,
+    /// GENERATE, INITIATE or TERMINATE.
+    OfReport,
+    /// In a USE BEFORE REPORTING section.
+    BeforeReporting,
+    /// In an entry of the REPORT SECTION.
+    Entry,
+    /// No statement, as the end of the program.
+    Other,
 }
 
 fn same(a: &Position, b: &Position) -> bool {
@@ -220,6 +301,15 @@ impl Recorder {
         }
         let of = statement_at(&self.statements[program], position);
         let site = if same(of, position) {
+            let is_among = |of: fn(&ReportPlaces) -> &Vec<Position>| self.report_places.get(program).is_some_and(|r| of(r).iter().any(|p| same(p, position)));
+            let kind = match () {
+                _ if is_among(|r| &r.procedures) => Kind::BeforeReporting,
+                _ if self.of_reports[program].iter().any(|p| same(p, position)) => Kind::OfReport,
+                _ if self.statements[program].iter().any(|(start, _)| same(start, position)) => Kind::Statement,
+                _ if is_among(|r| &r.entries) => Kind::Entry,
+                _ => Kind::Other,
+            };
+            self.kinds.push(kind);
             self.sites.push((program, position.clone()));
             self.sites.len() as u32 - 1
         } else {
@@ -241,14 +331,30 @@ impl Recorder {
         self.executions += 1;
         while self.levels.len() <= depth {
             self.activations += 1;
-            self.levels.push(Level { activation: self.activations, program, site, execution: self.executions, node: NONE, found: Vec::new() });
+            let entered = self.levels.last().map_or(NONE, |l| l.site);
+            self.levels.push(Level { activation: self.activations, program, site, execution: self.executions, by: site, report: NONE, report_run: 0, own_run: 0, entered, node: NONE, found: Vec::new(), passed: Vec::new() });
         }
         let level = &mut self.levels[depth];
         level.found.clear();
+        level.passed.clear();
         // The operations of one statement come one after another.
         if level.site != site {
             (level.site, level.execution, level.node) = (site, self.executions, NONE);
         }
+        let kind = self.kinds[site as usize];
+        match kind {
+            // It is still the same one when it goes on after an entry.
+            Kind::OfReport if level.report_run != 0 && level.report == site => {}
+            Kind::OfReport => {
+                self.report_runs += 1;
+                (level.report, level.report_run) = (site, self.report_runs);
+            }
+            Kind::Statement => level.report_run = 0,
+            // Also the start and the end of a procedure of USE BEFORE REPORTING, where no statement stands.
+            Kind::Entry | Kind::BeforeReporting | Kind::Other => {}
+        }
+        level.by = if kind == Kind::Entry && level.report != NONE { level.report } else { site };
+        level.own_run = if matches!(kind, Kind::OfReport | Kind::Entry) { level.report_run } else { 0 };
     }
 
     /// The node of what is executed now.
@@ -256,7 +362,7 @@ impl Recorder {
         let mut above = NONE;
         for l in &mut self.levels {
             if l.node == NONE {
-                self.nodes.push(Node { activation: l.activation, site: l.site, execution: l.execution, above });
+                self.nodes.push(Node { activation: l.activation, site: l.site, execution: l.execution, by: l.by, report_run: l.own_run, entered: l.entered, above });
                 l.node = self.nodes.len() as u32 - 1;
             }
             above = l.node;
@@ -265,19 +371,31 @@ impl Recorder {
     }
 
     fn named(&self, level: usize, at: &Range<usize>) -> Option<Named> {
-        let found = self.levels[level].found.iter().rev().find(|f| f.at.start <= at.start && at.end <= f.at.end)?;
+        let l = &self.levels[level];
+        let mut found = l.found.iter().rev().filter(|f| f.at.start <= at.start && at.end <= f.at.end).peekable();
+        let last = *found.peek()?;
+        // What is done below a CALL is done to what it passes, though it can name the same bytes by a subscript too.
+        let is_below = level + 1 < self.levels.len();
+        let found = found.find(|f| is_below && l.passed.contains(&f.place)).unwrap_or(last);
         Some(Named { program: found.program, item: found.item, name: found.name.clone(), area: found.area, at: at.start - found.base..at.end - found.base })
     }
 
     /// The bytes as the program of a level can name them: as the statement of this level has them, or (`true`) as
-    /// a statement below it which uses data of this program (GLOBAL).
+    /// a statement below it which uses data of this program (GLOBAL): the innermost one, as that further down can have only a parameter.
     fn named_from(&self, level: usize, at: &Range<usize>) -> Option<(Named, bool)> {
         let top = self.levels.len() - 1;
         if let Some(named) = self.named(level, at) {
             return Some((named, false));
         }
-        let is_of_this = |n: &Named| n.program == self.levels[level].program && self.levels[top].program != n.program;
-        self.named(top, at).filter(is_of_this).map(|n| (n, true))
+        let is_of_this = |below: usize, n: &Named| n.program == self.levels[level].program && self.levels[below].program != n.program;
+        (level + 1..=top).rev().find_map(|below| self.named(below, at).filter(|n| is_of_this(below, n))).map(|n| (n, true))
+    }
+
+    /// Of each program but the uppermost one, what it does while the bytes are used: [`Used::path`] of the statement of a level is
+    /// what comes after it.
+    fn below(&self, at: &Range<usize>) -> Vec<Below> {
+        let of = |level: usize| self.named(level, at).map(|n| OfItem { program: n.program, item: n.item, name: n.name, area: n.area });
+        (1..self.levels.len()).map(|level| Below { by: self.levels[level].by as usize, of: of(level) }).collect()
     }
 
     /// Whether to go on.
@@ -293,12 +411,13 @@ impl Recorder {
         let node = self.node();
         self.writers.resize(size, NONE);
         self.writers[at.clone()].fill(node);
+        let below = self.below(&at);
         for level in 0..self.levels.len() {
             let is_below = level + 1 < self.levels.len();
-            let site = self.levels[level].site as usize;
+            let (site, by) = (self.levels[level].site as usize, self.levels[level].by as usize);
             match self.named_from(level, &at) {
                 Some((named, is_global)) => {
-                    self.uses.insert(Used { site, named, writes: true, is_count: false, is_below, is_global });
+                    self.uses.insert(Used { site, named, writes: true, is_count: false, is_below, is_global, by, path: below[level..].to_vec() });
                 }
                 None if !is_below => {
                     self.without_place.insert((site, true));
@@ -341,9 +460,11 @@ impl Recorder {
 
     /// Bytes which have one last writer.
     fn read_of(&mut self, writer: u32, at: Range<usize>) {
+        let below = self.below(&at);
         for level in (0..self.levels.len()).rev() {
             let l = &self.levels[level];
-            let (activation, program, reader, execution) = (l.activation, l.program, l.site as usize, l.execution);
+            let (activation, program, reader, execution, by) = (l.activation, l.program, l.site as usize, l.execution, l.by as usize);
+            let (own_run, entered) = (l.own_run, l.entered);
             let is_below = level + 1 < self.levels.len();
             let mut of_this = None;
             let mut of_earlier = None;
@@ -369,21 +490,35 @@ impl Recorder {
                 }
                 continue;
             };
-            self.uses.insert(Used { site: reader, named: named.clone(), writes: false, is_count: self.is_counting, is_below, is_global });
+            self.uses.insert(Used { site: reader, named: named.clone(), writes: false, is_count: self.is_counting, is_below, is_global, by, path: below[level..].to_vec() });
             // What the program got from the one which called it is a flow there.
             let is_active = |n: &Node| self.levels.iter().any(|l| l.activation == n.activation);
             let from = of_this.map(|n| (n, false)).or(of_earlier.filter(|n| !is_active(n)).map(|n| (n, true)));
-            if let Some((n, is_later_call)) = from {
-                self.reaches.insert(Reached { writer: n.site as usize, reader, named, is_later_call });
+            // A GENERATE or TERMINATE which prints at several entries reads there what it wrote itself.
+            let is_itself = |n: &Node| n.activation == activation && n.report_run != 0 && n.report_run == own_run;
+            if let Some((n, is_later_call)) = from.filter(|(n, _)| !is_itself(n)) {
+                let mut writer_path = Vec::new();
+                let mut up = writer;
+                while self.nodes[up as usize].execution != n.execution {
+                    let below = self.nodes[up as usize];
+                    writer_path.push(below.by as usize);
+                    up = below.above;
+                }
+                writer_path.reverse();
+                let reader_path = below[level..].to_vec();
+                let entry = |site: u32| (is_later_call && site != NONE).then_some(site as usize);
+                self.reaches.insert(Reached { writer: n.site as usize, reader, named, is_later_call, by_writer: n.by as usize, by_reader: by, writer_path, reader_path, entered_writer: entry(n.entered), entered_reader: entry(entered) });
             }
         }
     }
 }
 
 impl Memory {
-    pub(crate) fn record(&mut self, programs: &[Program]) {
+    pub(crate) fn record(&mut self, programs: &[Program], report_places: Vec<ReportPlaces>) {
         let statements = programs.iter().map(|p| p.statements.iter().map(|s| (s.position.clone(), s.end.clone())).collect()).collect();
-        self.recorder = Some(Box::new(RefCell::new(Recorder { statements, ..Default::default() })));
+        let is_of_report = |s: &&cobaltite_ir::Statement| matches!(s.kind.as_str(), "generateStatement" | "initiateStatement" | "terminateStatement");
+        let of_reports = programs.iter().map(|p| p.statements.iter().filter(is_of_report).map(|s| s.position.clone()).collect()).collect();
+        self.recorder = Some(Box::new(RefCell::new(Recorder { statements, of_reports, report_places, ..Default::default() })));
     }
 
     pub(crate) fn recorded(&mut self) -> Flow {
@@ -407,6 +542,19 @@ impl Memory {
         if let Some(r) = &self.recorder {
             let [defined, known] = lists().map(|l| l.into_iter().map(key).collect());
             r.borrow_mut().listed = Some(Listed { depth, of: variant(what), defined, known });
+        }
+    }
+
+    /// What the end of a block which calls passes.
+    #[inline]
+    pub(crate) fn passes(&self, depth: usize, end: &cobaltite_ir::End) {
+        // Without a recorder nothing is worked out: a run comes here at the end of each block.
+        let Some(r) = &self.recorder else { return };
+        if let Some(called) = cobaltite_ir::undefined::called(end) {
+            if let Some(level) = r.borrow_mut().levels.get_mut(depth) {
+                let by_reference = called.arguments.iter().filter(|(_, is_reference)| *is_reference).map(|(place, _)| *place);
+                level.passed = by_reference.chain(called.returning).map(key).collect();
+            }
         }
     }
 

@@ -91,7 +91,7 @@ pub const RETURN_CODE_NUMBER: &str = "(number for RETURN-CODE)";
 pub const RETURN_CODE_BEYOND: &str = "not supported: a RETURN-CODE which does not fit in 4 bytes";
 pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, end_of_returned, given_size, holds_returning_subscripts, is_little, is_of_type, is_integer_given, is_register_code, misplaced, not_of_size, not_of_type, omitted_value, passed, refused_given, refused_return_code, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use taking::{taken, Ask, EntryParameter, Taken, Takes};
-pub use syntax::{copies, end_of_statements, Copies};
+pub use syntax::{copies, end_of_statements, source_place, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};

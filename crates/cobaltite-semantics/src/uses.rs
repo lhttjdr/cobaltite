@@ -457,6 +457,15 @@ impl<'a> Finder<'a> {
         settings.rules.run.by_value == Some(cobaltite_rules::ByValue::GivingByReference) && statement.is_node_named("callStatement") && top.is_node_named("giving") && access(node) == Access::Write
     }
 
+    /// Whether a name is the object reference OB of `INVOKE OB AS C "m"`, which is only read: in NetCOBOL AS names the class of the object
+    /// (Language Reference V12.2, 11.3.3.3). Any other item there is the data of the method ([`Self::is_passed`]).
+    fn is_object_sent(&self, t: Target, node: &Rc<Tree>) -> bool {
+        let path = path(node);
+        let [statement, top, ..] = &path[..] else { return false };
+        let is_reference = matches!(t.definition, Definition::Item(i) if self.model.programs[t.program].items[i].usage == Usage::ObjectReference);
+        is_reference && statement.is_node_named("invokeStatement") && is_sent_to(statement, top) && access(node) == Access::Any && !path.iter().any(|n| n.is_node_named("addressOf") || n.is_node_named("pointedAt"))
+    }
+
     /// [MF] Whether a name in the parentheses at `path[at]` is an item given to a method which can give it a value: the
     /// method says how it takes it, and the invocation need not (`invoke type MyUtils::CheckByReference(a)`, GUID-6B8BB4BF
     /// of Enterprise Developer 11.0). Not BY VALUE, BY CONTENT or in an expression, and not the subscript of an item.
@@ -510,6 +519,10 @@ impl<'a> Finder<'a> {
                     // What is done with it is up to the program which is called.
                     _ if self.arguments.get(&Rc::as_ptr(node)).is_some_and(|a| a.1 == calls::RETURNED) => self.add(t, Access::Any, node, place.step),
                     _ => {
+                        if known && self.is_object_sent(t, node) {
+                            self.add(t, Access::Read, node, place.step);
+                            continue;
+                        }
                         if known && self.is_passed(node) || certain && self.is_passed_to_function(node) {
                             let from = self.found[t.program].len();
                             self.add(t, Access::Any, node, place.step);
@@ -814,10 +827,20 @@ impl<'a> Finder<'a> {
                 Some(Outcome::Ambiguous(all)) => all.clone(),
                 _ => continue,
             };
+            // Pro*COBOL: the locators in the target of an INTO: ALLOCATE has put there what the statement needs (13-5, 13-6, E-7).
+            let locators = match targets[..] {
+                [Target { program, definition: Definition::Item(i) }] if self.options.pro_cobol && n.access == Access::Write && embedded::is_filled_by_into(&n.node) => locators_in(&self.model.programs[program], i),
+                _ => Vec::new(),
+            };
             for &t in &targets {
                 for &step in &steps {
                     let from = self.found[t.program].len();
-                    self.add(t, if targets.len() == 1 { n.access } else { Access::Any }, &n.node, step);
+                    let is_locator = matches!((&locators[..], t.definition), ([one], Definition::Item(i)) if *one == i);
+                    let access = if is_locator { Access::Update } else { n.access };
+                    self.add(t, if targets.len() == 1 { access } else { Access::Any }, &n.node, step);
+                    for &i in locators.iter().filter(|_| !is_locator) {
+                        self.push(Target { program: t.program, definition: Definition::Item(i) }, Access::Update, &n.node, step, true);
+                    }
                     self.found[t.program][from..].iter_mut().for_each(|u| {
                         u.in_out = n.in_out && targets.len() == 1;
                         u.new_address = n.new_address;
@@ -1361,6 +1384,16 @@ fn is_length_function(function: &Rc<Tree>) -> bool {
     let words = function.tokens_after_preprocessing();
     let name = words.iter().filter(|t| counts(t)).nth(at);
     name.is_some_and(|t| ["LENGTH", "BYTE-LENGTH"].iter().any(|w| t.text().eq_ignore_ascii_case(w)))
+}
+
+/// The item and those in it, at any depth, which are locators of a LOB or an SQL-ROWID.
+fn locators_in(p: &Program, item: ItemId) -> Vec<ItemId> {
+    let is_locator = match p.items[item].usage.sql_pseudo() {
+        Some(SqlPseudo::Rowid | SqlPseudo::Blob | SqlPseudo::Clob | SqlPseudo::Nclob | SqlPseudo::Bfile) => true,
+        Some(SqlPseudo::Cursor | SqlPseudo::Context) | None => false,
+    };
+    let own = is_locator.then_some(item);
+    own.into_iter().chain(p.items[item].children.iter().flat_map(|&c| locators_in(p, c))).collect()
 }
 
 /// Whether the length of an item is that of its value: it or an item in it has DYNAMIC LENGTH.

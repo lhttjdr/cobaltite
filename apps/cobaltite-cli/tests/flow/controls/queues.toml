@@ -1,0 +1,4 @@
+# The message control system of cd-kinds.cbl.
+format = 1
+queues = [{ name = "ORDERS", key = "KEY1" }]
+destinations = [{ name = "ORDERS", queue = "ORDERS" }]
