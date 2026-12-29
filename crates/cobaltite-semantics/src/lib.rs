@@ -176,6 +176,8 @@ pub struct Model {
     pub oracle: cobaltite_rules::oracle::OracleOptions,
     /// See [`Options::source_bytes`].
     pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
+    /// With Pro*COBOL, the COPY statements which were done.
+    pub(crate) copies: pro_cobol::CopyStatements,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1150,6 +1152,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     cobsql::refuse(&mut model, tree, &options.directives);
     let mut areas_comp5 = Vec::new();
     if options.pro_cobol {
+        model.copies = pro_cobol::CopyStatements::of(tree);
         pro_cobol::included_areas(&mut model, &options.oracle);
         areas_comp5 = pro_cobol::native_binaries(&mut model, &options.oracle);
     }

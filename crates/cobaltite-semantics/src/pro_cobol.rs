@@ -94,34 +94,66 @@ fn begins_in_copybook(node: &Tree) -> bool {
     node.start_token().is_some_and(|t| is_copied(&t))
 }
 
+/// Whether a token is of a copybook of COPY, `-INC` or `++INCLUDE`, not of a member of EXEC SQL INCLUDE.
 fn is_copied(t: &TokenRef) -> bool {
     t.replaced().is_some_and(|r| r.copybook().is_some())
 }
 
-/// Where the entry of a data item comes from a copybook of COPY, which Pro*COBOL does not read: also that of `01 P COPY ELEM.` with
-/// OLDCOPY of Micro Focus, whose level-number and name are of the program and all else of the copybook (HRCDRHCDIR90).
-pub(crate) fn copied_at(entry: &Rc<Tree>) -> Option<Position> {
-    if begins_in_copybook(entry) {
-        return entry.start_position();
+/// The COPY statements of the source which were done, by file: where each begins and ends in the file, and its start. A word which
+/// REPLACING puts into a copybook has its place in the statement and does not count as one of the copybook (`is_copied`).
+///
+/// Pro*COBOL reads neither: "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8, GUID-0499C071).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct CopyStatements(HashMap<Option<Rc<str>>, Vec<(i32, i32, Position)>>);
+
+impl CopyStatements {
+    pub(crate) fn of(tree: &Rc<Tree>) -> CopyStatements {
+        let mut found = CopyStatements::default();
+        for copy in all_below(tree, "copyStatement").into_iter().filter(|c| c.is_applied()) {
+            if let (Some(start), Some(end)) = (copy.start_position(), copy.end_position()) {
+                found.0.entry(start.resource().cloned()).or_default().push((start.position_in_file, end.position_in_file, start));
+            }
+        }
+        found
     }
-    let copy = crate::syntax::all_below(entry, "copyStatement").into_iter().find(|c| c.replaces_entry())?;
-    let is_text = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty();
-    let first = entry.tokens().into_iter().find(|t| is_text(t) && is_copied(t));
-    first.map(|t| t.start().clone()).or_else(|| copy.start_position())
+
+    /// The start of the COPY statement in whose text the token has its place: the token is one of REPLACING. The last token of the
+    /// statement is its period, so the end does not count.
+    fn around(&self, t: &TokenRef) -> Option<&Position> {
+        let at = t.start();
+        let of_file = self.0.get(&at.resource().cloned())?;
+        of_file.iter().find(|(start, end, _)| (*start..*end).contains(&at.position_in_file)).map(|c| &c.2)
+    }
+
+    /// Whether a data item begins with a word of a copybook of COPY or of REPLACING, so that Pro*COBOL reads nothing of its beginning.
+    pub(crate) fn begin(&self, entry: &Tree) -> bool {
+        begins_in_copybook(entry) || entry.start_token().is_some_and(|t| self.around(&t).is_some())
+    }
+
+    /// Where an entry has text which Pro*COBOL does not read, whether it begins with it or goes on with it: the first word of a
+    /// copybook in it, not one of a COPY statement there, whose own copybook has the word; or the COPY statement if it has none, as
+    /// with an empty copybook or with REPLACING of all its words. A COPY statement between two entries is below neither.
+    fn first_in(&self, entry: &Rc<Tree>) -> Option<Position> {
+        let is_text = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty();
+        let first = entry.start_token().filter(is_copied).or_else(|| entry.tokens_after_preprocessing().into_iter().find(|t| is_text(t) && is_copied(t)));
+        let of_statement = || all_below(entry, "copyStatement").into_iter().find(|c| c.is_applied())?.start_position();
+        first.map(|t| t.start().clone()).or_else(|| self.around(&entry.start_token()?).cloned()).or_else(of_statement)
+    }
 }
 
 /// Host variables which Pro*COBOL does not see: an item used in an SQL statement (also as an
 /// indicator) whose entry, or the entry of an item in it or of a group which holds it, is in a
-/// copybook of COPY, also of one in a member of EXEC SQL INCLUDE. "Copy statements are not parsed by
+/// copybook of COPY, or in part, as that of `01 P COPY M.`, also of one in a member of EXEC SQL
+/// INCLUDE ([`CopyStatements::first_in`]). "Copy statements are not parsed by
 /// Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host
 /// variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 9.0 to 23 the same, 10.2, 2-10); 8.1.5 and
 /// 8.1.6: "Copy statements are not supported by Pro*COBOL" (8.1.6, 2-14); 8.0.5: "only INCLUDEd files
 /// are precompiled" (2-12). That holds with DECLARE_SECTION=YES and NO alike: the precompiler does not
 /// read the entry either way. Items of a copybook which no SQL statement uses stay the compiler's.
 pub(crate) fn refuse_host_variables_in_copybooks(model: &mut Model) {
-    // Where the entry of an item is in a copybook of COPY: the file and line of the entry.
+    // Where the entry of an item is in a copybook of COPY: the file and line of its first word there.
     let copied = |p: &Program, id: ItemId| -> Option<String> {
-        let start = copied_at(&p.items[id].node)?;
+        let start = model.copies.first_in(&p.items[id].node)?;
         Some(format!("{}line {}", start.resource_name().map(|r| format!("{r}: ")).unwrap_or_default(), start.linenumber))
     };
     let mut found = Vec::new();
@@ -132,10 +164,11 @@ pub(crate) fn refuse_host_variables_in_copybooks(model: &mut Model) {
             if r.node.ancestor("execSQLStatement").is_none() {
                 continue;
             }
-            // The item, the groups which hold it, then the items in it.
+            // The item, the groups which hold it, then the items in it. A level 66 is another name of what is there already, as a
+            // level 88 is of a value: the host variable is whole without it.
             let of = &model.programs[t.program];
             let up = std::iter::successors(Some(item), |&i| of.items[i].parent);
-            let down = (0..of.items.len()).filter(|&i| std::iter::successors(of.items[i].parent, |&j| of.items[j].parent).any(|j| j == item));
+            let down = (0..of.items.len()).filter(|&i| of.items[i].renames.is_none() && std::iter::successors(of.items[i].parent, |&j| of.items[j].parent).any(|j| j == item));
             if let Some(at) = up.chain(down).find_map(|i| copied(of, i)) {
                 found.push((id, r.node.clone(), r.name.clone(), at));
             }
@@ -145,8 +178,8 @@ pub(crate) fn refuse_host_variables_in_copybooks(model: &mut Model) {
         let why = format!(
             "not supported: the host variable {name}, declared in a copybook of COPY ({at}), which Pro*COBOL does not read: \
              \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain \
-             definitions of Host variables\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); declare it in the program \
-             or in a member of EXEC SQL INCLUDE"
+             definitions of Host variables\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, \
+             with the groups which hold it and the items in it, in the program or in a member of EXEC SQL INCLUDE"
         );
         model.programs[id].refused.push((node, why));
     }

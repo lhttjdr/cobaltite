@@ -353,13 +353,68 @@ A block of `EXEC SQL` (or ORACLE, TOOLS, IAF) in a copybook of COPY is refused, 
 - 8.0.5: "If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled" (8.0.5, INCLUDE Statements, 2-12).
 - `EXEC SQL` in a member of `EXEC SQL INCLUDE` runs, and so does a copybook which names EXEC SQL only in a comment or a literal. Without `--sql oracle` nothing changes. A block in a branch of `$IF` which is not compiled is not refused in a copybook, as the compiler drops it there.
 - Programs with `PREPROCESS(cobsql)` of Micro Focus run as programs of Pro\*COBOL, with what [COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus) refuses.
-- A host variable whose entry is in a copybook of COPY is refused where an SQL statement uses it, as the same sentence forbids "definitions of Host variables" there. This holds also for an indicator, for a group with an item from a copybook, for a copybook of a member, and with DECLARE_SECTION=YES and NO alike, as the precompiler does not read the entry either way. The message names the copybook and the line of the entry. An item of a copybook which no SQL statement uses stays the compiler's (test `pro_cobol_host_variables_in_a_copybook_of_copy`). With `OLDCOPY` of Micro Focus that is so for the item of `01 P COPY ELEM.` too, as its description is in the copybook: `:P` is refused with `not supported: the host variable P, declared in a copybook of COPY (ELEM.cpy: line 1), which Pro*COBOL does not read`. Write the entry into a member and `EXEC SQL INCLUDE` in its place.
+- A host variable whose entry is in a copybook of COPY is refused where an SQL statement uses it, as the same sentence forbids "definitions of Host variables" there. This holds also for an indicator, for a group with an item from a copybook, for a copybook of a member, and with DECLARE_SECTION=YES and NO alike, as the precompiler does not read the entry either way. The message names the copybook and the line of the entry. An item of a copybook which no SQL statement uses stays the compiler's (test `pro_cobol_host_variables_in_a_copybook_of_copy`). With `OLDCOPY` of Micro Focus that is so for the item of `01 P COPY ELEM.` too, as its description is in the copybook: `:P` is refused with `not supported: the host variable P, declared in a copybook of COPY (ELEM.cpy: line 1), which Pro*COBOL does not read`. So is every host variable whose entry is [partly in a copybook](#procobol-host-partly-in-copy).
 - For the same reason, an item in a copybook of COPY does not make a host name ambiguous for Pro\*COBOL, within the program where the name is found (the innermost one with any). The entry it takes must then also be unique for the COBOL compiler in the code Pro\*COBOL generates, which passes a host variable as `CALL "SQLADR" USING item IN group ...`, qualified by the groups it parsed (README bugs 634854, 693570 and 631374; [evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)). The compiler needs a set of qualifiers no other entry of the name has (Object COBOL 4.1, 2.6.5.1; Enterprise Developer 2.1, HRLHLHCLANU045F001). Tests `host_name_in_source_group_with_copy_twins_passes`, `host_name_level01_with_copy_twins_is_refused`, `host_name_group_outside_declare_section_is_not_a_qualifier`, `pro_cobol_host_variables_in_a_copybook_of_copy`:
   - one entry in the program or in a member of `EXEC SQL INCLUDE`, below groups Pro\*COBOL reads whose names make it unique against all entries, COPY ones included (`G-PROG.H` beside `G-COPY.H`): it runs;
   - an item of level 01 with twins in copybooks, an item whose groups Pro\*COBOL does not see (in a copybook, or outside a Declare Section with DECLARE_SECTION=YES or MODE=ANSI), or groups that do not make it unique: refused, naming the qualification rule;
   - two entries Pro\*COBOL reads: ambiguous, PCB-00224 (Error Messages 9.2, A96525-01, p. 43-9);
   - only entries in copybooks: refused as above. In a nested program a GLOBAL item of the program around it does not stand in for them, and DECLARE_SECTION=YES with only the copybook's entry in a Declare Section is refused too.
   - Two inferences, which no page states: an item of level 01 is generated without qualifiers (the examples show groups only), and groups in copybooks of COPY are left out of the chain (from GUID-0499C071, as bug 634854 shows for groups outside the Declare Section).
+
+<a id="procobol-host-partly-in-copy"></a>
+
+**A host variable whose entry is only partly in a copybook is refused too**, as Pro\*COBOL reads neither the copybook nor the `COPY` statement. A program with such an entry ran with an earlier Cobaltite. `CUST.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUST.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 CUST-NAME COPY NAMEPIC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT NAME INTO :CUST-NAME FROM CUSTOMER
+           END-EXEC.
+           DISPLAY CUST-NAME.
+           GOBACK.
+```
+
+`NAMEPIC.cpy`:
+
+```cobol
+           PIC X(20).
+```
+
+`run`, `compile` and `java` refuse it before anything runs or is written, and `check` and `lint` tell it, with these words (the copybook with its folder):
+
+```text
+not supported: the host variable CUST-NAME, declared in a copybook of COPY (NAMEPIC.cpy: line 1), which Pro*COBOL does not read
+```
+
+Write the whole entry in the program, or in a member, here `CUSTNAME.cob`:
+
+```cobol
+       01 CUST-NAME PIC X(20).
+```
+
+and name the member in place of the entry, where `COPY` stood:
+
+```cobol
+           EXEC SQL INCLUDE CUSTNAME END-EXEC.
+```
+
+| In the program | Which part Pro\*COBOL does not read |
+| --- | --- |
+| `01 P COPY M.`, `01 P PIC X(5) COPY M.` | What the copybook has, if only the period or a comment |
+| `COPY M REPLACING ==01 OLD== BY ==01 P==.` | All of it: the words of `REPLACING` are part of the `COPY` statement |
+| `01 P COPY M REPLACING …`, where `REPLACING` replaces every word of the copybook | The words of `REPLACING`. The message names the line of the `COPY` |
+| `05 F COPY M.` in the group `P`, or `01 G COPY M.` above `05 P` | The entry of `F` or `G`; `:P` is refused |
+
+- `EXEC SQL INCLUDE` has no `REPLACING`: for `COPY M REPLACING ==01 OLD== BY ==01 P==.` write a member with `01 P` itself.
+- A member of `EXEC SQL INCLUDE` with such an entry is refused alike: a `COPY` in it is not read either.
+- Where other programs need the copybook, keep the item as it is, declare a host variable of your own in the program, and `MOVE` between them. An item which no SQL statement uses stays the compiler's.
+- `COPY` between two entries changes nothing for the host variables before and behind it, also with only level 66 or 88 or without any entry in the copybook.
+- With a second entry of the name wholly in the program, `:P` is ambiguous (PCB-00224), as Pro\*COBOL takes `01 P COPY M.` without an error (README of 11.1, bug 616243) and no page tells what it then knows of `P`; qualify it, `:G.P`. An entry which begins with words of `REPLACING` is not one which it reads, and does not count.
 
 | Value | Manual | What Cobaltite does |
 |---|---|---|

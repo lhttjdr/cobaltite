@@ -192,6 +192,18 @@ Checked on 2026-12-22 for [input.md](../using/input/procobol-options.md#procobol
   - A source in Shift_JIS, EUC or another multibyte set (`--encoding`) is refused by no page, and the READMEs show such sets in use (652497, 1885390). The unit that Oracle names for Pro\*COBOL lines is bytes (265143), Pro\*C by inference reads its source as bytes of the NLS_LANG set, and the guide leaves the format of lines to the compiler. For the input columns and IRECLEN this is indirect: no page says it.
   - Tabs: no page of any release.
 
+<a id="procobol-entry-partly-in-copy"></a>
+
+## A host variable whose entry is partly in a copybook of COPY
+
+Question: does Pro\*COBOL take `:P` with `01 P COPY M.`, where the copybook has the rest of the entry?
+
+- Result: no page says so. The guide forbids definitions of host variables in files of `COPY`, as it does not parse `COPY` (9.0 to 26; 26, 2.2.8, GUID-0499C071). The lists of corrected bugs show only that such a declaration is no error of the precompiler:
+  - "Use of a COPY statement in a declaration resulted in spurious errors being reported" (447329) and "not all forms of the REPLACING clause were allowed" (456419): README of 1.8 to 8.0.5;
+  - `01 myvar COPY somefile.cpy`, corrected in 8.1.6 (616243): Japanese README of 10.1 and of 11.1 (E05740-04);
+  - `COPY` in the `OCCURS` clause of a table, PCB-S-400 (9128157), corrected in 12.1, and `COPY` with an identifier behind it (14113014), corrected in 12.2: Japanese release notes of 12.1, 12.2, 18, 19 and 20.
+- Searched: "COPY" in all Pro\*COBOL guides, Getting Started, supplements, README files and release notes in `reference/oracle`, HTML and PDF, English and Japanese. No example declares a host variable so.
+
 <a id="procobol-areas-tabs-host-whenever"></a>
 
 ## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM

@@ -1447,7 +1447,7 @@ impl Resolver<'_> {
     fn generated_qualifiers(&self, t: Target) -> Vec<String> {
         let Some(item) = self.item_of(t) else { return Vec::new() };
         let p = &self.model.programs[t.program];
-        let copied = |i: ItemId| crate::pro_cobol::copied_at(&p.items[i].node).is_some();
+        let copied = |i: ItemId| self.model.copies.begin(&p.items[i].node);
         let declared = |i: ItemId| self.declared.is_none_or(|d| d[t.program].contains(&i));
         std::iter::successors(p.items[item].parent, |&i| p.items[i].parent)
             .filter(|&i| !copied(i) && declared(i))
@@ -1455,13 +1455,15 @@ impl Resolver<'_> {
             .collect()
     }
 
-    /// Whether the entry of the item, or of a group which holds it, is in a copybook of COPY (also one
-    /// of a member of EXEC SQL INCLUDE), not in the program or in a member which a precompiler copies in.
+    /// Whether the entry of the item, or of a group which holds it, begins in a copybook of COPY (also one of a member of EXEC SQL
+    /// INCLUDE) or in the text of its REPLACING, not in the program or in a member which a precompiler copies in. An entry which only
+    /// goes on in a copybook, `01 P COPY M.`, counts as one which Pro*COBOL reads: it takes it without an error (README of 11.1, bug
+    /// 616243), and no page tells what it then knows of P, so another entry of the name does not take its place.
     fn in_copybook_of_copy(&self, t: Target) -> bool {
         let Some(item) = self.item_of(t) else { return false };
         let p = &self.model.programs[t.program];
         std::iter::successors(Some(item), |&i| p.items[i].parent)
-            .any(|i| crate::pro_cobol::copied_at(&p.items[i].node).is_some())
+            .any(|i| self.model.copies.begin(&p.items[i].node))
     }
 
     /// Definitions with this name and these qualifiers; from the innermost

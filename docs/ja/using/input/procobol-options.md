@@ -339,13 +339,68 @@ COPY の登録集にある `EXEC SQL`（または ORACLE、TOOLS、IAF）のブ�
 - 8.0.5：「If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled」（8.0.5、INCLUDE Statements、2-12）。
 - `EXEC SQL INCLUDE` のメンバーの中の `EXEC SQL` は実行します。EXEC SQL をコメントやリテラルの中にだけ書いた登録集も実行します。`--sql oracle` がなければ何も変わりません。登録集の中でコンパイルされない `$IF` の分岐にあるブロックは拒否しません。コンパイラがそこで捨てるからです。
 - Micro Focus の `PREPROCESS(cobsql)` のあるプログラムは Pro\*COBOL のプログラムとして実行します。[COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus) が挙げる拒否は除きます。
-- 記述項が COPY の登録集にあるホスト変数は、SQL 文が使うところで拒否します。同じ文がそこでの「definitions of Host variables」を禁じているからです。標識変数、登録集からの項を含む集団項目、メンバーの中の登録集でも同じで、DECLARE_SECTION=YES でも NO でも変わりません。プリコンパイラはどちらでもその記述項を読まないからです。メッセージは登録集と記述項の行を示します。どの SQL 文も使わない登録集の項目はコンパイラのものです（テスト `pro_cobol_host_variables_in_a_copybook_of_copy`）。Micro Focus の `OLDCOPY` では `01 P COPY ELEM.` の項目も、記述が登録集にあるので同じです。`:P` は `not supported: the host variable P, declared in a copybook of COPY (ELEM.cpy: line 1), which Pro*COBOL does not read` で拒否します。記述項をメンバーに書き、代わりに `EXEC SQL INCLUDE` を使ってください。
+- 記述項が COPY の登録集にあるホスト変数は、SQL 文が使うところで拒否します。同じ文がそこでの「definitions of Host variables」を禁じているからです。標識変数、登録集からの項を含む集団項目、メンバーの中の登録集でも同じで、DECLARE_SECTION=YES でも NO でも変わりません。プリコンパイラはどちらでもその記述項を読まないからです。メッセージは登録集と記述項の行を示します。どの SQL 文も使わない登録集の項目はコンパイラのものです（テスト `pro_cobol_host_variables_in_a_copybook_of_copy`）。Micro Focus の `OLDCOPY` では `01 P COPY ELEM.` の項目も、記述が登録集にあるので同じです。`:P` は `not supported: the host variable P, declared in a copybook of COPY (ELEM.cpy: line 1), which Pro*COBOL does not read` で拒否します。記述項の[一部だけが登録集にある](#procobol-host-partly-in-copy)ホスト変数はすべて同じです。
 - 同じ理由で、名前が見つかったプログラム（その名前を持つ最も内側のプログラム）の中では、COPY の登録集にある項目は Pro\*COBOL にとってホスト変数名をあいまいにしません。ただし選ばれた記述項は、Pro\*COBOL が生成するコードの中で COBOL コンパイラにとっても一意でなければなりません。生成コードはホスト変数を `CALL "SQLADR" USING item IN group ...` として渡し、解析した集団項目で修飾します（README のバグ 634854、693570、631374。[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)）。コンパイラはほかの記述項にない修飾の組を求めます（Object COBOL 4.1、2.6.5.1；Enterprise Developer 2.1、HRLHLHCLANU045F001）。テスト `host_name_in_source_group_with_copy_twins_passes`、`host_name_level01_with_copy_twins_is_refused`、`host_name_group_outside_declare_section_is_not_a_qualifier`、`pro_cobol_host_variables_in_a_copybook_of_copy`：
   - プログラムか `EXEC SQL INCLUDE` のメンバーにある記述項が一つで、Pro\*COBOL が読む集団項目の下にあり、その名前で COPY のものを含むすべての記述項に対して一意になる（`G-PROG.H` と `G-COPY.H`）：実行します；
   - 登録集に同名の項目がある 01 レベルの項目、Pro\*COBOL に集団項目が見えない項目（登録集にある、または DECLARE_SECTION=YES か MODE=ANSI で宣言節の外にある）、集団項目で一意にならない項目：修飾の規則を示して拒否します；
   - Pro\*COBOL が読む記述項が二つ：あいまい、PCB-00224（Error Messages 9.2、A96525-01、p. 43-9）；
   - 登録集にしかない：上のとおり拒否します。入れ子のプログラムでは、外側のプログラムの GLOBAL 項目はその代わりになりません。DECLARE_SECTION=YES で宣言節に登録集の記述項しかない場合も拒否します。
   - 二つの推論で、どのページにも書かれていません：01 レベルの項目は修飾なしで生成される（例は集団項目しか示していない）、COPY の登録集にある集団項目は修飾の連なりに入らない（GUID-0499C071 から。宣言節の外の集団項目についてはバグ 634854 が同じことを示す）。
+
+<a id="procobol-host-partly-in-copy"></a>
+
+**記述項の一部だけが登録集にあるホスト変数も拒否します**。Pro\*COBOL は登録集も `COPY` 文も読まないからです。このような記述項のあるプログラムは、以前の Cobaltite では動きました。`CUST.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUST.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 CUST-NAME COPY NAMEPIC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT NAME INTO :CUST-NAME FROM CUSTOMER
+           END-EXEC.
+           DISPLAY CUST-NAME.
+           GOBACK.
+```
+
+`NAMEPIC.cpy`：
+
+```cobol
+           PIC X(20).
+```
+
+`run`、`compile`、`java` は、何かを実行したり書いたりする前にこれを拒否し、`check` と `lint` も知らせます。メッセージは次のとおりです（登録集にはフォルダーが付きます）：
+
+```text
+not supported: the host variable CUST-NAME, declared in a copybook of COPY (NAMEPIC.cpy: line 1), which Pro*COBOL does not read
+```
+
+記述項の全体をプログラムに書くか、メンバーに書いてください。ここでは `CUSTNAME.cob` です：
+
+```cobol
+       01 CUST-NAME PIC X(20).
+```
+
+そして `COPY` のあった場所で、記述項の代わりにこのメンバーを指定します：
+
+```cobol
+           EXEC SQL INCLUDE CUSTNAME END-EXEC.
+```
+
+| プログラムの記述 | Pro\*COBOL が読まない部分 |
+| --- | --- |
+| `01 P COPY M.`、`01 P PIC X(5) COPY M.` | 登録集にあるもの。終止符や注記だけでも同じ |
+| `COPY M REPLACING ==01 OLD== BY ==01 P==.` | すべて。`REPLACING` の語は `COPY` 文の一部 |
+| `REPLACING` が登録集のすべての語を置き換える `01 P COPY M REPLACING …` | `REPLACING` の語。メッセージは `COPY` の行を示す |
+| 集団項目 `P` の中の `05 F COPY M.`、または `05 P` の上の `01 G COPY M.` | `F` または `G` の記述項。`:P` を拒否する |
+
+- `EXEC SQL INCLUDE` に `REPLACING` はありません。`COPY M REPLACING ==01 OLD== BY ==01 P==.` の場合は、`01 P` そのものを書いたメンバーを作ってください。
+- `EXEC SQL INCLUDE` のメンバーにこのような記述項があるときも同じく拒否します。メンバーの中の `COPY` も読まれないからです。
+- ほかのプログラムがその登録集を必要とする場合は、項目をそのまま残し、プログラムに別のホスト変数を宣言して、`MOVE` で受け渡してください。どの SQL 文も使わない項目はコンパイラのものです。
+- 二つの記述項の間の `COPY` は、その前後のホスト変数に影響しません。登録集にレベル 66 か 88 しかない場合や、記述項がない場合も同じです。
+- 同じ名前の記述項の全体がプログラムにもう一つある場合、`:P` はあいまいです（PCB-00224）。Pro\*COBOL は `01 P COPY M.` をエラーにせず（11.1 の README、バグ 616243）、そのとき `P` について何を知っているかを述べたページがないからです。`:G.P` のように修飾してください。`REPLACING` の語で始まる記述項は Pro\*COBOL が読むものではなく、数えません。
 
 | 値 | マニュアル | Cobaltite の扱い |
 |---|---|---|

@@ -339,13 +339,68 @@ COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝�
 - 8.0.5：“If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled”（8.0.5，INCLUDE Statements，2-12）。
 - `EXEC SQL INCLUDE` 成员中的 `EXEC SQL` 照常执行；只在注释或字面量中写有 EXEC SQL 的副本文件也照常执行。不指定 `--sql oracle` 时没有变化。副本文件中不被编译的 `$IF` 分支里的块不被拒绝，因为编译器在那里丢弃它。
 - 带有 Micro Focus 的 `PREPROCESS(cobsql)` 的程序作为 Pro\*COBOL 的程序运行，[COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus) 所列的拒绝除外。
-- 条目在 COPY 副本文件中的宿主变量，在 SQL 语句使用它时被拒绝，因为同一句话禁止在那里写“definitions of Host variables”。指示变量、含有来自副本文件的项的组、成员中的副本文件同样适用，DECLARE_SECTION=YES 和 NO 都一样，因为预编译器无论如何都不读这个条目。消息指出副本文件和条目所在的行。没有被 SQL 语句使用的副本文件数据项仍归编译器处理（测试 `pro_cobol_host_variables_in_a_copybook_of_copy`）。使用 Micro Focus 的 `OLDCOPY` 时，`01 P COPY ELEM.` 的数据项也是如此，因为它的描述在副本文件中：`:P` 被拒绝，消息为 `not supported: the host variable P, declared in a copybook of COPY (ELEM.cpy: line 1), which Pro*COBOL does not read`。请把该条目写进一个成员，并改用 `EXEC SQL INCLUDE`。
+- 条目在 COPY 副本文件中的宿主变量，在 SQL 语句使用它时被拒绝，因为同一句话禁止在那里写“definitions of Host variables”。指示变量、含有来自副本文件的项的组、成员中的副本文件同样适用，DECLARE_SECTION=YES 和 NO 都一样，因为预编译器无论如何都不读这个条目。消息指出副本文件和条目所在的行。没有被 SQL 语句使用的副本文件数据项仍归编译器处理（测试 `pro_cobol_host_variables_in_a_copybook_of_copy`）。使用 Micro Focus 的 `OLDCOPY` 时，`01 P COPY ELEM.` 的数据项也是如此，因为它的描述在副本文件中：`:P` 被拒绝，消息为 `not supported: the host variable P, declared in a copybook of COPY (ELEM.cpy: line 1), which Pro*COBOL does not read`。条目[只有一部分在副本文件中](#procobol-host-partly-in-copy)的宿主变量都是如此。
 - 出于同样的原因，在找到名字的程序（有该名字的最内层程序）中，COPY 副本文件中的数据项不会让 Pro\*COBOL 认为宿主变量名有歧义。但它选中的条目在其生成的代码中对 COBOL 编译器也必须唯一：生成代码以 `CALL "SQLADR" USING item IN group ...` 传递宿主变量，用它解析到的组来限定（README bug 634854、693570、631374；[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)）。编译器要求一组其他条目都没有的限定（Object COBOL 4.1，2.6.5.1；Enterprise Developer 2.1，HRLHLHCLANU045F001）。测试 `host_name_in_source_group_with_copy_twins_passes`、`host_name_level01_with_copy_twins_is_refused`、`host_name_group_outside_declare_section_is_not_a_qualifier`、`pro_cobol_host_variables_in_a_copybook_of_copy`：
   - 程序或 `EXEC SQL INCLUDE` 成员中的一个条目，位于 Pro\*COBOL 读取的组之下，且这些组名使它相对所有条目（含 COPY 中的）唯一（`G-PROG.H` 与 `G-COPY.H`）：照常执行；
   - 副本文件中有同名项的 01 级数据项、其组 Pro\*COBOL 看不到的数据项（组在副本文件中，或 DECLARE_SECTION=YES 或 MODE=ANSI 时在声明节之外），或组不能使它唯一：拒绝，并指出限定规则；
   - Pro\*COBOL 读取的条目有两个：有歧义，PCB-00224（Error Messages 9.2，A96525-01，p. 43-9）；
   - 只在副本文件中：按上文拒绝。嵌套程序中，外层程序的 GLOBAL 数据项不能代替它们；DECLARE_SECTION=YES 且声明节中只有副本文件的条目时也拒绝。
   - 两点推断，没有哪一页明说：01 级数据项生成时不带限定（例子只显示组）；COPY 副本文件中的组不进入限定链（依据 GUID-0499C071，bug 634854 对声明节之外的组表明了同样的做法）。
+
+<a id="procobol-host-partly-in-copy"></a>
+
+**条目只有一部分在副本文件中的宿主变量也被拒绝**，因为 Pro\*COBOL 既不读取副本文件，也不解析 `COPY` 语句。含有这种条目的程序在早期 Cobaltite 中可以运行。`CUST.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUST.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 CUST-NAME COPY NAMEPIC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT NAME INTO :CUST-NAME FROM CUSTOMER
+           END-EXEC.
+           DISPLAY CUST-NAME.
+           GOBACK.
+```
+
+`NAMEPIC.cpy`：
+
+```cobol
+           PIC X(20).
+```
+
+`run`、`compile` 和 `java` 在运行或写出任何内容之前拒绝它，`check` 和 `lint` 也会指出，消息如下（副本文件带有所在文件夹）：
+
+```text
+not supported: the host variable CUST-NAME, declared in a copybook of COPY (NAMEPIC.cpy: line 1), which Pro*COBOL does not read
+```
+
+请把整个条目写在程序中，或写在一个成员中，这里是 `CUSTNAME.cob`：
+
+```cobol
+       01 CUST-NAME PIC X(20).
+```
+
+并在原来写 `COPY` 的位置，用该成员代替这个条目：
+
+```cobol
+           EXEC SQL INCLUDE CUSTNAME END-EXEC.
+```
+
+| 程序中的写法 | Pro\*COBOL 不读取的部分 |
+| --- | --- |
+| `01 P COPY M.`、`01 P PIC X(5) COPY M.` | 副本文件中的内容，即使只有句点或注释 |
+| `COPY M REPLACING ==01 OLD== BY ==01 P==.` | 全部：`REPLACING` 中的词属于 `COPY` 语句 |
+| `01 P COPY M REPLACING …`，其中 `REPLACING` 替换了副本文件的每一个词 | `REPLACING` 中的词。消息指出 `COPY` 所在的行 |
+| 组 `P` 中的 `05 F COPY M.`，或 `05 P` 上层的 `01 G COPY M.` | `F` 或 `G` 的条目；`:P` 被拒绝 |
+
+- `EXEC SQL INCLUDE` 没有 `REPLACING`：对于 `COPY M REPLACING ==01 OLD== BY ==01 P==.`，请写一个直接包含 `01 P` 的成员。
+- `EXEC SQL INCLUDE` 成员中有这种条目时同样被拒绝：成员中的 `COPY` 也不被读取。
+- 如果其他程序需要这个副本文件，请保留该数据项，在程序中另外声明一个宿主变量，并用 `MOVE` 在两者之间传送。没有被 SQL 语句使用的数据项仍归编译器处理。
+- 两个条目之间的 `COPY` 不影响它前后的宿主变量，副本文件中只有 66 级或 88 级，或没有任何条目时也一样。
+- 如果程序中另有一个完整的同名条目，`:P` 有歧义（PCB-00224），因为 Pro\*COBOL 接受 `01 P COPY M.` 而不报错（11.1 的 README，bug 616243），而没有哪一页说明它此时对 `P` 知道什么；请加限定，写成 `:G.P`。以 `REPLACING` 中的词开头的条目不是 Pro\*COBOL 读取的条目，不计算在内。
 
 | 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|
