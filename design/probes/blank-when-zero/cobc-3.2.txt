@@ -1,0 +1,35 @@
+cobc 3.2 -free -fsyntax-only, the program with this entry in Working-Storage; without a line behind the option it is taken.
+== 01 X PIC S99 BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have S in PICTURE string and BLANK WHEN ZERO
+-std=ibm: error: 'X' cannot have S in PICTURE string and BLANK WHEN ZERO
+== 01 X PIC S99 SIGN TRAILING SEPARATE BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have S in PICTURE string and BLANK WHEN ZERO
+-std=ibm: error: 'X' cannot have S in PICTURE string and BLANK WHEN ZERO
+== 01 X PIC 9(4) COMP BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+-std=ibm: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+== 01 X PIC 9(3) COMP-3 BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+-std=ibm: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+== 01 G COMP. 05 X PIC 9(4) BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+-std=ibm: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+== 01 X COMP-1 BLANK WHEN ZERO. 
+-std=default: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+-std=ibm: error: 'X' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL
+== 01 X BLANK WHEN ZERO. 05 Y PIC 99. 
+-std=default: error: group item 'X' cannot have BLANK WHEN ZERO clause
+-std=ibm: error: group item 'X' cannot have BLANK WHEN ZERO clause
+== 01 X PIC X(3) BLANK WHEN ZERO. 
+-std=default: error: 'X' is not numeric, so cannot have BLANK WHEN ZERO
+-std=ibm: error: 'X' is not numeric, so cannot have BLANK WHEN ZERO
+== 01 X PIC -ZZ9.99 BLANK WHEN ZERO. 
+-std=default: 
+-std=ibm: 
+== 01 G COMP. 05 X PIC 9(4) DISPLAY BLANK WHEN ZERO. 
+-std=default: 
+-std=ibm: 
+
+== valid.cbl, cobc -m -free, run with cobcrun:
+[05][ 05][0005]
+[  ][   ][    ]
