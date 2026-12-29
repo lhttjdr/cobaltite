@@ -391,8 +391,13 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     if errors.is_empty() && agree_on_files(&mut out) {
         errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]), p.rewrites_lines)));
     }
-    crate::library::follow_statuses(&mut out);
-    if errors.is_empty() { Ok(out) } else { Err(errors) }
+    // Not with an error: then the parents are not yet the places in `out`, and a program could be its own parent.
+    if errors.is_empty() {
+        crate::library::follow_statuses(&mut out);
+        Ok(out)
+    } else {
+        Err(errors)
+    }
 }
 
 /// Puts the programs of several source files together.

@@ -40,6 +40,22 @@ fn refused(data: &str, procedure: &str, expected: &str) {
     assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
 }
 
+/// A program which is refused has another one in it, which calls a routine for files (HRCLRHCALL1S): the refusal is told, and
+/// looking for the program which that CALL can find comes to its end, though the program around it is not there.
+#[test]
+fn refused_program_around_a_call_of_a_file_routine_hrclrhcall1s() {
+    let source = |shown: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T PIC X(3) VALUE \"abc\".\nPROCEDURE DIVISION.\n\
+             DISPLAY {shown}\nSTOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. B.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S PIC 9(4) COMP-5.\n\
+             PROCEDURE DIVISION.\nCALL \"CBL_DELETE_FILE\" USING \"nofile\" RETURNING S\nEXIT PROGRAM.\nEND PROGRAM B.\nEND PROGRAM A.\n"
+        )
+    };
+    assert!(lowered_source(&source("T(3:1)")).is_ok());
+    let errors = lowered_source(&source("T(5:1)")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("(5:1) is not within")), "{errors:?}");
+}
+
 /// HRLHLHPDF40R of Visual COBOL 11.0 (lrpdf4 of Object COBOL 4.1): NEXT and START OF count from the
 /// start of the DATA DIVISION outside the LINKAGE SECTION and EXTERNAL records, and no page tells
 /// where a record is placed there. A record is laid out all the same, so two such offsets in one
