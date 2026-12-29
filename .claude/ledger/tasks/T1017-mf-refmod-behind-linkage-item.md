@@ -81,7 +81,8 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-30 00:20 → 00:22 runtime-engineer (design, points of the code review, 3 min)
 - 2026-12-30 00:27 → 00:30 runtime-engineer (design, second review of the additions, 4 min)
 - 2026-12-29 23:43 → 2026-12-30 00:13 runtime-engineer (loop 2, code), 30 min
-- 2026-12-30 00:20 → (open) runtime-engineer (code after review 3)
+- 2026-12-30 00:20 → 00:34 runtime-engineer (code after review 3; session ended), 14 min
+- 2026-12-30 00:41 → (open) runtime-engineer (takes over the code after review 3)
 
 ## Result
 

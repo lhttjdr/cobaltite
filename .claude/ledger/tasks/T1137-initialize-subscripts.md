@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3.5
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1137-initialize
 branch: t1137-initialize
 depends: [T1126]
 claims: []
-progress: 10
-actual_min: 24
+progress: 30
+actual_min: 50
 batch: 298
 ---
 
@@ -27,13 +27,38 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 
 - 2026-12-30 00:06 task-investigator: study written, studies/T1137.md. progress 100 % is of loop 0 only. Pages read, cobc 3.2 measured, run and Java tried, web searched. No code, no commit.
 
+- 2026-12-30 00:44 internal-designer: design written, design/evaluate-when.md section 12, rows WHN-200 to 249 (243 not used), T1126 tip a743dbf69 merged. Programs tried with run (5 dialects) and Java: ~/.cobaltite/scratch-moved/T1137/design. Compiled programs only read. progress 30 % = design done, code and unit test open.
+
 ## Time
 
 - 2026-12-29 23:42 → 2026-12-30 00:06 task-investigator (study)
-- 2026-12-30 00:18 → (open) internal-designer (design)
+- 2026-12-30 00:18 → 2026-12-30 00:44 internal-designer (design; includes a stop by the usage limit, length not known)
 
 ## Result
 
 Loop 0: [studies/T1137.md](../studies/T1137.md). Once for IBM, ISO 1985/2002 and RM by the general rule; Micro Focus by ANSI only; GC again for each item, measured. Four decisions in section 8, one of them for T1126.
 
+Design: branch t1137-initialize, 3481bf3fb Merge t1126-evaluate-when into t1137-initialize; 42fdc229f Design: INITIALIZE finds its subscripts once, for one and several items and the item after BY. Not reviewed.
+
 ## Notes for others
+
+- PM: row-ids.md needs WHN 200 to 249 for T1137.
+
+## Guide lines
+
+For the code commit; `design/` is English only, so they stand here. The program, its results and the two ways out are in `design/evaluate-when.md`, section 12, "The guide".
+
+`docs/using/move-subscripts.md`, part "INITIALIZE":
+
+- en: **`INITIALIZE` finds the subscripts and the reference modification of all its operands once, before it sets the first item (`MF`, `IBM`, `ISO:1985`, `RM`).** Older versions of Cobaltite found them again for later items. Affected is a statement which changes, by itself, the subscript of one of its items or of the item after `BY`. Where that subscript is not valid before the statement, such as 0 or an item without a value, the run now stops at the `INITIALIZE`. For the result of before, write one `INITIALIZE` for each item. `GC` is unchanged.
+- zh: **`INITIALIZE` 在设置第一个项之前，一次性求出所有操作数的下标和引用修改（`MF`、`IBM`、`ISO:1985`、`RM`）。** 旧版 Cobaltite 对后面的项会重新求值。受影响的是自己改变了某个项或 `BY` 后面的项的下标的语句。如果该下标在语句执行前无效（例如为 0，或该项没有值），程序现在会停在这条 `INITIALIZE`。要得到以前的结果，请为每个项各写一条 `INITIALIZE`。`GC` 不变。
+- ja: **`INITIALIZE` は、最初の項目を設定する前に、すべてのオペランドの添字と部分参照を一度だけ評価します（`MF`、`IBM`、`ISO:1985`、`RM`）。** 以前の Cobaltite は、後の項目で評価し直していました。影響を受けるのは、項目または `BY` の後の項目の添字を自分で変更する文です。その添字が文の実行前に有効でない場合（0 や、値のない項目など）、実行はその `INITIALIZE` で停止します。以前の結果が必要なら、項目ごとに `INITIALIZE` を書いてください。`GC` は変わりません。
+
+`docs/using/other-results.md`, two rows:
+
+- en: `| IBM, ISO 1985, RM/COBOL and Micro Focus: [INITIALIZE which changes a subscript of its own operands](move-subscripts.md) | Later items had the changed subscript | All have the one of before the statement; the run stops if that is not valid | Write one INITIALIZE for each item where the changed one is wanted |`
+- en: `| Java: INITIALIZE REPLACING by a literal of an item in a table | javac refused the class, or the translation was refused | As with run | Translate again |`
+- zh: `| IBM、ISO 1985、RM/COBOL 和 Micro Focus：[改变自身操作数下标的 INITIALIZE](move-subscripts.md) | 后面的项使用改变后的下标 | 全部使用语句执行前的下标；如果它无效，程序停止 | 需要改变后的下标时，为每个项各写一条 INITIALIZE |`
+- zh: `| Java：对表中的项执行 INITIALIZE REPLACING BY 字面量 | javac 拒绝该类，或翻译被拒绝 | 与 run 相同 | 重新翻译 |`
+- ja: `| IBM、ISO 1985、RM/COBOL、Micro Focus：[自分のオペランドの添字を変更する INITIALIZE](move-subscripts.md) | 後の項目は変更後の添字を使用 | すべて文の実行前の添字を使用。それが有効でなければ実行は停止 | 変更後の添字が必要なら、項目ごとに INITIALIZE を書く |`
+- ja: `| Java：表の中の項目に対する、定数による INITIALIZE REPLACING | javac がクラスを拒否、または変換が拒否された | run と同じ | 変換し直す |`

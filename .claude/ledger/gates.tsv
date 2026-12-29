@@ -202,3 +202,13 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:33	T0739	submit	design	aa90be12ebbc72c87	6928c252c	
 2026-12-30 00:42	T0997	pass	design	aabe03d91e56a6248	66ef2c9f3; mixed files LOWER and NOCASE: text and a row with the code	
 2026-12-30 00:43	T0739	pass	design	a17ed7ae529ca077e	6928c252c	
+2026-12-30 00:44	T1108	submit	design	a9517ba14fd966fd6	0649976fd: PGA-101, 106, 107	
+2026-12-30 00:44	T1108	return	design	a1575db4e3a5343fc	signature of outermost_programs, one sentence	
+2026-12-30 00:44	T1137	submit	design	a66ee7b51f92e8829	3481bf3fb: section 12, WHN-200 to 249	
+2026-12-30 00:44	T1153	submit	study	pm	evidence corrected in two lines	
+2026-12-30 00:44	T1118	submit	code	ab43c5320f79d2476	t1118/code.patch, round7-design.patch	
+2026-12-30 00:44	T1001	submit	design	a95aef37d8f53d4f0	1d52c1751: MDV-242, 253 to 258	
+2026-12-30 00:45	T1108	submit	design	a9517ba14fd966fd6	66ff8568c	
+2026-12-30 00:45	T1153	pass	study	a80002cf14dbfe08d	4018877d1, 1d4500f04	
+2026-12-30 00:45	T1153	submit	design	aa90be12ebbc72c87	0eb0148d1	
+2026-12-30 00:45	T1153	pass	design	a17ed7ae529ca077e	0eb0148d1; join t1153-disconnect before the code	

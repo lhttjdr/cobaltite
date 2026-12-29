@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 1
 owner: procobol-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
-branch: t0739-describe
+worktree: ../koopa-rs-odbc298
+branch: odbc298
 depends: [T0913]
 claims: []
 progress: 0

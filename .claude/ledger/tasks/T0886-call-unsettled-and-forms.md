@@ -77,7 +77,8 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 23:36 → 23:38 runtime-engineer (2 min, design and table after review 7, no code)
 - 2026-12-29 23:40 → 00:10 runtime-engineer (30 min, loop 2: code, tests, docs; nothing compiled)
 - 2026-12-30 00:17 → 00:19 runtime-engineer (2 min, design for STICKY-LINKAGE after the code review)
-- 2026-12-30 00:21 → (open) runtime-engineer (points 1 and 2 of review 9, STICKY-LINKAGE)
+- 2026-12-30 00:22 → 00:36 runtime-engineer (14 min, points 1 and 2 of review 9, STICKY-LINKAGE; session ended)
+- 2026-12-30 00:43 → (open) runtime-engineer (taken over: check of the code, row tests)
 - 2026-12-30 00:21 → 00:22 runtime-engineer (1 min, design for STICKY-LINKAGE after its review)
 
 ## Log

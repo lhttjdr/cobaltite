@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -58,6 +58,7 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - 2026-12-30 00:07 java-engineer: PM's decision on review 5: K4 is out of this design (one pointer to mf-library-memory.md, "The order of every routine"); rows CALLS-1237, 1238, 1239 and 1243 are out, for T1009; 1235 is `unsettled`. Patch ~/.cobaltite/patches/batch297/t1118/round6-design.patch, whole, replaces round 5. The link to mf-library-memory.md is dead until T1009 is in the tree.
 
 - 2026-12-30 00:18 java-engineer: code begun from round 6 of the design. Two sentences of design/calls.md corrected as the PM said (list of places: numbers BY VALUE of a library routine; title "The order before a routine").
+- 2026-12-30 00:46 java-engineer: code and tests written, nothing compiled. code.patch and round7-design.patch in ~/.cobaltite/patches/batch297/t1118. javac of the runtime: no warnings; precheck.py text: nothing found. The expected results of the rows with a description or a short record were compared with `run` of target/debug/cobaltite.296: the same, but for the rows of state defect.
 
 ## Time
 
@@ -70,7 +71,7 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 
 - 2026-12-29 23:29 → 23:57 java-engineer (design of the looks, with the trials)
 - 2026-12-29 23:59 → 2026-12-30 00:00 java-engineer (K3, K4)
-- 2026-12-30 00:08 → (open) java-engineer (code of the looks)
+- 2026-12-30 00:08 → 2026-12-30 00:46 java-engineer (code of the looks; a stop by the usage limit is in it)
 
 ## Cases
 
@@ -116,6 +117,14 @@ After review 3 (correction.patch, written, not proved):
 
 - The looks written before a statement: `given_before`, `reach_before`, `there_before` had the rule; `unbounded_before`, `undefined_before`, `unknown_before`, `check_known_places`, `known_places_condition`, `check_known_for_invoke` and `check_given` have it now: a place which can be nowhere (`can_be_nowhere`, unknown.rs) is left to the operand which evaluates it. `check_shared`, `section_functions`, `one_pointer_per_record`, `hostfd_before` needed nothing.
 - Limit, told in the guide: Java stops where run goes on for an item with an invalid subscript which STRING (after an overflow) or UNSTRING (a receiver without a piece) does not come to, if it is not in a parameter of the first program.
+
+### Code of the looks (2026-12-30, not compiled)
+
+- All looks are written in crates/cobaltite-java/src/looks.rs; the tests are crates/cobaltite-java/tests/looks.rs, one for each row but 1215, 1221, 1222, 1229, 1232 and 1242, which are no-test or defects without one in the table.
+- Needs T1126: `cobaltite_ir::when::known`. Alone the tree does not compile.
+- Page and code differ in one point, for the design: `known` answers `Before` for arithmetic, but CALLS-1230, 1231 and 1234 need a turn in ADD and COMPUTE. In the code a receiver has a turn if `known` says so or `is_placed_late` holds.
+- CALLS-1235 and 1236 need CBL_ALLOC_MEM of T1009; there `tracks_unknown` has to hold for a program which allocates too.
+- One condition leaves a CALL of a library routine by a literal out of the looks: at the top of `looks_before`, or of `reach_before` and `unknown_before`.
 
 ## Notes for others
 
