@@ -186,13 +186,13 @@ pub struct Program {
     /// in the same program, measured with cobc 3.2. The programs in it have the same list. So do ASSIGN-PRINTER and
     /// PRINT-EXT of Micro Focus ("$SET: Any", HRCDRHCDIR1E, HRCDRHCDIR58), for the `diskClause` of ASSIGN TO PRINTER.
     pub assigned: Rc<Vec<(Rc<Tree>, Arc<Settings>)>>,
+    /// [MF] The settings of the statements and descriptions of data after a directive in the program which counts from its place
+    /// on, by the address of their node (`Rc::as_ptr`): see [`Program::settings_at`]. The programs in it have the same.
+    pub turned: Rc<HashMap<usize, Arc<Settings>>>,
     /// [MF] The statements compiled with SPZERO, by the address of their node (`Rc::as_ptr`), such as `moveStatement`:
     /// those after a `$SET SPZERO`, before the program or in it, up to a `$SET NOSPZERO` ("$SET: Any", Phase Both,
     /// HRCDRHCDIR64). The programs in it have the same set.
     pub spaces_zero: Rc<std::collections::HashSet<usize>>,
-    /// [MF] The statements and WHEN phrases compiled with OLDNEXTSENTENCE, by the address of their node: NEXT SENTENCE in
-    /// them does what CONTINUE does ("$SET: Any", HRCDRHCDIR4Q). The programs in it have the same set.
-    pub old_next_sentences: Rc<std::collections::HashSet<usize>>,
     /// [MF] The statements and data description entries compiled with the other setting of DBSPACE than `settings` has,
     /// by the address of their node (`Rc::as_ptr`), such as `moveStatement` and `dataDescriptionEntry`: those after a
     /// `$SET DBSPACE` or `NODBSPACE` in the program, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to
@@ -291,6 +291,25 @@ pub enum LocalRole {
     Returning,
     /// Of this DECLARE statement, with the value it is given, if any.
     Declared { statement: Rc<Tree>, value: Option<Rc<Tree>> },
+}
+
+/// See [`Program::settings_at`]: the settings in `turned` of the innermost node around `node` which has some, or `settings`.
+pub fn settings_around<'a>(settings: &'a Settings, turned: &'a HashMap<usize, Arc<Settings>>, node: &Tree) -> &'a Settings {
+    if turned.is_empty() {
+        return settings;
+    }
+    let at = |node: &Tree| turned.get(&(std::ptr::from_ref(node) as usize));
+    if let Some(settings) = at(node) {
+        return settings;
+    }
+    let mut up = node.parent();
+    while let Some(n) = up {
+        if let Some(settings) = at(&n) {
+            return settings;
+        }
+        up = n.parent();
+    }
+    settings
 }
 
 impl Program {
@@ -679,6 +698,25 @@ impl Program {
     /// The settings where this SELECT begins, for the directives which count for single files: see [`Program::assigned`].
     pub fn settings_of_select(&self, select: &Rc<Tree>) -> &Settings {
         select.child_named("selectClause").map_or(&self.settings, |clause| self.settings_of_assigned(&clause))
+    }
+
+    /// [MF] The settings with which the statement or the description of data around this node is compiled, for the directives with
+    /// "$SET: 任意" which change them within a program: APOST and QUOTE (HRCDRHCDIR19, HRCDRHCDIR5E), FP-ROUNDING (HRCDRHCDIR8R),
+    /// ZEROLENGTHFALSE (HRCDRHCDIR7G), FILETYPE and IDXFORMAT (HRCDRHCDIR37, HRCDRHCDIR3N), and the others which `counts_by_place` of
+    /// cobaltite-rules names. A directive in a later $SET counts for
+    /// what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3).
+    pub fn settings_at(&self, node: &Tree) -> &Settings {
+        settings_around(&self.settings, &self.turned, node)
+    }
+
+    /// [MF] RDW (HRCDRHCDIR95), by the place of the FD: "$SET: 任意", see [`Program::settings_at`].
+    pub fn has_record_words(&self, file: usize) -> bool {
+        self.files[file].description.as_ref().map_or(&*self.settings, |d| self.settings_at(d)).record_words
+    }
+
+    /// All settings with which something of the program is compiled, see [`Program::settings_at`].
+    pub fn all_settings(&self) -> impl Iterator<Item = &Settings> {
+        std::iter::once(&*self.settings).chain(self.turned.values().map(|s| &**s))
     }
 
     /// An item's name with that of the items and the file containing it, for

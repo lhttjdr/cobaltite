@@ -618,6 +618,12 @@ impl Lowerer<'_> {
         Ok(Operand::Number(n, (value.unsigned_abs().to_string().len() as u32).max(n.scale as u32)))
     }
 
+    fn quote_is_apostrophe(&self, node: &Tree) -> bool {
+        let origin = self.codes_of.borrow().clone();
+        let settings = self.program.settings_at(origin.as_deref().unwrap_or(node));
+        settings.rules.run.quote_is_apostrophe.unwrap_or(self.rules.quote_is_apostrophe)
+    }
+
     /// Literals are known by their text; that of constants is all there is.
     pub fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
         let upper = text.to_uppercase();
@@ -631,7 +637,8 @@ impl Lowerer<'_> {
             "LOW-VALUE" | "LOW-VALUES" => {
                 return figurative(self.order.as_ref().map_or(Figurative::LowValue, |o| Figurative::Character(o.lowest())));
             }
-            "QUOTE" | "QUOTES" if self.rules.quote_is_apostrophe => return figurative(Figurative::Character(b'\'')),
+            // [MF] APOST and QUOTE count from their place on (HRCDRHCDIR19, HRCDRHCDIR5E), for a constant that of its definition.
+            "QUOTE" | "QUOTES" if self.quote_is_apostrophe(node) => return figurative(Figurative::Character(b'\'')),
             "QUOTE" | "QUOTES" => return figurative(Figurative::Quote),
             _ => {}
         }

@@ -6,6 +6,7 @@
 //! A case starts with `=== <id> <what it is> (<pages>)`; `mdr-012` is the row MDR-012 of the table. The line after it has the
 //! status (`stops`: any but that of a program which ended well), and for `run`, compiled programs and Java `yes`, `no`
 //! (refused there, not yet) or `wrong` (a known defect, `defect` in the table: not run here; who corrects it writes `yes`).
+//! For Java also `stops`: the program is translated, and its run stops where the others go on, not yet.
 //! Then the source, and lines which start with `--- `:
 //! - `directives`, `arguments`: options of the command, and arguments of the program;
 //! - `encoding`: that of the source and the data (`--encoding`);
@@ -219,6 +220,11 @@ fn directive_cases() {
                 } else {
                     made
                 };
+                if case.java == "stops" {
+                    // Not one which does not compile or does not start.
+                    let is_stopped = ran.status.code() == Some(3) && !ran.stderr.is_empty() && java.join("M.class").exists();
+                    return (!is_stopped).then(|| format!("{}\njava does not stop: {}", case.title, shown(&ran)));
+                }
                 wrong.extend(differs(case, case.told_java.as_ref().or(case.told.as_ref()), &ran, &java).map(|d| format!("java: {d}")));
             }
         }

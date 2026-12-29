@@ -841,9 +841,8 @@ whose rest the next `READ` gets, and a control character without a NUL before it
 With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `OPEN EXTEND` take a file as `OPTIONAL`
 unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
 an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. For IBM
-and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE`, `I-O` gives
-35. `EXTEND` of such a file is an error at run time then too, also where `RM` sets the directive
-(BKCGCGRMCIS002F015, Enterprise Developer 2.3 Update 1); it is refused, as 35 is not given there yet.
+and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE` both give
+35, also where `RM` sets the directive (BKCGCGRMCIS002F015, Enterprise Developer 2.3 Update 1).
 
 ## Environment variables of files, for IBM
 
@@ -1774,7 +1773,7 @@ code) pin it.
 | `PIC U` | ✘ refused with the pages of its three forms (IBM: always UTF-8, see [there](#national-and-dbcs-items-of-other-dialects)); Micro Focus from 6.0 (level 21) with its pages, below that as not in the version, see [there](national-dbcs.md#utf-8-items-of-micro-focus) |
 | `DYNAMIC LENGTH`, for `PIC X` and `PIC U` | ✘ refused in every dialect, with the page: the length of such an item varies at run time, from zero to its `LIMIT`, and so does that of a group which holds one (IBM: Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; Micro Focus: GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi: COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435; others: ISO/IEC 1989:2014, 13.18.19). They have no layout, and `check` reports `check.layout.length`. cobc 3.2 has no such clause (a syntax error with every `-std`). Test: `crates/cobaltite-interp/tests/dynamic_length.rs` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
-| Subscripts of Micro Focus with `BOUND`, `NOBOUND` and `BOUNDOPT` | ✔ by the whole table, or as far as the record or parameter goes ([who is affected](../../using/table-bounds.md)); not in Java |
+| Subscripts of Micro Focus with `BOUND`, `NOBOUND` and `BOUNDOPT` | ✔ by the whole table, or as far as the record or parameter goes ([who is affected](../../using/table-bounds.md)); in Java only the digits which `BOUNDOPT` ignores |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ with a value from the first number of `OCCURS` to the second; for Micro Focus also 0 for `1 TO`, for GnuCOBOL any from 0. Any other ends the run; a smaller one from 0 on can be accepted (`URR060`) ([who is affected](../../using/occurs-count.md)). A table outside of the `LINKAGE SECTION` whose number is a group which has that table is refused before the run, also if no statement uses it: `A is not an integer` (HRLHLHPDF40F) |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. For Micro Focus with `NOODOSLIDE` each group with the table has all occurrences where something follows the table in the record (HRLHLHPDF40F, [who is affected](../../using/occurs-count.md)), and a table with `DEPENDING` in another one needs `ODOSLIDE`. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |

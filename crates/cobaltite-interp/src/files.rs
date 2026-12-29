@@ -539,6 +539,9 @@ impl<'a> Machine<'a> {
             if let Some(place) = &file.length {
                 self.set_integer(place, length as i128)?;
             }
+            if let Some(place) = &file.record_word {
+                self.set_integer(place, (length + cobaltite_ir::RECORD_WORD) as i128)?;
+            }
             if let Some(place) = &file.length_read {
                 self.set_integer(place, length.min(file.record.size) as i128)?;
             }

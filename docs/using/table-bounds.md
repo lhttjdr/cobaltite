@@ -8,7 +8,7 @@ Related: [a table with `OCCURS DEPENDING ON`](occurs-count.md) · [directives](d
 
 ## Who is affected
 
-Dialect: `MF` only, with `run` and `compile`. `java` still ends the run at each such subscript, with a message of Java (`Index … out of bounds …`): not yet.
+Dialect: `MF` only, with `run` and `compile`. `java` still ends the run at each such subscript, with a message of Java (`Index … out of bounds …`): not yet. It does leave out the digits which `BOUNDOPT` ignores with `NOBOUND`.
 
 | In the program | Older versions | Now |
 | --- | --- | --- |

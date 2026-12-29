@@ -687,9 +687,9 @@ fn program<'a>(
     }
     // NOQUAL and NOQUALPROC of Micro Focus: the source has no qualified names, or no qualified procedure names
     // (HRCDRHCDIR5B, 5C); what one does then the pages do not tell.
-    let flags = l.program.settings.flags;
     for r in l.program.references.iter().filter(|r| !r.qualifiers.is_empty()) {
         let is_procedure = matches!(r.outcome, Outcome::Resolved(Target { definition: Definition::Procedure(_), .. }));
+        let flags = l.program.settings_at(&r.node).flags;
         let directive = match (flags.qual, flags.qual_proc) {
             (false, _) => "NOQUAL",
             (true, false) if is_procedure => "NOQUALPROC",
@@ -870,7 +870,7 @@ enum Last {
 /// cyadir of Server Express 2.0). So any other word there is not supported, and neither is such a
 /// name after a sentence without its period, for which the page only tells that the message is
 /// less severe than without AREACHECK. Free format has no area A.
-fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (usize, i32)), errors: &mut Vec<Error>) {
+fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (usize, i32)), errors: &mut Vec<(Rc<Tree>, Error)>) {
     if let Some(t) = node.token().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)) {
         let text = t.text().trim();
         if text.is_empty() {
@@ -884,7 +884,7 @@ fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (u
                 Within::Name | Within::Header => None,
                 _ => Some(format!("not supported: {text} in area A with AREACHECK, which takes it for the name of a paragraph or section")),
             };
-            errors.extend(text.map(|text| Error { position: position(node), text }));
+            errors.extend(text.map(|text| (node.clone(), Error { position: position(node), text })));
         }
         *seen = (seen.0 + 1, line);
         *last = match (text, within) {
@@ -1152,13 +1152,13 @@ impl<'a> Lowerer<'a> {
             self.fail(Error { position: position(&i.node), text: i.text.clone() });
         }
         self.missing_periods(&self.program.node.clone(), &mut None);
-        if self.program.settings.area_check {
+        if self.program.all_settings().any(|s| s.area_check) {
             let mut errors = Vec::new();
             let divisions = ["procedureDivision", "procedureDivisionBodyWithoutHeader"].into_iter().filter_map(|name| below(&self.program.node, name));
             for division in divisions {
                 area_check(&division, Within::Other, (&mut Last::Header, &mut (0, -1)), &mut errors);
             }
-            for e in errors {
+            for (_, e) in errors.into_iter().filter(|(node, _)| self.program.settings_at(node).area_check) {
                 self.fail(e);
             }
         }
@@ -1386,7 +1386,13 @@ impl<'a> Lowerer<'a> {
                         continue;
                     }
                 },
-                _ => (Area::Own, self.size),
+                _ => {
+                    // [MF] RDW: the length of the record comes right before the record area (HRCDRHCDIR95).
+                    if item.file.is_some_and(|f| p.has_record_words(f)) {
+                        self.temporary("(length of the record, by RDW)", RECORD_WORD);
+                    }
+                    (Area::Own, self.size)
+                }
             };
             if let Some(bits) = self.bits_in(i) {
                 let found = &p.items[bits];
@@ -1406,10 +1412,11 @@ impl<'a> Lowerer<'a> {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
-                // What Cobaltite does not do with SYNCHRONIZED of RM/COBOL in this record (`layout.rs` of cobaltite-semantics).
+                // What Cobaltite does not do with SYNCHRONIZED of RM/COBOL in this record, or with SYNCHRONIZED or COMP-6 and the
+                // directives MFSYNC, ACUSYNC and COMP-6 of Micro Focus (`layout.rs` of cobaltite-semantics).
                 let not_done = self.program.issues.iter().find(|x| {
                     let is_in_record = || (0..p.items.len()).any(|n| Rc::ptr_eq(&p.items[n].node, &x.node) && p.record_of(n) == i);
-                    x.certainty == Certainty::Unsure && x.id == sem::ids::LAYOUT_ALIGNMENT && x.text.starts_with("not supported: ") && is_in_record()
+                    x.certainty == Certainty::Unsure && matches!(x.id, sem::ids::LAYOUT_ALIGNMENT | sem::ids::LAYOUT_LENGTH) && x.text.starts_with("not supported: ") && is_in_record()
                 });
                 let dynamic = self.dynamic_length_refused(i);
                 // [MF] Why it is not known where a bit data item in it is, or how long a bit group is.
@@ -1576,6 +1583,18 @@ impl<'a> Lowerer<'a> {
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
                     out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                }
+                // [MF] The null bytes of COMP-6"1".
+                for (i, item) in p.items.iter().enumerate() {
+                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own) && p.items[p.record_of(i)].file.is_none();
+                    let is_redefined = std::iter::successors(Some(i), |&i| p.items[i].parent).any(|i| p.items[i].redefines.is_some());
+                    if !is_own || is_redefined || item.parent.is_none() || !sem::storage::null_byte_before(item, &p.settings.rules) {
+                        continue;
+                    }
+                    match self.everywhere(i, vec![0]) {
+                        Ok(values) => out.extend(values.into_iter().map(|(address, byte)| (address - 1, byte))),
+                        Err(e) => self.fail(e),
+                    }
                 }
                 out.extend(self.indexes.iter().filter(|i| i.0 == Area::Own).map(|&(_, address)| (address, vec![byte; self.index_size()])));
                 let has_object = p.items.iter().enumerate().any(|(i, item)| item.usage == Usage::ObjectReference && self.returning == Some(p.record_of(i)));
@@ -2483,13 +2502,18 @@ impl<'a> Lowerer<'a> {
                 is_little: item.usage == Usage::NativeBinary && self.rules.is_little_endian,
             },
             Usage::NativeBinary => Repr::Native { is_little: self.rules.is_little_endian },
+            // [MF] COMP-6 as well, where a signed one is `Usage::Packed` with COMP-6"2" (HRCDRHCDIR21).
             // Packed without a sign, as the rules say of COMP-6 of RM/COBOL (p. 144 of its Language
             // Reference Manual), whose picture has no S.
-            Usage::Other(ref u) if matches!(self.program.settings.rules.storage.usage(u), Some(cobaltite_rules::UsageSize::TwoDigitsPerByte)) => {
+            Usage::Other(ref u) if matches!(self.program.settings.rules.storage.usage(u), Some(cobaltite_rules::UsageSize::TwoDigitsPerByte | cobaltite_rules::UsageSize::PackedBySign)) => {
                 if picture.signed {
                     return no(format!("has USAGE {u}, which has no sign, and S in its picture"));
                 }
                 Repr::UnsignedPacked
+            }
+            // [MF] COMP-6"1": COMP, in the bytes which the layout has.
+            Usage::Other(ref u) if self.program.settings.rules.storage.usage(u) == Some(&cobaltite_rules::UsageSize::AsComp) => {
+                if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }
             }
             _ => return no(format!("has USAGE {}", usage())),
         };
@@ -2654,13 +2678,15 @@ impl<'a> Lowerer<'a> {
             false => self.kind(id)?,
         };
         let is_checked = slides.is_some() || self.is_bits(id);
+        let subscripts = self.numbered(tables, subscripts, (area, record), is_checked, name)?;
+        self.check_record_word(id, name, &subscripts, record)?;
         Ok(Place {
             name: text,
             area,
             address: record + layout.offset as usize,
             size: layout.size as usize,
             kind,
-            subscripts: self.numbered(tables, subscripts, (area, record), is_checked, name)?,
+            subscripts,
             cut: cut.map(Box::new),
             slides: slides.map(Box::new),
             part: None,
@@ -2674,13 +2700,15 @@ impl<'a> Lowerer<'a> {
     /// [MF] With BOUND "only the composite subscript is checked. If any of the individual subscripts or indices is beyond its limit,
     /// but the reference remains within the table, no error is produced" (HRCDRHCDIR1H). NOBOUND checks nothing, and with BOUNDOPT "any
     /// digits in a subscript above the size of the table" are ignored, of USAGE DISPLAY as the pages of 2.1 to 4.0 say (HRCDRHCDIR1I).
+    /// With RDW a table at the start of a record also reaches the length before the record area (HRCDRHCDIR95).
     fn numbered(&self, tables: Vec<(ItemId, usize, u64)>, values: Vec<Expression>, record: (Area, usize), is_checked: bool, name: &Tree) -> Result<Vec<Subscript>> {
         use cobaltite_runtime::statements::{Reach, Within};
         let settings = &self.program.settings;
         let is_free = self.is_micro_focus() && !settings.checks_bounds;
+        let (area, start) = record;
         let within = match tables.first() {
-            Some(&(table, stride, max)) if self.is_micro_focus() && !is_checked && (is_free || tables.len() > 1) => {
-                let (area, start) = record;
+            Some(&(table, stride, max)) if self.is_micro_focus() && !is_checked && (is_free || tables.len() > 1 || self.record_word(table, start, name)? > 0) => {
+                let word = self.record_word(table, start, name)?;
                 Some(if is_free && !settings.cuts_subscripts {
                     let end = match area {
                         Area::Own | Area::Outer(_) => self.extents.get(&start).copied(),
@@ -2688,10 +2716,10 @@ impl<'a> Lowerer<'a> {
                         // The storage which is passed or addressed can go on, and its end is checked.
                         _ => Some(i64::MAX as usize),
                     };
-                    Within { from: start, to: end.unwrap_or(start), reach: Reach::Record }
+                    Within { from: start - word, to: end.unwrap_or(start), reach: Reach::Record }
                 } else {
                     let from = start + self.layout(table, name)?.offset as usize;
-                    Within { from, to: from + stride * max as usize, reach: if is_free { Reach::Assumed } else { Reach::Table } }
+                    Within { from: from - word, to: from + stride * max as usize, reach: if is_free { Reach::Assumed } else { Reach::Table } }
                 })
             }
             _ => None,
@@ -2699,6 +2727,32 @@ impl<'a> Lowerer<'a> {
         let is_cut = is_free && settings.cuts_subscripts;
         let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within };
         Ok(tables.into_iter().zip(values).map(one).collect())
+    }
+
+    /// [MF] The bytes before the record at `start` which RDW fills, where a table at its start reaches them (HRCDRHCDIR95).
+    fn record_word(&self, table: ItemId, start: usize, name: &Tree) -> Result<usize> {
+        let file = self.program.items[self.program.record_of(table)].file;
+        let has_word = file.and_then(|f| self.files.get(f)).and_then(Option::as_ref).is_some_and(|f| f.record_word.is_some());
+        Ok(if has_word && start >= RECORD_WORD && self.layout(table, name)?.offset == 0 { RECORD_WORD } else { 0 })
+    }
+
+    /// [MF] A subscript 0 with RDW, which `types.rs` of cobaltite-semantics leaves to this, where no length is before the table.
+    fn check_record_word(&self, id: ItemId, name: &Tree, subscripts: &[Subscript], start: usize) -> Result<()> {
+        let is_outside = |s: &Subscript| matches!(&s.value, Expression::Number(n) if n.to_integer().is_some_and(|n| n < 1));
+        let has_word = subscripts.first().and_then(|s| s.within).is_some_and(|w| w.from < start);
+        let file = self.program.items[self.program.record_of(id)].file.filter(|&f| !has_word && self.program.has_record_words(f));
+        match file.filter(|_| subscripts.iter().any(is_outside)) {
+            Some(f) => error(
+                name,
+                format!(
+                    "{} has no occurrence 0: RDW has the length of a record only before the record area of a sequential file with records of \
+                     varying length which is not EXTERNAL (HRCDRHCDIR95), and here {} has none before the table",
+                    upper(name),
+                    self.program.files[f].name
+                ),
+            ),
+            None => Ok(()),
+        }
     }
 
     /// All occurrences of a table, with the subscripts for the tables which it

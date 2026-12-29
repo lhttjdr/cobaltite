@@ -215,7 +215,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 因此在发生时拒绝，此前的部分照常执行；`run`、编译后的程序和 Java 都这样做，文本相同（规则 `run.division-by-zero = "undefined"`，现为 `MF-run.toml` 的默认）；
   - 没有 `ON SIZE ERROR` 的其他尺寸错误仍保持接收项不变；有 `ON SIZE ERROR` 时不变，因为该指令对其“没有影响”；
   - `CHECKDIV"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"` 和 `"VSC2"` 以错误结束运行，`"ACOS"` 给出被除数，与以前相同。
-- `COMP"PACKED"`（HRCDRHCDIR1Z）：有符号的 `COMP` 数据项是带符号半字节的压缩十进制，即 `COMP-3`；`COMP"BINARY"` 恢复二进制。无符号的 `COMP` 数据项或组的 `USAGE COMP` 拒绝，因为无符号压缩数据项没有符号半字节，即 `COMP-6` 的形式，而 Micro Focus 的 `COMP-6` 被拒绝。
+- `COMP"PACKED"`（HRCDRHCDIR1Z）：有符号的 `COMP` 数据项是带符号半字节的压缩十进制，即 `COMP-3`；`COMP"BINARY"` 恢复二进制。无符号的 `COMP` 数据项或组的 `USAGE COMP` 拒绝，因为无符号压缩数据项没有符号半字节，即 `COMP-6` 的形式，而 `COMP` 尚未支持这种形式。
 - `COMP"UNPACKED"`（自 Enterprise Developer 和 Visual COBOL 2.3 Update 2 起）：`COMP` 数据项采用 RM/COBOL 12 的 `COMP` 字节，每字节一位数字（00h 到 09h）；有符号的数据项在数字后有一个符号字节，负号为 0Dh，正号为 0Ch。无符号的数据项没有符号字节。
   - 依据：zms1742952256573 和 HRCDRHCDIR1Z（`COMP` 的页面），ldo1742952238637 和 BKCGCGRMDF（`DIALECT"RM"` 的数据类型），以及 RM/COBOL User's Guide 12 附录 C 第 461-462 页（`S9(3)V99` 中的 `-731.24` 为 `07 03 01 02 04 0D`）；检索记录见[证据](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer)。
   - 读取数字字节大于 09h、或符号字节不是 0Ch 和 0Dh 的此类数据项时，在发生处拒绝（未规定点 UDI016，任何级别都拒绝），`run` 和编译后的程序给出相同文本；之前的部分照常执行。对此类数据项，类条件 `NUMERIC` 为假（HRLHLHPDF60H；RM/COBOL 12 Language Reference 第 219 页）。
@@ -240,7 +240,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` 写出的数据名为大写，“如 COBOL 通常所做”；`NAME OF` 给出的名字保持原样。`$SET` 可以在任何地方写它，但这里只在程序之间。到 2.3 为止它是默认值（2.1 到 2.3 的 HRCDRHCDIRC9；`MF:LEVEL-16`、`MF:LEVEL-17`），所以在这些版本中不给出 `PRESERVECASE` 时，不带 `AS` 的 `PROPERTY` 被拒绝；2.3 Update 1 起默认为 `PRESERVECASE`（测试 `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
   - 有它时拒绝不带 `AS` 的 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。带 `AS` 时由字面量给出外部名（GUID-AD6B1202），所以接受。
-- 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
+- `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）对其后的 `CALL` 有效，在程序之内也是，与[其他可以在任何位置的指令](option-effects.md)一样。
 - `DBSPACE"MIXED"`（2J）被接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`RWHARDPAGE` 被接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 被接受，见“注释行中的指令”；`SPZERO`（64）被接受，见“SPZERO”。
 - 测试：options.rs 中的 `micro_focus_run_time_refusals_t0205` 和 mf_directives.rs 的各行；interp 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51` 和 `names_upper_case_without_preservecase_hrcdrhcdirc9`，以及 micro_focus_probes.rs 的 PROBE14；cobaltite-java 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` 和 `parameter_count_check_off_hrcdrhcdir51`；cobaltite-cli 的 compile.rs 中的 `parameter_count_check_off_is_not_supported` 和程序 `division-undefined-mf.cbl`。
 

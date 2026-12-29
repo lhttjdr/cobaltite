@@ -272,7 +272,7 @@ impl Lowerer<'_> {
         let mut all = nodes(&header);
         // [MF] The call convention of the program, see `conventions.rs`.
         let convention = all.iter().position(|n| n.is_node_named("mnemonicName")).map(|i| all.remove(i));
-        out.returning_is_first = self.has_returning_first(convention.as_ref())?;
+        out.returning_is_first = self.has_returning_first(convention.as_ref(), &header)?;
         let bare = convention.as_ref().map_or("PROCEDURE DIVISION".to_string(), |c| format!("PROCEDURE DIVISION {}", upper(c)));
         let mut giving = None;
         let mut first = None;
@@ -588,7 +588,7 @@ impl Lowerer<'_> {
         let prototyped = self.program.prototyped.get(&(Rc::as_ptr(s) as usize)).cloned();
         let returning_is_first = match (&convention, &prototyped) {
             (None, Some(p)) => p.returning_is_first,
-            _ => self.has_returning_first(convention.as_ref())?,
+            _ => self.has_returning_first(convention.as_ref(), s)?,
         };
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
@@ -1004,7 +1004,7 @@ impl Lowerer<'_> {
             }
             // LITVAL-SIZE"1" to "3" (HRCDRHCDIR47): a numeric literal without SIZE has that many bytes. Its options
             // refuse it with addresses of 8 bytes, unless P64 came after it; a given "4" is kept as such for this.
-            let literal_size = self.program.settings.literal_value_size.filter(|_| !is_length && size.is_none());
+            let literal_size = self.program.settings_at(s).literal_value_size.filter(|_| !is_length && size.is_none());
             if literal_size.is_some() && area == 8 {
                 let why = "as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
                 // The point UDI038 of the registry, as where the options refuse LITVAL-SIZE after P64 (ledger T0361).

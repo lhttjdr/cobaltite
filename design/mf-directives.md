@@ -20,6 +20,10 @@ Each directive which changes what a program does, with each of its values: what 
 
 - `Settings`: what the directives before a program have set. Each program has its own copy, so the called program keeps its settings in the run of another one.
 - The place of a directive in `$SET`: `first-line` and `initial` (before the first line of code of the source), `any`.
+- `Program::assigned`: the settings at the `SELECT` clauses and the names in `ASSIGN`, where they differ from those of the program (`ASSIGN`, `ASSIGN-PRINTER`, `PRINT-EXT`, `WRITETHROUGH`, `FDCLEAR`, `FILETYPE`, `IDXFORMAT`, `KEYCHECK`).
+- `Program::turned`, read by `settings_at`: the settings at the statements, data descriptions, `FD` entries, names of paragraphs and sections, and `PROCEDURE DIVISION` headers after the first directive in the program which changes a setting. The directives which count so are `COUNTS_BY_PLACE` in `options/mf.rs`; every other one with `any` that changes something is refused within a program. `SWITCH-TYPE` and `REMAINDER` are one for the program: before its first statement they are taken for all of it. `SPZERO`, `DBSPACE`, `BINLIT` and `LEVEL78-PREC` have sets of their own. `IGNOREEXEC` is done by the parser.
+- `Subscript::within` of the IR ([tables-sort.md](tables-sort.md)) starts 4 bytes earlier with `RDW`, for a table at the start of the record of a file which has a length before it (`Lowerer::record_word`).
+- `File::record_word`: the 4 bytes before the record area with `RDW`, which `READ` fills.
 - A form of `MF.toml` has a rule, a setting, `nothing` (accepted, and changes nothing here), `refused`, or `unsettled` with the point of [unspecified behaviour](../docs/unspecified-behaviour.md).
 
 ## Steps
@@ -36,22 +40,27 @@ Each directive which changes what a program does, with each of its values: what 
 - Subscripts with `BOUND`, `NOBOUND`, `BOUNDOPT` and `CHECK`: [tables-sort.md](tables-sort.md).
 - `STICKY-LINKAGE"1"` unlinks the parameters of the entry point which is called: a call of an `ENTRY` without `USING` leaves those of the header (HRCDRHCDIR6S). A link to a copy, from `BY CONTENT`, is not kept: `run` refuses the call which would use it, compiled code and Java refuse a program which a copy can reach (`keep_links_to_copies`: through programs which pass it on, and by any `CALL` whose name is in an item).
 - `BLANK WHEN ZERO` in a PICTURE with `*` is an error with `NOBWZSTAR`: the page of VC 11.0 says that the clause is not valid, and COBOL for UNIX 5.0 that it is rejected (system-reference-2-33).
+- `COMP-6"1"` keeps its usage and has bytes of its own (`size_of`, `null_byte_before` in `storage.rs`): up to 10 digits the number fills the bytes of RM/COBOL, from 11 digits on a null byte is before it, which is no part of the item (compatibility-guide-32, HP MPE/iX 5.0). The lowering sets that byte at the start, not in the records of files or `EXTERNAL` items. A redefinition of the item alone starts where the item does and has no byte of its own; one of its group has it as the group has.
+- `MFSYNC` is a setting and not a rule of the storage, so that `IBMCOMP` and `NOIBMCOMP` before or after it do not take it back.
 
 ## Refusals
 
 | What | Where |
 | --- | --- |
-| a directive in the code whose page allows it anywhere, as `APOST`, `ASSIGN`, `FDCLEAR`, `FP-ROUNDING`, `IGNOREEXEC` and `ZEROLENGTHFALSE`: valid code, so a defect | `options/settings.rs` of cobaltite-rules |
 | division by zero without `SIZE ERROR` with `CHECKDIV`, `"ANSI"`, `"ISO2002"` and `NO`: the program goes on with a result which HRCDRHCDIR1U (VC 11.0 ja) leaves open | when it is executed |
 | `DISPLAY"CRT"` without a screen, `NOANS85`, letters in a number with `HOST-NUMMOVE`, a line longer than `REPORT-LINE`, and a second call of a program which is not `RECURSIVE` | cobaltite-ir, and when it is executed |
+| a directive behind the place which its page has; `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64` within a program | `options/settings.rs` of cobaltite-rules |
+| `SWITCH-TYPE` and `REMAINDER` behind the first statement | `options.rs` of cobaltite-semantics |
+| `READ` statements for one file with `RETRYLOCK` and with `NORETRYLOCK` | `declaratives.rs` of cobaltite-ir |
+| `OPEN`, `SORT` and `MERGE` of an indexed file with another format, or `KEYCHECK` in place of `NOKEYCHECK`, than at its `SELECT`, and `FILE STATUS` with `FILETYPE"21"` after the `SELECT` | `files.rs` of cobaltite-ir |
+| `COMP-6"1"` with more than 18 digits, or from 11 digits on with `OCCURS`, as the record of a file, or as a redefinition of another kind of item, and a group which starts with such an item and redefines one alone; `COMP-6"3"` with `S`; `MFSYNC` with an item not of 1, 2, 4 or 8 bytes, or `"2"` and `"4"` with `IBMCOMP`; `ACUSYNC` with `SYNC` | `layout.rs` of cobaltite-semantics, `lower.rs` of cobaltite-ir |
+| subscript 0 with `RDW` where no length is before the table, as the file has none or the table is not at the start of the record; pointers which go up or down with `RDW` | `lower.rs`, `pointers.rs` of cobaltite-ir |
 | a value whose effect no page settles, with its point | `MF.toml`, `unsettled` |
 | `READY TRACE` with `TRACE` | cobaltite-ir |
 
 ## Known limits
 
-- The settings of a program are those before it. A directive which counts for a part of a program is not yet carried out, except for the few whose clauses are read one by one (`ASSIGN-PRINTER`, `PRINT-EXT`, `WRITETHROUGH`).
-- `COMP-6`, `MFSYNC` and `ACUSYNC`: not yet, as the layout of their items is not made.
-- What a page gives a result for and is refused here is a `defect` in the table: `FP-ROUNDING` with a floating-point receiver or sender (HRCDRHCDIR8R), `DE-EDIT` (HRCDRHCDIR2K), `NATIVE"EBCDIC"` alone, `ODOOSVS`, `IDENTIFIERLEN"30"`, and `OPEN EXTEND` of a missing file with `NOOPTIONAL-FILE` (BKCGCGRMCIS002F015, ED 2.3 U1 ja).
+- What a page gives a result for and is refused here is a `defect` in the table: `FP-ROUNDING` with a floating-point receiver or sender (HRCDRHCDIR8R), `DE-EDIT` (HRCDRHCDIR2K), `NATIVE"EBCDIC"` alone, `ODOOSVS` and `IDENTIFIERLEN"30"`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` and `REMAINDER` behind the first statement, and a mixed `RETRYLOCK`.
 - `RETURN-CODE` has 4 bytes without `RTNCODE-SIZE`, as with `NOP64`. `P64` is not the default here on any system.
 - The rows with the state `defect` are what differs from the page. Those with `yes` for `run` are wrong only in Java: `OLDNEXTSENTENCE` has no effect there.
 - `BINLIT"NUMERIC"`, the default (GUID-9B910ADC, VC 11.0 ja), `ACUSYNC` (GUID-363C40C7, VC 11.0 ja) and `CURRENT-DATE` as `DDMMYY` or, by default, `MMDDYY` (HRCDRHCDIR2C, VC 11.0 ja): the page gives the result, and it is refused here, so `defect`.
@@ -63,3 +72,5 @@ Each directive which changes what a program does, with each of its values: what 
   - the rest: `DISPLAY` on the screen, `SPZERO`, `READY TRACE`, an indexed file with `NOKEYCHECK`, `DIALECT"ENTCOBOL"`.
 - `MAPNAME` and `RTNCODE-TYPE"COMP5"` are for native code only, so Java refuses them.
 - `SPZERO`, and `SWITCH-TYPE` in a run with several programs, are not yet in compiled programs either: only the interpreter has them.
+- `RDW` in Java: not yet. Subscript 0 is not translated, and Java stops where an item leads there.
+- An unsigned `COMP` item with `COMP"PACKED"`: not yet, though its form is that of `COMP-6`.

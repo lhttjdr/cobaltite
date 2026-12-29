@@ -131,7 +131,7 @@ UXJ017	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-
 UXJ018	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:942	a group without a name, with named items in it, in XML or JSON of Micro Focus
 UXJ019	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:1049	SUPPRESS NUMERIC or NONNUMERIC in XML or JSON GENERATE of Micro Focus, where an index item is generated: whether it counts as numeric
 UXJ020	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:1053	JSON GENERATE of Micro Focus where an item is named in SUPPRESS and also falls under a generic SUPPRESS with WHEN: which one counts
-UXJ021	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:276	JSON GENERATE of Micro Focus with the directive NOPRESERVECASE
+UXJ021	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:918	JSON GENERATE of Micro Focus with the directive NOPRESERVECASE
 UXJ022	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-ir/src/markup.rs:709	a name with characters other than ASCII in NAME OF of XML or JSON of Micro Focus
 UXJ023	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:696	XML PARSE of Micro Focus of a document which is not well formed, other than by an end tag which does not match
 UXJ024	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:780	JSON PARSE of Micro Focus of a text for which no JSON-CODE is told: those of UXJ006, a name twice in an object, an array where IBM has 108, a number for an item which is not numeric, or no name for an item which SUPPRESS has
@@ -215,7 +215,7 @@ UNC002	unknown	none	refused	crates/cobaltite-ir/src/conditions.rs:438	as the ope
 UDT001	unknown	none	refused	crates/cobaltite-ir/src/conditions.rs:953	not supported: comparing {} with characters with NOZWB, as its sign is a character of its own, and the manual does not tell what is compared then
 UCA010	unknown	none	refused	crates/cobaltite-ir/src/entries.rs:59	not supported: ENTRY {text}, a name of more than 127 bytes, which is cut to 127 bytes (HRPGRHPROG03), so that it is not known what a CALL of the whole name finds
 UFI001	unknown	none	refused	crates/cobaltite-ir/src/files.rs:520	not supported: {what} for {name} with NOADV, as the manual does not tell whether its records have a byte for the printer
-UFI002	unknown	none	refused	crates/cobaltite-ir/src/files.rs:1005	not supported: EXTEND of {name}, which is not OPTIONAL, as it is not known whether it is made
+UFI002	unknown	none	not a point: 35, as BKCGCGRMCIS002F015 of Enterprise Developer 2.3 Update 1 has it	crates/cobaltite-ir/src/files.rs:1005	not supported: EXTEND of {name}, which is not OPTIONAL, as it is not known whether it is made
 UDT002	unknown	none	refused	crates/cobaltite-ir/src/functions.rs:464	not supported: FUNCTION {name}, as whether Micro Focus level {level} has it is not known: it came after \
 UDT003	unknown	none	refused	crates/cobaltite-ir/src/functions.rs:488	not supported: FUNCTION {name}, as the functions of {of} are not known
 UAR012	unknown	none	registered (T0361): refused at every level	crates/cobaltite-ir/src/functions.rs:874	not supported: {name}, as it is not known which digits it has for Micro Focus

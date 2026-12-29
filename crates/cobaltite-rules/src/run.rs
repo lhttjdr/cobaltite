@@ -557,8 +557,6 @@ pub enum MissingForUpdate {
     Error,
     /// It is taken as OPTIONAL: it is made, with the status 05.
     Created,
-    /// It is an error for I-O. For EXTEND it is not known, and such an OPEN is refused.
-    ErrorForInputOutput,
 }
 
 /// How programs get at the command line and at environment variables.
@@ -1091,7 +1089,6 @@ run_rules! {
     missing_for_update: MissingForUpdate = "files.missing-for-update", |v| choice(v, &[
         ("error", MissingForUpdate::Error),
         ("created", MissingForUpdate::Created),
-        ("error-for-i-o", MissingForUpdate::ErrorForInputOutput),
     ]);
     /// If the length for WRITE in an item is more than that of the area, all of
     /// the area is written. Otherwise this is an error with a FILE STATUS.

@@ -169,8 +169,10 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         // A digit in each byte: COMP of RM/COBOL, COMP-2 with COMP2"DECIMAL".
         Usage::Decimal => Repr::Decimal,
         // Packed without a sign, as COMP-6 of RM/COBOL, whose picture has no S.
-        Usage::Other(ref u) if !picture.signed && matches!(p.rules.storage.usage(u), Some(cobaltite_semantics::UsageSize::TwoDigitsPerByte)) => Repr::UnsignedPacked,
+        Usage::Other(ref u) if !picture.signed && matches!(p.rules.storage.usage(u), Some(cobaltite_semantics::UsageSize::TwoDigitsPerByte | cobaltite_semantics::UsageSize::PackedBySign)) => Repr::UnsignedPacked,
         Usage::Binary => Repr::Binary,
+        // [MF] COMP-6"1".
+        Usage::Other(ref u) if p.rules.storage.usage(u) == Some(&cobaltite_semantics::UsageSize::AsComp) => Repr::Binary,
         Usage::NativeBinary => native,
         _ => return None,
     };

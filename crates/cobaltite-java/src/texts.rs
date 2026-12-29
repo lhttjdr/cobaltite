@@ -1,5 +1,6 @@
 //! Text, and conditions.
 
+use cobaltite_core::trees::Tree;
 use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
 
@@ -454,8 +455,8 @@ impl Translator<'_> {
     /// valid number stops the program there, as the interpreter does; a valid number is moved as without the
     /// directive. The guard is the branch which `check_moved` of the IR puts before the MOVE, written with the MOVE
     /// here because a statement is translated from its syntax tree.
-    pub fn host_num_move_guard(&mut self, from: &Operand) -> Result<Option<String>> {
-        if !self.program.host_num_move {
+    pub fn host_num_move_guard(&mut self, from: &Operand, s: &Tree) -> Result<Option<String>> {
+        if !self.program.settings_at(s).host_num_move {
             return Ok(None);
         }
         let Operand::Item(p) = from else { return Ok(None) };

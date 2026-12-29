@@ -174,7 +174,7 @@ const UNDEFINED: &str = "not supported: a size error without ON SIZE ERROR, ";
 /// NOHOSTARITHMETIC, its default, "the value of those resultant-identifier(s) affected is undefined"
 /// (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902), so the program ends at the first size error, before
 /// it shows anything. A $SET anywhere counts for the whole program, here for the whole source, the last one counting.
-/// COMP-6 items, the third kind of target of the page, stay refused for Micro Focus.
+/// COMP-6 items, with ADDRSV"COMP-6", are the third kind of target of the page.
 #[test]
 fn host_arithmetic_hrcdrhcdir8c() {
     let data = "01 D PIC 9(3) VALUE 999.\n01 S PIC S9(3) VALUE -999.\n01 P PIC 9(3) COMP-3 VALUE 999.\n\
@@ -210,9 +210,9 @@ fn host_arithmetic_hrcdrhcdir8c() {
     // NOT ON SIZE ERROR alone: as without a phrase, which a size error skips (yaGIFm~isanvDJYFRzN45g).
     let alone = "    ADD 2 TO D NOT ON SIZE ERROR DISPLAY 'NOT'\n    END-ADD DISPLAY D";
     assert_eq!(execute(&fixed("HOSTARITHMETIC", data, alone)), "001\n");
-    let errors = lowered_as(&fixed("HOSTARITHMETIC", "01 C PIC 9(3) COMP-6 VALUE 999.", "    ADD 2 TO C"), SourceFormat::FIXED, None).unwrap_err();
-    // The rules of Micro Focus have no size for COMP-6, so the item is refused before any arithmetic.
-    assert!(errors.iter().any(|e| e == "the length of C is not known"), "{errors:?}");
+    let comp_6 = |set: &str| execute(&fixed(&format!("ADDRSV\"COMP-6\" {set}"), "01 C PIC 9(3) COMP-6 VALUE 999.", "    ADD 2 TO C DISPLAY C"));
+    assert_eq!(comp_6("HOSTARITHMETIC"), "001\n");
+    assert_eq!(comp_6(""), undefined);
 }
 
 /// HOSTARITHMETIC cuts only "when no source item is in floating point, no exponentiation or intrinsic function is
@@ -586,8 +586,8 @@ fn lines_without_platform_refused_bkfhfhorgss005() {
 }
 
 /// OPTIONAL-FILE, the default (HRCDRHCDIR4W): OPEN I-O and EXTEND make a file which is not
-/// there, as if it were OPTIONAL, with 05; not with NOT OPTIONAL (HRLHLHPDFA07). NOOPTIONAL-FILE
-/// makes I-O an error; with it, the manual does not tell what EXTEND does.
+/// there, as if it were OPTIONAL, with 05; not with NOT OPTIONAL (HRLHLHPDFA07). With
+/// NOOPTIONAL-FILE both are an error (BKCGCGRMCIS002F015 of Enterprise Developer 2.3 Update 1).
 #[test]
 fn optional_files() {
     let folder = std::env::temp_dir().join(format!("cobaltite-mf-{}-optional", std::process::id()));
@@ -640,8 +640,7 @@ fn optional_files() {
     assert_eq!(execute("", "", "    OPEN INPUT F DISPLAY S").unwrap(), "35\n");
     assert_eq!(execute("NOOPTIONALFILE", "", each).unwrap(), "35\n35\n");
     assert_eq!(execute("NOOPTIONAL-FILE", "OPTIONAL", each).unwrap(), "05\n05\n");
-    let extend = execute("NOOPTIONALFILE", "", "    OPEN EXTEND F").unwrap_err();
-    assert!(extend[0].contains("not supported: EXTEND of F, which is not OPTIONAL"), "{extend:?}");
+    assert_eq!(execute("NOOPTIONALFILE", "", "    OPEN EXTEND F DISPLAY S").unwrap(), "35\n");
     let _ = std::fs::remove_dir_all(&folder);
 }
 
@@ -5385,7 +5384,7 @@ fn parameter_count_check_hrcdrhcdir51() {
 
 /// HRCDRHCDIR1Z: with COMP"PACKED" a signed COMP item is packed decimal, two digits a byte and a sign nibble after them,
 /// as COMP-3; COMP"BINARY" gives the binary item back. An unsigned one has no sign nibble, the form of COMP-6, which is
-/// refused for Micro Focus, so it is refused, also USAGE COMP of a group (T0205).
+/// not done for COMP, so it is refused, also USAGE COMP of a group (T0205).
 #[test]
 fn comp_packed_hrcdrhcdir1z() {
     let data = "01 G.\n   05 S PIC S9(3) COMP VALUE -12.\n   05 T PIC S9(4) COMP VALUE 5.\n01 L PIC 9.";

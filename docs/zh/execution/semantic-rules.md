@@ -607,8 +607,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - `files.line-sequential = "micro-focus"`：`LINE SEQUENTIAL` 文件按其默认运行时开关处理，即在每个控制字符之前加一个 NUL；读入的制表符变成空格；这样的文件可以以 `I-O` 方式打开，参见[版本与支持情况](../dialects/compatibility/execution.md#micro-focus-的-line-sequential-文件)。
   - 其他方言为 `as-bytes`：控制字符是数据，与 IBM 的手册所述相同。
 - `files.missing-for-update = "created"`：`OPEN I-O` 和 `EXTEND` 把既非 `OPTIONAL` 也非 `NOT OPTIONAL` 的文件当作 `OPTIONAL`，文件不存在时就创建它，状态为 05，这是默认指令 `OPTIONAL-FILE` 的做法。
-  - `NOOPTIONAL-FILE` 给出 `"error-for-i-o"`：这时 `I-O` 给出 35。对这样的文件 `EXTEND` 也是运行时错误（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）；目前会被拒绝，因为这里尚未给出 35。
-  - 其他方言为 `"error"`，两者都给出 35。
+  - 其他方言为 `"error"`，两者都给出 35；`NOOPTIONAL-FILE` 也是（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
 - `display-numbers = "micro-focus"`：`DISPLAY` 对数字显示什么。
   - 没有小数点。
   - 二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。

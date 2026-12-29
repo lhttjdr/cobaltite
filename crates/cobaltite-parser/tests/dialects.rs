@@ -6664,6 +6664,26 @@ fn text_after_the_condition_of_if_directive() {
     assert_ne!(flagged_in_procedure(None, ">>IF CV1 IS DEFINED >>END-IF"), [""; 0]);
 }
 
+/// `$IF` asks for a constant of `$SET CONSTANT` as for one of level 78: "constant-name-1 はレベル 78 の記述項または CONSTANT
+/// コンパイラ指令で定義する" (HRLHLHCOMP0N of Visual COBOL 11.0; the forms of CONSTANT are of HRCDRHCDIR24).
+#[test]
+fn constants_of_set_in_if_hrlhlhcomp0n() {
+    for directive in ["CONSTANT K1 (1)", "CONSTANT KEY (1)", "CONSTANT KEY_1 (1)", "CONSTANT KEY \"1\"", "CONSTANT(KEY (1))", "/CONSTANT KEY(1)"] {
+        let name = directive.trim_start_matches("/CONSTANT").trim_start_matches("CONSTANT").trim_start_matches([' ', '(']);
+        let name = &name[..name.find([' ', '(']).unwrap()];
+        let one = if directive.contains('"') { "\"1\"" } else { "1" };
+        let text = format!(
+            "$IF {name} DEFINED\nDISPLAY \"D1\"\n$ELSE\nDISPLAY \"D2\"\n$END\n$IF {name} = {one}\nDISPLAY \"V1\"\n$ELSE\nDISPLAY \"V2\"\n$END"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Dialect::from_name("MF"), ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&format!("$SET {directive}\n{}", program("", &text)));
+        assert!(r.valid, "{:?} with {directive}", r.errors);
+        let text = r.tree.unwrap().program_text();
+        let shown: Vec<_> = ["D1", "D2", "V1", "V2"].into_iter().filter(|w| text.contains(&format!("\"{w}\""))).collect();
+        assert_eq!(shown, ["D1", "V1"], "{directive}");
+    }
+}
+
 /// From 9.0 on the compiler of Micro Focus defines `__unix` or `__windows` for the platform, and
 /// `__dotnet`, `__jvm` or `__native` for the code, for conditional compilation (the pages of $IF
 /// and $DISPLAY of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K;

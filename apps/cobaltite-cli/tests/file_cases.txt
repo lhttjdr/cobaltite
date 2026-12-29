@@ -8334,8 +8334,8 @@ open i-o f display s
 goback.
 --- out
 35
-=== FILES-292 nooptional-file-extend: NOOPTIONAL-FILE: OPEN EXTEND of a file which is not there and is not OPTIONAL: 35 by HRLHLPDF613U907, made by a rule of HRLHLHPDFA07 (HRCDRHCDIR4W HRLHLPDF613U907 HRLHLHPDFA07)
---- status any dialect MF run no compiled no java no
+=== FILES-292 nooptional-file-extend: NOOPTIONAL-FILE: OPEN EXTEND of a file which is not there and is not OPTIONAL: 35 (HRCDRHCDIR4W HRLHLPDF613U907 BKCGCGRMCIS002F015)
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set nooptional-file
 identification division.
@@ -8357,6 +8357,7 @@ procedure division.
 open extend f display s
 goback.
 --- out
+35
 === FILES-293 noans85-missing: NOANS85, the status codes of ANSI'74: OPEN INPUT of a file which is not there: 9/013 (fhfsta HRCDRHCDIR18)
 --- status 0 dialect MF run no compiled no java no
 --- source

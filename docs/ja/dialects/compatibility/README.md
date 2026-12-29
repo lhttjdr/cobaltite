@@ -462,7 +462,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ²⁰ `$SET P64` または `--directives P64` で：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` を設定します。レベル 20 以降は UNIX でのみなので（HRCDRHCDIR5S）、規則に `platform = "unix"` があればプログラムは実行され、Windows または `platform` がなければレイアウトのみです。レベル 16 から 19 ではどのプラットフォームでも、レベル 15 以下ではレイアウトのみです。64 ビットの UNIX でのデフォルトは `P64` です（[証拠](../../../evidence/micro-focus.md#mf-p64-default)）。未対応：`directives = ['P64']` と `platform = "unix"` を両方設定しないかぎり、Cobaltite はそこでも 4 バイトで計算します（[設定方法](option-effects.md)）。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
 
-²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC`、`ACUSYNC`）は不確かで、オフセットを持ちません。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
+²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC` で 1、2、4、8 バイト以外の項目、`ACUSYNC`）は不確かで、オフセットを持ちません。`MFSYNC` は 2、4、8 バイトの `COMP`、`COMP-X`、`COMP-5` を、その値まで、大きさに整列します（HRCDRHCDIR83）。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
 ²² そのような項目は不確かなものとして報告され、オフセットを持ちません。
 

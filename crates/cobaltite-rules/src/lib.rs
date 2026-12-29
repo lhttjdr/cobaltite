@@ -535,6 +535,11 @@ pub enum UsageSize {
     CompX,
     /// Packed, without a sign.
     TwoDigitsPerByte,
+    /// COMP-6"2" of Micro Focus (HRCDRHCDIR21): as `TwoDigitsPerByte` without S in the picture, and as COMP-3 with it.
+    PackedBySign,
+    /// COMP-6"1" of Micro Focus: as COMP, with null bytes on the left up to the bytes which RM/COBOL gives the item
+    /// (HRLHLHDRMF01U909 of Enterprise Developer 2.1; compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0).
+    AsComp,
     /// Two bytes for each position of a picture of N, B, / and 0, as USAGE
     /// NCHAR of Micro Focus.
     TwoBytesEach,

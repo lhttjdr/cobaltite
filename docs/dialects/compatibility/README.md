@@ -623,7 +623,8 @@ programs run with `platform = "unix"` in the rules and get layouts only on Windo
 
 ²¹ By default (`NOIBMCOMP`) the clause is documentary only (HRLHLHPDF40N); with `IBMCOMP`, `COMP` and
 `COMP-5` are aligned on their size. Where no page gives the padding (`IBMCOMP` with pointers, `INDEX`,
-`COMP-1`, `COMP-2`; `MFSYNC`; `ACUSYNC`), items are uncertain, with no offset. Details:
+`COMP-1`, `COMP-2`; `MFSYNC` with an item not of 1, 2, 4 or 8 bytes; `ACUSYNC`), items are uncertain, with no offset. `MFSYNC` aligns
+`COMP`, `COMP-X` and `COMP-5` of 2, 4 and 8 bytes on their size, up to its value (HRCDRHCDIR83). Details:
 [compatibility-notes.md](../compatibility-notes/README.md#note-21).
 
 ²² Such items are reported as uncertain, and have no offset.

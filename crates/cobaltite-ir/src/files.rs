@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{FirstValue, IntoWithVarying, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
+use cobaltite_rules::{FirstValue, IntoWithVarying, RecordHeader, RecordLengths, VariableContents};
 use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
@@ -92,6 +92,16 @@ fn record_lengths(clause: &Tree) -> Vec<usize> {
     before.split(' ').filter_map(|w| w.parse().ok()).collect()
 }
 
+/// [MF] Where RDW has the length of a record which was read: "4 バイトのレコード長フィールドが、そのファイルのレコード領域の直前に割り当てられます ...
+/// このレコード領域の先頭 2 バイトに格納されます", for "可変長順編成ファイルから読み込まれたレコード" (HRCDRHCDIR95). Its number is that of the
+/// `PIC 9(4) COMP` of the example. An EXTERNAL file has none here, as its record area is that of other programs too.
+fn record_word_of(file: &File) -> Option<Place> {
+    let varies = matches!(file.organization, Organization::Varying | Organization::Counted | Organization::Headed);
+    let address = file.record.address.checked_sub(RECORD_WORD).filter(|_| varies && !file.is_for_sort && file.record.area == Area::Own)?;
+    let kind = Rc::new(Kind::Number(Number { repr: Repr::WholeBinary, signed: false, ..Number::counter(4) }));
+    Some(Place { kind, ..crate::lower::hidden("(length of the record, by RDW)", address, 4) })
+}
+
 impl Lowerer<'_> {
     /// The length of the longest record as the RECORD clause has it, which can be
     /// more than any record description has. 0 if it has none.
@@ -119,6 +129,9 @@ impl Lowerer<'_> {
             };
             if let Some(f) = file.as_mut().filter(|f| !f.is_for_sort && has_rest(f)) {
                 f.length_read = Some(self.counter("(length of the record)", 9));
+            }
+            if let Some(f) = file.as_mut().filter(|_| self.program.has_record_words(i)) {
+                f.record_word = record_word_of(f);
             }
             self.files.push(file);
         }
@@ -334,12 +347,23 @@ impl Lowerer<'_> {
         // With FILETYPE"21" the statuses are those of RM/COBOL for files of every organization: "FILETYPE=21 コンパイラ指令が有効になっている
         // 場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0): 93
         // for 9/065, for example. IDXFORMAT"21" alone does not give them.
-        if let Some(clause) = select.child_named("fileStatusClause").filter(|_| settings.file_type == 21) {
+        if let Some(clause) = select.child_named("fileStatusClause").filter(|_| self.program.settings_of_select(select).file_type == 21) {
             return error(
                 &clause,
                 format!(
                     "not supported: FILE STATUS of {name} with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL \
                      (BKCGCGRMSCS003), as they are not given here"
+                ),
+            );
+        }
+        // "$SET: 任意" and "構文チェック" (HRCDRHCDIR37): with FILETYPE"21" after its SELECT, no page tells whether the statuses are those
+        // for the SELECT or for the statement.
+        if let Some(clause) = select.child_named("fileStatusClause").filter(|_| self.program.turned.values().any(|s| s.file_type == 21)) {
+            return error(
+                &clause,
+                format!(
+                    "not supported: FILE STATUS of {name} with FILETYPE\"21\" after its SELECT, as no page tells whether the statuses are \
+                     then those of RM/COBOL (HRCDRHCDIR37, BKCGCGRMSCS003): set FILETYPE before the SELECT"
                 ),
             );
         }
@@ -497,8 +521,8 @@ impl Lowerer<'_> {
             return error(description, format!("the records of {name} have national characters, which are not for LINE SEQUENTIAL files"));
         }
         // [MF] NOKEYCHECK counts for indexed files only (HRCDRHCDIR3Z).
-        let checks_keys = self.program.settings.checks_keys || !is_indexed;
-        let index_format = self.program.settings.index_format.filter(|_| is_indexed);
+        let checks_keys = self.program.settings_of_select(select).checks_keys || !is_indexed;
+        let index_format = self.program.settings_of_select(select).index_format.filter(|_| is_indexed);
         let edition = cobaltite_runtime::configuration::Edition::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
         let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format, is_opened: false, edition });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some() && self.rules.sorts_whole_area) {
@@ -584,7 +608,7 @@ impl Lowerer<'_> {
         let name = name.clone();
         let writes_through = self.program.settings_of_select(select).writes_through;
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, record_word: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -959,7 +983,39 @@ impl Lowerer<'_> {
             k.is_opened = true;
         }
         let Some(f) = self.files[file].as_ref() else { return Ok(()) };
-        match f.keyed.as_ref().and_then(|k| k.index_format) {
+        let of_select = f.keyed.as_ref().and_then(|k| k.index_format);
+        // "$SET: どこでも可" and "構文チェック": the SELECT and this statement can have different formats.
+        let own = |format: Option<u8>| format.filter(|f| *f != 0 && *f != 8);
+        let of_statement = self.program.settings_at(at).index_format;
+        if f.keyed.as_ref().is_some_and(|k| !k.keys.is_empty()) && own(of_select) != own(of_statement) {
+            let shown = |format: Option<u8>| own(format).unwrap_or(0);
+            return error(
+                at,
+                format!(
+                    "not supported: opening {}, an indexed file, whose SELECT has IDXFORMAT\"{}\" and this statement IDXFORMAT\"{}\", as no page \
+                     tells which of them counts (HRCDRHCDIR3N, HRCDRHCDIR37): set it before the SELECT",
+                    f.name,
+                    shown(of_select),
+                    shown(of_statement)
+                ),
+            );
+        }
+        // KEYCHECK too, whose page tells of the check which OPEN makes (HRCDRHCDIR3Z).
+        let (of_select_checks, of_statement_checks) = (f.keyed.as_ref().is_none_or(|k| k.checks_keys), self.program.settings_at(at).checks_keys);
+        if f.keyed.as_ref().is_some_and(|k| !k.keys.is_empty()) && of_select_checks != of_statement_checks {
+            let shown = |checks: bool| if checks { "KEYCHECK" } else { "NOKEYCHECK" };
+            return error(
+                at,
+                format!(
+                    "not supported: opening {}, an indexed file, whose SELECT has {} and this statement {}, as no page tells which of them counts \
+                     (HRCDRHCDIR3Z): set it before the SELECT",
+                    f.name,
+                    shown(of_select_checks),
+                    shown(of_statement_checks)
+                ),
+            );
+        }
+        match of_select {
             Some(16) if self.program.settings.rules.mf_index_format_16_is_documentary() => error(
                 at,
                 format!(
@@ -1042,12 +1098,6 @@ impl Lowerer<'_> {
             let is_neither = self.files[file].as_ref().is_some_and(|f| !f.is_optional && !f.is_not_optional);
             if is_neither && matches!(mode, OpenMode::Both | OpenMode::Extend) {
                 self.needs("run.files.missing-for-update", s)?;
-                // OPEN in the Language Reference of Micro Focus has EXTEND make the file
-                // (HRLHLHPDFA07), but NOOPTIONAL-FILE an error (HRCDRHCDIR4W).
-                if mode == OpenMode::Extend && self.rules.missing_for_update == MissingForUpdate::ErrorForInputOutput {
-                    let name = text_of(&name);
-                    return error(s, format!("not supported: EXTEND of {name}, which is not OPTIONAL, as it is not known whether it is made"));
-                }
             }
             self.add(Operation::Open { file, mode, no_rewind, locking: how }, s);
             self.debug_file(file, s)?;
@@ -1362,7 +1412,7 @@ impl Lowerer<'_> {
                 None => false,
             };
             // NOIOCONV of Micro Focus: READ INTO is a move of groups (HRCDRHCDIR3U); not RETURN INTO.
-            let is_converted = self.program.settings.flags.io_conv || self.described(file).1.is_sort_file;
+            let is_converted = self.program.settings_at(s).flags.io_conv || self.described(file).1.is_sort_file;
             let (from, to) = match says_varying || !is_converted {
                 true => (as_group(from), as_group(to)),
                 false => (from, to),
@@ -1515,7 +1565,7 @@ impl Lowerer<'_> {
             // "MOVE identifier-1 TO record-name-1" (Enterprise COBOL 6.4 Language Reference, WRITE statement; HRLHLHPDFC0E, HRLHLHPDFB05): the
             // record is a receiver, whatever number of occurrences it has until then.
             let to = self.received(record.clone(), &name)?;
-            let moves_groups = !self.program.settings.flags.io_conv && s.is_node_named("writeStatement");
+            let moves_groups = !self.program.settings_at(s).flags.io_conv && s.is_node_named("writeStatement");
             match value {
                 Operand::Item(p) if moves_groups => self.move_to(Operand::Item(as_group(p)), vec![(as_group(to), from)], s)?,
                 value => self.move_to(value, vec![(to, from)], s)?,
@@ -1599,9 +1649,12 @@ impl Lowerer<'_> {
     }
 
     /// FDCLEAR of Micro Focus (HRCDRHCDIR35): after each WRITE, also one which fails, the record
-    /// area has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA.
+    /// area has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA. It is as at the SELECT of the file: with `$SET`
+    /// before and after a SELECT it is for that file only.
     fn clear_after_write(&mut self, file: FileId, s: &Rc<Tree>) -> Result<()> {
-        if !self.program.settings.clears_after_write {
+        let (program, described) = self.described(file);
+        let owner = self.around(program).map_or(self.program, |(_, l)| l.program);
+        if !described.select.as_ref().map_or(&*owner.settings, |s| owner.settings_of_select(s)).clears_after_write {
             return Ok(());
         }
         let Some(f) = self.files[file].as_ref() else {

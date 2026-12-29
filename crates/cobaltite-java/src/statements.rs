@@ -251,7 +251,7 @@ impl<'a> Translator<'a> {
                     // [MF] HOST-NUMMOVE: `check_moved` of the IR guards a MOVE of a numeric item of USAGE DISPLAY with a
                     // branch that fails when its characters are not a valid number (HRCDRHCDIR8U). A statement is
                     // translated from its syntax tree here, so the guard is written with the MOVE (`host_num_move_guard`).
-                    if self.program.host_num_move && matches!(o, Operation::Fail(_)) {
+                    if self.program.settings_at(s).host_num_move && matches!(o, Operation::Fail(_)) {
                         continue;
                     }
                     self.operation(o, s)?;
@@ -288,7 +288,7 @@ impl<'a> Translator<'a> {
                 }
             }
             // [MF] OLDNEXTSENTENCE: it does what CONTINUE does (HRCDRHCDIR4Q).
-            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => {}
+            "nextSentenceStatement" if self.program.settings_at(&s).next_sentence_continues => {}
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
@@ -338,7 +338,7 @@ impl<'a> Translator<'a> {
                 let taken = self.take_not_known_for(from, to)?;
                 // [MF] HOST-NUMMOVE (HRCDRHCDIR8U): the guard of `check_moved` of the IR, written with the MOVE.
                 if s.is_node_named("moveStatement") {
-                    if let Some(guard) = self.host_num_move_guard(from)? {
+                    if let Some(guard) = self.host_num_move_guard(from, s)? {
                         self.method.line(guard);
                     }
                 }
@@ -1765,13 +1765,14 @@ impl<'a> Translator<'a> {
     /// EXIT PROGRAM GIVING in the program which runs first goes on, and evaluates nothing (HRLHLHPDF907), but with
     /// EXITPROGRAM"GOBACK" (GUID-4C982429).
     pub(crate) fn goes_on(&self, s: &Rc<Tree>) -> bool {
-        s.is_node_named("exitStatement") && s.has_child("returningPhrase") && !self.exit_program_leaves()
+        s.is_node_named("exitStatement") && s.has_child("returningPhrase") && !self.exit_program_leaves(s)
     }
 
     /// Whether EXIT PROGRAM does not go on: in a program which was called, and with EXITPROGRAM"GOBACK" of Micro
     /// Focus also in the one which runs first, where it is GOBACK, which ends the run (GUID-4C982429, HRLHLHPDF908).
-    pub(crate) fn exit_program_leaves(&self) -> bool {
-        self.is_called() || self.program.exit_program_goes_back
+    /// Both by the settings of the statement `s`.
+    pub(crate) fn exit_program_leaves(&self, s: &Tree) -> bool {
+        self.is_called() || self.program.settings_at(s).exit_program_goes_back
     }
 
     /// Back to the program which called this one.
@@ -1791,7 +1792,7 @@ impl<'a> Translator<'a> {
                 self.close_on_exit();
                 return Ok(self.go_back());
             }
-            "EXIT PROGRAM" if self.exit_program_leaves() => return Ok(self.end_run()),
+            "EXIT PROGRAM" if self.exit_program_leaves(s) => return Ok(self.end_run()),
             "EXIT METHOD" => return Ok(self.go_back()),
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),

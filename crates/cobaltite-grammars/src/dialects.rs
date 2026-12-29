@@ -1731,6 +1731,11 @@ impl Dialect {
                         }
                     }
                     "ADDSYN" | "MAKESYN" | "OVERRIDE" => {
+                        // Its syntax has one, and only the example of the command line of cob has two (HRCDRHCDIR13).
+                        if parts[i..].windows(2).any(|w| w == [SetPart::Equals, SetPart::Equals]) {
+                            problems.push(format!("{name} has one equals sign between its words, not == (HRCDRHCDIR13: \"rsv-word\" = \"user-word\")"));
+                            break;
+                        }
                         if has_unspaced_equals(text) {
                             problems.push(format!("the equals sign of {name} must be surrounded by spaces"));
                             break;

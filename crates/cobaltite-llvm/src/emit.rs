@@ -1065,6 +1065,7 @@ impl<'a> Gen<'a> {
             (cobaltite_native::NUMBER, number),
             (cobaltite_native::LENGTH, f.length.as_ref()),
             (cobaltite_native::LENGTH_READ, f.length_read.as_ref()),
+            (cobaltite_native::RECORD_WORD, f.record_word.as_ref()),
             (cobaltite_native::COUNTER, f.linage.as_ref().map(|l| &l.counter)),
         ];
         let mut cases = String::new();
@@ -2866,7 +2867,7 @@ impl<'a> Gen<'a> {
         reach(&mut fields, why);
         let number = f.keyed.as_ref().and_then(|k| k.number.as_ref());
         let counter = f.linage.as_ref().map(|l| &l.counter);
-        let items = [(cobaltite_native::NUMBER, number), (cobaltite_native::LENGTH, f.length.as_ref()), (cobaltite_native::LENGTH_READ, f.length_read.as_ref()), (cobaltite_native::COUNTER, counter)];
+        let items = [(cobaltite_native::NUMBER, number), (cobaltite_native::LENGTH, f.length.as_ref()), (cobaltite_native::LENGTH_READ, f.length_read.as_ref()), (cobaltite_native::RECORD_WORD, f.record_word.as_ref()), (cobaltite_native::COUNTER, counter)];
         for (which, item) in items {
             let (ptr, len, kind, name, why) = match item {
                 Some(p) => {

@@ -433,6 +433,9 @@ pub struct File {
     /// Gets the length of a record which was read, for INTO. Only if the rest of
     /// the area is not cleared or undefined, see [`Rules::rest_of_area`].
     pub length_read: Option<Place>,
+    /// [MF] RDW (HRCDRHCDIR95): the first two of the four bytes before the record area, which get the length of a record which
+    /// was read and four more, for a sequential file with records of varying length.
+    pub record_word: Option<Place>,
     pub status: Option<Place>,
     pub linage: Option<Linage>,
     /// REPORT: only reports are written to it, by [`Operation::Print`].
@@ -1073,6 +1076,9 @@ pub struct Place {
     /// `None` for indexes and what else is not declared as an item.
     pub item: Option<cobaltite_semantics::ItemId>,
 }
+
+/// [MF] The bytes which RDW has before the record area of a file (HRCDRHCDIR95).
+pub const RECORD_WORD: usize = 4;
 
 /// How much nearer and shorter a place is than with all occurrences of the
 /// tables with an OCCURS DEPENDING ON.

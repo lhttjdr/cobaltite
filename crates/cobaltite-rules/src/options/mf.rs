@@ -35,6 +35,29 @@ fn own_release(rules: &Rules) -> &str {
     rules.own_release.as_deref().unwrap_or_else(|| release_of_micro_focus(rules))
 }
 
+/// [MF] The page of a directive.
+pub(crate) fn page_of(name: &str, rules: &Rules) -> String {
+    rules.layers.directives().find_map(|d| d.page(name)).or_else(|| directive_files::micro_focus().page(name)).unwrap_or_default().to_string()
+}
+
+/// [MF] The directives with "$SET: 任意" (or "どこでも可") which count for what is compiled after a `$SET` within a program, as "a directive in a
+/// later $SET counts for what is compiled after that $SET" (HHBUCHCOMP08 of Enterprise Developer 2.3), without hyphens and `NO`. What they
+/// count for is what their pages name: a statement, a description of data or of a file, or a name, by `Program::settings_at` of
+/// cobaltite-semantics. Those for single files are in `is_for_clauses_after`.
+const COUNTS_BY_PLACE: [&str; 30] = [
+    "DBSPACE", "SPZERO", "LEVEL78PREC", "BINLIT", "APOST", "QUOTE", "FPROUNDING", "ZEROLENGTHFALSE", "IGNOREEXEC", "EXITPROGRAM", "RESTRICTGOTO", "DECLARE",
+    "BWZSTAR", "IOCONV", "QUAL", "QUALPROC", "RETRYLOCK", "OLDBLANKLINE", "OLDNEXTSENTENCE", "AREACHECK", "RDW", "DBCSSOSI", "HOSTNUMCOMPARE",
+    "HOSTNUMMOVE", "PRESERVECASE", "INTDATE", "LITVALSIZE", "PROTOTYPE", "DISPLAY", "DEFAULTCALLS",
+];
+
+/// [MF] Whether the directive, or its `NO`, is one of [`COUNTS_BY_PLACE`], or SWITCH-TYPE or REMAINDER, which are one for a whole program here, so
+/// that they have to be before its first statement (`OptionsSoFar::of_unit` of cobaltite-semantics).
+pub(crate) fn counts_by_place(name: &str) -> bool {
+    let name = name.replace('-', "").to_uppercase();
+    let name = name.strip_prefix("NO").unwrap_or(&name);
+    COUNTS_BY_PLACE.contains(&name) || matches!(name, "SWITCHTYPE" | "REMAINDER")
+}
+
 /// [MF] Why a directive which can only be before the first line of COBOL code, "Initial", is refused after it; `None` for one
 /// which can be there. The usual text has the page and its word for that (HRCDRHCDIR0X, the key to the directives of Visual
 /// COBOL 11.0; lEF4ca4sYyeWktZC6C4gow of Visual COBOL 12.0).
@@ -44,7 +67,7 @@ pub(crate) fn late_initial(name: &str, can_be: InSource, rules: &Rules) -> Optio
         InSource::FirstLine(why) => (why, "最初の行"),
         InSource::Anywhere | InSource::BeforeProgram | InSource::Never(_) => return None,
     };
-    let page = rules.layers.directives().find_map(|d| d.page(name)).or_else(|| directive_files::micro_focus().page(name)).unwrap_or_default();
+    let page = page_of(name, rules);
     Some(why.map_or_else(|| format!("which is not before the first line of COBOL code ({page}: \"$SET: {word}\", Initial, HRCDRHCDIR0X)"), str::to_string))
 }
 
@@ -618,6 +641,7 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("perform_depth", SettingValue::Int(n)) => Some(Effect::PerformDepth(Some(usize::try_from(n).expect("a depth of directives/MF.toml")))),
         ("preserves_case", SettingValue::Bool(b)) => Some(Effect::PreserveCase(b)),
         ("print_extension", SettingValue::Bool(false)) => Some(Effect::PrintExtension(None)),
+        ("synchronizes_up_to", SettingValue::Int(n)) => Some(Effect::SynchronizesUpTo(u64::from(byte(n)))),
         ("record_words", SettingValue::Bool(b)) => Some(Effect::RecordWords(b)),
         ("restricts_go_to", SettingValue::Bool(b)) => Some(Effect::RestrictGoTo(b)),
         ("retries_locks", SettingValue::Bool(b)) => Some(Effect::RetriesLocks(b)),
@@ -664,7 +688,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "open_esql" | "osvs" | "perform_depth" | "preserves_case" | "print_extension" | "record_words" | "restricts_go_to" | "retries_locks"
             | "return_code_comp5" | "rm" | "rm_file_errors" | "rounds_after_floating" | "runtime_encoding"
             | "sequential_advancing" | "sequential_lines" | "shares_files" | "sign_discard" | "source_encoding" | "spaces_zero"
-            | "sticky_linkage" | "sticky_perform" | "tab_stop" | "traces" | "write_locks" | "writes_through" | "zero_length_false"
+            | "sticky_linkage" | "sticky_perform" | "synchronizes_up_to" | "tab_stop" | "traces" | "write_locks" | "writes_through" | "zero_length_false"
     )
 }
 
@@ -732,13 +756,6 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
             Ok(255) if given.mf_level().is_some_and(|level| level < 20) => Refused("as 255 cannot be used (HRCDRHCDIR2L of 5.0 to 11.0; the page of 2.1 to 4.0 and those before it give no range of values)"),
             _ => Refused("as its value has to be a number from 0 to 254, and 255 cannot be used (HRCDRHCDIR2L)"),
         },
-        "mfsync" => {
-            let mut all = vec![("storage.sync.comp-x", "\"unknown\""), ("storage.sync.binary", "\"unknown\"")];
-            if given.storage.sync.boundaries == Some(crate::Boundaries::Even) {
-                all.push(("storage.sync.boundaries", "\"unknown\""));
-            }
-            rules(&all)
-        }
         "ibmcomp" => rules(&[&binary_sizes(true, has_long_binaries(given))[..], &[
             ("storage.binary.given-bytes", "\"next-word\""),
             ("storage.sync.boundaries", "\"by-usage\""),
@@ -1049,7 +1066,7 @@ pub(crate) fn knows_code(code: &str) -> bool {
         "alphabet-start" | "assign-printer" | "checkrefmod" | "cics-ecm" | "comp-binary" | "comp-unpacked" | "copy-dir" | "copy-ext"
             | "copy-path" | "currency-sign" | "default-calls" | "defaultbyte" | "display-at" | "displaypicu" | "flag"
             | "flag-as" | "flag-std" | "ibmcomp" | "file-of-accept" | "file-of-display" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
-            | "method-default" | "mf-level" | "mfsync" | "no-cobol370" | "no-ibmcomp" | "no-p64" | "ooctrl" | "p64"
+            | "method-default" | "mf-level" | "no-cobol370" | "no-ibmcomp" | "no-p64" | "ooctrl" | "p64"
             | "print-ext" | "protect-linkage" | "prototype" | "report-line" | "sourcetabstop" | "sql" | "symbol-start"
             | "syspunch" | "trunc-call-name" | "trunc-copy" | "trunc-inc" | "truncallname" | "dialect"
     )

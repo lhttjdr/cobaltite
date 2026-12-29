@@ -304,8 +304,8 @@ impl Lowerer<'_> {
         if target.is_node_named("addressOf") || pointer_in(&pointer).is_some_and(|p| p.of_program) {
             return unsupported(s);
         }
-        if self.program.settings.record_words {
-            return error(s, "not supported: a pointer which goes up or down with RDW, as the 4 bytes before the record area of a file, where RDW puts the length of the record, are not kept here");
+        if (0..self.program.files.len()).any(|f| self.program.has_record_words(f)) {
+            return error(s, "not supported: a pointer which goes up or down with RDW, as it could lead to the 4 bytes before the record area of a file, where RDW puts the length of the record, which only a subscript reaches here (HRCDRHCDIR95)");
         }
         let by = self.integer_of(self.value(value)?, value)?;
         if by.is_float() || matches!(&by, Expression::Number(n) if n.scale > 0) {

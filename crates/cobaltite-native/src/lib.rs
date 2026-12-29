@@ -1402,6 +1402,7 @@ pub const NUMBER: u32 = 3;
 pub const LENGTH: u32 = 4;
 pub const LENGTH_READ: u32 = 5;
 pub const COUNTER: u32 = 6;
+pub const RECORD_WORD: u32 = 7;
 
 /// A function of the program which finds where an item of a file is, as the interpreter does
 /// when it uses it: it gets [`Areas::env`] and which item it is, and puts where it is and its
@@ -1426,6 +1427,8 @@ pub struct Areas {
     /// The item of RECORD VARYING DEPENDING ON, and the one which is only set by READ.
     pub length: Item,
     pub length_read: Item,
+    /// [MF] The length before the record area of RDW.
+    pub record_word: Item,
     /// LINAGE-COUNTER.
     pub counter: Item,
     /// The modes of the declaratives of the description of the file, in [`Meta::declaratives`].
@@ -1893,6 +1896,10 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     if status[0] == b'0' {
         if areas.length.is_there() {
             ctx.set_integer(areas, &areas.length, length as i128);
+        }
+        if areas.record_word.is_there() {
+            // As `RECORD_WORD` of cobaltite-ir.
+            ctx.set_integer(areas, &areas.record_word, length as i128 + 4);
         }
         if areas.length_read.is_there() {
             ctx.set_integer(areas, &areas.length_read, length.min(size) as i128);

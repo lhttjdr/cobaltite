@@ -8,7 +8,7 @@
 
 ## 哪些程序受影响
 
-方言：只有 `MF`，适用于 `run` 和 `compile`。`java` 仍在每个这样的下标处结束运行，显示 Java 的信息（`Index … out of bounds …`）：尚未支持。
+方言：只有 `MF`，适用于 `run` 和 `compile`。`java` 仍在每个这样的下标处结束运行，显示 Java 的信息（`Index … out of bounds …`）：尚未支持。但指定 `NOBOUND` 时 `BOUNDOPT` 忽略的数字，它同样会忽略。
 
 | 程序中的写法 | 旧版 | 现在 |
 | --- | --- | --- |

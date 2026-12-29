@@ -43,6 +43,9 @@ THREAD-POINTER = 4
 # 5.0), with no exception for 64 bits, where addresses have 8.
 OBJECT-REFERENCE = 4
 NCHAR = "two-bytes-each"
+# COMP-6"2", the default: packed decimal, for a signed item in the form of COMP-3, for an unsigned one without the half byte
+# of the sign: PIC 99 has 1 byte, PIC S99 2 (HRCDRHCDIR21). COMP-6 is reserved with ADDRSV"COMP-6" or by a dialect.
+COMP-6 = "packed-by-sign"
 JAPANESE = "two-bytes-each"
 
 # The byte-storage mode of COMP and COMP-5 with up to 38 digits (HRLHLHCLANU935, the same from 2.1 to 11.0). COMP-X is
@@ -162,6 +165,7 @@ constant-powers-and-bits = true
 "storage.charset" = "manual"
 "storage.usage.PROGRAM-POINTER" = "manual"
 "storage.usage.NCHAR" = "manual"
+"storage.usage.COMP-6" = "manual"
 "storage.usage.JAPANESE" = "manual"
 "storage.usage.OBJECT-REFERENCE" = "manual"
 "storage.sync" = "manual"

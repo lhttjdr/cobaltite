@@ -669,7 +669,7 @@ goback.
 --- out
 "
 === mdr-044 APOST and QUOTE in the middle of the code (HRCDRHCDIR19 HRCDRHCDIR5E)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -812,7 +812,7 @@ goback.
 --- out
 B
 === mdr-053 COMP-6"2" with ADDRSV"COMP-6": bytes (HRCDRHCDIR21)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set comp-6"2" addrsv"comp-6"
 identification division.
 program-id. M.
@@ -827,7 +827,7 @@ goback.
 --- out
 03
 === mdr-054 COMP-6"3" with ADDRSV"COMP-6": bytes (HRCDRHCDIR21)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set comp-6"3" addrsv"comp-6"
 identification division.
 program-id. M.
@@ -1159,7 +1159,7 @@ goback.
 008
 007
 === mdr-073 FP-ROUNDING changes in the code (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1292,7 +1292,7 @@ F
 F
 F
 === mdr-079 ZEROLENGTHFALSE changes in the code (HRCDRHCDIR7G)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1316,7 +1316,7 @@ T
 F
 F
 === mdr-080 OLDNEXTSENTENCE: NEXT SENTENCE is CONTINUE (HRCDRHCDIR4Q)
---- status 0 run yes compiled yes java wrong
+--- status 0 run yes compiled yes java yes
 $set oldnextsentence
 identification division.
 program-id. M.
@@ -2490,7 +2490,7 @@ display "X".
 X
 X
 === mdr-137 CONSTANT: a string and a number (HRCDRHCDIR24)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set constant BBC "British"
 $set constant EXP_DATE (2024)
 identification division.
@@ -2557,7 +2557,7 @@ goback.
 --- out
 5
 === mdr-142 MFSYNC"2": slack bytes (HRCDRHCDIR83)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set mfsync"2"
 identification division.
 program-id. M.
@@ -2578,7 +2578,7 @@ goback.
 --- out
 20
 === mdr-143 MFSYNC"4": slack bytes (HRCDRHCDIR83)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set mfsync"4"
 identification division.
 program-id. M.
@@ -2599,7 +2599,7 @@ goback.
 --- out
 24
 === mdr-144 MFSYNC"8": slack bytes (HRCDRHCDIR83)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set mfsync"8"
 identification division.
 program-id. M.
@@ -2608,6 +2608,7 @@ working-storage section.
 01 g.
  02 a pic x.
  02 b pic 9(4) comp sync.
+ 02 c pic x.
  02 d pic x(4) comp-x sync.
  02 e pic x.
  02 f pic x(8) comp-5 sync.
@@ -2619,7 +2620,7 @@ goback.
 --- out
 24
 === mdr-145 MFSYNC: slack bytes (HRCDRHCDIR83)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set mfsync
 identification division.
 program-id. M.
@@ -2884,7 +2885,7 @@ goback.
 --- wrote out.txt "ABCDEF  "
 --- wrote nam absent
 === mdr-159 ASSIGN between two SELECT (HRCDRHCDIR1D)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 environment division.
@@ -2915,7 +2916,7 @@ close f
 goback.
 --- out
 --- wrote out.txt "ABCDEF  "
---- wrote nax "GG"
+--- wrote NAX "GG"
 === mdr-160 SEQUENTIAL"RECORD" (HRCDRHCDIR5X)
 --- status 0 run yes compiled yes java yes
 $set sequential"record"
@@ -3100,7 +3101,7 @@ goback.
 05
 --- wrote o "ABCD"
 === mdr-168 NOOPTIONAL-FILE: OPEN EXTEND of a file which is not there (HRCDRHCDIR4W HRLHLHPDFA07 BKCGCGRMCIS002F015)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nooptional-file
 identification division.
 program-id. M.
@@ -3123,7 +3124,7 @@ goback.
 35
 --- wrote o absent
 === mdr-169 RM: OPEN EXTEND of a file which is not there (HRCDRHCDIR4W HRLHLHPDFA07 BKCGCGRMCIS002F015)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set rm display"console"
 identification division.
 program-id. M.
@@ -3146,7 +3147,7 @@ goback.
 35
 --- wrote o absent
 === mdr-170 RM"ANSI": OPEN EXTEND of a file which is not there (HRCDRHCDIR4W HRLHLHPDFA07 BKCGCGRMCIS002F015)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set rm"ansi"
 identification division.
 program-id. M.
@@ -3400,7 +3401,7 @@ goback.
 --- out
 --- told UDI018
 === mdr-181 FDCLEAR for one SELECT (HRCDRHCDIR35)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 environment division.
@@ -3430,6 +3431,9 @@ close f g h
 goback.
 --- out
 >ABCD    ABCD<
+--- wrote o "ABCD"
+--- wrote p "ABCD"
+--- wrote q "ABCD"
 === mdr-182 FDCLEAR does nothing with SAME RECORD AREA (HRCDRHCDIR35)
 --- status 0 run yes compiled yes java yes
 $set fdclear
@@ -4409,7 +4413,7 @@ goback.
 --- out
 --- wrote o "ABCDEF  "
 === mdr-217 RDW: the length before the record (HRCDRHCDIR95)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java no
 $set rdw recmode"v"
 identification division.
 program-id. M.
@@ -6158,7 +6162,7 @@ goback.
 A
 B
 === mdr-298 IGNOREEXEC for a part of the code (GUID-BD48A3B0)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -6882,7 +6886,7 @@ goback.
 A
 --- told ivision by zero
 === mdr-337 COMP-6"1" with ADDRSV"COMP-6": the bytes are binary (HRCDRHCDIR21)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set comp-6"1" addrsv"comp-6"
 identification division.
 program-id. M.
@@ -6899,7 +6903,7 @@ goback.
 --- out
 087
 === mdr-338 COMP-6"2" with a sign: the bytes are those of COMP-3 (HRCDRHCDIR21)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set comp-6"2" addrsv"comp-6"
 identification division.
 program-id. M.
@@ -6972,7 +6976,7 @@ goback.
 --- out
 S
 === mdr-342 BOUNDOPT with NOBOUND: a digit of the subscript beyond the size of the table is ignored (HRCDRHCDIR1I)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nobound boundopt
 identification division.
 program-id. M.
@@ -7252,6 +7256,255 @@ goback.
 --- out
 00
 39
+=== mdr-430 COMP-6"2", the default: an unsigned item has no sign (HRCDRHCDIR21)
+--- status 0 run yes compiled yes java yes
+$set addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic 99 comp-6 value 87.
+01 n pic 99.
+procedure division.
+move length of g to n
+display n
+if g = x"87" display "SAME" else display "OTHER" end-if
+add 1 to a
+display a
+goback.
+--- out
+01
+SAME
+88
+=== mdr-431 COMP-6"2": a signed item is as COMP-3 (HRCDRHCDIR21)
+--- status 0 run yes compiled yes java yes
+$set comp-6"2" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic s99 comp-6 value 87.
+01 n pic 99.
+procedure division.
+move length of g to n
+display n
+if g = x"087C" display "SAME" else display "OTHER" end-if
+goback.
+--- out
+02
+SAME
+=== mdr-432 COMP-6"3" with S in the picture (HRCDRHCDIR21)
+--- status stops run yes compiled yes java yes
+$set comp-6"3" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic s99 comp-6 value 87.
+01 n pic 99.
+procedure division.
+display a
+goback.
+--- out
+--- told which has no sign, and S in its picture
+=== mdr-433 COMP-6"1": the bytes of 5, 6 and 7 digits (HRCDRHCDIR21 compatibility-guide-32 compatibility-guide-37)
+--- status 0 run yes compiled yes java yes
+$set comp-6"1" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic 9(5) comp-6 value 1234.
+01 h.
+ 02 b pic s9(6) comp-6 value 123456.
+01 i.
+ 02 c pic 9(7) comp-6 value 1.
+procedure division.
+if g = x"0004D2" display "SAME" else display "OTHER" end-if
+if h = x"01E240" display "SAME" else display "OTHER" end-if
+if i = x"00000001" display "SAME" else display "OTHER" end-if
+add 1 to c
+display c
+goback.
+--- out
+SAME
+SAME
+SAME
+0000002
+=== mdr-434 MFSYNC with an item of 3 bytes (HRCDRHCDIR83)
+--- status stops run yes compiled yes java yes
+$set mfsync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic x.
+ 02 b pic 9(6) comp sync.
+procedure division.
+display a
+goback.
+--- out
+--- told as its page has only the boundaries of items of 2, 4 and 8 bytes, and this one has 3
+=== mdr-435 MFSYNC"2" with IBMCOMP (HRCDRHCDIR83)
+--- status stops run yes compiled yes java yes
+$set mfsync"2" ibmcomp
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic x.
+ 02 b pic 9(8) comp sync.
+procedure division.
+display a
+goback.
+--- out
+--- told as no page tells which boundary it has with IBMCOMP
+=== mdr-436 MFSYNC in a table: each occurrence has its slack bytes (HRCDRHCDIR83 HRLHLHPDF40N)
+--- status 0 run yes compiled yes java yes
+$set mfsync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 t occurs 2.
+  03 a pic x.
+  03 b pic 9(4) comp sync.
+01 n pic 99.
+procedure division.
+move length of g to n
+display n
+goback.
+--- out
+08
+=== mdr-437 ACUSYNC with an item with SYNC (GUID-363C40C7)
+--- status stops run yes compiled yes java yes
+$set acusync
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic x.
+ 02 b pic 9(4) comp sync.
+procedure division.
+display a
+goback.
+--- out
+--- told with SYNCHRONIZED and ACUSYNC
+=== mdr-438 APOST between two items and a constant (HRCDRHCDIR19 HRCDRHCDIR5E)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 k value quote.
+01 x pic x value quote.
+$set apost
+01 y pic x value quote.
+01 z pic x.
+procedure division.
+move k to z
+display x y z
+move quote to z
+display z
+goback.
+--- out
+"'"
+'
+=== mdr-441 IDXFORMAT after a SELECT, still set at its OPEN (HRCDRHCDIR3N HRCDRHCDIR37)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization indexed record key k.
+$set idxformat"3"
+select g assign to "p".
+data division.
+file section.
+fd f.
+01 r.
+ 02 k pic x.
+fd g.
+01 q pic x.
+procedure division.
+open output f
+close f
+goback.
+--- out
+--- told as no page tells which of them counts
+=== mdr-442 RDW: subscript 0 where the records have one length (HRCDRHCDIR95)
+--- status stops run yes compiled yes java yes
+$set rdw recmode"f"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o".
+data division.
+file section.
+fd f.
+01 r.
+ 02 t pic x(4) occurs 2.
+procedure division.
+display t(0)
+goback.
+--- out
+--- told has no occurrence 0: RDW has the length of a record only before the record area
+=== mdr-443 COMP-6"1" from 11 digits on: a null byte before the item, in its group and not in a redefinition of the item alone (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
+--- status 0 run yes compiled yes java no
+$set comp-6"1" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 x pic x value "X".
+ 02 a pic 9(11) comp-6 value 1.
+ 02 b redefines a pic x(5).
+ 02 c pic 9(12) comp-6.
+ 02 z pic x value "Z".
+01 n pic 99.
+procedure division.
+move length of g to n
+display n
+if g(1:7) = x"58000000000001" display "SAME" else display "OTHER" end-if
+if b = x"0000000001" display "SAME" else display "OTHER" end-if
+if g(8:1) = x"00" display "NULL" else display "OTHER" end-if
+move 5000000000 to a
+display a
+display z
+goback.
+--- out
+14
+SAME
+SAME
+NULL
+05000000000
+Z
+=== mdr-444 COMP-6"1" from 11 digits on, with OCCURS (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
+--- status stops run yes compiled yes java yes
+$set comp-6"1" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic 9(11) comp-6 occurs 2.
+procedure division.
+display a(1)
+goback.
+--- out
+--- told as no page tells whether its null byte counts there
 === mdr-445 STICKY-LINKAGE"1": a copy which another program gets (HRCDRHCDIR6S)
 --- status 0 run yes compiled yes java yes
 $set sticky-linkage"1"
@@ -7402,3 +7655,917 @@ end program prt.
 sub a
 ent a
 prt hello
+=== mdr-450 RDW with a table of tables: the subscripts are checked together, and reach the length of the record (HRCDRHCDIR95 HRCDRHCDIR1H)
+--- status 0 run yes compiled yes java stops
+$set rdw recmode"v"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o".
+data division.
+file section.
+fd f.
+01 r.
+ 02 u occurs 2.
+  03 c pic x(4) occurs 2.
+01 s pic x(4).
+working-storage section.
+01 i pic 9 value 3.
+01 a.
+ 02 l pic 9(4) comp.
+ 02 filler pic 9(4) comp.
+procedure division.
+open output f
+move "AAAABBBBCCCCDDDD" to r
+write r
+close f
+open input f
+read f
+display c(1, i)
+move 0 to i
+move c(1, i) to a
+display l
+close f
+goback.
+--- out
+CCCC
+0016
+=== mdr-451 RDW with a table of tables: an item behind the outermost table (HRCDRHCDIR95 HRCDRHCDIR1H)
+--- status stops run yes compiled yes java yes
+$set rdw recmode"v"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o".
+data division.
+file section.
+fd f.
+01 r.
+ 02 u occurs 2.
+  03 c pic x(4) occurs 2.
+ 02 z pic x(4).
+01 s pic x(4).
+working-storage section.
+01 i pic 9 value 3.
+procedure division.
+display "A"
+display c(2, i)
+goback.
+--- out
+A
+--- told a subscript of C is 3, and has to be from 1 to 2
+--- told-java Index 2 out of bounds for length 2
+=== mdr-460 COMP-6"1" from 11 digits on: redefinitions which read the same bytes, of the item alone and of its group (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
+--- status 0 run yes compiled yes java yes
+$set comp-6"1" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 x pic x value "X".
+ 02 b pic 9(11) comp-6 value 12345678901.
+ 02 c redefines b pic 9(11) comp-6.
+ 02 h.
+  03 d pic 9(11) comp-6 value 2.
+  03 e pic x value "E".
+ 02 i redefines h.
+  03 j pic 9(11) comp-6.
+  03 k pic x.
+01 n pic 99.
+procedure division.
+display c
+display j k
+move length of g to n
+display n
+move 7 to c
+display b
+goback.
+--- out
+12345678901
+00000000002E
+14
+00000000007
+=== mdr-461 COMP-6"1" from 11 digits on, first in a group which redefines such an item alone (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
+--- status stops run yes compiled yes java yes
+$set comp-6"1" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 b pic 9(11) comp-6 value 1.
+ 02 c redefines b.
+  03 d pic 9(11) comp-6.
+procedure division.
+display "A"
+display d
+goback.
+--- out
+--- told redefines B, such an item alone, as no page tells where its null byte is then
+=== mdr-462 COMP-6"1" from 11 digits on, redefining an item which is not one (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
+--- status stops run yes compiled yes java yes
+$set comp-6"1" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 x pic x(6) value low-values.
+ 02 c redefines x pic 9(11) comp-6.
+procedure division.
+display "A"
+display c
+goback.
+--- out
+--- told redefines X, which is not such an item, as no page tells where its null byte is then
+=== mdr-463 COMP-6"1" from 11 digits on, as the record of a file (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
+--- status stops run yes compiled yes java yes
+$set comp-6"1" addrsv"comp-6"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o".
+data division.
+file section.
+fd f.
+01 r pic 9(11) comp-6.
+procedure division.
+display "A"
+open output f
+close f
+goback.
+--- out
+--- told as the record of a file, as no page tells whether its null byte counts there
+--- wrote o absent
+=== mdr-464 COMP-6"1" of 19 digits (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
+--- status stops run yes compiled yes java yes
+$set comp-6"1" addrsv"comp-6"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(19) comp-6.
+procedure division.
+display "A"
+move 1 to a
+goback.
+--- out
+--- told ends at 18 digits
+=== mdr-465 RDW within a program: for the files whose FD is after it (HRCDRHCDIR95 HHBUCHCOMP08)
+--- status 0 run yes compiled yes java no
+$set recmode"v"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o".
+data division.
+file section.
+$set rdw
+fd f.
+01 r pic x(8).
+01 r2.
+ 02 t pic x(4) occurs 1 to 2 depending on k.
+01 r3 pic x(4).
+working-storage section.
+01 k pic 9 value 2.
+01 a.
+ 02 l pic 9(4) comp.
+ 02 filler pic 9(4) comp.
+procedure division.
+open output f
+move "IJKL" to r3
+write r3
+close f
+open input f
+read f
+move t(0) to a
+display l
+close f
+goback.
+--- out
+0008
+=== mdr-466 RDW within a program, behind the FD: that file has no length before its record (HRCDRHCDIR95 HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set recmode"v"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o".
+data division.
+file section.
+fd f.
+01 r.
+ 02 t pic x(4) occurs 1 to 2 depending on k.
+working-storage section.
+$set rdw
+01 k pic 9 value 2.
+procedure division.
+display t(0)
+goback.
+--- out
+--- told has no occurrence 0
+=== mdr-467 RESTRICT-GOTO within a program: a GO TO before it may leave its section (GUID-52D8FC04 HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+m section.
+go to b.
+$set restrict-goto
+s section.
+b. display "B" go to c.
+c. display "C" goback.
+--- out
+B
+C
+=== mdr-468 RESTRICT-GOTO within a program: a GO TO after it may not leave its section (GUID-52D8FC04 HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+m section.
+display "A".
+$set restrict-goto
+go to b.
+s section.
+b. display "B" goback.
+--- out
+--- told which RESTRICT-GOTO does not allow
+=== mdr-469 DECLARE"1" within a program: a DECLARE after it keeps its item (GUID-7A717371 HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+perform s
+perform s
+goback.
+$set declare"1"
+s section.
+declare x as binary-long
+add 1 to n
+if n = 2 display x end-if
+move 7 to x.
+--- out
++0000000007
+=== mdr-470 NOBWZSTAR within a program: an item before it may have BLANK WHEN ZERO (HRCDRHCDIR1L HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic *** blank when zero.
+$set nobwzstar
+01 m pic zz9.
+procedure division.
+move 0 to n
+display ">" n "<"
+goback.
+--- out
+>   <
+=== mdr-471 NOBWZSTAR within a program: an item after it (HRCDRHCDIR1L HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 m pic zz9.
+$set nobwzstar
+01 n pic *** blank when zero.
+procedure division.
+move 0 to n
+display ">" n "<"
+goback.
+--- out
+--- told with NOBWZSTAR
+=== mdr-472 EXITPROGRAM"GOBACK" within a program: only an EXIT PROGRAM after it ends the run (GUID-4C982429 HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+a. display "A".
+b. exit program.
+c. display "C".
+$set exitprogram"goback"
+d. exit program.
+e. display "E" goback.
+--- out
+A
+C
+=== mdr-473 OLDNEXTSENTENCE within a program: NEXT SENTENCE after it is CONTINUE (HRCDRHCDIR4Q HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+if 1 = 1 next sentence end-if
+display "A".
+$set oldnextsentence
+if 1 = 1 next sentence end-if
+display "B".
+goback.
+--- out
+B
+=== mdr-474 NOIOCONV within a program: READ INTO before it converts, after it moves a group (HRCDRHCDIR3U HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization line sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 m pic x(2) justified right.
+procedure division.
+open output f
+write r from "ABCD"
+write r from "ABCD"
+close f
+open input f
+read f into m
+display m
+$set noioconv
+read f into m
+display m
+close f
+goback.
+--- out
+CD
+AB
+=== mdr-475 HOST-NUMMOVE within a program: a MOVE before it is not checked, one after it is (HRCDRHCDIR8U HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "1 3".
+01 n redefines x pic 9(3).
+01 y pic x(3).
+procedure division.
+move n to y
+display y
+$set host-nummove
+move n to y
+display y
+goback.
+--- out
+1 3
+--- told moving N with HOST-NUMMOVE
+=== mdr-476 HOST-NUMCOMPARE within a program: a comparison after it is checked (HRCDRHCDIR8T HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "1A3".
+01 n redefines x pic 9(3).
+procedure division.
+display "A"
+$set host-numcompare
+if n = 5 display "B" end-if
+goback.
+--- out
+A
+--- told comparing N with HOST-NUMCOMPARE
+=== mdr-477 NOPRESERVECASE within a program: the names of the items described after it are upper case in XML GENERATE (HRCDRHCDIRC9 HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 Grp.
+ 02 Ac-No pic x value "x".
+$set nopreservecase
+ 02 Ac-On pic x value "y".
+01 d pic x(80).
+procedure division.
+xml generate d from Grp
+display function trim(d)
+goback.
+--- out
+<Grp><Ac-No>x</Ac-No><AC-ON>y</AC-ON></Grp>
+=== mdr-478 INTDATE"LILIAN" within a program: a function after it counts from 1582-10-15 (HRCDRHCDIR3S HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(6).
+procedure division.
+compute n = function integer-of-date(16010101)
+display n
+$set intdate"lilian"
+compute n = function integer-of-date(16010101)
+display n
+$set intdate"ansi"
+compute n = function integer-of-date(16010101)
+display n
+goback.
+--- out
+000001
+006654
+000001
+=== mdr-479 LITVAL-SIZE"2" within a program: for the CALL after it (HRCDRHCDIR47 HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+$set litval-size"2"
+call "S" using by value 5
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+display a
+goback.
+end program S.
+--- out
+00005
+=== mdr-480 PROTOTYPE"REQUIRED" within a program: a CALL after it needs a prototype (HRCDRHCDIR7K HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S"
+$set prototype"required"
+call "T"
+goback.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "S"
+goback.
+end program S.
+identification division.
+program-id. T.
+procedure division.
+display "T"
+goback.
+end program T.
+--- out
+--- told CALL of T, which has no call prototype
+=== mdr-481 NOQUAL within a program: a qualified name before it is taken (HRCDRHCDIR5B HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic x value "G".
+01 h.
+ 02 a pic x value "H".
+procedure division.
+display a of h
+$set noqual
+goback.
+--- out
+H
+=== mdr-482 NOQUAL within a program: a qualified name after it (HRCDRHCDIR5B HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 a pic x value "G".
+01 h.
+ 02 a pic x value "H".
+procedure division.
+display "A"
+$set noqual
+display a of h
+goback.
+--- out
+--- told the qualified name A OF H, with NOQUAL
+=== mdr-483 NOQUALPROC within a program: a qualified paragraph after it (HRCDRHCDIR5C HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+m section.
+perform p of s
+$set noqualproc
+perform p of t
+goback.
+s section.
+p. display "S".
+t section.
+p. display "T".
+--- out
+--- told the qualified name P OF T, with NOQUALPROC
+=== mdr-484 AREACHECK within a program: a word in area A before it is not looked at (HRCDRHCDIR8F HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set sourceformat"fixed"
+       identification division.
+       program-id. M.
+       procedure division.
+       m.
+       display "A".
+      $set areacheck
+           display "B".
+       p.
+           goback.
+--- out
+A
+B
+=== mdr-485 AREACHECK within a program: a word in area A after it (HRCDRHCDIR8F HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set sourceformat"fixed"
+       identification division.
+       program-id. M.
+       procedure division.
+       m.
+           display "A".
+      $set areacheck
+       display "B".
+           goback.
+--- out
+--- told in area A with AREACHECK
+=== mdr-486 SWITCH-TYPE"2" within a program, before its first statement: for the whole program (HRCDRHCDIR6V HHBUCHCOMP08)
+--- status 0 run yes compiled no java no
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+switch-1 is s1 on status is on1 off status is off1.
+$set switch-type"2"
+procedure division.
+set s1 to on
+if on1 display "A ON" else display "A OFF" end-if
+call "B"
+if on1 display "A ON" else display "A OFF" end-if
+goback.
+end program M.
+identification division.
+program-id. B.
+environment division.
+configuration section.
+special-names.
+switch-1 is s1 on status is on1 off status is off1.
+procedure division.
+if on1 display "B ON" else display "B OFF" end-if
+set s1 to off
+goback.
+end program B.
+--- out
+A ON
+B ON
+A OFF
+=== mdr-487 SWITCH-TYPE"2" within a program, behind a statement (HRCDRHCDIR6V)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+switch-1 is s1 on status is on1 off status is off1.
+procedure division.
+set s1 to on
+$set switch-type"2"
+if on1 display "A ON" else display "A OFF" end-if
+goback.
+--- out
+--- told SWITCH-TYPE behind the first statement of a program
+=== mdr-488 NOKEYCHECK behind a SELECT, still set at its OPEN (HRCDRHCDIR3Z)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization indexed record key k.
+data division.
+file section.
+fd f.
+01 r.
+ 02 k pic x.
+procedure division.
+$set nokeycheck
+open output f
+close f
+goback.
+--- out
+--- told whose SELECT has KEYCHECK and this statement NOKEYCHECK, as no page tells which of them counts
+--- wrote o absent
+=== mdr-489 NOKEYCHECK before one SELECT and KEYCHECK after it: the OPEN of the other files is that of KEYCHECK (HRCDRHCDIR3Z HHBUCHCOMP08)
+--- status 0 run yes compiled yes java no
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization indexed record key k.
+$set nokeycheck
+select g assign to "p" organization indexed record key l.
+$set keycheck
+data division.
+file section.
+fd f.
+01 r.
+ 02 k pic x.
+fd g.
+01 q.
+ 02 l pic x.
+procedure division.
+open output f
+close f
+display "A"
+goback.
+--- out
+A
+=== mdr-490 RETRYLOCK within a program: READ statements for one file before and after it (HRCDRHCDIR5P)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" lock mode is automatic file status is s.
+data division.
+file section.
+fd f.
+01 r pic x.
+working-storage section.
+01 s pic xx.
+procedure division.
+display "A"
+open i-o f
+read f
+$set retrylock
+read f
+close f
+goback.
+--- out
+--- told READ statements for F both with RETRYLOCK and with NORETRYLOCK in one program
+=== mdr-491 CASE within a program (HRCDRHCDIR1R)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "A".
+$set case
+procedure division.
+display a
+goback.
+--- out
+--- told its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here
+=== mdr-492 FLAG within a program (HRCDRHCDIR39)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "A".
+$set flag"ans85"
+procedure division.
+display a
+goback.
+--- out
+--- told its page lets it be in any $SET (HRCDRHCDIR39), but only one before a program is done here
+=== mdr-493 FLAGAS within a program (HRCDRHCDIR3A)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "A".
+$set flagas"s"
+procedure division.
+display a
+goback.
+--- out
+--- told its page lets it be in any $SET (HRCDRHCDIR3A), but only one before a program is done here
+=== mdr-494 SAA within a program (HRCDRHCDIR97)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "A".
+$set saa
+procedure division.
+display a
+goback.
+--- out
+--- told its page lets it be in any $SET (HRCDRHCDIR97), but only one before a program is done here
+=== mdr-495 P64 within a program (HRCDRHCDIR92)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "A".
+$set p64
+procedure division.
+display a
+goback.
+--- out
+--- told its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here
+=== mdr-496 OOCTRL within a program (HRCDRHCDIR4U)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "A".
+$set ooctrl"+p"
+procedure division.
+display a
+goback.
+--- out
+--- told its page lets it be in any $SET (HRCDRHCDIR4U), but only one before a program is done here
+=== mdr-497 IDXFORMAT after the SELECT, still set at SORT (HRCDRHCDIR3N HRCDRHCDIR37)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization indexed record key k.
+select f2 assign to "o2" organization indexed record key k2.
+select g assign to "p".
+select w assign to "w".
+data division.
+file section.
+fd f.
+01 r.
+ 02 k pic x.
+fd f2.
+01 r2.
+ 02 k2 pic x.
+fd g.
+01 q pic x.
+sd w.
+01 wr.
+ 02 wk pic x.
+procedure division.
+display "A"
+$set idxformat"3"
+sort w on ascending key wk using f giving g
+goback.
+--- out
+--- told opening F, an indexed file, whose SELECT has IDXFORMAT"0"
+--- wrote p absent
+=== mdr-498 IDXFORMAT after the SELECT, still set at MERGE (HRCDRHCDIR3N HRCDRHCDIR37)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization indexed record key k.
+select f2 assign to "o2" organization indexed record key k2.
+select g assign to "p".
+select w assign to "w".
+data division.
+file section.
+fd f.
+01 r.
+ 02 k pic x.
+fd f2.
+01 r2.
+ 02 k2 pic x.
+fd g.
+01 q pic x.
+sd w.
+01 wr.
+ 02 wk pic x.
+procedure division.
+display "A"
+$set idxformat"3"
+merge w on ascending key wk using f f2 giving g
+goback.
+--- out
+--- told opening F, an indexed file, whose SELECT has IDXFORMAT"0"
+--- wrote p absent
+=== mdr-501 REMAINDER"2" within a program, before its first statement: for the whole program (HRCDRHCDIR96 HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+$set remainder"2"
+01 q pic 9.
+01 r pic s99 sign leading separate.
+procedure division.
+divide -7 by 2 giving q remainder r
+display q space r
+goback.
+--- out
+3 -01
+=== mdr-502 REMAINDER within a program, behind a statement (HRCDRHCDIR96)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 q pic 9.
+01 r pic s99 sign leading separate.
+procedure division.
+display "A"
+$set remainder"2"
+divide -7 by 2 giving q remainder r
+display q space r
+goback.
+--- out
+--- told REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here
+=== mdr-503 DISPLAY"CRT" within a program: a DISPLAY after it is for the screen (GUID-4A9B6F3D HHBUCHCOMP08)
+--- status stops run yes compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+display "A"
+$set display"crt"
+display "B"
+goback.
+--- out
+A
+--- told screen
+=== mdr-504 DEFAULTCALLS"1024" within a program: the call convention of the CALL after it (HRCDRHCDIR2M HHBUCHCOMP08)
+--- status stops run yes compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+display "A"
+call "S" returning n
+$set defaultcalls"1024"
+call "S" returning n
+$set nodefaultcalls
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division returning a.
+move 5 to a
+goback.
+end program S.
+--- out
+--- told S has the call convention 0, but is called with 1024
+=== mdr-505 RDW: subscript 0 of a table which is not at the start of the record (HRCDRHCDIR95)
+--- status stops run yes compiled yes java yes
+$set rdw recmode"v"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o".
+data division.
+file section.
+fd f.
+01 s pic x(4).
+01 r.
+ 02 k pic x(4).
+ 02 t pic x(4) occurs 2.
+procedure division.
+display t(0)
+goback.
+--- out
+--- told has no occurrence 0: RDW has the length of a record only before the record area
+=== mdr-506 ZEROLENGTHFALSE changes in the code: a group of varying length and ZEROS (HRCDRHCDIR7G)
+--- status 0 run yes compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 g.
+ 02 t pic x occurs 0 to 5 depending on k.
+procedure division.
+if g = zeros display "T" else display "F" end-if
+$set zerolengthfalse
+if g = zeros display "T" else display "F" end-if
+goback.
+--- out
+T
+F

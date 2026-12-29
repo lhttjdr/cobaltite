@@ -443,7 +443,7 @@ impl Builder<'_> {
 
     /// [MF] OLDNEXTSENTENCE: NEXT SENTENCE there does what CONTINUE does (HRCDRHCDIR4Q).
     fn next_sentence_continues(&self, node: &Rc<Tree>) -> bool {
-        self.p.old_next_sentences.contains(&(Rc::as_ptr(node) as usize))
+        self.p.settings_at(node).next_sentence_continues
     }
 
     /// The procedures which a `procedureName` can mean.

@@ -1142,7 +1142,7 @@ impl Lowerer<'_> {
             arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
         }
         // [MF] The precompiler writes a CALL without a call convention, which gets that of DEFAULTCALLS (HRCDRHCDIR2M).
-        let convention = Convention { returning_is_first: self.has_returning_first(None)?, end: None };
+        let convention = Convention { returning_is_first: self.has_returning_first(None, call)?, end: None };
         Ok(End::Call { program, arguments, returning: None, convention, then, otherwise: None })
     }
 

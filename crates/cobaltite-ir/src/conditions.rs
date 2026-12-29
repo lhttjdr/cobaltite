@@ -1022,7 +1022,7 @@ fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), 
         (a, b)
     };
     let mut checked = Vec::new();
-    if lowerer.program.settings.host_num_compare {
+    if lowerer.program.settings_at(node).host_num_compare {
         zoned_items(&a, &mut checked);
         zoned_items(&b, &mut checked);
     }
@@ -1169,7 +1169,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
             lowerer.check_characters(&b, node)?;
         }
     }
-    if lowerer.program.settings.zero_length_false {
+    if lowerer.program.settings_at(node).zero_length_false {
         return lowerer.zero_length_false(a, relation, b, node);
     }
     lowerer.texts(a, relation, b, node)
