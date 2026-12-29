@@ -665,6 +665,33 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 - `TYPEDEF` をレベルに結び付ける COBCH メッセージはないため、例に従います（PM の裁定）。検索記録：[証拠](../../evidence/README.md#mf-typedef-level-77)。
 - テスト：`cobaltite-semantics` の `micro_focus_typedef_at_level_77_hrlhlhexam02`（`sample.cpy` をそのまま）、インタープリターと Java の `typedef_at_level_77_hrlhlhexam02`。
 
+### コンパイラのライブラリのルーチン
+
+**Cobaltite にないライブラリのルーチンの `CALL` は最初の文の前に示し、実行はそこに達したところで終わります。`ON EXCEPTION` があっても同じです。** 何をするか：[ライブラリのルーチン](../../using/library-routines.md)。
+
+| 方言 | 一覧 | `run`、コンパイル、Java | `check`、`lint`、グラフ |
+| --- | --- | --- | --- |
+| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0、Object COBOL 4.1 のマニュアルと、少数はさらに古いマニュアルにある名前と番号。すべてのバージョンに使う | ◐ 10 個を実行する。[下記](#実行する-micro-focus-のルーチン)を参照。`X"AF"`（HRCLRHCALL6W）は一部の機能を実行する。ほかは示すが実行しない | ✔ |
+| GnuCOBOL | 3.2 の `cobc --list-system`。大文字だけ | ◐ 示すが実行しない。与えられたプログラムが同じ名前でも同じ | ✔ |
+| IBM | Enterprise COBOL 6.4 の Programming Guide と Migration Guide が挙げるサービス | ◐ 示すが実行しない | ✔ |
+| RM/COBOL、ACUCOBOL-GT | マニュアルのサブプログラム ライブラリ | ✘ `CALL` は実行しない | ✔ |
+
+- ほかの名前は足りないプログラムで、`ON EXCEPTION` を実行します。
+- 与えられた同じ名前のプログラムがルーチンの代わりになります。GnuCOBOL は除きます。Java は `[[calls]]` を受け付けません。
+- 未対応：Fujitsu と Hitachi の一覧。マニュアルからまだ作っていません。
+
+#### 実行する Micro Focus のルーチン
+
+| ルーチン | ページ（Enterprise Developer 7.0） | `run`、コンパイル | Java | `check`、グラフ |
+| --- | --- | --- | --- | --- |
+| `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52 | ◐ どのページも述べない 127 より大きいバイト（`UCA042`）と、`CHARSET"EBCDIC"`（HRCLRHCALL13）を除く | ◐ リテラルで | ✔ |
+| `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_EQ`、`CBL_IMP`、`CBL_NOT` | HRCLRHCALL0E、HRCLRHCALL1E、HRCLRHCALL3I、HRCLRHCALL5H、HRCLRHCALL1T、HRCLRHCALL2Q、HRCLRHCALL3F | ✔ | ◐ リテラルで | ✔ |
+| `X"F4"`、`X"F5"` | HRCLRHCALL74、HRCLRHCALL75 | ✔ | ◐ リテラルで | ✔ |
+
+- 状態は常に 0 で、`RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
+- Java がさらに拒否するもの：長さや位置が `OCCURS DEPENDING ON` で決まる引数と、`LINKAGE SECTION` の項目の終わりを越える長さ。
+- `BY VALUE LENGTH OF item SIZE 4` は、HRCLRHCALL2C の書き方のとおり、どの `CALL` でも受け付けます。
+
 ### プログラムが使用する製品
 
 | 製品 | バージョン | そこから来ているもの |

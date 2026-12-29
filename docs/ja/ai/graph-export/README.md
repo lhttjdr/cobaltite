@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 22）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 23）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 22。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 23。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -201,7 +201,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `Table` | SQL の表またはビュー | `name`、`schema` |
 | `Column` | 表の列 | `name` |
 | `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ。COPY が行われなかった理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)） |
-| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`）、`mq` では `page`（IBM MQ リファレンスのページ） |
+| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し、コンパイラのライブラリのルーチン | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`、`mf-library`、`gc-library`、`ibm-library`、`rm-library`、`acu-library`）、`mq` では `page`（IBM MQ リファレンスのページ）、ライブラリでは `page`、`book`、`executed`（`CBL_TOUPPER` のように Cobaltite が実行するものと、一部の機能を実行する `X"AF"` では `true`） |
 | `Container` | CICS のコンテナ | `channel`、`name` |
 | `Transaction` | CICS のトランザクション | `name` |
 
@@ -554,6 +554,12 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 ## 古い版が書いたグラフ
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` の事例でテストする）。
+
+| ソースにあるもの | 形式 22 のグラフ | 形式 23 のグラフ |
+| --- | --- | --- |
+| Cobaltite にないコンパイラのライブラリのルーチンの `CALL`。`PC_PRINT_FILE` や `X"91"` など | `found: false` の `Program` と、文の `unknown` の `not-found`。番号では何もない | ページを持つ `Routine` と `CALLS` |
+| Cobaltite が実行するルーチンの `CALL`。`CBL_TOUPPER` や `X"F4"` など | 上と同じで、`BY REFERENCE` の引数の `USES` はどれも `update` | `executed: true` の `Routine`。`USES` はルーチンのページのとおり `read`、`write`、`update` で、`REACHES` もそれに従う。別のファイルにある同じ名前のプログラムは `USES` では見ない |
+| 16 進リテラルの `CALL` | プログラムがない | それが指すプログラムまたはルーチン |
 
 | ソースにあるもの | 形式 21 のグラフ | 形式 22 のグラフ |
 | --- | --- | --- |

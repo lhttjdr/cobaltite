@@ -2041,3 +2041,26 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - **Searched without more:**
   - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
   - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
+
+<a id="mf-library-text-logic"></a>
+
+## Micro Focus: CBL_TOUPPER, CBL_TOLOWER, the logic routines, X"F4" and X"F5"
+
+The pages tell the parameters, the truth tables, the status, and that the logic routines leave `RETURN-CODE` as it is. They do not tell what `CBL_TOUPPER` does with bytes above 127.
+
+- **Pages:** HRCLRHCALL53, HRCLRHCALL52, HRCLRHCALL13 (text), HRCLRHCALL0E, HRCLRHCALL1E, HRCLRHCALL3I, HRCLRHCALL5H, HRCLRHCALL1T, HRCLRHCALL2Q, HRCLRHCALL3F (logic), HRCLRHCALL74, HRCLRHCALL75 (bits) and HRCLRHCALL18 (key) of Enterprise Developer 7.0. Visual COBOL 12.0 has the same text (`ruj1742952235774`, `rmf1742953324457`, `hmr1742951387737` and others), and so has Server Express 5.1. Before them prcblr of Server Express 2.0 and 4.0 SP2.
+- **Every routine returns a value** (key): "zero indicates success, nonzero indicates failure", in the item of `RETURNING`, else in `RETURN-CODE`; "If call-convention bit two is set, RETURN-CODE is not changed". This holds for `X"F4"` and `X"F5"` too, whose pages show no `RETURNING`.
+- **Case routines:** `using string by value length returning status-code`. `length` is "The number of bytes of string to change; positions beyond this are unchanged", so a length of 0 changes nothing. Type `X(4) COMP-5`, or `X(8) COMP-5` in 64-bit programs.
+  - With the directive NLS "the run-time system invokes a routine to change the case of national characters correctly" (prnals 8.7.5 of Server Express 2.0).
+  - `PC_WIN_SET_CHARSET` chooses ANSI or OEM for them, "currently supported on Windows platforms only" (HRCLRHCALL7P).
+- **Logic routines:** `using source target by value length`, `CBL_NOT` with `target` only. Target for the bits 00, 01, 10, 11 of source and target: `AND` 0001, `OR` 0111, `XOR` 0110, `EQ` 1001, `IMP` 1101.
+  - "If length is longer than either data item, bytes following that data item are used" (HRCLRHCALL0E).
+  - Exchanging the operands changes the result only for `CBL_IMP`.
+  - "RETURN-CODE is not affected by these routines". `RETURNING` is not in their syntax, but "If the length is specified as a literal and there is no RETURNING clause then native code is optimized" allows for it.
+- **`X"F4"` and `X"F5"`:** `using byte array`. The lowest bit of each of eight bytes, the first one becoming bit 7, and back. The drawings pack 1 1 0 0 1 0 1 1 to `11001011` and unpack `10110011`.
+- **Case of the name:** the key says "must be coded in upper case". The default call convention has bit 9 off, "The case of the program or call name is disregarded" (HHMXCHMIXL19), and an example calls `"cbl_thread_prog_lock"` (HRCLRHCALL79).
+- **`CHARSET"EBCDIC"`:** the text, byte-stream and file routines "are not supported" with it (HRCLRHCALL13, HRCLRHCALL04, HRCLRHCALL0A). The logic routines have no such sentence.
+- **`CBL_NOR` and `CBL_NIMP`:** in no manual of Micro Focus. COBOL-IT has them.
+- **Examples:** in Personal COBOL 1.1 `awindow.cbl`, `vwindow.cbl` and `valueset.cbl` (logic routines on 9(9) COMP-5 items and one byte), `chararry.cbl` (case routines). None shows a result.
+- **Not told:** bytes above 127 without NLS, and the second byte of a Shift_JIS character; a length over the end of the item of a case routine; source and target which overlap. Which one a CALL takes if a program of the user has the name of a routine: [searched for all routines](README.md#mf-library-name-clash).
+- **Web, in English:** searched with WebSearch/WebFetch, no browser. A post on characters above 128 and `UPPER-LOWER-MAP` (community.rocketsoftware.com, 9627) is about ACUCOBOL-GT.

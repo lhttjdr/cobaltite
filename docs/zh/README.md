@@ -18,6 +18,7 @@
 - [copybooks](using/copybooks.md)：找不到 Micro Focus 项目的副本时要设置什么：大小写、文件夹、扩展名。
 - [input](using/input/README.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
 - [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么。
+- [编译器库的例程](using/library-routines.md)：程序调用 Cobaltite 没有的例程（如 `PC_PRINT_FILE`、`X"91"`、`CEEDAYS`）时应该做什么，以及与早期构建的不同。
 - [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。
 - [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语被拒绝时，应该改写成什么。
 - [控制流](using/control-flow.md)：Micro Focus 的 `PERFORM`、`NOT` 或 `SET … TO TRUE` 结果出乎意料或使运行停止时，应该修改什么。

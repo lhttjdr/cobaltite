@@ -768,6 +768,7 @@ fn program<'a>(
         parameter_copies: l.parameter_copies.clone(),
         prototype_copies: std::mem::take(&mut l.prototype_copies),
         bit_items: std::mem::take(&mut l.bit_items),
+        library: p.library(),
         gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
         by_value,
         has_giving: l.has_giving,

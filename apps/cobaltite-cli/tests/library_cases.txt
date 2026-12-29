@@ -1,0 +1,2477 @@
+=== lib-001 CALL of a literal with ON EXCEPTION (HRCLRHCALL5R HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'PC_PRINT_FILE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== lib-002 the same without ON EXCEPTION (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE"
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-003 only NOT ON EXCEPTION (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" not on exception display "N" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-085 ON OVERFLOW (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on overflow display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-004 the CALL is in a branch which the run does not take: it is named and the run is right (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "a".
+procedure division.
+display "start"
+if a = "b" call "PC_PRINT_FILE" on exception display "E" end-call
+end-if
+display "end"
+stop run.
+--- out
+start
+end
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+=== lib-005 the CALL is in a paragraph nothing performs (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+display "end"
+stop run.
+dead.
+call "PC_PRINT_FILE".
+--- out
+start
+end
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+=== lib-007 a routine of which only the title of the page is held (GUID-7334059D)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CBL_STRING_CONVERT" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "CBL_STRING_CONVERT": a routine of the Micro Focus library (GUID-7334059D, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+CALL "CBL_STRING_CONVERT"
+--- java
+CALL "CBL_STRING_CONVERT"
+=== lib-008 a name without CBL_ and PC_: MF_CLIENT_STATE_SAVE (HRCLRHCALL5P)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "MF_CLIENT_STATE_SAVE" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL "MF_CLIENT_STATE_SAVE": a routine of the Micro Focus library (HRCLRHCALL5P,
+--- told
+CALL "MF_CLIENT_STATE_SAVE"
+--- java
+CALL "MF_CLIENT_STATE_SAVE"
+=== lib-086 the same: mFFH (HRCLRHCALL7M)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "mFFH" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL "mFFH": a routine of the Micro Focus library (HRCLRHCALL7M,
+--- told
+CALL "mFFH"
+--- java
+CALL "mFFH"
+=== lib-009 C$SLEEP with the dialect of Micro Focus (BKPPPPLIBRS088)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "C$SLEEP" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL "C$SLEEP": a routine of the Micro Focus library (BKPPPPLIBRS088, Visual COBOL 11.0)
+--- told
+CALL "C$SLEEP"
+--- java
+CALL "C$SLEEP"
+=== lib-010 a name like CBL_MYPROG, on no list, with ON EXCEPTION (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CBL_MYPROG" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-087 the same without ON EXCEPTION (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CBL_MYPROG"
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+there is no program "CBL_MYPROG"
+=== lib-088 PC_FIND_DRIVES, which its page has for DOS, Windows and OS/2 only (HRCLRHCALL5Q)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_FIND_DRIVES" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+there for DOS, Windows and OS/2 only
+--- told
+there for DOS, Windows and OS/2 only), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+there for DOS, Windows and OS/2 only), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-012 lower case (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "pc_print_file" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL "pc_print_file": a routine of the Micro Focus library
+--- told
+CALL "pc_print_file", a routine
+--- java
+CALL "pc_print_file", a routine
+=== lib-014 blanks behind the name in the literal (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE  " on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-015 a constant of level 78 (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 r value "PC_PRINT_FILE".
+procedure division.
+display "start"
+call r on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-089 the name in hexadecimal (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"50435F5052494E545F46494C45" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-090 X"4142" is the name AB, a missing program (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"4142" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-019 a given program of the name takes its place, as the text says (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. PC_PRINT_FILE.
+data division.
+working-storage section.
+procedure division.
+display "usr"
+goback.
+end program PC_PRINT_FILE.
+--- out
+start
+usr
+end
+--- warned
+nothing
+=== lib-020 the same called in lower case (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "pc_print_file" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. PC_PRINT_FILE.
+data division.
+working-storage section.
+procedure division.
+display "usr"
+goback.
+end program PC_PRINT_FILE.
+--- out
+start
+usr
+end
+--- warned
+nothing
+=== lib-021 a contained program of the name (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+identification division.
+program-id. PC_PRINT_FILE.
+data division.
+working-storage section.
+procedure division.
+display "usr"
+goback.
+end program PC_PRINT_FILE.
+end program M.
+--- out
+start
+usr
+end
+--- warned
+nothing
+=== lib-035 an item with the name of a given program (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. PC_PRINT_FILE.
+data division.
+working-storage section.
+procedure division.
+display "usr"
+goback.
+end program PC_PRINT_FILE.
+--- out
+start
+usr
+end
+--- warned
+nothing
+=== lib-023 an ENTRY of the name in a program called before (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "SUB1"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. SUB1.
+data division.
+working-storage section.
+procedure division.
+display "sub"
+goback.
+entry "PC_PRINT_FILE".
+display "ent"
+goback.
+end program SUB1.
+--- out
+start
+sub
+ent
+end
+--- warned
+nothing
+=== lib-025 [[calls]] answers it, as the text says (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'PC_PRINT_FILE'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+=== lib-091 missing = true takes ON EXCEPTION, as the text says (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'PC_PRINT_FILE'
+missing = true
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-092 missing = true without ON EXCEPTION (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE"
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'PC_PRINT_FILE'
+missing = true
+--- out
+start
+--- warned
+nothing
+--- told
+there is no program "PC_PRINT_FILE"
+=== lib-093 missing = true for a name in an item (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'PC_PRINT_FILE'
+missing = true
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-094 an answer for a name in an item (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'PC_PRINT_FILE'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+=== lib-026 [[calls]] for another program only (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'OTHER'
+repeat = true
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-027 [[calls]] in lower case for a CALL in capitals (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'pc_print_file'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+=== lib-028 more CALLs than answers (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE"
+call "PC_PRINT_FILE"
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'PC_PRINT_FILE'
+return-code = 0
+--- out
+start
+--- warned
+nothing
+--- told
+tells what "PC_PRINT_FILE" does 1 times, but this is another call
+=== lib-095 repeat = true answers all (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE"
+call "PC_PRINT_FILE"
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'PC_PRINT_FILE'
+repeat = true
+--- out
+start
+end
+--- warned
+nothing
+=== lib-032 the name in an item, with ON EXCEPTION: no warning, the run ends at the CALL (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'PC_PRINT_FILE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== lib-033 the same without ON EXCEPTION (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+call n
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-034 the item is reference modified (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "..PC_PRINT_FILE".
+procedure division.
+display "start"
+call n(3:13) on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-096 the item has lower case (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "pc_print_file".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL "pc_print_file", a routine
+--- java
+CALL "pc_print_file", a routine
+=== lib-037 CALL X"91", a routine called by number (prcblr)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"91" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"91": a routine of the Micro Focus library (prcblr, Object COBOL 4.1)
+--- told
+CALL X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. [[calls]] with program = 'X"91"' in
+--- java
+CALL X"91", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. Nothing takes its place in Java; cobaltite run and compiled programs take an answer of [[calls]]
+=== lib-097 CALL X"E5", a routine called by number (HRCLRHCALL73)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"E5" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"E5": a routine of the Micro Focus library (HRCLRHCALL73, Enterprise Developer 11.0)
+--- told
+CALL X"E5", a routine of the Micro Focus library (HRCLRHCALL73, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. [[calls]] with program = 'X"E5"' in
+--- java
+CALL X"E5", a routine of the Micro Focus library (HRCLRHCALL73, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. Nothing takes its place in Java; cobaltite run and compiled programs take an answer of [[calls]]
+=== lib-100 CALL X"A7", a routine called by number (HRCLRHCALL6Q)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"A7" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"A7": a routine of the Micro Focus library (HRCLRHCALL6Q, Enterprise Developer 11.0)
+--- told
+CALL X"A7", a routine of the Micro Focus library (HRCLRHCALL6Q, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. [[calls]] with program = 'X"A7"' in
+--- java
+CALL X"A7", a routine of the Micro Focus library (HRCLRHCALL6Q, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. Nothing takes its place in Java; cobaltite run and compiled programs take an answer of [[calls]]
+=== lib-101 CALL X"B0", a routine called by number (HRCLRHCALL70)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"B0" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"B0": a routine of the Micro Focus library (HRCLRHCALL70, Enterprise Developer 11.0)
+--- told
+CALL X"B0", a routine of the Micro Focus library (HRCLRHCALL70, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. [[calls]] with program = 'X"B0"' in
+--- java
+CALL X"B0", a routine of the Micro Focus library (HRCLRHCALL70, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. Nothing takes its place in Java; cobaltite run and compiled programs take an answer of [[calls]]
+=== lib-102 CALL X"84", a routine called by number (prcblr)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"84" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"84": a routine of the Micro Focus library (prcblr, Object COBOL 4.1)
+--- told
+CALL X"84", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. [[calls]] with program = 'X"84"' in
+--- java
+CALL X"84", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. Nothing takes its place in Java; cobaltite run and compiled programs take an answer of [[calls]]
+=== lib-038 X"A7" with a source in Shift_JIS, where the byte is a katakana (HRCLRHCALL6Q)
+--- status stops dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"A7" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"A7": a routine of the Micro Focus library (HRCLRHCALL6Q, Enterprise Developer 11.0)
+--- told
+CALL X"A7", a routine
+--- java
+CALL X"A7", a routine
+=== lib-039 X"91" with a source in Shift_JIS, half a character there (prcblr of Object COBOL 4.1)
+--- status stops dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"91" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"91": a routine of the Micro Focus library (prcblr, Object COBOL 4.1)
+--- told
+CALL X"91", a routine
+--- java
+CALL X"91", a routine
+=== lib-040 X"99", a number which no page lists (COBCH0782)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"99" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"99": a routine called by number which no page of Micro Focus lists
+--- told
+CALL X"99", a routine called by number which no page of Micro Focus lists, which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+CALL X"99", a routine called by number which no page of Micro Focus lists, which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-103 an item with the letter A stays a missing program (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value "A".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-045 an item with the byte X"E5" (HRCLRHCALL73)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"E5".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL X"E5", a routine
+--- java
+CALL X"E5", a routine
+=== lib-104 [[calls]] for a number, as the text says (prcblr of Object COBOL 4.1)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"91" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'X"91"'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+=== lib-105 missing = true for a number, as the text says (prcblr of Object COBOL 4.1)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"91" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'X"91"'
+missing = true
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-106 [[calls]] for a number in an item (HRCLRHCALL73)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"E5".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'X"E5"'
+repeat = true
+--- out
+start
+end
+--- warned
+nothing
+=== lib-047 CANCEL X"91" does nothing (HRLHLHPDF805)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+cancel x"91"
+display "end"
+stop run.
+--- out
+start
+end
+--- warned
+nothing
+=== lib-048 CANCEL of a literal and an item does nothing (HRLHLHPDF805)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+cancel "PC_PRINT_FILE"
+cancel n
+display "end"
+stop run.
+--- out
+start
+end
+--- warned
+nothing
+=== lib-049 SET ... TO ENTRY of a literal (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage procedure-pointer.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+set p to entry "PC_PRINT_FILE"
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: SET ... TO ENTRY "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached
+--- told
+not supported: SET ... TO ENTRY "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so there is no address to give. A given program of that name takes its place, or [[calls]] with program = 'PC_PRINT_FILE' in the description of the input (--input) answers it
+--- java
+not supported: SET ... TO ENTRY "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so there is no address to give. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== lib-050 SET ... TO ENTRY of an item (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage procedure-pointer.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+set p to entry n
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+not supported: SET ... TO ENTRY "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so there is no address to give. A given program of that name takes its place, or [[calls]] with program = 'PC_PRINT_FILE' in the description of the input (--input) answers it
+--- java
+not supported: SET ... TO ENTRY "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so there is no address to give. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== lib-051 SET ... TO ENTRY with an answer, then CALL of the pointer (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage procedure-pointer.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+set p to entry "PC_PRINT_FILE"
+call p
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'PC_PRINT_FILE'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+=== lib-055 CBL_EXIT_PROC with an ENTRY of the program itself (HRCLRHCALL22)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f pic x comp-x value 0.
+01 p usage procedure-pointer.
+procedure division.
+display "start"
+call "CBL_EXIT_PROC" using f p
+display "end"
+stop run.
+entry "OVER".
+display "over"
+goback.
+--- out
+start
+--- warned
+CALL "CBL_EXIT_PROC": a routine of the Micro Focus library (HRCLRHCALL22,
+--- told
+CALL "CBL_EXIT_PROC"
+--- java
+CALL "CBL_EXIT_PROC"
+=== lib-056 the CALL is in a contained program (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "INNER"
+display "end"
+stop run.
+identification division.
+program-id. INNER.
+data division.
+working-storage section.
+procedure division.
+call "PC_PRINT_FILE" on exception display "E" end-call
+goback.
+end program INNER.
+end program M.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-107 the CALL is in the branch ON EXCEPTION of another one (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "NOBODY" on exception call "PC_PRINT_FILE" on exception display "E" end-call
+end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-057 the CALL is in a second program which the first calls (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "SUB1"
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. SUB1.
+data division.
+working-storage section.
+procedure division.
+display "sub"
+call "PC_PRINT_FILE" on exception display "E" end-call
+goback.
+end program SUB1.
+--- out
+start
+sub
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-108 the CALL is in a given program which nobody calls (HRCLRHCALL5R)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. SUB1.
+data division.
+working-storage section.
+procedure division.
+call "PC_PRINT_FILE" on exception display "E" end-call
+goback.
+end program SUB1.
+--- out
+start
+end
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+=== lib-072 GnuCOBOL: a routine of cobc --list-system
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CBL_GC_NANOSLEEP" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL "CBL_GC_NANOSLEEP": a routine of the GnuCOBOL library (cobc --list-system, GnuCOBOL 3.2), which Cobaltite does not have
+--- told
+CALL "CBL_GC_NANOSLEEP", a routine of the GnuCOBOL library (cobc --list-system, GnuCOBOL 3.2), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. [[calls]] with program = 'CBL_GC_NANOSLEEP' in
+--- java
+CALL "CBL_GC_NANOSLEEP", a routine of the GnuCOBOL library (cobc --list-system, GnuCOBOL 3.2), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. Nothing takes its place in Java; cobaltite run and compiled programs take an answer of [[calls]]
+=== lib-109 GnuCOBOL: the name in an item
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "CBL_GC_NANOSLEEP".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL "CBL_GC_NANOSLEEP", a routine of the GnuCOBOL library (cobc --list-system, GnuCOBOL 3.2), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. [[calls]] with program = 'CBL_GC_NANOSLEEP' in
+--- java
+CALL "CBL_GC_NANOSLEEP", a routine of the GnuCOBOL library (cobc --list-system, GnuCOBOL 3.2), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. Nothing takes its place in Java; cobaltite run and compiled programs take an answer of [[calls]]
+=== lib-073 GnuCOBOL: the name in lower case is a missing program (measured with cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "cbl_gc_nanosleep" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-110 GnuCOBOL: an item with the name in lower case (measured with cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "cbl_gc_nanosleep".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-074 GnuCOBOL: a routine of Micro Focus which cobc has not (measured with cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CBL_ALLOC_MEM" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-075 GnuCOBOL: a given program of the name is not called (measured with cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CBL_GC_NANOSLEEP" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. CBL_GC_NANOSLEEP.
+data division.
+working-storage section.
+procedure division.
+display "usr"
+goback.
+end program CBL_GC_NANOSLEEP.
+--- out
+start
+--- warned
+cobc 3.2 takes it and not the given program of that name
+--- told
+cobc 3.2 takes its own routine, not the given program of that name.
+--- java
+cobc 3.2 takes its own routine, not the given program of that name.
+=== lib-111 GnuCOBOL: the same for a name in an item (measured with cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "CBL_GC_NANOSLEEP".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. CBL_GC_NANOSLEEP.
+data division.
+working-storage section.
+procedure division.
+display "usr"
+goback.
+end program CBL_GC_NANOSLEEP.
+--- out
+start
+--- warned
+nothing
+--- told
+cobc 3.2 takes its own routine, not the given program of that name.
+--- java
+cobc 3.2 takes its own routine, not the given program of that name.
+=== lib-112 GnuCOBOL: a given program of the name which nobody calls
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. CBL_GC_NANOSLEEP.
+data division.
+working-storage section.
+procedure division.
+display "usr"
+goback.
+end program CBL_GC_NANOSLEEP.
+--- out
+start
+end
+--- warned
+nothing
+=== lib-076 GnuCOBOL: [[calls]] answers it, as the text says
+--- status 0 dialect GC compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CBL_GC_NANOSLEEP" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'CBL_GC_NANOSLEEP'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+=== lib-113 GnuCOBOL: missing = true takes ON EXCEPTION, as the text says
+--- status 0 dialect GC compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CBL_GC_NANOSLEEP" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'CBL_GC_NANOSLEEP'
+missing = true
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-077 GnuCOBOL: SET ... TO ENTRY of a routine
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage program-pointer.
+procedure division.
+display "start"
+set p to entry "CBL_GC_NANOSLEEP"
+display "end"
+stop run.
+--- out
+start
+--- warned
+SET ... TO ENTRY "CBL_GC_NANOSLEEP"
+--- told
+SET ... TO ENTRY "CBL_GC_NANOSLEEP"
+--- java
+SET ... TO ENTRY "CBL_GC_NANOSLEEP"
+=== lib-078 GnuCOBOL: CALL X"91"
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"91" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"91": a routine of the GnuCOBOL library
+--- told
+CALL X"91", a routine of the GnuCOBOL library
+--- java
+CALL X"91", a routine of the GnuCOBOL library
+=== lib-114 GnuCOBOL: CALL X"E5"
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"E5" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"E5": a routine of the GnuCOBOL library
+--- told
+CALL X"E5", a routine of the GnuCOBOL library
+--- java
+CALL X"E5", a routine of the GnuCOBOL library
+=== lib-115 GnuCOBOL: CALL X"F4"
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"F4" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"F4": a routine of the GnuCOBOL library
+--- told
+CALL X"F4", a routine of the GnuCOBOL library
+--- java
+CALL X"F4", a routine of the GnuCOBOL library
+=== lib-116 GnuCOBOL: CALL X"F5"
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"F5" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"F5": a routine of the GnuCOBOL library
+--- told
+CALL X"F5", a routine of the GnuCOBOL library
+--- java
+CALL X"F5", a routine of the GnuCOBOL library
+=== lib-079 IBM: a service of Language Environment with ON EXCEPTION (Enterprise COBOL 6.4 Programming Guide, p. 95)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CEEDAYS" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "CEEDAYS": a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+CALL "CEEDAYS", a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name
+--- java
+CALL "CEEDAYS", a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== lib-117 IBM: the name in an item
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "CEEDAYS".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL "CEEDAYS", a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide)
+--- java
+CALL "CEEDAYS", a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide)
+=== lib-118 IBM: the name in lower case
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "ceedays" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+a routine of the libraries of IBM
+--- told
+a routine of the libraries of IBM
+--- java
+a routine of the libraries of IBM
+=== lib-119 IBM: a given program CEEDAYS, as the text says
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CEEDAYS" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. CEEDAYS.
+data division.
+working-storage section.
+procedure division.
+display "usr"
+goback.
+end program CEEDAYS.
+--- out
+start
+usr
+end
+--- warned
+nothing
+=== lib-120 IBM: [[calls]] answers it, as the text says
+--- status 0 dialect IBM compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CEEDAYS" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'CEEDAYS'
+return-code = 0
+--- out
+start
+end
+--- warned
+nothing
+=== lib-121 IBM: missing = true takes ON EXCEPTION, as the text says
+--- status 0 dialect IBM compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CEEDAYS" on exception display "E" end-call
+display "end"
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'CEEDAYS'
+missing = true
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-122 IBM: ILBOABN0 (Enterprise COBOL 6.4 Migration Guide, p. 28)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "ILBOABN0" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL "ILBOABN0": a routine of the libraries of IBM
+--- told
+Migration Guide
+--- java
+Migration Guide
+=== lib-123 IBM: CEETDLI, beside CBLTDLI (Enterprise COBOL 6.4 Programming Guide, p. 553)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CEETDLI" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL "CEETDLI": a routine of the libraries of IBM
+--- told
+CALL "CEETDLI"
+--- java
+CALL "CEETDLI"
+=== lib-080 IBM: another name with CEE
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CEEXYZ" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-081 IBM: a routine of Micro Focus is a missing program
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-084 ISO 1985: a missing program
+--- status 0 dialect ISO:1985 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+E
+end
+--- warned
+nothing
+=== lib-013 FOLD-CALL-NAME"LOWER" (HRCDRHCDIR3F)
+--- status stops dialect MF compiled yes java yes
+$set fold-call-name"lower"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+a routine of the Micro Focus library (HRCLRHCALL5R,
+--- told
+a routine of the Micro Focus library (HRCLRHCALL5R,
+--- java
+a routine of the Micro Focus library (HRCLRHCALL5R,
+=== lib-141 FOLD-CALL-NAME"UPPER" with the name in lower case (HRCDRHCDIR3F)
+--- status stops dialect MF compiled yes java yes
+$set fold-call-name"upper"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "pc_print_file" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+a routine of the Micro Focus library (HRCLRHCALL5R,
+--- told
+a routine of the Micro Focus library (HRCLRHCALL5R,
+--- java
+a routine of the Micro Focus library (HRCLRHCALL5R,
+=== lib-016 a name joined with & is refused itself, before the run (HRLHLHPDF804)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT" & "_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+--- warned
+nothing
+--- told
+"PC_PRINT" & "_FILE"
+--- java
+"PC_PRINT" & "_FILE"
+=== lib-142 a name which REPLACE makes (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes preprocess yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+replace ==printer== by =="PC_PRINT_FILE"==.
+call printer on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-017 a call prototype of the name is no program (HRLHLHPDF601)
+--- status stops dialect MF compiled yes java yes
+program-id. PC_PRINT_FILE is external.
+procedure division.
+end program PC_PRINT_FILE.
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-022 a contained program of the name in another program, which the CALL does not see (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. OUTER2.
+data division.
+working-storage section.
+procedure division.
+goback.
+identification division.
+program-id. PC_PRINT_FILE.
+data division.
+working-storage section.
+procedure division.
+display "inner"
+goback.
+end program PC_PRINT_FILE.
+end program OUTER2.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'PC_PRINT_FILE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== lib-143 the same for a name in an item (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+display "start"
+call n on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. OUTER2.
+data division.
+working-storage section.
+procedure division.
+goback.
+identification division.
+program-id. PC_PRINT_FILE.
+data division.
+working-storage section.
+procedure division.
+display "inner"
+goback.
+end program PC_PRINT_FILE.
+end program OUTER2.
+--- out
+start
+--- warned
+nothing
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'PC_PRINT_FILE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== lib-024 an ENTRY of the name in a program which was not called before (HRLHLHPDF902, HRPGRHPROG03)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. SUB1.
+data division.
+working-storage section.
+procedure division.
+display "sub"
+goback.
+entry "PC_PRINT_FILE".
+display "ent"
+goback.
+end program SUB1.
+--- out
+start
+--- warned
+nothing
+--- told
+PC_PRINT_FILE
+--- java
+PC_PRINT_FILE
+=== lib-042 X"AF" with function 1 switches keys: executed, no warning (HRCLRHCALL6W)
+--- status 0 dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic x comp-x value 1.
+01 g.
+02 a pic x comp-x value 0.
+02 b pic x value "1".
+02 d pic x comp-x value 0.
+02 e pic x comp-x value 1.
+procedure division.
+display "start"
+call x"AF" using k g
+display "end"
+stop run.
+--- out
+start
+end
+--- warned
+nothing
+--- java
+x"AF"
+=== lib-043 X"AF" with function 22 (HRCLRHCALL6Y)
+--- status stops dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic x comp-x value 22.
+01 g.
+02 a pic x comp-x value 0.
+02 b pic x value "1".
+02 d pic x comp-x value 0.
+02 e pic x comp-x value 1.
+procedure division.
+display "start"
+call x"AF" using k g
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+function 22 of X"AF"
+--- java
+x"AF"
+=== lib-044 X"AF" with a group of 2 bytes (HRCLRHCALL6W)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic x comp-x value 1.
+01 g pic x(2).
+procedure division.
+display "start"
+call x"AF" using k g
+display "end"
+stop run.
+--- out
+--- warned
+nothing
+--- told
+X"AF" needs a byte with the function, and a group of 4 bytes
+--- java
+X"AF" needs a byte with the function
+=== lib-144 X"AF" with one item: the functions are not found, and it is told as the routine (HRCLRHCALL6W)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic x comp-x value 1.
+01 g.
+02 a pic x comp-x value 0.
+02 b pic x value "1".
+02 d pic x comp-x value 0.
+02 e pic x comp-x value 1.
+procedure division.
+display "start"
+call x"AF" using k
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"AF": a routine of the Micro Focus library (HRCLRHCALL6W,
+--- told
+CALL X"AF", a routine of the Micro Focus library
+--- java
+CALL X"AF", a routine of the Micro Focus library
+=== lib-125 an item with X"AF" (HRCLRHCALL6W)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value x"AF".
+01 k pic x comp-x value 1.
+01 g.
+02 a pic x comp-x value 0.
+02 b pic x value "1".
+02 d pic x comp-x value 0.
+02 e pic x comp-x value 1.
+procedure division.
+display "start"
+call n using k g
+display "end"
+stop run.
+--- out
+start
+--- warned
+nothing
+--- told
+CALL X"AF", a routine of the Micro Focus library
+--- java
+CALL X"AF", a routine of the Micro Focus library
+=== lib-046 CALL 145, a numeric literal (HRLHLHPDF804)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call 145 on exception display "E" end-call
+display "end"
+stop run.
+--- out
+--- warned
+nothing
+--- told
+145
+--- java
+145
+=== lib-052 CHAIN of a routine (HRLHLHPDF806)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+chain "PC_PRINT_FILE"
+--- out
+--- warned
+nothing
+--- told
+not supported: chain "PC_PRINT_FILE"
+--- java
+not supported: chain "PC_PRINT_FILE"
+=== lib-053 EXEC SQL WHENEVER ... DO CALL of a routine (Pro*COBOL Programmer's Guide 10.2, 8-11 to 8-13)
+--- status stops dialect MF compiled yes java yes format FIXED sql oracle preprocess yes
+       identification division.
+       program-id. M.
+       data division.
+       working-storage section.
+           exec sql include sqlca end-exec.
+       procedure division.
+           display "start"
+           exec sql whenever sqlerror do call "PC_PRINT_FILE" end-exec
+           exec sql delete from t1 end-exec
+           display "end"
+           stop run.
+--- input
+format = 1
+[[sql]]
+statement = "DELETE FROM T1"
+sqlcode = -1
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-058 the CALL is in a method of a class (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    Printer is class "printer".
+data division.
+working-storage section.
+procedure division.
+display "start"
+invoke Printer "print"
+display "end"
+stop run.
+end program M.
+class-id. Printer inherits from Base.
+object section.
+class-control.
+    Printer is class "printer"
+    Base is class "base".
+class-object.
+method-id. "print".
+procedure division.
+display "method"
+call "PC_PRINT_FILE" on exception display "E" end-call
+exit method.
+end method "print".
+end class-object.
+end class Printer.
+--- out
+start
+method
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-061 with RETURNING (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic s9(9) comp-5.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" returning r on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-145 with the call convention 1024 (HHMXCHMIXL19)
+--- status stops dialect MF compiled yes java refused
+$set defaultcalls"1024"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic s9(9) comp-5.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" returning r on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19)
+=== lib-062 an argument BY VALUE (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" using by value 3 on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-131 an argument OMITTED: Java does not translate it (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" using omitted on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+OMITTED
+=== lib-132 an argument ADDRESS OF an item (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+linkage section.
+01 a pic x.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" using address of a on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-126 X"91" with its function 11 (prcblr, Object COBOL 4.1)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x comp-x.
+01 f pic x comp-x value 11.
+01 p pic x.
+procedure division.
+display "start"
+call x"91" using r f p on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"91": a routine of the Micro Focus library (prcblr,
+--- told
+CALL X"91", a routine
+--- java
+CALL X"91", a routine
+=== lib-127 X"88" (prcblr, Object COBOL 4.1)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call x"88" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+start
+--- warned
+CALL X"88": a routine of the Micro Focus library
+--- told
+CALL X"88", a routine
+--- java
+CALL X"88", a routine
+=== lib-128 a national literal is refused itself, before the run (HRLHLHPDF804)
+--- status stops dialect MF compiled no java refused
+$set nsymbol"national"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call n"PC_PRINT_FILE" on exception display "E" end-call
+display "end"
+stop run.
+--- out
+--- warned
+nothing
+--- told
+n"PC_PRINT_FILE"
+--- java
+n"PC_PRINT_FILE"
+=== lib-130 the CALL is in DECLARATIVES (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "nofile.dat" file status s.
+data division.
+file section.
+fd f.
+01 rec pic x.
+working-storage section.
+01 s pic xx.
+procedure division.
+declaratives.
+err section.
+use after error procedure on f.
+err-1.
+display "declarative"
+call "PC_PRINT_FILE" on exception display "E" end-call.
+end declaratives.
+main section.
+m1.
+display "start"
+open input f
+display "end"
+stop run.
+--- out
+start
+declarative
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-146 the CALL is in a USE GLOBAL of the program around it (HRCLRHCALL5R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "nofile.dat" file status s.
+data division.
+file section.
+fd f is global.
+01 rec pic x.
+working-storage section.
+01 s pic xx.
+procedure division.
+declaratives.
+err section.
+use global after error procedure on f.
+err-1.
+display "declarative"
+call "PC_PRINT_FILE" on exception display "E" end-call.
+end declaratives.
+main section.
+m1.
+display "start"
+call "INNER"
+display "end"
+stop run.
+identification division.
+program-id. INNER.
+procedure division.
+open input f
+goback.
+end program INNER.
+end program M.
+--- out
+start
+declarative
+--- warned
+warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+--- java
+not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken.
+=== lib-059 several CALLs: each is told once, at its line (HRCLRHCALL5R, HRCLRHCALL5Q)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x value "a".
+procedure division.
+display "start"
+if a = "b" call "PC_PRINT_FILE" end-if
+if a = "b" call "PC_FIND_DRIVES" end-if
+perform 2 times
+if a = "b" call "PC_PRINT_FILE" end-if
+end-perform
+display "end"
+stop run.
+--- out
+start
+end
+--- warned
+m.cbl:8:12: warning: CALL "PC_PRINT_FILE":
+m.cbl:9:12: warning: CALL "PC_FIND_DRIVES":
+m.cbl:11:12: warning: CALL "PC_PRINT_FILE":
+=== lib-147 IBM: a contained program CEEDAYS in another program, which the CALL does not see
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "start"
+call "CEEDAYS" on exception display "E" end-call
+display "end"
+stop run.
+end program M.
+identification division.
+program-id. OUTER2.
+data division.
+working-storage section.
+procedure division.
+goback.
+identification division.
+program-id. CEEDAYS.
+data division.
+working-storage section.
+procedure division.
+display "inner"
+goback.
+end program CEEDAYS.
+end program OUTER2.
+--- out
+start
+--- warned
+warning: CALL "CEEDAYS": a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+--- told
+CALL "CEEDAYS", a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name
+--- java
+CALL "CEEDAYS", a routine of the libraries of IBM (Language Environment, COBOL) (p. 95 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place; the answers of [[calls]] are not for Java

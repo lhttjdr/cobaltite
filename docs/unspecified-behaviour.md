@@ -212,6 +212,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA042` | `unspecified.calls.case-of-byte-above-127-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA043` | `unspecified.calls.case-length-over-item-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -676,6 +679,11 @@ The points in the registry now, with the levels that can accept them. A test kee
   - It counts for an item with the size of the status: `COMP`, `COMP-3`, `DISPLAY`, `COMP-X`, floating point, text, a group or a part of an item, and `COMP-5` with decimals or `P` in the `PICTURE`. A pointer or an address, which no `MOVE` sends to a number, is refused at every level.
   - Refused by default. A program which is only called gives the item back, and no point is asked. The remedies are in the [user guide](using/status.md).
   - `unguaranteed` gives the system what a `MOVE` of the item to a `COMP-5` item gives, with a warning. Compiled programs and Java do the same.
+- `UCA042` (MF): `CBL_TOUPPER` or `CBL_TOLOWER` with a byte above 127 within the length, in any encoding. No page tells whether such a character changes, nor what happens to the second byte of a character of Shift_JIS which is a letter in ASCII, as in "ア", X"8341" (HRCLRHCALL53, HRCLRHCALL52). The search is in [evidence](evidence/micro-focus.md#mf-library-text-logic).
+  - Refused by default at the `CALL`, with nothing changed. A byte above 127 behind the length is no point.
+  - `unguaranteed` leaves the byte, and a character of two bytes, as it is, with a warning. Compiled programs and Java do the same.
+- `UCA043` (MF): these two routines with a length which goes over the end of the item, within the storage which it is in. For the logic routines "bytes following that data item are used" (HRCLRHCALL0E); the pages of these two do not say it. `unguaranteed` changes the bytes following the item. A length over the end of the storage is refused at every level.
+- `UCA044` (MF): two arguments of a logic routine, `X"F4"` or `X"F5"` which overlap without being the same storage. No page tells what a byte is which the routine changed before it reads it. `unguaranteed` goes byte by byte from the left.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).

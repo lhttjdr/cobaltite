@@ -931,7 +931,7 @@ fn micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06() {
 }
 
 /// [MF] Why SYNC of a method changes nothing: a program has one thread. START of a thread (HRLHLHPDFC05) is refused before
-/// anything runs, and there is no program CBL_THREAD_CREATE; ThreadedCallback is in the tests of its pages. The SYNC statement
+/// anything runs, and CBL_THREAD_CREATE (HRCLRHCALL4I) is a routine of the library which is not there, so that the run ends at its CALL; ThreadedCallback is in the tests of its pages. The SYNC statement
 /// is refused.
 #[test]
 fn micro_focus_starts_no_threads_hrlhlhpdfc05() {
@@ -939,7 +939,8 @@ fn micro_focus_starts_no_threads_hrlhlhpdfc05() {
     let class = mf_class("Account INHERITS FROM Base", "", "", &mf_method("m", "", "", "CONTINUE"));
     refused(&[&mf_client(MF_DATA, "DISPLAY \"runs\"\nSTART \"WORKER\""), &class], mf, "not supported: START");
     refused(&[&mf_client(MF_DATA, "SYNC ON A\n    DISPLAY \"runs\"\nEND-SYNC"), &class], mf, "not supported: SYNC");
-    assert_eq!(outcome_in(&[&mf_client(MF_DATA, "CALL \"CBL_THREAD_CREATE\" USING M"), &class], mf), "there is no program \"CBL_THREAD_CREATE\"");
+    let outcome = outcome_in(&[&mf_client(MF_DATA, "CALL \"CBL_THREAD_CREATE\" USING M"), &class], mf);
+    assert!(outcome.starts_with("not supported: CALL \"CBL_THREAD_CREATE\", a routine of the Micro Focus library (HRCLRHCALL4I,"), "{outcome}");
 }
 
 /// The phrases of METHOD-ID which are refused, each with the first words of its message.

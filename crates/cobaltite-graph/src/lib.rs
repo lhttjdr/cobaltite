@@ -31,7 +31,7 @@ use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit. It rises when a shape or a value is new, not when a result is
 /// corrected: the key has the hash of the executable too.
-pub const FORMAT: u32 = 22;
+pub const FORMAT: u32 = 23;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";

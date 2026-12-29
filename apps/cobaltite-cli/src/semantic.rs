@@ -72,11 +72,21 @@ pub fn units_at<P>(model: &Model, place: &dyn Fn(&Rc<Tree>) -> P) -> Vec<Unit<P>
     summarize(model).iter().map(|u| u.at(place)).collect()
 }
 
-/// As [`call_problems`]: the findings, and how many are certain.
-pub fn call_findings<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Finding<P>>, usize) {
-    let found: Vec<Finding<P>> = link(files).into_iter().flatten().collect();
-    let certain = found.iter().filter(|f| f.certainty == Certainty::Sure).count();
-    (found, certain)
+/// For `check --for`: the settings of the linter count for the CALLs of routines of the library which Cobaltite does not
+/// have, as these end the run of a command which was asked about: a CALL is not told where the rule is off or a comment
+/// allows it. Gives the severity of the rule.
+pub fn library_severity(tree: &Rc<Tree>, model: &Model, units: &mut [Unit<serde_json::Value>], settings: &cobaltite_lint::Settings) -> cobaltite_lint::Severity {
+    let rule = cobaltite_semantics::remarks::LIBRARY_ROUTINE;
+    let severity = settings.severity(rule);
+    let mut suppressions = cobaltite_lint::Suppressions::of(tree, model);
+    // The units are those of the programs, in their order.
+    for (unit, p) in units.iter_mut().zip(&model.programs) {
+        for (told, call) in unit.calls.iter_mut().zip(&p.calls) {
+            let is_allowed = cobaltite_lint::Place::of_node(&call.place).is_some_and(|at| suppressions.allows(rule, &at));
+            told.tells_library &= severity != cobaltite_lint::Severity::Off && !is_allowed;
+        }
+    }
+    severity
 }
 
 /// A problem for `check --json` (docs/using/json.md): a certain one is an error, an uncertain one a

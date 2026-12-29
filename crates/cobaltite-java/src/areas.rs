@@ -312,6 +312,13 @@ impl Translator<'_> {
         for r in sql_items {
             self.add_own_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // [MF] What the routines of the library read and change by its bytes, which need not be those of a number (`library.rs`).
+        let mut library_items: Vec<ItemId> = self.programs_below().into_iter().flat_map(|(_, l)| crate::library::records(self.program, l)).filter(|&i| self.program.has(i)).collect();
+        library_items.sort_unstable();
+        library_items.dedup();
+        for r in library_items {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+        }
         // The same for JSON and XML (`markup.rs`). COUNT and JSON PARSE can store more than a PICTURE has.
         let mut markup_items: Vec<(ItemId, bool)> = self.programs_below().into_iter().flat_map(|(_, l)| crate::markup::records(self.program, l)).filter(|r| self.program.has(r.0)).collect();
         markup_items.sort_unstable_by_key(|(i, is_set)| (*i, !is_set));

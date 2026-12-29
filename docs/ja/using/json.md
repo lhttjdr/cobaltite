@@ -189,6 +189,7 @@
 | `check.calls.passing` | BY REFERENCE が要るところの BY VALUE、またはその逆 |
 | `check.calls.size` | パラメーターより短い引数 |
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
+| `check.calls.routine` | コンパイラのライブラリのルーチンの、そのページが認めない呼び出し |
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |
 | `check.files.xml-phrase` | Micro Focus の XML ファイルの READ や WRITE の AT END や INVALID KEY |
 | `check.objects.invoked` | INVOKED の verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれもない、または複数ある（HRLHLHOOXT08） |
@@ -200,6 +201,7 @@
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
+| `run.call.library-routine` | Cobaltite にないコンパイラのライブラリのルーチンへの `CALL` や `SET ... TO ENTRY`（[ライブラリのルーチン](library-routines.md)） |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
 | `run.sql.not-done` | SQL 文が結果のほかに求め、行わなかったもの。トレースなど |
 
@@ -284,6 +286,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - `refused_by` は、それを拒否するコマンドです。1 つのコマンドだけができないものには、`["java"]` のようにその名前だけがあります。
 - check 自身が見つけたエラー（定義されていない名前など）は繰り返されず、`refused_by` が付きます。
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
+- Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 
@@ -367,6 +370,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 - `diagnostics`：
   - ソースを読むときの診断。check と同じです。
   - `not-executable`：ソースにある、実行できないもの。
+  - `library`：Cobaltite にないコンパイラのライブラリのルーチンの `CALL` ごとの `warning`（[ライブラリのルーチン](library-routines.md)）。
   - そのあとに位置のない `info`：`assumed` はプログラムの動作が仮定にすぎない規則に依存すること、`unused` は入力の記述にあってプログラムが使わなかったもの。
   - 位置のない `warning`：`not-done` は SQL 文が結果のほかに求め、行わなかったもの。OpenESQL の `SET TRACELEVEL` のトレースなど。
 - `end`：実行の終わり方。

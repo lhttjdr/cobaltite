@@ -686,7 +686,7 @@ impl Lowerer<'_> {
     }
 
     /// `SIZE integer-1` after a literal BY VALUE, for Micro Focus: the number of bytes in which
-    /// it is passed (HRLHLHPDF804).
+    /// it is passed (HRLHLHPDF804); also after LENGTH OF (HRCLRHCALL2C).
     fn size_by_value(&self, modifier: &Rc<Tree>) -> Result<usize> {
         let Some(size) = modifier.child_named("sizeIs").filter(|_| self.rules.by_value == ByValue::SystemArea) else { return unsupported(modifier) };
         let integer = only(&size)?;
@@ -1040,7 +1040,8 @@ impl Lowerer<'_> {
         self.needs("run.by-value", node)?;
         let text = text_of(node);
         let is_length = self.length_of(node).is_some();
-        if size.is_some() && (is_length || !matches!(self.value(node)?, Value::Operand(Operand::Number(..)))) {
+        // "Use the BY VALUE LENGTH OF directory-name SIZE 4 construct" (HRCLRHCALL2C); HRLHLHPDF804 has SIZE after a literal.
+        if size.is_some() && !is_length && !matches!(self.value(node)?, Value::Operand(Operand::Number(..))) {
             return error(node, format!("SIZE can only follow a numeric literal, and not {text}"));
         }
         if let Some(n) = self.floating_literal(node).filter(|_| !is_length) {

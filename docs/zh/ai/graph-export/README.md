@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 22）
+# 图导出：控制流与数据流的 JSON lines（格式 23）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 22。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 23。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -201,7 +201,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Table` | SQL 表或视图 | `name`、`schema` |
 | `Column` | 表的列 | `name` |
 | `Copybook` | COPY 语句所指的 copybook | `path`（相对项目；cobaltite 自带的为 `<builtin>/...`）、`found`、`builtin`；没找到的还有按原文写的 `name` 和 `library`。COPY 未发生的原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)） |
-| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`），`mq` 时有 `page`（IBM MQ 参考的页面） |
+| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用；编译器库例程 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`；`mf-library`、`gc-library`、`ibm-library`、`rm-library`、`acu-library`），`mq` 时有 `page`（IBM MQ 参考的页面），库例程时有 `page`、`book` 和 `executed`（Cobaltite 执行的例程，如 `CBL_TOUPPER`，以及执行部分功能的 `X"AF"` 为 `true`） |
 | `Container` | CICS 容器 | `channel`、`name` |
 | `Transaction` | CICS 事务 | `name` |
 
@@ -554,6 +554,12 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 ## 旧版本写出的图
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 的用例测试）。
+
+| 源程序中 | 格式 22 的图 | 格式 23 的图 |
+| --- | --- | --- |
+| 对 Cobaltite 没有的编译器库例程的 `CALL`，如 `PC_PRINT_FILE` 或 `X"91"` | `found: false` 的 `Program`，语句的 `unknown` 中有 `not-found`；编号则什么也没有 | 带页面的 `Routine` 和 `CALLS` |
+| 对 Cobaltite 执行的例程的 `CALL`，如 `CBL_TOUPPER` 或 `X"F4"` | 同上，每个 `BY REFERENCE` 参数的 `USES` 为 `update` | 带 `executed: true` 的 `Routine`；`USES` 按例程的页面为 `read`、`write` 或 `update`，`REACHES` 也照此。`USES` 不考虑另一个文件中的同名程序 |
+| 十六进制字面量的 `CALL` | 没有程序 | 它所指的程序或例程 |
 
 | 源程序中 | 格式 21 的图 | 格式 22 的图 |
 | --- | --- | --- |

@@ -1151,6 +1151,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 
 `sets` 包含调用方程序的数据项，或外层程序的 `GLOBAL` 数据项。它们必须在调用方 `BY REFERENCE` 传递的内容之中。不在 `sets` 中的内容保持其值。`return-code` 放入 `RETURN-CODE`；没有它时为 0，与不设置它的程序相同。如果 `CALL` 带有指定数据项的 `RETURNING`，则 `returning` 给出该数据项的值，并且没有 `return-code`，因为此时不设置 `RETURN-CODE`。使用 `missing = true` 时程序无法被调用，与 `ON EXCEPTION` 的情形相同。
 
+按编号调用的编译器库例程按源程序中的写法写编号，数字用大写：`program = 'X"91"'`。何时需要回答，见[编译器库的例程](../library-routines.md)。
+
 ## 消息
 
 对于使用[通信模块](../../execution/communication.md)的程序，给出程序启动前已存在的消息：

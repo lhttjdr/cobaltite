@@ -16,6 +16,7 @@ pub use cobaltite_description as description;
 mod files;
 mod sorting;
 mod functions;
+mod library;
 mod markup;
 mod memory;
 pub use memory::{Flow, Named, Reached, Used};
@@ -208,6 +209,9 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     out.extend(undefined::refused_calls(programs));
     // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
     out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024));
+    // [MF] What the page of a routine of the library does not have (HRCLRHCALL53 and others). A run leaves out those which
+    // the description of its input answers.
+    out.extend(cobaltite_ir::library::refused_routines(programs).into_iter().map(|r| (r.program, r.position, r.text)));
     out
 }
 
@@ -279,7 +283,13 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
             }
         }
     }
-    if let Some((program, position, text)) = refused(programs).into_iter().next() {
+    let is_answered = |program: usize, position: &Position, text: &str| {
+        let Some(d) = &described else { return false };
+        let has_case = programs[program].rules.program_names.has_case();
+        let mut all = cobaltite_ir::library::refused_routines(programs).into_iter();
+        all.any(|r| r.program == program && r.position == *position && r.text == text && description::given::tells_of(&d.description, &r.name, has_case))
+    };
+    if let Some((program, position, text)) = refused(programs).into_iter().find(|(program, position, text)| !is_answered(*program, position, text)) {
         return Err(Failure::Program { program, position, text });
     }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
@@ -1010,7 +1020,9 @@ impl<'a> Machine<'a> {
             Operand::Item(p) => format!("the name of the program in {}", p.name),
             _ => "the name of the program".to_string(),
         };
-        Ok(self.name_in_source(&bytes, &what)?.trim_matches([' ', '\0']).to_string())
+        let library = self.programs[self.current.program].library;
+        let name = cobaltite_rules::libraries::called_name(&bytes, library, |b| self.name_in_source(b, &what))?;
+        Ok(name.trim_matches([' ', '\0']).to_string())
     }
 
     /// The characters of a name which the program gives at run time, of a program, a file, a method or a
@@ -1020,6 +1032,18 @@ impl<'a> Machine<'a> {
     pub(crate) fn name_in_source(&self, bytes: &[u8], what: &str) -> Result1<String> {
         let program = &self.programs[self.current.program];
         program.name_of_bytes(bytes).map_err(|why| Problem::Text(format!("not supported: {what}: {why}, the encoding in which the source is read")))
+    }
+
+    /// Why the run ends at a CALL or SET ... TO ENTRY of a name which no program has: it is a routine of the library
+    /// which Cobaltite does not have, and the description of the input does not answer it. ON EXCEPTION is not taken, as
+    /// it is not known whether the system of the program has the routine.
+    pub(crate) fn lacks_routine(&self, name: &str, statement: &str) -> Option<String> {
+        if self.is_described(name) {
+            return None;
+        }
+        let library = self.programs[self.current.program].library;
+        let is_given = cobaltite_ir::programs::is_given(self.programs, name);
+        cobaltite_rules::libraries::refused(library, name, statement, is_given, cobaltite_rules::libraries::Way::Run)
     }
 
     /// Whether a section for debugging is to be performed: not for what one does
@@ -1080,6 +1104,9 @@ impl<'a> Machine<'a> {
                 for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
                     self.check_known(&[&a.place])?;
                 }
+                if self.call_library(&name, arguments, returning)? {
+                    return Ok(then);
+                }
                 if self.call_unit_test(&name, arguments, returning)? {
                     return Ok(then);
                 }
@@ -1094,6 +1121,9 @@ impl<'a> Machine<'a> {
                 }
                 if self.call_mq(&name, arguments, returning)? {
                     return Ok(then);
+                }
+                if let Some(text) = self.lacks_routine(&name, "CALL") {
+                    return Err(Problem::Text(text));
                 }
                 if self.described.is_some() && self.call_described(&name, arguments, returning)? {
                     return Ok(then);

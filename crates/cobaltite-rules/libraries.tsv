@@ -1,0 +1,667 @@
+# The routines of the run-time libraries which Cobaltite does not have (design/library-routines.md).
+# One which gets executed leaves the list in the same commit.
+#
+# library	name	page	book	systems
+# library: mf (Micro Focus, Rocket Software), gc (GnuCOBOL), ibm (Language Environment and the COBOL library),
+#   rm (RM/COBOL), acu (ACUCOBOL-GT). name: as the book writes it; one called by number as X"91".
+# page: the page or the chapter which has it, or its title in the contents. systems: those for which the page has it,
+#   if it limits them.
+mf	C$CALLEDBY	BKPPPPLIBRS041	Visual COBOL 11.0
+mf	C$CALLERR	BKPPPPLIBRS042	Visual COBOL 11.0
+mf	C$Century	GUID-A162F57C	Visual COBOL 11.0
+mf	C$CHDIR	BKPPPPLIBRS044	Visual COBOL 11.0
+mf	C$ConvertAnsiToOem	GUID-D31AAA67	Visual COBOL 11.0
+mf	C$ConvertOemToAnsi	GUID-55D83CBB	Visual COBOL 11.0
+mf	C$COPY	GUID-FBECCB98	Visual COBOL 11.0
+mf	C$DARG	GUID-BFFBC04E	Visual COBOL 11.0
+mf	C$Delay	GUID-6E2ADA93	Visual COBOL 11.0
+mf	C$DELETE	GUID-405006D8	Visual COBOL 11.0
+mf	C$FILEINFO	GUID-DA576B2B	Visual COBOL 11.0
+mf	C$FORMAT	GUID-5905D510	Visual COBOL 11.0
+mf	C$GetEnv	GUID-2CF35C90	Visual COBOL 11.0
+mf	C$GetLastFileName	GUID-387C1A25	Visual COBOL 11.0
+mf	C$GetLastFileOp	GUID-E9FDCEC1	Visual COBOL 11.0
+mf	C$GetNativeCharset	GUID-13F570C8	Visual COBOL 11.0
+mf	C$JUSTIFY	BKPPPPLIBRS064	Visual COBOL 11.0
+mf	C$LIST-DIRECTORY	BKPPPPLIBRS067	Visual COBOL 11.0
+mf	C$LOCKPID	BKPPPPLIBRS069	Visual COBOL 11.0
+mf	C$LogicalAnd	GUID-70EBAA8D	Visual COBOL 11.0
+mf	C$LogicalComplement	GUID-C77DB895	Visual COBOL 11.0
+mf	C$LogicalOr	GUID-62A39622	Visual COBOL 11.0
+mf	C$LogicalShiftLeft	GUID-641C5FEC	Visual COBOL 11.0
+mf	C$LogicalShiftRight	GUID-71F9B12F	Visual COBOL 11.0
+mf	C$LogicalXor	GUID-B3198AD8	Visual COBOL 11.0
+mf	C$MAKEDIR	BKPPPPLIBRS070	Visual COBOL 11.0
+mf	C$MEMCPY	BKPPPPLIBRS071	Visual COBOL 11.0
+mf	C$MYFILE	BKPPPPLIBRS072	Visual COBOL 11.0
+mf	C$NARG	BKPPPPLIBRS073	Visual COBOL 11.0
+mf	C$OSLockInfo	GUID-9464752E	Visual COBOL 11.0
+mf	C$PARAMSIZE	BKPPPPLIBRS075	Visual COBOL 11.0
+mf	C$REGEXP	BKPPPPLIBRS079	Visual COBOL 11.0
+mf	C$RERR	GUID-2FB5803A	Visual COBOL 11.0
+mf	C$RERRNAME	GUID-50589998	Visual COBOL 11.0
+mf	C$RUN	BKPPPPLIBRS083	Visual COBOL 11.0
+mf	C$SecureHash	GUID-8168019D	Visual COBOL 11.0
+mf	C$SetEnv	GUID-6E41773D	Visual COBOL 11.0
+mf	C$SLEEP	BKPPPPLIBRS088	Visual COBOL 11.0
+mf	C$SYSTEM	BKPPPPLIBRS091	Visual COBOL 11.0
+mf	C$TOLOWER	BKPPPPLIBRS092	Visual COBOL 11.0
+mf	C$TOUPPER	BKPPPPLIBRS092	Visual COBOL 11.0
+mf	CBL_ABORT_RUN_UNIT	HRCLRHCALL19	Enterprise Developer 11.0
+mf	CBL_ALLOC_DYN_MEM	HRCLRHCALL1A	Enterprise Developer 11.0
+mf	CBL_ALLOC_MEM	HRCLRHCALL1B	Enterprise Developer 11.0
+mf	CBL_ALLOC_SHMEM	HRCLRHCALL1C	Enterprise Developer 11.0
+mf	CBL_ALLOC_THREAD_MEM	HRCLRHCALL1D	Enterprise Developer 11.0
+mf	CBL_CANCEL	HRCLRHCALL78	Enterprise Developer 11.0
+mf	CBL_CANCEL_PROC	HRCLRHCALL1F	Enterprise Developer 11.0
+mf	CBL_CFGREAD_DYNFH	HRCLRHCALLAH	Enterprise Developer 11.0
+mf	CBL_CFGREAD_EXTFH	HRCLRHCALL1G	Enterprise Developer 11.0
+mf	CBL_CHANGE_DIR	HRCLRHCALL1H	Enterprise Developer 11.0
+mf	CBL_CHECK_FILE_EXIST	HRCLRHCALL1I	Enterprise Developer 11.0
+mf	CBL_CLEAR_SCR	HRCLRHCALL1J	Enterprise Developer 11.0
+mf	CBL_CLOSE_FILE	HRCLRHCALL1K	Enterprise Developer 11.0
+mf	CBL_CLOSE_VFILE	HRCLRHCALL1L	Enterprise Developer 11.0
+mf	CBL_CODESET_SET_MAPPING	GUID-42BAFA47	Enterprise Developer 11.0
+mf	CBL_COPY_FILE	HRCLRHCALL1M	Enterprise Developer 11.0
+mf	CBL_CREATE_CORE	GUID-D692AA36	Enterprise Developer 11.0
+mf	CBL_CREATE_DIR	HRCLRHCALL1N	Enterprise Developer 11.0
+mf	CBL_CREATE_FILE	HRCLRHCALL1O	Enterprise Developer 11.0
+mf	CBL_CREATE_STACKDUMP	GUID-F665E85D	Enterprise Developer 11.0
+mf	CBL_CTF_COMP_PROPERTY_GET	HRCLRHCALL7R	Enterprise Developer 11.0
+mf	CBL_CTF_COMP_PROPERTY_SET	HRCLRHCALL7S	Enterprise Developer 11.0
+mf	CBL_CTF_DEST	HRCLRHCALL83	Enterprise Developer 11.0
+mf	CBL_CTF_EMITTER_PROPERTY_GET	HRCLRHCALL7T	Enterprise Developer 11.0
+mf	CBL_CTF_EMITTER_PROPERTY_SET	HRCLRHCALL7U	Enterprise Developer 11.0
+mf	CBL_CTF_LEVEL	HRCLRHCALL7V	Enterprise Developer 11.0
+mf	CBL_CTF_TRACE	HRCLRHCALL7W	Enterprise Developer 11.0
+mf	CBL_CTF_TRACER_GET	HRCLRHCALL7X	Enterprise Developer 11.0
+mf	CBL_CTF_TRACER_LEVEL_GET	HRCLRHCALL7Y	Enterprise Developer 11.0
+mf	CBL_CTF_TRACER_NOTIFY	HRCLRHCALL7Z	Enterprise Developer 11.0
+mf	CBL_CULL_RUN_UNITS	HRCLRHCALL1P	Enterprise Developer 11.0
+mf	CBL_DEBUGBREAK	HRCLRHCALL1Q	Enterprise Developer 11.0
+mf	CBL_DEBUG_START	HRCLRHCALL7E	Enterprise Developer 11.0
+mf	CBL_DEBUG_STOP	HRCLRHCALL7F	Enterprise Developer 11.0
+mf	CBL_DELETE_DIR	HRCLRHCALL1R	Enterprise Developer 11.0
+mf	CBL_DELETE_FILE	HRCLRHCALL1S	Enterprise Developer 11.0
+mf	CBL_DIR_SCAN_END	HRCLRHCALL7H	Enterprise Developer 11.0
+mf	CBL_DIR_SCAN_READ	HRCLRHCALL7I	Enterprise Developer 11.0
+mf	CBL_DIR_SCAN_START	HRCLRHCALL7G	Enterprise Developer 11.0
+mf	CBL_ERROR_PROC	HRCLRHCALL1U	Enterprise Developer 11.0
+mf	CBL_EVENT_CLEAR	HRCLRHCALL1W	Enterprise Developer 11.0
+mf	CBL_EVENT_CLOSE	HRCLRHCALL1X	Enterprise Developer 11.0
+mf	CBL_EVENT_OPEN_INTRA	HRCLRHCALL1Y	Enterprise Developer 11.0
+mf	CBL_EVENT_POST	HRCLRHCALL1Z	Enterprise Developer 11.0
+mf	CBL_EVENT_WAIT	HRCLRHCALL20	Enterprise Developer 11.0
+mf	CBL_EXEC_RUN_UNIT	HRCLRHCALL21	Enterprise Developer 11.0
+mf	CBL_EXIT_PROC	HRCLRHCALL22	Enterprise Developer 11.0
+mf	CBL_FFND_REPORT	udcblr	Server Express 4.0 SP2
+mf	CBL_FILENAME_CONVERT	HRCLRHCALL23	Enterprise Developer 11.0
+mf	CBL_FILENAME_MAX_LENGTH	HRCLRHCALL24	Enterprise Developer 11.0
+mf	CBL_FLUSH_FILE	HRCLRHCALL25	Enterprise Developer 11.0
+mf	CBL_FREE_DYN_MEM	HRCLRHCALL26	Enterprise Developer 11.0
+mf	CBL_FREE_MEM	HRCLRHCALL27	Enterprise Developer 11.0
+mf	CBL_FREE_RECORD_LOCK	fhbyte	Server Express 2.0
+mf	CBL_FREE_SHMEM	HRCLRHCALL29	Enterprise Developer 11.0
+mf	CBL_FREE_THREAD_MEM	HRCLRHCALL2A	Enterprise Developer 11.0
+mf	CBL_GET_CSR_POS	HRCLRHCALL2B	Enterprise Developer 11.0
+mf	CBL_GET_CURRENT_DIR	HRCLRHCALL2C	Enterprise Developer 11.0
+mf	CBL_GET_ERROR_INFO	GUID-32E1D4D0	Enterprise Developer 11.0
+mf	CBL_GET_EXIT_INFO	HRCLRHCALL2D	Enterprise Developer 11.0
+mf	CBL_GET_KBD_STATUS	HRCLRHCALL2E	Enterprise Developer 11.0
+mf	CBL_GET_MOUSE_MASK	HRCLRHCALL2F	Enterprise Developer 11.0
+mf	CBL_GET_MOUSE_POSITION	HRCLRHCALL2G	Enterprise Developer 11.0
+mf	CBL_GET_MOUSE_STATUS	HRCLRHCALL2H	Enterprise Developer 11.0
+mf	CBL_GET_OS_INFO	HRCLRHCALL2I	Enterprise Developer 11.0
+mf	CBL_GET_PROGRAM_INFO	HRCLRHCALL2J	Enterprise Developer 11.0
+mf	CBL_GET_RECORD_LOCK	HRCLRHCALL2K	Enterprise Developer 11.0
+mf	CBL_GET_SCR_GRAPHICS	HRCLRHCALL2L	Enterprise Developer 11.0
+mf	CBL_GET_SCR_LINE_DRAW	HRCLRHCALL2M	Enterprise Developer 11.0
+mf	CBL_GET_SCR_SIZE	HRCLRHCALL2N	Enterprise Developer 11.0
+mf	CBL_GET_SHMEM_PTR	HRCLRHCALL2O	Enterprise Developer 11.0
+mf	CBL_HIDE_MOUSE	HRCLRHCALL2P	Enterprise Developer 11.0
+mf	CBL_INIT_MOUSE	HRCLRHCALL2R	Enterprise Developer 11.0
+mf	CBL_JOIN_FILENAME	HRCLRHCALL2S	Enterprise Developer 11.0
+mf	CBL_LOCATE_FILE	HRCLRHCALL2T	Enterprise Developer 11.0
+mf	CBL_MANAGED_SESSION_GET_USERDATA	GUID-A9CF198B	Enterprise Developer 11.0
+mf	CBL_MANAGED_SESSION_SET_USERDATA	GUID-CB920D5F	Enterprise Developer 11.0
+mf	CBL_MEM_STRATEGY	HRCLRHCALL7N	Enterprise Developer 11.0
+mf	CBL_MEM_VALIDATE	HRCLRHCALL7O	Enterprise Developer 11.0
+mf	CBL_MONITOR_BROWSE	HRCLRHCALL2U	Enterprise Developer 11.0
+mf	CBL_MONITOR_BROWSE_TO_READ	HRCLRHCALL2V	Enterprise Developer 11.0
+mf	CBL_MONITOR_BROWSE_TO_WRITE	HRCLRHCALL2W	Enterprise Developer 11.0
+mf	CBL_MONITOR_CLOSE	HRCLRHCALL2X	Enterprise Developer 11.0
+mf	CBL_MONITOR_OPEN_INTRA	HRCLRHCALL2Y	Enterprise Developer 11.0
+mf	CBL_MONITOR_READ	HRCLRHCALL2Z	Enterprise Developer 11.0
+mf	CBL_MONITOR_RELEASE	HRCLRHCALL30	Enterprise Developer 11.0
+mf	CBL_MONITOR_UNBROWSE	HRCLRHCALL31	Enterprise Developer 11.0
+mf	CBL_MONITOR_UNREAD	HRCLRHCALL32	Enterprise Developer 11.0
+mf	CBL_MONITOR_UNWRITE	HRCLRHCALL33	Enterprise Developer 11.0
+mf	CBL_MONITOR_WRITE	HRCLRHCALL34	Enterprise Developer 11.0
+mf	CBL_MONITOR_WRITE_TO_BROWSE	HRCLRHCALL35	Enterprise Developer 11.0
+mf	CBL_MUTEX_ACQUIRE	HRCLRHCALL36	Enterprise Developer 11.0
+mf	CBL_MUTEX_CLOSE	HRCLRHCALL37	Enterprise Developer 11.0
+mf	CBL_MUTEX_OPEN_INTRA	HRCLRHCALL38	Enterprise Developer 11.0
+mf	CBL_MUTEX_RELEASE	HRCLRHCALL39	Enterprise Developer 11.0
+mf	CBL_NLS_CLOSE_MSG_FILE	HRCLRHCALL3A	Enterprise Developer 11.0
+mf	CBL_NLS_COMPARE	HRCLRHCALL3B	Enterprise Developer 11.0
+mf	CBL_NLS_INFO	HRCLRHCALL3C	Enterprise Developer 11.0
+mf	CBL_NLS_OPEN_MSG_FILE	HRCLRHCALL3D	Enterprise Developer 11.0
+mf	CBL_NLS_READ_MSG	HRCLRHCALL3E	Enterprise Developer 11.0
+mf	CBL_OPEN_FILE	HRCLRHCALL3G	Enterprise Developer 11.0
+mf	CBL_OPEN_VFILE	HRCLRHCALL3H	Enterprise Developer 11.0
+mf	CBL_PUT_SHMEM_PTR	HRCLRHCALL3J	Enterprise Developer 11.0
+mf	CBL_READ_DIR	fhdire	Server Express 2.0
+mf	CBL_READ_FILE	HRCLRHCALL3K	Enterprise Developer 11.0
+mf	CBL_READ_KBD_CHAR	HRCLRHCALL3L	Enterprise Developer 11.0
+mf	CBL_READ_MOUSE_EVENT	HRCLRHCALL3M	Enterprise Developer 11.0
+mf	CBL_READ_SCR_ATTRS	HRCLRHCALL3N	Enterprise Developer 11.0
+mf	CBL_READ_SCR_CHARS	HRCLRHCALL3O	Enterprise Developer 11.0
+mf	CBL_READ_SCR_CHATTRS	HRCLRHCALL3P	Enterprise Developer 11.0
+mf	CBL_READ_VFILE	HRCLRHCALL3Q	Enterprise Developer 11.0
+mf	CBL_RENAME_FILE	HRCLRHCALL3R	Enterprise Developer 11.0
+mf	CBL_RUNTIME_ERROR	GUID-82D0457D	Enterprise Developer 11.0
+mf	CBL_SCR_ALLOCATE_COLOR	HRCLRHCALL3S	Enterprise Developer 11.0
+mf	CBL_SCR_ALLOCATE_VC_COLOR	HRCLRHCALL3T	Enterprise Developer 11.0
+mf	CBL_SCR_CREATE_VC	HRCLRHCALL3U	Enterprise Developer 11.0
+mf	CBL_SCR_DESTROY_VC	HRCLRHCALL3V	Enterprise Developer 11.0
+mf	CBL_SCR_GET_ATTRIBUTES	HRCLRHCALL3X	Enterprise Developer 11.0
+mf	CBL_SCR_GET_ATTR_INFO	HRCLRHCALL3W	Enterprise Developer 11.0
+mf	CBL_SCR_NAME_TO_RGB	HRCLRHCALL3Y	Enterprise Developer 11.0
+mf	CBL_SCR_QUERY_COLORMAP	HRCLRHCALL3Z	Enterprise Developer 11.0
+mf	CBL_SCR_RESTORE	HRCLRHCALL40	Enterprise Developer 11.0
+mf	CBL_SCR_RESTORE_ATTRIBUTES	HRCLRHCALL41	Enterprise Developer 11.0
+mf	CBL_SCR_SAVE	HRCLRHCALL42	Enterprise Developer 11.0
+mf	CBL_SCR_SAVE_ATTRIBUTES	HRCLRHCALL43	Enterprise Developer 11.0
+mf	CBL_SCR_SET_ATTRIBUTES	HRCLRHCALL44	Enterprise Developer 11.0
+mf	CBL_SCR_SET_KEISEN_COLOR	GUID-5CC17AE6	Enterprise Developer 11.0
+mf	CBL_SCR_SET_PC_ATTRIBUTES	HRCLRHCALL45	Enterprise Developer 11.0
+mf	CBL_SEMAPHORE_ACQUIRE	HRCLRHCALL46	Enterprise Developer 11.0
+mf	CBL_SEMAPHORE_CLOSE	HRCLRHCALL47	Enterprise Developer 11.0
+mf	CBL_SEMAPHORE_OPEN_INTRA	HRCLRHCALL48	Enterprise Developer 11.0
+mf	CBL_SEMAPHORE_RELEASE	HRCLRHCALL49	Enterprise Developer 11.0
+mf	CBL_SET_CSR_POS	HRCLRHCALL4A	Enterprise Developer 11.0
+mf	CBL_SET_MOUSE_MASK	HRCLRHCALL4B	Enterprise Developer 11.0
+mf	CBL_SET_MOUSE_POSITION	uicblr	Object COBOL 4.1
+mf	CBL_SHOW_MOUSE	HRCLRHCALL4C	Enterprise Developer 11.0
+mf	CBL_SPLIT_FILENAME	HRCLRHCALL4D	Enterprise Developer 11.0
+mf	CBL_SRV_SERVICE_FLAGS_GET	GUID-EED6B9D2	Enterprise Developer 11.0
+mf	CBL_SRV_SERVICE_FLAGS_SET	GUID-0BDFDC65	Enterprise Developer 11.0
+mf	CBL_STRING_CONVERT	GUID-7334059D	Enterprise Developer 11.0
+mf	CBL_SUBSYSTEM	HRCLRHCALL4E	Enterprise Developer 11.0
+mf	CBL_SWAP_SCR_CHATTRS	HRCLRHCALL4F	Enterprise Developer 11.0
+mf	CBL_TERM_MOUSE	HRCLRHCALL4G	Enterprise Developer 11.0
+mf	CBL_TEST_RECORD_LOCK	HRCLRHCALL4H	Enterprise Developer 11.0
+mf	CBL_THREAD_CREATE	HRCLRHCALL4I	Enterprise Developer 11.0
+mf	CBL_THREAD_CREATE_P	HRCLRHCALL4J	Enterprise Developer 11.0
+mf	CBL_THREAD_DETACH	HRCLRHCALL4K	Enterprise Developer 11.0
+mf	CBL_THREAD_EXIT	HRCLRHCALL4L	Enterprise Developer 11.0
+mf	CBL_THREAD_IDDATA_ALLOC	HRCLRHCALL4M	Enterprise Developer 11.0
+mf	CBL_THREAD_IDDATA_GET	HRCLRHCALL4N	Enterprise Developer 11.0
+mf	CBL_THREAD_KILL	HRCLRHCALL4O	Enterprise Developer 11.0
+mf	CBL_THREAD_LIST_END	HRCLRHCALL4P	Enterprise Developer 11.0
+mf	CBL_THREAD_LIST_NEXT	HRCLRHCALL4Q	Enterprise Developer 11.0
+mf	CBL_THREAD_LIST_START	HRCLRHCALL4R	Enterprise Developer 11.0
+mf	CBL_THREAD_LOCK	HRCLRHCALL4S	Enterprise Developer 11.0
+mf	CBL_THREAD_PROG_LOCK	HRCLRHCALL4T	Enterprise Developer 11.0
+mf	CBL_THREAD_PROG_UNLOCK	HRCLRHCALL4U	Enterprise Developer 11.0
+mf	CBL_THREAD_RESUME	HRCLRHCALL4V	Enterprise Developer 11.0
+mf	CBL_THREAD_SELF	HRCLRHCALL4W	Enterprise Developer 11.0
+mf	CBL_THREAD_SLEEP	HRCLRHCALL4X	Enterprise Developer 11.0
+mf	CBL_THREAD_SUSPEND	HRCLRHCALL4Y	Enterprise Developer 11.0
+mf	CBL_THREAD_UNLOCK	HRCLRHCALL4Z	Enterprise Developer 11.0
+mf	CBL_THREAD_WAIT	HRCLRHCALL50	Enterprise Developer 11.0
+mf	CBL_THREAD_YIELD	HRCLRHCALL51	Enterprise Developer 11.0
+mf	CBL_TSTORE_CLOSE	HRCLRHCALL54	Enterprise Developer 11.0
+mf	CBL_TSTORE_CREATE	HRCLRHCALL55	Enterprise Developer 11.0
+mf	CBL_TSTORE_GET	HRCLRHCALL56	Enterprise Developer 11.0
+mf	CBL_WRITE_FILE	HRCLRHCALL57	Enterprise Developer 11.0
+mf	CBL_WRITE_SCR_ATTRS	HRCLRHCALL58	Enterprise Developer 11.0
+mf	CBL_WRITE_SCR_CHARS	HRCLRHCALL59	Enterprise Developer 11.0
+mf	CBL_WRITE_SCR_CHARS_ATTR	HRCLRHCALL5A	Enterprise Developer 11.0
+mf	CBL_WRITE_SCR_CHATTRS	HRCLRHCALL5B	Enterprise Developer 11.0
+mf	CBL_WRITE_SCR_N_ATTR	HRCLRHCALL5C	Enterprise Developer 11.0
+mf	CBL_WRITE_SCR_N_CHAR	HRCLRHCALL5D	Enterprise Developer 11.0
+mf	CBL_WRITE_SCR_N_CHATTR	HRCLRHCALL5E	Enterprise Developer 11.0
+mf	CBL_WRITE_SCR_TTY	HRCLRHCALL5F	Enterprise Developer 11.0
+mf	CBL_WRITE_VFILE	HRCLRHCALL5G	Enterprise Developer 11.0
+mf	CBL_YIELD_RUN_UNIT	HRCLRHCALL5I	Enterprise Developer 11.0
+mf	I$IO	BKPPPPLIBRS112	Visual COBOL 11.0
+mf	M$ALLOC	BKPPPPLIBRS136	Visual COBOL 11.0
+mf	M$COPY	BKPPPPLIBRS137	Visual COBOL 11.0
+mf	M$FILL	BKPPPPLIBRS138	Visual COBOL 11.0
+mf	M$FREE	BKPPPPLIBRS139	Visual COBOL 11.0
+mf	M$GET	BKPPPPLIBRS140	Visual COBOL 11.0
+mf	M$PUT	BKPPPPLIBRS141	Visual COBOL 11.0
+mf	mFFH	HRCLRHCALL7M	Enterprise Developer 11.0
+mf	MFFH_MODIFY_DISABLE	HRCLRHCALL7L	Enterprise Developer 11.0
+mf	MFFH_MODIFY_TRACE	HRCLRHCALL7K	Enterprise Developer 11.0
+mf	MF_CLIENT_STATE_ALLOCATE	HRCLRHCALL5J	Enterprise Developer 11.0
+mf	MF_CLIENT_STATE_DELETE	HRCLRHCALL5K	Enterprise Developer 11.0
+mf	MF_CLIENT_STATE_EXPIRY	HRCLRHCALL5L	Enterprise Developer 11.0
+mf	MF_CLIENT_STATE_FILE	HRCLRHCALL5M	Enterprise Developer 11.0
+mf	MF_CLIENT_STATE_PURGE	HRCLRHCALL5N	Enterprise Developer 11.0
+mf	MF_CLIENT_STATE_RESTORE	HRCLRHCALL5O	Enterprise Developer 11.0
+mf	MF_CLIENT_STATE_SAVE	HRCLRHCALL5P	Enterprise Developer 11.0
+mf	PC_FIND_DRIVES	HRCLRHCALL5Q	Enterprise Developer 11.0	DOS, Windows and OS/2
+mf	PC_GET_MOUSE_SHAPE	uicblr	Object COBOL 4.1
+mf	PC_ISAPI_GET_EXT	HRCLRHCALL77	Enterprise Developer 11.0
+mf	PC_PRINTER_CLOSE	HRCLRHCALL5S	Enterprise Developer 11.0
+mf	PC_PRINTER_CONTROL	HRCLRHCALL5T	Enterprise Developer 11.0
+mf	PC_PRINTER_DEFAULT_FONT	HRCLRHCALL5U	Enterprise Developer 11.0
+mf	PC_PRINTER_DEFAULT_NAME	HRCLRHCALL5V	Enterprise Developer 11.0
+mf	PC_PRINTER_DEFAULT_PROPERTIES	HRCLRHCALL5W	Enterprise Developer 11.0
+mf	PC_PRINTER_DRAW_RECTANGLE	HRCLRHCALL87	Enterprise Developer 11.0
+mf	PC_PRINTER_ENUM_CLOSE	GUID-A39634FA	Enterprise Developer 11.0
+mf	PC_PRINTER_ENUM_NEXT	GUID-96E0813D	Enterprise Developer 11.0
+mf	PC_PRINTER_ENUM_START	GUID-ED14EC08	Enterprise Developer 11.0
+mf	PC_PRINTER_FREE_BMP	HRCLRHCALL5X	Enterprise Developer 11.0
+mf	PC_PRINTER_GET_BMP_INFO	HRCLRHCALL89	Enterprise Developer 11.0
+mf	PC_PRINTER_GET_COLOR	HRCLRHCALL5Y	Enterprise Developer 11.0
+mf	PC_PRINTER_GET_FONT	HRCLRHCALL5Z	Enterprise Developer 11.0
+mf	PC_PRINTER_INFO	HRCLRHCALL60	Enterprise Developer 11.0
+mf	PC_PRINTER_INFO_DOTNET	GUID-D1483EF3	Enterprise Developer 11.0
+mf	PC_PRINTER_LINE_FROM_TO	HRCLRHCALL86	Enterprise Developer 11.0
+mf	PC_PRINTER_LOAD_BMP	HRCLRHCALL61	Enterprise Developer 11.0
+mf	PC_PRINTER_OPEN	HRCLRHCALL62	Enterprise Developer 11.0
+mf	PC_PRINTER_REDIRECTION_PROC	HRCLRHCALL63	Enterprise Developer 11.0
+mf	PC_PRINTER_SET_BACKGROUND_MIX_MODE	HRCLRHCALL88	Enterprise Developer 11.0
+mf	PC_PRINTER_SET_COLOR	HRCLRHCALL64	Enterprise Developer 11.0
+mf	PC_PRINTER_SET_DEFAULT	HRCLRHCALL65	Enterprise Developer 11.0
+mf	PC_PRINTER_SET_FONT	HRCLRHCALL66	Enterprise Developer 11.0
+mf	PC_PRINTER_SET_PEN	HRCLRHCALL84	Enterprise Developer 11.0
+mf	PC_PRINTER_SET_POSITION	HRCLRHCALL85	Enterprise Developer 11.0
+mf	PC_PRINTER_WRITE	HRCLRHCALL67	Enterprise Developer 11.0
+mf	PC_PRINTER_WRITE_BMP	HRCLRHCALL68	Enterprise Developer 11.0
+mf	PC_PRINT_FILE	HRCLRHCALL5R	Enterprise Developer 11.0
+mf	PC_READ_DRIVE	HRCLRHCALL69	Enterprise Developer 11.0	DOS, Windows and OS/2
+mf	PC_SET_DRIVE	HRCLRHCALL6A	Enterprise Developer 11.0	DOS, Windows and OS/2
+mf	PC_SET_MOUSE_HIDE_AREA	uicblr	Object COBOL 4.1
+mf	PC_SET_MOUSE_SHAPE	uicblr	Object COBOL 4.1
+mf	PC_TEST_PRINTER	prcblr	Object COBOL 4.1	DOS
+mf	PC_WIN_ABOUT	system-reference-1-87	COBOL for UNIX 5.0 (HP MPE/iX)
+mf	PC_WIN_CHAR_TO_OEM	HRCLRHCALL6B	Enterprise Developer 11.0
+mf	PC_WIN_HANDLE	HRCLRHCALL76	Enterprise Developer 11.0
+mf	PC_WIN_INIT	HRCLRHCALL6C	Enterprise Developer 11.0
+mf	PC_WIN_OEM_TO_CHAR	HRCLRHCALL6D	Enterprise Developer 11.0
+mf	PC_WIN_SET_CHARSET	HRCLRHCALL7P	Enterprise Developer 11.0
+mf	PC_WIN_YIELD	system-reference-1-87	COBOL for UNIX 5.0 (HP MPE/iX)
+mf	X"84"	prcblr	Object COBOL 4.1
+mf	X"85"	prcblr	Object COBOL 4.1
+mf	X"86"	prcblr	Object COBOL 4.1
+mf	X"87"	prcblr	Object COBOL 4.1
+mf	X"88"	prcblr	Object COBOL 4.1
+mf	X"91"	prcblr	Object COBOL 4.1
+mf	X"94"	prcblr	Object COBOL 4.1
+mf	X"95"	prcblr	Object COBOL 4.1
+mf	X"96"	prcblr	Object COBOL 4.1
+mf	X"97"	prcblr	Object COBOL 4.1
+mf	X"A7"	HRCLRHCALL6Q	Enterprise Developer 11.0
+mf	X"AF"	HRCLRHCALL6W	Enterprise Developer 11.0
+mf	X"B0"	HRCLRHCALL70	Enterprise Developer 11.0
+mf	X"E5"	HRCLRHCALL73	Enterprise Developer 11.0
+gc	C$CALLEDBY	cobc --list-system	GnuCOBOL 3.2
+gc	C$CHDIR	cobc --list-system	GnuCOBOL 3.2
+gc	C$COPY	cobc --list-system	GnuCOBOL 3.2
+gc	C$DELETE	cobc --list-system	GnuCOBOL 3.2
+gc	C$FILEINFO	cobc --list-system	GnuCOBOL 3.2
+gc	C$GETPID	cobc --list-system	GnuCOBOL 3.2
+gc	C$JUSTIFY	cobc --list-system	GnuCOBOL 3.2
+gc	C$MAKEDIR	cobc --list-system	GnuCOBOL 3.2
+gc	C$NARG	cobc --list-system	GnuCOBOL 3.2
+gc	C$PARAMSIZE	cobc --list-system	GnuCOBOL 3.2
+gc	C$PRINTABLE	cobc --list-system	GnuCOBOL 3.2
+gc	C$SLEEP	cobc --list-system	GnuCOBOL 3.2
+gc	C$TOLOWER	cobc --list-system	GnuCOBOL 3.2
+gc	C$TOUPPER	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_ALARM_SOUND	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_AND	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_BELL_SOUND	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_CHANGE_DIR	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_CHECK_FILE_EXIST	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_CLOSE_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_COPY_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_CREATE_DIR	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_CREATE_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_DELETE_DIR	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_DELETE_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_EQ	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_ERROR_PROC	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_EXIT_PROC	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_FLUSH_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GC_FORK	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GC_GETOPT	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GC_HOSTED	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GC_NANOSLEEP	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GC_PRINTABLE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GC_SET_SCR_SIZE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GC_WAITPID	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GET_CSR_POS	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GET_CURRENT_DIR	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_GET_SCR_SIZE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_IMP	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_NIMP	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_NOR	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_NOT	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_OC_GETOPT	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_OC_HOSTED	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_OC_NANOSLEEP	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_OPEN_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_OR	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_READ_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_READ_KBD_CHAR	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_RENAME_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_RUNTIME_ERROR	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_SET_CSR_POS	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_TOLOWER	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_TOUPPER	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_WRITE_FILE	cobc --list-system	GnuCOBOL 3.2
+gc	CBL_XOR	cobc --list-system	GnuCOBOL 3.2
+gc	EXTFH	cobc --list-system	GnuCOBOL 3.2
+gc	SYSTEM	cobc --list-system	GnuCOBOL 3.2
+gc	X"91"	cobc --list-system	GnuCOBOL 3.2
+gc	X"E4"	cobc --list-system	GnuCOBOL 3.2
+gc	X"E5"	cobc --list-system	GnuCOBOL 3.2
+gc	X"F4"	cobc --list-system	GnuCOBOL 3.2
+gc	X"F5"	cobc --list-system	GnuCOBOL 3.2
+ibm	CEE3ABD	p. 277 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEE3CTY	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEE3DMP	p. 277 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEE3LNG	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEE3MCS	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEE3PR2	p. 612 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEE3PRM	p. 612 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEE3SRP	p. 477 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEECBLDY	p. 95 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEECZST	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEDATE	p. 95 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEDATM	p. 1000 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEDAYS	p. 95 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEDCOD	p. 1000 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEFRST	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEGMTO	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEGTST	p. 124 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEHDLR	p. 431 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEHDLU	p. 205 of the PDF	Enterprise COBOL for z/OS 6.4 Migration Guide
+ibm	CEELOCT	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEMGET	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEMOUT	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEMRCE	p. 204 of the PDF	Enterprise COBOL for z/OS 6.4 Migration Guide
+ibm	CEEMRCR	p. 215 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEPIPI	p. 404 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEEQCEN	p. 824 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEERAN0	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESCEN	p. 824 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDACS	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDASN	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDATN	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDCOS	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDEXP	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDLG1	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDLOG	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDMOD	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDSIN	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDSQT	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDTAN	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESDXPD	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESECS	p. 1000 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESGL	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESIABS	p. 70 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQACS	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQASN	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQATN	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQCOS	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQEXP	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQLG1	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQLOG	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQMOD	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQSIN	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQSQT	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQTAN	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESQXPQ	p. 94 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESSCOS	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESSNWN	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEESSSQT	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEETBCK	p. 354 of the PDF	Enterprise COBOL for z/OS 6.4 Migration Guide
+ibm	CEETDLI	p. 553 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	CEETEST	p. 825 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	IGZCA2D	p. 839 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	IGZCD2A	p. 839 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	IGZXAPI	p. 236 of the PDF	Enterprise COBOL for z/OS 6.4 Migration Guide
+ibm	IGZXDSP	p. 513 of the PDF	Enterprise COBOL for z/OS 6.4 Programming Guide
+ibm	ILBOABN0	p. 28 of the PDF	Enterprise COBOL for z/OS 6.4 Migration Guide
+rm	C$Bitmap	p. 598 of the PDF	RM/COBOL 12 User's Guide
+rm	C$BTRV	p. 598 of the PDF	RM/COBOL 12 User's Guide
+rm	C$CARG	p. 600 of the PDF	RM/COBOL 12 User's Guide
+rm	C$Century	p. 603 of the PDF	RM/COBOL 12 User's Guide
+rm	C$ClearDevelopmentMode	p. 603 of the PDF	RM/COBOL 12 User's Guide
+rm	C$CompilePattern	p. 604 of the PDF	RM/COBOL 12 User's Guide
+rm	C$ConvertAnsiToOem	p. 605 of the PDF	RM/COBOL 12 User's Guide
+rm	C$ConvertOemToAnsi	p. 606 of the PDF	RM/COBOL 12 User's Guide
+rm	C$DARG	p. 606 of the PDF	RM/COBOL 12 User's Guide
+rm	C$Delay	p. 608 of the PDF	RM/COBOL 12 User's Guide
+rm	C$Forget	p. 609 of the PDF	RM/COBOL 12 User's Guide
+rm	C$GetEnv	p. 610 of the PDF	RM/COBOL 12 User's Guide
+rm	C$GetLastFileName	p. 610 of the PDF	RM/COBOL 12 User's Guide
+rm	C$GetLastFileOp	p. 612 of the PDF	RM/COBOL 12 User's Guide
+rm	C$GetNativeCharset	p. 611 of the PDF	RM/COBOL 12 User's Guide
+rm	C$GetRMInfo	p. 613 of the PDF	RM/COBOL 12 User's Guide
+rm	C$GetSyn	p. 615 of the PDF	RM/COBOL 12 User's Guide
+rm	C$GetSysInfo	p. 615 of the PDF	RM/COBOL 12 User's Guide
+rm	C$GUICFG	p. 617 of the PDF	RM/COBOL 12 User's Guide
+rm	C$LogicalAnd	p. 618 of the PDF	RM/COBOL 12 User's Guide
+rm	C$LogicalComplement	p. 618 of the PDF	RM/COBOL 12 User's Guide
+rm	C$LogicalOr	p. 619 of the PDF	RM/COBOL 12 User's Guide
+rm	C$LogicalShiftLeft	p. 620 of the PDF	RM/COBOL 12 User's Guide
+rm	C$LogicalShiftRight	p. 620 of the PDF	RM/COBOL 12 User's Guide
+rm	C$LogicalXor	p. 621 of the PDF	RM/COBOL 12 User's Guide
+rm	C$MBar	p. 622 of the PDF	RM/COBOL 12 User's Guide
+rm	C$MemoryAllocate	p. 622 of the PDF	RM/COBOL 12 User's Guide
+rm	C$MemoryDeallocate	p. 623 of the PDF	RM/COBOL 12 User's Guide
+rm	C$NARG	p. 624 of the PDF	RM/COBOL 12 User's Guide
+rm	C$OSLockInfo	p. 624 of the PDF	RM/COBOL 12 User's Guide
+rm	C$PARG	p. 625 of the PDF	RM/COBOL 12 User's Guide
+rm	C$PlaySound	p. 626 of the PDF	RM/COBOL 12 User's Guide
+rm	C$RBMenu	p. 627 of the PDF	RM/COBOL 12 User's Guide
+rm	C$RERR	p. 628 of the PDF	RM/COBOL 12 User's Guide
+rm	C$SBar	p. 630 of the PDF	RM/COBOL 12 User's Guide
+rm	C$SCRD	p. 630 of the PDF	RM/COBOL 12 User's Guide
+rm	C$SCWR	p. 631 of the PDF	RM/COBOL 12 User's Guide
+rm	C$SecureHash	p. 636 of the PDF	RM/COBOL 12 User's Guide
+rm	C$SetDevelopmentMode	p. 637 of the PDF	RM/COBOL 12 User's Guide
+rm	C$SetEnv	p. 638 of the PDF	RM/COBOL 12 User's Guide
+rm	C$SetSyn	p. 638 of the PDF	RM/COBOL 12 User's Guide
+rm	C$Show	p. 639 of the PDF	RM/COBOL 12 User's Guide
+rm	C$ShowArgs	p. 641 of the PDF	RM/COBOL 12 User's Guide
+rm	C$TBar	p. 642 of the PDF	RM/COBOL 12 User's Guide
+rm	C$TBarEn	p. 643 of the PDF	RM/COBOL 12 User's Guide
+rm	C$TBarSeq	p. 644 of the PDF	RM/COBOL 12 User's Guide
+rm	C$Title	p. 645 of the PDF	RM/COBOL 12 User's Guide
+rm	C$WRU	p. 646 of the PDF	RM/COBOL 12 User's Guide
+rm	DELETE	p. 647 of the PDF	RM/COBOL 12 User's Guide
+rm	P$ChangeDeviceModes	p. 552 of the PDF	RM/COBOL 12 User's Guide
+rm	P$ClearDialog	p. 529 of the PDF	RM/COBOL 12 User's Guide
+rm	P$ClearFont	p. 538 of the PDF	RM/COBOL 12 User's Guide
+rm	P$DisableDialog	p. 530 of the PDF	RM/COBOL 12 User's Guide
+rm	P$DisplayDialog	p. 530 of the PDF	RM/COBOL 12 User's Guide
+rm	P$DrawBitmap	p. 533 of the PDF	RM/COBOL 12 User's Guide
+rm	P$DrawBox	p. 534 of the PDF	RM/COBOL 12 User's Guide
+rm	P$DrawLine	p. 534 of the PDF	RM/COBOL 12 User's Guide
+rm	P$EnabledDialog	p. 531 of the PDF	RM/COBOL 12 User's Guide
+rm	P$EnableDialog	p. 531 of the PDF	RM/COBOL 12 User's Guide
+rm	P$EnableEscapeSequences	p. 553 of the PDF	RM/COBOL 12 User's Guide
+rm	P$EnumPrinterInfo	p. 553 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetDefineDeviceInfo	p. 554 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetDeviceCapabilities	p. 555 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetDialog	p. 531 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetFont	p. 538 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetHandle	p. 556 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetPosition	p. 535 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetPrinterInfo	p. 557 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetTextExtent	p. 540 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetTextMetrics	p. 540 of the PDF	RM/COBOL 12 User's Guide
+rm	P$GetTextPosition	p. 543 of the PDF	RM/COBOL 12 User's Guide
+rm	P$LineTo	p. 535 of the PDF	RM/COBOL 12 User's Guide
+rm	P$MoveTo	p. 536 of the PDF	RM/COBOL 12 User's Guide
+rm	P$NewPage	p. 559 of the PDF	RM/COBOL 12 User's Guide
+rm	P$ResetPrinter	p. 559 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetBoxShade	p. 536 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetDefaultAlignment	p. 543 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetDefaultMode	p. 550 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetDefaultUnits	p. 550 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetDialog	p. 532 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetDocumentName	p. 559 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetFont	p. 543 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetHandle	p. 560 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetLeftMargin	p. 551 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetLineExtendMode	p. 546 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetLineSpacing	p. 546 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetPen	p. 537 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetPitch	p. 547 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetPosition	p. 537 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetRawMode	p. 560 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetTabStops	p. 547 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetTextColor	p. 548 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetTextPosition	p. 548 of the PDF	RM/COBOL 12 User's Guide
+rm	P$SetTopMargin	p. 551 of the PDF	RM/COBOL 12 User's Guide
+rm	P$TextOut	p. 549 of the PDF	RM/COBOL 12 User's Guide
+rm	RENAME	p. 648 of the PDF	RM/COBOL 12 User's Guide
+rm	SYSTEM	p. 146 of the PDF	RM/COBOL 12 User's Guide
+acu	$WINHELP	p. 698 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	ASCII2HEX	p. 396 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	ASCII2OCTAL	p. 397 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$ASYNCPOLL	p. 444 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$ASYNCRUN	p. 444 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$CALLEDBY	p. 445 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$CALLERR	p. 446 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$CHAIN	p. 447 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$CHDIR	p. 449 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$CODESET	p. 451 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$CONFIG	p. 452 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$COPY	p. 453 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$DELETE	p. 456 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$DISCONNECT	p. 457 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$EXCEPINFO	p. 458 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$EXITINFO	p. 464 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$FILEINFO	p. 465 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$FILESYS	p. 466 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$FULLNAME	p. 468 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$GETCGI	p. 469 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$GETERRORFILE	p. 471 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$GETEVENTDATA	p. 472 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$GETEVENTPARAM	p. 473 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$GETLASTFILEOP	p. 475 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$GETNETEVENTDATA	p. 477 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$GETPID	p. 478 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$GETVARIANT	p. 479 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$JAVA	p. 480 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$JUSTIFY	p. 491 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$KEYMAP	p. 492 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$KEYPROGRESS	p. 493 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$LIST-DIRECTORY	p. 494 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$LOCALPRINT	p. 498 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$LOCKPID	p. 501 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$MAKEDIR	p. 501 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$MEMCPY	p. 502 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$MYFILE	p. 503 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$NARG	p. 504 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$OPENSAVEBOX	p. 505 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$PARAMSIZE	p. 513 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$PARSEXFD	p. 515 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$RECOVER	p. 528 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$REDIRECT	p. 530 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$REGEXP	p. 532 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$RERR	p. 539 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$RERRNAME	p. 541 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$RESOURCE	p. 541 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$RUN	p. 544 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$SETERRORFILE	p. 545 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$SETEVENTDATA	p. 546 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$SETEVENTPARAM	p. 547 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$SETVARIANT	p. 549 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$SLEEP	p. 551 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$SOCKET	p. 552 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$SYSLOG	p. 561 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$SYSTEM	p. 563 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$TOLOWER	p. 568 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$TOUPPER	p. 568 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	C$XML	p. 569 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_AND	p. 397 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_CLEAR_SCR	p. 398 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_CLOSE_FILE	p. 399 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_COPY_FILE	p. 400 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_CREATE_DIR	p. 402 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_CREATE_FILE	p. 403 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_DELETE_DIR	p. 405 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_DELETE_FILE	p. 405 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_EQ	p. 406 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_ERROR_PROC	p. 407 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_EXIT_PROC	p. 410 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_FLUSH_FILE	p. 412 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_GET_CSR_POS	p. 414 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_GET_EXIT_INFO	p. 415 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_GET_SCR_SIZE	p. 416 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_NOT	p. 417 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_OPEN_FILE	p. 418 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_OR	p. 420 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_READ_FILE	p. 421 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_READ_SCR_ATTRS	p. 423 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_READ_SCR_CHARS	p. 424 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_READ_SCR_CHATTRS	p. 425 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_SET_CSR_POS	p. 427 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_SUBSYSTEM	p. 427 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_SWAP_SCR_CHATTRS	p. 429 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_FILE	p. 431 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_SCR_ATTRS	p. 433 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_SCR_CHARS	p. 434 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_SCR_CHARS_ATTR	p. 435 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_SCR_CHATTRS	p. 436 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_SCR_N_ATTR	p. 438 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_SCR_N_CHAR	p. 439 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_SCR_N_CHATTR	p. 440 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_WRITE_SCR_TTY	p. 441 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	CBL_XOR	p. 442 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	HEX2ASCII	p. 590 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	I$IO	p. 590 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	LIB$GET_SYMBOL	p. 609 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	LIB$SET_SYMBOL	p. 610 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	M$ALLOC	p. 512 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	M$COPY	p. 612 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	M$FILL	p. 613 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	M$FREE	p. 513 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	M$GET	p. 615 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	M$PUT	p. 616 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	OCTAL2ASCII	p. 617 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	R$IO	p. 646 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_CLOSE_KEY	p. 619 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_CREATE_KEY	p. 620 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_CREATE_KEY_EX	p. 622 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_DELETE_KEY	p. 625 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_DELETE_VALUE	p. 627 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_ENUM_KEY	p. 628 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_ENUM_VALUE	p. 630 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_OPEN_KEY	p. 633 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_OPEN_KEY_EX	p. 634 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_QUERY_VALUE	p. 636 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_QUERY_VALUE_EX	p. 638 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_SET_VALUE	p. 641 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	REG_SET_VALUE_EX	p. 642 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	RENAME	p. 645 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	S$IO	p. 657 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	SYSTEM	p. 655 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$BITMAP	p. 663 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$BROWSERINFO	p. 678 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$FLUSH	p. 679 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$FONT	p. 681 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$FORGET	p. 695 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$GETC	p. 695 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$GETURL	p. 696 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$KEYBUF	p. 703 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$MENU	p. 707 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$MOUSE	p. 718 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$PALETTE	p. 727 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$PROGRESSDIALOG	p. 734 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$STATUS	p. 740 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	W$TEXTSIZE	p. 740 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	WIN$PLAYSOUND	p. 742 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	WIN$PRINTER	p. 757 of the PDF	ACUCOBOL-GT 8.1.3 Appendices
+acu	WIN$VERSION	p. 850 of the PDF	ACUCOBOL-GT 8.1.3 Appendices

@@ -867,6 +867,33 @@ Not yet:
 - No COBCH message ties `TYPEDEF` to a level, so the example is followed (PM ruling). Search record: [evidence](../../evidence/README.md#mf-typedef-level-77).
 - Tests: `micro_focus_typedef_at_level_77_hrlhlhexam02` of `cobaltite-semantics` (`sample.cpy` as written), `typedef_at_level_77_hrlhlhexam02` of the interpreter and of Java.
 
+### Routines of the compiler's library
+
+**A `CALL` of a routine of the library which Cobaltite does not have is named before the first statement, and the run ends where it is reached, also with `ON EXCEPTION`.** What to do: [library routines](../../using/library-routines.md).
+
+| Dialect | List | `run`, compiled, Java | `check`, `lint`, graph |
+| --- | --- | --- | --- |
+| Micro Focus | the names and numbers in the books of Enterprise Developer 11.0, Visual COBOL 11.0 and Object COBOL 4.1, and a few in older ones, for all versions | ◐ ten are executed, [see below](#routines-of-micro-focus-which-are-executed); of `X"AF"` (HRCLRHCALL6W) some functions are; the others are named, not executed | ✔ |
+| GnuCOBOL | `cobc --list-system` of 3.2, in capitals only | ◐ named, not executed, also if a given program has the name | ✔ |
+| IBM | the services which the Programming Guide and the Migration Guide of Enterprise COBOL 6.4 name | ◐ named, not executed | ✔ |
+| RM/COBOL, ACUCOBOL-GT | the subprogram libraries of their books | ✘ no `CALL` is executed | ✔ |
+
+- Other names are missing programs: `ON EXCEPTION` is taken.
+- A given program of the name takes the place of the routine, but for GnuCOBOL. In Java `[[calls]]` is not taken.
+- Not yet: a list for Fujitsu and Hitachi, as none is made from their books.
+
+#### Routines of Micro Focus which are executed
+
+| Routines | Pages (Enterprise Developer 7.0) | `run`, compiled | Java | `check`, graph |
+| --- | --- | --- | --- | --- |
+| `CBL_TOUPPER`, `CBL_TOLOWER` | HRCLRHCALL53, HRCLRHCALL52 | ◐ but for bytes above 127, which no page settles (`UCA042`), and `CHARSET"EBCDIC"` (HRCLRHCALL13) | ◐ by a literal | ✔ |
+| `CBL_AND`, `CBL_OR`, `CBL_XOR`, `CBL_EQ`, `CBL_IMP`, `CBL_NOT` | HRCLRHCALL0E, HRCLRHCALL1E, HRCLRHCALL3I, HRCLRHCALL5H, HRCLRHCALL1T, HRCLRHCALL2Q, HRCLRHCALL3F | ✔ | ◐ by a literal | ✔ |
+| `X"F4"`, `X"F5"` | HRCLRHCALL74, HRCLRHCALL75 | ✔ | ◐ by a literal | ✔ |
+
+- The status, always 0, goes to the item of `RETURNING`, else to `RETURN-CODE` (HRCLRHCALL18); the logic routines leave `RETURN-CODE` as it is (HRCLRHCALL0E).
+- In Java also refused: an argument whose length or place depends on `OCCURS DEPENDING ON`, and a length which goes over the end of an item of the `LINKAGE SECTION`.
+- `BY VALUE LENGTH OF item SIZE 4` is taken for every `CALL`, as HRCLRHCALL2C has it.
+
 ### Products which programs use
 
 | Product | Version | What comes from it |

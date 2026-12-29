@@ -18,6 +18,7 @@ pub mod communication;
 mod described;
 pub mod dli;
 mod levels;
+pub mod library;
 mod meta;
 pub mod markup;
 pub mod mq;
@@ -368,6 +369,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     ctx.debugging = ctx.first_debugging(debugging);
     ctx.started = ctx.time_now().ok();
     ctx.check_communication();
+    ctx.refuse_routines();
     ctx.load(0);
     Box::into_raw(ctx)
 }
@@ -396,7 +398,7 @@ fn end_before(text: &str) -> ! {
 
 impl Ctx {
     /// The program whose statement is executed: each function of a program has its PERFORMs until it comes back.
-    fn running(&self) -> usize {
+    pub(crate) fn running(&self) -> usize {
         self.stacks.last().map_or(0, |&s| unsafe { (*s).program as usize })
     }
 

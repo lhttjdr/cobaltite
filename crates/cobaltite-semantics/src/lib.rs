@@ -605,6 +605,8 @@ pub mod remarks {
     pub const UNDEFINED_AFTER_CONSTANT: &str = "lint.data.undefined-after-constant";
     /// A CALL whose programs are not all known.
     pub const UNKNOWN_PROGRAM: &str = "lint.call.unknown-program";
+    /// A CALL of a routine of the library of the compiler which Cobaltite does not have (`cobaltite_rules::libraries`).
+    pub const LIBRARY_ROUTINE: &str = "lint.call.library-routine";
     /// Arguments which may not fit the parameters of the program called, as far as is known.
     pub const ARGUMENTS: &str = "lint.call.arguments";
     /// What not all compilers can do: move, compare, calculate with or pass some kinds of data.
@@ -641,6 +643,7 @@ pub mod remarks {
         UNDEFINED_AFTER_CONSTANT,
         UNKNOWN_PROGRAM,
         ARGUMENTS,
+        LIBRARY_ROUTINE,
         NOT_ALL_COMPILERS,
         COMMAREA,
         ORACLE_IFDEF,
@@ -664,6 +667,29 @@ pub struct Issue {
 }
 
 impl Program {
+    /// The library of run-time routines of its dialect.
+    pub fn library(&self) -> Option<cobaltite_rules::libraries::Library> {
+        self.settings.rules.library()
+    }
+
+    /// The routine of the library which `call` names by `name`, which Cobaltite does not have, or which it executes
+    /// ([`Program::executes_routine`]), and whether it is before a program of that name.
+    pub fn library_routine(&self, call: &calls::Call, name: &str) -> Option<(&'static cobaltite_rules::libraries::Routine, bool)> {
+        let written = calls::text_in(call.text.trim()).map(|t| t.trim_matches([' ', '\0']).to_string());
+        let name = written.as_deref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
+        let executed = || cobaltite_rules::libraries::executed(self.library(), name).map(|e| &e.routine);
+        let routine = cobaltite_rules::libraries::routine(self.library(), name).or_else(executed).filter(|_| !call.by_cics)?;
+        Some((routine, cobaltite_rules::libraries::is_before_programs(self.library(), name)))
+    }
+
+    /// Whether the routine is executed for this CALL, or some functions of it: those of X"AF" by a literal.
+    pub fn executes_routine(&self, call: &calls::Call, routine: &cobaltite_rules::libraries::Routine) -> bool {
+        if cobaltite_rules::libraries::executed(Some(routine.library), routine.name).is_some() {
+            return true;
+        }
+        call.text.contains(['"', '\'']) && cobaltite_rules::libraries::has_functions(routine.name)
+    }
+
     /// The rules for the name in an ASSIGN clause: see [`Program::assigned`].
     pub fn rules_of_assigned(&self, name: &Rc<Tree>) -> &Rules {
         &self.settings_of_assigned(name).rules

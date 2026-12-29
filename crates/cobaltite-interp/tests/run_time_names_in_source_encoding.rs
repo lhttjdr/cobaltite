@@ -81,8 +81,8 @@ fn run_time_names_call_and_cancel_japanese_programs_hrlhlhpdf902() {
 }
 
 /// CALL (HRLHLHPDF804) of a name with bytes which are no character of the encoding is refused, with the item and
-/// the bytes, before CALL looks for a program (CALL X"91" of Micro Focus, a routine called by number, is not a name
-/// either).
+/// the bytes, before CALL looks for a program. One byte from X"80" on is the number of a routine for Micro Focus
+/// (design/library-routines.md).
 #[test]
 fn run_time_names_call_with_bytes_of_no_character_is_refused_hrlhlhpdf804() {
     let shown_sjis = shown(&[&caller("", "    DISPLAY \"BEFORE\"\n    CALL X\"81FD\"\n    DISPLAY \"AFTER\""), CALLED], "Shift_JIS");

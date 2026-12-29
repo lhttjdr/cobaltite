@@ -120,5 +120,6 @@ pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: b
         uses_unit_test: true,
         uses_sql: false,
         uses_markup: false,
+        uses_library: false,
     }
 }

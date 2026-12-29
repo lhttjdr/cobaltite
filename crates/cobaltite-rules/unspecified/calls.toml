@@ -206,3 +206,39 @@ values = ["moved"]
 [UCA041.unguaranteed]
 value = "moved"
 why = "the status is what a MOVE of the item to a COMP-5 item gives, as the page words it for an item of the right usage"
+
+[UCA042]
+name = "unspecified.calls.case-of-byte-above-127-mf"
+class = "unknown"
+scope = "MF"
+what = "CBL_TOUPPER or CBL_TOLOWER with a byte above 127 within the length"
+searched = "docs/evidence/micro-focus.md#mf-library-text-logic: the pages of both change the case of a string and tell of no character above 127, nor of one of two bytes (HRCLRHCALL53, HRCLRHCALL52); PC_WIN_SET_CHARSET chooses ANSI or OEM for them on Windows only (HRCLRHCALL7P)"
+values = ["kept"]
+
+[UCA042.unguaranteed]
+value = "kept"
+why = "the byte stays as it is, and so does a character of two bytes; only the letters of ASCII change"
+
+[UCA043]
+name = "unspecified.calls.case-length-over-item-mf"
+class = "unknown"
+scope = "MF"
+what = "CBL_TOUPPER or CBL_TOLOWER with a length which goes over the end of the item, within the storage which it is in"
+searched = "docs/evidence/micro-focus.md#mf-library-text-logic: the length is the number of bytes of the string to change (HRCLRHCALL53, HRCLRHCALL52); only the page of the logic routines tells that the bytes following the item are used (HRCLRHCALL0E)"
+values = ["following-bytes"]
+
+[UCA043.unguaranteed]
+value = "following-bytes"
+why = "the bytes following the item are changed too, as the logic routines use them"
+
+[UCA044]
+name = "unspecified.calls.overlapping-arguments-of-routine-mf"
+class = "unknown"
+scope = "MF"
+what = "two arguments of a logic routine, X\"F4\" or X\"F5\" which overlap without being the same storage"
+searched = "docs/evidence/micro-focus.md#mf-library-text-logic: the operation starts at the left-hand end of both and goes on for the bytes of the length (HRCLRHCALL0E); no page tells what a byte is which the routine changed before it reads it"
+values = ["from-the-left"]
+
+[UCA044.unguaranteed]
+value = "from-the-left"
+why = "each byte is read when its turn comes, from the left, with what the routine stored before"

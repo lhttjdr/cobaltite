@@ -2109,3 +2109,32 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - **No answer, so not searched:** Google (429), DuckDuckGo (8 queries, no results shown; probably blocked), SourceForge (403), grep.app and Reddit (human check), narkive (503), microfocus.com (444, Access Denied), supportline (no answer), jrecord pages (403).
 - GitHub, 10 repository searches: no reader of RM files seen; not all hits were looked at. gchiesa/php-mfcobol is GPL-2, not opened.
 - Not looked at: Experts-Exchange; manuals of Relativity, Open File Manager, Parkway, Easysoft, Data Junction, FlexGen, Veryant (one common web query, no hit).
+
+<a id="gnucobol-library-routines"></a>
+
+## GnuCOBOL: which program a CALL of a library routine finds
+
+cobc takes its own routine whenever the name is on `cobc --list-system`, in capitals. Measured with cobc 3.2.0, `-x`, with `-std=mf` where no other is named; the program shows `start`, calls with an item `abc`, shows `E` in ON EXCEPTION, then the item and `end`.
+
+| CALL | Shown |
+| --- | --- |
+| `"CBL_TOUPPER"`, literal or in an item, with or without ON EXCEPTION | start, ABC end |
+| the same, with a program CBL_TOUPPER which moves `usr`: in the same executable, contained, or as a module in COB_LIBRARY_PATH | start, ABC end |
+| `"CBL_TOUPPER"`, literal and in an item, with a program of that name in the same source, with `-std=default`, `mf`, `ibm` and `cobol2014` | ABC: its own routine each time |
+| the same with an ENTRY of that name in a program called before, with `-std=default`, `mf` and `ibm` (`cobol2014` has no ENTRY) | ABC: its own routine each time |
+| `"cbl_toupper"`, literal or in an item | start, E, abc end |
+| `"CBL_ALLOC_MEM"` and `X"A7"`, not on the list | start, E, abc end |
+| `"C$TOUPPER"`, with `-std=default` | start, ABC end |
+| CALL of a pointer after SET pointer TO ENTRY `"CBL_TOUPPER"` | start, ABC end |
+| CANCEL `"CBL_TOUPPER"` | start, abc end |
+
+<a id="mf-library-name-clash"></a>
+
+## Micro Focus: a program of the user with the name of a library routine
+
+No page found tells which of the two a CALL takes. That names have to be in capitals is in chapters prcblr and fhdire of Server Express 2.0 and prcblr of Object COBOL 4.1.
+
+Searched, local only:
+
+- the pages of CALL and CANCEL and of FOLD-CALL-NAME (HRLHLHPDF804, HRLHLHPDF805, HRCDRHCDIR3F of Visual COBOL 11.0);
+- chapters prcall, prwrit and prprep of Server Express 4.0 SP2, and the chapters on library routines of Server Express 2.0 and Object COBOL 4.1, for the order of the search, precedence and equal names.

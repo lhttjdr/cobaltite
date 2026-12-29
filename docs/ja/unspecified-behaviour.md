@@ -212,6 +212,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA042` | `unspecified.calls.case-of-byte-above-127-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA043` | `unspecified.calls.case-length-over-item-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -676,6 +679,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 状態と同じ大きさの項目が対象です：`COMP`、`COMP-3`、`DISPLAY`、`COMP-X`、浮動小数点、文字、集団項目、項目の一部、そして `PICTURE` に小数部や `P` のある `COMP-5`。`MOVE` で数字に送れないポインターとアドレスは、どのレベルでも拒否します。
   - 既定では拒否します。呼び出されるだけのプログラムは項目を返し、この点は問われません。対処は[使い方のページ](using/status.md)にあります。
   - `unguaranteed` では、項目を `COMP-5` の項目に `MOVE` した結果をシステムに渡し、警告を出します。コンパイルしたプログラムと Java も同じです。
+- `UCA042`（MF）：`CBL_TOUPPER` または `CBL_TOLOWER` の長さの範囲に 127 より大きいバイトがある場合。エンコーディングは問いません。そのような文字が変わるかどうかも、"ア" X"8341" のように Shift_JIS の文字の 2 バイト目が ASCII の英字であるときどうなるかも、述べるページはありません（HRCLRHCALL53、HRCLRHCALL52）。検索の記録は[証拠](../evidence/micro-focus.md#mf-library-text-logic)にあります。
+  - 既定では `CALL` で拒否し、何も変えません。長さより後ろにある 127 より大きいバイトはこの点に当たりません。
+  - `unguaranteed` はそのバイトと 2 バイト文字をそのまま残し、警告を出します。コンパイルしたプログラムと Java も同じです。
+- `UCA043`（MF）：この 2 つのルーチンで、長さが項目の終わりを越え、項目のある記憶域の中に収まる場合。論理ルーチンでは "bytes following that data item are used"（HRCLRHCALL0E）ですが、この 2 つのページにはその記述がありません。`unguaranteed` は項目に続くバイトも変えます。記憶域の終わりを越える長さは、どのレベルでも拒否します。
+- `UCA044`（MF）：論理ルーチン、`X"F4"`、`X"F5"` の 2 つの引数が、同じ記憶域ではないのに重なる場合。ルーチンが先に変えたバイトを後で読むとき何になるかを述べるページはありません。`unguaranteed` は左から 1 バイトずつ処理します。
 - `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。

@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 22)
+# Graph export: control flow and data flow as JSON lines (format 23)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 22. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 23. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -305,7 +305,7 @@ Only here are the properties flat.
 | `Table` | an SQL table or view | `name`, `schema` |
 | `Column` | a column of a table | `name` |
 | `Copybook` | a copybook which a COPY statement names | `path` (relative to the project; `<builtin>/...` for one which comes with cobaltite), `found`, `builtin`; for one which was not found, `name` and `library` as written. The reason a COPY did not happen is in `warnings` of the unit in the manifest ([Units](units.md#units-keys-and-the-manifest)) |
-| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`), `page` for `mq` (the page of the IBM MQ reference) |
+| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ; a routine of the compiler's library | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`; `mf-library`, `gc-library`, `ibm-library`, `rm-library`, `acu-library`), `page` for `mq` (the page of the IBM MQ reference) and for a library, there with `book` and `executed` (`true` for those which Cobaltite executes, as `CBL_TOUPPER`, and for `X"AF"`, of which some functions are) |
 | `Container` | a CICS container | `channel`, `name` |
 | `Transaction` | a CICS transaction | `name` |
 
@@ -869,6 +869,12 @@ What the analysis cannot know is said so, never guessed.
 ## A graph written by an older version
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases`).
+
+| In the source | Graph of format 22 | Graph of format 23 |
+| --- | --- | --- |
+| `CALL` of a routine of the compiler's library which Cobaltite does not have, as `PC_PRINT_FILE` or `X"91"` | a `Program` with `found: false`, and `not-found` in `unknown` of the statement; nothing for a number | a `Routine` with its page, and `CALLS` |
+| `CALL` of a routine which Cobaltite executes, as `CBL_TOUPPER` or `X"F4"` | the same as above, and `USES` with `update` for each argument `BY REFERENCE` | a `Routine` with `executed: true`; `USES` has `read`, `write` or `update` as the page of the routine tells, and `REACHES` follows it. A program of the name in another file is not looked at for `USES` |
+| `CALL` of a hexadecimal literal | no program | the program or routine it names |
 
 | In the source | Graph of format 21 | Graph of format 22 |
 | --- | --- | --- |

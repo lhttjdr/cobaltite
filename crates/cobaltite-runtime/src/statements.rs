@@ -466,7 +466,7 @@ pub fn called_again_with_pointers(name: &str) -> String {
 
 /// Why a CALL with a literal cannot be executed.
 pub fn no_program(name: &str) -> String {
-    format!("there is no program {name:?}")
+    format!("there is no program {}", cobaltite_rules::libraries::shown(name))
 }
 
 /// Adds records of `record` characters to the first one, which ACCEPT got, until there are so

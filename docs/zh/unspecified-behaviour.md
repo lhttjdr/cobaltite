@@ -212,6 +212,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA042` | `unspecified.calls.case-of-byte-above-127-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA043` | `unspecified.calls.case-length-over-item-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -676,6 +679,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 适用于大小与状态相同的数据项：`COMP`、`COMP-3`、`DISPLAY`、`COMP-X`、浮点数、文本、组或数据项的一部分，以及 `PICTURE` 中有小数位或 `P` 的 `COMP-5`。指针和地址不能用 `MOVE` 送入数字，在每个级别都被拒绝。
   - 默认拒绝。只被调用的程序会返回该数据项，不询问这个点。解决办法见[用户指南](using/status.md)。
   - `unguaranteed` 让系统得到把数据项 `MOVE` 到 `COMP-5` 数据项的结果，并给出警告。编译后的程序和 Java 也是这样。
+- `UCA042`（MF）：`CBL_TOUPPER` 或 `CBL_TOLOWER` 的长度范围内有大于 127 的字节，不论何种编码。没有页面说明这样的字符是否改变，也没有说明 Shift_JIS 字符的第二个字节恰为 ASCII 字母时会怎样，例如“ア”X"8341"（HRCLRHCALL53、HRCLRHCALL52）。检索记录见[证据](../evidence/micro-focus.md#mf-library-text-logic)。
+  - 默认在 `CALL` 处拒绝，不改变任何内容。长度之后的大于 127 的字节不属于这个点。
+  - `unguaranteed` 保留该字节以及双字节字符不变，并给出警告。编译后的程序和 Java 相同。
+- `UCA043`（MF）：这两个例程的长度超出数据项的末尾，但仍在其所在的存储之内。对逻辑例程，“bytes following that data item are used”（HRCLRHCALL0E）；这两个例程的页面没有这样说。`unguaranteed` 也改变数据项之后的字节。超出存储末尾的长度在每个级别都被拒绝。
+- `UCA044`（MF）：逻辑例程、`X"F4"` 或 `X"F5"` 的两个参数重叠，但不是同一存储。没有页面说明例程读取它先前已改变的字节时得到什么。`unguaranteed` 从左起逐字节处理。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。

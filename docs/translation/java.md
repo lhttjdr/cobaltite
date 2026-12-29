@@ -773,7 +773,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `case`s of the `switch` for the programs which are not in another one.
 - **CALL of a literal name which is not among the given programs** does what `cobaltite run` does without
   a description of the input which tells of the program (`not_given` in `calls.rs`): `ON EXCEPTION` or
-  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". Before that it
+  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". A routine of the compiler's library is
+  [executed or ends the run](../using/library-routines.md). Before that it
   ends, as `check_known` of the interpreter, if an item which it gives has bytes which are not known: a parameter
   which the description of the input tells only in part, or what EXEC SQL left. Where a program runs with a
   description, which cannot tell of calls in Java (`calls` is refused), the run ends there, also with `ON

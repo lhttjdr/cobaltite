@@ -20,6 +20,7 @@ mod cics;
 mod dli;
 mod entries;
 mod inline;
+mod library;
 mod markup;
 mod mq;
 mod screens;
@@ -472,8 +473,8 @@ impl<'a> Gen<'a> {
         let is_around = |b: &u8| *b == b' ' || *b == 0;
         let start = bytes.iter().position(|b| !is_around(b)).unwrap_or(bytes.len());
         let end = bytes.iter().rposition(|b| !is_around(b)).map_or(start, |e| e + 1);
-        match self.programs[self.program].name_of_bytes(bytes) {
-            Ok(name) => Ok((name.trim_matches([' ', '\0']).to_string(), &bytes[start..end])),
+        match self.programs[self.program].called_name(bytes) {
+            Ok(name) => Ok((name, &bytes[start..end])),
             Err(e) => Err(format!("not supported: the name of the program: {e}, the encoding in which the source is read")),
         }
     }
@@ -615,6 +616,7 @@ impl<'a> Gen<'a> {
                 external_shares: Vec::new(),
                 name: p.name.clone(),
                 rules: p.rules,
+                library: p.library,
                 unspecified: p.unspecified.clone(),
                 windows: p.windows,
                 native_floating_point: p.native_floating_point,
@@ -715,6 +717,7 @@ impl<'a> Gen<'a> {
         }
         self.sql_needs();
         self.mq_refused();
+        self.library_refused();
         for i in 0..programs.len() {
             self.program_function(i);
         }
@@ -729,8 +732,8 @@ impl<'a> Gen<'a> {
         needs[0] = !programs[0].parameters.is_empty();
         for (i, p) in programs.iter().enumerate() {
             let calls_others = p.blocks.iter().any(|b| match &b.end {
-                End::Call { program: Operand::Text(bytes), .. } => match p.name_of_bytes(bytes) {
-                    Ok(name) => matches!(cobaltite_ir::programs::find_program(programs, i, name.trim_matches([' ', '\0']), !p.calls_statically), Ok(None)),
+                End::Call { program: Operand::Text(bytes), .. } => match p.called_name(bytes) {
+                    Ok(name) => matches!(cobaltite_ir::programs::find_program(programs, i, &name, !p.calls_statically), Ok(None)),
                     // The CALL ends the run.
                     Err(_) => false,
                 },
@@ -3359,6 +3362,7 @@ impl<'a> Gen<'a> {
     /// `call_described`; else the code after this is for the program which is not there. Before
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        self.library_call(name, length, literal, arguments, returning, then);
         self.unit_call(name, length, literal, arguments, returning, then);
         if literal.is_none_or(|n| cobaltite_native::dli::is_dli_call(n).is_some()) {
             self.dli_call(name, length, arguments, returning, then);
@@ -4252,6 +4256,7 @@ impl<'a> Gen<'a> {
         out.push_str(screens::DECLARATIONS);
         out.push_str(markup::DECLARATIONS);
         out.push_str(mq::DECLARATIONS);
+        out.push_str(library::DECLARATIONS);
         out.push_str(inline::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));

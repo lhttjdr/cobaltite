@@ -32,6 +32,7 @@ pub mod externals;
 pub mod line_endings;
 mod files;
 mod functions;
+pub mod library;
 mod lower;
 mod markup;
 mod national;
@@ -167,6 +168,8 @@ pub struct Program {
     /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
     /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
     pub gnucobol_omitted: bool,
+    /// The library of run-time routines of its dialect.
+    pub library: Option<cobaltite_rules::libraries::Library>,
     /// For each of these, if it is BY VALUE: what it is described as.
     pub by_value: Vec<Option<Place>>,
     /// With [`ByValue::GivingByReference`]: the last of `parameters` is the item of GIVING of the
@@ -359,6 +362,13 @@ impl Program {
     /// with U+FFFD would find another program or file, or none.
     pub fn name_of_bytes(&self, bytes: &[u8]) -> std::result::Result<String, String> {
         cobaltite_core::util::decode_strict_with(bytes, self.source_encoding.as_deref())
+    }
+
+    /// The name of a program in these bytes, as [`Program::name_of_bytes`], or the number of a routine of the library,
+    /// `X"91"` (`cobaltite_rules::libraries::called_name`), without the spaces and NULs around it.
+    pub fn called_name(&self, bytes: &[u8]) -> std::result::Result<String, String> {
+        let name = cobaltite_rules::libraries::called_name(bytes, self.library, |b| self.name_of_bytes(b))?;
+        Ok(name.trim_matches([' ', '\0']).to_string())
     }
 
     /// [MF] Whether it has STICKY-LINKAGE"2", with which a parameter which a call does not pass keeps the link of the
