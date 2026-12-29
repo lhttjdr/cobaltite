@@ -2,7 +2,7 @@
 id: T1056
 title: Strings and functions - invalid forms accepted
 short: 字符串与函数：非法写法未报
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3

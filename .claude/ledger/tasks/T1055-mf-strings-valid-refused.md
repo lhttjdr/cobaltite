@@ -2,7 +2,7 @@
 id: T1055
 title: Strings and functions - valid forms refused or wrong
 short: 字符串与函数：合法写法被拒
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 6
