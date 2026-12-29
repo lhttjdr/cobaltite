@@ -938,14 +938,15 @@ pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max
     ctx.fail(&text)
 }
 
-/// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`.
+/// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`, from `least` to `max`: see
+/// [`statements::occurrences`].
 #[no_mangle]
-pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, max: u64, name: u32) -> u64 {
+pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, least: u64, max: u64, is_point: bool, name: u32) -> u64 {
     let ctx = &mut *ctx;
     if ctx.skips() {
         return 0;
     }
-    match statements::occurrences(integer(ctx, h), max, ctx.text(name)) {
+    match statements::occurrences(integer(ctx, h), least, max, is_point, ctx.text(name)) {
         Ok(n) => n as u64,
         Err(text) => ctx.fail(&text),
     }

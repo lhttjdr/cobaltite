@@ -885,6 +885,7 @@ impl Lowerer<'_> {
         let Value::Operand(operand) = value else { return unsupported(node) };
         let (size, from) = match operand {
             Operand::Item(place) if by == By::Reference => {
+                let place = self.passed_whole(place);
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
             }
             // Its bytes as they are.

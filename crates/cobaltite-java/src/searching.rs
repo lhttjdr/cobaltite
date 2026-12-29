@@ -21,6 +21,11 @@ impl<'a> Translator<'a> {
                 _ => None,
             })
             .collect();
+        for o in self.operations(s) {
+            if let Operation::CheckOccurrences { cut, name } = o {
+                self.check_counts(name, cut)?;
+            }
+        }
         let is_all = upper(s).starts_with("SEARCH ALL");
         // The index, and the number of occurrences, or what that is computed from first.
         let (index, highest, counter): (&'a Place, &'a Expression, Option<&'a Place>) = if is_all {

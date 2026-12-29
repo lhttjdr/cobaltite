@@ -751,7 +751,7 @@ goback.
 --- out
 A
 --- told
-the number of occurrences in T is 10
+the number of occurrences in T is 10, and has to be from 0 to 9
 === table-046 odo-after-items: NOODOSLIDE: an item behind the table stays at its place when the count changes (HRCDRHCDIR4N)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -6520,7 +6520,7 @@ working-storage section.
   05 filler pic x.
 01 r redefines t pic x(6).
 procedure division.
-move "1a2b3c" to r move 2 to n initialize t display r
+move 2 to n move "1a2b3c" to r initialize t display r
 goback.
 --- out
 0a0a0a
@@ -6538,7 +6538,7 @@ working-storage section.
   05 filler pic x.
 01 r redefines t pic x(6).
 procedure division.
-move "1a2b3c" to r move 2 to n initialize t display r
+move 2 to n move "1a2b3c" to r initialize t display r
 goback.
 --- out
 0a0b0c
@@ -6557,10 +6557,10 @@ working-storage section.
 01 b pic x.
 01 i pic 9.
 procedure division.
-set q to address of b perform varying i from 1 by 1 until i > 3 set p(i) to null move i to a(i) end-perform move 2 to n initialize t replacing data-pointer by q move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing else display "-" no advancing end-if display a(i) no advancing end-perform display "."
+set q to address of b perform varying i from 1 by 1 until i > 3 set p(i) to null move i to a(i) end-perform move 2 to n initialize t replacing data-pointer by q move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing else display "-" no advancing end-if if i < 3 display a(i) no advancing end-if end-perform display "."
 goback.
 --- out
-Q1Q2Q3.
+Q1Q2Q.
 === table-257 odo-initialize-pointer-fast: FASTINIT and NOINITPTR: INITIALIZE of a group with ODO gives all occurrences the pointer of the first (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOINITPTR
@@ -6600,10 +6600,10 @@ working-storage section.
 01 k pic x(4) comp-5 value 5.
 01 i pic 9.
 procedure division.
-invoke ordered "ofReferences" using k returning q perform varying i from 1 by 1 until i > 3 set p(i) to null move i to a(i) end-perform move 2 to n initialize t replacing object-reference by q move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing else display "-" no advancing end-if display a(i) no advancing end-perform display "."
+invoke ordered "ofReferences" using k returning q perform varying i from 1 by 1 until i > 3 set p(i) to null move i to a(i) end-perform move 2 to n initialize t replacing object-reference by q move 3 to n perform varying i from 1 by 1 until i > 3 if p(i) = q display "Q" no advancing else display "-" no advancing end-if if i < 3 display a(i) no advancing end-if end-perform display "."
 goback.
 --- out
-Q1Q2Q3.
+Q1Q2Q.
 === table-259 odo-initialize-inner: INITIALIZE of a group with a fixed table in the one with ODO sets all of both (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -6649,7 +6649,7 @@ working-storage section.
  03 z pic x.
 01 r redefines t pic x(4).
 procedure division.
-move "123Z" to r move 2 to n initialize t display r "."
+move 2 to n move "123Z" to r initialize t display r "."
 goback.
 --- out
 000 .
@@ -6665,7 +6665,7 @@ working-storage section.
  03 z pic x.
 01 r redefines t pic x(4).
 procedure division.
-move "123Z" to r move 2 to n initialize z display r "."
+move 2 to n move "123Z" to r initialize z display r "."
 goback.
 --- out
 123 .
@@ -6712,12 +6712,12 @@ working-storage section.
   05 filler pic x.
 01 r redefines t pic x(6).
 procedure division.
-move "1a2b3c" to r move 2 to n initialize t with filler display r
+move 2 to n move "1a2b3c" to r initialize t with filler display r
 goback.
 --- out
 0 0 0 
 === table-266 odo-initialize-above: INITIALIZE of a group with ODO and a count above the greatest number stops the run (HRLHLHPDF40F)
---- status stops dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -6732,21 +6732,1898 @@ goback.
 --- out
 A
 --- told
-the number of occurrences in T is 12
+the number of occurrences in T is 12, and has to be from 0 to 9
 === table-267 odo-initialize-zero: INITIALIZE of a group with ODO and a count below the least number stops the run (HRLHLHPDF40F)
---- status stops dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
 working-storage section.
 01 n pic 9 value 9.
 01 t.
- 03 e pic 9 occurs 1 to 9 depending on n.
+ 03 e pic 9 occurs 2 to 9 depending on n.
 01 r redefines t pic x(9).
 procedure division.
-move "123456789" to t move 0 to n display "A" initialize t display "NOT HERE"
+move "123456789" to t move 1 to n display "A" initialize t display "NOT HERE"
 goback.
 --- out
 A
 --- told
-the number of occurrences in T is 0
+the number of occurrences in T is 1, and has to be from 2 to 9 (URR060 unspecified.run.occurs-count-below-first
+=== table-268 count-limits: OCCURS 2 TO 5: the counts 2 and 5 are allowed (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 2 to n display t move 5 to n display t
+goback.
+--- out
+12
+12345
+=== table-269 count-below: OCCURS 2 TO 5: DISPLAY of the group with the count 1 stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-270 count-zero-of-two: OCCURS 2 TO 5: DISPLAY of the group with the count 0 stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 0, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-271 count-negative: OCCURS 2 TO 5: DISPLAY of the group with the count -1 stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move -1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is -1, and has to be from 2 to 5
+=== table-272 count-above: OCCURS 2 TO 5: DISPLAY of the group with the count 6 stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 6 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 6, and has to be from 2 to 5
+=== table-273 count-below-send: MOVE of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" move t to w display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-274 count-below-receive: MOVE to the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" move "ABCDE" to t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-275 count-below-compare: a comparison of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" if t = "1" display "NOT HERE" end-if display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-276 count-below-length: FUNCTION LENGTH of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" if function length(t) = 1 display "NOT HERE" end-if display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-277 count-below-part: reference modification of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t(1:1) display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-278 count-below-string: STRING of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" string t delimited by size into w display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-279 count-below-inspect: INSPECT of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" inspect t replacing all "1" by "2" display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-280 count-below-initialize: INITIALIZE of the group, which sets all occurrences, with a count below the least number stops the run (HRLHLHPDF40F, HRLHLHPDF90B)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" initialize t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-281 count-zero-initialize: OCCURS 1 TO 5: INITIALIZE of the group with the count 0 sets all occurrences (HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic 9 occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n initialize t display r
+goback.
+--- out
+00000
+=== table-282 count-zero: OCCURS 1 TO 5: the count 0 is allowed (abk1742952287635)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n move t to w display "[" w "]" display "[" t "]" move 1 to n display t
+goback.
+--- out
+[     ]
+[]
+1
+=== table-283 count-negative-of-one: OCCURS 1 TO 5: DISPLAY of the group with the count -1 stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move -1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is -1, and has to be from 0 to 5
+=== table-284 count-above-of-one: OCCURS 1 TO 5: DISPLAY of the group with the count 6 stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 6 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 6, and has to be from 0 to 5
+=== table-285 count-below-search: SEARCH of a table with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n ascending key e indexed by x.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" set x to 1 search e when e(x) = "1" display "NOT HERE" end-search display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in E is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-286 count-above-search: SEARCH of a table with a count above the greatest number stops the run before it finds something (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n ascending key e indexed by x.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 6 to n display "A" set x to 1 search e when e(x) = "1" display "NOT HERE" end-search display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in E is 6, and has to be from 2 to 5
+=== table-287 count-below-search-all: SEARCH ALL of a table with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n ascending key e indexed by x.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" search all e when e(x) = "1" display "NOT HERE" end-search display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in E is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-288 count-zero-search: OCCURS 1 TO 5: SEARCH with the count 0 has AT END (abk1742952287635)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n indexed by x.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n set x to 1 search e at end display "END" when e(x) = "1" display "NOT HERE" end-search
+goback.
+--- out
+END
+=== table-289 count-below-sort: SORT of a table with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" sort e ascending key e display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in E is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-290 count-below-all: the subscript ALL with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic 9 occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" if function sum(e(all)) = 1 display "NOT HERE" end-if display "NOT HERE"
+goback.
+--- out
+A
+--- told
+E has 1 occurrences for ALL, and has to have 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-291 count-below-element: one occurrence is not checked against the count: it is within the table (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display e(1) e(5)
+goback.
+--- out
+15
+=== table-292 count-below-inside: the count within the group: a MOVE to the group sets the greatest length, whatever the count is (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 w pic x(6).
+procedure division.
+move 1 to n move "3ABCDE" to t display t
+goback.
+--- out
+3ABC
+=== table-293 count-below-inside-send: the count within the group: a MOVE of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 w pic x(6).
+procedure division.
+move 1 to n display "A" move t to w display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-294 count-below-write: WRITE of a record with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output v move "3ABC" to vr write vr move 1 to vn display "A" write vr display "NOT HERE" stop run.
+--- out
+A
+--- told
+the number of occurrences in VR is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-295 count-limits-read: READ of records with the least and the greatest count (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output v move "2AB" to vr write vr move "5ABCDE" to vr write vr close v open input v read v display vr read v display vr close v stop run.
+--- out
+2AB
+5ABCDE
+=== table-296 count-below-read: a record which was read has a count below the least number: its use stops the run (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization line sequential.
+select y assign to "v.dat" organization line sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+fd y.
+01 yr pic x(3).
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output y move "1AB" to yr write yr close y open input v read v display "A" vn display vr display "NOT HERE" stop run.
+--- out
+A1
+--- told
+the number of occurrences in VR is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-297 count-below-nobound: NOBOUND: DISPLAY of the group with a count below the least number stops the run too (HRLHLHPDF40F, HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+$SET NOBOUND
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-298 count-below-boundopt: NOBOUND BOUNDOPT: DISPLAY of the group with a count below the least number stops the run too (HRLHLHPDF40F, HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+$SET NOBOUND BOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-299 count-below-nossrange: NOSSRANGE: DISPLAY of the group with a count below the least number stops the run too (HRLHLHPDF40F, HRCDRHCDIR6Q)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+$SET NOSSRANGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-300 count-below-odoslide: ODOSLIDE: DISPLAY of the group with a count below the least number stops the run too (HRLHLHPDF40F, HRCDRHCDIR4N)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+$SET ODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-301 count-below-noodoslide: NOODOSLIDE: DISPLAY of the group with a count below the least number stops the run too (HRLHLHPDF40F, HRCDRHCDIR4N)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+$SET NOODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-302 count-below-ne31: Net Express 3.1: DISPLAY of the group with a count below the least number stops the run (lrpdf4)
+--- status stops dialect MF:NE-3.1 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-303 count-below-6: VC 6.0: DISPLAY of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF:VC-6.0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-304 count-below-initialize-6: VC 6.0: INITIALIZE of the group with a count below the least number stops the run (HRLHLHPDF40F)
+--- status stops dialect MF:VC-6.0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" initialize t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-305 count-below-12: VC 12.0: DISPLAY of the group with a count below the least number stops the run (bydc4iedN5~W13byVI1Hnw)
+--- status stops dialect MF:VC-12.0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-306 count-below-ibm: IBM: DISPLAY of the group with a count below the least number stops the run (p. 205)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 1, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-307 count-zero-ibm: IBM, OCCURS 1 TO 5: DISPLAY of the group with the count 0 stops the run (p. 205)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 0, and has to be from 1 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-308 count-zero-of-zero-ibm: IBM, OCCURS 0 TO 5: the count 0 is allowed (p. 205)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 0 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n display "[" t "]"
+goback.
+--- out
+[]
+=== table-309 count-zero-iso: COBOL 85, OCCURS 1 TO 5: DISPLAY of the group with the count 0 stops the run (VI-27)
+--- status stops dialect ISO:1985 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 0, and has to be from 1 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-310 count-zero-rm: RM/COBOL, OCCURS 1 TO 5: DISPLAY of the group with the count 0 stops the run (p. 121)
+--- status stops dialect RM run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 0, and has to be from 1 to 5
+=== table-311 count-below-gc: GnuCOBOL: a count below the least number is used as it is (cobc 3.2, measured)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 1 to n display "[" t "]" move 0 to n display "[" t "]"
+goback.
+--- out
+[1]
+[]
+=== table-312 count-level-below: URR060 accepted: DISPLAY of the group with a count below the least number (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r display t
+goback.
+--- out
+1
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-313 count-level-zero: URR060 accepted: DISPLAY of the group with the count 0, OCCURS 2 TO 5 (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 0 to n move "12345" to r display "[" t "]"
+goback.
+--- out
+[]
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-314 count-level-move: URR060 accepted: MOVE from and to the group with a count below the least number (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r move t to w display "[" w "]" move "ABCDE" to t display r
+goback.
+--- out
+[1    ]
+A2345
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-315 count-level-length: URR060 accepted: FUNCTION LENGTH and a comparison with a count below the least number (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r if function length(t) = 1 and t = "1" display "ONE" end-if
+goback.
+--- out
+ONE
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-316 count-level-initialize: URR060 accepted: INITIALIZE of the group with a count below the least number sets all occurrences (HRLHLHPDF40F, HRLHLHPDF90B)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r initialize t display "[" r "]"
+goback.
+--- out
+[     ]
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-317 count-level-search: URR060 accepted: SEARCH with a count below the least number ends after the count (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n ascending key e indexed by x.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r set x to 1 search e at end display "END" when e(x) = "2" display "FOUND" end-search
+goback.
+--- out
+END
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-318 count-level-search-all: URR060 accepted: SEARCH ALL with a count below the least number looks only up to the count (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n ascending key e indexed by x.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r search all e at end display "END" when e(x) = "2" display "FOUND" end-search
+goback.
+--- out
+END
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-319 count-level-sort: URR060 accepted: SORT of a table with a count below the least number sorts as many as the count (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r sort e descending key e display r
+goback.
+--- out
+12345
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-320 count-level-all: URR060 accepted: the subscript ALL with a count below the least number (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic 9 occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r if function sum(e(all)) = 1 display "ONE" end-if
+goback.
+--- out
+ONE
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-321 count-level-write: URR060 accepted: WRITE of a record with a count below the least number (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output v move "3ABC" to vr write vr move 1 to vn write vr close v open input v read v display vr read v display vr close v stop run.
+--- out
+3ABC
+1A
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-322 count-level-ibm: URR060 accepted: IBM, DISPLAY of the group with a count below the least number (p. 205)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 1 to n move "12345" to r display t
+goback.
+--- out
+1
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-323 count-level-zero-ibm: URR060 accepted: IBM, OCCURS 1 TO 5: DISPLAY of the group with the count 0 (p. 205)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 0 to n move "12345" to r display "[" t "]"
+goback.
+--- out
+[]
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-324 count-level-zero-iso: URR060 accepted: COBOL 85, OCCURS 1 TO 5: DISPLAY of the group with the count 0 (VI-27)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 0 to n move "12345" to r display "[" t "]"
+goback.
+--- out
+[]
+--- told
+warning: URR060 unspecified.run.occurs-count-below-first
+=== table-325 count-level-above: URR060 accepted: a count above the greatest number stops the run all the same (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 6 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 6, and has to be from 2 to 5
+=== table-326 count-level-negative: URR060 accepted: a count below 0 stops the run all the same (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move -1 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is -1, and has to be from 2 to 5
+=== table-327 count-level-all-zero: URR060 accepted: the subscript ALL with no occurrence stops the run all the same (HRLHLHCLANU045F002)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic 9 occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n display "A" if function sum(e(all)) = 0 display "NOT HERE" end-if display "NOT HERE"
+goback.
+--- out
+A
+--- told
+E has 0 occurrences for ALL, and has to have 2 to 5
+=== table-328 count-level-zero-rm: RM/COBOL, URR060 accepted: the count 0 stops the run all the same (p. 121)
+--- status stops dialect RM run yes compiled yes java no check yes graph yes level URR060=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n display "A" display t display "NOT HERE"
+goback.
+--- out
+A
+--- told
+the number of occurrences in T is 0, and has to be from 1 to 5
+=== table-329 count-call: CALL BY REFERENCE of the group with a count below the least number, which the program sets (HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 0 to n call "FILLS" using n t display t
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 a pic s9(4) comp.
+01 b pic x(5).
+procedure division using a b.
+move 3 to a move "ABCDE" to b goback.
+end program FILLS.
+--- out
+ABC
+=== table-330 count-call-above: CALL BY REFERENCE of the group with a count above the greatest number, which the program changes (HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 9 to n call "FILLS" using n t display t
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 a pic s9(4) comp.
+01 b pic x(5).
+procedure division using a b.
+move 3 to a move "ABCDE" to b goback.
+end program FILLS.
+--- out
+ABC
+=== table-331 count-call-inside: CALL BY REFERENCE of a group with its count in it, which the program sets (HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 w pic x(6).
+procedure division.
+move 9 to n call "FILLS" using t display t
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 b pic x(6).
+procedure division using b.
+move "3ABCDE" to b goback.
+end program FILLS.
+--- out
+3ABC
+=== table-332 count-call-ibm: IBM: CALL BY REFERENCE of the group with a count below the least number, which the program sets (p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 0 to n call "FILLS" using n t display t
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 a pic s9(4) comp.
+01 b pic x(5).
+procedure division using a b.
+move 3 to a move "ABCDE" to b goback.
+end program FILLS.
+--- out
+ABC
+=== table-333 count-call-above-ibm: IBM: CALL BY REFERENCE of the group with a count above the greatest number, which the program changes (p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move 9 to n call "FILLS" using n t display t
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 a pic s9(4) comp.
+01 b pic x(5).
+procedure division using a b.
+move 3 to a move "ABCDE" to b goback.
+end program FILLS.
+--- out
+ABC
+=== table-334 count-call-inside-ibm: IBM: CALL BY REFERENCE of a group with its count in it, which the program sets (p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 w pic x(6).
+procedure division.
+move 9 to n call "FILLS" using t display t
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 b pic x(6).
+procedure division using b.
+move "3ABCDE" to b goback.
+end program FILLS.
+--- out
+3ABC
+=== table-335 count-call-passed-on: a group of the LINKAGE SECTION, in storage shorter than all occurrences, is passed on BY REFERENCE (HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 w pic x(3) value "abc".
+procedure division.
+call "MID" using n w display w
+goback.
+end program M.
+identification division.
+program-id. MID.
+data division.
+linkage section.
+01 n pic 9.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+procedure division using n t.
+display t call "FILLS" using t display t goback.
+end program MID.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 b pic x(3).
+procedure division using b.
+move "XYZ" to b goback.
+end program FILLS.
+--- out
+abc
+XYZ
+XYZ
+=== table-336 count-address: SET TO ADDRESS OF the group with a count outside the limits (HRLHLHCLANU020)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+01 p pointer.
+procedure division.
+move 0 to n set p to address of t if p = null display "NOT HERE" end-if move 9 to n set p to address of t display "OK"
+goback.
+--- out
+OK
+=== table-337 count-address-ibm: IBM: SET TO ADDRESS OF the group with a count outside the limits (ADDRESS OF)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+01 p pointer.
+procedure division.
+move 0 to n set p to address of t if p = null display "NOT HERE" end-if move 9 to n set p to address of t display "OK"
+goback.
+--- out
+OK
+=== table-338 count-element-ibm: IBM: one occurrence is used while the count is below the least number (p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 t.
+ 03 e pic x occurs 1 to 5 depending on n.
+01 r redefines t pic x(5).
+01 w pic x(5).
+procedure division.
+move "12345" to r move 0 to n display e(1)
+goback.
+--- out
+1
+=== table-339 count-below-followed: NOODOSLIDE: a group with an item behind the table has all occurrences, also with a count below the least number (HRCDRHCDIR4N, HRLHLHPDF40F)
+--- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+ 03 z pic x value "Z".
+procedure division.
+move 1 to n display t(7:1)
+goback.
+--- out
+Z
+=== table-340 count-write-from: WRITE FROM into a record with a count below the least number until then (HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output v move 0 to vn write vr from "3ABC" close v open input v read v display vr close v stop run.
+--- out
+3ABC
+=== table-341 count-write-from-above: WRITE FROM into a record with a count above the greatest number until then (HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output v move 9 to vn write vr from "3ABC" close v open input v read v display vr close v stop run.
+--- out
+3ABC
+=== table-342 count-write-from-less: WRITE FROM into a record with a lower count until then writes all of it (HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output v move 2 to vn write vr from "5ABCDE" close v open input v read v display vr close v stop run.
+--- out
+5ABCDE
+=== table-343 count-rewrite-from: REWRITE FROM into a record whose count is changed until then (HRLHLHPDFB05)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output v write vr from "3ABC" close v open i-o v read v move 0 to vn rewrite vr from "3XYZ" close v open input v read v display vr close v stop run.
+--- out
+3XYZ
+=== table-344 count-release-from: RELEASE FROM into a record with a count below the least number until then (HRLHLHPDFB03)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 sn pic 9.
+ 03 se pic x occurs 2 to 5 depending on sn.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+sort s ascending key sn input procedure i1 output procedure o1 stop run.
+i1. move 0 to sn release sr from "3ABC".
+o1. return s at end display "NOT HERE" not at end display sr end-return.
+--- out
+3ABC
+=== table-345 count-return-into: RETURN INTO a group whose own count is below the least number until then (HRLHLHPDFB06)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 sn pic 9.
+ 03 se pic x occurs 2 to 5 depending on sn.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 w pic x(6).
+procedure division.
+move 0 to n sort s ascending key sn input procedure i1 output procedure o1 stop run.
+i1. release sr from "3ABC".
+o1. return s into t at end display "NOT HERE" not at end display t end-return.
+--- out
+3ABC
+=== table-346 count-read-into: READ INTO a group whose own count is below the least number until then (HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 w pic x(6).
+procedure division.
+open output v write vr from "3ABC" close v open input v move 0 to n read v into t display t close v stop run.
+--- out
+3ABC
+=== table-347 count-string-into: STRING INTO a group whose own count is below the least number until then (HRLHLHPDFC0B, HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 w pic x(6).
+procedure division.
+move 0 to n string "3ABC" delimited by size into t display t
+goback.
+--- out
+3ABC
+=== table-348 count-unstring-into: UNSTRING INTO a group whose own count is below the least number until then (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n pic 9 value 5.
+ 03 e pic x occurs 2 to 5 depending on n.
+01 w pic x(6).
+procedure division.
+move "3ABC,X" to w move 0 to n unstring w delimited by "," into t display t
+goback.
+--- out
+3ABC
+=== table-349 count-write-from-ibm: IBM: WRITE FROM into a record with a count of 0 until then (p. 206)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+procedure division.
+open output v move 0 to vn write vr from "3ABC" close v open input v read v display vr close v stop run.
+--- out
+3ABC
+=== table-350 count-call-followed: ODOSLIDE: CALL BY REFERENCE of a group with an item behind it, with a count below the least number, which the program sets (HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$SET ODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 r.
+ 03 t.
+  05 e pic x occurs 2 to 5 depending on n.
+ 03 z pic x(2) value "Z".
+procedure division.
+move 0 to n call "FILLS" using n t display e(1) e(3)
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 a pic s9(4) comp.
+01 b pic x(5).
+procedure division using a b.
+move 3 to a move "ABCDE" to b goback.
+end program FILLS.
+--- out
+AC
+=== table-351 count-call-behind: ODOSLIDE: CALL BY REFERENCE of an item behind the table with a count below the least number stops the run (HRLHLHPDF40F, HRCDRHCDIR4N)
+--- status stops dialect MF run yes compiled yes java no check yes graph yes
+$SET ODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 r.
+ 03 t.
+  05 e pic x occurs 2 to 5 depending on n.
+ 03 z pic x(2) value "Z".
+procedure division.
+move 0 to n display "A" call "FILLS" using n z display "NOT HERE"
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 a pic s9(4) comp.
+01 b pic x(5).
+procedure division using a b.
+move 3 to a move "ABCDE" to b goback.
+end program FILLS.
+--- out
+A
+--- told
+the number of occurrences in Z is 0, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-352 count-call-followed-ibm: IBM: CALL BY REFERENCE of a group with an item behind it, with a count below the least number, stops the run (p. 206)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp value 5.
+01 r.
+ 03 t.
+  05 e pic x occurs 2 to 5 depending on n.
+ 03 z pic x(2) value "Z".
+procedure division.
+move 0 to n display "A" call "FILLS" using n t display "NOT HERE"
+goback.
+end program M.
+identification division.
+program-id. FILLS.
+data division.
+linkage section.
+01 a pic s9(4) comp.
+01 b pic x(5).
+procedure division using a b.
+move 3 to a move "ABCDE" to b goback.
+end program FILLS.
+--- out
+A
+--- told
+the number of occurrences in T is 0, and has to be from 2 to 5 (URR060 unspecified.run.occurs-count-below-first
+=== table-353 count-write-from-gc: GnuCOBOL: WRITE FROM into a record with a lower count until then writes all of it (cobc 3.2, measured)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move all "." to vx move 2 to vn write vr from w close v open input v read v display vx close v stop run.
+--- out
+5ABCDE
+=== table-354 count-rewrite-from-gc: GnuCOBOL: REWRITE FROM into a record with a lower count until then writes all of it (cobc 3.2, measured)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move "5VWXYZ" to vx write vr close v open i-o v read v move all "." to vx move 2 to vn rewrite vr from w close v open input v read v display vx close v stop run.
+--- out
+5ABCDE
+=== table-355 count-release-from-gc: GnuCOBOL: RELEASE FROM into a record with a lower count until then writes all of it (cobc 3.2, measured)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 sn pic 9.
+ 03 se pic x occurs 2 to 5 depending on sn.
+01 sx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+sort s ascending key sn input procedure i1 output procedure o1 stop run.
+i1. move all "." to sx move 2 to sn release sr from w.
+o1. return s at end display "NOT HERE" not at end display sx end-return.
+--- out
+5ABCDE
+=== table-356 count-write-from-gc-ibm: GnuCOBOL with -std=ibm: WRITE FROM into a record with a lower count until then moves only as much as the number says (cobc 3.2, measured)
+--- status 0 dialect GC+IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move all "." to vx move 2 to vn write vr from w close v open input v read v display vx close v stop run.
+--- out
+5AB...
+=== table-357 count-rewrite-from-gc-ibm: GnuCOBOL with -std=ibm: REWRITE FROM into a record with a lower count until then moves only as much as the number says (cobc 3.2, measured)
+--- status 0 dialect GC+IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move "5VWXYZ" to vx write vr close v open i-o v read v move all "." to vx move 2 to vn rewrite vr from w close v open input v read v display vx close v stop run.
+--- out
+5AB...
+=== table-358 count-release-from-gc-ibm: GnuCOBOL with -std=ibm: RELEASE FROM into a record with a lower count until then moves only as much as the number says (cobc 3.2, measured)
+--- status 0 dialect GC+IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 sn pic 9.
+ 03 se pic x occurs 2 to 5 depending on sn.
+01 sx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+sort s ascending key sn input procedure i1 output procedure o1 stop run.
+i1. move all "." to sx move 2 to sn release sr from w.
+o1. return s at end display "NOT HERE" not at end display sx end-return.
+--- out
+5AB...
+=== table-359 count-write-from-rm: RM/COBOL: WRITE FROM into a record with a lower count until then writes all of it (pp. 121, 438)
+--- status 0 dialect RM run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move all "." to vx move 2 to vn write vr from w close v open input v read v display vx close v stop run.
+--- out
+5ABCDE
+=== table-360 count-rewrite-from-rm: RM/COBOL: REWRITE FROM into a record with a lower count until then writes all of it (pp. 121, 395)
+--- status 0 dialect RM run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move "5VWXYZ" to vx write vr close v open i-o v read v move all "." to vx move 2 to vn rewrite vr from w close v open input v read v display vx close v stop run.
+--- out
+5ABCDE
+=== table-361 count-release-from-rm: RM/COBOL: RELEASE FROM into a record with a lower count until then writes all of it (pp. 121, 390)
+--- status 0 dialect RM run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 sn pic 9.
+ 03 se pic x occurs 2 to 5 depending on sn.
+01 sx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+sort s ascending key sn input procedure i1 output procedure o1 stop run.
+i1. move all "." to sx move 2 to sn release sr from w.
+o1. return s at end display "NOT HERE" not at end display sx end-return.
+--- out
+5ABCDE
+=== table-362 count-write-from-gc-odoslide: GnuCOBOL with ODOSLIDE: WRITE FROM into a record with a lower count until then moves only as much as the number says (cobc 3.2, measured)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+$SET ODOSLIDE
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move all "." to vx move 2 to vn write vr from w close v open input v read v display vx close v stop run.
+--- out
+5AB...

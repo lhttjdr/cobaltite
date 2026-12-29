@@ -581,6 +581,9 @@ pub enum Operation {
     FreeRecordLocks,
     /// SET LAST EXCEPTION TO OFF.
     ForgetException,
+    /// Ends the run if the number of occurrences of the table `name` is none which it can have. For statements which need
+    /// it for something else than the length of a place: SEARCH, and INITIALIZE of all occurrences.
+    CheckOccurrences { cut: Cut, name: String },
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
     /// SET for an object reference, to the object of another one or to none. With a class the
@@ -860,8 +863,11 @@ pub struct Every {
 
 #[derive(Clone, Debug)]
 pub struct Table {
-    /// The number of occurrences, from 1 to `max`.
+    /// The number of occurrences, from `least`, which is not 0, to `max`.
     pub count: Expression,
+    pub least: u64,
+    /// Whether a count below `least` is the point URR060.
+    pub is_point: bool,
     pub max: u64,
     /// Bytes from one occurrence to the next.
     pub stride: usize,
@@ -1074,13 +1080,17 @@ pub struct Slides {
 }
 
 /// What a table leaves out of a group: all occurrences after `count`, which is
-/// from 0 to `max`, and what is left out `within` each of the others.
+/// from `least` to `max`, and what is left out `within` each of the others.
 #[derive(Clone, Debug)]
 pub struct Cut {
     pub count: Expression,
     pub max: u64,
-    /// As OCCURS says, which is not looked at when the length is found.
+    /// As OCCURS says, for the shortest length there can be.
     pub min: u64,
+    /// The least count, with which the program goes on: see `run.occurs-count`.
+    pub least: u64,
+    /// Whether a count below `least` is the point URR060.
+    pub is_point: bool,
     pub stride: usize,
     /// The count is in the group itself.
     pub is_inside: bool,

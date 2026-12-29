@@ -20,6 +20,7 @@ The item after `INITIALIZE` has `OCCURS DEPENDING ON`, or an item in it has:
 
 - All other dialects do what they did.
 - If the item after `DEPENDING ON` is in the group, all occurrences are set wherever it is executed, as before.
+- The number of occurrences has to be one which `OCCURS` allows, also where all are set: [which these are](occurs-count.md).
 - From Net Express 4.0 to 6.0 the page has a rule which forbids such an item, and another which tells how many occurrences are set. Cobaltite follows the second; the compiler may refuse the program.
 
 ## Example

@@ -134,6 +134,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Divide { .. }
             | Operation::Display { .. }
             | Operation::Fill { .. }
+            | Operation::CheckOccurrences { .. }
             | Operation::Open { .. }
             | Operation::Close { .. }
             | Operation::Read { .. }
@@ -208,6 +209,7 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
         }
         Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
         Operation::Fill { to, .. } => inside(to, &mut out),
+        Operation::CheckOccurrences { cut: c, .. } => cut(c, &mut out),
         // It puts nothing into storage and writes the record, which the MOVE of FROM before it
         // filled: RELEASE ... FROM is "MOVE identifier-1 TO record-name-1" and then the RELEASE
         // ("RELEASE statement", FROM phrase, p. 430 of the Language Reference of 6.4).
@@ -593,7 +595,7 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
         // The check of a reference after RETURNING, which changes nothing.
         Operation::SetObject { returned: true, .. } => Vec::new(),
         Operation::SetObject { to, .. } | Operation::SetClass { to, .. } => vec![to],
-        Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
+        Operation::Pause { .. } | Operation::CheckOccurrences { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
         // EXEC SQL: what it puts into storage the interpreter, compiled programs and Java put through
         // `bytes_mut` of their SQL storage (`Memory`), which forgets the marks of those bytes there, and
         // only of those; a host variable which gets nothing, as one for a NULL or after NOT FOUND, keeps

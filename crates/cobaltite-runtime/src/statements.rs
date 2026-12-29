@@ -525,11 +525,21 @@ pub fn in_class(bytes: &[u8], class: &[u8]) -> bool {
     bytes.iter().all(|b| class.contains(b))
 }
 
-/// How many occurrences a table has which OCCURS DEPENDING ON: `n` is the value of the count.
-pub fn occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+/// How many occurrences a table has which OCCURS DEPENDING ON: `n` is the value of the count, which can be from `least` to `max`.
+/// `is_point`: whether one from 0 to below `least` is the point URR060.
+pub fn occurrences(n: Option<i128>, least: u64, max: u64, is_point: bool, name: &str) -> Result<usize, String> {
     let n = n.unwrap_or(-1);
-    if !(0..=max as i128).contains(&n) {
-        return Err(format!("the number of occurrences in {name} is {n}, and has to be from 0 to {max}"));
+    within(n, 0, least, max, is_point, || format!("the number of occurrences in {name} is {n}, and has to be from {least} to {max}"))
+}
+
+/// The number of occurrences `n`, which can be from `least` to `max`, or from `lowest` where the point URR060 is accepted;
+/// else the text of `place`.
+fn within(n: i128, lowest: i128, least: u64, max: u64, is_point: bool, place: impl Fn() -> String) -> Result<usize, String> {
+    if !(least as i128..=max as i128).contains(&n) {
+        if !is_point || n < lowest || n > max as i128 {
+            return Err(place());
+        }
+        crate::number::below_first_count(place)?;
     }
     Ok(n as usize)
 }
@@ -558,13 +568,10 @@ pub fn style(rules: &cobaltite_rules::RunRules) -> Style {
 }
 
 /// How many occurrences the subscript ALL goes through in a table, where `n` is the value of
-/// its count.
-pub fn all_occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+/// its count, which can be from `least` to `max`. `is_point`: whether one from 1 to below `least` is the point URR060.
+pub fn all_occurrences(n: Option<i128>, least: u64, max: u64, is_point: bool, name: &str) -> Result<usize, String> {
     let n = n.unwrap_or(0);
-    if !(1..=max as i128).contains(&n) {
-        return Err(format!("{name} has {n} occurrences for ALL, and has to have 1 to {max}"));
-    }
-    Ok(n as usize)
+    within(n, 1, least, max, is_point, || format!("{name} has {n} occurrences for ALL, and has to have {least} to {max}"))
 }
 
 /// The offsets of all that the subscript ALL stands for, with one more table of `n`

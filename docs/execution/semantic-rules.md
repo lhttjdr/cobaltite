@@ -619,7 +619,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 75 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 76 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -657,7 +657,7 @@ standard.
 
 ### Micro Focus
 
-[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 72 of the 75, most
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 73 of the 76, most
 from the manuals of Visual COBOL 8.0 and with its default directives.
 
 - Each tells the page where it is.
@@ -717,6 +717,11 @@ Twelve rules have values which are only for Micro Focus:
 - `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
   - `"by-records"`: as `"all-records"`, but `RECORD CONTAINS` with one number does not give records
     which are described with different lengths the same one (`RECMODE"OSVS"`, HRCDRHCDIR5H).
+- `occurs-count`: which values the item after `DEPENDING ON` can have where the length of the group or the whole table is used. With any other value the run ends ([who is affected](../using/occurs-count.md)). A number from 0 to below the first is the point `URR060` with the first two values, so `--unspecified URR060=unguaranteed` lets it be used.
+  - `"in-range"`: from the first number of `OCCURS` to the second (Enterprise COBOL 6.4 Language Reference, p. 205; X3.23-1985, VI-27).
+  - `"zero-for-one"`: the same, and 0 where the first number is 1 (Micro Focus, HRLHLHPDF40F and the example of abk1742952287635).
+  - `"in-range-or-ends"`: as `"in-range"`, where the manual names an error for any other number, so no point (RM/COBOL, LRM p. 121 and error 102 of the User's Guide).
+  - `"up-to-maximum"`: from 0 to the second number (GnuCOBOL without `-debug`, measured).
 - `initialize-depending`: how many occurrences `INITIALIZE` of a group with `OCCURS DEPENDING ON` sets if the item with their number is outside the group.
   - `"as-receiver"`: as many as `MOVE` to the group, up to the number (GnuCOBOL, measured; RM/COBOL, LRM p. 335; Micro Focus from Net Express 4.0 and Server Express 4.0 SP1 to 6.0, HRLHLHPDF90B). With `ODOSLIDE` of Micro Focus it is refused as `URR059`.
   - `"forbidden"`: refused, for an occurrence of the table too (Micro Focus before that, lrpdf9; X3.23-1985, VI-91).
@@ -986,7 +991,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](../dialects/compatibility/READ
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 52 of the 75 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 53 of the 76 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

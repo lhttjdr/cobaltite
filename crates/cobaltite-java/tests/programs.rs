@@ -510,7 +510,6 @@ fn what_is_refused() {
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
     refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
-    refused(&table.replace("N PIC 9", "N PIC S9"), "DISPLAY G.", "whose length depends on an item with a sign");
     let after = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n 05 E PIC X(3).";
     for statement in ["DISPLAY G.", "MOVE 'a' TO G.", "DISPLAY E.", "MOVE 'a' TO E."] {
         refused(after, statement, "as its place or length depends on an OCCURS DEPENDING ON which is not at the end");

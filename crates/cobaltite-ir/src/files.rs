@@ -1298,7 +1298,7 @@ impl Lowerer<'_> {
                         },
                         _ => record.kind.clone(),
                     };
-                    Place { kind, cut: Some(Box::new(Cut { count, max, min: 0, stride: 1, is_inside: false, within: Vec::new() })), ..record.clone() }
+                    Place { kind, cut: Some(Box::new(Cut { count, max, min: 0, least: 0, is_point: false, stride: 1, is_inside: false, within: Vec::new() })), ..record.clone() }
                 }
                 // What was read can be more than is described.
                 (&[one], Some(f)) if !is_as_described && self.around(program).is_some_and(|(_, l)| {
@@ -1468,10 +1468,13 @@ impl Lowerer<'_> {
         if let Some(from) = from {
             let value = self.operand(&from)?;
             // NOIOCONV of Micro Focus: WRITE FROM is a move of groups (HRCDRHCDIR3U).
+            // "MOVE identifier-1 TO record-name-1" (Enterprise COBOL 6.4 Language Reference, WRITE statement; HRLHLHPDFC0E, HRLHLHPDFB05): the
+            // record is a receiver, whatever number of occurrences it has until then.
+            let to = self.received(record.clone(), &name)?;
             let moves_groups = !self.program.settings.flags.io_conv && s.is_node_named("writeStatement");
             match value {
-                Operand::Item(p) if moves_groups => self.move_to(Operand::Item(as_group(p)), vec![(as_group(record.clone()), from)], s)?,
-                value => self.move_to(value, vec![(record.clone(), from)], s)?,
+                Operand::Item(p) if moves_groups => self.move_to(Operand::Item(as_group(p)), vec![(as_group(to), from)], s)?,
+                value => self.move_to(value, vec![(to, from)], s)?,
             }
         }
         Ok((file, record))

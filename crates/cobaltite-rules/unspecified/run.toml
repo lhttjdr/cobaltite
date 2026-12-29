@@ -190,3 +190,17 @@ values = ["as-receiver"]
 [URR059.unguaranteed]
 value = "as-receiver"
 why = "the general rule of the same page: as many occurrences as a MOVE to the item sets (HRLHLHPDF90B)"
+
+# Acts while a program runs, where the length of the group or the whole table is used. RM/COBOL names an error for it (102), so
+# it is no point there. A number below 0 or above the second one is none either: the table has no such occurrences.
+[URR060]
+name = "unspecified.run.occurs-count-below-first"
+class = "undefined"
+scope = "ISO"
+what = "the use of a group with a table with OCCURS DEPENDING ON, or of the whole table, while the number of occurrences is below the first number of OCCURS, in the dialects of Micro Focus and IBM and in COBOL 85"
+searched = "HRLHLHPDF40F, general rule 4b, the same in every edition of Micro Focus, and X3.23-1985, VI-27 (the value must fall within the range, without a consequence); p. 205 of the Language Reference of Enterprise COBOL 6.4 (the behavior is undefined) (docs/evidence/README.md#occurs-count)"
+values = ["as-it-is"]
+
+[URR060.unguaranteed]
+value = "as-it-is"
+why = "the group has as many occurrences as the item after DEPENDING ON says, as for a number which is allowed"

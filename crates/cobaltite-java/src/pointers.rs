@@ -169,7 +169,8 @@ impl<'a> Translator<'a> {
             Address::Of(p) => {
                 let Some(item) = p.item else { return self.no(format!("the address of {}", p.name)) };
                 let record = self.record_of(item);
-                let view = self.area_of(item, p)?;
+                // Where it starts does not depend on the number of occurrences in it.
+                let view = self.area_of(item, &Place { cut: None, ..p.clone() })?;
                 let name = crate::encoded::quoted_text(&p.name);
                 if self.based_records().contains(&record) {
                     let area = self.area_name(record)?;

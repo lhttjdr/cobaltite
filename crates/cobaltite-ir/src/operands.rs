@@ -235,11 +235,15 @@ impl Lowerer<'_> {
         let (up, _) = self.around(owner.id).expect("it is this one or around it");
         let mut tables = Vec::new();
         for ((table, stride, max), _) in owner.tables(item)?.into_iter().zip(&all).filter(|(_, all)| **all) {
-            let count = match owner.program.items[table].occurs {
-                Some(o) if o.variable => Expression::Item(self.seen(owner.depending_on(table, &node)?, up)),
-                _ => Expression::Number(Decimal::new(max as i128, 0)),
+            let (count, least, is_point) = match owner.program.items[table].occurs {
+                Some(o) if o.variable => {
+                    self.needs("run.occurs-count", &node)?;
+                    let least = self.rules.occurs_count.least(o.min.unwrap_or(0)).max(1);
+                    (Expression::Item(self.seen(owner.depending_on(table, &node)?, up)), least, self.rules.occurs_count.below_is_point())
+                }
+                _ => (Expression::Number(Decimal::new(max as i128, 0)), 1, false),
             };
-            tables.push(Table { count, max, stride });
+            tables.push(Table { count, least, is_point, max, stride });
         }
         Ok(Every { place, tables, all })
     }
@@ -247,7 +251,11 @@ impl Lowerer<'_> {
     /// What is changed by a statement. A group which has the number of its
     /// occurrences in it gets all it has room for, unless something is after it.
     pub fn target(&self, node: &Rc<Tree>) -> Result<Place> {
-        let mut place = self.changeable(node)?;
+        self.received(self.changeable(node)?, node)
+    }
+
+    /// `place` as a receiver: see [`Self::target`]. Also for the record which WRITE, REWRITE and RELEASE get by FROM.
+    pub(crate) fn received(&self, mut place: Place, node: &Tree) -> Result<Place> {
         if self.after_table() == Some(AfterTable::MovesAsGnuCobol) {
             return Ok(place);
         }
@@ -268,9 +276,23 @@ impl Lowerer<'_> {
         Ok(place)
     }
 
+    /// `place` where only its storage counts and not its length, as BY REFERENCE of CALL: a group with an OCCURS DEPENDING ON
+    /// has all it has room for, wherever the number is, "therefore, the object of the OCCURS DEPENDING ON clause does not need
+    /// to be set" (Enterprise COBOL 6.4 Language Reference, p. 206), and Micro Focus gives the program which is called the same
+    /// storage (HRLHLHPDF804). IBM says that only of a group which nothing follows; Micro Focus has no such condition. Where the
+    /// group itself is behind a table, its place still follows from the number there.
+    pub(crate) fn passed_whole(&self, place: Place) -> Place {
+        match place.part.is_none() && (self.program.settings.rules.mf_odoslide() || !self.is_followed(&place)) {
+            true => without_counts(place),
+            false => place,
+        }
+    }
+
     /// What INITIALIZE changes: all that a group with the number of its
-    /// occurrences in it has room for, and where `run.initialize-depending` says so one with the number elsewhere too.
-    pub fn initialized(&self, node: &Rc<Tree>) -> Result<Place> {
+    /// occurrences in it has room for, and where `run.initialize-depending` says so one with the number elsewhere too. That
+    /// number is not in the place then, but has to be one of the table all the same: what is left out by it.
+    pub fn initialized(&self, node: &Rc<Tree>) -> Result<(Place, Option<Box<crate::Cut>>)> {
+        let mut unused = None;
         let mut place = self.changeable(node)?;
         let name = &place.name;
         self.can_initialize(&place, node)?;
@@ -292,9 +314,9 @@ impl Lowerer<'_> {
             if self.is_followed(&place) {
                 return error(node, format!("not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, and something after it"));
             }
-            place.cut = None;
+            unused = place.cut.take().filter(|_| is_outside);
         }
-        Ok(place)
+        Ok((place, unused))
     }
 
     /// Whether the dialect has INITIALIZE for the item at `place`, if it or one in it has OCCURS DEPENDING ON
@@ -1331,4 +1353,29 @@ pub(crate) fn shape(e: &mut Expression, wanted: u32, most: u32) -> Form {
             *form
         }
     }
+}
+
+/// `place` without a look at the numbers of occurrences in it, for what needs only where it starts. In storage which another
+/// program or an address gives, which can be shorter than the table has room for, only what is there without any occurrence
+/// has to be in it.
+pub(crate) fn without_counts(mut place: Place) -> Place {
+    let is_given = matches!(place.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_));
+    let none = |c: &mut Cut| {
+        c.count = Expression::Number(Decimal::new(0, 0));
+        (c.least, c.is_point) = (0, false);
+        c.within.clear();
+    };
+    match is_given {
+        true => {
+            place.cut.iter_mut().for_each(|c| none(c));
+            place.slides.iter_mut().flat_map(|s| &mut s.size).for_each(none);
+        }
+        false => {
+            place.cut = None;
+            place.slides.iter_mut().for_each(|s| s.size.clear());
+            // Neither its place nor its length depends on a number then.
+            place.slides = place.slides.filter(|s| !s.before.is_empty() || s.strides.iter().any(|s| !s.is_empty()));
+        }
+    }
+    place
 }

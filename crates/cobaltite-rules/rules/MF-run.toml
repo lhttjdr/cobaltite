@@ -152,6 +152,12 @@ set-condition = "as-value"
 # A GO TO out of the range takes nothing off it: the error 154, "PERFORM nested too deeply", "usually results if you have
 # used GO TO to jump out of the range of a PERFORM" (emrunt of Server Express 2.0).
 performs-left = "stay-active"
+# The value of data-name-1 "must fall within the range of integer-1 through integer-2" (HRLHLHPDF40F, general rule 4b; the same in
+# language-reference-35.htm of COBOL for UNIX 5.0, lrpdf4 of Object COBOL 4.1 and Net Express 3.0, lhpdf40f of Server Express
+# and the page of 12.0). The example of JSON PARSE sets 0 for a table which "occurs 1 to 5" (abk1742952287635, cpb1742952288102), so 0
+# is taken where integer-1 is 1. No directive changes it: BOUND (HRCDRHCDIR1H), BOUNDOPT (HRCDRHCDIR1I) and SSRANGE (HRCDRHCDIR6Q) are
+# for subscripts, indexes and reference modification, ODOSLIDE (HRCDRHCDIR4N) for what is behind the table.
+occurs-count = "zero-for-one"
 # "The description of the data item referenced by identifier-1 or any items subordinate to identifier-1 cannot contain the
 # DEPENDING phrase of the OCCURS clause", and no rule tells how many occurrences would be set: language-reference-55.htm of COBOL
 # for UNIX 5.0, lrpdf9 of Object COBOL 4.1, Net Express 3.0 and 3.1, and Server Express 1.0 to 2.2. See `since` at the end.
@@ -427,6 +433,7 @@ initialize-depending = "all"
 "run.abbreviated-not" = "manual"
 "run.set-condition" = "manual"
 "run.performs-left" = "manual"
+"run.occurs-count" = "manual"
 "run.initialize-depending" = "manual"
 "run.accept" = "manual"
 "run.screens" = "manual"

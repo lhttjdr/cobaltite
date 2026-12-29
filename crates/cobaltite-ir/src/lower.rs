@@ -2122,7 +2122,7 @@ impl<'a> Lowerer<'a> {
             Some(_) if !within.is_empty() => {
                 let l = self.layout(id, name)?;
                 let count = Expression::Number(cobaltite_runtime::Decimal::new(l.occurrences as i128, 0));
-                vec![Cut { count, max: l.occurrences, min: l.occurrences, stride: l.size as usize, is_inside: false, within }]
+                vec![Cut { count, max: l.occurrences, min: l.occurrences, least: 0, is_point: false, stride: l.size as usize, is_inside: false, within }]
             }
             _ => within,
         })
@@ -2153,10 +2153,14 @@ impl<'a> Lowerer<'a> {
             around = items[i].parent;
         }
         let layout = self.layout(table, name)?;
+        let min = items[table].occurs.and_then(|o| o.min).unwrap_or(0).min(layout.occurrences);
+        self.needs("run.occurs-count", name)?;
         Ok(Cut {
             count: Expression::Item(count),
             max: layout.occurrences,
-            min: items[table].occurs.and_then(|o| o.min).unwrap_or(0).min(layout.occurrences),
+            min,
+            least: self.rules.occurs_count.least(min),
+            is_point: self.rules.occurs_count.below_is_point(),
             stride: layout.size as usize,
             is_inside: around.is_some(),
             within: Vec::new(),

@@ -1886,6 +1886,9 @@ impl<'a> Machine<'a> {
                 *self.switch_of_program(*number) = Some(*on);
                 self.set_by_program(*number);
             }
+            Operation::CheckOccurrences { cut, name } => {
+                self.left_out(std::slice::from_ref(cut), name)?;
+            }
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
@@ -2196,7 +2199,7 @@ impl<'a> Machine<'a> {
     fn left_out(&self, cuts: &[Cut], name: &str) -> Result1<usize> {
         let mut all = 0;
         for cut in cuts {
-            let n = statements::occurrences(self.memory.counting(|| self.evaluate(&cut.count))?.to_integer(), cut.max, name).map_err(Problem::Text)?;
+            let n = statements::occurrences(self.memory.counting(|| self.evaluate(&cut.count))?.to_integer(), cut.least, cut.max, cut.is_point, name).map_err(Problem::Text)?;
             all += cut.max as usize * cut.stride - n * (cut.stride - self.left_out(&cut.within, name)?);
         }
         Ok(all)

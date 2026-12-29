@@ -513,6 +513,105 @@ fn initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/occurs-count.md`: a number of occurrences below the first number of OCCURS ends the run, by the dialect, and what the page says
+/// to write (HRLHLHPDF40F; abk1742952287635; Enterprise COBOL 6.4 Language Reference, p. 205; X3.23-1985 VI-27; cobc 3.2).
+#[test]
+fn numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f() {
+    let (pages, source) = guide("occurs-count.md", "cobol");
+    // The first block is the setting of a project, the second the rule file; the second program has its number set by a CALL.
+    let (_, setting) = guide("occurs-count.md", "toml");
+    let second = |kind: &str| {
+        let blocks = pages.each_ref().map(|p| p.split(&format!("```{kind}\n")).nth(2).unwrap().split_once("```").unwrap().0);
+        assert!(blocks.iter().all(|b| *b == blocks[0]), "{kind}");
+        blocks[0].to_string()
+    };
+    let (toml, calls) = (second("toml"), second("cobol"));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("occurs-count-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let shows = |name: &str, args: &[&str], source: &str, line: &str| {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, args, &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end_matches(['\r', '\n']) == line, "{name}: {}", shown(&o));
+        }
+    };
+    let ends = |name: &str, args: &[&str], source: &str, message: &str| {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))), "{message}");
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, args, &[]) {
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message), "{name}: {}", shown(&o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains("(URR060 "), "{name}: {}", shown(&o));
+        }
+    };
+    // The setting which the page names first.
+    let accepted = "--unspecified URR060=unguaranteed";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{accepted}`")) && p.contains(&format!("cobaltite run --dialect IBM {accepted} shows.cbl"))));
+    let warns = |name: &str, args: &[&str], source: &str, line: &str| {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, &[args, &["--unspecified", "URR060=unguaranteed"]].concat(), &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end_matches(['\r', '\n']) == line, "{name}: {}", shown(&o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains("warning: URR060 "), "{name}: {}", shown(&o));
+        }
+    };
+    let (below, none) = ("the number of occurrences in AMOUNTS is 1, and has to be from 2 to 5", "the number of occurrences in AMOUNTS is 0, and has to be from 1 to 5");
+    let changed = |a: &str, b: &str| {
+        assert!(source.contains(a), "{a}");
+        source.replace(a, b)
+    };
+    let zero = |least: &str| changed("occurs 2 to 5", least).replace("move 1 to used", "move 0 to used");
+    for (name, dialect, set) in [("mf", "MF", "MF"), ("mf-ne", "MF:NE-5.1", "MF"), ("ibm", "IBM", "IBM"), ("iso", "ISO:1985", "ISO1985")] {
+        // Of this version the storage rules are not known: the program names those which it takes.
+        let args: &[&str] = if name == "mf-ne" { &["--dialect", dialect, "--rules", "MF"] } else { &["--dialect", dialect] };
+        ends(name, args, &source, below);
+        match set {
+            "MF" => shows(&format!("{name}-zero"), &args, &zero("occurs 1 to 5"), "amounts "),
+            _ => {
+                ends(&format!("{name}-zero"), &args, &zero("occurs 1 to 5"), none);
+                warns(&format!("{name}-zero-accepted"), &args, &zero("occurs 1 to 5"), "amounts ");
+            }
+        }
+        warns(&format!("{name}-accepted"), &args, &source, "amounts 1");
+        // Nothing has to be accepted where the program which is called sets the number, or FROM.
+        assert!(pages.iter().all(|p| p.contains("`amounts 123`") && p.contains("`write line-out from \"3123\"`")));
+        shows(&format!("{name}-call"), &args, &calls, "amounts 123");
+        let line_out = ["01 line-out.", "03 used pic 9.", "03 amount pic 9 occurs 2 to 5 depending on used."];
+        assert!(line_out.iter().all(|l| pages.iter().all(|p| p.contains(&format!("`{l}`")))));
+        let writes = format!(
+            "       identification division.\n       program-id. shows.\n       environment division.\n       input-output section.\n       file-control.\n           select o assign to \"o.dat\".\n       data division.\n       file section.\n       fd o.\n       {}\n          {}\n          {}\n       procedure division.\n           open output o.\n           move 0 to used.\n           write line-out from \"3123\".\n           close o.\n           open input o.\n           read o.\n           display \"line \" line-out.\n           close o.\n           stop run.\n",
+            line_out[0], line_out[1], line_out[2]
+        );
+        shows(&format!("{name}-from"), &args, &writes, "line 3123");
+        // What the page says to write: the least number, a condition, or a rule file.
+        assert!(pages.iter().all(|p| p.contains("`occurs 0 to 5 depending on used`") && p.contains("`if used >= 2`")));
+        shows(&format!("{name}-least"), &args, &zero("occurs 0 to 5"), "amounts ");
+        let condition = "           if used >= 2\n             display \"amounts \" amounts\n           else\n             display \"few\"\n           end-if.";
+        shows(&format!("{name}-if"), &args, &changed("           display \"amounts \" amounts.", condition), "few");
+        let rules = work.join(format!("{name}.toml"));
+        fs::write(&rules, toml.replace("\"RM\"", &format!("\"{set}\""))).unwrap();
+        shows(&format!("{name}-rules"), &["--rules", rules.to_str().unwrap(), "--dialect", dialect], &source, "amounts 1");
+    }
+    shows("gc", &["--dialect", "GC"], &source, "amounts 1");
+    shows("gc-call", &["--dialect", "GC"], &calls, "amounts 123");
+    // The setting in a project, and RM/COBOL, for which only the rule file serves (Java has not yet its signs).
+    let cobaltite = |folder: &str, project: &str, args: &[&str]| {
+        let folder = work.join(folder);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("shows.cbl"), &source).unwrap();
+        if !project.is_empty() {
+            fs::write(folder.join("cobaltite.toml"), project).unwrap();
+        }
+        Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(args).arg("shows.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+    };
+    let project = "[project]\nsources = [\".\"]\n\n[source]\ndialect = \"ibm\"\n\n".to_string() + &setting;
+    let o = cobaltite("project", &project, &["--project", "."]);
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "amounts 1" && String::from_utf8_lossy(&o.stderr).contains("warning: URR060 "), "{}", shown(&o));
+    let o = cobaltite("rm", "", &["--dialect", "RM", "--unspecified", "URR060=unguaranteed"]);
+    let errors = String::from_utf8_lossy(&o.stderr).into_owned();
+    assert!(!o.status.success() && o.stdout.is_empty() && errors.contains(below) && !errors.contains("URR060"), "{}", shown(&o));
+    let rules = work.join("rm.toml");
+    fs::write(&rules, &toml).unwrap();
+    let o = cobaltite("rm-rules", "", &["--dialect", "RM", "--rules", rules.to_str().unwrap()]);
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "amounts 1", "{}", shown(&o));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/java-go-to.md`: GO TO out of WHEN of SEARCH and out of ON EXCEPTION of a CALL of a program which is not there goes to its
 /// paragraph in Java too (HRLHLHPDFC01, HRLHLHPDF804).
 #[test]

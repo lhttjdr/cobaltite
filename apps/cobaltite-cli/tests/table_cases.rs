@@ -20,6 +20,9 @@ mod native;
 mod parallel;
 
 const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+/// The rules of RM/COBOL have none for these questions of files, which a user has to answer.
+const FILES_OF_RM: &str = "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\n\
+    length-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n";
 
 struct Case {
     title: String,
@@ -103,13 +106,23 @@ fn table_cases() {
     fs::create_dir_all(&runtime).unwrap();
     let rules = work.join("unix-mf.toml");
     fs::write(&rules, RULES).unwrap();
+    let files_of_rm = work.join("files-rm.toml");
+    fs::write(&files_of_rm, FILES_OF_RM).unwrap();
     let cases = cases();
     assert!(cases.len() > 200, "{} cases", cases.len());
     let cobaltite = |command: &str, case: &Case, folder: &Path| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-        c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect);
+        // GC+IBM is a standard of GnuCOBOL: the rules of cobc with -std=ibm.
+        let (dialect, standard) = case.dialect.split_once('+').map_or((case.dialect.as_str(), None), |(d, _)| (d, Some(&case.dialect)));
+        c.arg(command).args(["--format", "FREE", "--dialect", dialect]);
+        if let Some(standard) = standard {
+            c.arg("--rules").arg(format!("{dialect},{standard}"));
+        }
         if case.dialect.starts_with("MF") {
             c.arg("--rules").arg(&rules);
+        }
+        if case.dialect == "RM" {
+            c.arg("--rules").arg(&files_of_rm);
         }
         // The graph is the same at each level: analyze has no such option.
         if let Some(level) = case.level.as_ref().filter(|_| command != "analyze") {

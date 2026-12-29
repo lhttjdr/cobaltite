@@ -223,7 +223,7 @@ impl<'a> Lowerer<'a> {
             let length = self.counter(name, 9);
             let size = (longest * width).min(most);
             let count = Expression::Item(length);
-            let cut = Some(Box::new(Cut { count, max: size as u64, min: 0, stride: 1, is_inside: false, within: Vec::new() }));
+            let cut = Some(Box::new(Cut { count, max: size as u64, min: 0, least: 0, is_point: false, stride: 1, is_inside: false, within: Vec::new() }));
             let kind = Rc::new(if width == 2 { Kind::National } else { Kind::Text });
             let place = Place { cut, kind, ..self.temporary(name, size) };
             self.registers.push((name, place));
@@ -994,7 +994,8 @@ impl<'a> Lowerer<'a> {
                         return error(node, format!("{} cannot be in what JSON PARSE changes", p.name));
                     }
                 }
-                Some(Table { count, max: layout.occurrences, stride: layout.size as usize })
+                // JSON and XML look only at the greatest number.
+                Some(Table { count, least: 1, is_point: false, max: layout.occurrences, stride: layout.size as usize })
             }
             _ => None,
         };

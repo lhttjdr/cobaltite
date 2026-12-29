@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
-use cobaltite_ir::{Advance, Area, Condition, End, Expression, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Advance, Area, Condition, Cut, End, Expression, Given, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_semantics as sem;
 use cobaltite_semantics::{DataItem, Definition, Outcome};
 
@@ -349,6 +349,7 @@ fn operation(o: &mut Operation, f: Change) {
             place(remainder, f);
         }
         Operation::Switch { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException => {}
+        Operation::CheckOccurrences { cut, .. } => counts(cut, f),
         Operation::Pause { text } => operand(text, f),
         Operation::Print { lines, text, .. } => {
             expression(lines, f);
@@ -491,6 +492,12 @@ fn place(p: &mut Place, f: Change) {
     p.subscripts.iter_mut().for_each(|s| expression(&mut s.value, f));
     p.cut.iter_mut().for_each(|c| expression(&mut c.count, f));
     p.part.iter_mut().for_each(|p| part(p, f));
+}
+
+/// The items with the numbers of occurrences.
+fn counts(c: &mut Cut, f: Change) {
+    expression(&mut c.count, f);
+    c.within.iter_mut().for_each(|c| counts(c, f));
 }
 
 fn part(p: &mut Part, f: Change) {

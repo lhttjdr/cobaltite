@@ -660,6 +660,11 @@ impl Translator<'_> {
             out.push("    /** [MF] UAR013, for the digits of a binary item beyond its picture, moved to characters or compared with them. */".into());
             out.push(format!("    static final String[] {} = {{{}}};", crate::texts::POINT_BEYOND_PICTURE, self.decided_point("UAR013")));
         }
+        if out.iter().any(|l| l.contains(crate::texts::POINT_BELOW_FIRST_COUNT)) {
+            out.push(String::new());
+            out.push("    /** URR060, for a number of occurrences below the first number of OCCURS DEPENDING ON. */".into());
+            out.push(format!("    static final String[] {} = {{{}}};", crate::texts::POINT_BELOW_FIRST_COUNT, self.decided_point("URR060")));
+        }
         if self.is_called() {
             catch_go_back(&mut out);
         } else {

@@ -400,15 +400,6 @@ final class CobolMarkup {
 
     // -- bytes ---------------------------------------------------------------------------------------------------
 
-    /** `statements::occurrences`: how many occurrences the table at the end of `name` has, for its length. */
-    static int occurrences(BigDecimal count, long max, String name) {
-        BigInteger n = count.stripTrailingZeros().scale() > 0 ? BigInteger.ONE.negate() : count.toBigInteger();
-        if (n.signum() < 0 || n.compareTo(BigInteger.valueOf(max)) > 0) {
-            throw wrong("the number of occurrences in " + name + " is " + n + ", and has to be from 0 to " + max);
-        }
-        return n.intValueExact();
-    }
-
     /** The bytes of `item`, which are in `area`: ends the run if some of them are not known, as the interpreter does. */
     private static byte[] bytes(Item item, Cobol.Area area) {
         String why = Cobol.unknownWhy(area);

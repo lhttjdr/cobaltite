@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Area, Condition, Cut, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Signs, Repr, SignPlace, Source};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
@@ -223,6 +223,12 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     out
 }
 
+/// The items with the numbers of occurrences, and what these depend on.
+fn counts<'p>(c: &'p Cut, out: &mut Vec<&'p Place>) {
+    expression(&c.count, out);
+    c.within.iter().for_each(|c| counts(c, out));
+}
+
 /// The places of an operation.
 pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
     match o {
@@ -245,6 +251,7 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
         }
         Operation::Display { items, .. } | Operation::Cancel { programs: items } => items.iter().for_each(|i| operand(i, out)),
         Operation::Fill { to, .. } | Operation::Accept { to, .. } => place(to, out),
+        Operation::CheckOccurrences { cut, .. } => counts(cut, out),
         Operation::String { items, into, pointer } => {
             for (item, delimiter) in items {
                 operand(item, out);

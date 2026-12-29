@@ -68,6 +68,7 @@ fn run_rules_from_the_manuals() {
     assert_eq!(r.quote_is_apostrophe, Some(false)); // LRM p. 25
     assert_eq!(r.inspects_by_phrase, Some(false)); // LRM p. 340
     assert_eq!(r.sets_varying_to_index, Some(false)); // LRM p. 398, rule 8b
+    assert_eq!(r.occurs_count, Some(cobaltite_rules::OccursCount::InRangeOrEnds)); // LRM p. 121; UG, error 102
     assert_eq!(r.initialize_depending, Some(cobaltite_rules::InitializeDepending::AsReceiver)); // LRM p. 335, rule 7
     assert_eq!(r.display_has_exceptions, Some(false)); // LRM pp. 279, 301, 303, 312
     assert_eq!(r.by_value, Some(ByValue::GivingByReference)); // LRM pp. 190-191, 279, 281, 283

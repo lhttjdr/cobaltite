@@ -197,7 +197,7 @@ declare void @cbl_set_switch(ptr, i32, i1 zeroext)
 declare void @cbl_accept_clock(ptr, i32, i32, ptr, i64)
 declare zeroext i1 @cbl_characters(ptr, ptr, i64, i32)
 declare zeroext i1 @cbl_like(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, i32)
-declare i64 @cbl_occurrences(ptr, i32, i64, i32)
+declare i64 @cbl_occurrences(ptr, i32, i64, i64, i1 zeroext, i32)
 declare void @cbl_fill(ptr, i64, i64, ptr, i64)
 declare void @cbl_call_begin(ptr)
 declare void @cbl_call_number(ptr, i32)
@@ -206,7 +206,7 @@ declare void @cbl_call_currency(ptr, i32)
 declare void @cbl_call_integer(ptr, i32)
 declare void @cbl_call_seconds(ptr, i32)
 declare void @cbl_every_begin(ptr)
-declare void @cbl_every_table(ptr, i32, i64, i64, i32)
+declare void @cbl_every_table(ptr, i32, i64, i64, i1 zeroext, i64, i32)
 declare void @cbl_every_texts(ptr, ptr, i64, i64, i64, i32)
 declare void @cbl_every_numbers(ptr, i32, i32, ptr, i64, i64, i64, i32)
 declare i32 @cbl_text_function(ptr, i32, i32)
@@ -1100,7 +1100,7 @@ impl<'a> Gen<'a> {
         let mut all = "0".to_string();
         for cut in cuts {
             let h = self.evaluate(&cut.count);
-            let n = self.call("i64", "cbl_occurrences", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", cut.max));
+            let n = self.call("i64", "cbl_occurrences", &format!("ptr %ctx, i32 {h}, i64 {}, i64 {}, i1 zeroext {}, i32 {name}", cut.least, cut.max, cut.is_point));
             let within = self.left_out(&cut.within, name);
             let one = self.op("sub", &cut.stride.to_string(), &within);
             let there = self.op("mul", &n, &one);
@@ -2159,6 +2159,10 @@ impl<'a> Gen<'a> {
                     self.cancel(p);
                 }
             }
+            Operation::CheckOccurrences { cut, name } => {
+                let name = self.text(name);
+                self.left_out(std::slice::from_ref(cut), name);
+            }
             Operation::Pause { text } => {
                 // What DISPLAY would show of it, which the runtime shows.
                 self.display(text);
@@ -2554,7 +2558,7 @@ impl<'a> Gen<'a> {
         self.line("call void @cbl_every_begin(ptr %ctx)");
         for t in &e.tables {
             let h = self.evaluate(&t.count);
-            self.line(format!("call void @cbl_every_table(ptr %ctx, i32 {h}, i64 {}, i64 {}, i32 {name})", t.max, t.stride));
+            self.line(format!("call void @cbl_every_table(ptr %ctx, i32 {h}, i64 {}, i64 {}, i1 zeroext {}, i64 {}, i32 {name})", t.least, t.max, t.is_point, t.stride));
         }
         let a = self.place(&e.place);
         let all = a.known.clone().unwrap_or_else(|| "-1".into());

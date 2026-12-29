@@ -33,7 +33,7 @@ pub fn places<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Opt
     let mut out = Vec::new();
     match operation {
         // What they put is put into all of their targets.
-        Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. } | Operation::Fill { .. } => out = uses(operation),
+        Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. } | Operation::Fill { .. } | Operation::CheckOccurrences { .. } => out = uses(operation),
         Operation::Switch { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Alter { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_) | Operation::Count(_) => {}
         Operation::Pause { text } => operand(text, &mut out),
         Operation::Accept { to, .. } => inside(to, &mut out),

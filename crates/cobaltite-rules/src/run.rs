@@ -83,6 +83,36 @@ pub enum IntoWithVarying {
     GroupExceptLines,
 }
 
+/// Which numbers of occurrences the item after DEPENDING ON can have where a group with the table is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum OccursCount {
+    /// Those which OCCURS has, from its first number to its second. What one below them does is told nowhere: URR060.
+    InRange,
+    /// The same, and the manual says that any other ends the run.
+    InRangeOrEnds,
+    /// The same, and 0 where the first number is 1.
+    ZeroForOne,
+    /// Any up to the second number: the first is not looked at.
+    UpToMaximum,
+}
+
+impl OccursCount {
+    /// Whether a number below [`least`](Self::least) is the point URR060. A negative one never is, nor one above the second
+    /// number: the table has no such occurrences.
+    pub fn below_is_point(self) -> bool {
+        matches!(self, OccursCount::InRange | OccursCount::ZeroForOne)
+    }
+
+    /// The least number of occurrences, where OCCURS has `min` before TO.
+    pub fn least(self, min: u64) -> u64 {
+        match self {
+            OccursCount::InRange | OccursCount::InRangeOrEnds => min,
+            OccursCount::ZeroForOne if min > 1 => min,
+            OccursCount::ZeroForOne | OccursCount::UpToMaximum => 0,
+        }
+    }
+}
+
 /// What INITIALIZE of an item with OCCURS DEPENDING ON, or with one in it, sets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum InitializeDepending {
@@ -594,6 +624,8 @@ const SELDOM_NEEDED: Run = Run {
     has_gnucobol_statuses: Some(false),
     record_lengths: Some(RecordLengths::AsDescribed),
     into_with_varying: Some(IntoWithVarying::Group),
+    // The number of occurrences of a table with OCCURS DEPENDING ON.
+    occurs_count: Some(OccursCount::InRange),
     // INITIALIZE of an item with OCCURS DEPENDING ON.
     initialize_depending: Some(InitializeDepending::AsReceiver),
     // SORT of a table.
@@ -946,6 +978,10 @@ run_rules! {
     /// so a procedure can perform itself, and only the end of the last one is looked for. Otherwise the same PERFORM
     /// executed again ends the one before and all since then.
     performs_stay: bool = "performs-left", |v| choice(v, &[("end-when-repeated", false), ("stay-active", true)]);
+    /// See [`OccursCount`].
+    occurs_count: OccursCount = "occurs-count", |v| {
+        choice(v, &[("in-range", OccursCount::InRange), ("in-range-or-ends", OccursCount::InRangeOrEnds), ("zero-for-one", OccursCount::ZeroForOne), ("up-to-maximum", OccursCount::UpToMaximum)])
+    };
     /// See [`InitializeDepending`].
     initialize_depending: InitializeDepending = "initialize-depending", |v| choice(v, &[
         ("as-receiver", InitializeDepending::AsReceiver),

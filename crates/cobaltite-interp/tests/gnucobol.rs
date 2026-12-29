@@ -1872,7 +1872,11 @@ fn lengths_by_record_contains() {
     // The shortest has as many occurrences as OCCURS has at least.
     let table = ".\n01 R. 02 C PIC 9. 02 T PIC X OCCURS 2 TO 4 DEPENDING ON C.";
     let write = "OPEN OUTPUT F MOVE '3abcd' TO R WRITE R! MOVE 1 TO C WRITE R! CLOSE F.";
-    check("", &format!("RECORD 3 TO 5{table}"), write, ("00 44 ", "0\u{4}003abc"), ("00 44 ", "0\u{8}003abc"));
+    assert_eq!(with_file("contains", ("", &format!("RECORD 3 TO 5{table}")), write, Dialect::GnuCobol), ("00 44 ".to_string(), "\0\u{4}\0\03abc".to_string()));
+    // For IBM the length of a record with fewer occurrences is the point URR060, so WRITE does not get there.
+    let (shown, bytes) = with_file("contains", ("", &format!("RECORD 3 TO 5{table}")), write, Dialect::Ibm);
+    assert!(shown.starts_with("00 the number of occurrences in R is 1, and has to be from 2 to 4 (URR060 "), "{shown}");
+    assert_eq!(bytes, "\0\u{8}\0\03abc");
     // With DEPENDING ON it is the same if no other number is given.
     let write = "OPEN OUTPUT F MOVE 2 TO N WRITE R FROM 'abc'! MOVE 4 TO N WRITE Q FROM 'defgh'! CLOSE F.";
     check("", "RECORD VARYING DEPENDING ON N.\n01 R PIC X(3).\n01 Q PIC X(5).", write, ("44 00 ", "0\u{4}00defg"), ("44 00 ", "0\u{8}00defg"));

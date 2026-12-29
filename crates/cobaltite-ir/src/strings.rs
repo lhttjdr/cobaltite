@@ -213,7 +213,11 @@ impl Lowerer<'_> {
                 }
                 continue;
             }
-            let place = self.initialized(&t)?;
+            let (place, unused) = self.initialized(&t)?;
+            // HRLHLHPDF40F, general rule 4b: also where all occurrences are set the number has to be within the range.
+            if let Some(cut) = unused {
+                self.add(Operation::CheckOccurrences { cut: *cut, name: place.name.clone() }, s);
+            }
             if place.part.is_some() && replacing.is_none() {
                 self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
                 continue;

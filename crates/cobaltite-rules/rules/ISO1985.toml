@@ -49,6 +49,8 @@ program-names = "any-case"
 inspect = "by-position"
 # (VI-125)
 search-varying = "by-one"
+# The value "must fall within the range of integer-1 through integer-2" (VI-27, general rule 3).
+occurs-count = "in-range"
 # DEPENDING is forbidden in the description of the item and of those in it (VI-91, syntax rule 4).
 initialize-depending = "forbidden"
 # It goes on until the item is full. How numbers are converted is left open (VI-71).
@@ -159,6 +161,7 @@ run = "open"
 "run.program-names" = "manual"
 "run.inspect" = "manual"
 "run.search-varying" = "manual"
+"run.occurs-count" = "manual"
 "run.initialize-depending" = "manual"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"

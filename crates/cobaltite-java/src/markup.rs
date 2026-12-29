@@ -406,7 +406,7 @@ impl<'a> Translator<'a> {
     fn markup_length(&mut self, p: &Place, cut: &Cut) -> Result<String> {
         let count = self.integer(&cut.count)?.argument();
         let fixed = self.whole_size(p) - cut.max as usize * cut.stride;
-        Ok(format!("{fixed} + {} * CobolMarkup.occurrences({count}, {}, {})", cut.stride, cut.max, quoted_text(&p.name)))
+        Ok(format!("{fixed} + {} * Cobol.occurrences({count}, {}, {}, {}, {})", cut.stride, cut.least, cut.max, crate::texts::point_of_count(cut.is_point, cut.least), quoted_text(&p.name)))
     }
 }
 

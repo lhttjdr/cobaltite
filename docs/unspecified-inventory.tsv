@@ -54,6 +54,7 @@ URR056	unspecified	none (IBM)	accepted (evidence open)	crates/cobaltite-rules/ru
 URR057	unspecified	none (RM)	accepted (evidence open)	crates/cobaltite-rules/rules/RM-run.toml:209	run.performs-left
 URR058	unspecified	cobc-3.2 (measured, but not yet executed like that)	accepted (evidence open)	crates/cobaltite-rules/rules/GC.toml:150	run.performs-left
 URR059	unknown	none (MF)	registered: refused by default; unguaranteed: as-receiver	crates/cobaltite-ir/src/operands.rs	not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, with ODOSLIDE (HRLHLHPDF90B, lrpdf9)
+URR060	undefined	none	registered: refused by default; unguaranteed: as-it-is	crates/cobaltite-runtime/src/number.rs	the number of occurrences in {name} is {n}, and has to be from {least} to {max}
 UCB001	unknown	none	refused	crates/cobaltite-cobol/src/copybooks.rs:506	not supported: {} and {} are both candidates, as the manuals do not tell whether Micro Focus tries the next extension of COPYEXT or the next folder first (HRCDRHCDIR27...
 UCB002	unknown	none	refused	crates/cobaltite-cobol/src/copybooks.rs:770	not supported: with COPYSEARCH'RM' it is not in the current folder {}, only {} is, and the page does not tell whether 'RM' looks in the copybook paths, as 'RM-EXPANDED...
 UCI001	unknown	none	refused	crates/cobaltite-description/src/cics/bms.rs:192	the character X'{bytes}' is in columns 71 and 72, so it is not known whether column 72 continues the line

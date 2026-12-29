@@ -204,6 +204,8 @@ impl Lowerer<'_> {
             return unsupported(node);
         }
         let place = self.any_place(&item)?;
+        // Where it starts does not depend on the number of occurrences in it.
+        let place = if place.part.is_none() { crate::operands::without_counts(place) } else { place };
         let owner = self.owner(&place);
         let Some(id) = place.item else { return error(node, format!("not supported: the address of {}", place.name)) };
         if !self.rules.has_gnucobol_pointers() {

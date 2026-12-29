@@ -477,7 +477,7 @@ impl Lowerer<'_> {
             self.add(Operation::Move { from: Operand::Item(from), to: vec![copy.clone()] }, node);
             return Ok(Pass::Point(to, copy));
         }
-        Ok(Pass::Point(to, place))
+        Ok(Pass::Point(to, self.passed_whole(place)))
     }
 
     /// PERFORM with arguments, or with RETURNING (GUID-FF194F09). The section says how each

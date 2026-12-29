@@ -512,6 +512,10 @@ impl<'a> Translator<'a> {
         // initialized, in the area of the group which the INITIALIZE after them is of.
         let mut copies: Vec<(&Place, &Place)> = Vec::new();
         for o in self.operations(s) {
+            if let Operation::CheckOccurrences { cut, name } = o {
+                self.check_counts(name, cut)?;
+                continue;
+            }
             if let Some(copy) = crate::areas::fast_copy(o) {
                 copies.push(copy);
                 continue;

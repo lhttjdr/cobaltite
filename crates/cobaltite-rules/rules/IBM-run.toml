@@ -61,6 +61,10 @@ abbreviated-not = "before-simple-operators"
 set-condition = "as-value"
 # A PERFORM must not be executed within itself; what one left by a GO TO does is not told.
 performs-left = "end-when-repeated"
+# The value of the object of DEPENDING ON "must fall within the range of integer-1 through integer-2", and "the behavior is undefined if
+# the value of the object is outside of the range" (OCCURS DEPENDING ON clause, p. 205 of the Language Reference of 6.4, p. 210 of 6.5).
+# So the limits are of the manual, and a smaller number from 0 on is the point URR060.
+occurs-count = "in-range"
 # "You cannot use the INITIALIZE statement to initialize a variably-located item or a variable-length item" (INITIALIZE statement,
 # p. 351 of the Language Reference of 6.4, p. 360 of 6.5, the same from 4.1 on); a variable-length item is "a group item that
 # contains a table described with the DEPENDING phrase of the OCCURS clause" (Glossary, p. 843 and p. 864). The Programming Guide
@@ -166,6 +170,7 @@ tables = "native"
 "run.abbreviated-not" = "manual"
 "run.set-condition" = "manual"
 "run.performs-left" = "open"
+"run.occurs-count" = "manual"
 "run.initialize-depending" = "manual"
 "run.accept" = "manual"
 "run.screens" = "manual"

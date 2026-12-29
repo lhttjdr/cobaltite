@@ -1135,6 +1135,10 @@ impl<'a> Translator<'a> {
             if may_be_empty(&x.place) || copied {
                 return self.no(format!("CALL with a part of {} whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)", x.place.name));
             }
+            // All of the storage is passed, and the number of occurrences has to be one which the table can have.
+            if let Some(cut) = &x.place.cut {
+                self.check_counts(&x.place.name, cut)?;
+            }
         }
         let passed = call.arguments.iter().zip(&to.parameters).filter(|(_, p)| p.name.is_some());
         let passed: Vec<(Place, &Passing, &Parameter)> =
