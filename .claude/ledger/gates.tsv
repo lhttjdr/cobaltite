@@ -31,3 +31,13 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:13	T0886	submit	design	a70b0296274df26c6	patches/batch297/t0886/round4/design.patch on refs/join297/3; DFL-800 renumbered DFL-810 by the PM	
 2026-12-29 23:14	T1017	return	design	a9d3ad5529121b558	walk of given-away storage incomplete: ADDRESS OF to parameters, pairs, same storage, DAT002/003, INVOKE of an unknown class	
 2026-12-29 23:14	T1133	return	design	a8202402fd36e5db0	RM rows for Java not possible; check, lint, graph not told	
+2026-12-29 23:15	T0913	return	design	ab4a86f7e6d170ddd	row for names not ASCII on two lines; two refusals not named in the paragraph on check	
+2026-12-29 23:16	T1138	submit	design	a54ac9ccca3ed5251	37d2a1d7e in t1138-windows-tests	
+2026-12-29 23:17	T0886	return	design	aa2e9b8b674cbe87b	two redefining parameters: page contradicts the rows; one Java lookup missing; CALLS-1145 not designed	
+2026-12-29 23:17	T1009	submit	design	a5cee3df765e500a6	code.patch on 507ad680f: MLM-093 changed, MLM-103 to 107, three texts	
+2026-12-29 23:17	T0913	submit	design	a01d6238451c6b543	round4-design-on-join297-3.patch	
+2026-12-29 23:17	T1138	return	design	a12c2493da6b5aa05	three points in text and rows; both causes proved	
+2026-12-29 23:18	T0913	pass	design	ab4a86f7e6d170ddd	round 4	
+2026-12-29 23:18	T0913	submit	code	a01d6238451c6b543	round4-code-on-join297-3.patch	
+2026-12-29 23:18	T0913	pass	code	ab4a86f7e6d170ddd	round 4, by reading	
+2026-12-29 23:18	T1017	submit	design	a0b3be8e0af3100eb	patches/batch297/t1017/design-simple-rule.patch on refs/join297/3	

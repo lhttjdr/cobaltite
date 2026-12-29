@@ -2,13 +2,13 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: planned
+state: running
 priority: high
-size: S
+size: L
 estimate_h: 8
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0966
+branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
 progress: 0
@@ -24,12 +24,14 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 08:31 manual-researcher: case table for part (a) begun in t0997-mf-research (reading and table only).
 - 2026-12-29 09:12 manual-researcher: table corrected for Review 1, all 16 points, cfc7a55f5. No code.
 - 09:31 manual-researcher: a page says it outright that conditions end when their value is found; added to MUF-080, 108 to 111, 9fc868cae.
+- 2026-12-29 23:18 runtime-engineer: loop 1 started (design page and table for part (a), design files only).
 
 ## Time
 
 - 2026-12-29 08:31 → 08:41 manual-researcher
 - 2026-12-29 08:55 → 09:12 manual-researcher
 - (in the time of T1003)
+- 2026-12-29 23:18 → (open) runtime-engineer
 
 ## Result
 

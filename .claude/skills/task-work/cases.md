@@ -4,6 +4,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A refusal taken as 'the page says so': does the page say it, or is it ours? Then it is a point of the policy.
+- A row that says java yes for a dialect: does Java translate that dialect with its own settings (RM/COBOL: no, embedded-sign)?
+- Storage given away: can each way (CALL, PERFORM, INVOKE, ADDRESS OF) follow each other, and can a parameter get a new address?
 - A refusal for items which may lie on one another: does it ask what is certain, so that two ordinary parameters still run?
 - Items of LINKAGE that redefine another: a group as well as an elementary item, a third item, and the item passed on by CALL.
 - Storage passed on by PERFORM of a section with parameters: do lint and graph follow it as they follow a CALL?
@@ -240,6 +243,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A name which is put together or replaced: the same with a name that is not ASCII, in Shift_JIS, for each NLS_LANG (that of the source, another, not told).
 - A correction of the text of a statement: does the query of a cursor, which OPEN sends, get it too?
 - A message with two texts (the statement and what it executes): is each of them masked and cut, not only the first?
 - A new error of a FETCH: what the next FETCH of that cursor does (refused, or which row), its message, guide line and test; and whether the measurement defined the columns before or after the execute.

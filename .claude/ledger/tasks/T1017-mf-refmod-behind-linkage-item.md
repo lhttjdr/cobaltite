@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 5
@@ -12,7 +12,7 @@ branch: t1017-arguments-of-sections
 depends: []
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 85
-actual_min: 74
+actual_min: 77
 batch: 297
 ---
 
@@ -45,6 +45,8 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 
 - 2026-12-29 23:11 runtime-engineer: design and tables after review 4, no code: ~/.cobaltite/patches/batch297/t1017/design-on-join3.patch on refs/join297/3 (b2e5eb195), staged on branch t1017-arguments-of-sections. design/mf-linkage-parts.md, "Check, lint and graph": five rules, to which each row points; new rows LKP-114 to 124 and DFL-800 to 809. Seen with cobaltite.296: the false DAT001 is there for a section, INVOKE and ADDRESS OF (the last is the line of found.md on SET ADDRESS OF L). The new rows are `defect` or `no-test` without a test until the code is written. precheck.py text and notes: clean.
 
+- 2026-12-29 23:17 runtime-engineer: design and tables of the simple rule, no code: ~/.cobaltite/patches/batch297/t1017/design-simple-rule.patch on refs/join297/3 (b2e5eb195), staged on t1017-arguments-of-sections; it replaces design-on-join3.patch, which stays for T1139. LKP-114 to 136, DFL-800 to 813; changed: LKP-039, DFL-490, 491, 556, 794, 795, 797, 799. DFL-798 needs a project of its own, as others of the folder `mf` have a CALL which is not found. The code takes out the walk which is there (`Effect::behind`, `if_none_behind`, `records` and `linkage_memory` of the graph). precheck.py text and notes: clean.
+
 ## Time
 - 2026-12-29 08:27 → 08:55 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 09:39 → 09:52 grammar-engineer (docs, tests, patch, 13 min, no machine)
@@ -52,6 +54,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 22:38 → 22:46 runtime-engineer (points 1 to 8 of the review, onto refs/join297/1, no machine, 8 min)
 - 2026-12-29 22:49 → 22:51 runtime-engineer (second review, onto refs/join297/2, no machine, 2 min)
 - 2026-12-29 23:05 → 23:11 runtime-engineer (design after review 4, no code, 6 min)
+- 2026-12-29 23:14 → 23:17 runtime-engineer (design of the simple rule, no code, 3 min)
 
 ## Result
 

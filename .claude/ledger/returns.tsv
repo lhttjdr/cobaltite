@@ -532,3 +532,7 @@ batch	task	first review	cause of each return
 297	T1136	pass	design and code passed by reading; waits for 1.91.1 in the pool
 297	T1017	return	design round 5: exact walk of storage given away by CALL, PERFORM, INVOKE, ADDRESS OF incomplete in five ways
 297	T1133	return	design round 4: Java refuses every RM/COBOL program with its own settings (embedded-sign ebcdic), so the RM rows and tests expect the impossible; nothing on check, lint, graph
+297	T0913	return	round 3: no fault in the product code; a change made beside the review (check of NLS_LANG on the sent text) has no row and no test
+297	T0886	return	design round 4: SET ADDRESS OF an item with REDEFINES not designed; new refusals without a page or point; Java lookup shared_parameter_area not in the table; check --for
+297	T1138	return	design: source of the reserved characters wrong; refusal in Java on Windows without a test; a claim which the log does not prove
+297	T0913	pass	design and code passed in round 4; waits for the pool and Oracle

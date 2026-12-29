@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -219,3 +219,38 @@ To pass: correct 1 to 3, add the rows of 4 and 5 with tests, and run the group c
 ## Cause of the returns (pm, 2026-12-29 23:07)
 
 The table had one kind of data (elementary items), and Java finds the record of a parameter in at least five places, each for itself. So the design names ONE function that maps a parameter or any item to its record, used by every place, and the rows cross: kind of item (elementary, group, table) × use (SET ADDRESS OF, ADDRESS OF read, passed on, further redefinition) × run, compiled, Java.
+
+## Review 4 (RETURN)
+
+T0886 round 4, design and rows only (round4/design.patch). By reading; small programs tried with `cobaltite.296`, which lacks the new code.
+
+**Verdict: RETURN.** `Based.records` with `gives_address` is the right design, and it answers my points 1 to 5 of round 3. To change:
+
+1. **CALLS-1145 (your question): the design is not enough.** It has only a "Not yet" sentence and one row.
+   - The refusal is crates/cobaltite-ir/src/pointers.rs:193, for every dialect. Micro Focus also allows any level 01 or 77 of the LINKAGE SECTION (HRLHLHPDFC03, format 3 and 4), with no word against REDEFINES, so MF needs its own decision and row. GnuCOBOL can be measured.
+   - `redefining_parameter` leaves out the use of B itself (`i != only`), so the design must say when B alone makes the area based.
+   - Rows needed for SET ADDRESS OF B: B the parameter; A the parameter; both; two redefining parameters; neither; then ALLOCATE B and BY REFERENCE ADDRESS OF B; run, compiled, Java; one graph row. With only B set, A itself stays refused (p. 264: B's object is not made usable by B).
+
+2. **CALLS-1141 (MF): no page says so.** HRLHLHPDFC03 says only that the storage of identifier-1 is then at the new address. HRLHLHPDF307 does not bear on it, as A and B are both in USING. CALLS-1144 cites the same HRLHLHPDFC03 for "B is where A is".
+   - Source must read "ours: no page tells it". Make it a point of the policy (default and non-default level tested), or say why it is a fixed refusal.
+   - It stops a program that runs: `CALL "S" USING X X Y`, header `USING A B C`, shows `abcdabcd`, `12341234` in 296, for MF and IBM (/tmp/claude-1000/s/124976812947/scratchpad/t886r/m1.cbl). The design must name it as affected; docs/using (en, zh, ja) must follow with the code.
+
+3. **CALLS-1140, 1142 (IBM) contradict the page they rest on.** If the 3.2 sentence (one register for records which redefine each other) settles 1123, 1124 and 1139, then SET ADDRESS OF A moves B too, at least with one argument for both. 1140 cites that page and says no page tells it. The table also gives A "its own argument" on a read, but 1142 has one argument only. Decide `USING A B` with two arguments and `IF ADDRESS OF A = ADDRESS OF B`: one register (p. 11) or two (p. 261), or refused as 1139. Add the row.
+
+4. **May 3.2 LR p. 11 settle the mere read for 6.4? Yes, as support, not alone.** Our rule allows an older book where the later is silent, and 6.4 p. 19 is silent. Lead with 6.4 itself: REDEFINES describes "the same computer storage area" (p. 225), and ADDRESS OF identifier-7 is the address of the item, any LINKAGE item (p. 443). Cite the old book with number and year: SC27-1408-01, September 2002. This holds for one redefining parameter; see 3 for the rest.
+
+5. **The table of places is not complete.** For run and compiled I found no lookup missing. Java:
+   - `shared_parameter_area` (crates/cobaltite-java/src/pointers.rs:64-73) compares the parameter's item with the first item of the area. It does not use `Based`, so removing the field will not show it. Confirmed with 296: IBM, `USING B`, B a group redefining A, no address used in S, `CALL "T" USING B`, T takes ADDRESS OF its parameter. `run` works; Java refuses "the address of B, a parameter of the program, which Java has as a copy" (p1.cbl; without the REDEFINES, p2.cbl, it translates). Add the place and a row; CALLS-1130 does not say that T uses the address.
+   - `tell_addresses` has a second lookup, by the record of the caller's argument (calls.rs:2459-2460), and `check_have_storage` one for the name (pointers.rs:218). The table names only the callee's side and the set. Add a row: S passes A on to a T which uses ADDRESS OF its parameter.
+
+6. **CALLS-1148 and "check and lint do not lower a program" are wrong as written.** `check --json --for run,compile,java` does report such refusals (seen with m2.cbl; docs/using/json.md). Limit the sentence to check without `--for` and lint, and add the row with `--for`.
+
+7. **Smaller rows:** SET ADDRESS OF A TO NULL, then B used; INVOKE BY REFERENCE ADDRESS OF A (in `gives_address`, no row); CALLS-1133 must give the exact message, with the name it shows for A and for B, as `Based.name` is one name for both.
+
+The FD cells (CALLS-1146, 1147) and the EIB sentence are settled. I did not re-measure cobc for 1147. DFL-810 fits the graph code as read (`storage_root`).
+
+## Cause of the returns (pm, 2026-12-29 23:17)
+
+Two causes: the PM added SET ADDRESS OF B (CALLS-1145) to a design that was finished (now T1140), and new refusals rest on pages that do not say them. Decided:
+- Two parameters that lie on one another by REDEFINES (`USING A B`), and the address of one is set or read: no page tells it for MF, and the IBM books contradict each other (one register, 3.2 LR p. 11; two arguments, 6.4 p. 261). ONE point of the policy for all of these (rows 1139 to 1144), refused by default, tested at the default and at `unguaranteed`; the guide names the programs that run today and stop.
+- One redefining parameter alone: as designed; lead with 6.4 (pp. 225, 443), the 2002 book as support.

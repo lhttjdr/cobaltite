@@ -10,6 +10,7 @@ Shared by the PM and every agent so that they work in step. Absolute path, reach
 | `tasks/T####-<slug>.md` | PM creates; the owner agent updates | One task: brief, claims, log, result |
 | `ec2.md` | Anyone using the EC2 box | Who is using the build machine right now |
 | `gates.tsv` | `gate.py`, PM only | Each hand-over, pass and return of the three loops ("Stages") |
+| `row-ids.md` | PM only | Ranges of case-table ids given to open tasks: a brief names the range, nobody takes the next free one |
 | `estimates.md` | PM only | Sizes, calibration factors, throughput, history of estimate vs actual, retrospectives |
 
 ## Task file

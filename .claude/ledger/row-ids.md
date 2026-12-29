@@ -1,0 +1,16 @@
+# Row ids taken by open tasks (PM; look here before new rows)
+
+| Area | Range | Task |
+| --- | --- | --- |
+| DFL | 800 to 819 | T1017 |
+| DFL | 820 to 829 | T0886 |
+| CALLS | 1106 to 1113 | T1118 |
+| CALLS | 1114 to 1179 | T0886 |
+| CALLS | 1180 to 1199 | T1140 |
+| LKP | 114 to 149 | T1017 |
+| NUM | 680 to 699 | T1133 |
+| PRT | 035 to 049 | T1133 |
+| PHV | 401 to 409 | T0913, T1133 (405) |
+| MLM | 103 to 119 | T1009 |
+| FILES | 1021 to 1024 | T0922 |
+| FILES | 1025 to 1029 | T1138 |

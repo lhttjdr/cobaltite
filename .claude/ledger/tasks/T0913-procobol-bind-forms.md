@@ -3,7 +3,7 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: review
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
@@ -12,8 +12,8 @@ depends: [T0870, T0912]
 claims: [apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-ir/src/syntax.rs, SQL.kg, apps/cobaltite-cli/tests/check_for.rs, apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-ir/src/syntax.rs, crates/cobaltite-rules/unspecified/sql.toml, crates/cobaltite-interp, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/unknown.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-lint, crates/cobaltite-description, CobolSql.java, CobolDatabase.java, Unspecified.java]
 size: M
 estimate_h: 5
-actual_min: 126
-progress: 85
+actual_min: 128
+progress: 88
 ---
 
 ## Brief
@@ -100,6 +100,7 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 - 2026-12-29 20:28 → 21:15 procobol-engineer: compile and test without a database
 - 2026-12-29 21:18 → 21:25 procobol-engineer: returned by the review, corrected without compiling; worktree on main
 - 2026-12-29 23:08 → 23:13 procobol-engineer: design and table after review 2; the code patch prepared, not compiled (5 min)
+- 2026-12-29 23:15 → 23:17 procobol-engineer: points of review 3 (2 min)
 
 ## Log
 - 2026-12-29 12:15 procobol-engineer: case table written; base of the worktree renewed (joined SQL tree and step 3 of T0912, tree a95cc0b06, staged). No code yet. phv039.cbl and phv042.cbl in tests/oracle-defects have `PIC C17-A(5)` and `PIC C20-X(2)` by an error of their generator: correct them when they move
@@ -232,3 +233,83 @@ T0913, second round, read only, on refs/join297/3 (tip b2e5eb195; T0913 = 83106a
 
 No scores: all points belong in this task. I changed nothing in the project.
 For `cases.md`: "A correction of the text of a statement: does the query of a cursor, which OPEN sends, get it too?"
+
+## Review 3 (RETURN)
+
+T0913, third round, read only: the two round3 patches in /home/demo/Workspaces/koopa-rs-t0913-host-groups on b2e5eb195 (its uncommitted diff has the same lines as the patches). Nothing was compiled. I did run programs with `cobaltite.296`, the state before this correction.
+
+**The NLS_LANG question**
+- **Can it stop a program that runs today? No, by reading.** The check removes every host name from the text first (`bound`), and `is_host_char` counts every non-ASCII character as part of a name. So the inserted names (`:GRP.項目`) leave nothing behind, and the rest of the text is unchanged. It can only refuse less. Rust and Java read the same text.
+- **It does change a result: it removes a wrong refusal.** Source in Shift_JIS, `VALUES (:集団.` / `項目)`, or the same name in a cursor's query at OPEN, with answers only:
+
+| NLS_LANG | 296 | with the patch (by reading) |
+| --- | --- | --- |
+| JA16SJIS | runs | runs |
+| AL32UTF8, JA16EUC | stops: "its text has the character 項 (U+9805) from the source" | runs |
+| not told | stops: "does not tell NLS_LANG" | runs |
+
+  On one line, `:集団.項目` runs with all four.
+- **Is there a row and a test? No.** PHV-402 and 406 and their test have ASCII names only. `static_text_not_converted_to_nls_lang_…` has no split name.
+
+**(1) design/ and rows: RETURN** (2 small points)
+1. Add a row for the case above: statement and query of a cursor, name not ASCII and on two lines, NLS_LANG of another set and not told. Expected: it runs, as host names do not go to the database. Add one sentence to "How it is sent" in `design/procobol-host-variables.md`: the check for characters other than ASCII reads the sent text.
+2. In the new paragraph on check, lint and graph, "What is only known at the statement" names the value of FOR (USQ138) and of an indicator (USQ139). It leaves out two refusals which the FOR section of the same page has: FOR below 0, which is not USQ138, and `FOR :n OPEN` of a prepared query, refused at the OPEN.
+
+The rest passes:
+- The three points of round 2 are corrected. PHV-404 names the right Java test, and PHV-402 and 403 have value tests.
+- PHV-406 agrees with 2-9 (continuation lines), 4-17 and 5-10. No page is wrong.
+- The claims on check and graph are what `groups_and_for_of_pro_cobol_4_17_7_13_usq137` tests.
+
+**(2) code: RETURN** (1 point, a missing test; no fault found in the product code)
+1. `crates/cobaltite-description/src/sql.rs:2464-2466` and `CobolSql.java:5969-5975`: no test reaches the changed behaviour. With `s.text` and `text` put back, every test would stay green.
+   - Add to `cases.rs`, which Java includes, a Shift_JIS source with `:集団.` / `項目` in VALUES and in a cursor's query, with AL32UTF8 and without NLS_LANG: it runs.
+   - Keep a neighbour that must still stop: the same statement with `'あ'` in it.
+
+Checked, no finding:
+- **Cursor's query:** `with_items` fills `substituted` at DECLARE, and OPEN sends it in Rust and Java. Prepared queries still take their own text. OpenESQL's `moreQueries` is not affected, as `with_items` is for Pro*COBOL only.
+- **Other uses of `Query::Text`:** all patterns are adapted. Answers and messages still get the program's text.
+- **Codes of characters:** they go by character, not by place, so a joined name does not shift them.
+- **Tests:** the expected values in `text_for_the_database_with_groups_4_17` are right by hand, including 1, NULL, 0, -1 for PHV-403. `hostgroups.out` agrees with the two new lines (`0`, `0 z `).
+
+**For the report:** name the table above under `Affected`. Nothing that ran now stops; some programs that stopped now run.
+
+**Only Oracle can decide:** as in round 2 (PHV-271, 301, 302, 324, 367, and the outputs of `hostgroups` and `hostfor`), now with the cursor CS in `hostgroups`.
+
+No scores: all points belong in this task. I changed nothing in the project.
+For `cases.md`: "A name which is put together or replaced: the same with a name that is not ASCII, in Shift_JIS, for each NLS_LANG (that of the source, another, not told)."
+
+## Cause of the returns (pm, 2026-12-29 23:15)
+
+A change beside the points of the review came without a row and a test. A change that is not in the design goes into it first.
+
+- 2026-12-29 23:17 procobol-engineer: points of review 3 corrected, nothing else changed; no product code changed. ~/.cobaltite/patches/batch297/t0913/round4-design-on-join297-3.patch, then round4-code-on-join297-3.patch (they replace round3); the worktree has both, uncommitted.
+  - PHV-407 and a sentence in "How it is sent"; FOR below 0 and `FOR :n OPEN` of a prepared query named in the paragraph on check, lint and graph.
+  - Test: `static_text_not_converted_to_nls_lang_...` in cases.rs, with the name on one line, after a blank and on two lines, 4 settings of NLS_LANG, and the neighbour with a literal which still stops. Not compiled.
+  - Tried with the existing debug binary, without the correction: on one line it runs, on two lines INSERT stops for the character of the name, and the neighbours (name on one line) stop for the literal, in statement and query.
+
+## Review 4 (PASS)
+
+T0913, fourth round, read only: what changed between the round3 and round4 patches (on b2e5eb195). Nothing was compiled or run. The uncommitted diff of the worktree has the same lines as the two round4 patches.
+
+**(1) design/ and rows: PASS**
+- PHV-407 has both places (VALUES, and a cursor's query at OPEN), the three NLS_LANG cases that stopped wrongly, and the neighbour that still stops. Its pages support it: 2-9 for the two lines, GUID-E8EED541 and GUID-50BE1BB8 for the text that is sent.
+- The new sentence in "How it is sent" says what `text_in_nls_lang` does now.
+- The paragraph on check now has all four refusals that only the run tells: FOR of 0, FOR below 0, `FOR :n OPEN` of a prepared query, and the value of an indicator.
+- PHV-406 and 407 are used in no other worktree and in no other patch of batch 297. No id is there twice, and each line has 9 columns.
+
+**(2) code: PASS**
+- Confirmed: no product code changed since round 3. The two code patches differ only in `crates/cobaltite-interp/tests/sql/cases.rs`, by 32 added lines in `static_text_not_converted_to_nls_lang_…`.
+- The new test reaches the changed place. With the old text in the check, the split names (blank or new line) would stop with AL32UTF8, JA16EUC and NLS_LANG not told; `cobaltite.296` did so for the new line. So the test would turn red if the change were lost.
+- It also checks the value sent (`ab`), the name on one line, and JA16SJIS. With `'あ'` beside the name, the program still stops for the literal, before anything is displayed, in the statement and in the cursor's query.
+- Java runs the same test through `include!`, and output, end and recorded statements are compared.
+
+No findings and no doubts in what changed.
+
+**For loop 3**
+- All expected results are by reading, so a red test goes back to page, design and code first.
+- Exit code 3 of the compiled program for WHENEVER is still by reading.
+- Rows PHV-402, 406 and 407 say "yes" for compiled programs, but the tests they name run the interpreter and Java. Compiled programs share the runtime code, so I do not count this as a fault.
+
+**Only Oracle can decide:** PHV-271, 301, 302, 324 and 367, and the outputs of `hostgroups` (with cursor CS) and `hostfor`.
+
+I changed nothing in the project.

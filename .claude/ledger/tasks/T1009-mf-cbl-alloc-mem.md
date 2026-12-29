@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1009-alloc-mem
 branch: t1009-alloc-mem
 depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
-progress: 70
+progress: 75
 batch: 297
-actual_min: 37
+actual_min: 50
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-29 22:58
+updated: 2026-12-29 23:16
 ---
 
 ## Brief
@@ -36,12 +36,15 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
     5. The rest of `python3 tools/dev/tests-for.py main`, `results_of_run` of three_ways for `Changed-results`, `tools/dev/precheck.sh main`.
   - Expected values to look at first: mlm-003 (exit status 0 though RETURN-CODE of sub2 was 157), mlm-100 in Java (CBL_READ_FILE into memory which is not known), the name FIRST-NODE in the message of the guide.
   - `Meta::VERSION` is 48: another task of the batch can have the same number.
+- 2026-12-29 23:16 runtime-engineer: review 2 corrected by reading, nothing compiled by cargo. (1) `Executed::only_written`: run and compiled skip those arguments (`only_written`, `check_known_given`, `cbl_library_only_writes`), MLM-105 (literal, item, after two failures: that last one also stopped in Java, corrected). (2) `can_allocate` searches the literals of the statements and EBCDIC names; `run` asks `can_arise` once, as compiled does, MLM-009-moved; a name made of parts is UCA072 at the CALL, MLM-106. (3) `Area.fill` without a copy; MLM-102 with -Xmx512m, which failed with the code of before (tried with javac and java). (4) INVOKE which can reach `malloc` sets the limit first, not the start of the run, as `startAgain` resets it, MLM-107. New cases for 024, 044, 060, 062, 076, 099, 100, 103; 104 GETMAIN in cics.rs; 091 to 093 in the graph test; 075, 080 name the tests there are.
+  Expected result changed: MLM-093 (the links from before stay, as a CALL which fails keeps the address; `address` is told). Design text changed: order of freed addresses after joining, what is only written, names in literals. New rows 103 to 107.
+  First to look at when it is compiled: MLM-093, MLM-103 and MLM-107 in Java, MLM-105-item.
 
 ## Time
 
 - 2026-12-29 22:15 → 2026-12-29 22:26 runtime-engineer (11 min, step 1, no machine)
 - 2026-12-29 22:32 → 2026-12-29 22:58 runtime-engineer (26 min, step 2 without a machine)
-- 2026-12-29 23:03 → (open) runtime-engineer
+- 2026-12-29 23:03 → 2026-12-29 23:16 runtime-engineer (13 min, corrections of review 2, no machine)
 
 ## Result
 
@@ -52,9 +55,9 @@ Step 1 (table before the code): fe4fc3049 in t1009-alloc-mem. design/mf-library-
 - To look at in the review: MLM-025 (level 01), 042 (contents), 068 (shared over CANCEL rests on the HP manual), 073 (HRLHLHPDF907 against HRLHLHPDF805).
 - Found, not part of this: ALLOCATE without INITIALIZED gives zeros in the dialect MF (docs/dialects/compatibility/execution.md), but GUID-EE81BF4C (ED 11.0 ja) calls the contents undefined.
 
-Step 2 (code, not built): design/mf-library-memory.md has the parts. New: crates/cobaltite-runtime/src/memory.rs, apps/cobaltite-cli/tests/library_memory_cases.txt (125 cases). UCA069 to UCA077 registered in calls.toml, Unspecified.java, inventory and docs.
+Step 2 (code, not built): design/mf-library-memory.md has the parts. New: crates/cobaltite-runtime/src/memory.rs, apps/cobaltite-cli/tests/library_memory_cases.txt (142 cases). UCA069 to UCA077 registered in calls.toml, Unspecified.java, inventory and docs.
 
-- Rows without a test: MLM-002 and 051 (wait for T1017), 075, 076, 080, 091 to 093 (data flow of the addresses). MLM-062 is tested in run only. MLM-030 without its P64 part.
+- Rows without a test: MLM-002 and 051 (wait for T1017). MLM-075 and 104 are tested in run only. MLM-030 without its P64 part.
 - MLM-063 cannot be reached: MFU_GET_FILE is refused.
 - ALLOCATE without INITIALIZED stays with zeros (line in found.md): it would change programs which run today.
 - The states `ok` in the table are what the tests are to show; none of them ran.
