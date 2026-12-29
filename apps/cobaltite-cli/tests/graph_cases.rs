@@ -363,6 +363,20 @@ fn data_of_invoke_as_server_express_2_0_opfwin_18_2_2_hrlhlhpdf90d() {
     assert_eq!(linkage_memory_of("invoke-as", "mf", &[&source]), ["data:MA/R.D", "statement:MA//#1"]);
 }
 
+/// LKP-200 (18.2.2 of opfwin and clintr0k, Server Express): the method gets the value of the item before AS, and can give it another one.
+#[test]
+fn edges_of_invoke_as_server_express_2_0_opfwin_18_2_2_clintr0k() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-invoke-as-edges-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join("mf/cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    std::fs::write(root.join("src/ma.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nCLASS-CONTROL. C IS CLASS \"c\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n01 V PIC X.\nPROCEDURE DIVISION.\nINVOKE A AS C \"setValue\" USING V.\nSTOP RUN.\n").unwrap();
+    let graph = graph_of(&root, "invoke-as-edges");
+    let _ = std::fs::remove_dir_all(&root);
+    let uses = |item: &str| graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:MA//#1" && v["end"]["id"] == item).map(|v| v["properties"]["access"].clone()).collect::<Vec<_>>();
+    assert_eq!((uses("data:MA/A"), uses("data:MA/V")), (vec!["update".into()], vec!["update".into()]));
+}
+
 /// LKP-183 (18.2.2 of opfwin, Server Express 2.0): the item and AS on two lines, with a line number and a comment line between them.
 #[test]
 fn invoke_as_on_two_lines_server_express_2_0_opfwin_18_2_2() {

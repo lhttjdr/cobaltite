@@ -21,7 +21,10 @@ pub(crate) fn beyond(by: &Program, owner: &Program, item: ItemId, modifier: &Rc<
     // Without a length it ends where the item does.
     let bounds = modifier.children_named("arithmeticExpression");
     let [start, length] = bounds.as_slice() else { return None };
-    match (integer(start), integer(length), characters_in(owner, item)) {
+    // With an OCCURS DEPENDING ON the item is as long as all occurrences which there can be: each of these bytes has a name. One which is
+    // unbounded has no end.
+    let varies = || owner.items[item].layout.filter(|_| !owner.items[item].children.is_empty()).map(|l| if owner.is_unbounded(item) { u64::MAX - 1 } else { l.size });
+    match (integer(start), integer(length), characters_in(owner, item).or_else(varies)) {
         (Some(start), Some(length), Some(size)) => (start.saturating_add(length) > size + 1).then_some(true),
         _ => Some(false),
     }

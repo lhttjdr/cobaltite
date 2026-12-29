@@ -9,7 +9,7 @@ use cobaltite_rules::libraries::Library;
 
 use crate::calls::{named, resolved, text_in, Argument, Call, Passing};
 use crate::syntax::{first_below, is_unit, name_of};
-use crate::uses::{invoke_phrase, is_function, keyword_after, keywords_before, measures, member_after, name_of_function, VALUES};
+use crate::uses::{invoke_phrase, is_function, is_sent_to, keywords_before, measures, member_after, name_of_function, VALUES};
 use crate::{first_there, Access, Certainty, Definition, ItemId, Model, Outcome, Program, ProgramId, Section, Target};
 
 /// An item whose storage a statement of a program gives away.
@@ -90,7 +90,7 @@ pub(crate) fn find(model: &Model) -> Vec<(Vec<Given>, bool)> {
             if p.items[u.item].section == Section::Linkage && !out[u.program].1 {
                 out[u.program].1 = model.programs[u.program].goes_beyond_linkage(p, u);
             }
-            if u.in_out && u.step.is_some() || takes_address_for_cics(u) {
+            if u.in_out && u.step.is_some() && !is_refused_object(p, u) || takes_address_for_cics(u) {
                 methods[u.program].push((owner, u.item, u.node.clone()));
             }
         }
@@ -114,13 +114,7 @@ pub(crate) fn find(model: &Model) -> Vec<(Vec<Given>, bool)> {
         for node in found {
             match node.name().unwrap_or_default() {
                 _ if node.ancestor("statement").is_none() => {}
-                "invokeStatement" => {
-                    *can_leave = true;
-                    // The run refuses AS with an object reference.
-                    let data = sent_to(&node).and_then(|data| item_named(&targets, &data));
-                    let data = data.filter(|&(owner, item, _)| model.programs[owner].items[item].usage != crate::storage::Usage::ObjectReference);
-                    gives.extend(data.map(|(owner, item, place)| Given { owner, item, to: Receiver::Method(method(&place).flatten()), place, kept_by: None }));
-                }
+                "invokeStatement" => *can_leave = true,
                 "managedArguments" => *can_leave |= !is_after_item(&node, &targets),
                 "functionName" => *can_leave |= is_of_user(p, &node),
                 // The table of the library routines ([`stays_in_arguments`]) has to tell here too, as argument 1 of CBL_ALLOC_MEM gets an
@@ -237,6 +231,21 @@ fn method(place: &Rc<Tree>) -> Option<Option<String>> {
     None
 }
 
+/// Whether a use is that of `INVOKE O AS C` with an object reference, which the run refuses.
+fn is_refused_object(p: &Program, u: &crate::Use) -> bool {
+    let is_sent = || {
+        let mut at = u.node.clone();
+        while let Some(up) = at.parent() {
+            if up.is_node_named("invokeStatement") {
+                return is_sent_to(&up, &at);
+            }
+            at = up;
+        }
+        false
+    };
+    p.items[u.item].usage == crate::storage::Usage::ObjectReference && is_sent()
+}
+
 /// Whether a use is `ADDRESS OF` an item in a command of CICS which only takes the address, as `ADDRESS SET(P) USING(ADDRESS OF A)`.
 /// FREEMAIN ends the storage at the address.
 fn takes_address_for_cics(u: &crate::Use) -> bool {
@@ -296,13 +305,6 @@ fn is_after_item(arguments: &Rc<Tree>, targets: &HashMap<*const Tree, Target>) -
 fn is_of_program(node: &Rc<Tree>) -> bool {
     let is_word = |c: &Rc<Tree>| c.token().is_some_and(|t| ["PROGRAM", "PROCEDURE", "FUNCTION"].iter().any(|w| t.text().eq_ignore_ascii_case(w)));
     node.children().iter().any(is_word)
-}
-
-/// The data of `INVOKE A AS C "m"`, which the method has as its instance data (18.2.2 of opfwin, Server Express 2.0). Not the
-/// object of `INVOKE G AS OBJECT "m"` (HRLHLHPDF922IMG), whose AS is in the name.
-fn sent_to(invoke: &Rc<Tree>) -> Option<Rc<Tree>> {
-    let data = invoke.children().into_iter().find(|c| c.is_node())?;
-    (keyword_after(invoke, &data).as_deref() == Some("AS")).then_some(data)
 }
 
 /// Whether `ADDRESS OF` an item is only compared (HRLHLHPDF60E): in a condition, but not in an argument there.

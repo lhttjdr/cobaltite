@@ -20,7 +20,7 @@ exec-sql	write	any	EXEC SQL	-	working-storage	*	sql-ibm
 link-commarea	write	read	EXEC CICS	-	working-storage	cics-link-described-ebcdic-mf	cics-link-described-ebcdic-mf
 address-of	write	-	*	-	address|below:address	*	pointers-ibm
 address-of	read	-	CALL	-	address	returning-address-header-mf|returning-address-header-none-mf	returning-address-header-mf
-invoke	write	read	INVOKE	-	working-storage|below:working-storage	*	oo-intrinsic-mf
+invoke	write	read	INVOKE	-	below:working-storage	invoke-returning-asked-mf|invoke-returning-subscript-mf	invoke-returning-asked-mf
 signs-in-the-source	write	read	MOVE	-	working-storage	zoned-moves-gc	zoned-moves-gc
 depending-on	read	-	MOVE	-	working-storage	registers-rm	registers-rm
 reports	read|write	no-statement	-	-	*	report|report-mf|rwhardpage-hardpg1-mf|rwhardpage-hardpg2-mf|RW101A|RW102A|RW103A|RW104A	report-mf

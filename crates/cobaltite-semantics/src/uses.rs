@@ -434,6 +434,7 @@ impl<'a> Finder<'a> {
     /// Whether what is called gets the storage of an item and can read it or give it a value, without being an argument whose
     /// use in the called program is looked at ([`Use::argument`]):
     /// - an argument of INVOKE BY REFERENCE, "both a sending and receiving operand" (HRLHLHPDF90D);
+    /// - [MF] the item of `INVOKE A AS C`, which is the instance data of the method (18.2.2 of opfwin, Server Express 2.0);
     /// - [MF] the item after RETURNING or GIVING of INVOKE, which the item of the header has the storage of (HRLHLHDPF602);
     /// - [MF] an argument in the parentheses after a method, `OB::M(X)`, which is that of the same INVOKE
     ///   (HRLHLHCLANU045F009): see [`Self::is_method_argument`];
@@ -448,7 +449,7 @@ impl<'a> Finder<'a> {
         }
         if statement.is_node_named("invokeStatement") {
             return match access(node) {
-                Access::Any => !path.iter().any(|n| n.is_node_named("addressOf") || n.is_node_named("pointedAt")) && invoke_phrase(statement, top).is_some(),
+                Access::Any => !path.iter().any(|n| n.is_node_named("addressOf") || n.is_node_named("pointedAt")) && (invoke_phrase(statement, top).is_some() || is_sent_to(statement, top)),
                 Access::Write => settings.passes_returning,
                 _ => false,
             };
@@ -1307,7 +1308,7 @@ fn decided(node: &Rc<Tree>) -> Option<Access> {
         ("jsonParseStatement", "identifier") if keywords_before(s, &path[1]).contains(" INTO") => Write,
         ("xmlParseStatement" | "jsonParseStatement", "identifier") => Read,
         // [MF] The item of INVOKE ... AS, which "setValue" sets (clintr0k).
-        ("invokeStatement", _) if keyword_after(s, &path[1]).as_deref() == Some("AS") => Any,
+        ("invokeStatement", _) if is_sent_to(s, &path[1]) => Any,
         ("invokeStatement", _) => {
             match invoke_phrase(s, &path[1]) {
                 Some("GIVING" | "RETURNING") => Write,
@@ -1446,8 +1447,14 @@ fn follows_address(statement: &Rc<Tree>, node: &Rc<Tree>) -> bool {
     false
 }
 
+/// [MF] Whether `node` is the data of `INVOKE A AS C "m"`. Not the object of `INVOKE G AS OBJECT "m"` (HRLHLHPDF922IMG), whose AS is in the
+/// name.
+pub(crate) fn is_sent_to(statement: &Rc<Tree>, node: &Rc<Tree>) -> bool {
+    keyword_after(statement, node).as_deref() == Some("AS")
+}
+
 /// The keyword right after a node of a statement, if one is. Spaces, line numbers and comments between them do not count.
-pub(crate) fn keyword_after(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<String> {
+fn keyword_after(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<String> {
     let children = statement.children();
     let at = children.iter().position(|c| Rc::ptr_eq(c, node))?;
     let next = children[at + 1..].iter().find(|c| c.token().is_none_or(|t| counts(t)))?;

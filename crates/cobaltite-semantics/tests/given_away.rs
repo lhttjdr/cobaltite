@@ -1,5 +1,5 @@
 //! [MF] The storage around an item which a program gives away can be reached by what gets it (HRLHLHEXAM04), so the remarks on the
-//! other items there tell what they do not know: the rows LKP-114 to 184 of design/cases/mf-linkage-parts.tsv for check and lint.
+//! other items there tell what they do not know: the rows LKP-114 to 199 of design/cases/mf-linkage-parts.tsv for check and lint.
 
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::calls::{link, summarize};
@@ -460,4 +460,19 @@ fn item_of_invoke_as_is_set_server_express_clintr0k() {
     assert_eq!(of("INVOKE A AS C 'setValue' USING V DISPLAY A"), [""; 0]);
     assert_eq!(of("MOVE 'x' TO A INVOKE A AS C 'display'"), [""; 0]);
     assert_eq!(of("DISPLAY A"), ["A is used, but never given a value"]);
+}
+
+/// LKP-199 (HRLHLHPDF40F, HRLHLHEXAM04): literals within all occurrences which a group with an OCCURS DEPENDING ON can have do not leave it.
+#[test]
+fn literal_parts_of_a_group_of_variable_length_hrlhlhpdf40f_hrlhlhexam04() {
+    let of = |most: &str, part: &str| {
+        let t = program("T", &format!("LINKAGE SECTION.\n01 L.\n 03 C PIC 9.\n 03 E PIC X OCCURS 1 TO {most} DEPENDING ON C."), " USING L", &format!("DISPLAY L{part} GOBACK."));
+        told(&["D"], &[&caller("MOVE 'x' TO D CALL 'T' USING B STOP RUN."), &t])
+    };
+    for (most, part) in [("5", "(2:3)"), ("5", "(4:3)"), ("UNBOUNDED", "(5:4)")] {
+        assert_eq!(of(most, part), [UNUSED], "{most} {part}");
+    }
+    for (most, part) in [("5", "(5:3)"), ("5", "(2:C)"), ("UNBOUNDED", "(2:C)")] {
+        assert_eq!(of(most, part), unless(UNUSED, "B, which T gets"), "{most} {part}");
+    }
 }

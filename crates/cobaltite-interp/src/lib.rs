@@ -1358,7 +1358,7 @@ impl<'a> Machine<'a> {
                 let end = start + held_length(to, held).unwrap_or_else(|| cobaltite_ir::returned_size(to));
                 // [MF] A part of the item of the header can go beyond it, to the end of the storage there (HRLHLHEXAM04).
                 let caller = if let Area::Outer(up) = to.area { self.outer(up) } else { self.current.program };
-                let (base, known) = self.area_at(to.area, to.address)?;
+                let (base, known) = self.memory.during(RETURNING, || self.area_at(to.area, to.address))?;
                 let all = cobaltite_ir::end_of_returned(&self.programs[caller], to).map(|n| base + n).or(known);
                 Some(start..all.unwrap_or(end))
             }
