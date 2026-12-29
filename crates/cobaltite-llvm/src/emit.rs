@@ -2021,7 +2021,18 @@ impl<'a> Gen<'a> {
                         _ => format!("call void @cbl_not_known_take(ptr %ctx, ptr {ptr}, i64 {len})"),
                     });
                 }
-                for t in to {
+                let again = from.is_read_again(self.rules(), to);
+                for (i, t) in to.iter().enumerate() {
+                    if again && i > 0 {
+                        // Where it is, and how long, are found again too.
+                        let (tag, id, ptr, len, name) = self.source(from);
+                        self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
+                        self.line(format!("call void @cbl_move_rewrites(ptr %ctx, i1 {fixed})"));
+                        self.carry_take(from, to, &ptr, &len);
+                        if moves_not_known {
+                            self.line(format!("call void @cbl_not_known_take(ptr %ctx, ptr {ptr}, i64 {len})"));
+                        }
+                    }
                     let a = self.place(t);
                     let kind = self.t.kind(&t.kind);
                     match self.programs[program].byte_moves {

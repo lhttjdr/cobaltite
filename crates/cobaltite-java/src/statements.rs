@@ -223,6 +223,10 @@ impl<'a> Translator<'a> {
         // Its lines tell where it is, for the messages of errors when it is executed.
         let place = crate::lines::place(&position(s), &self.source);
         let outer = self.method.lines.current.replace(place);
+        // In the order of the interpreter: the sending item of a MOVE comes before the others.
+        for p in self.operations(s).into_iter().flat_map(|o| cobaltite_ir::unknown::places(o, None).unwrap_or_default()) {
+            crate::lines::subscripts(Some(place), p);
+        }
         let reach = self.statement_with_place(s);
         self.method.lines.current = outer;
         reach

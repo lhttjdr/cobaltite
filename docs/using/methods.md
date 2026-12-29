@@ -1,6 +1,6 @@
 # When a phrase of METHOD-ID is refused (Micro Focus)
 
-What to write instead when Cobaltite refuses a class because of a phrase of `METHOD-ID`.
+What to write instead when Cobaltite refuses a class because of a phrase of `METHOD-ID`, or because it has an [`OPERATOR-ID`](#operator-id).
 
 Related: [methods and INVOKE, with the evidence](../dialects/compatibility/oo-micro-focus.md#methods-and-invoke) · [when a CALL is refused](calls.md) · [all docs](../README.md)
 
@@ -29,6 +29,7 @@ Related: [methods and INVOKE, with the evidence](../dialects/compatibility/oo-mi
 | `ABSTRACT of a method in the CLASS-OBJECT paragraph …`, `not supported: ABSTRACT of the method … in the class extension …` | Take the word away and write what the method does |
 | `not supported: REDEFINE of a method …` | Take the word away if the method of the class of the object is to be executed whatever the object reference is described as. Otherwise give the method a name of its own |
 | `not supported: ASYNC of a method …`, `not supported: ASYNC-VALUE of a method …`, `not supported: ASYNC-VOID of a method …` | Take the word away if the caller can wait until the method is finished |
+| `not supported: OPERATOR-ID …, as only managed COBOL has operators …` | [Take the operator away, or write a method](#operator-id) |
 | `a method with GET PROPERTY has no USING and has RETURNING …` | Write `PROCEDURE DIVISION RETURNING …` with the item which has the value |
 | `a method with SET PROPERTY has one parameter after USING and no RETURNING …` | Write `PROCEDURE DIVISION USING …` with one item, which gets the value |
 
@@ -155,6 +156,71 @@ PROCEDURE DIVISION RETURNING L.
     COMPUTE L = Account::N * 10 + Account::M
     EXIT METHOD.
 END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```
+
+## OPERATOR-ID
+
+An operator, `OPERATOR-ID +`, is a part of managed COBOL (HRLHLHPDFX11), which Cobaltite does not execute. A class with one is refused as a whole.
+
+**Who is affected:** a class for native code, with `CLASS-CONTROL`, in which an `OPERATOR-ID` stands. Older versions ran it as if the operator were not there, without telling it.
+
+| | Older versions | Now |
+| --- | --- | --- |
+| `run`, `compile`, `java` | run, the operator is ignored | refused: `not supported: OPERATOR-ID +, as only managed COBOL has operators …` |
+| `check` | `A is not defined` for an operand described in the header | nothing: the operands are known in the operator |
+
+**What to do:** if nothing in the program needs the operator, take it away: the program does what it did before. If something does, write a method and invoke it.
+
+This class is refused:
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+CLASS-OBJECT.
+METHOD-ID. "sum".
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 C PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING C.
+    ADD A B GIVING C
+    EXIT METHOD.
+END METHOD "sum".
+END CLASS-OBJECT.
+OPERATOR-ID + .
+LINKAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+01 C OBJECT REFERENCE.
+PROCEDURE DIVISION USING A B RETURNING C.
+    SET C TO A.
+END OPERATOR.
+END CLASS Account.
+```
+
+This one shows `0035` with `INVOKE Account "sum"` for 20 and 15:
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+CLASS-OBJECT.
+METHOD-ID. "sum".
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 C PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING C.
+    ADD A B GIVING C
+    EXIT METHOD.
+END METHOD "sum".
 END CLASS-OBJECT.
 END CLASS Account.
 ```

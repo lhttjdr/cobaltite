@@ -493,13 +493,12 @@ fn subscript_of_the_item_after_returning_ansi_1985_iv_18() {
         assert_eq!(common::interpreted_by(&[fixture(name)], dialect), expected, "{name}");
         check_groups_by(name, &[vec![fixture(name)]], &[], dialect);
     }
-    // A subscript which is wrong before the CALL ends the run there, though the program would set a right one. The message is that of Java,
-    // as this table is an array of int.
+    // A subscript which is wrong before the CALL ends the run there, though the program would set a right one. The message is that of run.
     let name = "giving-subscript-wrong-mf";
     assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "A\nFAILED");
     check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
     let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
-    assert!(failures.contains(":13:5: Index -1 out of bounds for length 3"), "{failures}");
+    assert!(failures.contains(":13:5: a subscript of T is 0, and has to be from 1 to 3"), "{failures}");
     // Not yet in Java: the address of an item of the LINKAGE SECTION as an argument, and elements which an OCCURS DEPENDING ON makes shorter.
     let refused = [
         ("returning-address-mf", Dialect::MicroFocus, "not supported in Java: ADDRESS OF L"),

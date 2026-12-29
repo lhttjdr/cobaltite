@@ -132,8 +132,7 @@ impl<'a> Translator<'a> {
         let mut sources = Vec::new();
         operand(from, &mut sources);
         let is_whole = |q: &Place| q.part.is_none() && q.cut.is_none();
-        // cobc 3.2 reads an item without a subscript or reference modification again for each item (CALLS-603 to 605).
-        if self.ir.rules.surroundings == cobaltite_ir::Surroundings::GnuCobol && is_whole(p) && p.subscripts.is_empty() {
+        if from.is_read_again(&self.ir.rules, to) {
             return Ok(false);
         }
         for t in before {
@@ -398,13 +397,14 @@ impl<'a> Translator<'a> {
 
     /// Where a place starts, from the start of what has its record.
     fn start_of(&mut self, p: &Place) -> Result<Start> {
+        crate::lines::subscripts(self.method.lines.current, p);
         let mut start = Start { bytes: p.address as i128, more: Vec::new() };
         for s in &p.subscripts {
             if let Some(n) = literal(&s.value) {
                 start.bytes += (n - 1) * s.stride as i128;
                 continue;
             }
-            let index = format!("Objects.checkIndex({}, {})", self.index(&s.value)?, s.max);
+            let index = self.checked_occurrence(&s.value, s.max, &p.name)?;
             start.more.push(if s.stride == 1 { index } else { format!("{index} * {}", s.stride) });
         }
         if let Some(part) = &p.part {

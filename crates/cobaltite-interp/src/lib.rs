@@ -1835,11 +1835,12 @@ impl<'a> Machine<'a> {
                     Operand::Function(f) => self.unknown_of_function(f)?,
                     _ => Vec::new(),
                 };
+                let again = from.is_read_again(self.rules(), to);
                 let settled = self.settled(from)?;
                 let from = settled.as_ref().unwrap_or(from);
                 // A copy, as a target can overlap it.
                 // Where the source is, found once: [GC] run.zoned-moves makes its sign valid there.
-                let source_at = match from {
+                let mut source_at = match from {
                     Operand::Item(p) => Some(self.range(p)?),
                     _ => None,
                 };
@@ -1847,19 +1848,32 @@ impl<'a> Machine<'a> {
                 // Whether no target can change where the source is.
                 let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());
                 // What is not known of the characters it moves, which `check_known_in` let it move.
-                let taken = match from {
+                let mut taken = match from {
                     Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
                     _ => of_function,
                 };
                 // The marks of the bytes it moves as they are, see [`cobaltite_ir::undefined::carries`].
-                let carried = match from {
+                let mut carried = match from {
                     Operand::Item(p) if !self.undefined.is_empty() && undefined::carries(&self.programs[self.current.program], p, to) => {
                         Some(self.undefined.take(self.range(p)?, &p.name).map_err(Problem::Text)?)
                     }
                     _ => None,
                 };
                 let mut moved_over = false;
-                for t in to {
+                for (i, t) in to.iter().enumerate() {
+                    // [GC] What is there now, as an earlier target can have changed it, or the number of occurrences which tells
+                    // how long it is and where.
+                    if let (Operand::Item(p), true) = (from, again && i > 0) {
+                        let at = self.range(p)?;
+                        copy = self.memory[at.clone()].to_vec();
+                        if !self.unknown.is_empty() {
+                            taken = self.unknown.taken(&at);
+                        }
+                        if let Some(carried) = &mut carried {
+                            *carried = self.undefined.take(at.clone(), &p.name).map_err(Problem::Text)?;
+                        }
+                        source_at = Some(at);
+                    }
                     let source = match from {
                         Operand::Item(p) => Source::Item(&p.kind, &copy),
                         other => constant(other),

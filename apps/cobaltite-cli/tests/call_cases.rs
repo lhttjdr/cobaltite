@@ -156,3 +156,18 @@ fn call_cases() {
     assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// The programs of docs/using/move.md are the cases CALLS-605, CALLS-617 and CALLS-615, which `call_cases` runs in the three ways, in each
+/// language, and the page has what they show (measured with cobc 3.2).
+#[test]
+fn the_guide_on_move_measured() {
+    let cases = cases();
+    let case = |id: &str| cases.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
+    for page in [include_str!("../../../docs/using/move.md"), include_str!("../../../docs/zh/using/move.md"), include_str!("../../../docs/ja/using/move.md")] {
+        let page = page.replace("\r\n", "\n");
+        let programs: Vec<&str> = page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap()).collect();
+        let expected = [case("calls-605"), case("calls-617"), case("calls-615")];
+        assert_eq!(programs, expected.map(|c| c.source.as_str()));
+        assert!(expected.iter().flat_map(|c| c.out.lines()).all(|line| page.contains(&format!("`{line}`"))));
+    }
+}

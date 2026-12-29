@@ -96,7 +96,9 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), unknown_dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
+        let arrays: HashSet<String> =
+            crate::described::in_header(&model.programs[id]).iter().filter(|d| d.is_array && crate::described::record_of(items, d).is_none()).map(|d| name_of(&d.name)).collect();
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: arrays.clone(), arrays, visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), unknown_dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
         r.walk(&unit, Place::default());
         let (references, issues, dereferences, unknown) = (r.references, r.issues, r.dereferences, r.unknown_dereferences);
         let p = &mut model.programs[id];
@@ -156,6 +158,9 @@ struct Resolver<'a> {
     /// The parameters and the returned item of the parameterized section we are in, which its
     /// header declares (GUID-5F718DAC of Visual COBOL 9.0). Their types are not known here.
     locals: HashSet<String>,
+    /// The arrays of managed COBOL which the header of the unit describes, known in all of it as `locals`: they have no item,
+    /// as a table of locals has none.
+    arrays: HashSet<String>,
     /// The items of these which the current blocks declare: their records, see [`BlockLocal`].
     visible: HashSet<ItemId>,
     references: Vec<Reference>,
@@ -275,7 +280,7 @@ impl Resolver<'_> {
                 "section" | "declarativeSection" => {
                     place.section = self.program().procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c));
                     let header = c.child_named("sectionParameters");
-                    let own = header.iter().flat_map(|h| all_below(h, "dataName")).map(|n| name_of(&n)).collect();
+                    let own = header.iter().flat_map(|h| all_below(h, "dataName")).map(|n| name_of(&n)).chain(self.arrays.iter().cloned()).collect();
                     let p = &self.model.programs[self.id];
                     let header_items = p.locals.iter().filter(|l| l.block.is_some() && l.block == place.section);
                     let header_items = header_items.filter(|l| !matches!(l.role, LocalRole::Declared { .. })).map(|l| l.item).collect();
@@ -865,9 +870,9 @@ impl Resolver<'_> {
         true
     }
 
-    /// Whether a program is a method, a property or an iterator of a class.
+    /// Whether a program is a method, a property, an iterator or an operator of a class.
     fn is_of_member(&self, id: ProgramId) -> bool {
-        ["methodDefinition", "propertyDefinition", "iteratorDefinition"].iter().any(|n| self.model.programs[id].node.is_node_named(n))
+        ["methodDefinition", "propertyDefinition", "iteratorDefinition", "operatorDefinition"].iter().any(|n| self.model.programs[id].node.is_node_named(n))
     }
 
     /// Whether a method or property has the name: one of the class, in it or in its CLASS-OBJECT or FACTORY paragraph, also

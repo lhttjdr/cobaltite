@@ -5,9 +5,10 @@
 //! line of it where it comes from.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ops::{Deref, DerefMut, RangeBounds};
 
-use cobaltite_ir::Position;
+use cobaltite_ir::{Place, Position};
 
 /// What a mark begins with: no line of Java code does.
 const MARK: char = '\u{1}';
@@ -15,11 +16,66 @@ const MARK: char = '\u{1}';
 thread_local! {
     /// The places of the statements, which the marks name by their number, for one translation.
     static PLACES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// The subscripts of each statement which are not literals, in the order in which they are evaluated.
+    static SUBSCRIPTS: RefCell<HashMap<u32, Vec<Subscripted>>> = RefCell::new(HashMap::new());
+}
+
+/// A subscript of the item `name` in a table with `max` occurrences, or a part of the item, which has `max` characters; `value`
+/// is the same for the same expression.
+#[derive(PartialEq)]
+struct Subscripted {
+    name: String,
+    max: String,
+    value: String,
+}
+
+/// Notes the subscripts and the reference modification of an item for the statement `place`, for the message where one is outside
+/// its table or item.
+pub(crate) fn subscripts(place: Option<u32>, p: &Place) {
+    let Some(place) = place else { return };
+    let subscripts = p.subscripts.iter().filter(|s| crate::places::literal(&s.value).is_none()).map(|s| (s.max.to_string(), format!("{:?}", s.value)));
+    let part = p.part.iter().map(|part| (format!("({}", p.size / part.width), format!("{:?} {:?}", part.start, part.length)));
+    for (max, value) in subscripts.chain(part) {
+        let one = Subscripted { name: p.name.clone(), max, value };
+        SUBSCRIPTS.with(|all| {
+            let mut all = all.borrow_mut();
+            let of_place = all.entry(place).or_default();
+            if !of_place.contains(&one) {
+                of_place.push(one);
+            }
+        });
+    }
+}
+
+/// The names for a subscript outside a table with `max` occurrences, and for a part outside `(max` characters, of each `max` of the statement. Java tells how many
+/// occurrences the table has, but not which one it is: where the subscripts are the same, it is the first; otherwise all are named.
+fn subscripted(place: u32) -> Vec<(String, String)> {
+    SUBSCRIPTS.with(|all| {
+        let all = all.borrow();
+        let of_place = all.get(&place).map_or(&[][..], |v| v);
+        let mut out: Vec<(String, String)> = Vec::new();
+        for one in of_place {
+            if out.iter().any(|(max, _)| *max == one.max) {
+                continue;
+            }
+            let alike: Vec<&Subscripted> = of_place.iter().filter(|o| o.max == one.max).collect();
+            let is_same = alike.iter().all(|o| o.value == one.value);
+            let mut names: Vec<&str> = Vec::new();
+            for o in &alike[..if is_same { 1 } else { alike.len() }] {
+                if !names.contains(&o.name.as_str()) {
+                    names.push(&o.name);
+                }
+            }
+            out.push((one.max.clone(), names.join(" or ")));
+        }
+        out
+    })
 }
 
 /// Forgets the places of an earlier translation.
 pub(crate) fn start() {
     PLACES.with(|p| p.borrow_mut().clear());
+    SUBSCRIPTS.with(|s| s.borrow_mut().clear());
 }
 
 /// The number of a statement at `position` in the source `file`, unless it is in a copybook,
@@ -141,10 +197,11 @@ pub(crate) fn is_mark(line: &str) -> bool {
 
 /// The lines of a class without the marks, and the table which tells where each line comes from:
 /// a line of Java, counted from 1, and the place of the statement from it on, or `-` for none,
-/// each on a line of its own.
-pub(crate) fn table(lines: Vec<String>) -> (Vec<String>, String) {
+/// each on a line of its own; and the subscripts of these statements: the same line of Java, the number of occurrences and
+/// the item.
+pub(crate) fn table(lines: Vec<String>) -> (Vec<String>, String, String) {
     let mut out = Vec::new();
-    let mut table = String::new();
+    let (mut table, mut subscripts) = (String::new(), String::new());
     // The line of Java which comes next.
     let mut at = 1;
     let mut pending: Option<Option<u32>> = None;
@@ -157,18 +214,28 @@ pub(crate) fn table(lines: Vec<String>) -> (Vec<String>, String) {
         if let Some(place) = pending.take().filter(|p| last != Some(*p)) {
             let text = place.map_or_else(|| "-".to_string(), |p| PLACES.with(|all| all.borrow()[p as usize].clone()));
             table.push_str(&format!("{at} {text}\n"));
+            place.map_or(Vec::new(), subscripted).iter().for_each(|(max, names)| subscripts.push_str(&format!("{at} {max} {names}\n")));
             last = Some(place);
         }
         // A line can have several lines of Java in it.
         at += line.split('\n').count();
         out.push(line);
     }
-    (out, table)
+    (out, table, subscripts)
 }
 
-/// The field of the class which has the table, if there is one: in strings of fewer characters
+/// The fields of the class which have the places and the subscripts.
+pub(crate) fn fields(table: &str, subscripts: &str) -> Vec<String> {
+    let lines = "Where its lines come from in COBOL, for the messages of errors (see Cobol.where): a line of Java and the statement from there on, or - for none.";
+    let items = "The subscripts in the statements of COBOL_LINES, for the message of one outside its table: the line of Java there, how many occurrences there are, and the item; with ( before the number, those of reference modification and the characters of the item.";
+    let mut out = field("COBOL_LINES", lines, table);
+    out.extend(field("COBOL_SUBSCRIPTS", items, subscripts));
+    out
+}
+
+/// The field `name` of the class which has the table, if there is one: in strings of fewer characters
 /// than a constant of Java can have.
-pub(crate) fn field(table: &str) -> Vec<String> {
+fn field(name: &str, what: &str, table: &str) -> Vec<String> {
     if table.is_empty() {
         return Vec::new();
     }
@@ -181,8 +248,8 @@ pub(crate) fn field(table: &str) -> Vec<String> {
     }
     let mut out = vec![
         String::new(),
-        "    /** Where its lines come from in COBOL, for the messages of errors (see Cobol.where): a line of Java and the statement from there on, or - for none. */".to_string(),
-        "    static final String[] COBOL_LINES = {".to_string(),
+        format!("    /** {what} */"),
+        format!("    static final String[] {name} = {{"),
     ];
     // Each a line of its own, and a string of the array for each chunk.
     for c in &chunks {

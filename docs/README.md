@@ -22,9 +22,10 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [calls in Java](using/java-calls.md): which programs give another result when they are translated to Java again, and what to change when a call is refused there.
 - [status](using/status.md): what to change or set when the item after `GIVING` of `STOP RUN` or `GOBACK` of Micro Focus is refused, and which results of test suites and exit codes of translated Java programs differ from an earlier Cobaltite.
 - [values given back](using/returning.md): why the item after `RETURNING` or `GIVING` of a `CALL` or `INVOKE`, or `RETURN-CODE`, differs from earlier versions, and what to write.
-- [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` of Micro Focus is refused.
+- [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` or an `OPERATOR-ID` of Micro Focus is refused.
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
 - [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
+- [move](using/move.md): why a `MOVE` to several items of GnuCOBOL gives another value than in older versions, and what to do.
 - [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero.
 - [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
 - [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.

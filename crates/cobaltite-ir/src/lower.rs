@@ -425,7 +425,10 @@ fn program<'a>(
         // What the analysis refused in it comes first, as INVOKED in a call prototype (the point UCA017, refused by
         // default), so that a refusal of a point names its code here too.
         let mut errors: Vec<Error> = p.refused.iter().map(|(node, why)| Error { position: position(node), text: why.clone() }).collect();
-        errors.extend(wrong(format!("not supported: {} is not a program", p.name)));
+        errors.extend(wrong(match sem::operator_symbol(&p.node) {
+            Some(symbol) => format!("not supported: OPERATOR-ID {symbol}, as only managed COBOL has operators and Cobaltite does not execute managed COBOL (HRLHLHPDFX11)"),
+            None => format!("not supported: {} is not a program", p.name),
+        }));
         return Err(errors);
     };
     // "PGMNAME(LONGMIXED)" in the Programming Guide of IBM: "all program-name definitions must be
@@ -577,7 +580,19 @@ fn program<'a>(
         l.fail(e);
         (0..p.files.len()).collect()
     });
-    let header = match &division {
+    // [MF] Only managed COBOL describes the parameters and the returned item in the header itself (HRLHLHDPF602, boxed NET and
+    // JVM; in parentheses HRLHLHPDFX06). `check` knows them; nothing of managed COBOL is executed.
+    let in_header = cobaltite_semantics::described::in_header(p);
+    for d in &in_header {
+        let text = format!(
+            "not supported: {} AS {} in the header, as only managed COBOL describes an item there and Cobaltite does not execute \
+             managed COBOL: describe it in the LINKAGE SECTION (HRLHLHDPF602)",
+            upper(&d.name),
+            upper(&d.ty)
+        );
+        l.fail(Error { position: position(&d.name), text });
+    }
+    let header = match division.as_ref().filter(|_| in_header.is_empty()) {
         Some(division) => l.header(division).unwrap_or_else(|e| {
             l.fail(e);
             Default::default()

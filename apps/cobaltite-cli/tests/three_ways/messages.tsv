@@ -10,16 +10,16 @@ java	 cannot get "	 is not a number	Java does not name the item
 java	this is not a valid number	 is not a number	the words of the check of digits
 java	NUMVAL cannot get a number from	 is not a number	the words of the check of digits
 java	there is no program 	 is not among the programs	Java knows only the programs which are translated together
-java	 is not within its 	 is not within 	Java does not name the item
 java	 is too small for 	there is no room for 	Java does not name the item
 java	 is used, but 	a record is used, but 	Java does not name the item
 java	 from the address of its record on	 out of bounds for length 	Java shows the exception of its library
 java	 is not within its 	 out of bounds for length 	Java shows the exception of its library
+java	: with NOBOUND	a subscript of 	Java does not say which directive lets the subscript go further
+java	a subscript of 	 or 	Java names all items of the statement with a table of this size, where their subscripts are not the same
+java	 is not within its 	 cannot be a position, a length or a number of lines	Java looks at a number which is no int before it has the whole part
 java	 is not within its 	Rounding necessary	Java shows the exception of its library
 java	a subscript of 	 out of bounds for length 	Java shows the exception of its library
 java	a subscript of 	: Overflow	Java shows the exception of its library
-java	division by zero	/ by zero	Java shows the exception of its library
-java	division by zero	Division by zero	Java shows the exception of its library
 java	this power has no value	 has no power 	the words for a power without a value
 java	a number has more than 38 digits	Rounding necessary	Java shows the exception of its library
 java	an intermediate result has too many digits	a number has more than 	the words for a number with too many digits

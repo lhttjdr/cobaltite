@@ -8,7 +8,7 @@ use cobaltite_runtime::{Floating, Kind, Number, Repr};
 use crate::data::number_of_item;
 use crate::functions::is_random;
 use crate::nest::Program;
-use crate::numbers::{Num, Type, ADDITIVE, UNARY};
+use crate::numbers::{Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::rules::by_rule;
 use crate::syntax::Result;
 use crate::{Error, Translator};
@@ -76,6 +76,7 @@ impl Translator<'_> {
             let end = if self.is_accessor(item) { "()" } else { "" };
             return Ok(format!("{}{end}", self.fields.names[&item]));
         }
+        crate::lines::subscripts(self.method.lines.current, p);
         let mut indexes = Vec::new();
         for s in &p.subscripts {
             // [MF] RDW: a table is an array here, which has nothing before it. Where a subscript which is not a literal leads there,
@@ -83,7 +84,7 @@ impl Translator<'_> {
             if let Some(n) = literal(&s.value).filter(|&n| s.within.is_some() && (n < 1 || n > s.max as i128)) {
                 return self.no(format!("occurrence {n} of {}, outside its table, with RDW", p.name));
             }
-            indexes.push(self.index(&s.value)?);
+            indexes.push(self.occurrence(&s.value, s.max, &p.name)?.0);
         }
         Ok(self.path_with(item, indexes))
     }
@@ -116,7 +117,10 @@ impl Translator<'_> {
         for is_all in &every.all {
             match is_all {
                 true => indexes.push(at.next().expect("one for each table with ALL").clone()),
-                false => indexes.push(self.index(&given.next().expect("one for each other table").value)?),
+                false => {
+                    let s = given.next().expect("one for each other table");
+                    indexes.push(self.occurrence(&s.value, s.max, &p.name)?.0);
+                }
             }
         }
         Ok(self.path_with(item, indexes))
@@ -146,68 +150,106 @@ impl Translator<'_> {
 
     /// From 1 in COBOL, and from 0 in Java.
     pub fn index(&mut self, e: &Expression) -> Result<String> {
-        self.index_by(e, false)
+        Ok(self.index_by(e, None, false)?.0)
     }
 
     /// The same for one which is computed only once, where it can have RANDOM in it.
     pub fn index_once(&mut self, e: &Expression) -> Result<String> {
-        self.index_by(e, true)
+        Ok(self.index_by(e, None, true)?.0)
     }
 
-    fn index_by(&mut self, e: &Expression, is_once: bool) -> Result<String> {
+    /// The same for a subscript of the item `name` in a table with `max` occurrences, and whether the code ends the run for one
+    /// outside the table by itself: a number which can be more than an `int` holds is looked at before it is one.
+    pub(crate) fn occurrence(&mut self, e: &Expression, max: u64, name: &str) -> Result<(String, bool)> {
+        self.index_by(e, Some((max, name)), false)
+    }
+
+    /// The same with code which always ends the run for a subscript outside the table.
+    pub(crate) fn checked_occurrence(&mut self, e: &Expression, max: u64, name: &str) -> Result<String> {
+        Ok(match self.occurrence(e, max, name)? {
+            (code, true) => code,
+            (code, false) => format!("Objects.checkIndex({code}, {max})"),
+        })
+    }
+
+    /// [MF] The same for one which may leave its table, as long as the place is within what the caller looks at: `size` is that of an
+    /// occurrence. A number with which the place cannot be computed in an `int` ends the run.
+    pub(crate) fn reaching_occurrence(&mut self, e: &Expression, max: u64, size: usize, name: &str) -> Result<String> {
+        if is_random(e) {
+            return self.no("FUNCTION RANDOM in a subscript, a position or a length");
+        }
+        let n = self.number(e)?;
+        let code = format!("Cobol.reachingOccurrence({}, {size}, {max}, {})", n.code, crate::encoded::quoted_text(name));
+        Ok(self.kept_index(code))
+    }
+
+    fn index_by(&mut self, e: &Expression, table: Option<(u64, &str)>, is_once: bool) -> Result<(String, bool)> {
+        if is_random(e) && !is_once {
+            return self.no("FUNCTION RANDOM in a subscript, a position or a length");
+        }
+        // An offset which is no `int` stays in the expression.
+        let small = |n: i128| Some(n).filter(|n| n.abs() <= 1_000_000_000);
         let (base, offset) = match e {
-            Expression::Binary { operator: Operator::Add, left, right, .. } => (&**left, literal(right)),
-            Expression::Binary { operator: Operator::Subtract, left, right, .. } => (&**left, literal(right).map(|n| -n)),
+            Expression::Binary { operator: Operator::Add, left, right, .. } => (&**left, literal(right).and_then(small)),
+            Expression::Binary { operator: Operator::Subtract, left, right, .. } => (&**left, literal(right).and_then(small).map(|n| -n)),
             _ => (e, None),
         };
         let (base, offset) = offset.map_or((e, -1), |n| (base, n - 1));
         if let Some(n) = literal(base) {
-            return Ok((n + offset).to_string());
+            return Ok(((n + offset).to_string(), false));
         }
-        let n = self.integer_by(base, is_once)?;
+        let n = self.number(base)?;
+        if let Some((max, name)) = table.filter(|_| !self.is_int(&n, base)) {
+            let whole = self.number(e)?;
+            let code = format!("Cobol.occurrence({}, {max}, {})", whole.code, crate::encoded::quoted_text(name));
+            return Ok((self.kept_index(code), true));
+        }
+        let n = self.as_int(n, base);
         let code = match offset {
             0 => n.code,
             1.. => format!("{} + {offset}", n.at(ADDITIVE)),
             _ => format!("{} - {}", n.at(ADDITIVE), -offset),
         };
-        // In the lambda of EXEC SQL the subscript can be read only if it is effectively final: it is
-        // kept in a local of its own, declared before the lambda (`sql_indices`).
-        if let Some(all) = &mut self.sql_indices {
-            if let Some((name, _)) = all.iter().find(|(_, e)| *e == code) {
-                return Ok(name.clone());
-            }
-            let name = self.method.names.add("sqlIndex");
-            all.push((name.clone(), code));
-            return Ok(name);
+        Ok((self.kept_index(code), false))
+    }
+
+    /// In the lambda of EXEC SQL the subscript can be read only if it is effectively final: it is
+    /// kept in a local of its own, declared before the lambda (`sql_indices`).
+    fn kept_index(&mut self, code: String) -> String {
+        let Some(all) = &mut self.sql_indices else { return code };
+        if let Some((name, _)) = all.iter().find(|(_, e)| *e == code) {
+            return name.clone();
         }
-        Ok(code)
+        let name = self.method.names.add("sqlIndex");
+        all.push((name.clone(), code));
+        name
     }
 
-    /// For a subscript or a position, which is an `int`.
+    /// For a position, a length or a number of lines, which is an `int`. RANDOM is refused where the interpreter could compute it
+    /// another number of times.
     pub fn integer(&mut self, e: &Expression) -> Result<Num> {
-        self.integer_by(e, false)
-    }
-
-    /// RANDOM is refused where the interpreter could compute it another number of times.
-    fn integer_by(&mut self, e: &Expression, is_once: bool) -> Result<Num> {
-        if is_random(e) && !is_once {
+        if is_random(e) {
             return self.no("FUNCTION RANDOM in a subscript, a position or a length");
         }
-        let mut n = self.number(e)?;
+        let n = self.number(e)?;
+        Ok(self.as_int(n, e))
+    }
+
+    /// Whether the number of `e` is always one which an `int` holds.
+    fn is_int(&self, n: &Num, e: &Expression) -> bool {
+        n.kind == Type::Int || n.kind == Type::Long && n.max <= i32::MAX as u128 && !self.has_filled(e)
+    }
+
+    /// The number of `e` as an `int`. One which is none ends the run: its last bits could be a position.
+    fn as_int(&self, mut n: Num, e: &Expression) -> Num {
         if n.kind != Type::Int {
-            n.code = match n.kind {
-                // One which is no `int` is no occurrence and no position either: its last bits could be one.
-                Type::Long if self.has_filled(e) => format!("Math.toIntExact({})", n.code),
-                Type::Big if self.has_filled(e) => format!("{}.intValueExact()", n.primary()),
-                Type::Long => format!("(int) {}", n.at(UNARY)),
-                // Others than integers end the program.
-                _ if n.scale > 0 => format!("{}.intValueExact()", n.primary()),
-                _ => format!("{}.intValue()", n.primary()),
+            (n.code, n.precedence) = match self.is_int(&n, e) {
+                true => (format!("(int) {}", n.at(UNARY)), UNARY),
+                false => (format!("Cobol.position({})", n.code), PRIMARY),
             };
-            n.precedence = UNARY;
             n.kind = Type::Int;
         }
-        Ok(n)
+        n
     }
 }
 

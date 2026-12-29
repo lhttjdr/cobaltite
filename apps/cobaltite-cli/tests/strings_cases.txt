@@ -1671,8 +1671,6 @@ display a(i - 2:1)
 before
 --- told
 A(0:1) is not within its 6 characters
---- told java
-(0:1) is not within 6 characters
 === STF-125 Reference modification with a start behind the item: undefined, so the run stops (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -1685,8 +1683,6 @@ display a(i + 5:1)
 before
 --- told
 A(7:1) is not within its 6 characters
---- told java
-(7:1) is not within 6 characters
 === STF-126 Reference modification with a length of 0: undefined, so the run stops (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -1699,8 +1695,6 @@ display a(1:i - 2)
 before
 --- told
 A(1:0) is not within its 6 characters
---- told java
-(1:0) is not within 6 characters
 === STF-127 Reference modification with a part which reaches over the end: undefined, so the run stops (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -1713,8 +1707,6 @@ display a(i + 3:3)
 before
 --- told
 A(5:3) is not within its 6 characters
---- told java
-(5:3) is not within 6 characters
 === STF-128 Reference modification with a literal start behind the item is refused (HRLHLHCLANU045F005)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -2576,8 +2568,6 @@ display e
 before
 --- told
 division by zero
---- told java
-/ by zero
 === STF-181 REM(1 0): outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF719)
 --- run right compiled right java right
 01 k pic s9 value -1.
@@ -2591,8 +2581,6 @@ display e
 before
 --- told
 division by zero
---- told java
-/ by zero
 === STF-182 INTEGER-OF-DATE of February 30: outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70L)
 --- run right compiled right java right
 01 k pic s9 value -1.
@@ -4046,3 +4034,29 @@ compute n = function test-numval-f("12345678901234567E+0") display n
 --- out
 00
 17
+=== STF-310 Reference modification with a start of 4294967297, whose last 32 bits are 1: undefined, so the run stops (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 p pic 9(10) value 4294967297.
+procedure division.
+display "before"
+display a(p:1)
+--- out
+before
+--- told
+A(4294967297:1) is not within its 6 characters
+--- told java
+4294967297 cannot be a position, a length or a number of lines
+=== STF-311 Reference modification with a length of 4294967297, whose last 32 bits are 1: undefined, so the run stops (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 p pic 9(10) value 4294967297.
+procedure division.
+display "before"
+display a(1:p)
+--- out
+before
+--- told
+A(1:4294967297) is not within its 6 characters
+--- told java
+4294967297 cannot be a position, a length or a number of lines

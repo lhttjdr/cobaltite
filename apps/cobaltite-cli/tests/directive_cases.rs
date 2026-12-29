@@ -12,8 +12,7 @@
 //! - `encoding`: that of the source and the data (`--encoding`);
 //! - `environment <name>=<value>`: a variable of the environment of the command;
 //! - `given <name>`: another file, which is there before; one ending in `.cbl` is a source of the same run;
-//! - `out`: what is shown; `told`: a part of the messages, which a case with `stops` has to have; `told-java`: that of Java,
-//!   where it stops with words of its own;
+//! - `out`: what is shown; `told`: a part of the messages, which a case with `stops` has to have;
 //! - `wrote <name> <contents>`: a file afterwards, its bytes as `escape_ascii` of Rust writes them, or `there`, `absent` or `varying`, a file of
 //!   records of varying length.
 
@@ -41,7 +40,6 @@ struct Case {
     given: Vec<(String, String)>,
     out: String,
     told: Option<String>,
-    told_java: Option<String>,
     wrote: Vec<(String, String)>,
 }
 
@@ -70,7 +68,6 @@ fn cases() -> Vec<Case> {
                 "given" => c.given.push((rest.to_string(), format!("{}\n", body.trim_end_matches('\n')))),
                 "out" => c.out = body.trim_end_matches('\n').to_string(),
                 "told" => c.told = Some(rest.to_string()),
-                "told-java" => c.told_java = Some(rest.to_string()),
                 "wrote" => {
                     let (name, contents) = rest.split_once(' ').unwrap();
                     c.wrote.push((name.to_string(), contents.to_string()));
@@ -227,7 +224,7 @@ fn directive_cases() {
                         wrong.push(format!("java does not stop: {}", shown(&ran)));
                     }
                 } else {
-                    wrong.extend(differs(case, case.told_java.as_ref().or(case.told.as_ref()), &ran, &java).map(|d| format!("java: {d}")));
+                    wrong.extend(differs(case, case.told.as_ref(), &ran, &java).map(|d| format!("java: {d}")));
                 }
             }
         }
