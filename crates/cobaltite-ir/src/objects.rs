@@ -947,6 +947,25 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// [MF] The point UDT065: STATIC on an item of which each object or each call has a copy of its own. Refused, or with
+    /// `unguaranteed` the copies stay, as without the word.
+    pub(crate) fn static_in_copies(&mut self, model: &cobaltite_semantics::Model) {
+        use cobaltite_semantics::{static_in_copies, StaticInCopies};
+        for i in 0..self.program.items.len() {
+            let place = match static_in_copies(&model.programs, self.id, i) {
+                None => continue,
+                Some(StaticInCopies::Object) => "the OBJECT paragraph, where each object has a copy of its own (HRLHLHPDF305)",
+                Some(StaticInCopies::LocalStorage) => "local storage, of which each call has a copy of its own (HRLHLHPDF306)",
+                Some(StaticInCopies::Initial) => "a program with INITIAL, whose items each call finds in their initial state (HRLHLHPDFX02)",
+            };
+            let text = format!("not supported: STATIC of {} in {place}: no page tells whether there is then one item for all", self.program.qualified_name(i));
+            if let Err(text) = self.decide("UDT065", &text) {
+                let position = crate::syntax::position(&self.program.items[i].node);
+                self.fail(Error { position, text });
+            }
+        }
+    }
+
     /// [MF] [`Program::shared`]: the records of the WORKING-STORAGE of an object or class object
     /// with OOCTRL(-W), which "the Compiler interprets .. as a Working-Storage Section" (opmfdi of
     /// Server Express 4.0 SP2), so that its objects do not each have a copy.

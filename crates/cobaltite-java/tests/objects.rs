@@ -1111,6 +1111,18 @@ fn private_method_of_the_same_name_udt058_hrlhlhpdfx06() {
     common::with_rules(rules, || check("oo-method-private", source));
 }
 
+/// The point UDT065, STATIC on an item of which each object (HRLHLHPDF305) or each call (HRLHLHPDF306, HRLHLHPDFX02) has a copy: not
+/// translated by default, and with `unguaranteed` as the interpreter executes it.
+#[test]
+fn static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02() {
+    let source = fixture("oo-static-copies-mf");
+    let errors = translated_together(std::slice::from_ref(&source), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.len() == 4 && errors.iter().all(|e| e.contains("not supported: STATIC of ") && e.contains("(UDT065 ")), "{errors:?}");
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UDT065=unguaranteed").unwrap();
+    common::with_rules(rules, || check("oo-static-copies", source));
+}
+
 /// The phrases of METHOD-ID which `run` refuses are not translated either (HRLHLHPDFX06; ASYNC, L~sgAzfTLui2B4yRxcgBDA of Visual COBOL 12.0).
 #[test]
 fn method_modifiers_refused_hrlhlhpdfx06() {

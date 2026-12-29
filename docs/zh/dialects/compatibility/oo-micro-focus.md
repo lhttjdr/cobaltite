@@ -127,6 +127,7 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
 - 与超类的 `PRIVATE` 方法同名的方法默认拒绝（[UDT058](../../unspecified-behaviour.md#已登记的点)）：没有页面说明超类中的 `INVOKE SELF` 执行两者中的哪一个（[证据](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
   - `UDT058=unguaranteed` 执行对象所属类的方法，并给出警告。
   - 测试 `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-private-mf`。
+- 每个对象或每次调用各有一份的数据项上的 `STATIC` 默认拒绝（[UDT065](../../unspecified-behaviour.md#已登记的点)）：没有页面在那里写它。`UDT065=unguaranteed` 保留各自的一份，并给出警告。测试 `…static_on_items_with_copies_udt065…`，包括 `run`、编译后和 Java。
 - 对类、对象引用、`SELF`、`SELFCLASS`、`SUPER` 和 `NIL` 的 `INVOKE`，方法名为字面量或放在数据项中。
 - `USING` `BY REFERENCE`、`BY CONTENT` 和 `BY VALUE`，`SELF`、`SELFCLASS`、`NIL` 和类名也可以作实参；`RETURNING` 和 `GIVING`。
 - 与 ISO2002 不同，对 Micro Focus，`BY CONTENT`、`BY VALUE` 和数据项中的方法名适用于任何对象引用（lrpdf9 的 13.1.13，HRLHLHPDF90D）。

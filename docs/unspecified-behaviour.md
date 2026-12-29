@@ -337,6 +337,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT062` | `unspecified.data.control-literal-ebcdic-mf` | unknown | MF | refuse |
 | `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
 | `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
+| `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -793,6 +794,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT063` (MF): what the empty control literal `c""` stands for. The page has "a string of alphanumeric characters" there and gives no least length (8kfo6_Dgq24rHRNIhKKfRg).
 - `UDT064` (MF): whether native COBOL has the octal literal `o"52"`. Only pages on managed COBOL have it (Nskd_n6eAYpo1iRdMHiGag, GUID-B2EFD991); the page of numeric literals does not (HRLHLHCLANU014F002) ([evidence](evidence/micro-focus.md#mf-octal-literals)).
   - All three are refused at every level, before the program runs, as no value is recorded. `h"2a"` is the number of `o"52"`.
+- `UDT065` (MF): whether `STATIC` on an item makes one item for all where each object or each call has a copy of its own ([evidence](evidence/micro-focus.md#mf-static-in-copies)). The pages have `STATIC` only on data directly below `CLASS-ID`.
+  - The places: the `OBJECT-STORAGE SECTION` of `OBJECT`, and its `WORKING-STORAGE` with `OOCTRL(+W)` (HRLHLHPDF305); the `LOCAL-STORAGE SECTION` of a program or method, and the `WORKING-STORAGE` of a method with `OOCTRL(+W)` (HRLHLHPDF306); the `WORKING-STORAGE` of a program with `INITIAL`, or contained in one (HRLHLHPDFX02).
+  - Refused by default before anything runs, at the item. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` lets each object or call keep its copy, as without the word, with a warning.
+  - What to write instead: [the user guide](using/methods.md#static-on-an-item).
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -1423,7 +1429,7 @@ The three must do the same at every level.
 |---|---|---|---|
 | `URR` | 52 | 4 undefined, 9 unspecified, 39 unknown | GC values for `ISO1985` only |
 | `UAR` | 12 | 4 undefined, 8 unknown | none |
-| `UDT` | 63 | 6 undefined, 57 unknown | 3 GnuCOBOL |
+| `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 39 | 6 undefined, 33 unknown | 1 GnuCOBOL |
 | `UCA` | 32 | 5 undefined, 1 unspecified, 26 unknown | none |

@@ -570,6 +570,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - 見つからなかった copybook は `found: false` を持つ。理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)）。
 - 拒否されたオプションのある `Program` には `refused_options` があり、それぞれについての `check` のテキストが入る。グラフには、それらが変えるはずのもの（項目の長さなど）が反映されない。ソースの中で前のプログラムより前に書かれたオプションも含む。
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
+- `STATIC` のある `DataItem`（Micro Focus）は、オブジェクトごと、または呼び出しごとに別のコピーがある場所では `unknown: ["static"]` を持つ：この語で 1 つを共有するかどうかを述べるページはないので（[UDT065](../../unspecified-behaviour.md#登録済みの点)）、次の呼び出しやオブジェクトへの `REACHES` が欠けていることがある。
 - レベル 01 または 77 の `DataItem` は、EXTERNAL であるか、EXTERNAL のファイルのレコードであるか、ほかのクラスが使えるクラスやオブジェクトのデータであるとき、`unknown: ["external"]` を持つ：別のソースファイルのプログラムがそれを読み書きでき、`REACHES` にはそれがない（[データフロー](#データフロー)）。
 - `Program` は、1 回の呼び出しが残したものが次の呼び出しの読み取りに届くはずで、次の呼び出しがあるかどうかがソースから分からないとき、`unknown: ["next-call"]` を持つ（[データフロー](#データフロー)）。
 - プロパティ（PROPERTY-ID）の `Program` は GETTER と SETTER の後の文を持つ：それぞれに入口があり、プロパティにアクセスするたびにそこから実行される。
@@ -615,8 +616,9 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | Cobaltite にないコンパイラのライブラリのルーチンの `CALL`。`PC_PRINT_FILE` や `X"91"` など | `found: false` の `Program` と、文の `unknown` の `not-found`。番号では何もない | ページを持つ `Routine` と `CALLS` |
 | Cobaltite が実行するルーチンの `CALL`。`CBL_TOUPPER` や `X"F4"` など | 上と同じで、`BY REFERENCE` の引数の `USES` はどれも `update` | `executed: true` の `Routine`。`USES` はルーチンのページのとおり `read`、`write`、`update` で、`REACHES` もそれに従う。別のファイルにある同じ名前のプログラムは `USES` では見ない |
 | 16 進リテラルの `CALL` | プログラムがない | それが指すプログラムまたはルーチン |
+| オブジェクトや呼び出しごとにコピーがある項目の `STATIC`（Micro Focus） | 何も示さない | `unknown` に `static` |
 
-形式 21 や 22 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある（`external`、`next-call`、`address` は 22 から、`member`、`alias`、`inherited-data` は 23 から）：見なければ、分からない辺が、ない辺と同じに見える。
+形式 21 や 22 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある（`external`、`next-call`、`address` は 22 から、`member`、`alias`、`inherited-data`、`static` は 23 から）：見なければ、分からない辺が、ない辺と同じに見える。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

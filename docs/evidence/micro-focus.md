@@ -2465,3 +2465,17 @@ Question: does FDCLEAR clear the record area after a REWRITE too? No page says s
 - A WRITE that fails, HRLHLHPDFC0E: at an invalid key, and beyond the boundaries of a sequential file, "the contents of the record area are unaffected".
 - Searched: all HTML pages of `reference/micro-focus` for FDCLEAR.
 - The web, with a browser, FDCLEAR with REWRITE, with WRITE and with INVALID KEY, in English, Japanese and Chinese: Yahoo! JAPAN finds the pages named here, in several versions, and lists of directives ("Clear record buffer after write"), none with REWRITE. Bing finds nothing on the word, DuckDuckGo showed no results, and Google asked for a captcha.
+
+<a id="mf-static-in-copies"></a>
+
+## STATIC on an item of which each object or call has a copy
+
+Question: does `STATIC` on an item of the object storage, the local storage or a program with `INITIAL` make one item for all? No page tells it. Conclusion: the point UDT065 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- Object-Storage Section (HRLHLHPDF305): "Each new instance object is allocated its own unique storage for data items declared in the Object-Storage Section." It does not name `STATIC`.
+- Local-Storage Section (HRLHLHPDF306): "A separate copy of the Local-Storage Section is created each time the runtime element is activated". `EXTERNAL` and `GLOBAL` are "not allowed"; `STATIC` is not named.
+- `INITIAL` (HRLHLHPDFX02): the program "and any programs contained within it are placed in their initial state".
+- Simplified Class Layout (HRLHLHCPRO01U992): directly below `CLASS-ID`, data is of the object by default and `STATIC` makes it static. The older layout has the markers `STATIC`/`END STATIC` and `OBJECT`/`END OBJECT` for that.
+- The diagram of a field (GUID-718D1097) and the pages of fields and methods (GUID-AD6B1202, GUID-09EFFEEC) have `STATIC` for a field of a class.
+- Examples read: every data entry with `STATIC` in the text files of `reference/micro-focus`, all versions and languages. Each is directly below `CLASS-ID` (GUID-A1AEE158, GUID-DA75663F, GUID-A682E979, GUID-FFC2F800 and the pages above), none in `OBJECT`, an Object-Storage Section or local storage. Scanned books without text were not read.
+- Web, in English, Japanese and Chinese, with a browser: Yahoo! JAPAN found only pages of these manuals; Google and DuckDuckGo asked for a captcha; Bing gave no readable titles.

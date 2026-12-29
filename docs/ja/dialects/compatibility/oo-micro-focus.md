@@ -127,6 +127,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 - スーパークラスの `PRIVATE` メソッドと同じ名前のメソッドは既定で拒否します（[UDT058](../../unspecified-behaviour.md#登録済みの点)）。スーパークラスの中の `INVOKE SELF` がどちらを実行するかを述べるページはありません（[証拠](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
   - `UDT058=unguaranteed` はオブジェクトのクラスのメソッドを実行し、警告を出します。
   - テスト `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-private-mf`。
+- オブジェクトごと、または呼び出しごとにコピーがある項目の `STATIC` は既定で拒否します（[UDT065](../../unspecified-behaviour.md#登録済みの点)）。そこに `STATIC` を書いたページはありません。`UDT065=unguaranteed` はそれぞれのコピーのままにし、警告を出します。テスト `…static_on_items_with_copies_udt065…`（`run`、コンパイルしたもの、Java）。
 - クラス、オブジェクト参照、`SELF`、`SELFCLASS`、`SUPER`、`NIL` の `INVOKE`。メソッド名はリテラルまたは項目の中。
 - `USING` `BY REFERENCE`、`BY CONTENT`、`BY VALUE`。`SELF`、`SELFCLASS`、`NIL`、クラス名も引数にできます。`RETURNING` と `GIVING`。
 - ISO2002 と違い、Micro Focus では `BY CONTENT`、`BY VALUE`、項目の中のメソッド名はどのオブジェクト参照にも使えます（lrpdf9 の 13.1.13、HRLHLHPDF90D）。

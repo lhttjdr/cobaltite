@@ -23,6 +23,7 @@
 | メッセージの文 | すること |
 | --- | --- |
 | `not supported: STATIC of a method in the OBJECT paragraph …` | メソッドを `CLASS-OBJECT` 段落に[移す](#static) |
+| `not supported: STATIC of … in …: no page tells whether there is then one item for all`（`UDT065`） | [この語を取り除くか、項目を移す](#項目の-static) |
 | `not supported: EXTENSION of a method …` | メソッドをそのクラス自身か、クラス拡張（`CLASS-ID. … EXTEND …`）に書き、最初のパラメーターの代わりに `SELF` を使う |
 | `… has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there …`（`UDT058`） | [どちらかのメソッドに別の名前を付ける](#private) |
 | `the class … has no method …, while that of …, which it inherits, is ABSTRACT …` | そのクラスにこの名前のメソッドを書く。オブジェクトを作らないなら、`CLASS-ID` に `IS ABSTRACT` を書く |
@@ -92,6 +93,29 @@ PROCEDURE DIVISION RETURNING L.
 END METHOD "rate".
 END CLASS-OBJECT.
 END CLASS Account.
+```
+
+## 項目の STATIC
+
+オブジェクトごと、または呼び出しごとに別のコピーがある場所では、項目の `STATIC` を既定で拒否します（[UDT065](../unspecified-behaviour.md#登録済みの点)）。そのとき全体で 1 つの項目になるかどうかを述べる Micro Focus のページはありません。古い版の Cobaltite は、何も知らせずに、この語がないものとして実行していました。
+
+**影響を受けるプログラム：** 次の場所の項目に `STATIC` があるプログラム。`run`、`compile`、`java` が拒否します。`check` だけでは何も報告しません。
+
+| 項目のある場所 | メッセージ |
+| --- | --- |
+| `OBJECT` の `OBJECT-STORAGE SECTION`、または `OOCTRL(+W)` のときのその `WORKING-STORAGE` | `not supported: STATIC of N in the OBJECT paragraph, where each object has a copy of its own …` |
+| プログラムやメソッドの `LOCAL-STORAGE SECTION`、または `OOCTRL(+W)` のときのメソッドの `WORKING-STORAGE` | `not supported: STATIC of N in local storage, of which each call has a copy of its own …` |
+| `INITIAL` のあるプログラム、またはそれに含まれるプログラムの `WORKING-STORAGE` | `not supported: STATIC of N in a program with INITIAL, whose items each call finds in their initial state …` |
+
+**すること：**
+
+- オブジェクトごと、呼び出しごとに別の項目でよいなら、`STATIC` を取り除きます。プログラムの動きは以前と同じです。
+- すべてのオブジェクトで 1 つにするなら、項目を `CLASS-CONTROL` のすぐ下の `WORKING-STORAGE SECTION` に移します。そこでは `STATIC` を使えます。
+- すべての呼び出しで 1 つにするなら、項目を `INITIAL` のないプログラムの `WORKING-STORAGE SECTION` に移します。
+- ソースを変えずに以前のとおり実行させることもできます。警告が出て、Micro Focus が同じことをする保証はありません。
+
+```sh
+cobaltite run --dialect MF --unspecified UDT065=unguaranteed PROG.cbl
 ```
 
 ## クラスの名前で指す項目
