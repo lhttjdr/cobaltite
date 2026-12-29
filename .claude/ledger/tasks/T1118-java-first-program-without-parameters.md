@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -221,3 +221,20 @@ Proposed line for cases.md: "Java: a lambda written around a place: inside `PERF
 
 Three returns, each for the correction of the one before: the look before a statement was changed place by place in the generated text, and no design said how a look evaluates its subscripts (order, bounds, Java locals, conditions). So: design first, one mechanism for all looks (known, defined, SQL, calls), its rules for subscripts, and a row for each kind of place (statement, IF, UNTIL, loop local, parameter, WORKING-STORAGE). No code before its pass.
 - 2026-12-29 23:29 pm: section 6 of design/evaluate-when.md (3d50e85df) passed; T1118 back into batch 297: both join in one batch, as each names rows of the other
+
+## Review 5 (RETURN)
+
+T1118, code of the looks: **RETURN** (design 1 and 2, code 2 and 3, guide 4). By reading; the programs in 2 were tried with `run` and Java of cobaltite.296, the new Java was not built.
+1. **Your question: `known` should answer it, `is_placed_late` goes.** The passed pages contradict each other: calls.md "At a turn" says `known` alone decides, evaluate-when.md section 6 says `Before` for every `Unasked` statement. `Unasked` only means that nothing is held, so the operand is found at its turn, and `operands()` already lists Compute and Divide.
+   - Code: cobaltite-ir/src/when.rs:558 `.filter(|s| s.is_asked() || *s == Statement::Arithmetic)`; `wanted` stays. Drop `|| self.is_placed_late(..)` at looks.rs:688 and the function at reach.rs:49. `can_share` (used by `known`) must find at least what `can_touch` finds.
+   - Page: the `Unasked` line of the section 6 table becomes "ADD, SUBTRACT, MULTIPLY, DIVIDE, COMPUTE: as the lines above, by the finished operations; other `Unasked` statements: `Before`". Add WHN rows with unit tests of `known` for `ADD 1 TO K TN(K)`, `COMPUTE I TN(I) = 5` and a REMAINDER whose subscript is the quotient.
+2. **Statements of several operations get no turn, without a word (looks.rs:672-675, `is_told`).** The page's rule has no such exception, and there is no row, "Not yet" line or guide text.
+   - GnuCOBOL, wrong result: `ADD CORRESPONDING A TO HE(X OF HE(1))`, A = 1 1, `parm = "12"`. `run` stops with "Y goes up to byte 6 … 4 bytes"; Java 296 adds beyond the bytes given and goes on. `known` answers `Turn` here; the new code drops it.
+   - MF, IBM, GC, a valid program stops: `INITIALIZE I X OF HE(I) REPLACING NUMERIC DATA BY 1`, I = 0, `parm = "1234"`. `run` goes on; Java 296 (run with IBM) ends with "a subscript of X is 0".
+   - Correct both, or give each a `defect` row, a "Not yet" line and a guide line.
+3. **Not joined with T1126, more than the missing `known`.** The patch fails there in 13 files (reach.rs does not exist there). Both define `looks_before` (other parameters), `Translator::moving` (other type) and a struct `Looks`; T1126's `begin_part` calls the looks part by part for `Filled`, this patch once per statement. By the text alone the `Filled` order (WHN-154 to 159, 169) can be lost. Hand over the patch on T1126. There WHN-150 to 153, 170 and 175 go from `defect` to `ok`, with their tests and evaluate-when.md section 11.
+4. **Guide: the differences from `run` are not told (docs/using/calls.md:228-232, zh, ja).** It says Java stops "at the same statement and for the same reason", untrue for CALLS-1220, 1223, 1225, 1227, 1230, 1231 and 1236. The table row for a subscript the statement does not get to even says "runs on, as with `cobaltite run`", but with `rest = "unknown"` `run` stops at `COMPUTE C = 1 / K + E(K) ON SIZE ERROR`. Needed in three languages: a "not yet" paragraph saying `run` and compiled programs are the ones to be corrected, both messages, the remedy, and a tested example.
+5. **CALLS-1235/1236 need T1009** (`CBL_ALLOC_MEM`, `tracks_unknown` with `world.allocates`). Only the task's Result says so; `depends` names T1126 alone, so `looks_at_new_memory` is red before that join.
+6. Small: CALLS-1208 says both variables are fields, but no test asserts it. `definedWithZeroIfFound` has no row. calls.md says no other code writes a look, but calls.rs:1934, library.rs:196 and files.rs:1087 do.
+**No finding:** borrows and types of looks.rs and its callers; the order undefined, known, given, reach, unbounded, with HOSTFD first; looks at a turn stand behind the store before them, also with ON SIZE ERROR and REMAINDER; loop variables in lambdas; nothing is shown before a stop. Every row has its test, but for 1215, 1221, 1222, 1229, 1232 and 1242, which may have none. The four new guide rows are alike in en, zh and ja.
+For cases.md: "A rule for the receivers of one operation: the same statement as several operations (CORRESPONDING, INITIALIZE)."

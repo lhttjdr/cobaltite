@@ -221,3 +221,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:50	T0964	submit	design	aa7386d0b9d4e67b3	46e644294: refers to T1163; past End	
 2026-12-30 00:51	T0964	pass	design	a1eb8eab91735c5bb	46e644294; after T1163	
 2026-12-30 00:51	T1157	submit	design	a77d3f99ddfb61bdf	small: 948681a8c, DAT-430 to 469, UDT072	
+2026-12-30 00:52	T1118	return	code	a95134b688010af14	known answers wrongly for arithmetic (page contradicts page); CORRESPONDING and INITIALIZE without a turn; not on T1126	design
+2026-12-30 00:52	T1137	submit	design	a66ee7b51f92e8829	bb92e409c: five points, WHN-200 to 258	
+2026-12-30 00:54	T1132	return	design	ae7cd6d706f29783a	rules of the comparison hide a lost read or argument; SQLDA and locators answered twice or not	
+2026-12-30 00:54	T1157	return	design	aed1a63fac1ef9b5c	ISO:1985 doubt keeps the crash; last comma; no number in FROM	

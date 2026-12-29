@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3.5
@@ -12,7 +12,7 @@ branch: t1137-initialize
 depends: [T1126]
 claims: []
 progress: 30
-actual_min: 50
+actual_min: 55
 batch: 298
 ---
 
@@ -29,10 +29,13 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 
 - 2026-12-30 00:44 internal-designer: design written, design/evaluate-when.md section 12, rows WHN-200 to 249 (243 not used), T1126 tip a743dbf69 merged. Programs tried with run (5 dialects) and Java: ~/.cobaltite/scratch-moved/T1137/design. Compiled programs only read. progress 30 % = design done, code and unit test open.
 
+- 2026-12-30 00:52 internal-designer: review 1 answered, all five points; rows WHN-243 and 250 to 258 added, so 59 rows (200 to 258). Not reviewed again.
+
 ## Time
 
 - 2026-12-29 23:42 → 2026-12-30 00:06 task-investigator (study)
 - 2026-12-30 00:18 → 2026-12-30 00:44 internal-designer (design; includes a stop by the usage limit, length not known)
+- 2026-12-30 00:47 → 2026-12-30 00:52 internal-designer (design, after review 1)
 
 ## Result
 
@@ -42,7 +45,7 @@ Design: branch t1137-initialize, 3481bf3fb Merge t1126-evaluate-when into t1137-
 
 ## Notes for others
 
-- PM: row-ids.md needs WHN 200 to 249 for T1137.
+- PM: row-ids.md needs WHN 200 to 258 for T1137.
 
 ## Guide lines
 
@@ -50,9 +53,9 @@ For the code commit; `design/` is English only, so they stand here. The program,
 
 `docs/using/move-subscripts.md`, part "INITIALIZE":
 
-- en: **`INITIALIZE` finds the subscripts and the reference modification of all its operands once, before it sets the first item (`MF`, `IBM`, `ISO:1985`, `RM`).** Older versions of Cobaltite found them again for later items. Affected is a statement which changes, by itself, the subscript of one of its items or of the item after `BY`. Where that subscript is not valid before the statement, such as 0 or an item without a value, the run now stops at the `INITIALIZE`. For the result of before, write one `INITIALIZE` for each item. `GC` is unchanged.
-- zh: **`INITIALIZE` 在设置第一个项之前，一次性求出所有操作数的下标和引用修改（`MF`、`IBM`、`ISO:1985`、`RM`）。** 旧版 Cobaltite 对后面的项会重新求值。受影响的是自己改变了某个项或 `BY` 后面的项的下标的语句。如果该下标在语句执行前无效（例如为 0，或该项没有值），程序现在会停在这条 `INITIALIZE`。要得到以前的结果，请为每个项各写一条 `INITIALIZE`。`GC` 不变。
-- ja: **`INITIALIZE` は、最初の項目を設定する前に、すべてのオペランドの添字と部分参照を一度だけ評価します（`MF`、`IBM`、`ISO:1985`、`RM`）。** 以前の Cobaltite は、後の項目で評価し直していました。影響を受けるのは、項目または `BY` の後の項目の添字を自分で変更する文です。その添字が文の実行前に有効でない場合（0 や、値のない項目など）、実行はその `INITIALIZE` で停止します。以前の結果が必要なら、項目ごとに `INITIALIZE` を書いてください。`GC` は変わりません。
+- en: **`INITIALIZE` finds the subscripts and the reference modification of all its operands once, before it sets the first item (`MF`, `IBM`, `ISO:1985`, `RM`).** Older versions of Cobaltite found them again for later items. Affected is a statement which changes, by itself, the subscript of one of its items or of the item after `BY`. Where that subscript is used and not valid before the statement, such as 0 or an item without a value (which is 0 with `ISO:1985`), the run now stops at the `INITIALIZE`. For the result of before, write one `INITIALIZE` for each item, also within one group. With `FASTINIT` of Micro Focus, only the occurrence of before the statement is changed now; there is no other way to write the old result. `GC` is unchanged.
+- zh: **`INITIALIZE` 在设置第一个项之前，一次性求出所有操作数的下标和引用修改（`MF`、`IBM`、`ISO:1985`、`RM`）。** 旧版 Cobaltite 对后面的项会重新求值。受影响的是自己改变了某个项或 `BY` 后面的项的下标的语句。如果该下标会被用到，而它在语句执行前无效（例如为 0，或该项没有值；在 `ISO:1985` 中没有值即为 0），程序现在会停在这条 `INITIALIZE`。要得到以前的结果，请为每个项各写一条 `INITIALIZE`，同一个组内也是如此。使用 Micro Focus 的 `FASTINIT` 时，现在只改变语句执行前所指的那个表元素；以前的结果没有替代写法。`GC` 不变。
+- ja: **`INITIALIZE` は、最初の項目を設定する前に、すべてのオペランドの添字と部分参照を一度だけ評価します（`MF`、`IBM`、`ISO:1985`、`RM`）。** 以前の Cobaltite は、後の項目で評価し直していました。影響を受けるのは、項目または `BY` の後の項目の添字を自分で変更する文です。その添字が使用され、文の実行前に有効でない場合（0 や、値のない項目など。`ISO:1985` では値のない項目は 0）、実行はその `INITIALIZE` で停止します。以前の結果が必要なら、同じ集団の中でも、項目ごとに `INITIALIZE` を書いてください。Micro Focus の `FASTINIT` では、文の実行前の添字が指す要素だけが変更されます。以前の結果を得る別の書き方はありません。`GC` は変わりません。
 
 `docs/using/other-results.md`, two rows:
 
