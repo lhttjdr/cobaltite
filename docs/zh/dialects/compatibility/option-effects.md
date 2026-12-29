@@ -87,7 +87,7 @@
 - Micro Focus 的 `CHECKDIV"ACOS"`（HRCDRHCDIR1U；只有 Visual COBOL 11.0 的页面提到它，Server Express 2.0 和 ReUZE 6.0 的页面没有，网上也没有找到更多内容）：在没有 `ON SIZE ERROR` 的 `DIVIDE` 中，除数为零时商和余数都取被除数的值；没有 `GIVING` 的 `DIVIDE ... INTO` 保持其目标（即被除数）不变（规则 `run.division-by-zero = "dividend"`）。有 `ON SIZE ERROR` 时照常是尺寸错误。其他语句（如 `COMPUTE` 或条件）中没有 `ON SIZE ERROR`、除数又不是非零字面量的除法被拒绝，因为页面只说了商和余数。
 - 12.0 新增的 `CHECKDIV"ILZERO"` 被拒绝：12.0 的 `CHECKDIV` 页面（Z6vC1BSsRIsd7rmAXRBZ4A）和其发行说明都只说它用于“编译为 JVM COBOL 代码时”（没有 `ON SIZE ERROR` 时除以零的结果为 0）。8.0 和 11.0 的 `CHECKDIV`（HRCDRHCDIR1U）和 `TRUNC`（HRCDRHCDIR73）页面既没有它，也没有 `TRUNC"ACU"`。
 - `TRUNC"ACU"` 只出现在 `DIALECT"ACU"` 和 `ACU` 设定的指令中（8.0 的 GUID-338E190E、11.0 的 GUID-04C1CFF2），以及 12.0 的说明中：从 12.0 起，`MOVE` 到 `COMP-5` 项时按十进制截断（累积变更第 23 页）。
-  - 它设定 `run.comp-5-moves = "picture"`：`MOVE`（也包括 `MOVE CORRESPONDING` 和函数的 `MOVE`）把数截断到 `COMP-5` 项图形的位数；算术运算不截断。
+  - 它设定 `run.comp-5-moves = "picture"`：`MOVE`（也包括 `MOVE CORRESPONDING` 和函数的 `MOVE`）把数截断到 `COMP-5` 项图形的位数；算术运算不截断。`cobaltite java` 还不能翻译这样的 `MOVE`，消息会指出数据项和规则的名称。
   - 对于 `COMP`、`BINARY` 和 `COMP-4`，Micro Focus 没有页面说明它做什么。不带截断选项的 ACUCOBOL-GT 采用“full ANSI COBOL rules”，每个数据项只容纳到其图形为止的数（extend 9.2.5、10.0.1 和 10.5.1 的 Truncation Options，BKUSUSCOMPUS2.2.10.1；Visual COBOL 3.0 和 6.0 的 GUID-FEFEB219 列出了这些选项，但没有默认值），所以它设定 `run.binary = "picture"`，与 `TRUNC"ANSI"` 相同。
   - 这两条规则都标为 open：前者在 12.0 之前并非如此，而 12.0 与 11.0 的级别相同；后者只是取自 ACUCOBOL-GT。
   - `MOVE` 到这样的数据项、同时又到同一记录中的其他数据项时会被拒绝，因为该项在其他项之后才得到它的数。

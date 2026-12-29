@@ -365,6 +365,13 @@ java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21
 java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#7161eb06	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#c81d6d2f	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/compile/nokeycheck-sort-mf.cbl#b4b5db58	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#*	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#*	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#*	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::searching#edda8d23	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#61aa04bb	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#d070d267	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph_cases.rs::subscripts_outside_their_table_hrcdrhcdir1i#f5b9ca17	with NOBOUND and NOBOUNDOPT a subscript beyond the table reaches what is behind it in the record; Java stops there
 run no end	apps/cobaltite-cli/tests/terminal.rs::stops#0829951f	the program has a loop without an end
 run no end	apps/cobaltite-cli/tests/terminal.rs::waits_until_it_was_shown#e29cb2cf	the program has a loop without an end
 run no end	apps/cobaltite-lsp/tests/server.rs::files_without_a_project_or_not_saved_yet#fb7b9191	the program has a loop without an end

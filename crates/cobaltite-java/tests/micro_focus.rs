@@ -105,6 +105,20 @@ fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str)
     )
 }
 
+/// TRUNC"ACU", which DIALECT"ACU" sets (GUID-04C1CFF2; the notes of Visual COBOL 12.0): a MOVE to COMP-5 cuts the number to the digits of the
+/// picture, which Java does not do yet. The refusal tells the item, the rule and the directive. Without the directive the same program is translated.
+#[test]
+fn moves_to_comp_5_with_trunc_acu_refused_guid_04c1cff2() {
+    let data = "01 C PIC 9(3) COMP-5 VALUE 1.\n01 GA.\n  05 G1 PIC 9(3) COMP-5.\n01 HA.\n  05 G1 PIC 9(5).\n01 E PIC -9(5).";
+    for (name, statement) in [("C", "MOVE 12345 TO C"), ("C", "MOVE FUNCTION ABS(-12345) TO C"), ("G1", "MOVE CORRESPONDING HA TO GA")] {
+        let source = program("ACUMOVE", data, "", "", &format!("MOVE 345 TO G1 OF HA {statement} MOVE C TO E STOP RUN."));
+        let errors = translated_together(&[format!("$SET TRUNC\"ACU\"\n{source}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let expected = format!("not supported in Java: MOVE to {name}, which is COMP-5, by the rule run.comp-5-moves = \"picture\", which TRUNC\"ACU\" sets");
+        assert!(!errors.is_empty() && errors.iter().all(|e| e.contains(&expected)), "{statement}: {errors:?}");
+        translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_or_else(|e| panic!("{statement}: {e:?}"));
+    }
+}
+
 /// Packed numbers without a VALUE are spaces (run.data-without-value = 32, HRCDRHCDIR2L), also
 /// those given to a CALL, in a group of LINKAGE and in a table: MOVE and COMPUTE store into them
 /// without reading what was there, and a program which is called reads the bytes of its parameter

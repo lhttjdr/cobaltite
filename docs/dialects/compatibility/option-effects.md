@@ -255,7 +255,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   the notes of 12.0, which tell that from then on a `MOVE` to a `COMP-5` item cuts the number in decimal (page 23 of
   the Cumulative Changes).
   - It sets `run.comp-5-moves = "picture"`: a `MOVE`, also `MOVE CORRESPONDING` and the `MOVE`
-    of a function, cuts the number to the digits of the picture of a `COMP-5` item; arithmetic does not.
+    of a function, cuts the number to the digits of the picture of a `COMP-5` item; arithmetic does not. `cobaltite java`
+    does not translate such a `MOVE` yet; the message names the item and the rule.
   - For `COMP`,
     `BINARY` and `COMP-4` no page of Micro Focus tells what it does. ACUCOBOL-GT without truncation options has "full
     ANSI COBOL rules", each item holding numbers up to its picture (Truncation Options, BKUSUSCOMPUS2.2.10.1 of extend
