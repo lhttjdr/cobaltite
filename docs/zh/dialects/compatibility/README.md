@@ -714,7 +714,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 - 文件中的第一个程序没有标识部或 `PROGRAM-ID`：程序名就是文件名（HRLHLHPDFX01）。后面的程序这样写会被拒绝。
 - 没有过程部的程序，它什么都不做（HRLHLHPDF601）。
-- 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206）。程序中有同名的数据项、条件、索引、常量或过程时会被拒绝。
+- 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206）。程序自己的名称与所设版本的函数同名时会被拒绝。
 - `CURSOR IS` 和 `CRT STATUS IS` 中的限定名（HRLHLHPDF205）。
 
 尚不支持：用户定义的函数、`ADDRESS OF PROGRAM`、带 `CHAINING` 的 `CHAIN`、使用 text-name 的 `EXEC`。

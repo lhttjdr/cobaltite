@@ -1745,7 +1745,8 @@ impl<'a> Lowerer<'a> {
     }
 
     /// [MF] "Intrinsic-function-name-1 must not be specified as a user-defined word within the scope of this Repository paragraph", nor
-    /// with ALL the name of any intrinsic function (HRLHLHPDF206).
+    /// with ALL the name of any intrinsic function (HRLHLHPDF206): those of Micro Focus at the version set. A name which only another
+    /// dialect or a later version has as a function is a name as any other.
     fn names_of_functions(&mut self) {
         if !self.is_micro_focus() {
             return;
@@ -1756,12 +1757,26 @@ impl<'a> Lowerer<'a> {
         let indexes = p.indexes.iter().map(|i| (i.name.clone(), i.name_node.clone()));
         let constants = p.constants.iter().map(|c| (c.name.clone(), c.name_node.clone()));
         let procedures = p.procedures.iter().map(|q| (q.name.clone(), q.name_node.clone()));
-        let named: Vec<(String, Rc<Tree>)> = items.chain(conditions).chain(indexes).chain(constants).chain(procedures).collect();
+        let files = p.files.iter().map(|f| (f.name.clone(), f.name_node.clone()));
+        // Mnemonic names, alphabets, classes and the like. The REPOSITORY paragraph itself names functions, and a counter is no word of
+        // the user.
+        let is_of_user = |kind: &str| !matches!(kind, "intrinsic function" | "function" | "counter");
+        let others = p.others.iter().filter(|o| is_of_user(o.kind)).map(|o| (o.name.clone(), o.name_node.clone()));
+        let named: Vec<(String, Rc<Tree>)> =
+            items.chain(conditions).chain(indexes).chain(constants).chain(procedures).chain(files).chain(others).collect();
         for (name, node) in named {
-            if self.outwards().any(|l| l.program.takes_without_function(&name)) {
-                let text = format!("{name} cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)");
-                self.fail(Error { position: position(&node), text });
+            if !self.outwards().any(|l| l.program.takes_without_function(&name)) {
+                continue;
             }
+            let text = match self.micro_focus_has_function(&name) {
+                Some(false) => continue,
+                Some(true) => format!("{name} cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)"),
+                None => format!(
+                    "not supported: {name} as a name of the program, as the REPOSITORY paragraph has the intrinsic functions (HRLHLHPDF206), \
+                     and whether the version set has {name} as one is not known"
+                ),
+            };
+            self.fail(Error { position: position(&node), text });
         }
     }
 

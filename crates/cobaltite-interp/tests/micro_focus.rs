@@ -1400,6 +1400,93 @@ fn functions_by_the_repository_hrlhlhpdf206() {
     assert_eq!(shown(lowered_policy(&source_with(one, min, "DISPLAY MIN"), &[])), "M\n");
 }
 
+/// "Intrinsic-function-name-1 must not be specified as a user-defined word" (HRLHLHPDF206): each kind of name is refused, and so is a
+/// name of a program contained in the one with the paragraph.
+#[test]
+fn every_kind_of_name_of_a_function_is_refused_hrlhlhpdf206() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CONSOLE IS FACTORIAL
+           ALPHABET ANNUITY IS NATIVE
+           CLASS MAX IS 'A'.
+       REPOSITORY. FUNCTION ALL INTRINSIC.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT VARIANCE ASSIGN 'x.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD VARIANCE.
+       01 REC PIC X.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9 VALUE 1.
+        88 MEDIAN VALUE 1.
+       78 PI VALUE 5.
+       01 G.
+        05 T PIC X OCCURS 3 INDEXED BY MEAN.
+       PROCEDURE DIVISION.
+           DISPLAY 'A' UPON FACTORIAL.
+       RANGE.
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. N.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 MIN PIC X.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM N.
+       END PROGRAM T.
+";
+    let errors = lowered_policy(source, &[]).map(|_| ()).unwrap_err();
+    for name in ["FACTORIAL", "ANNUITY", "MAX", "VARIANCE", "MEDIAN", "PI", "MEAN", "RANGE", "MIN"] {
+        let told = format!("{name} cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)");
+        assert_eq!(errors.iter().filter(|e| **e == told).count(), 1, "{name}: {errors:?}");
+    }
+    assert_eq!(errors.len(), 9, "{errors:?}");
+    // Without the paragraph they are names as any other.
+    assert_eq!(shown(lowered_policy(&source.replace("       REPOSITORY. FUNCTION ALL INTRINSIC.\n", ""), &[])), "A\n");
+}
+
+/// Only "the names of the intrinsic functions" of Micro Focus at the version set (HRLHLHPDF206, HRLHLHPDF795): CURRENCY-SYMBOL and
+/// SUBSTITUTE are functions of ISO and GnuCOBOL, ULENGTH came with level 18 (GUID-B1074B5A), and of the levels 13 to 15 it is not
+/// known whether they have what came after level 12.
+#[test]
+fn names_of_functions_which_the_version_does_not_have_hrlhlhpdf206() {
+    let source = |item: &str, procedure: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       \
+             REPOSITORY. FUNCTION ALL INTRINSIC.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 {item} PIC X VALUE 'E'.\n       \
+             PROCEDURE DIVISION.\n           {procedure}\n           STOP RUN.\n"
+        )
+    };
+    for name in ["CURRENCY-SYMBOL", "SUBSTITUTE", "CONCAT", "MODULE-NAME", "LOCALE-DATE", "EXCEPTION-STATUS"] {
+        assert_eq!(shown(lowered_policy(&source(name, &format!("DISPLAY {name}")), &[])), "E\n", "{name}");
+    }
+    let ulength = source("ULENGTH", "DISPLAY ULENGTH");
+    for syntax in ["MF:LEVEL-12", "MF:LEVEL-17"] {
+        assert_eq!(shown(lowered_at(&ulength, syntax)), "E\n", "{syntax}");
+    }
+    let errors = |source: &str, syntax: &str| lowered_at(source, syntax).map(|_| ()).unwrap_err();
+    for syntax in ["MF:LEVEL-18", "MF:VC-12.0"] {
+        let told = errors(&ulength, syntax);
+        assert!(told.iter().any(|e| e.starts_with("ULENGTH cannot be a name of the program")), "{syntax}: {told:?}");
+    }
+    for syntax in ["MF:LEVEL-13", "MF:LEVEL-15"] {
+        let told = errors(&ulength, syntax);
+        assert!(told.iter().any(|e| e.contains("whether the version set has ULENGTH as one is not known")), "{syntax}: {told:?}");
+        // One of level 12 is known there, and so is one which no version has.
+        let told = errors(&source("MIN", "DISPLAY MIN"), syntax);
+        assert!(told.iter().any(|e| e.starts_with("MIN cannot be a name of the program")), "{syntax}: {told:?}");
+        assert_eq!(shown(lowered_at(&source("SUBSTITUTE", "DISPLAY SUBSTITUTE"), syntax)), "E\n", "{syntax}");
+    }
+    // Nothing declares it, and Micro Focus does not have it.
+    let told = errors(&source("A", "DISPLAY SUBSTITUTE(A 'E' 'F')"), "MF:VC-12.0");
+    assert!(told.iter().any(|e| e.contains("FUNCTION SUBSTITUTE, which Micro Focus")), "{told:?}");
+}
+
 /// The example of docs/using/strings-functions.md, the same in the three languages: an item with the name of a function which the
 /// REPOSITORY paragraph has (HRLHLHPDF206) is refused with the message of the page, and the remedy there shows 007.
 #[test]

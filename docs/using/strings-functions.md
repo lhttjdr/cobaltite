@@ -115,12 +115,14 @@ AB12C3044321
 
 ## A name of the program which is that of a function
 
-**A program with `FUNCTION ALL INTRINSIC` in its `REPOSITORY` paragraph is refused if it has an item, a condition, an index, a constant or a procedure with the name of an intrinsic function.** The same holds for a function which the paragraph names with `INTRINSIC`. The page forbids it (HRLHLHPDF206).
+**A program with `FUNCTION ALL INTRINSIC` in its `REPOSITORY` paragraph is refused if it gives one of its own names, as that of an item, a condition, an index, a constant, a procedure, a file, a mnemonic name or an alphabet, the name of an intrinsic function.** The same holds for a function which the paragraph names with `INTRINSIC`. The page forbids it (HRLHLHPDF206).
 
-- Affected: programs of Micro Focus with such a paragraph and such a name. Older versions of Cobaltite ran them and took the name as that of the item.
+- Affected: programs of Micro Focus with such a paragraph and such a name.
+- Only the functions which Micro Focus has at the version set count: `CURRENCY-SYMBOL` and `SUBSTITUTE` are free, and `ULENGTH` is free before level 18. For the levels 13 to 15 it is not known whether they have a function which came after level 12, so such a name is refused there with a message which says so.
+- A program contained in the one with the paragraph is affected too.
 - Other programs are not affected: without the paragraph `RANGE` is a name as any other.
 
-This program showed `007` and is refused now, before anything runs:
+This program is refused before anything runs:
 
 ```cobol
        IDENTIFICATION DIVISION.

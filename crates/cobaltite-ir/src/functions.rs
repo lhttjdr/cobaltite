@@ -383,6 +383,16 @@ fn elementary(name: &str) -> Option<Elementary> {
 }
 
 impl Lowerer<'_> {
+    /// [MF] Whether the version set has this intrinsic function; `None` where that is not known, as for one which came after level 12
+    /// at the levels 13 to 15. The names of the other dialects, as SUBSTITUTE of GnuCOBOL, are no functions of Micro Focus.
+    pub(crate) fn micro_focus_has_function(&self, name: &str) -> Option<bool> {
+        let version = self.program.settings.rules.syntax.as_deref().and_then(|s| s.split_once(':')).map(|(_, v)| v);
+        if mf_after_12(name) && mf_without_book(version).is_some() {
+            return None;
+        }
+        mf_has(version, name)
+    }
+
     /// The arguments of the function which a node is.
     pub fn arguments_in(&self, node: &Rc<Tree>) -> Result<Vec<Rc<Tree>>> {
         let mut node = node.clone();
@@ -414,7 +424,8 @@ impl Lowerer<'_> {
             _ => return None,
         };
         let is_named = self.outwards().any(|l| l.program.takes_without_function(&upper(&name)));
-        // What the program declares by that name is refused where it is declared, see `names_of_functions`.
+        // What the program declares by that name is no function: `names_of_functions` refuses it where it is declared, if Micro
+        // Focus has the function. One which nothing declares and which Micro Focus does not have is told as such by `function`.
         let is_declared = || matches!(self.resolved(&name), Ok(Some(t)) if !matches!(t.definition, Definition::Other(_)));
         (is_named && !is_declared()).then_some(node)
     }

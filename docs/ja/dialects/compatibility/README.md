@@ -714,7 +714,7 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 
 - ファイルの最初のプログラムに見出し部または `PROGRAM-ID` がないもの：名前はファイル名です（HRLHLHPDFX01）。2 番目以降のプログラムでは拒否します。
 - 手続き部のないプログラム。何もしません（HRLHLHPDF601）。
-- `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。プログラムに同じ名前の項目、条件、指標、定数、手続きがあれば拒否します。
+- `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。プログラムの自分の名前が、設定した版の関数と同じなら拒否します。
 - `CURSOR IS` と `CRT STATUS IS` の修飾した名前（HRLHLHPDF205）。
 
 まだ対応していないもの：利用者定義の関数、`ADDRESS OF PROGRAM`、`CHAINING` を使う `CHAIN`、text-name の `EXEC`。

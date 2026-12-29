@@ -916,7 +916,7 @@ These forms are taken by `check`, `run`, compiled programs and Java:
 
 - The first program of a file without an Identification Division or `PROGRAM-ID`: its name is that of the file (HRLHLHPDFX01). A later one is refused.
 - A program without a Procedure Division, which does nothing (HRLHLHPDF601).
-- An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206). A program which has an item, a condition, an index, a constant or a procedure of that name is refused.
+- An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206). A program which gives one of its own names that of a function of the version set is refused.
 - A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
 
 Not yet: functions of the user, `ADDRESS OF PROGRAM`, `CHAIN` with `CHAINING`, `EXEC` of a text-name.
