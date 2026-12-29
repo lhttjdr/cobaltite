@@ -48,6 +48,7 @@
 | `WHEN JAPANESE`（その語が項目の名前である場合） | MF | 項目と比べる | 実行前に拒否する。Micro Focus ではこれは予約語（HRLHLHARES01U005）。項目の名前を変える |
 | `SET YES TO FALSE`（`YES` は `VALUE "Y" FALSE "N"`） | MF, IBM, RM | 拒否 | `N` |
 | Java の場合：節の続きがまだある所の `EXIT SECTION`、名前なしの `GO TO`、`"MF"` 以外の `PERFORM-TYPE` | MF | 拒否 | `run` と同じ |
+| Java で：節の最後の段落にある `EXIT SECTION` を、その段落の `PERFORM` が実行するとき | すべて | その `PERFORM` に戻る | `run` と同じく、節の後へ進む：そこで戻るのは節の `PERFORM` だけ |
 
 1 行目、2 行目、4 行目、5 行目は `--rules GC,GC+IBM` と `GC,GC+MVS` にも当てはまります。次の行はこの二つだけのものです。
 
