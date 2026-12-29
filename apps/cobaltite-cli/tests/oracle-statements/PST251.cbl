@@ -1,0 +1,60 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST251.
+      * PST251: SET, DESCRIBE, EXECUTE USING and FETCH INTO with a
+      * descriptor which is not allocated. Expected: SQL-02145 for each;
+      * the cursor is open still (Database Error Messages 19, 154-7;
+      * Programmer's Guide 10.2, 10-11, 10-18).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 CNT PIC S9(9) COMP VALUE 1.
+       01 VAL PIC S9(9) COMP VALUE 1.
+       01 NUL PIC S9(9) COMP VALUE 0.
+       01 NEG PIC S9(9) COMP VALUE -1.
+       01 N PIC S9(4) COMP.
+       01 TXT PIC X(150).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS251'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS251 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'no' COUNT = :CNT END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "set" E1.
+           EXEC SQL PREPARE S FROM 'SELECT 1, 2 FROM DUAL' END-EXEC.
+           EXEC SQL DESCRIBE OUTPUT S USING DESCRIPTOR 'no' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "describe" E1.
+           EXEC SQL PREPARE S2 FROM
+             'INSERT INTO CBL_PS251 (K) VALUES (:A)' END-EXEC.
+           EXEC SQL EXECUTE S2 USING DESCRIPTOR 'no' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
+           EXEC SQL PREPARE S3 FROM 'SELECT 1 FROM DUAL' END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR S3 END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO DESCRIPTOR 'no' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "fetch" E1.
+           EXEC SQL CLOSE C1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "close" E1.
+           EXEC SQL SELECT COUNT(*) INTO :ROWCNT FROM CBL_PS251
+             END-EXEC.
+           MOVE ROWCNT TO E1.
+           DISPLAY "rows" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS251 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

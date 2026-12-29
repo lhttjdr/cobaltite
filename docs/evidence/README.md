@@ -1537,11 +1537,12 @@ No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor h
 
 ## Pro\*COBOL: another number of host variables
 
-Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs.
+Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs (`USQ123`).
 
 Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
 
 - Pro\*COBOL guides 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26: "Every place-holder in the dynamic SQL statement after PREPARE must correspond to a host variable in the USING clause" (10.2, 9-11), not what happens otherwise. None names ORA-01006 or ORA-01008.
+- The same guides on one host variable for several place-holders of a block: "each appearance must correspond to a host variable in the USING clause" and "output (column) values are assigned to output host variables" (10.2, 9-22); an example gives one host table for two parameters IN, `USING :INTTAB, :II, :INTTAB` (6-14; the same in 11.1 to 26). So a place-holder which the block only reads gives no value, and one which it writes gives its own (PST-239, PST-269 to PST-271, PST-276). Nothing on which value the host variable keeps where the block writes two: refused (`USQ125`, PST-262, PST-265, PST-272 to PST-275).
 - Table 8-4 of the same guides: SQLSTATE 07001 "using clause does not match parameter specs", without an error number (10.2, 8-23).
 - Database Error Messages 19: ORA-01008 "not all variables bound" (72-15), ORA-01006 "bind variable does not exist" (72-14), which "may also be caused by a mismatch between a Precompiler program and the related library, SQLLIB". No SQL-02xxx is of the number of host variables.
 - Precompiler guide 1.8: the same rule and the same 07001 without a number.
@@ -1549,7 +1550,28 @@ Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
 
 At the database, `EXECUTE IMMEDIATE` of PL/SQL gives ORA-01008 for a missing bind and ORA-01006 for an extra one, measured ([PL/SQL](plsql.md)). That does not tell what SQLLIB does before it calls the database.
 
-Not searched: the web.
+The web, on 2026-12-29, without a browser, as none starts on the machine of the search:
+
+- Yahoo! JAPAN, four queries in English and Japanese (Pro\*COBOL, `EXECUTE USING`, number of host variables, SQLSTATE 07001, ORA-01006, ORA-01008): only lists of SQLSTATE and the chapters of the guides, nothing on what SQLLIB does.
+- Bing: only general pages on ORA-01008. The tag `oracle-pro-c` of Stack Overflow: nothing on it.
+- DuckDuckGo, Mojeek, Ask TOM and the Oracle forums gave no result to read.
+- One host variable for a place-holder which occurs twice in a block, in English, Japanese and Chinese at Yahoo! JAPAN: only the chapters of the guides and pages on the dynamic SQL of PL/SQL itself.
+
+## Pro\*COBOL: descriptors after an error
+
+Questions: what a descriptor has after a DESCRIBE OUTPUT which ended with SQL-02149; what RETURNING gives into an item which has no `REF DATA`; what `EXECUTE ... USING` does with the host variables of RETURNING. No page searched settles them, so each is refused where the statement runs.
+
+Local `reference/oracle/`:
+
+- Pro\*COBOL Programmer's Guide 10.2, 19 and 26, the chapter of ANSI dynamic SQL: "DML returning clauses require the REF form of SET DESCRIPTOR" (10-14), "The INTO clause implements the RETURNING clause" (10-17), nothing on an item without it, on `USING`, or on the items after an error.
+- Database Error Messages 19, 154-7: SQL-02149, "Increase the MAX number of occurrences when allocating the descriptor" as its action; not what is in it.
+
+GET VALUE above WITH MAX has two pages, and none says which counts, so it is refused where the statement runs (`USQ124`):
+
+- "If item_number is greater than COUNT, the "no data found" condition is returned. item_number must be greater than 0" (Pro\*COBOL Programmer's Guide 10.2, 10-11; the same in 8.1.5, 19 and 26), without a word on WITH MAX.
+- SQL-02147: "The value clause in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor allocation" (Database Error Messages 19, 154-7; the same in 9.2, 12.2 and 21).
+- Pro\*C/C++ Programmer's Guide 19: nothing on it.
+- The web, on 2026-12-29, without a browser, as none starts on the machine of the search: Yahoo! JAPAN, in English and Japanese (SQL-02147, GET DESCRIPTOR, WITH MAX): only the Error Messages and guides of Oracle and pages on other products.
 
 ## Pro\*COBOL: what PREPARE does at the database
 

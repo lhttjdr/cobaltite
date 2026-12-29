@@ -504,7 +504,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
 | `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
-| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
 | `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
 | `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
@@ -578,6 +577,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
 | `USQ122` | `unspecified.sql.data-definition-executed-again` | unknown | ORACLE | refuse, measured |
+| `USQ123` | `unspecified.sql.using-of-another-number` | unknown | SQL | refuse |
+| `USQ124` | `unspecified.sql.get-descriptor-above-max` | unknown | SQL | refuse, unguaranteed |
+| `USQ125` | `unspecified.sql.host-variable-for-two-place-holders` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -878,7 +880,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（下記）。後から加わった `USQ051` と `USQ052` も `values` を持ちます（下記）。さらに後の `USQ053` は持たず、`USQ054` は `unguaranteed` の値だけを持ちます。`USQ055`（ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（ODBC 経由の OpenESQL の動的 SQL。`USQ065` は値を持ちません）と `USQ072`（どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062` は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（データベースが切る各国語のバインド）も同じです。`USQ070`（固定長の RAW ホスト変数より短い RAW）と `USQ078`（少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（ODBC 経由の OpenESQL）、`USQ089`（OpenESQL のホスト テーブルへの FETCH）、`USQ090`（OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（0 以下の FOR）と `USQ113`（型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102` は値を持ちません。`USQ110`（バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 25 か所を `USQ001` から `USQ047` までの点として登録しました。`USQ013` と `USQ027` は廃止しました。`USQ123`（`USING` のホスト変数の数の違い）も値を持ちません。`USQ124`（WITH MAX を超える GET DESCRIPTOR）と `USQ125`（ブロックの 2 つのプレースホルダーに 1 つのホスト変数）は `unguaranteed` の値だけを持ちます。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（下記）。後から加わった `USQ051` と `USQ052` も `values` を持ちます（下記）。さらに後の `USQ053` は持たず、`USQ054` は `unguaranteed` の値だけを持ちます。`USQ055`（ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（ODBC 経由の OpenESQL の動的 SQL。`USQ065` は値を持ちません）と `USQ072`（どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062` は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（データベースが切る各国語のバインド）も同じです。`USQ070`（固定長の RAW ホスト変数より短い RAW）と `USQ078`（少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（ODBC 経由の OpenESQL）、`USQ089`（OpenESQL のホスト テーブルへの FETCH）、`USQ090`（OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（0 以下の FOR）と `USQ113`（型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102` は値を持ちません。`USQ110`（バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -1245,6 +1247,29 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`a_data_definition_statement_executed_again_9_4`（crates/cobaltite-rules）、`statements_of_pro_cobol` の PST-187、PST-201、PST-210、PST-220（apps/cobaltite-cli：run、コンパイル、Java、両方のレベル）。
 - 調べた記録は [evidence/sql.md](../evidence/sql.md) にあります。
 
+`USQ123`：動的 SQL の文で、`USING` のホスト変数の数がプレースホルダーの数より少ないか多い場合、またはプレースホルダーがあるのに `USING` がない場合。どのプレースホルダーにもホスト変数が 1 つ対応しなければならず（Pro\*COBOL Programmer's Guide 10.2、9-11）、欠けていれば実行時エラーですが（10-18）、プログラムがどのエラーを受け取るかを述べるページはありません。
+
+- その `EXECUTE` または `OPEN` でプログラムが止まり、回答にもデータベースにも何も送りません。
+- 値なし：SQLLIB はデータベースより先にホスト変数を見るので、測定してよい情報源がなく（範囲 `SQL`）、`unguaranteed` にも選択がありません。
+- 対処：どのプレースホルダーにもホスト変数を与えます。PL/SQL ブロックに 2 回現れる名前には、現れるたびにホスト変数が 1 つ必要で（9-22）、ブロックが値を与える箇所にはそれぞれ別の変数が必要です。
+- テスト：`place_holders_without_using_usq123`、`another_number_of_host_variables_9_11_9_22_usq123`（インタプリタと Java、各レベル）、`statements_of_pro_cobol` の PST-084、PST-096、PST-240、PST-267（apps/cobaltite-cli：run、コンパイル、Java）、`sql_points_are_refused_at_every_level`（登録簿）。
+- 調べた記録は [evidence](../evidence/README.md#procobol-another-number-of-host-variables) にあります。
+
+`USQ124`：Pro\*COBOL の `GET DESCRIPTOR ... VALUE n` で、n が記述子の `WITH MAX` より大きい場合。SQL-02147 は GET や SET の MAX を超える VALUE のもの（Database Error Messages 19、154-7）で、COUNT より大きい番号は「データが見つからない」です（Pro\*COBOL Programmer's Guide 10.2、10-11）。この番号はどちらにも当たり、どちらになるかを述べるページはありません。
+
+- プログラムはその `GET` で止まります。
+- `unguaranteed`：値 `no-data-found`、つまり 1403 か 100 と、点の警告。
+- テスト：`errors_of_descriptors_sql_02145_to_02150`（インタプリタと Java）、`descriptor_above_max_10_11_and_host_variable_for_two_place_holders_9_22`、`statements_of_pro_cobol` の PST-254 と PST-263。
+- 調べた記録は [evidence](../evidence/README.md#procobol-descriptors-after-an-error) にあります。
+
+`USQ125`：Pro\*COBOL の `USING` が動的ブロックの複数のプレースホルダーに同じホスト変数を与え、ブロックがそのうち 2 つに違う値を与える場合。現れるたびにホスト変数が 1 つ対応しなければなりません（Pro\*COBOL Programmer's Guide 10.2、9-22）が、2 つの値のどちらが 1 つのホスト変数に残るかを述べるページはありません。ブロックが読むだけのプレースホルダーは値を与えないので、それとブロックが書くプレースホルダーに同じホスト変数を与えても、これには当たりません（9-22、6-14）。
+
+- ブロックのテキストがそのうち 2 つに値を与えるとき（`:P := 1; :P := 2`、`INTO :A, :B`）、プログラムはブロックの前で止まり、データベースは何もしません。
+- 呼び出しの引数では戻った値で決まるので、プログラムはブロックの後で止まり、メッセージはブロックが実行されたことを示します。ブロックがコミットしたものは残り、ほかの変更は、プログラムが COMMIT なしに終わるのでロールバックされます（3-14）。2 つの OUT パラメータの値が違う場合と、パラメータのモードをデータベースに問い合わせないホスト表の場合です。
+- `unguaranteed`：値 `last-written`、つまりブロックが値を与える、テキストの中で最後のプレースホルダーの値と、点の警告。
+- テスト：`one_host_variable_for_two_place_holders_usq125_9_22`（crates/cobaltite-description）、`statements_of_pro_cobol` の PST-239、PST-262、PST-264 から PST-266、PST-269 から PST-276（run、コンパイルしたプログラム、Java）。
+- 調べた記録は [evidence](../evidence/README.md#procobol-another-number-of-host-variables) にあります。
+
 `USQ090`：OpenESQL の `OPEN` の `USING` にあるホスト テーブル。ホスト配列は `INSERT`、`UPDATE`、`DELETE` の入力、`SELECT` と `FETCH` の `INTO`、そして「CALL、EXECUTE、INSERT、または UPDATE の複数操作」のためのものです（ホスト配列、Visual COBOL 11.0 の BKDBDBHOSTU002）。`OPEN` には `FOR` がなく、そのページは `USING` のテーブルが何をするかを書いていません（12.0 の xth1742952515813、11.0 の HRDBRHESQL0L）。
 
 - プログラムを中間表現にするとき、何かが実行される前に拒否します。ODBC 経由のデータベースがあってもなくても同じです。
@@ -1321,6 +1346,8 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - コンパイルしたプログラムと Java はフィールドの一部の不明な印を持たない（Java はフィールド全体で調べる）ので、その文で、ホスト変数に何かが入る前に拒否します。
 - テスト：`varraw_rest_is_not_known_usq078_4_8`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリター：RAW とテキストを VARRAW と LONG VARRAW の `PIC X(n)` とグループへ、既定、`USQ078=unguaranteed`、`USQ=measured`）、`apps/cobaltite-cli/tests/oracle-refused` の `varraw-rest`（データベース：run、コンパイル、Java）、`sql_points_are_refused_at_every_level`（登録簿）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
+
+`USQ027`（INTO DESCRIPTOR を付けた RETURNING ... INTO）は廃止しました。ガイドに説明があり（Pro\*COBOL Programmer's Guide 10.2、10-18）、Cobaltite は実行します。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（Oracle Database Free 23ai で実測）。
 

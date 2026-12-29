@@ -468,8 +468,8 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 使用 `--precompiler-option DYNAMIC=ANSI`（或 `MODE=ANSI`）时，Pro*COBOL 自行保存 ANSI 动态 SQL 的描述符（Pro\*COBOL Programmer's Guide 10.2，第 10 章）。没有该选项时它们会被拒绝。
 
-- 接受：`ALLOCATE`、`DEALLOCATE`、`SET` 和 `GET DESCRIPTOR`，`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE` 和 `OPEN` 的 `USING [SQL] DESCRIPTOR`，以及 `FETCH` 的 `INTO [SQL] DESCRIPTOR`。
-- 拒绝：`EXECUTE` 和 `OPEN` 的 `INTO DESCRIPTOR`，因为手册没有说明 `RETURNING` 的宿主变量属于哪个描述符。
+- 接受：`ALLOCATE`、`DEALLOCATE`、`SET` 和 `GET DESCRIPTOR`，`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE` 和 `OPEN` 的 `USING [SQL] DESCRIPTOR`，以及 `FETCH`、`EXECUTE` 和 `OPEN` 的 `INTO [SQL] DESCRIPTOR`。
+- `EXECUTE` 和 `OPEN` 的 `INTO DESCRIPTOR` 用于 `RETURNING` 的宿主变量（10-17、10-18）：见 [RETURNING 放入描述符](#returning-放入描述符)。
 - 描述符在程序运行期间一直存在；`GLOBAL` 的对所有文件可见，`LOCAL` 的（默认）只对分配它的文件可见。
 
 `DESCRIBE OUTPUT` 需要带 `columns` 的回答，每一列写明数据库对该列的说明：
@@ -530,11 +530,42 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 
 - VARNUM（6）和 DATE（12），它们的 Oracle 内部格式没有对应的 COBOL 数据类型（Table 4-3，4-4）；以及 ANSI 类型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE 和 CHARACTER VARYING，因为手册没有说它们对应哪种 COBOL 数据类型；
 - `TYPE_CODE=ANSI` 时没有值的 LENGTH（手册中没有默认长度）；VARCHAR2（1）和 LONG（8）以外的 RETURNED_LENGTH，因为它「对定长字符类型未定义」（10-12、10-19）；`PIC S9(9) COMP` 的 RETURNED_LENGTH，10-4 不允许而 10-6 的示例用了它；
-- 运行时错误是什么：分配已分配的描述符、释放未分配的描述符（10-10、10-11），n 大于 COUNT 的 SET VALUE n，COUNT 不等于绑定变量个数的描述符用于 OPEN 或 EXECUTE，语句有绑定变量却没有 USING 的 OPEN（10-18），以及不大于 0 的项号（10-11）。Table 8-4 有「07008 invalid descriptor count」和「07009 invalid descriptor index」，但没有说哪些语句给出它们。
+- 运行时错误是什么：n 大于 COUNT 但不大于 WITH MAX 的 SET VALUE n，COUNT 不等于绑定变量个数的描述符用于 OPEN 或 EXECUTE，以及语句有绑定变量却没有 USING 的 OPEN（10-18）。Table 8-4 有「07008 invalid descriptor count」和「07009 invalid descriptor index」，但没有说哪些语句给出它们。
   - 查过 8.1.5 到 26 各版 Programmer's Guide（第 10 章、附录 E、Table 8-4）、Release Notes 12.1 到 23、Getting Started 8.1.6 到 10.2、Pro\*COBOL Supplement 和 Pro\*C/C++ Programmer's Guide 1.8，以及 SQL Language Reference 19、23 和 26；
-- EXECUTE 和 OPEN 的 INTO DESCRIPTOR，它用于 DML 的 returning 子句（10-17、10-18）：没有手册说明 RETURNING 的宿主变量属于哪个描述符，也没有示例（Programmer's Guide 8.0.5 到 26、SQL Language Reference 19、23 和 26、Pro\*C/C++ Programmer's Guide 19）。
+- SQL-02149 之后描述符中有什么，所以此后只有 DESCRIBE 和 DEALLOCATE 接受它。
 
 `FETCH ... USING DESCRIPTOR` 按 `INTO DESCRIPTOR` 处理：10-7 的示例写 USING，10-19 的语法写 INTO。
+
+### 描述符的错误
+
+这些语句以 SQLCODE 和 SQLERRMC 中的错误结束，`WHENEVER SQLERROR` 能看到，并且什么也不做（Database Error Messages 19，154-7）。Table 8-4 中没有它们的 SQLSTATE。
+
+| SQLCODE | 何时 | 示例 |
+| --- | --- | --- |
+| -2145 | 描述符没有分配，或者已经释放：SET、GET、DESCRIBE、USING、INTO、DEALLOCATE。同名的 `LOCAL` 和 `GLOBAL` 描述符是两个 | `PST108`、`PST251`、`PST252` |
+| -2146 | 对已分配的描述符执行 ALLOCATE | `PST102`、`PST253` |
+| -2147 | SET VALUE n 的 n 小于 1 或大于 WITH MAX；GET VALUE n 的 n 小于 1 | `PST110`、`PST111`、`PST254` |
+| -2148 | SET COUNT 小于 1 或大于 WITH MAX | `PST112`、`PST113`、`PST255` |
+| -2149 | DESCRIBE OUTPUT 的列多于 WITH MAX | `PST114`、`PST256`、`PST257` |
+| -2150 | LENGTH = 0 的 SET | `PST258` |
+
+GET VALUE n 的 n 大于 COUNT 而不超过 WITH MAX 时是“未找到数据”，即 1403 或 100（10-11）。大于 WITH MAX 时没有定论：SQL-02147 也适用于 GET，但这个数同时大于 COUNT，没有页面说明以哪个为准。程序在那里停止（`USQ124`，`PST254`）；用 `--unspecified USQ124=unguaranteed` 时得到“未找到数据”，并给出警告（`PST263`）。示例是 `apps/cobaltite-cli/tests/oracle-statements/` 的程序；测试 `errors_of_descriptors_sql_02145_to_02150`。
+
+### RETURNING 放入描述符
+
+`EXECUTE` 和 `OPEN` 的 `INTO` 描述符的各项，依次是 INSERT、UPDATE 或 DELETE 的 `RETURNING` 的宿主变量（10-17、10-18）。每一项都要用 `REF DATA` 给出宿主变量（10-14）。
+
+```cobol
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1 REF DATA = :RET
+             END-EXEC.
+           EXEC SQL EXECUTE S USING DESCRIPTOR 'in' INTO DESCRIPTOR
+             'out' END-EXEC.
+```
+
+- 没有行时是 NOT FOUND，宿主变量保持原值；NULL 在 `REF INDICATOR` 中为 -1（`PST243`、`PST244`）。
+- 在语句运行处、执行之前拒绝：COUNT 不等于这些宿主变量的个数（`USQ041`），没有 `REF DATA` 的项，语句没有 RETURNING 却有 `INTO`，以及有 RETURNING 却没有 `INTO`（`PST246` 至 `PST249`）。
+- 尚不支持：`FOR n`（10-14 的示例），以及 `REF DATA` 中的 LOB 或其他句柄。多于一行时拒绝，与静态的 RETURNING 相同（`PST250`）。
+- 测试：`PST105`、`PST241` 至 `PST245`（使用数据库的 run、编译和 Java），`returning_into_descriptor_10_17_10_18`。
 
 ### Method 4 的 SQLDA
 
@@ -883,6 +914,47 @@ Pro*COBOL 可以嵌入创建 PL/SQL 单元的语句，可带或不带 `OR REPLAC
 以下也按决定不报告：
 
 - 按别名或位置的 `GROUP BY`（23）。其语法（名字或常量）与旧发行版相同；23 之前由数据库判断名字，常量作为值；从 23 起，位置只在参数 `group_by_position_enabled` 为 true 时才算，默认为 false（SQL Language Reference 23ai 的 "Changes in This Release" p. ii，以及第 19 章 SELECT 的 "Restrictions on the GROUP BY Clause"）。
+
+## Pro*COBOL 中必须先声明的内容
+
+以下内容在运行前被拒绝，因为预编译器不会为它们生成程序。“之前”指源代码中的位置，不是控制流的顺序。
+
+- 在游标的 `DECLARE CURSOR` 之前对它执行 `OPEN`、`FETCH`、`CLOSE` 或 `CURRENT OF`（Pro\*COBOL Programmer's Guide 10.2，5-10、E-18）。
+- 两个游标的名字前 31 个字符相同：只有这些字符有效（5-9），所以是同一个游标声明了两次。
+- 对 `FOR UPDATE` 的游标使用 `WITH HOLD`（3-11、E-18）；源代码中任何地方用于 `CURRENT OF` 的游标也一样，因为预编译器会给它加上 `FOR UPDATE`（3-16）。
+- 在名字的 `DECLARE ... DATABASE` 之前用它写 `AT` 或 `CONNECT ... AT`（3-5、E-19）。`AT` 之后的宿主变量不需要声明。
+- 带 `RELEASE` 的 `ROLLBACK TO` 保存点和 `ROLLBACK FORCE`（3-14、E-56、E-57）。
+
+**受此影响的程序。** 示例是 `apps/cobaltite-cli/tests/oracle-statements/` 的程序，它们显示现在的结果。
+
+| 程序的写法 | 原来的结果 | 现在的结果 | 处理办法 | 示例 |
+| --- | --- | --- | --- | --- |
+| 在源代码中于 `DECLARE` 上方使用游标 | 可以运行 | 运行前拒绝 | 把 `DECLARE` 移到上面；控制流不必经过它 | `PST063`、`PST224` |
+| 有两个只在第 31 个字符之后不同的游标名 | 两个游标 | 运行前拒绝 | 改其中一个名字，使它更早就不同 | `PST064`、`PST226` |
+| 声明 `WITH HOLD ... FOR UPDATE` 的游标 | 可以运行 | 运行前拒绝 | 去掉 `WITH HOLD`，或者用 ROWID 代替 `CURRENT OF`（7-14） | `PST067` |
+| 声明 `WITH HOLD` 的游标，并把它用于 `CURRENT OF` | 可以运行 | 运行前拒绝 | 去掉 `WITH HOLD`，或者用 ROWID 代替 `CURRENT OF`（7-14） | `PST268` |
+| 用没有 `DECLARE DATABASE` 的名字写 `AT` | 可以运行 | 运行前拒绝 | 在它上方加上 `EXEC SQL DECLARE <名字> DATABASE END-EXEC` | `PST123`、`PST233` |
+| 用 `ROLLBACK TO ... RELEASE` 结束事务 | 可以运行 | 运行前拒绝 | 使用 `ROLLBACK WORK RELEASE`，或者不带 `RELEASE` 的 `ROLLBACK TO` | `PST142`、`PST147` |
+| 执行占位符出现两次的动态块，只给出一个宿主变量 | 两处都用这个值 | 程序在 `EXECUTE` 处停止（`USQ123`），消息说明应该怎么写 | 每次出现都给出一个宿主变量（9-22）：块最多给其中一处赋值时可以重复同一个（`:A := :A + 1` 用 `USING :X, :X`），给两处赋值时要用不同的宿主变量 | `PST240`、`PST239`、`PST238` |
+| 执行给两个占位符赋值的动态块，而两处给出同一个宿主变量 | 最后一处的值；两处名称相同时程序停止 | 程序在 `EXECUTE` 处停止（`USQ125`） | 每一处都给出自己的宿主变量 | `PST262`、`PST275`、`PST272` |
+| 动态块写入一个占位符，之后只读取另一个名称不同的占位符，而两处给出同一个宿主变量 | 宿主变量保持原来的值 | 块写入的值 | 不需要；要保留原来的值时使用第二个宿主变量 | `PST276` |
+| 使用答案（`--input`）运行，给动态语句的宿主变量多于或少于占位符 | 得到答案 | 程序在 `EXECUTE` 或 `OPEN` 处停止（`USQ123`），与使用数据库时相同 | 每个占位符给出一个宿主变量（9-11） | `PST084`、`PST096` |
+| 用大于 WITH MAX 的 `VALUE` 设置描述符的项，或者用 `VALUE` 0 取得项 | 程序停止 | -2147，程序继续运行 | 给出 1 到 WITH MAX 的数；检查 SQLCODE | `PST110`、`PST111` |
+| 用大于 WITH MAX 的 `VALUE` 从描述符取得项 | 1403 | 程序在 `GET` 处停止（`USQ124`） | 只取得 COUNT 以内的项，或者用 `--unspecified USQ124=unguaranteed` 接受 1403 | `PST254`、`PST263` |
+| 在描述符中设置大于 WITH MAX 的 `COUNT` | 程序停止 | -2148，程序继续运行；COUNT 不变 | 用更大的 WITH MAX 分配描述符；检查 SQLCODE | `PST112` |
+| 描述列数多于 WITH MAX 的语句 | 程序停止 | -2149，程序继续运行 | 用更大的 WITH MAX 分配描述符；检查 SQLCODE | `PST114` |
+| 在描述符中设置 `COUNT = 0` | 0 | -2148；COUNT 不变 | 给出项数；没有项时不写 `USING` | `PST113`、`PST255` |
+| 在描述符中设置 `LENGTH = 0` | 0 | -2150；该语句什么也不设置 | 给出宿主变量的长度 | `PST258` |
+| 使用没有分配的描述符，或者分配两次 | 程序停止 | -2145 或 -2146，程序继续运行 | 检查 SQLCODE，或者让 WHENEVER SQLERROR 生效 | `PST108`、`PST259` |
+| 执行带 RETURNING 的动态 INSERT、UPDATE 或 DELETE，把其宿主变量写在 `USING` 中 | -925 | 程序在 `EXECUTE` 处停止 | 使用 `INTO DESCRIPTOR` | `PST249`、`PST105` |
+
+一个宿主变量可以对应块的几个占位符（6-14）。它得到块写入的那个占位符的值；块只读取的占位符不给出值（9-22，`PST239`、`PST271`）。如果块给其中两个赋了不同的值，没有页面说明它保留哪一个（`USQ125`）：
+
+- 块的文本给两者都赋值时，程序在块执行之前停止，数据库什么也不做（`PST262`、`PST275`）。
+- 两者都是调用的参数时，程序在块执行之后停止，消息说明块已经执行。块已提交的内容保留在数据库中（`PST273`）；其他更改因程序没有 COMMIT 就结束而回滚（3-14，`PST272`）。一个宿主表同时用于 IN 参数和 OUT 参数时也是如此，因为不向数据库询问表的模式（`PST274`）。
+- 用 `--unspecified USQ125=unguaranteed` 时，宿主变量取块赋值的最后一个占位符的值，并给出警告（`PST264`、`PST266`）。
+
+测试：`what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14`、`declared_in_another_program_of_the_source_5_10_3_5_e_18`、`declarations_of_pro_cobol_in_a_copybook`、`another_number_of_host_variables_9_11_9_22_usq123`、`programs_which_are_refused`。
 
 ## 同一源文件的程序
 

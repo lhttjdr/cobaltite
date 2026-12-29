@@ -67,7 +67,7 @@ Options which only change the listing, the messages, the generated code or how f
   - The options are those of `{YES | NO}` (Table 14-2). OUTLINE and PLAN_BASELINE, which also take a name, and the options of numbers keep the value as given. Test `boolean_values_by_14_3`.
 - Of an option given more than once only the last one counts, and only its value is checked (26, 14.3.1), PREFETCH and MEMFORPREFETCH included (test `prefetch_checked_at_the_last_one_by_14_3_1`). DEFINE and INCLUDE are the exceptions: each occurrence adds a symbol or a folder ([INCLUDE](#procobol-include-option)).
 - An option of a later release than `pro-cobol` is refused for it.
-- `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA is followed where it stands; SELECT_ERROR, DEFINE and INCLUDE other than empty are refused there, as an inline option holds for the statements after it in the source (26, 14.6; 10.2, 14-7).
+- `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA and SELECT_ERROR are followed where they stand: they hold for the statements after them in the source, also in the programs after it, until the next one (26, 14.6; 10.2, 14-6, 14-7, 14-27; tests `select_error_inline_14_27`, `PST046`). DEFINE and INCLUDE other than empty are refused there.
 - Messages show USERID without its password.
 
 | Option | Taken | Refused, and why | 26, 14.8 |

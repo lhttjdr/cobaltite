@@ -53,7 +53,7 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
   - 対象は `{YES | NO}` のオプションです（Table 14-2）。名前もとる OUTLINE と PLAN_BASELINE、数値のオプションは、与えられた値のままです。テスト `boolean_values_by_14_3`。
 - 同じオプションを何度も指定したときは最後のものだけが有効で、その値だけを検査します（26、14.3.1）。PREFETCH と MEMFORPREFETCH も同じです（テスト `prefetch_checked_at_the_last_one_by_14_3_1`）。DEFINE と INCLUDE は例外で、出現ごとに記号またはフォルダーを一つ加えます（[INCLUDE](#procobol-include-option)）。
 - `pro-cobol` より後のリリースのオプションは、そのリリースでは拒否します。
-- ソースの `EXEC ORACLE OPTION` には、ページに「Cannot be entered inline」とないオプションを、何もしない場合に書けます（26、14.8）。ORACA はその位置で従います。SELECT_ERROR、DEFINE、空でない INCLUDE はそこでは拒否します。インラインのオプションはソースでその後にある文に効くためです（26、14.6；10.2、14-7）。
+- ソースの `EXEC ORACLE OPTION` には、ページに「Cannot be entered inline」とないオプションを、何もしない場合に書けます（26、14.8）。ORACA と SELECT_ERROR はその位置で従います。ソースでその後にある文に、後のプログラムも含めて、次の指定まで効きます（26、14.6；10.2、14-6、14-7、14-27。テスト `select_error_inline_14_27`、`PST046`）。DEFINE と空でない INCLUDE はそこでは拒否します。
 - メッセージは USERID をパスワードなしで示します。
 
 | オプション | 受け付ける値 | 拒否とその理由 | 26、14.8 |

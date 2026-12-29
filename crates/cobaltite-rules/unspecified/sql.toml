@@ -102,13 +102,6 @@ scope = "SQL"
 what = "the text of ORA-01405 in SQLERRM for a release of Pro*COBOL before 8.0.5 or from 20 to 25"
 searched = "Oracle Database Error Messages 8.0.5 to 21 and the error help of 21c and 26ai, which disagree for 21 and are missing for 20 and 23; docs/evidence/sql.md, points of EXEC SQL"
 
-[USQ027]
-name = "unspecified.sql.returning-into-descriptor"
-class = "unknown"
-scope = "SQL"
-what = "a statement with RETURNING ... INTO executed with INTO DESCRIPTOR"
-searched = "Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18; docs/evidence/sql.md, points of EXEC SQL"
-
 [USQ028]
 name = "unspecified.sql.oraca-text-not-parsed"
 class = "unknown"
@@ -861,5 +854,37 @@ version = "23.26.4"
 value = "nothing"
 test = "apps/cobaltite-cli/tests/oracle.rs::statements_of_pro_cobol"
 
+[USQ123]
+name = "unspecified.sql.using-of-another-number"
+class = "unknown"
+scope = "SQL"
+what = "a statement of dynamic SQL whose USING has another number of host variables than it has place-holders, or which has place-holders and no USING: which error the program gets"
+searched = "Pro*COBOL Programmer's Guides 8.0.5 to 26 (10.2, 9-11, 10-18: each place-holder must correspond to a host variable; an error at runtime, not which; 8-23: SQLSTATE 07001 without a number); Programmer's Guide to the Oracle Precompilers 1.8; Pro*C/C++ and OCI guides 19 and 26; Database Error Messages 19 (ORA-01006, ORA-01008); the web; docs/evidence/README.md, another number of host variables; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ124]
+name = "unspecified.sql.get-descriptor-above-max"
+class = "unknown"
+scope = "SQL"
+what = "GET DESCRIPTOR ... VALUE n of Pro*COBOL with n above the WITH MAX of the descriptor: whether it ends with SQL-02147 or with \"no data found\""
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-10, 10-11 (GET DESCRIPTOR: a number above COUNT is \"no data found\", and it must be greater than 0); Database Error Messages 19, 154-7, and 21 (SQL-02147: \"The value clause in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor allocation\"); docs/evidence/README.md, errors of descriptors; docs/evidence/sql.md, points of EXEC SQL"
+values = ["no-data-found"]
+
+[USQ124.unguaranteed]
+value = "no-data-found"
+why = "the page of GET DESCRIPTOR gives \"no data found\" for a number above COUNT, which one above WITH MAX is too (10-11); Cobaltite takes that and not SQL-02147 of the Database Error Messages 19, 154-7"
+
+[USQ125]
+name = "unspecified.sql.host-variable-for-two-place-holders"
+class = "unknown"
+scope = "SQL"
+what = "the value of a host variable which USING of Pro*COBOL gives for more than one place-holder of a dynamic block, where the block gives two of them different values"
+searched = "Pro*COBOL Programmer's Guide 10.2, 9-21, 9-22 (each appearance of a place-holder in a block must correspond to a host variable of USING, and output values are assigned to output host variables; not which of two one host variable keeps), 6-14 (an example gives one host variable for two parameters IN); docs/evidence/README.md, another number of host variables; docs/evidence/sql.md, points of EXEC SQL"
+values = ["last-written"]
+
+[USQ125.unguaranteed]
+value = "last-written"
+why = "no page says which value the host variable keeps (10.2, 9-22); Cobaltite takes that of the last place-holder in the text of the block to which the block gives a value"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"
+USQ027 = "a statement with RETURNING ... INTO executed with INTO DESCRIPTOR: the guide tells it (10.2, 10-18: INTO DESCRIPTOR names the descriptor of the variables in the RETURNING clause), and it is executed"

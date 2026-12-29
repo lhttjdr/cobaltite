@@ -2324,6 +2324,9 @@ public class GivenValues {
             System.out.println("called " + java.util.Arrays.toString(CobolDatabase.givenValues(t)));
         }
         System.out.println("only given " + CobolDatabase.onlyGiven("BEGIN SELECT A INTO :V(2) FROM T WHERE F(:V(1)) = 1; END;", "V"));
+        for (String kind : new String[] {"Number", "Text", "Char", "National", "Date", "Boolean", "Clob"}) {
+            asked("BEGIN P(:1); END;", List.of(kind));
+        }
     }
 
     static CobolDatabase.Argument argument(String t) {
@@ -2394,6 +2397,11 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
         "{shown}"
     );
     assert_eq!(lines[24], "read only: not refused");
+    // The expression which is asked for in the place of a bind variable of each type, as in `asked_for_each_type_table_8_2` of cobaltite-description
+    // (PL/SQL Language Reference 19, Table 8-2).
+    for (line, expression) in lines[lines.len() - 7..].iter().zip(["TO_NUMBER(''0'')", "TO_CHAR(0)", "''0''", "TO_NCHAR(0)", "SYSDATE", "TRUE", "EMPTY_CLOB()"]) {
+        assert!(line.contains(&format!("BEGIN P({expression}); END;")), "{line}");
+    }
     assert!(lines[25].starts_with("not supported in Java yet: the CHARF host variable of the bind variable 1, to which CALL may give a value"), "{shown}");
     let asked = |inner: &str| {
         format!(
@@ -2422,7 +2430,7 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     assert_eq!(lines[44..64], named, "{shown}");
     // The argument of a call, by its position or its name, and the mode of its parameter by the declarations of the block.
     assert_eq!(
-        lines[64..],
+        lines[64..lines.len() - 7],
         [
             "argument Argument[routine=[P], position=1, name=null]",
             "argument Argument[routine=[S, q, P], position=3, name=null]",

@@ -258,8 +258,8 @@ pub(crate) struct Lowerer<'a> {
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     /// For each SQL statement: the CONTEXT USE before it.
     pub contexts: HashMap<*const Tree, crate::sql::ContextUse>,
-    /// For each SQL statement after an EXEC ORACLE OPTION (ORACA=...): whether it is YES.
-    pub oraca: HashMap<*const Tree, bool>,
+    /// For each SQL statement after an EXEC ORACLE OPTION of ORACA or SELECT_ERROR: what they set.
+    pub inline_options: HashMap<*const Tree, crate::sql::InlineOptions>,
     pub errors: Vec<Error>,
 }
 
@@ -550,7 +550,7 @@ fn program<'a>(
         entries: Vec::new(),
         whenever: HashMap::new(),
         contexts: HashMap::new(),
-        oraca: HashMap::new(),
+        inline_options: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -645,6 +645,7 @@ fn program<'a>(
     l.host_declarations(&p.node);
     l.declared_cursors(&p.node);
     l.foreign_cursors(model);
+    l.declared_before_use(&std::iter::successors(Some(p.node.clone()), |n| n.parent()).last().expect("it has a root"));
     match &division {
         Some(division) => {
             match whenever {
@@ -654,7 +655,7 @@ fn program<'a>(
             crate::sql::context_use(division, &mut None, &mut l.contexts);
             if l.oracle.is_some() {
                 let root = std::iter::successors(Some(p.node.clone()), |n| n.parent()).last().expect("it has a root");
-                l.oraca = crate::sql::oraca_inline(&root);
+                l.inline_options = crate::sql::inline_options(&root);
             }
             l.entry_and_procedures(division);
             l.cursor_locators();

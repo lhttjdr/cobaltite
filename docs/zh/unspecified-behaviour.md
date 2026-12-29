@@ -504,7 +504,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
 | `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
-| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
 | `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
 | `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
@@ -578,6 +577,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
 | `USQ122` | `unspecified.sql.data-definition-executed-again` | unknown | ORACLE | refuse, measured |
+| `USQ123` | `unspecified.sql.using-of-another-number` | unknown | SQL | refuse |
+| `USQ124` | `unspecified.sql.get-descriptor-above-max` | unknown | SQL | refuse, unguaranteed |
+| `USQ125` | `unspecified.sql.host-variable-for-two-place-holders` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -878,7 +880,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（见下）。后来加入的 `USQ051` 和 `USQ052` 也有 `values`（见下）；更晚加入的 `USQ053` 没有，`USQ054` 只有 `unguaranteed` 的值；`USQ055`（经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（经 ODBC 的 OpenESQL 动态 SQL；`USQ065` 没有值）以及 `USQ072`（SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062` 有在 Oracle Database Free 上实测的值（见下），`USQ068`（数据库截断的国家字符绑定）也是。`USQ070`（比定长 RAW 宿主变量短的 RAW）和 `USQ078`（VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（经 ODBC 的 OpenESQL）、`USQ089`（OpenESQL 放进宿主表的 FETCH）、`USQ090`（OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（块中长度字段过短的 VARCHAR）和 `USQ097`（超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（0 或更小的 FOR）、`USQ113`（参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102` 没有值，`USQ110`（字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（后启动的程序的 `INIT`，以及没有游标的结果集）和 `USQ114`（给出的不是恰好一行的调用的 `CLOSE`）也没有。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记为 `USQ001` 到 `USQ047` 之间的点；`USQ013` 和 `USQ027` 已退役。`USQ123`（`USING` 中宿主变量的个数不同）也没有值；`USQ124`（大于 WITH MAX 的 GET DESCRIPTOR）和 `USQ125`（一个宿主变量对应块的两个占位符）只有 `unguaranteed` 的值。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（见下）。后来加入的 `USQ051` 和 `USQ052` 也有 `values`（见下）；更晚加入的 `USQ053` 没有，`USQ054` 只有 `unguaranteed` 的值；`USQ055`（经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（经 ODBC 的 OpenESQL 动态 SQL；`USQ065` 没有值）以及 `USQ072`（SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062` 有在 Oracle Database Free 上实测的值（见下），`USQ068`（数据库截断的国家字符绑定）也是。`USQ070`（比定长 RAW 宿主变量短的 RAW）和 `USQ078`（VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（经 ODBC 的 OpenESQL）、`USQ089`（OpenESQL 放进宿主表的 FETCH）、`USQ090`（OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（块中长度字段过短的 VARCHAR）和 `USQ097`（超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（0 或更小的 FOR）、`USQ113`（参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102` 没有值，`USQ110`（字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（后启动的程序的 `INIT`，以及没有游标的结果集）和 `USQ114`（给出的不是恰好一行的调用的 `CLOSE`）也没有。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -1244,6 +1246,29 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`a_data_definition_statement_executed_again_9_4`（crates/cobaltite-rules），`statements_of_pro_cobol` 的 PST-187、PST-201、PST-210 和 PST-220（apps/cobaltite-cli：run、编译和 Java，两个级别）。
 - 搜索记录见 [evidence/sql.md](../evidence/sql.md)。
 
+`USQ123`：动态 SQL 语句的 `USING` 中宿主变量的个数少于或多于语句的占位符，或者有占位符却没有 `USING`。每个占位符都必须对应一个宿主变量（Pro\*COBOL Programmer's Guide 10.2，9-11），缺少时是运行时错误（10-18），但没有页面说明程序得到哪个错误。
+
+- 程序在该 `EXECUTE` 或 `OPEN` 处停止，不向答案或数据库发送任何内容。
+- 没有值：SQLLIB 先于数据库看到宿主变量，所以没有允许的来源可以实测（范围 `SQL`），`unguaranteed` 也没有选择。
+- 处理办法：为每个占位符给出宿主变量；PL/SQL 块中出现两次的名称，每次都需要一个宿主变量（9-22），块给它赋值的每一处要用不同的宿主变量。
+- 测试：`place_holders_without_using_usq123`、`another_number_of_host_variables_9_11_9_22_usq123`（解释器和 Java，每个级别）、`statements_of_pro_cobol` 的 PST-084、PST-096、PST-240 和 PST-267（apps/cobaltite-cli：run、编译和 Java），`sql_points_are_refused_at_every_level`（登记表）。
+- 搜索记录见 [evidence](../evidence/README.md#procobol-another-number-of-host-variables)。
+
+`USQ124`：Pro\*COBOL 的 `GET DESCRIPTOR ... VALUE n`，n 大于描述符的 `WITH MAX`。SQL-02147 适用于 GET 或 SET 中大于 MAX 的 VALUE（Database Error Messages 19，154-7），而大于 COUNT 的数是“未找到数据”（Pro\*COBOL Programmer's Guide 10.2，10-11）。这样的数两者都符合，没有页面说明以哪个为准。
+
+- 程序在该 `GET` 处停止。
+- `unguaranteed`：值 `no-data-found`，即 1403 或 100，并给出该点的警告。
+- 测试：`errors_of_descriptors_sql_02145_to_02150`（解释器和 Java）、`descriptor_above_max_10_11_and_host_variable_for_two_place_holders_9_22`、`statements_of_pro_cobol` 的 PST-254 和 PST-263。
+- 搜索记录见 [evidence](../evidence/README.md#procobol-descriptors-after-an-error)。
+
+`USQ125`：Pro\*COBOL 的 `USING` 把一个宿主变量给出多次，对应动态块的几个占位符，而块给其中两个赋了不同的值。每次出现都必须对应一个宿主变量（Pro\*COBOL Programmer's Guide 10.2，9-22），但没有页面说明一个宿主变量保留两个值中的哪一个。块只读取的占位符不给出值，所以一个宿主变量同时用于只读的占位符和块写入的占位符时不属于这种情况（9-22、6-14）。
+
+- 块的文本给其中两个赋值时（`:P := 1; :P := 2`、`INTO :A, :B`），程序在块执行之前停止，数据库什么也不做。
+- 对于调用的参数，要看返回的值，所以程序在块执行之后停止，消息会说明块已经执行：块已提交的内容保留，其他更改因程序没有 COMMIT 就结束而回滚（3-14）。两个 OUT 参数的值不同时如此；宿主表也是如此，因为不向数据库询问其参数的模式。
+- `unguaranteed`：值 `last-written`，即文本中块赋值的最后一个占位符的值，并给出该点的警告。
+- 测试：`one_host_variable_for_two_place_holders_usq125_9_22`（crates/cobaltite-description）、`statements_of_pro_cobol` 的 PST-239、PST-262、PST-264 至 PST-266 和 PST-269 至 PST-276（run、编译后的程序和 Java）。
+- 搜索记录见 [evidence](../evidence/README.md#procobol-another-number-of-host-variables)。
+
 `USQ090`：OpenESQL 的 `OPEN` 的 `USING` 中的宿主表。宿主数组用于 `INSERT`、`UPDATE`、`DELETE` 的输入，`SELECT` 和 `FETCH` 的 `INTO`，以及“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，Visual COBOL 11.0 的 BKDBDBHOSTU002）；`OPEN` 没有 `FOR`，它的页面也没有说明 `USING` 中的表起什么作用（12.0 的 xth1742952515813，11.0 的 HRDBRHESQL0L）。
 
 - 在程序转换为中间表示时、任何东西运行之前拒绝，经 ODBC 连接数据库时和不连接时都一样。
@@ -1320,6 +1345,8 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 编译后的程序和 Java 不记录字段中部分字节的未知标记（Java 按整个字段检查），所以在该语句处拒绝，在宿主变量得到任何内容之前。
 - 测试：`varraw_rest_is_not_known_usq078_4_8`（crates/cobaltite-interp/tests/sql/cases.rs，解释器：RAW 和文本放入 VARRAW 和 LONG VARRAW 的 `PIC X(n)` 与组，默认、`USQ078=unguaranteed` 和 `USQ=measured`），`apps/cobaltite-cli/tests/oracle-refused` 的 `varraw-rest`（数据库：run、编译和 Java），`sql_points_are_refused_at_every_level`（登记表）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
+
+`USQ027`（带 INTO DESCRIPTOR 的 RETURNING ... INTO）已退役：指南有说明（Pro\*COBOL Programmer's Guide 10.2，10-18），Cobaltite 执行它。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（在 Oracle Database Free 23ai 上实测）。
 

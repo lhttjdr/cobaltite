@@ -53,7 +53,7 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
   - 适用于 `{YES | NO}` 的选项（Table 14-2）。还接受名称的 OUTLINE 和 PLAN_BASELINE，以及取数字的选项，保持所给的值。测试 `boolean_values_by_14_3`。
 - 同一选项给出多次时只有最后一个有效，也只检查它的值（26，14.3.1），PREFETCH 和 MEMFORPREFETCH 也一样（测试 `prefetch_checked_at_the_last_one_by_14_3_1`）。DEFINE 和 INCLUDE 例外：每次出现都添加一个符号或一个文件夹（[INCLUDE](#procobol-include-option)）。
 - 比 `pro-cobol` 更晚的版本才有的选项，对该版本拒绝。
-- 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 按其所在位置执行；SELECT_ERROR、DEFINE 和非空的 INCLUDE 在那里被拒绝，因为内联选项作用于源代码中位于其后的语句（26，14.6；10.2，14-7）。
+- 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 和 SELECT_ERROR 按其所在位置执行：它们作用于源代码中位于其后的语句，也包括后面的程序，直到下一个为止（26，14.6；10.2，14-6、14-7、14-27；测试 `select_error_inline_14_27`、`PST046`）。DEFINE 和非空的 INCLUDE 在那里被拒绝。
 - 消息中的 USERID 不显示密码。
 
 | 选项 | 接受 | 拒绝及理由 | 26，14.8 |

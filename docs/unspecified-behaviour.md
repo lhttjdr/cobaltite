@@ -504,7 +504,6 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
 | `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
-| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
 | `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
 | `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
@@ -578,6 +577,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
 | `USQ122` | `unspecified.sql.data-definition-executed-again` | unknown | ORACLE | refuse, measured |
+| `USQ123` | `unspecified.sql.using-of-another-number` | unknown | SQL | refuse |
+| `USQ124` | `unspecified.sql.get-descriptor-above-max` | unknown | SQL | refuse, unguaranteed |
+| `USQ125` | `unspecified.sql.host-variable-for-two-place-holders` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -878,7 +880,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047`; `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (below). `USQ051` and `USQ052` came later and have values too (below); `USQ053` came later still and has none, and `USQ054` has a value for `unguaranteed` only; `USQ055` (OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (OpenESQL through ODBC) and `USQ063` and `USQ064` (dynamic SQL of OpenESQL through ODBC; `USQ065` has none), and `USQ072` (SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (DESCRIBE of OpenESQL through ODBC), and `USQ076` (SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` have values measured on Oracle Database Free (below), and so has `USQ068` (a national bind cut by the database). `USQ070` (a RAW shorter than a fixed RAW host variable) and `USQ078` (the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (OpenESQL through ODBC), `USQ089` (FETCH into host tables of OpenESQL), `USQ090` (a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (an indicator of Method 4 which is no 2-byte binary), `USQ096` (a VARCHAR of a block whose length field is short) and `USQ097` (a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (FOR of 0 or less) and `USQ113` (a group at level 49 for a parameter of unknown type) have a value for `unguaranteed` only; `USQ100` and `USQ102` have none, nor have `USQ110` (a group at level 49 whose bytes are no text) and `USQ111` and `USQ112` (`INIT` of a later program and a result set without a cursor) and `USQ114` (`CLOSE` of a call which gives other than one row).
+25 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047`; `USQ013` and `USQ027` are retired. `USQ123` (another number of host variables in `USING`) has no value either; `USQ124` (GET DESCRIPTOR above WITH MAX) and `USQ125` (one host variable for two place-holders of a block) have a value for `unguaranteed` only. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (below). `USQ051` and `USQ052` came later and have values too (below); `USQ053` came later still and has none, and `USQ054` has a value for `unguaranteed` only; `USQ055` (OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (OpenESQL through ODBC) and `USQ063` and `USQ064` (dynamic SQL of OpenESQL through ODBC; `USQ065` has none), and `USQ072` (SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (DESCRIBE of OpenESQL through ODBC), and `USQ076` (SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` have values measured on Oracle Database Free (below), and so has `USQ068` (a national bind cut by the database). `USQ070` (a RAW shorter than a fixed RAW host variable) and `USQ078` (the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (OpenESQL through ODBC), `USQ089` (FETCH into host tables of OpenESQL), `USQ090` (a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (an indicator of Method 4 which is no 2-byte binary), `USQ096` (a VARCHAR of a block whose length field is short) and `USQ097` (a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (FOR of 0 or less) and `USQ113` (a group at level 49 for a parameter of unknown type) have a value for `unguaranteed` only; `USQ100` and `USQ102` have none, nor have `USQ110` (a group at level 49 whose bytes are no text) and `USQ111` and `USQ112` (`INIT` of a later program and a result set without a cursor) and `USQ114` (`CLOSE` of a call which gives other than one row).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -1245,6 +1247,29 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - Tests: `a_data_definition_statement_executed_again_9_4` (crates/cobaltite-rules), `statements_of_pro_cobol` with PST-187, PST-201, PST-210 and PST-220 (apps/cobaltite-cli: run, compiled and Java, both levels).
 - What was searched is in [evidence/sql.md](evidence/sql.md).
 
+`USQ123`: a statement of dynamic SQL whose `USING` has fewer or more host variables than the statement has place-holders, or which has place-holders and no `USING`. Each place-holder must correspond to a host variable (Pro\*COBOL Programmer's Guide 10.2, 9-11), and a missing one is an error at runtime (10-18), but no page says which error the program gets.
+
+- The program stops at that `EXECUTE` or `OPEN`, before anything goes to the answers or the database.
+- No value: SQLLIB sees the host variables before the database does, so no allowed source can be measured (scope `SQL`), and `unguaranteed` has no choice.
+- What to do: give each place-holder its host variable; in a block of PL/SQL a name which occurs twice needs one host variable for each time (9-22), a different one for each to which the block gives a value.
+- Tests: `place_holders_without_using_usq123`, `another_number_of_host_variables_9_11_9_22_usq123` (interpreter and Java, each level), `statements_of_pro_cobol` with PST-084, PST-096, PST-240 and PST-267 (apps/cobaltite-cli: run, compiled and Java), `sql_points_are_refused_at_every_level` (registry).
+- What was searched is in [evidence](evidence/README.md#procobol-another-number-of-host-variables).
+
+`USQ124`: `GET DESCRIPTOR ... VALUE n` of Pro\*COBOL with n above the `WITH MAX` of the descriptor. SQL-02147 is of a "value clause in a dynamic GET or SET statement ... greater than MAX" (Database Error Messages 19, 154-7), and a number above COUNT is "no data found" (Pro\*COBOL Programmer's Guide 10.2, 10-11). Such a number is both, and no page says which counts.
+
+- The program stops at that `GET`.
+- `unguaranteed`: the value `no-data-found`, 1403 or 100, with the warning of the point.
+- Tests: `errors_of_descriptors_sql_02145_to_02150` (interpreter and Java), `descriptor_above_max_10_11_and_host_variable_for_two_place_holders_9_22`, `statements_of_pro_cobol` with PST-254 and PST-263.
+- What was searched is in [evidence](evidence/README.md#procobol-descriptors-after-an-error).
+
+`USQ125`: a host variable which `USING` of Pro\*COBOL gives for more than one place-holder of a dynamic block, where the block gives two of them different values. Each appearance must correspond to a host variable (Pro\*COBOL Programmer's Guide 10.2, 9-22), but no page says which of two values one host variable keeps. A place-holder which the block only reads gives none, so one host variable for it and for one which the block writes is no such case (9-22, 6-14).
+
+- Where the text of the block gives two of them a value (`:P := 1; :P := 2`, `INTO :A, :B`), the program stops before the block, and the database does nothing.
+- For arguments of a call the values tell, so the program stops after the block, whose message says that it was executed: what the block committed stays, and its other changes are rolled back, as the program ends without COMMIT (3-14). That is so for two parameters OUT with different values, and for host tables, whose modes the database is not asked for.
+- `unguaranteed`: the value `last-written`, that of the last place-holder in the text to which the block gives a value, with the warning of the point.
+- Tests: `one_host_variable_for_two_place_holders_usq125_9_22` (crates/cobaltite-description), `statements_of_pro_cobol` with PST-239, PST-262, PST-264 to PST-266 and PST-269 to PST-276 (run, compiled and Java).
+- What was searched is in [evidence](evidence/README.md#procobol-another-number-of-host-variables).
+
 `USQ090`: a host table in `USING` of `OPEN` of OpenESQL. Host arrays are for the input of `INSERT`, `UPDATE` and `DELETE`, `INTO` of `SELECT` and `FETCH`, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); `OPEN` has no `FOR`, and its page does not say what a table in its `USING` does (xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0).
 
 - Refused when the program is lowered, before anything runs, with a database through ODBC as without.
@@ -1321,6 +1346,8 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - A compiled program and Java keep no such marks of parts of fields (Java checks whole fields), so they are refused at the statement, before the host variable gets anything.
 - Tests: `varraw_rest_is_not_known_usq078_4_8` (crates/cobaltite-interp/tests/sql/cases.rs, the interpreter: a RAW and a text into a `PIC X(n)` and a group of VARRAW and LONG VARRAW at the default, `USQ078=unguaranteed` and `USQ=measured`), `varraw-rest` of `apps/cobaltite-cli/tests/oracle-refused` (the database: run, compiled and Java), `sql_points_are_refused_at_every_level` (registry).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ027` (RETURNING ... INTO with INTO DESCRIPTOR) is retired: the guide tells it (Pro\*COBOL Programmer's Guide 10.2, 10-18), and it is executed.
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai).
 

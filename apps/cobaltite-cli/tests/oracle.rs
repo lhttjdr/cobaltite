@@ -8610,12 +8610,11 @@ fn statements_of_pro_cobol() {
         let mut did = Vec::new();
         let mut holds = true;
         for (way, how) in ["run", "compiled", "java"].into_iter().enumerate() {
-            let mut result = one(&case.id, way);
-            let mut wanted = expected(&case.id);
-            if has_after {
-                result += &one(&after, way);
-                wanted += &expected(&after);
-            }
+            let own = one(&case.id, way);
+            // What it left in the database, also after a refusal.
+            let (left, wanted_left) = if has_after { (one(&after, way), expected(&after)) } else { Default::default() };
+            let result = format!("{own}{left}");
+            let wanted = expected(&case.id) + &wanted_left;
             // A warning has `<id>.err`, and the ways which do not give it `<id>.quiet`: each of the others has to.
             let warns = statements::file(&case.id, "err").filter(|_| !statements::file(&case.id, "quiet").is_some_and(|q| q.split_whitespace().any(|w| w == how)));
             let warned = warns.as_ref().is_some_and(|w| result.starts_with(wanted.as_str()) && result.contains(w.trim()));
@@ -8624,7 +8623,7 @@ fn statements_of_pro_cobol() {
                 true if warns.is_some() => warned,
                 true => result == wanted,
                 // Refused where it runs, with `<id>.err`, after what `<id>.out` has; of a defect that is what it should do.
-                false => result.contains(statements::file(&case.id, "err").unwrap().trim()) && (case.state == "defect" || result.starts_with(&wanted.replace("exit Some(0)", "exit Some(3)"))),
+                false => own.contains(statements::file(&case.id, "err").unwrap().trim()) && (case.state == "defect" || own.starts_with(&expected(&case.id).replace("exit Some(0)", "exit Some(3)")) && left == wanted_left),
             };
             if !right {
                 failed.push(format!("{} {how}:\n{result}", case.id));

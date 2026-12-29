@@ -468,8 +468,8 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 `--precompiler-option DYNAMIC=ANSI`（または `MODE=ANSI`）を指定すると、Pro*COBOL は ANSI 動的 SQL の記述子を自分で保持します（Pro\*COBOL Programmer's Guide 10.2、第 10 章）。このオプションがなければ拒否されます。
 
-- 受け付けるもの：`ALLOCATE`、`DEALLOCATE`、`SET`、`GET DESCRIPTOR`、`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE` と `OPEN` の `USING [SQL] DESCRIPTOR`、および `FETCH` の `INTO [SQL] DESCRIPTOR`。
-- 拒否するもの：`EXECUTE` と `OPEN` の `INTO DESCRIPTOR`。マニュアルは `RETURNING` のホスト変数がどの記述子に属するかを述べていません。
+- 受け付けるもの：`ALLOCATE`、`DEALLOCATE`、`SET`、`GET DESCRIPTOR`、`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE` と `OPEN` の `USING [SQL] DESCRIPTOR`、および `FETCH`、`EXECUTE`、`OPEN` の `INTO [SQL] DESCRIPTOR`。
+- `EXECUTE` と `OPEN` の `INTO DESCRIPTOR` は `RETURNING` のホスト変数のためのものです（10-17、10-18）。[RETURNING を記述子に受け取る](#returning-を記述子に受け取る) を参照してください。
 - 記述子はプログラムの実行中ずっと存在し、`GLOBAL` のものはすべてのファイルから、`LOCAL` のもの（既定）は割り当てたファイルからのみ見えます。
 
 `DESCRIBE OUTPUT` には `columns` を持つ回答が必要で、各列にデータベースが示す内容を書きます：
@@ -530,11 +530,42 @@ NULL がエラーになるのは、標識変数のないホスト変数に入る
 
 - VARNUM（6）、DATE（12）。その Oracle の内部形式を持つ COBOL のデータ型はありません（Table 4-3、4-4）。また ANSI の型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE、CHARACTER VARYING。マニュアルがどの COBOL のデータ型に対応するかを述べていないからです；
 - `TYPE_CODE=ANSI` で値のない LENGTH（既定の長さはマニュアルにありません）。VARCHAR2（1）と LONG（8）以外の RETURNED_LENGTH。「固定長文字型では未定義」だからです（10-12、10-19）。`PIC S9(9) COMP` の RETURNED_LENGTH。10-4 は認めず、10-6 の例は使っています；
-- 実行時のエラーが何か：割り当て済みの記述子の ALLOCATE、割り当てていない記述子の DEALLOCATE（10-10、10-11）、COUNT より大きい n の SET VALUE n、COUNT がバインド変数の数と違う記述子での OPEN や EXECUTE、バインド変数のある文で USING のない OPEN（10-18）、0 より大きくない項目番号（10-11）。Table 8-4 には「07008 invalid descriptor count」と「07009 invalid descriptor index」がありますが、どの文がそれを返すかはありません。
+- 実行時のエラーが何か：COUNT より大きく WITH MAX 以下の n の SET VALUE n、COUNT がバインド変数の数と違う記述子での OPEN や EXECUTE、バインド変数のある文で USING のない OPEN（10-18）。Table 8-4 には「07008 invalid descriptor count」と「07009 invalid descriptor index」がありますが、どの文がそれを返すかはありません。
   - 8.1.5 から 26 までの Programmer's Guide（第 10 章、付録 E、Table 8-4）、Release Notes 12.1 から 23、Getting Started 8.1.6 から 10.2、Pro\*COBOL Supplement、Pro\*C/C++ Programmer's Guide 1.8、SQL Language Reference 19、23、26 を調べました；
-- EXECUTE と OPEN の INTO DESCRIPTOR。DML の returning 句のためのものです（10-17、10-18）が、RETURNING のホスト変数がどの記述子に属するかを述べたマニュアルも例もありません（Programmer's Guide 8.0.5 から 26、SQL Language Reference 19、23、26、Pro\*C/C++ Programmer's Guide 19）。
+- SQL-02149 の後に記述子が何を持つか。そのため、その後は DESCRIBE と DEALLOCATE だけがその記述子を受け付けます。
 
 `FETCH ... USING DESCRIPTOR` は `INTO DESCRIPTOR` として扱います：10-7 の例は USING、10-19 の構文は INTO と書いています。
+
+### 記述子のエラー
+
+次の文は SQLCODE と SQLERRMC のエラーで終わり、何もしません。`WHENEVER SQLERROR` にも届きます（Database Error Messages 19、154-7）。Table 8-4 にこれらの SQLSTATE はありません。
+
+| SQLCODE | いつ | 例 |
+| --- | --- | --- |
+| -2145 | 記述子が割り当てられていない、または解放済み：SET、GET、DESCRIBE、USING、INTO、DEALLOCATE。同じ名前の `LOCAL` と `GLOBAL` は別の記述子です | `PST108`、`PST251`、`PST252` |
+| -2146 | 割り当て済みの記述子の ALLOCATE | `PST102`、`PST253` |
+| -2147 | n が 1 より小さいか WITH MAX より大きい SET VALUE n、n が 1 より小さい GET VALUE n | `PST110`、`PST111`、`PST254` |
+| -2148 | 1 より小さいか WITH MAX より大きい SET COUNT | `PST112`、`PST113`、`PST255` |
+| -2149 | WITH MAX より多い列の DESCRIBE OUTPUT | `PST114`、`PST256`、`PST257` |
+| -2150 | LENGTH = 0 の SET | `PST258` |
+
+n が COUNT より大きく WITH MAX 以下の GET VALUE n は「データが見つからない」、つまり 1403 か 100 です（10-11）。WITH MAX より大きいときは決まっていません。SQL-02147 は GET のものでもありますが、その番号は COUNT よりも大きく、どちらになるかを述べるページがないからです。プログラムはそこで止まります（`USQ124`、`PST254`）。`--unspecified USQ124=unguaranteed` では「データが見つからない」になり、警告を出します（`PST263`）。例は `apps/cobaltite-cli/tests/oracle-statements/` のプログラムです。テスト：`errors_of_descriptors_sql_02145_to_02150`。
+
+### RETURNING を記述子に受け取る
+
+`EXECUTE` と `OPEN` の `INTO` 記述子の項目は、INSERT、UPDATE、DELETE の `RETURNING` のホスト変数に順に対応します（10-17、10-18）。どの項目にも `REF DATA` でホスト変数を与えます（10-14）。
+
+```cobol
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1 REF DATA = :RET
+             END-EXEC.
+           EXEC SQL EXECUTE S USING DESCRIPTOR 'in' INTO DESCRIPTOR
+             'out' END-EXEC.
+```
+
+- 行がなければ NOT FOUND で、ホスト変数は元の値のままです。NULL は `REF INDICATOR` で -1 になります（`PST243`、`PST244`）。
+- 文を実行する所で、実行する前に拒否するもの：COUNT がこれらのホスト変数の数と違う（`USQ041`）、`REF DATA` のない項目、RETURNING のない文の `INTO`、`INTO` のない RETURNING（`PST246` から `PST249`）。
+- まだできないもの：10-14 の例のような `FOR n`、`REF DATA` の LOB などのハンドル。2 行以上は、静的な RETURNING と同じく拒否します（`PST250`）。
+- テスト：`PST105`、`PST241` から `PST245`（データベースでの run、コンパイル、Java）、`returning_into_descriptor_10_17_10_18`。
 
 ### Method 4 の SQLDA
 
@@ -883,6 +914,47 @@ Pro*COBOL には PL/SQL の単位を作る文を埋め込めます。`OR REPLACE
 次も決定により報告しません：
 
 - 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。23 より前はデータベースが名前を判断し、定数を値とします。23 からは、位置はパラメータ `group_by_position_enabled` が true のときだけ数えられ、デフォルトは false です（SQL Language Reference 23ai の "Changes in This Release" p. ii と、第 19 章 SELECT の "Restrictions on the GROUP BY Clause"）。
+
+## Pro*COBOL で先に宣言するもの
+
+次のものは、プリコンパイラがプログラムを作らないので、実行の前に拒否します。「前」はソースの中の位置であり、制御の順ではありません。
+
+- カーソルの `DECLARE CURSOR` より前の、そのカーソルの `OPEN`、`FETCH`、`CLOSE`、`CURRENT OF`（Pro\*COBOL Programmer's Guide 10.2、5-10、E-18）。
+- 名前の先頭 31 文字が同じ 2 つのカーソル。有効なのは 31 文字までなので（5-9）、同じカーソルを 2 回宣言したことになります。
+- `FOR UPDATE` のカーソルの `WITH HOLD`（3-11、E-18）。ソースのどこかで `CURRENT OF` に使うカーソルも同じです。プリコンパイラが `FOR UPDATE` を加えるからです（3-16）。
+- 名前の `DECLARE ... DATABASE` より前の、その名前の `AT` や `CONNECT ... AT`（3-5、E-19）。`AT` の後のホスト変数に宣言はいりません。
+- `RELEASE` を付けた、セーブポイントへの `ROLLBACK TO` と `ROLLBACK FORCE`（3-14、E-56、E-57）。
+
+**影響を受けるプログラム。** 例は `apps/cobaltite-cli/tests/oracle-statements/` のプログラムで、新しい結果を示します。
+
+| プログラムの書き方 | 以前の結果 | 新しい結果 | 対処 | 例 |
+| --- | --- | --- | --- | --- |
+| ソースで `DECLARE` より上でカーソルを使う | 実行した | 実行の前に拒否 | `DECLARE` を上に移す。制御がそこを通る必要はない | `PST063`、`PST224` |
+| 31 文字目より後だけが違う名前のカーソルが 2 つある | 2 つのカーソル | 実行の前に拒否 | 一方の名前を、もっと前で違うものにする | `PST064`、`PST226` |
+| `WITH HOLD ... FOR UPDATE` のカーソルを宣言する | 実行した | 実行の前に拒否 | `WITH HOLD` を外すか、`CURRENT OF` の代わりに ROWID を使う（7-14） | `PST067` |
+| `WITH HOLD` のカーソルを宣言し、`CURRENT OF` に使う | 実行した | 実行の前に拒否 | `WITH HOLD` を外すか、`CURRENT OF` の代わりに ROWID を使う（7-14） | `PST268` |
+| `DECLARE DATABASE` のない名前を `AT` に使う | 実行した | 実行の前に拒否 | その上に `EXEC SQL DECLARE <名前> DATABASE END-EXEC` を加える | `PST123`、`PST233` |
+| `ROLLBACK TO ... RELEASE` でトランザクションを終える | 実行した | 実行の前に拒否 | `ROLLBACK WORK RELEASE` か、`RELEASE` のない `ROLLBACK TO` を使う | `PST142`、`PST147` |
+| プレースホルダーが 2 回現れる動的ブロックを、ホスト変数 1 つで実行する | 両方にその値 | `EXECUTE` でプログラムが止まり（`USQ123`）、メッセージが書き方を示す | 現れるたびにホスト変数を 1 つ与える（9-22）。ブロックが値を与える箇所が 1 つまでなら同じ変数を繰り返し（`:A := :A + 1` には `USING :X, :X`）、2 つなら別の変数を与える | `PST240`、`PST239`、`PST238` |
+| 2 つのプレースホルダーに値を与える動的ブロックを、両方に同じホスト変数を与えて実行する | 最後のものの値。両方が同じ名前ならプログラムが止まった | `EXECUTE` でプログラムが止まる（`USQ125`） | それぞれに自分のホスト変数を与える | `PST262`、`PST275`、`PST272` |
+| 動的ブロックが書くプレースホルダーと、その後の読むだけの別の名前のプレースホルダーに、同じホスト変数を与える | ホスト変数は元の値のまま | ブロックが書いた値 | 不要。元の値を残すには 2 つ目のホスト変数を使う | `PST276` |
+| 回答（`--input`）で実行し、動的な文にプレースホルダーより多いか少ないホスト変数を与える | 回答の結果 | データベースと同じく、`EXECUTE` か `OPEN` でプログラムが止まる（`USQ123`） | プレースホルダーごとにホスト変数を 1 つ与える（9-11） | `PST084`、`PST096` |
+| 記述子の項目を WITH MAX より大きい `VALUE` で設定する、または `VALUE` 0 で取り出す | プログラムが止まった | -2147 で、プログラムは続く | 1 から WITH MAX までの番号を与え、SQLCODE を調べる | `PST110`、`PST111` |
+| 記述子の項目を WITH MAX より大きい `VALUE` で取り出す | 1403 | `GET` でプログラムが止まる（`USQ124`） | COUNT までの項目だけを取り出すか、`--unspecified USQ124=unguaranteed` で 1403 を受け入れる | `PST254`、`PST263` |
+| 記述子に WITH MAX より大きい `COUNT` を設定する | プログラムが止まった | -2148 で、プログラムは続く。COUNT は変わらない | もっと大きい WITH MAX で記述子を割り当て、SQLCODE を調べる | `PST112` |
+| WITH MAX より列の多い文を DESCRIBE する | プログラムが止まった | -2149 で、プログラムは続く | もっと大きい WITH MAX で記述子を割り当て、SQLCODE を調べる | `PST114` |
+| 記述子に `COUNT = 0` を設定する | 0 | -2148。COUNT は変わらない | 項目の数を与える。項目がなければ `USING` を書かない | `PST113`、`PST255` |
+| 記述子に `LENGTH = 0` を設定する | 0 | -2150。その文は何も設定しない | ホスト変数の長さを与える | `PST258` |
+| 割り当てていない記述子を使う、または 2 回割り当てる | プログラムが止まった | -2145 か -2146 で、プログラムは続く | SQLCODE を調べるか、WHENEVER SQLERROR を有効にする | `PST108`、`PST259` |
+| RETURNING のある動的な INSERT、UPDATE、DELETE を、そのホスト変数を `USING` に書いて実行する | -925 | `EXECUTE` でプログラムが止まる | `INTO DESCRIPTOR` を使う | `PST249`、`PST105` |
+
+1 つのホスト変数を、ブロックの複数のプレースホルダーに与えることができます（6-14）。ホスト変数は、ブロックが書くプレースホルダーの値になります。ブロックが読むだけのものは値を与えません（9-22、`PST239`、`PST271`）。ブロックがそのうち 2 つに違う値を与えたとき、どちらが残るかを述べるページはありません（`USQ125`）。
+
+- ブロックのテキストが両方に値を与えるとき、プログラムはブロックの前で止まり、データベースは何もしません（`PST262`、`PST275`）。
+- 両方が呼び出しの引数のとき、プログラムはブロックの後で止まり、メッセージはブロックが実行されたことを示します。ブロックがコミットしたものはデータベースに残り（`PST273`）、ほかの変更は、プログラムが COMMIT なしに終わるのでロールバックされます（3-14、`PST272`）。1 つのホスト表を IN と OUT のパラメータに与えたときも、表のモードをデータベースに問い合わせないので同じです（`PST274`）。
+- `--unspecified USQ125=unguaranteed` では、ブロックが値を与える最後のプレースホルダーの値になり、警告を出します（`PST264`、`PST266`）。
+
+テスト：`what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14`、`declared_in_another_program_of_the_source_5_10_3_5_e_18`、`declarations_of_pro_cobol_in_a_copybook`、`another_number_of_host_variables_9_11_9_22_usq123`、`programs_which_are_refused`。
 
 ## 一つのソースのプログラム
 

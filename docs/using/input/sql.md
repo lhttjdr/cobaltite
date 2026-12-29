@@ -604,8 +604,8 @@ of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`
 
 With `--precompiler-option DYNAMIC=ANSI`, or `MODE=ANSI`, Pro*COBOL keeps the descriptors of ANSI dynamic SQL (Pro\*COBOL Programmer's Guide 10.2, chapter 10). Without the option they are refused.
 
-- Taken: `ALLOCATE`, `DEALLOCATE`, `SET` and `GET DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING [SQL] DESCRIPTOR` of `EXECUTE` and `OPEN`, and `INTO [SQL] DESCRIPTOR` of `FETCH`.
-- Refused: `INTO DESCRIPTOR` of `EXECUTE` and `OPEN`, as the manual does not say which descriptor the host variables of `RETURNING` belong to.
+- Taken: `ALLOCATE`, `DEALLOCATE`, `SET` and `GET DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING [SQL] DESCRIPTOR` of `EXECUTE` and `OPEN`, and `INTO [SQL] DESCRIPTOR` of `FETCH`, `EXECUTE` and `OPEN`.
+- `INTO DESCRIPTOR` of `EXECUTE` and `OPEN` is for the host variables of `RETURNING` (10-17, 10-18): see [RETURNING into a descriptor](#returning-into-a-descriptor).
 - The descriptors live as long as the program runs; `GLOBAL` ones are known to all files, `LOCAL` ones (the default) only to the file which allocated them.
 
 `DESCRIBE OUTPUT` needs an answer with `columns`, each with what the database tells about the column:
@@ -680,20 +680,48 @@ What is refused, as the manuals do not tell it:
 - LENGTH without a value with TYPE_CODE=ANSI (the default lengths are not in the manual); RETURNED_LENGTH for
   anything but VARCHAR2 (1) and LONG (8), as it is "undefined for fixed-length character types" (10-12, 10-19);
   RETURNED_LENGTH in `PIC S9(9) COMP`, which 10-4 does not allow and the example on 10-6 has;
-- what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not (10-10,
-  10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number of the bind
-  variables, OPEN without USING for a statement which has them (10-18), and an item number which is not above 0
-  (10-11). Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index", but not which
+- what the runtime errors are: SET VALUE n with n above COUNT and not above WITH MAX, OPEN or EXECUTE with a descriptor
+  whose COUNT is not the number of the bind variables, and OPEN without USING for a statement which has them (10-18).
+  Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index", but not which
   statements give them.
   - Looked for in the Programmer's Guide 8.1.5 to 26 (chapter 10, appendix E, Table 8-4), the
   Release Notes 12.1 to 23, Getting Started 8.1.6 to 10.2, the Pro\*COBOL Supplement and the Pro\*C/C++ Programmer's
   Guide 1.8, and the SQL Language Reference 19, 23 and 26;
-- INTO DESCRIPTOR of EXECUTE and OPEN, which is for the returning clause of DML (10-17, 10-18): no manual says which
-  descriptor the host variables of RETURNING belong to, nor has an example (the Programmer's Guide 8.0.5 to 26, the
-  SQL Language Reference 19, 23 and 26, the Pro\*C/C++ Programmer's Guide 19).
+- what a descriptor has after SQL-02149, so only DESCRIBE and DEALLOCATE take it then.
 
 `FETCH ... USING DESCRIPTOR` is taken as `INTO DESCRIPTOR`: the example on 10-7 writes USING, the syntax on 10-19
 INTO.
+
+### Errors of descriptors
+
+These statements end with an error in SQLCODE and SQLERRMC, which `WHENEVER SQLERROR` sees, and do nothing (Database Error Messages 19, 154-7). Table 8-4 has no SQLSTATE for them.
+
+| SQLCODE | When | Example |
+| --- | --- | --- |
+| -2145 | The descriptor is not allocated, or no more: SET, GET, DESCRIBE, USING, INTO, DEALLOCATE. A `LOCAL` and a `GLOBAL` one of the same name are two | `PST108`, `PST251`, `PST252` |
+| -2146 | ALLOCATE of a descriptor which is allocated | `PST102`, `PST253` |
+| -2147 | SET VALUE n with n below 1 or above WITH MAX; GET VALUE n with n below 1 | `PST110`, `PST111`, `PST254` |
+| -2148 | SET COUNT below 1 or above WITH MAX | `PST112`, `PST113`, `PST255` |
+| -2149 | DESCRIBE OUTPUT of more columns than WITH MAX | `PST114`, `PST256`, `PST257` |
+| -2150 | SET with LENGTH = 0 | `PST258` |
+
+GET VALUE n with n above COUNT, up to WITH MAX, is "no data found", 1403 or 100 (10-11). Above WITH MAX it is open: SQL-02147 is of GET too, but the number is above COUNT as well, and no page says which counts. The program stops there (`USQ124`, `PST254`); with `--unspecified USQ124=unguaranteed` it gets "no data found", with a warning (`PST263`). The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`; test `errors_of_descriptors_sql_02145_to_02150`.
+
+### RETURNING into a descriptor
+
+The items of the `INTO` descriptor of `EXECUTE` and `OPEN` are the host variables of `RETURNING` of an INSERT, UPDATE or DELETE, in their order (10-17, 10-18). Each needs its host variable by `REF DATA` (10-14).
+
+```cobol
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1 REF DATA = :RET
+             END-EXEC.
+           EXEC SQL EXECUTE S USING DESCRIPTOR 'in' INTO DESCRIPTOR
+             'out' END-EXEC.
+```
+
+- No row is NOT FOUND, and the host variables keep their values; a NULL is -1 in `REF INDICATOR` (`PST243`, `PST244`).
+- Refused where the statement runs, before it is executed: a COUNT which is not the number of these host variables (`USQ041`), an item without `REF DATA`, `INTO` for a statement without RETURNING, and RETURNING without `INTO` (`PST246` to `PST249`).
+- Not yet: `FOR n`, as in the example of 10-14, and a LOB or another handle in `REF DATA`. More than one row is refused, as for a static RETURNING (`PST250`).
+- Tests: `PST105`, `PST241` to `PST245` (run, compiled and Java, with a database), `returning_into_descriptor_10_17_10_18`.
 
 ### The SQLDA of Method 4
 
@@ -1161,6 +1189,47 @@ Tests: `the_units_of_plsql_which_a_program_makes_6_15_8_9` and tests/oracle/pack
 Not reported either, by decision:
 
 - `GROUP BY` by an alias or a position (23). Its syntax, a name or a constant, is that of the older releases; before 23 the database judges the name and takes the constant as a value, and from 23 a position counts only with the parameter `group_by_position_enabled`, which is false by default ("Changes in This Release", p. ii, and "Restrictions on the GROUP BY Clause" of SELECT, chapter 19 of the SQL Language Reference 23ai).
+
+## What has to be declared first in Pro*COBOL
+
+These are refused before the run, as the precompiler gives no program for them. "Before" is the place in the source, not the way of control.
+
+- `OPEN`, `FETCH`, `CLOSE` or `CURRENT OF` of a cursor before its `DECLARE CURSOR` (Pro\*COBOL Programmer's Guide 10.2, 5-10, E-18).
+- Two cursors whose names have the same first 31 characters: no more are significant (5-9), so they are one cursor declared twice.
+- `WITH HOLD` of a cursor `FOR UPDATE` (3-11, E-18), or of one which `CURRENT OF` names anywhere in the source, as the precompiler adds `FOR UPDATE` to it (3-16).
+- `AT` or `CONNECT ... AT` with a name before its `DECLARE ... DATABASE` (3-5, E-19). A host variable after `AT` needs none.
+- `ROLLBACK TO` a savepoint, and `ROLLBACK FORCE`, with `RELEASE` (3-14, E-56, E-57).
+
+**Programs this changes.** The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`, which show the new result.
+
+| A program which | Old result | New result | What to do | Example |
+| --- | --- | --- | --- | --- |
+| uses a cursor above its `DECLARE` in the source | it ran | refused before the run | Move the `DECLARE` up; control does not have to pass it | `PST063`, `PST224` |
+| has two cursors whose names differ after character 31 only | two cursors | refused before the run | Give one a name which differs earlier | `PST064`, `PST226` |
+| declares a cursor `WITH HOLD ... FOR UPDATE` | it ran | refused before the run | Drop `WITH HOLD`, or use ROWID instead of `CURRENT OF` (7-14) | `PST067` |
+| declares a cursor `WITH HOLD` and names it in `CURRENT OF` | it ran | refused before the run | Drop `WITH HOLD`, or use ROWID instead of `CURRENT OF` (7-14) | `PST268` |
+| uses `AT` with a name without `DECLARE DATABASE` | it ran | refused before the run | Add `EXEC SQL DECLARE <name> DATABASE END-EXEC` above it | `PST123`, `PST233` |
+| ends the transaction by `ROLLBACK TO ... RELEASE` | it ran | refused before the run | `ROLLBACK WORK RELEASE`, or `ROLLBACK TO` without `RELEASE` | `PST142`, `PST147` |
+| executes a dynamic block with a place-holder which occurs twice, and gives it one host variable | the value for both | the program stops at the `EXECUTE` (`USQ123`), and the message says what to write | Give a host variable for each appearance (9-22): the same one again where the block gives a value to one appearance at most (`USING :X, :X` for `:A := :A + 1`), different ones where it gives a value to two | `PST240`, `PST239`, `PST238` |
+| executes a dynamic block which gives a value to two place-holders, and gives both the same host variable | the value of the last one; with one name for both the program stopped | the program stops at the `EXECUTE` (`USQ125`) | Give each of them its own host variable | `PST262`, `PST275`, `PST272` |
+| gives one host variable for a place-holder which a dynamic block writes and for a later one of another name which it only reads | the host variable kept the value which it had | the value which the block writes | Nothing; use a second host variable to keep the old value | `PST276` |
+| runs with answers (`--input`) and gives a dynamic statement more or fewer host variables than it has place-holders | the answer | the program stops at the `EXECUTE` or `OPEN` (`USQ123`), as with the database | Give one host variable for each place-holder (9-11) | `PST084`, `PST096` |
+| sets an item with `VALUE` above WITH MAX in a descriptor, or gets one with `VALUE` 0 | the program stopped | -2147, and the program goes on | Give a number from 1 to WITH MAX; test SQLCODE | `PST110`, `PST111` |
+| gets an item with `VALUE` above WITH MAX from a descriptor | 1403 | the program stops at the `GET` (`USQ124`) | Get the items up to COUNT only, or accept 1403 with `--unspecified USQ124=unguaranteed` | `PST254`, `PST263` |
+| sets `COUNT` above WITH MAX in a descriptor | the program stopped | -2148, and the program goes on; COUNT stays | Allocate the descriptor with a larger WITH MAX; test SQLCODE | `PST112` |
+| describes a statement with more columns than WITH MAX | the program stopped | -2149, and the program goes on | Allocate the descriptor with a larger WITH MAX; test SQLCODE | `PST114` |
+| sets `COUNT = 0` in a descriptor | 0 | -2148; COUNT stays | Give the number of items; leave out `USING` where there is none | `PST113`, `PST255` |
+| sets `LENGTH = 0` in a descriptor | 0 | -2150; the statement sets nothing | Give the length of the host variable | `PST258` |
+| uses a descriptor which is not allocated, or allocates one twice | the program stopped | -2145 or -2146, and the program goes on | Test SQLCODE, or have WHENEVER SQLERROR in force | `PST108`, `PST259` |
+| executes a dynamic INSERT, UPDATE or DELETE with RETURNING, its host variables in `USING` | -925 | the program stops at the `EXECUTE` | Use `INTO DESCRIPTOR` | `PST249`, `PST105` |
+
+One host variable can stand for several place-holders of a block (6-14). It takes the value of the one which the block writes; the others, which the block only reads, give none (9-22, `PST239`, `PST271`). Where the block gives two of them different values, no page says which one it keeps (`USQ125`):
+
+- Where the text of the block gives both a value, the program stops before the block runs, and the database does nothing (`PST262`, `PST275`).
+- Where both are arguments of a call, the program stops after the block, and the message says that it was executed. What the block committed stays in the database (`PST273`); its other changes are rolled back, as the program ends without COMMIT (3-14, `PST272`). So it is too with one host table for a parameter IN and one OUT, as the database is not asked for the modes of tables (`PST274`).
+- With `--unspecified USQ125=unguaranteed` the host variable takes the value of the last place-holder which the block gives a value, with a warning (`PST264`, `PST266`).
+
+Tests: `what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14`, `declared_in_another_program_of_the_source_5_10_3_5_e_18`, `declarations_of_pro_cobol_in_a_copybook`, `another_number_of_host_variables_9_11_9_22_usq123`, `programs_which_are_refused`.
 
 ## Programs of one source
 

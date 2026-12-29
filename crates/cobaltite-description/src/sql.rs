@@ -2597,6 +2597,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             return self.ended_here(s, result);
         }
+        if let Some(result) = self.no_descriptor(s)? {
+            if opens || matches!(s.action, SqlAction::Open { .. }) {
+                self.open_failed();
+            }
+            return self.ended_here(s, result);
+        }
         // What the database does not parse at PREPARE needs a connection too (3-1).
         if s.oracle.is_some() && matches!(s.action, SqlAction::Prepare { .. }) && other.is_none() {
             if let Some(ending) = self.not_connected()? {
@@ -2628,12 +2634,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             values = self.oracle_values(d, other.as_deref().unwrap_or_default(), used)?;
         } else if s.oracle.is_some() && is_dynamic && !inputs.is_empty() && s.uses.is_empty() {
-            return wrong(format!("not supported: {}, as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text)));
+            let place = format!("not supported: {}, as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text));
+            return wrong(refused_at(decide("USQ123", s), place));
         }
-        // The manual does not say which descriptor the host variables of RETURNING belong to.
-        if let (Some(_), true) = (&s.into_ansi, is_dynamic) {
-            let place = format!("not supported: {}, as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)", short(&s.text));
-            return wrong(refused_at(decide("USQ027", s), place));
+        if s.oracle.is_some() && is_dynamic {
+            self.returning_into(s, other.as_deref().unwrap_or_default(), for_rows)?;
+            // "Each place-holder ... must correspond to a host variable in the USING clause" (9-11), also where the answers tell what the
+            // statement gives. Of a text known in part it is not known (`Executing::not_known`).
+            // With a descriptor or an SQLDA, whose items are counted before, a host variable is only that of FOR.
+            let by_descriptor = s.using_ansi.is_some() || s.using_oracle.is_some();
+            if let Some(text) = other.as_deref().filter(|t| !by_descriptor && !s.uses.is_empty() && !t.contains(PART)) {
+                if let Ok((_, names)) = database::bound_dynamic(text) {
+                    if names.len() != s.uses.len() {
+                        let hosts: Vec<&str> = s.uses.iter().map(|h| h.name.as_str()).collect();
+                        return wrong(refused_at(decide("USQ123", s), to_database::not_one_for_one(text, &names, &hosts, &short(&s.text))));
+                    }
+                }
+            }
         }
         let executes = match &s.action {
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => other.clone(),
@@ -2784,7 +2801,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.describe(d, columns)?;
         }
         if let (Some((d, is_input)), true) = (&s.describes_ansi, code >= 0) {
-            self.ansi_describe(s, d, *is_input, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
+            if let Some(error) = self.ansi_describe(s, d, *is_input, other.as_deref().unwrap_or_default(), result.columns.as_deref())? {
+                result = self.ansi_error(error);
+            }
         }
         if let (Some((d, is_bind)), true) = (&s.describes_oracle, code >= 0) {
             self.oracle_describe(s, d, *is_bind, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
@@ -3211,7 +3230,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // CURRENT OF is the row which the last FETCH got, of the statement before (`Executing::prepared_again`).
         if let Some((_, _, name)) = Some(&s.text).filter(|_| matches!(s.action, SqlAction::Execute)).and_then(|t| to_database::current_of(t)) {
             let source = self.program.source;
-            if self.session.open.iter().any(|(k, o)| k.0 == source && k.1.eq_ignore_ascii_case(&name) && o.ended_by.is_none() && o.stale) {
+            if self.session.open.iter().any(|(k, o)| k.0 == source && to_database::is_cursor(&k.1, &name) && o.ended_by.is_none() && o.stale) {
                 return wrong(stale_cursor(&short(&s.text), &name, "CURRENT OF"));
             }
         }
@@ -4200,7 +4219,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 several_rows(s, a, n, description)
             }
             // Pro*COBOL tells the rows of SELECT INTO in SQLERRD(3) (8-6).
-            _ if !s.into.is_empty() => single_row(s, answer?, description).map(|r| {
+            // The row of RETURNING goes into the INTO descriptor of EXECUTE and OPEN (10-17, 10-18).
+            _ if !s.into.is_empty() || s.into_ansi.is_some() => single_row(s, answer?, description).map(|r| {
                 let count = (s.oracle.is_some() && r.ending.code >= 0).then_some(r.rows.len());
                 Result2 { count: r.count.or(count), ..r }
             }),
@@ -6372,8 +6392,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             given.push((h.clone(), value.clone()));
         }
-        // The bind variables of the block, each once, are the host variables of USING in their order (9-22).
-        let names = database::bound(text).map(|(_, n)| n).unwrap_or_default();
+        // The bind variables of the block, one for each appearance, are the host variables of USING in their order (9-22).
+        let names = database::bound_dynamic(text).map(|(_, n)| n).unwrap_or_default();
         given.extend(Self::elements_before(s, &elements, |at| names.get(at).is_some_and(|n| to_database::only_given(text, n))));
         self.give_back(s, &given)
     }
@@ -7027,7 +7047,18 @@ struct AnsiArea<P> {
     /// COUNT.
     count: i64,
     items: Vec<AnsiEntry<P>>,
+    /// After a DESCRIBE which ended with SQL-02149: no page says what it left in the descriptor.
+    unsure: bool,
 }
+
+/// The errors of SQLLIB for the statements of descriptors, with their texts (Database Error Messages 10.2, 58-6, 58-7; 19,
+/// 154-7). Table 8-4 (Pro*COBOL Programmer's Guide 10.2, 8-23) has no SQLSTATE for them.
+const NOT_ALLOCATED: (i32, &str) = (-2145, "SQL-02145: Invalid dynamic descriptor");
+const ALLOCATED: (i32, &str) = (-2146, "SQL-02146: Attempt to allocate an existing descriptor");
+const VALUE_RANGE: (i32, &str) = (-2147, "SQL-02147: ANSI Dynamic occurrence value out of range");
+const COUNT_RANGE: (i32, &str) = (-2148, "SQL-02148: ANSI Dynamic count value out of range");
+const TOO_FEW_ITEMS: (i32, &str) = (-2149, "SQL-02149: ANSI Dynamic insufficient item descriptor areas");
+const NO_LENGTH: (i32, &str) = (-2150, "SQL-02150: Encountered zero length in ANSI dynamic SET statement");
 
 struct AnsiEntry<P> {
     kind: Option<i32>,
@@ -7179,6 +7210,13 @@ fn ansi_place<P: Occurrence>(h: &Host<P>, at: u64) -> P {
 
 fn ansi_number(n: i64) -> Value {
     Value::Number(Decimal::new(n as i128, 0))
+}
+
+/// The next use of a descriptor after SQL-02149.
+fn after_too_few(statement: &str, name: &str) -> String {
+    format!(
+        "not supported: {statement}, as the last DESCRIBE into the descriptor {name} ended with SQL-02149 (Database Error Messages 19, 154-7), and no page says what is in it then: deallocate it and allocate it WITH MAX of more items"
+    )
 }
 
 fn ansi_not_set(what: &str) -> Wrong {
@@ -7408,39 +7446,126 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.sql_number(&SqlNumber::Host(h.clone()))
     }
 
+    /// The end of a statement with one of the errors of descriptors.
+    fn ansi_error(&mut self, (code, text): (i32, &str)) -> Result2 {
+        self.session.last_message = Some(text.into());
+        self.session.last_message_chars = None;
+        Result2 { ending: Ending { code, message: Some(text.into()), ..Ending::default() }, ..Result2::default() }
+    }
+
+    /// `Some` when a descriptor which the statement names, in USING, INTO or DESCRIBE, is not allocated: "An attempt to access an
+    /// unallocated or invalid descriptor was encountered" (SQL-02145, Database Error Messages 19, 154-7), before the database is asked.
+    fn no_descriptor(&mut self, s: &Sql<M::Place>) -> Done<Option<Result2>> {
+        let is_describe = s.describes_ansi.is_some();
+        for d in s.using_ansi.iter().chain(&s.into_ansi).chain(s.describes_ansi.iter().map(|(d, _)| d)) {
+            let key = self.ansi_key(d)?;
+            match self.session.descriptors.get(&key) {
+                Some(area) if area.unsure && !is_describe => return wrong(after_too_few(&short(&s.text), &key.1)),
+                Some(_) => {}
+                None => return Ok(Some(self.ansi_error(NOT_ALLOCATED))),
+            }
+        }
+        Ok(None)
+    }
+
+    /// EXECUTE, and OPEN which executes, of a prepared statement: "The INTO clause implements the RETURNING clause for INSERT, UPDATE
+    /// and DELETE" (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), so the items of the INTO descriptor are the host variables of
+    /// RETURNING, one for one. "DML returning clauses require the REF form of SET DESCRIPTOR" (10-14).
+    fn returning_into(&self, s: &Sql<M::Place>, text: &str, rows: Option<i64>) -> Done<()> {
+        // What it is is not known of a text known in part (`Executing::not_known`).
+        if text.contains(PART) {
+            return Ok(());
+        }
+        let changes = words(text).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
+        let outputs = if changes { binds(text).1 } else { Vec::new() };
+        let what = short(&s.text);
+        let Some(d) = &s.into_ansi else {
+            if outputs.is_empty() {
+                return Ok(());
+            }
+            return wrong(format!(
+                "not supported: {what}, as its statement has RETURNING ... INTO, whose host variables only the INTO descriptor of ANSI dynamic SQL gets (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), and no page says what USING does with them: {}",
+                short(text)
+            ));
+        };
+        if outputs.is_empty() {
+            return wrong(format!(
+                "not supported: {what}, as INTO DESCRIPTOR is for the host variables of RETURNING of INSERT, UPDATE and DELETE (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), and the statement has none: {}",
+                short(text)
+            ));
+        }
+        if rows.is_some() {
+            return wrong(format!("not supported yet: {what}, as RETURNING into a descriptor is done for one row only, without FOR"));
+        }
+        let key = self.ansi_key(d)?;
+        let Some(area) = self.session.descriptors.get(&key) else { return wrong(format!("the descriptor {} is not allocated", key.1)) };
+        if outputs.len() as i64 != area.count {
+            let place = format!("not supported: {} has {} host variables in RETURNING, but the descriptor {} has COUNT {}: the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(text), outputs.len(), key.1, area.count);
+            return wrong(refused_at(self.decide("USQ041"), place));
+        }
+        for (i, entry) in area.items.iter().enumerate() {
+            match &entry.data {
+                Some(AnsiData::Ref(h)) if h.handle.is_some() => {
+                    return wrong(format!("not supported yet: {what}, as VALUE {} of the descriptor {} has REF DATA of {}, which is no host variable of characters or a number", i + 1, key.1, h.name));
+                }
+                Some(AnsiData::Ref(_)) => {}
+                _ => {
+                    return wrong(format!(
+                        "not supported: {what}, as VALUE {} of the descriptor {} has no REF DATA, which RETURNING requires (Pro*COBOL Programmer's Guide 10.2, 10-14): no page says what it gives without it",
+                        i + 1,
+                        key.1
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// ALLOCATE, DEALLOCATE, SET and GET DESCRIPTOR.
     fn ansi_statement(&mut self, s: &Sql<M::Place>) -> Done<Result2> {
         let ok = Result2::default();
         match &s.action {
             SqlAction::AllocateDescriptor { name, most, array } => {
                 let key = self.ansi_key(name)?;
+                // "A runtime error is generated if the descriptor has been previously allocated, but not deallocated" (10-10).
                 if self.session.descriptors.contains_key(&key) {
-                    return wrong(format!("not supported: ALLOCATE DESCRIPTOR of {}, which is allocated already: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-10)", key.1));
+                    return Ok(self.ansi_error(ALLOCATED));
                 }
                 let array = array.as_ref().map(|a| self.sql_number(a)).transpose()?;
                 if array.is_some_and(|a| a < 1) {
                     return wrong(format!("not supported: ALLOCATE DESCRIPTOR {} with FOR {array:?}, which has to be at least 1", key.1));
                 }
-                self.session.descriptors.insert(key, AnsiArea { most: *most, array, count: 0, items: Vec::new() });
+                self.session.descriptors.insert(key, AnsiArea { most: *most, array, count: 0, items: Vec::new(), unsure: false });
                 Ok(ok)
             }
             SqlAction::DeallocateDescriptor { name } => {
                 let key = self.ansi_key(name)?;
-                if self.session.descriptors.remove(&key).is_none() {
-                    return wrong(format!("not supported: DEALLOCATE DESCRIPTOR of {}, which is not allocated: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1));
+                // "A runtime error results when a descriptor with the same name and scope has not been allocated, or has already
+                // been allocated and deallocated" (10-11).
+                match self.session.descriptors.remove(&key) {
+                    None => Ok(self.ansi_error(NOT_ALLOCATED)),
+                    Some(_) => Ok(ok),
                 }
-                Ok(ok)
             }
             SqlAction::SetDescriptor { name, set } => {
                 let key = self.ansi_key(name)?;
+                match self.session.descriptors.get(&key) {
+                    None => return Ok(self.ansi_error(NOT_ALLOCATED)),
+                    Some(area) if area.unsure => return wrong(after_too_few(&short(&s.text), &key.1)),
+                    Some(_) => {}
+                }
                 let mut area = self.ansi_area(&key)?;
                 let r = self.ansi_set(s.oracle.unwrap_or_default(), &key, &mut area, set, name.is_little);
                 self.session.descriptors.insert(key, area);
-                r?;
-                Ok(ok)
+                Ok(r?.map_or(ok, |error| self.ansi_error(error)))
             }
             SqlAction::GetDescriptor { name, get } => {
                 let key = self.ansi_key(name)?;
+                match self.session.descriptors.get(&key) {
+                    None => return Ok(self.ansi_error(NOT_ALLOCATED)),
+                    Some(area) if area.unsure => return wrong(after_too_few(&short(&s.text), &key.1)),
+                    Some(_) => {}
+                }
                 let area = self.ansi_area(&key)?;
                 let r = self.ansi_get(s, &key, &area, get, name.is_little);
                 self.session.descriptors.insert(key, area);
@@ -7450,7 +7575,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// What SET DESCRIPTOR sets.
     /// The host variable, with places which stay after this statement: see [`Memory::lasting`].
     fn lasting_host(&self, h: &Host<M::Place>) -> Done<Host<M::Place>> {
         let lasting = |p: &M::Place| self.m.lasting(p, h.occurs);
@@ -7462,20 +7586,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(Host { value, indicator, ..h.clone() })
     }
 
-    fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>, is_little: bool) -> Done<()> {
+    /// What SET DESCRIPTOR sets. `Some` with the error it ends with, and then it sets nothing.
+    fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>, is_little: bool) -> Done<Option<(i32, &'static str)>> {
         match set {
             AnsiSet::Count(number) => {
                 let n = self.sql_number(number)?;
-                if n < 0 || n > area.most {
-                    return wrong(format!("not supported: SET DESCRIPTOR {} COUNT = {n}, as it must be from 0 to the {} of WITH MAX (Pro*COBOL Programmer's Guide 10.2, 10-10)", key.1, area.most));
+                // "The count in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor allocation"
+                // (Database Error Messages 19, 154-7).
+                if n < 1 || n > area.most {
+                    return Ok(Some(COUNT_RANGE));
                 }
                 area.count = n;
                 area.items.resize_with(n as usize, AnsiEntry::default);
             }
             AnsiSet::Value { number, array, items } => {
                 let n = self.sql_number(number)?;
-                if n < 1 || n > area.count {
-                    let place = format!("not supported: SET DESCRIPTOR {} VALUE {n}, as the manual does not tell what happens when it is not from 1 to COUNT {} (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1, area.count);
+                // "The value clause in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor
+                // allocation" (Database Error Messages 19, 154-7).
+                if n < 1 || n > area.most {
+                    return Ok(Some(VALUE_RANGE));
+                }
+                if n > area.count {
+                    let place = format!("not supported: SET DESCRIPTOR {} VALUE {n}, as the manual does not tell what happens when it is above COUNT {} (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1, area.count);
                     return wrong(refused_at(self.decide("USQ037"), place));
                 }
                 let array = array.as_ref().map(|a| self.sql_number(a)).transpose()?;
@@ -7484,6 +7616,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.ansi_array(area, a, &what)?;
                 }
                 let count = array.unwrap_or(1) as u64;
+                // "An invalid length of zero was encountered in an ANSI dynamic statement" (Database Error Messages 19, 154-7).
+                for (_, _, host) in items.iter().filter(|(i, ..)| *i == AnsiItem::Length) {
+                    if self.ansi_host_number(host)? == 0 {
+                        return Ok(Some(NO_LENGTH));
+                    }
+                }
                 let entry = &mut area.items[(n - 1) as usize];
                 for (item, is_ref, host) in items {
                     // DATA, INDICATOR and RETURNED_LENGTH are kept for later statements.
@@ -7525,7 +7663,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
         }
-        Ok(())
+        Ok(None)
     }
 
     /// What GET DESCRIPTOR gets, and how the statement ends.
@@ -7539,8 +7677,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             AnsiGet::Value { number, array, items } => {
                 let n = self.sql_number(number)?;
+                // "item_number must be greater than 0" (10-11): SQL-02147.
                 if n < 1 {
-                    return wrong(format!("not supported: GET DESCRIPTOR {} VALUE {n}, as the manual says that the number must be greater than 0, but not what happens if it is not (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1));
+                    return Ok(self.ansi_error(VALUE_RANGE));
+                }
+                // One above WITH MAX is SQL-02147 too, "in a dynamic GET or SET statement ... greater than MAX" (Database Error Messages 19,
+                // 154-7), and "no data found", as it is above COUNT (10-11): no page says which of them GET gives.
+                if n > area.most {
+                    let place = format!(
+                        "not supported: GET DESCRIPTOR {} VALUE {n}, above its WITH MAX {}: that is SQL-02147 by the Database Error Messages 19, 154-7, and \"no data found\" by the Pro*COBOL Programmer's Guide 10.2, 10-11, as it is above COUNT too, and no page says which",
+                        key.1, area.most
+                    );
+                    match self.decide("USQ124") {
+                        Ok(Decision::Accept { value: "no-data-found", notice }) => cobaltite_rules::unspecified::note(&notice),
+                        decision => return wrong(refused_at(decision, place)),
+                    }
                 }
                 // "If item_number is greater than COUNT, the 'no data found' condition is returned" (10-11).
                 if n > area.count {
@@ -8190,10 +8341,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What DESCRIBE INPUT | OUTPUT puts into a descriptor (Pro*COBOL Programmer's Guide 10.2,
     /// 10-15, 10-16).
-    fn ansi_describe(&mut self, s: &Sql<M::Place>, d: &AnsiDescriptor<M::Place>, is_input: bool, text: &str, columns: Option<&[Column]>) -> Done<()> {
+    /// `Some` with the error it ends with.
+    fn ansi_describe(&mut self, s: &Sql<M::Place>, d: &AnsiDescriptor<M::Place>, is_input: bool, text: &str, columns: Option<&[Column]>) -> Done<Option<(i32, &'static str)>> {
         let key = self.ansi_key(d)?;
         let mut area = self.ansi_area(&key)?;
-        let r = (|| -> Done<()> {
+        let r = (|| -> Done<Option<(i32, &'static str)>> {
             let items: Vec<AnsiEntry<M::Place>> = if is_input {
                 // "Only COUNT and NAME are implemented for bind variables in this version" (10-16).
                 let (names, outputs, strange) = binds(text);
@@ -8246,11 +8398,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 items
             };
             if items.len() as i64 > area.most {
-                return wrong(format!("not supported: {} items for the descriptor {}, which has WITH MAX {} (Pro*COBOL Programmer's Guide 10.2, 10-10)", items.len(), key.1, area.most));
+                // SQL-02149 is of "more output items (or columns) than were allocated in the descriptor" (Database Error Messages 19,
+                // 154-7); of the bind variables of DESCRIBE INPUT no page says it.
+                if is_input {
+                    return wrong(format!("not supported: {} items for the descriptor {}, which has WITH MAX {} (Pro*COBOL Programmer's Guide 10.2, 10-10)", items.len(), key.1, area.most));
+                }
+                area.unsure = true;
+                return Ok(Some(TOO_FEW_ITEMS));
             }
             area.count = items.len() as i64;
             area.items = items;
-            Ok(())
+            area.unsure = false;
+            Ok(None)
         })();
         self.session.descriptors.insert(key, area);
         r

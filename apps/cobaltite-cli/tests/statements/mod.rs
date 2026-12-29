@@ -1,7 +1,7 @@
 //! The cases of `design/cases/procobol-statements.tsv`: each has its program `tests/oracle-statements/<id>.cbl`, with
 //! `<id>.out`, what the page has it display, or `<id>.why`, a text of the message with which it is refused before
 //! anything runs. `<id>.args` has its options (`{dir}` is the folder), and `<id>-after.cbl` runs after it, in the same
-//! way, and shows what it left in the database. `<id>.err` is a text of the message of a refusal or of a warning,
+//! way, and shows what it left in the database, also where it was refused at the database. `<id>.err` is a text of the message of a refusal or of a warning,
 //! and `<id>.quiet` has the ways which do not give that warning.
 
 use std::fs;

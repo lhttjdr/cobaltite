@@ -21,7 +21,7 @@
            EXEC SQL PREPARE S1 FROM 'BEGIN :A := :A + 1; END;' END-EXEC.
            EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC.
            MOVE 5 TO N.
-           EXEC SQL OPEN C1 USING :N END-EXEC.
+           EXEC SQL OPEN C1 USING :N, :N END-EXEC.
            MOVE SQLCODE TO E1.
            DISPLAY "open" E1.
            MOVE N TO E1.

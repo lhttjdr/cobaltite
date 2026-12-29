@@ -2348,6 +2348,8 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
             _ if ONLY_HOW.contains(&name.as_str()) => only_how(&name, &value, release).err().map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")),
             "ORACA" if matches!(value.as_str(), "YES" | "NO") => None,
             "ORACA" => Some(format!("EXEC ORACLE OPTION ({option}): ORACA={value} is neither YES nor NO (10.2, 14-24)")),
+            "SELECT_ERROR" if matches!(value.as_str(), "YES" | "NO") => None,
+            "SELECT_ERROR" => Some(format!("EXEC ORACLE OPTION ({option}): SELECT_ERROR={value} is neither YES nor NO (10.2, 14-27)")),
             "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_INLINE)),
             _ if not_inline(&name).is_some() => {
                 let page = not_inline(&name).unwrap_or_default();
@@ -2365,11 +2367,11 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
                     // INCLUDE statements after it, which were copied in before the options are read.
                     "INCLUDE" if value.is_empty() => None,
                     "INCLUDE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline INCLUDE holds for the EXEC SQL INCLUDE statements after it in the source (Programmer's Guide 26, 14.6; {}), which Cobaltite does not follow: give it on the command line or in the precompiler-options of a cobaltite.toml", cobaltite_rules::oracle::INCLUDE_PAGES)),
-                    "SELECT_ERROR" | "DEFINE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline option holds for the SQL statements after it in the source, \"positional, not logical\" (Programmer's Guide 26, 14.6; 10.2, 14-7), which Cobaltite follows only for ORACA; give it on the command line{}", if name == "DEFINE" { ", or use EXEC ORACLE DEFINE on a line of its own" } else { "" })),
+                    "DEFINE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline option holds for the SQL statements after it in the source, \"positional, not logical\" (Programmer's Guide 26, 14.6; 10.2, 14-7), which Cobaltite follows only for ORACA and SELECT_ERROR; give it on the command line, or use EXEC ORACLE DEFINE on a line of its own")),
                     _ => match other_option(&name, &value) {
                         Some(Ok(())) => None,
                         Some(Err(why)) => Some(format!("EXEC ORACLE OPTION ({option}): {why}")),
-                        None if OPTIONS.contains(&name.as_str()) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as of the options which change what a program does only ORACA is followed where it stands in the source (Programmer's Guide 26, 14.6; 10.2, 14-7)")),
+                        None if OPTIONS.contains(&name.as_str()) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as of the options which change what a program does only ORACA and SELECT_ERROR are followed where they stand in the source (Programmer's Guide 26, 14.6; 10.2, 14-7)")),
                         None => Some(format!("EXEC ORACLE OPTION ({option}): {}", unknown_option(&name))),
                     },
                 },

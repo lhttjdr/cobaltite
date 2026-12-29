@@ -613,19 +613,20 @@ final class CobolDatabase {
 
     /** `bound`: the text of a statement for the database, and the names of the host variables of its bind variables. */
     static CobolDescription.Pair<String, List<String>> bound(String text) {
-        return boundText(text, CobolSql.isPlsqlBlock(text) || endsWithSemicolon(text), false);
+        return boundText(text, CobolSql.isPlsqlBlock(text) || endsWithSemicolon(text), false, false);
     }
 
     /**
      * `bound_dynamic`: as `bound` for the text of dynamic SQL, which goes as the program has it: that of a stored unit keeps its end, and
      * the names after the colons of a trigger, `:NEW.A` or `:OLD.A`, are no bind variables but its rows (PL/SQL Language Reference 19,
-     * ch. 10, "Correlation Names and Pseudorecords").
+     * ch. 10, "Correlation Names and Pseudorecords"). Also in a block each appearance of a place-holder is a bind variable of its own
+     * (Pro*COBOL Programmer's Guide 10.2, 9-22).
      */
     static CobolDescription.Pair<String, List<String>> boundDynamic(String text) {
         if (makesTrigger(text)) {
             return new CobolDescription.Pair<>(text, new ArrayList<>());
         }
-        return boundText(text, CobolSql.isPlsqlBlock(text), false);
+        return boundText(text, CobolSql.isPlsqlBlock(text), false, true);
     }
 
     /** {@link #boundDynamic} for PREPARE, which only parses the text: the INTO of RETURNING stays, without which it is ORA-00925. */
@@ -635,7 +636,7 @@ final class CobolDatabase {
         }
         List<String> words = CobolDescription.words(text);
         boolean query = words.isEmpty() || words.get(0).equals("SELECT") || words.get(0).equals("WITH");
-        return boundText(text, CobolSql.isPlsqlBlock(text), !query).first;
+        return boundText(text, CobolSql.isPlsqlBlock(text), !query, true).first;
     }
 
     /** `makes_trigger`: whether the text of a dynamic statement creates a trigger, whose `:NEW` and `:OLD` are no bind variables. */
@@ -643,7 +644,7 @@ final class CobolDatabase {
         return "Trigger".equals(storedUnit(CobolDescription.words(text)));
     }
 
-    private static CobolDescription.Pair<String, List<String>> boundText(String text, boolean block, boolean intoStays) {
+    private static CobolDescription.Pair<String, List<String>> boundText(String text, boolean block, boolean intoStays, boolean each) {
         int[] chars = text.codePoints().toArray();
         StringBuilder out = new StringBuilder(text.length());
         int i = 0;
@@ -666,7 +667,7 @@ final class CobolDatabase {
             } else if (c == ':' && i + 1 < chars.length && isName(chars[i + 1]) && chars[i + 1] != '-') {
                 int end = name(chars, i + 1);
                 String name = upper(new String(chars, i + 1, end - i - 1));
-                int n = block ? names.indexOf(name) + 1 : 0;
+                int n = block && !each ? names.indexOf(name) + 1 : 0;
                 if (n == 0) {
                     names.add(name);
                     n = names.size();
@@ -5546,9 +5547,11 @@ final class CobolDatabase {
     /**
      * `raw_reads`: for each bind variable (null for a host table and a cursor variable) of the block of PL/SQL or CALL `t`, whether the
      * block only reads it: by its text (`gives`), and for a short VARRAW which is an argument of a call by its parameter, IN or not, for
-     * which `db` compiles `compiledOnly` before the block runs. Where that fails, it counts as one which gets a value (T0526).
+     * which `db` compiles `compiledOnly` before the block runs; so too for one whose host variable USING gives for another place-holder which
+     * may get a value (`hosts`: the host variable of each, empty for a static block; `CobolSql.oneValue`). Where that fails, it counts as
+     * one which gets a value (T0526).
      */
-    static boolean[] rawReads(Database db, String t, List<Bind> given) {
+    static boolean[] rawReads(Database db, String t, List<Bind> given, List<String> hosts) {
         Gives[] gives = gives(t);
         List<String> kinds = new ArrayList<>();
         for (Bind b : given) {
@@ -5561,7 +5564,7 @@ final class CobolDatabase {
             }
             if (gives[k] == Gives.NOT) {
                 reads[k] = true;
-            } else if (given.get(k) != null && shortRaw(given.get(k)) && !kinds.contains(null)) {
+            } else if (given.get(k) != null && (shortRaw(given.get(k)) || givenAgain(gives, hosts, k)) && !kinds.contains(null)) {
                 String asked = compiledOnly(t, kinds, k);
                 if (asked != null) {
                     try {
@@ -5577,15 +5580,38 @@ final class CobolDatabase {
         return reads;
     }
 
+    /** `again` of `raw_reads`: whether the host variable of the bind variable `k` is that of another one too which may get a value. */
+    private static boolean givenAgain(Gives[] gives, List<String> hosts, int k) {
+        for (int j = 0; k < hosts.size() && j < hosts.size(); j++) {
+            if (j != k && CobolSql.Executing.asciiEqualsIgnoreCase(hosts.get(j), hosts.get(k)) && j < gives.length && gives[j] != Gives.NOT) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * `compiled_only`: a block of PL/SQL which has the database compile, but not execute, the block or CALL `t` with bind variables of
-     * `kinds`, the one `k` (from 0) as the expression HEXTORAW('00') and the others as local variables. The actual parameter of OUT and
+     * `kinds`, the one `k` (from 0) as an expression of its type and the others as local variables. The actual parameter of OUT and
      * IN OUT "must be a variable" (PL/SQL Language Reference 19, Table 8-2), PLS-00363, so that it compiles only where `t` just reads
      * `k`. DBMS_SQL.PARSE parses a statement, and runs only DDL statements (PL/SQL Packages and Types Reference 19, GUID-9723D6EA). Null
      * for a text longer than a literal of PL/SQL, 32767 bytes.
      */
     static String compiledOnly(String t, List<String> kinds, int k) {
-        return compiledOnly(t, kinds, k, "HEXTORAW('00')");
+        // No literal where another overloaded subprogram could take it (PL/SQL Language Reference 19, "Overloaded Subprograms").
+        return compiledOnly(t, kinds, k, switch (kinds.get(k)) {
+            case "Number" -> "TO_NUMBER('0')";
+            case "Text" -> "TO_CHAR(0)";
+            case "Char" -> "'0'";
+            case "National" -> "TO_NCHAR(0)";
+            case "Date" -> "SYSDATE";
+            case "Boolean" -> "TRUE";
+            case "Blob" -> "EMPTY_BLOB()";
+            case "Clob" -> "EMPTY_CLOB()";
+            case "Nclob" -> "TO_NCLOB('0')";
+            case "Bfile" -> "BFILENAME('0', '0')";
+            default -> "HEXTORAW('00')";
+        });
     }
 
     /** `compiledOnly` with `expression` in the place of the bind variable `k`; `kinds` can have "Cursor", a cursor variable (T0662). */
@@ -5886,6 +5912,26 @@ final class CobolDatabase {
         java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
         gives(text, uses);
         return givesOf(uses, k) != Gives.NOT;
+    }
+
+    /** For each bind variable of the block `text` whether `gives` tells for sure that the block gives it a value. */
+    static boolean[] surelyGiven(String text) {
+        Gives[] gives = gives(text);
+        boolean[] given = new boolean[gives.length];
+        for (int i = 0; i < given.length; i++) {
+            given[i] = gives[i] == Gives.SURELY;
+        }
+        return given;
+    }
+
+    /** How many of the appearances of the place-holder `name`, of `names`, the block or CALL `text` of `boundDynamic` gives, or may give, a value. */
+    static int mayBeGiven(String text, List<String> names, String name) {
+        Gives[] gives = gives(text);
+        int count = 0;
+        for (int i = 0; i < gives.length && i < names.size(); i++) {
+            count += names.get(i).equals(name) && gives[i] != Gives.NOT ? 1 : 0;
+        }
+        return count;
     }
 
     /** `given_values`: whether the block or CALL `text` may give each of its bind variables a value (`gives`). */
