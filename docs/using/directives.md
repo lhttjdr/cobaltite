@@ -2,7 +2,7 @@
 
 What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, because a directive is missing whose default the manuals do not settle, or because of a file of directives which may count.
 
-Also here: a record which gets another length by a directive, [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu).
+Also here: a record which gets another length by a directive, [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu), and an `IF` which ends at [`READY TRACE.` on a line of its own](#ready-trace-reset-trace-and-enter-on-a-line-of-their-own).
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
@@ -494,3 +494,34 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## READY TRACE, RESET TRACE and ENTER on a line of their own
+
+**A program is affected if `READY TRACE.` or `RESET TRACE.` stands alone on a line with its full stop, and there is an `IF` or another statement before it which nothing has ended yet.** The full stop ends that statement, as any full stop does. This holds for the dialects `MF`, `IBM` and `GC`. Older versions of Cobaltite dropped the line with its full stop, and what follows still belonged to the `IF`. This program shows `DONE`; those versions showed nothing:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 QUANTITY PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           IF QUANTITY = 1
+               DISPLAY "ONE"
+           READY TRACE.
+           DISPLAY "DONE"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+DONE
+```
+
+- **If the statements after the line are to belong to the `IF`,** take the line out, and write `END-IF` where the `IF` is to end.
+- **With the directive `TRACE`** of Micro Focus `READY TRACE` and `RESET TRACE` are refused, also alone on a line, as no page tells how the names of the paragraphs are shown. Older versions of Cobaltite ran a program with such a line without the trace. Without `TRACE`, or with `NOTRACE`, the default, the two do nothing.
+- **`ENTER COBOL.`** is a comment with `MF` and `IBM`, and its full stop ends an `IF` in the same way. Older versions of Cobaltite refused such a line, so no program which ran changes. With `GC` it is refused, as before: GnuCOBOL does not have the statement. Take the line out.
+- **Other dialects** read such a line as a directive, and its full stop ends nothing.

@@ -52,6 +52,19 @@ const TEXTS: &str = "       01 X PIC X(4) VALUE 'AB'.\n       01 Y PIC X(4) VALU
 const SEVERAL: &str = "       FIRST-ONE.\n           IF (X) = (Y)\n               STRING X DELIMITED BY SIZE INTO N\n           END-IF.\n       SECOND-ONE.\n           DISPLAY X.\n\
                        \x20      THIRD-ONE.\n           IF (Y) = (X) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
 
+/// READY TRACE and RESET TRACE with their full stop alone on a line are refused with TRACE by all three commands (HRCDRHCDIR71, HRLHLHDEBU08,
+/// HRLHLHDEBU09), and by none without it.
+#[test]
+fn trace_on_a_line_of_its_own_hrcdrhcdir71_hrlhlhdebu08_hrlhlhdebu09() {
+    let procedure = "           READY TRACE.\n           DISPLAY X.\n           RESET TRACE.\n           STOP RUN.\n";
+    let dir = folder("trace", &[("T.cbl", &program("      $SET TRACE\n", "T", TEXTS, procedure)), ("N.cbl", &program("", "N", TEXTS, procedure))]);
+    let (with, code) = check(&dir, "run,compile,java", &["T.cbl"]);
+    let found: Vec<_> = refusals(&with).iter().map(|d| (d["position"]["line"].as_i64().unwrap(), d["refused_by"].clone())).collect();
+    assert_eq!((code, found), (Some(1), vec![(10, json!(["run", "compile", "java"])), (12, json!(["run", "compile", "java"]))]), "{with}");
+    let (without, code) = check(&dir, "run,compile,java", &["N.cbl"]);
+    assert!(code == Some(0) && refusals(&without).is_empty(), "{without}");
+}
+
 /// All refusals of a program in one run, with the kind, ID, text, level and place which `run --json` gives them, each
 /// once with the commands which refuse it; without the option check says nothing of them, and its exit code is 0.
 #[test]

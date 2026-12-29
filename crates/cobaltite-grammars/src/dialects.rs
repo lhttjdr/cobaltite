@@ -1051,6 +1051,9 @@ impl Dialect {
             None => directives,
         };
         directives
+            // What the three do is told for Micro Focus (HRLHLHDEBU08, HRLHLHDEBU09, HRLHLHPDF901) and IBM (Enterprise COBOL 6.4 Language
+            // Reference, pp. 698 and 699). cobc 3.2 ends an IF at the full stop of READY TRACE and RESET TRACE, and has no ENTER (measured).
+            .with_statements(matches!(self.name, "MF" | "IBM" | "GC"))
             .with_precompiled_blocks(self.pro_cobol.is_some())
             .with_parameters(self.name == "MF", &outside)
             // cobc 3.2 ignores a CBL or PROCESS line, DEFINE in it too (measured).

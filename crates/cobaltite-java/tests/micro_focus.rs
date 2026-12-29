@@ -4058,3 +4058,38 @@ fn refused_with_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z() {
         refused(set, "01 X PIC X.", &format!("{statement}. EXIT PROGRAM."), "not supported: EXIT PROGRAM with RM in a program whose ACCEPT or DISPLAY uses the file of INDD or OUTDD");
     }
 }
+
+/// READY TRACE, RESET TRACE and ENTER with their full stop alone on a line end the IF before them: Micro Focus (HRLHLHDEBU08, HRLHLHDEBU09,
+/// HRLHLHPDF901; nothing is done with NOTRACE, HRCDRHCDIR71) and IBM (Enterprise COBOL 6.4 Language Reference, pp. 698 and 699). With TRACE they
+/// are refused. The sources are read by the dialect, as the command does, which `check_groups` does not.
+#[test]
+fn trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71() {
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+    let read_as = |name: &str, dialect: Dialect, format: SourceFormat, text: &str, line: &str| {
+        let config = ParserConfig { format, executing: true, dialect: cobaltite_parser::Dialect::from_name(name), ..Default::default() };
+        let read = CobolParser::new(config).unwrap().parse_string(text);
+        assert!(read.valid, "{name} {line}: {:?}", read.errors);
+        let model = cobaltite_semantics::analyze(&read.tree.unwrap(), cobaltite_semantics::Options::of(dialect));
+        cobaltite_java::translate(&[&model], common::options()).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    let program = |line: &str| source("TRACELINE", "01 U PIC 9 VALUE 7.", &format!("    IF U = 1\n    DISPLAY 'IN'\n    {line}\n    DISPLAY 'OUT'.\n    STOP RUN."));
+    let translated = |name: &str, dialect: Dialect, set: &str, line: &str| read_as(name, dialect, SourceFormat::FREE, &(set.to_string() + &program(line)), line);
+    // GnuCOBOL as measured with cobc 3.2, which has no ENTER.
+    for (name, dialect, lines) in [("MF", Dialect::MicroFocus, 3), ("IBM", Dialect::Ibm, 3), ("GC", Dialect::GnuCobol, 2)] {
+        for line in &["READY TRACE.", "RESET TRACE.", "ENTER COBOL."][..lines] {
+            let classes = translated(name, dialect, "", line).unwrap_or_else(|e| panic!("{name} {line}: {e:?}"));
+            assert_eq!(common::java_displayed("mf-trace-lines", &classes), "OUT\n", "{name} {line}");
+        }
+        // The header behind a tab, and over two lines.
+        let split = program("READY TRACE.").replacen("PROCEDURE DIVISION.", "PROCEDURE\n    DIVISION.", 1);
+        for (margin, text) in [("\t", program("READY TRACE.")), ("       ", split)] {
+            let text: String = text.lines().map(|l| format!("{margin}{l}\n")).collect();
+            let classes = read_as(name, dialect, SourceFormat::FIXED, &text, "READY TRACE.").unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            assert_eq!(common::java_displayed("mf-trace-lines", &classes), "OUT\n", "{name} {text}");
+        }
+    }
+    for line in ["READY TRACE.", "RESET TRACE."] {
+        let errors = translated("MF", Dialect::MicroFocus, "$SET TRACE\n", line).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported: {}", line.trim_end_matches('.')))), "{line}: {errors:?}");
+    }
+}

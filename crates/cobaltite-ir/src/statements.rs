@@ -497,6 +497,7 @@ impl Lowerer<'_> {
     fn lower_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         match s.name().unwrap_or_default() {
             "readyTraceStatement" | "resetTraceStatement" if self.program.settings.ignores_trace() => Ok(()),
+            "enterStatement" if self.program.settings.ignores_enter() => Ok(()),
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
             "acceptStatement" => self.accept(&s, context),

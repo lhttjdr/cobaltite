@@ -79,6 +79,10 @@ pub struct CompilerDirectives {
     /// Reference, p. 686). So only cards and blank lines come before it, from the start of the source or
     /// an END PROGRAM; elsewhere CBL and PROCESS are words, as `PROCESS SECTION.` of a program has it.
     cards: bool,
+    /// See [`CompilerDirectives::with_statements`].
+    statements: bool,
+    /// Whether the lines are in a PROCEDURE DIVISION, see [`procedure_after`].
+    procedure: Procedure,
     /// Where the lines are, as a precompiler which runs before the compiler sees them, if there
     /// is one: see [`CompilerDirectives::with_precompiled_blocks`].
     precompiled: Option<Exec>,
@@ -196,6 +200,8 @@ impl CompilerDirectives {
             format_directives: None,
             character_directives: None,
             cards: true,
+            statements: false,
+            procedure: Procedure::default(),
             precompiled: None,
             precompiler_lines: None,
             precompiler_members: None,
@@ -409,6 +415,14 @@ impl CompilerDirectives {
         }
     }
 
+    /// Whether `READY TRACE.`, `RESET TRACE.` and `ENTER language-name.` on a line of their own in the PROCEDURE DIVISION are
+    /// statements of the program, as they are within a line, and no directives: their full stop ends a sentence, and an
+    /// IF before them, and what is not executed of them is told. Koopa takes such lines for directives, which leave the
+    /// program without their full stop.
+    pub fn with_statements(self, yes: bool) -> CompilerDirectives {
+        CompilerDirectives { statements: yes, ..self }
+    }
+
     /// Whether the blocks from `EXEC SQL`, `EXEC ORACLE`, `EXEC TOOLS` and `EXEC IAF` to
     /// `END-EXEC` are a precompiler's, which runs before the compiler: Pro*COBOL. The lines in
     /// them are then never directives of the compiler, as a PL/SQL `$IF` in column 1 of free
@@ -570,6 +584,10 @@ impl CompilerDirectives {
         let in_comment = |d: &Directive| d.tree.descendant(&["mf", "set", "inComment"]).is_some();
         let in_comments = self.in_comments;
         let directive = directive.filter(|d| in_comments || !in_comment(d));
+        // A line which may be a statement, see `with_statements`.
+        let is_statement = |d: &Directive| ["readyTrace", "resetTrace", "enter"].iter().any(|n| d.tree.descendant(&["ibm", n]).is_some());
+        let are_statements = self.statements && self.procedure.inside;
+        let directive = directive.filter(|d| !are_statements || !is_statement(d));
         if let (Some(exec), None) = (self.precompiled, &directive) {
             self.precompiled = Some(exec_after(&line, self.format, exec));
         }
@@ -577,6 +595,9 @@ impl CompilerDirectives {
         let directive = directive.filter(|_| !card || self.cards);
         self.cards = cards_after(&line, card && self.cards, self.cards);
         let was_active = self.conditions.is_active();
+        if directive.is_none() && was_active {
+            self.procedure = procedure_after(&line, self.format, std::mem::take(&mut self.procedure));
+        }
         if directive.is_none() {
             if was_active && !self.blocks.inside {
                 self.check_indented(&line);
@@ -847,6 +868,74 @@ fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
         i += 1;
     }
     exec
+}
+
+/// Where a line is, as [`procedure_after`] tells.
+#[derive(Clone, Default)]
+struct Procedure {
+    /// In a PROCEDURE DIVISION.
+    inside: bool,
+    /// The word which starts a sentence at the end of the line before, in capitals: a header can go on in the next line.
+    word: Option<String>,
+}
+
+/// Whether the line after this one is in a PROCEDURE DIVISION, by the headers of divisions and the ends of programs, each at the start of a line or
+/// behind a full stop. The areas of a line are by its columns ([`crate::util::column_after`]), as a tab which is kept takes more than one.
+fn procedure_after(line: &[Data], format: SourceFormat, before: Procedure) -> Procedure {
+    let tokens: Vec<&TokenRef> = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).collect();
+    // Each character with its column, from 1.
+    let mut text: Vec<(i32, char)> = Vec::new();
+    if tokens.iter().all(|t| t.text().bytes().all(|b| b.is_ascii() && b != b'\t')) {
+        text.extend((1..).zip(tokens.iter().flat_map(|t| t.text().chars())));
+    } else {
+        for t in &tokens {
+            text.extend(t.text().chars().enumerate().map(|(i, c)| (tokens::subtoken(t, i, i + 1).start().column(), c)));
+        }
+    }
+    let (indicator, first, last) = match format {
+        SourceFormat::FREE => (1, 1, i32::MAX),
+        SourceFormat::TANDEM => (1, 2, i32::MAX),
+        SourceFormat::FIXED => (7, 8, 72),
+        SourceFormat::VARIABLE => (7, 8, i32::MAX),
+    };
+    let marked = text.iter().find(|(column, _)| *column == indicator).map(|(_, c)| *c);
+    // A comment line, or one which goes on with a word or literal.
+    if matches!(marked, Some('*' | '/')) || marked == Some('-') && format != SourceFormat::FREE {
+        return before;
+    }
+    // The text without what is in literals, up to a comment.
+    let (mut program, mut quote) = (String::new(), None);
+    for (_, c) in text.into_iter().filter(|(column, _)| (first..=last).contains(column)) {
+        match quote {
+            Some(q) => {
+                program.push(if c == q { c } else { '_' });
+                quote = quote.filter(|q| *q != c);
+            }
+            None => {
+                program.push(c);
+                quote = matches!(c, '"' | '\'').then_some(c);
+            }
+        }
+    }
+    let program = program.split("*>").next().unwrap_or_default();
+    let Procedure { mut inside, mut word } = before;
+    let mut starts = true;
+    for w in program.split_whitespace() {
+        let ends = w.ends_with('.');
+        let w = w.trim_end_matches('.').to_ascii_uppercase();
+        match (word.take().as_deref(), w.as_str()) {
+            (Some("PROCEDURE"), "DIVISION") => inside = true,
+            (Some("IDENTIFICATION" | "ID" | "ENVIRONMENT" | "DATA"), "DIVISION") | (Some("END"), "PROGRAM" | "CLASS" | "METHOD" | "FUNCTION") => inside = false,
+            _ => {
+                if starts && w == "PROGRAM-ID" {
+                    inside = false;
+                }
+                word = (starts && !ends).then_some(w);
+            }
+        }
+        starts = ends;
+    }
+    Procedure { inside, word }
 }
 
 fn retag(node: &Rc<Tree>, tags: &[Tag]) {

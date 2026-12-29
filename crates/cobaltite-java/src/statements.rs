@@ -281,8 +281,8 @@ impl<'a> Translator<'a> {
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
             "continueStatement" | "useStatement" => {}
-            // [MF] Nothing with NOTRACE (HRCDRHCDIR71); all else is refused when it is lowered.
-            "readyTraceStatement" | "resetTraceStatement" => {}
+            // Nothing where they are ignored (Settings::ignores_trace, ignores_enter); all else is refused when it is lowered.
+            "readyTraceStatement" | "resetTraceStatement" | "enterStatement" => {}
             // Of Micro Focus: they free the locks for records.
             "commitStatement" | "rollbackStatement" => {
                 if self.operations(s).iter().any(|o| matches!(o, Operation::FreeRecordLocks)) {

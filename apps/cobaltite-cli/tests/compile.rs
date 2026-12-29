@@ -1242,6 +1242,121 @@ fn traces_and_signs_of_a_rule_file_compiled_as_run_hrcdrhcdir4z_hrcdrhcdir71_gui
     let _ = fs::remove_dir_all(&work);
 }
 
+/// READY TRACE, RESET TRACE and ENTER with their full stop alone on a line are statements: the full stop ends the sentence, so an IF
+/// before the line ends there, as it does after them within a line. Micro Focus: HRLHLHDEBU08, HRLHLHDEBU09 and, for ENTER, HRLHLHPDF901,
+/// and nothing is done with NOTRACE (HRCDRHCDIR71); with TRACE they are refused. IBM: Enterprise COBOL 6.4 Language Reference, pp. 698 and 699.
+/// cobc 3.2 ends the IF too, and refuses ENTER (measured with -std default, mf and ibm).
+#[test]
+fn trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("trace-lines-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let (file, program) = (work.join("t.cbl"), work.join("t"));
+    let one = |dialect: &str, free: bool, set: &str, lines: &str, refused: Option<&str>| {
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\nPROCEDURE DIVISION.\n    IF N = 1\n    DISPLAY 'IN'\n{lines}\n    DISPLAY 'OUT'.\n    STOP RUN.\n");
+        let margin = if free { "" } else { "       " };
+        let set = if set.is_empty() { String::new() } else { format!("{}$SET {set}\n", if free { "" } else { "      " }) };
+        fs::write(&file, set + &text.lines().map(|l| format!("{margin}{l}\n")).collect::<String>()).unwrap();
+        let format = if free { "FREE" } else { "FIXED" };
+        let given = ["--dialect", dialect, "--format", format];
+        let ran = cobaltite().arg("run").args(given).arg(&file).stdin(Stdio::null()).output().unwrap();
+        let what = format!("{dialect} {format} {lines}");
+        // Compiled in one format, as the compiler gets the same tree from both.
+        if free {
+            let out = if refused.is_none() { "OUT\n" } else { "" };
+            assert!(String::from_utf8_lossy(&ran.stdout) == out && ran.status.success() == refused.is_none() && refused.is_none_or(|why| String::from_utf8_lossy(&ran.stderr).contains(why)), "{what}: {}", shown(&ran));
+            return;
+        }
+        let made = cobaltite().arg("compile").args(options).args(given).arg(&file).arg("-o").arg(&program).output().unwrap();
+        match refused {
+            None => {
+                assert!(made.status.success(), "{what}: {}", shown(&made));
+                let compiled = Command::new(&program).stdin(Stdio::null()).output().unwrap();
+                for o in [&ran, &compiled] {
+                    assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), "OUT\n"), "{what}: {}", shown(o));
+                }
+                fs::remove_file(&program).unwrap();
+            }
+            Some(why) => {
+                for o in [&ran, &made] {
+                    assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(why), "{what}: {}", shown(o));
+                }
+                assert!(!program.exists(), "{what}");
+            }
+        }
+    };
+    for free in [false, true] {
+        for (dialect, statements) in [("MF", &["READY TRACE.", "RESET TRACE.", "ENTER COBOL.", "ENTER ASSEMBLER SUB."][..]), ("IBM", &["READY TRACE.", "RESET TRACE.", "ENTER COBOL."]), ("GC", &["READY TRACE.", "RESET TRACE."])] {
+            // Within a line, and alone on one.
+            for statement in statements {
+                one(dialect, free, "", &format!("    CONTINUE {statement}"), None);
+                one(dialect, free, "", &format!("    {statement}"), None);
+            }
+        }
+        for statement in ["READY TRACE", "RESET TRACE"] {
+            for lines in [format!("    {statement}."), format!("    {statement}"), format!("    CONTINUE {statement}.")] {
+                one("MF", free, "TRACE", &lines, Some(&format!("not supported: {statement}")));
+            }
+        }
+        one("GC", free, "", "    ENTER COBOL.", Some("not supported: ENTER COBOL"));
+    }
+    // A comment stays one.
+    one("MF", false, "TRACE", "    CONTINUE.\n    *> READY TRACE.", None);
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A line `READY TRACE.` is a statement in each PROCEDURE DIVISION (HRLHLHDEBU08, HRLHLHDEBU09), also where the header is behind a tab, which IBM
+/// and GnuCOBOL keep and Micro Focus pads, where it is over two lines, and where the line is in a copybook; with TRACE it is refused
+/// (HRCDRHCDIR71). cobc 3.2 ends the IF in each of them (measured with -std default, mf and ibm).
+#[test]
+fn trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("trace-headers-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let (file, program) = (work.join("t.cbl"), work.join("t"));
+    fs::write(work.join("tr.cpy"), "           READY TRACE.\n").unwrap();
+    let spaces = "       ";
+    let cases = [
+        ("tab", "\t", "PROCEDURE DIVISION.", "    READY TRACE."),
+        ("tab before all", "\t", "PROCEDURE DIVISION.", "READY TRACE."),
+        ("two lines", spaces, "PROCEDURE\n    DIVISION.", "    READY TRACE."),
+        ("two lines and a comment", spaces, "PROCEDURE\n*> DATA DIVISION.\n\n    DIVISION.", "    READY TRACE."),
+        ("behind a full stop", spaces, "01 M PIC X. PROCEDURE DIVISION.", "    READY TRACE."),
+        ("literal", spaces, "PROCEDURE DIVISION.\n    IF N = 3 DISPLAY 'A. END PROGRAM T.'.", "    READY TRACE."),
+        ("copybook", spaces, "PROCEDURE DIVISION.", "    COPY 'tr.cpy'."),
+    ];
+    for (what, margin, header, line) in cases {
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\n{header}\n    IF N = 1\n    DISPLAY 'IN'\n{line}\n    DISPLAY 'OUT'.\n    STOP RUN.\n");
+        let text: String = text.lines().map(|l| format!("{margin}{l}\n")).collect();
+        for (dialect, traces) in [("MF", false), ("IBM", false), ("GC", false), ("MF", true)] {
+            fs::write(&file, if traces { format!("      $SET TRACE\n{text}") } else { text.clone() }).unwrap();
+            let given = ["--dialect", dialect, "--format", "FIXED", "--preprocess"];
+            let ran = cobaltite().current_dir(&work).arg("run").args(given).arg(&file).stdin(Stdio::null()).output().unwrap();
+            let made = cobaltite().current_dir(&work).arg("compile").args(options).args(given).arg(&file).arg("-o").arg(&program).output().unwrap();
+            if traces {
+                for o in [&ran, &made] {
+                    assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("not supported: READY TRACE"), "{what}: {}", shown(o));
+                }
+                assert!(!program.exists(), "{what}");
+                continue;
+            }
+            assert!(made.status.success(), "{what} {dialect}: {}", shown(&made));
+            let compiled = Command::new(&program).stdin(Stdio::null()).output().unwrap();
+            for o in [&ran, &compiled] {
+                assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), "OUT\n"), "{what} {dialect}: {}", shown(o));
+            }
+            fs::remove_file(&program).unwrap();
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// FILETYPE"21" and DIALECT"RM" of Micro Focus: what `run` refuses before anything is executed is not compiled, with the same message:
 /// opening an indexed file before 2.2 Update 2, where the value 21 is reserved (HRCDRHCDIR3N, HRCDRHCDIR37, nip1742952235334), FILE STATUS
 /// (BKCGCGRMSCS003), and the dialect (sjz1742952238557). What runs is compiled in `filetype-21-mf.cbl`.

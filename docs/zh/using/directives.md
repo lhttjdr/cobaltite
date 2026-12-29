@@ -4,7 +4,7 @@
 
 Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少一个手册未能确定其默认值的指令，或因有一个可能起作用的指令文件而拒绝程序时，应该修改或设置什么。
 
-本文还说明因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)。
+本文还说明因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)，以及在[单独占一行的 `READY TRACE.`](#单独占一行的-ready-tracereset-trace-和-enter) 处结束的 `IF`。
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
@@ -496,3 +496,34 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## 单独占一行的 READY TRACE、RESET TRACE 和 ENTER
+
+**如果 `READY TRACE.` 或 `RESET TRACE.` 连同句点单独占一行，而它前面有尚未结束的 `IF` 或其他语句，程序就会受影响。** 这个句点与其他句点一样，会结束该语句。这适用于方言 `MF`、`IBM` 和 `GC`。较旧版本的 Cobaltite 把这一行连同句点一起丢掉，后面的语句仍属于 `IF`。下面的程序显示 `DONE`，而那些版本什么也不显示：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 QUANTITY PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           IF QUANTITY = 1
+               DISPLAY "ONE"
+           READY TRACE.
+           DISPLAY "DONE"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+DONE
+```
+
+- **如果这一行之后的语句应当属于 `IF`，** 就删去这一行，并在 `IF` 应当结束的地方写 `END-IF`。
+- **使用 Micro Focus 的指令 `TRACE` 时，** `READY TRACE` 和 `RESET TRACE` 会被拒绝，单独占一行时也是如此，因为没有页面说明段落名如何显示。较旧版本的 Cobaltite 会运行含有这种行的程序，但不做跟踪。没有 `TRACE`，或使用默认的 `NOTRACE` 时，这两个语句什么也不做。
+- **`ENTER COBOL.`** 在 `MF` 和 `IBM` 中是注释，它的句点同样会结束 `IF`。较旧版本的 Cobaltite 拒绝这样的行，所以原来能运行的程序没有变化。在 `GC` 中它与以前一样被拒绝：GnuCOBOL 没有这个语句。请删去这一行。
+- **其他方言** 把这样的行读作指令，它的句点不结束任何语句。

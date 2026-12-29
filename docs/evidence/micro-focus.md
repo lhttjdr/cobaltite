@@ -1642,6 +1642,21 @@ Where it was looked for:
 
 `DISPSIGN` (GUID-D16C5A95 of Visual COBOL and Enterprise Developer 4.0 to 11.0) is new in 4.0: the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) and from Mainframe Express to Enterprise Developer 7.0 (p. 46). Page 28 of the first has "leading or trailing separate sign, depending on the data definition" for its parameter, the page itself "always" a leading one. No page tells what `COMPAT` shows of a sign included as with `SIGN"ASCII"`.
 
+<a id="mf-trace-line-record-sequential"></a>
+## Micro Focus and GnuCOBOL: READY TRACE and ENTER on a line of their own, and RECORD and BINARY SEQUENTIAL
+
+- `READY TRACE.` and `RESET TRACE.` are statements, whose full stop ends the sentence (HRLHLHDEBU08, HRLHLHDEBU09; Enterprise COBOL 6.4 Language Reference, p. 699), and `ENTER` is a comment (HRLHLHPDF901; p. 698 there).
+- `ORGANIZATION RECORD SEQUENTIAL` is `SEQUENTIAL` (fhform of Object COBOL 4.1). The Compatibility Guide of COBOL for UNIX (MPE/iX 5.0) has it as "ORGANIZATION: RECORD SEQUENTIAL (=sequential)" from language level 1.2 on (compatibility-guide-99), and `BINARY SEQUENTIAL` from 2.0 on (compatibility-guide-102).
+
+GnuCOBOL, measured with cobc 3.2 and `-std=default`, `mf` and `ibm`, alike in the three:
+
+| Source | Result |
+| --- | --- |
+| `IF N = 1 DISPLAY 'IN'`, then `READY TRACE.` or `RESET TRACE.` alone on a line, then `DISPLAY 'OUT'.`, with N = 2 | `OUT`: the full stop ends the `IF` |
+| the same with a tab before each line; with `PROCEDURE` and `DIVISION.` on two lines; with the line in a copybook | `OUT` |
+| `ENTER COBOL.` in that place | not compiled: "'ENTER' is not defined" with `default`, "'ENTER' is a reserved word, but isn't supported" with `mf` and `ibm` |
+| `ORGANIZATION RECORD SEQUENTIAL`, `BINARY SEQUENTIAL` and `RECORD BINARY SEQUENTIAL`, two records of `PIC X(4)` | the file of `SEQUENTIAL`: `ab  c   `, without line ends |
+
 <a id="mf-level78-prec"></a>
 ## Micro Focus: AND, OR, EXCLUSIVE OR and NOT with LEVEL78-PREC
 

@@ -1002,6 +1002,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `ALTER` in one stays as it left it (`run.independent-segments = "as-left"`).
 - `TRACE` of Micro Focus (HRCDRHCDIR71): with `NOTRACE`, the default, `READY TRACE` and `RESET TRACE` do nothing.
   With `TRACE` they are refused, as the page does not tell how the names of the paragraphs and sections are shown.
+  Alone on a line with a full stop they are statements too, and the full stop ends an `IF` before them (HRLHLHDEBU08, HRLHLHDEBU09), as that of `ENTER` does, a comment (HRLHLHPDF901), see [the guide](../../using/directives.md#ready-trace-reset-trace-and-enter-on-a-line-of-their-own).
 - `REPORT-LINE"n"` of Micro Focus (HRCDRHCDIR5M): a line of a report can be `n` characters long, 256 by default.
   Longer lines are refused, as no manual tells what happens to them. `NEXT PAGE` in the report heading of a report
   without `PAGE LIMIT` is refused for Micro Focus, which fills a page with empty lines up to that limit.

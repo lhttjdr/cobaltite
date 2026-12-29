@@ -965,9 +965,20 @@ impl Settings {
         Family::of(&self.rules) == Some(Family::MicroFocus) && matches!(self.rules.run.precision, Some(crate::Precision::Limited | crate::Precision::Limited31 | crate::Precision::OsVs))
     }
 
-    /// READY TRACE and RESET TRACE do nothing: Micro Focus with NOTRACE.
+    /// READY TRACE and RESET TRACE do nothing: Micro Focus with NOTRACE (HRCDRHCDIR71), IBM, where the statement "has no effect on
+    /// your program" (Enterprise COBOL 6.4 Language Reference, p. 699), and GnuCOBOL (measured with cobc 3.2 without -ftrace).
     pub fn ignores_trace(&self) -> bool {
-        Family::of(&self.rules) == Some(Family::MicroFocus) && !self.traces
+        match Family::of(&self.rules) {
+            Some(Family::MicroFocus) => !self.traces,
+            Some(Family::Ibm | Family::GnuCobol) => true,
+            _ => false,
+        }
+    }
+
+    /// ENTER is a comment: Micro Focus, in all its dialects (HRLHLHPDF901), and IBM, where it has "no effect" (Enterprise COBOL 6.4
+    /// Language Reference, p. 698).
+    pub fn ignores_enter(&self) -> bool {
+        matches!(Family::of(&self.rules), Some(Family::MicroFocus | Family::Ibm))
     }
 
     /// How long a line of a report can be: REPORT-LINE of Micro Focus. What Micro Focus does with longer

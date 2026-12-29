@@ -450,6 +450,38 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     assert!(!f.0.join("hello").exists() && !f.0.join("hello.exe").exists());
 }
 
+/// READY TRACE, RESET TRACE and ENTER alone on a line end the IF before them (HRLHLHDEBU08, HRLHLHDEBU09, HRLHLHPDF901); with TRACE the first
+/// two are refused (HRCDRHCDIR71), and with GC the last one, as cobc 3.2 does (measured).
+#[test]
+fn lines_of_trace_and_enter_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71() {
+    let f = Folder::new("trace-lines");
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS."), starting("cobaltite run --dialect MF ORDERS.cbl"));
+    for statement in ["READY TRACE.", "RESET TRACE.", "ENTER COBOL."] {
+        for dialect in ["MF", "IBM", "GC"] {
+            let command = command.replace("MF", dialect);
+            f.write("ORDERS.cbl", &changed(&program, "READY TRACE.", statement));
+            match (dialect, statement) {
+                ("GC", "ENTER COBOL.") => f.tells(&command, "not supported: ENTER COBOL"),
+                _ => f.shows(&command, starting("DONE").trim()),
+            }
+        }
+        // Without the line the statements after it belong to the IF, up to END-IF.
+        f.write("ORDERS.cbl", &changed(&program, "           READY TRACE.\n", ""));
+        f.shows(&command, "");
+        f.write("ORDERS.cbl", &changed(&program, "           READY TRACE.\n", "           END-IF\n"));
+        f.shows(&command, "DONE");
+    }
+    for statement in ["READY TRACE", "RESET TRACE"] {
+        f.write("ORDERS.cbl", &format!("      $SET TRACE\n{}", changed(&program, "READY TRACE", statement)));
+        f.tells(&command, &format!("not supported: {statement}"));
+        f.write("ORDERS.cbl", &format!("      $SET NOTRACE\n{}", changed(&program, "READY TRACE", statement)));
+        f.shows(&command, "DONE");
+    }
+    // Another dialect reads the line as a directive.
+    f.write("ORDERS.cbl", &program);
+    f.shows("cobaltite run --dialect ISO:1985 ORDERS.cbl", "");
+}
+
 /// `directives.mf` (GUID-F4E050FE of 9.0, yqb1776857029111 and chw1776857187575 of 12.0), `directives.CONFIG.mf` (pby1745568686328) and MFCROW_DISABLE
 /// (GUID-18794181), as the guide has them: every command reads them, alone and in a project, and refuses what the pages leave open.
 #[test]
