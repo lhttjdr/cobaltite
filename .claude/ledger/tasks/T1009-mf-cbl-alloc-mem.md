@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1009-alloc-mem
 branch: t1009-alloc-mem
 depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
-progress: 90
+progress: 95
 batch: 297
-actual_min: 70
+actual_min: 200
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-30 01:19
+updated: 2026-12-30 02:24
 ---
 
 ## Brief
@@ -46,6 +46,8 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:46 runtime-engineer: design corrected for review 6, docs only. Who makes the third check (table), copies BY CONTENT in Java, row 146; the sentences about existing code read again at their places. Found by that: answers of `[[calls]]`, known only in the run, must keep the check also for a literal (row 150); the byte of the end belongs to what the accessor gives; UCA077 before UCA076; limits of LINKAGE in Java. Rows 149, 150 new. `design-review7.patch`.
 - 2026-12-29 23:51 runtime-engineer: design corrected for review 7, docs only. Undefined bytes in 137, 139, 147, 149, 150 come from UCA052 or UCA059, which Java makes too; 131 and 132 need STICKY-LINKAGE in the suite (a suite is a called program in Java); 139 was not possible in any way (`cobaltite test` takes no --input). End of a name as the code has it, rows 151, 152. `design-review8.patch`.
 - 2026-12-30 01:19 implementer (loop 2), since 00:43: first compile check clean. First run of the rows: run and compiled 10 of 265 cases different, Java 160; corrected in the code: what gets a value (`SET` of a pointer, `ALLOCATE`, `ACCEPT`) need not be known before and is known after; `INITIALIZE` leaves unknown `FILLER` unknown (run, compiled); Java: counter of `PERFORM TIMES`, copies among the numbers BY VALUE, a pointer given back by a program whose parameter is a `Cobol.Area`, `CobolLibrary` also for programs with files and for unit tests. Wrong cases corrected: MLM-007, 008, 012, 021, 025, 047, 081, 137, 164, 165. Tests added: MLM-075, 119, 134, 135, 136 named, the guide example HELD, EMPTIED. progress 90; the tests of tests-for.py run now.
+- 2026-12-30 02:20 implementer (loop 2): done, state review. Found by the tests of tests-for.py and corrected: Java programs with files did not get `CobolLibrary` (javac failed); a test gave `malloc` a signed item. An earlier run of mine filled the quota of /tmp for a moment (01:21), other tasks can have lost output then.
+- 2026-12-30 02:24 implementer: design review of the late rows, points 2, 3, 4, 6 corrected (words of MLM-081, 134; test of MLM-163 for the second program too; the "Now" columns of design/mf-library-memory.md removed, they told the state before the code). Tests: loop_around 1/1, library_reads 2/2, design_cases 5/5, manual_pages 3/3. Patches saved again, commit-message.txt written.
 
 ## Time
 
@@ -57,7 +59,9 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:33 → 2026-12-29 23:39 runtime-engineer (6 min, design for review 5)
 - 2026-12-29 23:43 → 2026-12-29 23:46 runtime-engineer (3 min, design for review 6)
 - 2026-12-29 23:49 → 2026-12-29 23:51 runtime-engineer (2 min, design for review 7)
-- 2026-12-29 23:59 → (open) implementer (loop 2)
+- 2026-12-29 23:59 → 2026-12-30 00:31 implementer (loop 2, first author, 32 min; the end is the time of the last file it wrote)
+- 2026-12-30 00:43 → 2026-12-30 02:20 implementer (loop 2, second author; 97 min, of it more than half waiting for the pool)
+- 2026-12-30 02:23 → 2026-12-30 02:24 implementer (1 min, late rows)
 
 ## Result
 
@@ -74,6 +78,14 @@ Step 2 (code, not built): design/mf-library-memory.md has the parts. New: crates
 - MLM-063 cannot be reached: MFU_GET_FILE is refused.
 - ALLOCATE without INITIALIZED stays with zeros (line in found.md): it would change programs which run today.
 - The states `ok` in the table are what the tests are to show; none of them ran.
+
+Loop 2 (code): `~/.cobaltite/patches/batch297/t1009/code-loop2.patch`, `design-loop2.patch`, both on 507ad680f, not committed; the worktree has the same.
+
+- Tests, all in the pool: rows of the task (265 cases, run and compiled, Java) green; runtime, rules, semantics; the named suites of cli, interp, Java, graph, ir, parser; three_ways for the named programs; `results_of_run`: 41838 programs, 0 changed; `statements_of_pro_cobol` against Oracle. After corrections only what was red ran again. Not run: the whole workspace, golden, NIST.
+- Rows: each has a test but MLM-002 and 051, which wait for T1017. MLM-104 is tested in run only.
+- Design changed beside the columns: expected of MLM-081 (Java refuses EBCDIC data) with a line in "Known limits"; MLM-130 without the note on the old result; editions of two sources (MLM-080, 133). To be looked at in the review.
+- Also changed, not named by the design: `INITIALIZE` leaves unknown `FILLER` unknown, and `SET` of a pointer and `ACCEPT` make their item known, also for a parameter with `rest = "unknown"` (docs/using/other-results.md, program EMPTIED).
+- three_ways: three lines in not_yet.tsv (refused by run too), two in differences.tsv (position of UCA053 at STOP RUN, cause known before).
 
 ## For the implementer
 
@@ -508,3 +520,15 @@ T1009 design, review 8 (by reading; nothing built or run): **PASS**. I found not
 - `called_by_runner` puts the suite among the called programs (java/src/calls.rs:328-333), so the refusal in java/src/lib.rs:602-607 holds for it.
 - `unlinked` is set only where links are not kept (ir/src/pointers.rs:151), so `STICKY-LINKAGE` lifts it.
 - The other refusal for `STICKY-LINKAGE` with ENTRY is only for programs called with copies (java/src/lib.rs:627-635, text at 150-151). The runner is no such call as far as I read; the cases of 131 and 132 will show it.
+
+## Review 9 (RETURN)
+
+T1009 code review (loop 2), by reading; the only thing run was main's old `target/debug/cobaltite` for point 2. The worktree matches the two patches. **RETURN**: points 1 to 3 are defects, 4 is small.
+1. **High, confirmed: compiled programs refuse a valid program.** `cbl_accept_file` (`crates/cobaltite-native/src/lib.rs:2123-2147`; called from `crates/cobaltite-llvm/src/emit.rs:2228-2234`) never calls `knows`. `ACCEPT` with `INDD` into memory of `CBL_ALLOC_MEM` puts the record there, yet the next use stops with UCA072. `run` marks it known (`crates/cobaltite-interp/src/functions.rs:259`), and Java replaces the characters. MLM-044 claims ACCEPT in all three ways, but its case has only ACCEPT FROM DATE. Needed: the mark, plus a case with INDD.
+   - Same place in `run`: line 259 marks the whole item known, also at the end of the file. With UDI078 `unguaranteed` ("kept"), bytes which no record gave then count as known (x"00") without UCA072. Mark only what a record gave, in both ways.
+2. **Medium, confirmed: the graph loses reads for `CBL_READ_FILE` with the numeric literal `128`.** `asks_size` (`crates/cobaltite-semantics/src/calls.rs:433-436`) takes `128` like `X"80"`. A numeric literal is passed as 4 bytes COMP-X (HRLHLHPDF804), so the flags byte is x"00" and it is an ordinary read. Tried with offset 2 and count 3: `128` reads "CDE" and leaves the offset; `x"80"` gives size 8. The graph now has file-offset as only written and drops byte-count without a word. Take `128` out of the match and test it. MLM-136 and the design page (line 235) say "the literal 128": they should say `X"80"`.
+3. **Medium, confirmed by reading: `run` refuses what compiled programs accept.** With `command_line_accept=TRUE`, the first `ACCEPT` goes through `put_converted` (`functions.rs:282`, 217-220), which does not mark the item known; compiled uses `put_outside`, which does. An item in new memory, or in a part with `rest = "unknown"`, stops at its next use. `other-results.md` says such a run goes on. Add the mark and a case.
+4. **Small:** `design/cases/mf-statements.tsv` MFS-032 still says "the run ends at the CALL, as there is no such program". `docs/unspecified-inventory.tsv` UCA065 names `whole_files.rs:group`, now `flag_of_group`. In zh and ja `library-routines.md`, the bold ending in `：**` before a CJK character ("处结束：**大小", "終わるもの：**大きさ") does not close in CommonMark.
+**No fault found in:** use behind the end, after free, freed twice or with a pointer inside; size 0, negative and very large; no access outside a block in compiled code; CANCEL, contained and INITIAL programs; status item in the freed block; order of the looks in all three ways, described once; UCA069 to 077, each with a case at the default, and at `unguaranteed` where it has one; remedies; INITIALIZE with FILLER, told in the guide in en, zh, ja with a tested example; compatibility rows.
+**The 10 corrected case groups: none is bent to the output.** 008 (`end-display`), 025 (capitals), 021 and 047 (`nop64`) and 007 (status item X(4)) change only the source or the spelling. 012-nop64 now expects the earlier general BY VALUE refusal, which still fits its row. 137, 164 and 165 fit their rows; their earlier text was not in `code.patch`, so I could not compare it. Only 081 changes an expectation (Java refuses EBCDIC data): a stated limit, for the design reviewer.
+**For cases.md:** "A new kind of unknown bytes: does each form of ACCEPT (line, INDD, command line, date, screen) mark what it puts, in each way, and only that?" and "A flag given as a numeric literal: which byte does the routine read?"

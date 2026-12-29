@@ -2,7 +2,7 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 7
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1001-ebcdic
 branch: t1001-ebcdic
 depends: [T0993]
 claims: [comparisons, SORT, functions of cobaltite-ir, runtime, java]
-progress: 90
+progress: 100
 batch: 298
 ---
 
@@ -28,6 +28,7 @@ The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf
 - 2026-12-30 00:32 internal-designer: the six points of review 1 corrected (141135cf9). 131, 166, 206, 230 rewritten, 238 to 253 new (the range in row-ids.md ends at 237). New leaf `MayBeBetween` in the IR for THRU. No code, no cargo.
 - 2026-12-30 00:44 internal-designer: the four points of review 2 corrected (1d52c1751): 242 and 253 rewritten, 254 to 258 new (row-ids.md ends at 253). No code, no cargo.
 - 2026-12-30 01:47 runtime-engineer: slice 1 coded and committed (0ae76dfb2). First run 7 of 143 cases red: six faults of the cases (words, lower-case names, a class written wrongly), one of a unit test; no fault of the code found. MDV-259 new (HOSTFD), within the range of row-ids.md. MDV-118 and 173 tell now what happens in words of ours: the WRITE is "writing I (i) failed with the status 21", and Java refuses ACCEPT FROM COMMAND-LINE.
+- 2026-12-30 01:56 runtime-engineer: the 59 programs of results.tsv in no test any more: none is a lost test. 57 are the guide itself (24 whole pages, 33 message tables of directives.md in en, zh, ja), which corpus.rs takes as programs since they have the word PROGRAM-ID; 2 are the programs of the old refusal in ebcdic.rs::not_yet. No test is cut or without programs that was not before.
 
 ## Time
 - 2026-12-29 09:15 → 09:31 manual-researcher (T1003, T1001 and T1000 together, search and tables), see T1003

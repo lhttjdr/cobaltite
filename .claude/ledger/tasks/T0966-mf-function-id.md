@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 8
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t0966
 branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
-progress: 35
-actual_min: 116
+progress: 90
+actual_min: 172
 commits: [1450d6f6c, 8d48ee950, 167490d7f, 35a2bd201, 355f696a3, 8bd0463bb]
 batch: 297
 ---
@@ -36,6 +36,12 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-30 00:10 runtime-engineer: 8bd0463bb, design only: MUF-302 (message of 290 before 3.0) and 303 (table on the parameter) in slice 1, V REDEFINES R in 282. 228 rows, slices 89, 44, 73, 17, 5.
 - 2026-12-30 00:04 runtime-engineer: loop 2 of slice 1 started; no machine, nothing is compiled.
 - 2026-12-30 01:15 runtime-engineer: slice 1 written, NEVER COMPILED, no test run: patches/batch297/t0966/code-slice1.patch on 8bd0463bb, uncommitted in the worktree.
+- 2026-12-30 02:00 runtime-engineer: compiled, code review 1 corrected (8 points), MUF-304 to 311 new (97 rows), unit test green; patch renewed.
+- 2026-12-30 02:10 runtime-engineer: code review 2 (ENTCOBOL in is_own_function; SIGN of a group) and design-review-late-rows.md (points 1 to 4) done; MUF-029 stays `defect`. r10.txt, r11.txt; patch renewed.
+  - SIGN of a group was more than the message: PIC 9(4) and PIC X(4) in such a group were refused though alike. `is_same` in prototypes.rs compares the sign of signed items only now (HRLHLHPDF40M), also for call prototypes; MUF-041, 042.
+  - micro_focus_prototypes, examples of calls.md: red on the base alone too (base2.txt).
+  - MUF-306 names a numeric item only, not a numeric-edited one: NUMERIC is not asked of an edited item.
+- 2026-12-30 02:12 runtime-engineer: test of a CALL with a prototype and SIGN of a group (micro_focus_prototypes), signed item in the groups of MUF-042, page in MUF-041; r12.txt; patch and commit-message.txt beside it.
 
 ## Time
 
@@ -47,18 +53,23 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:45 → 23:49 runtime-engineer (4 min)
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (2 min)
 - 2026-12-30 00:04 → 01:15 runtime-engineer (code, slice 1; 64 min without the stop by the limit)
+- 2026-12-30 01:14 → 02:00 runtime-engineer (compile, code review 1, unit test, slice 1; 46 min)
+- 2026-12-30 02:00 → 02:10 runtime-engineer (code review 2 and the design review of the changed rows; 10 min)
 
 ## Result
 
-### Code of slice 1 (on 8bd0463bb, uncommitted; never compiled, no test run)
+### Code of slice 1 (on 8bd0463bb, uncommitted; compiled and tested)
 
-Patch `/home/demo/.cobaltite/patches/batch297/t0966/code-slice1.patch`, 66 files. Tests: `apps/cobaltite-cli/tests/user_function_cases.rs`, 21 tests for 88 of the 89 rows. The table says ok/refused and yes for 87 rows IN ADVANCE: a row whose test is red after the compile goes back to `defect` or is corrected. Expected results are from the rows.
+Patch `/home/demo/.cobaltite/patches/batch297/t0966/code-slice1.patch`. The base b2e5eb195 does not compile without the PM's four fixes: they are in the worktree, not in the patch (`base-fixes-used.patch` beside it).
 
-- Points: UCA079 CALL or CANCEL of a function, UCA080 one name for both, UCA081 no result. Ids `check.functions.name|header|argument|place`. Native meta VERSION 49. Graph FORMAT stays 25 (main has 24).
-- Open rows: MUF-021 has no program: a program contained in a function is a grammar error ("Incomplete parse") without the name of the program, so the refusal of the row cannot be reached; for the design. MUF-298 has a test with `#[ignore]`, waits for UCA072 (T1009).
-- MUF-008: only a reference to a function which is not there is refused; an entry of REPOSITORY without a reference runs as before.
-- A compile must settle: types and borrows of everything, first `user_functions.rs` and `activations.rs`; exhaustive matches on `End::Activate` and `UnitMeta::Function`; `Unspecified.java`, whose three rows are written by hand (`COBALTITE_WRITE_UNSPECIFIED=1` compares); how the parser gives `F (ALL "xy")`, `F (SPACES)`, a prototype, EXEC SQL and CICS in a function (088); the lists of `three_ways`.
-- `precheck.py text main` reads commits only, so on the worktree it says nothing of uncommitted code. It was run on a git tree of the worktree with a wrapper: no finding left. After the commit it has to run again.
+- Tests in the pool, logs in `~/.cobaltite/scratch-moved/t0966/logs`: r6.txt (interp, runtime, ir, call, strings, coverage, flow) and r7.txt (last state). `user_function_cases`: 21 passed, 1 ignored (MUF-298, waits for UCA072 of T1009). three_ways of its programs: 0 differ. `cargo check --workspace --tests`: no warning.
+- Red, and red with the same words on the base alone (base1.txt): linkage_part_cases 4, call_cases 2 (calls-1043, 947, Java), jacoco_report_maps_to_the_cobol, the_graph_has_what_the_runs_show, UCA066 in unspecified, parts_beyond_a_parameter_hrlhlhexam04, options dump, design_cases (calls, LKP-079, PHV-405), dialect_questions, UAR020. Unspecified.java differs from the registry only at UAR020 and UAR027 (corrected in unit297, 4a5cc9129); its rows of UCA079 to 081 are those of the generator.
+- results_of_run against the base: 2 programs, only the message (types.rs, functions_of_the_user_named_as_intrinsic_ones, TRIM and REVERSE); both refused before and now. The commit names them in `Changed-results:`.
+- Code review 1: 1 numbers of functions by the rule of the intrinsic ones (MUF-304 to 307); 2 STRING (308, 309); 3 line in not_yet.tsv; 4 forms added to 274, 280, 281, 129; 5 MUF-310; 6 MUF-311; 7 line of the error in 029, the warning of UCA081 in run and compile; 8 each message names its way out.
+- Found by the tests and corrected: SIGN was taken as written where it is only the default (nearly every program was refused); a paragraph with the name of a function was not refused; the graph had no `user-function` and `any` in place of `update`; without REPOSITORY the check of the argument of TRIM took the function of the user (now the intrinsic one, MUF-015; the older test in types.rs expected the other and is changed).
+- Rules in place of questions for the release: `user-functions`, `user-functions-with-entcobol`, `ssrange-2-checks-parts`. Native meta VERSION 51. Graph FORMAT 25 (main has 24).
+- For the designer: `FUNCTION F ()` (part of MUF-281) is not in the grammar, the message is "not understood"; the row says so now, as MUF-021 does for "Incomplete parse". MUF-029 is `defect`: the error names file and line, but not the function, which the row wants "as for a called program"; decide which of the two is meant.
+- MUF-008: only a reference to a function which is not there is refused.
 
 ### After Review 3 (167490d7f)
 
@@ -304,3 +315,28 @@ Must change:
 Note: the worktree now also changes `sum_of` (statements.rs) and `unused_half.rs` (ir, java), which are not in the patch or this task. They need their own reason or commit.
 No fault found in: activation and state (WORKING-STORAGE kept, PERFORM and ALTER reset, CANCEL), order and count of evaluations, reach by `can_share`, reordering behind the programs, CALL/CANCEL by item, Java's refusal before writing, graph `user-function`.
 Line for cases.md: "A value put into a hidden item: do the rules for what it was (function, expression) still apply, or only those for an item?"
+
+## Review 6 (RETURN)
+
+T0966 slice 1, code review round 2 (saved patch, 76 files): **RETURN**, one point. I read the patch; the test counts are yours, I did not run the new tests.
+
+1. **The TRIM change is right for MF as it comes, but wrong for DIALECT"ENTCOBOL".** HRLHLHCLANU013 supports the new default: without REPOSITORY the name is the intrinsic one (MUF-015). In ENTCOBOL a reference with the word needs no entry (qve1742953075164), and MUF-016 says it is not told which function is taken. `is_own_function` (semantics/src/types.rs:1656) asks only `user_functions`, not `mf_dialect`.
+   - Case: ENTCOBOL, own `FUNCTION-ID. TRIM` with a `PIC 9(3)` parameter, `COMPUTE Z = FUNCTION TRIM (N)`, no REPOSITORY. Main's `check` has no finding on it. By the patch it gets the sure error "N is a number, but the argument of TRIM has to be of letters", and run shows that beside the gate's "has the name of an intrinsic function".
+   - Fix: in ENTCOBOL a definition in the source counts as before, so only the gate speaks. Add an ENTCOBOL line to the test in types.rs.
+
+Round 1: points 1 to 6 and 8 are settled. Point 7 is settled but for MUF-029: its row is `defect`, as the message has file and line but not the function. Its source says "as for a called program", so I would correct the row; that is the designer's decision and does not hold this patch.
+The other corrections (default sign, paragraph named like a function, `user-function` on the step) are right. No new fault found in the STRING marks of run and compiled.
+Doubt, not checked (missed before): an argument whose SIGN comes from its group may be refused with two equal descriptions in the message, as `description` shows only a SIGN written on the item.
+Outside the task: nothing.
+
+## Review 7 (RETURN)
+
+T0966 slice 1, changed design rows (`git diff 8bd0463bb -- design/`): **RETURN** (points 1 to 3). Trials were with the main binary, whose grammar this tree does not change; the tree's own binary was not run.
+1. **MUF-281, `seven ()`: the new expected result comes from the program and is wrong for the form the row names.** `SEVEN ()` without FUNCTION does parse (`functionWithoutKeyword`, Cobol.kg:9185): main says "not supported: SEVEN ()" in MOVE, COMPUTE, IF and DISPLAY, so by reading the gate says "with a bracket, as it has no parameters; write the name alone". Only `FUNCTION SEVEN ()` fails: "not understood" in MOVE, "Incomplete parse" in COMPUTE. The test has only `MOVE FUNCTION F ()`. Write the three forms apart, each with its words and a program.
+2. **`design/mf-user-functions.md` now contradicts 021 and 281.** Line 83 says the grammar parses "all forms of a reference | unchanged", line 23 that the gate names function, form and remedy, line 336 that "a syntax error cannot pass" for a refusal. Name the two exceptions there. `docs/using/functions.md` mentions neither a contained program nor `()`; as these messages name no cause, the guide has to (line 359 promises it).
+3. **The remedy fails for MUF-064 ("as in 304") and is loose in 304 to 306.** "MOVE its result to an item ... and use the item" with PIC S9(3)V99 and then `MOVE Z TO C` (PIC X(5)) is refused again: "C cannot receive a number with decimals"; the same for a comparison with characters. Say "numeric item", and for decimals a numeric-edited one; put the words into the rows.
+4. **From a page or rule, correct:** 304 (HRLHLHPDFA02, literally, also VC 2.3 U2 ja), 305 (HRLHLHPDF60C with HRLHLHCLANU045F004), 306 (HRLHLHPDF60H is even more direct: a function "must reference an alphanumeric or national function"; quote it), 307, 308 and 309 (HRLHLHPDFC07), 310, 311 (bit 10, HHMXCHMIXL19). 015 follows the REPOSITORY rule; small: it lacks the TRIM page its test names (GUID-9DE0BF67), and `check` is `n/a` although it now has a refusal.
+5. **From the program:** 021 (PM decision; honest as "not yet", no page excludes it) and 281 (point 1). 029 is right as `defect`: the expected result was kept, not bent. The three dialect rules change no expected result; I did not recheck their pages. Slice 1 has 97 rows, as stated.
+Outside the changed rows (does not count): the page says "Slice 1 is built", but MUF-298 of slice 1 is still `no-test`.
+
+- 2026-12-30 02:13 PM: design rows changed with the code: reviewer acc22b81c345f1f09, all settled but MUF-042, corrected as he asked (signed item in both groups).

@@ -2,7 +2,7 @@
 id: T1164
 title: OpenESQL through ODBC: the session follows the current connection
 short: ODBC：COMMIT 误关别的连接的游标
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2

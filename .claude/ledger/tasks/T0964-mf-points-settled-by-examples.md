@@ -11,7 +11,7 @@ worktree: ../koopa-rs-oldcopy298
 branch: oldcopy298
 depends: [T1163]
 claims: [crates/cobaltite-rules/unspecified, crates/cobaltite-rules/directives/MF.toml, crates/cobaltite-grammars/src/dialects.rs, crates/cobaltite-parser/src, crates/cobaltite-core/src/trees.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-semantics/src/resolve.rs, design/mf-oldcopy.md, design/cases/mf-oldcopy.tsv, docs/using/copybooks.md]
-progress: 60
+progress: 90
 batch: 298
 ---
 
@@ -20,6 +20,8 @@ batch: 298
 OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32768 (URR002, Upgrading to VC for VS 10.0 p. 113), we stop; the results of HRCDRHCDIR8R with 7.7 + 1 (UAR001: 9 8 / 8 8 / 8 7), refused by default today; DE-EDIT"1" (UDI033, HP system-reference-2-35); 9(13) BINARY(5) (UDT046, a community thread: decide whether it counts as evidence, see evidence.md); USQ089 (BKDBDBESQLS028); UDI077 (sources disagree). Execute what is settled by default, with the page in the test; narrow the text of the others. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
 
 ## Log
+- 2026-12-30 03:02 grammar-engineer: code review 1 and the point of the design corrected in 749849422 (oldcopy298): remedies by what the copybook begins with and by the phrases of the COPY and those around it, rows OLC-099 to 101 (100 and 101 are behind the range of row-ids.md), guide in three languages. Precheck ok.
+- 2026-12-30 02:43 grammar-engineer: slice 1 committed, 39f6cf077 in oldcopy298 (T1163's 2a5dd1862 merged in 0f28c6d80); precheck against main: all 7 steps ok.
 - 2026-12-30 01:43 grammar-engineer: code of slice 1 (OLDCOPY) started from the passed design, on a05e0c86f of T1163.
 - 2026-12-30 internal-designer: design review 2: a COPY not applied is left to T1163, which has to be merged first; for 01 against 77 the reading goes past the end of the copybook; rows OLC-039, 095 to 098.
 - 2026-12-30 internal-designer: PM decision: host variables without OLDCOPY are T1165; the page has them in a section of their own, the slice marks the COPY which OLDCOPY did (`replaces_entry`).
@@ -36,9 +38,28 @@ OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32
 - 2026-12-29 08:43 → 08:59 manual-researcher
 - 2026-12-30 00:08 → 00:28 internal-designer
 - 2026-12-30 00:30 → 00:47 internal-designer (rework; a pause by the usage limit in it)
-- 2026-12-30 01:43 → (open) grammar-engineer
+- 2026-12-30 01:43 → 2026-12-30 02:43 grammar-engineer (60 min, with the correction of T1163 in it)
 
 ## Result
+
+**Slice 1, OLDCOPY (39f6cf077 in oldcopy298)**
+
+- Rows OLC-001 to 098 but 072 and 073 (T1165) have tests: 123 programs in source_cases.json (run; compiled and Java; check, lint and analyze), 7 tests in old_copy.rs, and guide_copybooks.rs runs the example and each of the 12 rows of the guide's table, before and after. The three with SQL which run (OLC-038, 071) are run only with `run`; compiled and Java stay `read` where a row has only such.
+- OLC-039 and 095 get T1163's message; OLC-096 has R6 alone.
+- Results of run: nothing changes beside T1163's.
+
+Design changed while coding, to be read again (design/mf-oldcopy.md):
+1. Step 1: `Start` is handed on by CopyInclude right behind the COPY statement and not put on the stack: a directive on the first line of the member ($SET, $IF, ++INCLUDE) came before it, and the stage did nothing (OLC-056, 080, 081).
+2. `native_binaries` keeps asking the first token of the clause: `copied_at` of the entry would have changed COMP5 of `01 X COPY M.` without OLDCOPY.
+3. The lists of DIALECT have NOOLDCOPY from level 12 on; those of level 11 for MF and IBM do not name it, and leave it.
+4. "To be changed with the code" is replaced by "Tests".
+5. options.md: the table of directives refused whole had no `USE`, which the list of the tests has; it is in now, 25.
+
+Found beside it, not changed:
+- `check`: `DEPENDING ON N OF G` is told as "G, the number of occurrences, must not be between …" (uncertain), a false finding on valid code, without OLDCOPY too (count_items.rs; named as known in source_cases.rs, OLC-022).
+- `check` reads debugging lines as comments WITH DEBUGGING MODE too, so it says "not defined" of an item in one, exit status 1 (OLC-082).
+
+## Result of the reading (manual-researcher)
 
 **Counts** (batch293, 319 points of scope MF or RM): settled 14 (6 by manuals, 8 of the class library by the 1996 source), narrowed 31 (19 and 12), skipped 54 (batch 294: files, JSON, ACCEPT, library routines, giving and returning, locking and file tuners), still open 220. The open ones are of two kinds: compared with the 12.0 page without an answer (directives, OpenESQL, DISPLAY, XML, calls, USE, VALUE, USAGE), or not read again because no ordinary program meets them (bit data, BASIS, the window syntax, convention 1024, RM/COBOL, run-time tuners, SymbolTable and Filename).
 IDs without an edition are Visual COBOL 12.0. "Today" is the older main binary; try the newest build first.
@@ -125,3 +146,16 @@ T0964 slice 1, round 2, state 537dad15a: **RETURN**, for point 1; 2 is small. By
 **The stage behind `Replacing` holds:** the marks travel like `ReplacementData`; prefixes of an outer COPY and the order of General Rules for Format 1 come out right.
 **537dad15a holds:** `replaces_entry` limits the host-variable refusal to OLDCOPY entries; OLC-072 and 073 as `defect` fit the table rules. The ten points of round 1 are answered.
 Outside the task: the same run with rc 0 after a missing copybook, without OLDCOPY (already in the task log).
+
+## Review 3 (RETURN)
+
+T0964 slice 1 (OLDCOPY), 39f6cf077: **RETURN**. The mechanism holds; four texts tell the user something wrong. Points 1 to 3 are gaps in the design too, so they go back there. By reading, plus the printed remedies tried with main's older binary (`/tmp/claude-1000/s/880630107846/scratchpad/t0964cr`). OLDCOPY itself was not run by me.
+1. **PREFIXING, SUFFIXING, JOINING: a defect, not only a limit.** `old_copy.rs` `refusal()`: R1, R2, R3 and R5 (R6 too) print `REPLACING ==05 ZZOLD== BY == ==`, a name the copybook does not have. Tried: "not understood". REPLACING beside PREFIXING: "Could not parse". R11 also says REPLACING there. The same holds inside a copybook whose outer COPY has the phrase.
+   The worktree has an uncommitted correction (`other_names`, OLC-099, guide in three languages). By reading it covers this point; it needs a design pass, tests and a commit.
+2. **R1, R2, R3, R5, R6 when the member begins with a level and FILLER, or a level alone** (not in the correction). `of_member` is `None`, so only NOOLDCOPY is told. `05 X COPY F05.` with `05 FILLER PIC X(5).`: following that gives "not understood" (tried). It needs R11's words about the level-number and FILLER, and a row.
+3. **R8 with REPLACING names a phrase that may not exist.** `01 X COPY PICM REPLACING ==X(5)== BY ==X(6)==.` with member `PIC X(5).`: the message says "leave out the phrase which takes the level-number and the data-name away", but there is none. The same with REPLACING on an outer COPY. Only OLC-053, where the phrase exists, is tested. Add a row.
+4. **`docs/ja/using/copybooks.md:274` and `:324` say the reverse.** 「最初の記述項が `01 name COPY member` … に置き換わり」 and 「最後の列が記述項に置き換わります」 read as "is replaced by" (the ja docs use it so in `input/README.md:1676`). `option-effects.md` in ja is right.
+5. **Small, guide in all three languages:** "Everywhere else `COPY` is as without the directive" contradicts the table's first row: `05 X COPY PICM.` is refused with OLDCOPY and runs without it. Say "outside data description entries".
+**No fault found in:** programs without OLDCOPY (no marks, one item read ahead); stage order, nested marks, SOURCEFORMAT, `$IF`; R1 to R11 each reached by a test in run, compiled and Java; UDI031 at the default and both other levels; `copied_at` / `replaces_entry`; the core change; check, lint, graph. The five design changes made while coding are sound.
+**Doubt, not a reason for the return:** OLC-036 says "each release", its test takes 8.
+Outside the slice: nothing new.
