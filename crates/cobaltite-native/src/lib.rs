@@ -104,6 +104,8 @@ pub struct Ctx {
     is_checked: bool,
     zero_power: bool,
     outcome: Outcome,
+    /// See `Condition::AreaKept` of cobaltite-ir.
+    is_area_kept: bool,
     position: u32,
     /// The source of a MOVE, copied, and its description and name.
     moved: Vec<u8>,
@@ -292,6 +294,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         is_checked: false,
         zero_power: false,
         outcome: Outcome::Succeeded,
+        is_area_kept: false,
         position: u32::MAX,
         moved: Vec::new(),
         moved_from: (0, 0, 0),
@@ -822,6 +825,12 @@ pub unsafe extern "C" fn cbl_outcome(ctx: *mut Ctx) -> u32 {
         Outcome::Failed => 1,
         Outcome::Error => 2,
     }
+}
+
+/// [MF] Whether the last WRITE left the record area as it is, so that FDCLEAR does not clear it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_area_kept(ctx: *mut Ctx) -> bool {
+    (*ctx).is_area_kept
 }
 
 #[no_mangle]
@@ -1571,6 +1580,7 @@ impl Ctx {
             Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
+        self.is_area_kept = files::leaves_record_area(status);
         let (at, _) = self.reached(Some(areas), areas.status, 2, &areas.status_reach);
         if !at.is_null() {
             self.undefined.defines(at, 2);

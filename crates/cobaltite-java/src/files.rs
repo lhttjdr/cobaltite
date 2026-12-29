@@ -807,19 +807,24 @@ impl Translator<'_> {
         Ok(out)
     }
 
-    /// What was read goes to the record, and to the item of INTO. `after` is
-    /// done between them.
-    /// FDCLEAR: all of the record area gets the one byte of DEFAULTBYTE.
-    pub(crate) fn clear_record(&mut self, file: FileId, pieces: &[(usize, Vec<u8>)], s: &Rc<Tree>) -> Result<()> {
+    /// FDCLEAR: all of the record area gets the one byte of DEFAULTBYTE, unless the condition `unless` holds, which is
+    /// that the WRITE left the area as it is (HRLHLHPDFC0E).
+    pub(crate) fn clear_record(&mut self, file: FileId, pieces: &[(usize, Vec<u8>)], unless: Option<&str>, s: &Rc<Tree>) -> Result<()> {
         let size = self.ir.files[file].record.size;
         let [(0, bytes)] = pieces else { return unsupported(s) };
         if bytes.len() != size || bytes.windows(2).any(|w| w[0] != w[1]) {
             return unsupported(s);
         }
         let text = format!("{}.repeat({size})", quoted(&bytes[..1]));
-        self.set_record(file, None, &text, &[], false)
+        let Some(unless) = unless else { return self.set_record(file, None, &text, &[], false) };
+        self.method.open(&format!("if ({})", unless.strip_prefix('!').map_or(format!("!{unless}"), str::to_string)));
+        self.set_record(file, None, &text, &[], false)?;
+        self.method.close("");
+        Ok(())
     }
 
+    /// What was read goes to the record, and to the item of INTO. `after` is
+    /// done between them.
     /// `read`: it is what READ gave, which can be shorter than the area.
     fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String], read: bool) -> Result<()> {
         if let Some((area, _)) = self.record_area(file) {
@@ -891,7 +896,7 @@ impl Translator<'_> {
     /// WRITE, REWRITE and RELEASE.
     pub fn write(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let mut from = None;
-        // FDCLEAR of Micro Focus: the record area gets these bytes after the WRITE, also one which fails.
+        // FDCLEAR of Micro Focus: the record area gets these bytes after the WRITE.
         let clear = self.operations(s).iter().find_map(|o| match o {
             Operation::Fill { pieces, .. } => Some(pieces.clone()),
             _ => None,
@@ -996,7 +1001,9 @@ impl Translator<'_> {
             let paged = if matches!(o, Operation::Write { .. }) { self.paged(file)? } else { String::new() };
             self.method.line(format!("{name}.{}{paged}{length}{call};", self.declaring(file)));
             if let Some(pieces) = &clear {
-                self.clear_record(file, pieces, s)?;
+                let goes_on = self.ir.files[file].status.is_some() || self.declares(file);
+                let kept = format!("{name}.leavesRecordArea()");
+                self.clear_record(file, pieces, goes_on.then_some(kept.as_str()), s)?;
             }
             self.set_status(file)?;
             let (at_end, not_at_end) = (body(s, "atEndOfPage"), body(s, "notAtEndOfPage"));

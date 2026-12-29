@@ -362,7 +362,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -490,6 +490,8 @@ struct Machine<'a> {
     current: Frame<'a>,
     callers: Vec<Frame<'a>>,
     outcome: Outcome,
+    /// See [`Condition::AreaKept`].
+    is_area_kept: bool,
     exceptions: Exceptions,
     /// Whether some program uses them.
     asks_exceptions: bool,
@@ -2389,6 +2391,7 @@ impl<'a> Machine<'a> {
             Condition::Called => self.callers.len() != self.cics.depth(),
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
+            Condition::AreaKept => self.is_area_kept,
             Condition::Sql(outcome) => self.sql.ended_if_known(*outcome).map_err(Problem::Text)?,
             Condition::Fail(text) => return Err(Problem::Text(text.clone())),
             Condition::Like(a, b, how) => {

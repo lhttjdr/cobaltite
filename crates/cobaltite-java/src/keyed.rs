@@ -221,7 +221,7 @@ impl<'a> Translator<'a> {
 
     /// A statement with the phrases INVALID KEY and NOT INVALID KEY. `after`
     /// is done if there was no error. `clear` is what FDCLEAR puts into the record area right after the
-    /// statement, whether it failed or not.
+    /// statement, unless the statement left the area as it is.
     fn with_invalid_key(
         &mut self,
         s: &Rc<Tree>,
@@ -233,13 +233,15 @@ impl<'a> Translator<'a> {
         clear: Option<&[(usize, Vec<u8>)]>,
     ) -> Result<Reach> {
         let name = self.fields.files[file].clone();
-        let cleared = |t: &mut Self| clear.map_or(Ok(()), |pieces| t.clear_record(file, pieces, s));
+        let cleared = |t: &mut Self, unless: Option<&str>| clear.map_or(Ok(()), |pieces| t.clear_record(file, pieces, unless, s));
+        let kept = format!("{name}.leavesRecordArea()");
         let (failed, succeeded) = (body(s, "invalidKey"), body(s, "notInvalidKey"));
         let has_status = self.ir.files[file].status.is_some();
         let declares = self.declares(file);
         if !handled && !has_status && !declares {
             self.method.line(format!("{name}.{at}{call};"));
-            cleared(self)?;
+            // A failure ends the run.
+            cleared(self, None)?;
             after.into_iter().for_each(|a| self.method.line(a));
             return Ok(self.phrase(succeeded.as_ref()));
         }
@@ -249,7 +251,8 @@ impl<'a> Translator<'a> {
             if clear.is_some() {
                 let written = self.method.names.add("done");
                 self.method.line(format!("boolean {written} = {test};"));
-                cleared(self)?;
+                // It is false for an invalid key only.
+                cleared(self, Some(&format!("!{written}")))?;
                 test = written;
             }
             if after.is_none() {
@@ -260,7 +263,7 @@ impl<'a> Translator<'a> {
         // Only that the key is invalid is no error if there is a phrase for it.
         let call = if handled && (declares || self.ir.files[file].rm_file_errors == 2) { tried.as_str() } else { call };
         self.method.line(format!("{name}.{}{at}{call};", self.declaring(file)));
-        cleared(self)?;
+        cleared(self, Some(&kept))?;
         self.set_status(file)?;
         // After a declarative the rest of the statement is left out.
         if declares {

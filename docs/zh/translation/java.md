@@ -484,7 +484,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 文件和报表
 
-- **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，每次 `write` 之后（失败的也一样），记录区都得到 `DEFAULTBYTE` 的字节；有键的文件在 `INVALID KEY`、`NOT INVALID KEY` 和说明性过程之前（`clear_record`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录，如果是组项或普通文本，就没有字段，因为 `MOVE` 不改变其字符。数字、编辑项和 `JUSTIFIED` 的记录有自己的字段，按 `MOVE` 的规则传送。
+- **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，每次 `write` 之后，记录区都得到 `DEFAULTBYTE` 的字节；有键的文件在 `INVALID KEY`、`NOT INVALID KEY` 和说明性过程之前（`clear_record`）。键无效或超出文件边界的 `write` 不改变记录区（`leavesRecordArea()`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录，如果是组项或普通文本，就没有字段，因为 `MOVE` 不改变其字符。数字、编辑项和 `JUSTIFIED` 的记录有自己的字段，按 `MOVE` 的规则传送。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
 - **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。对 Micro Focus，`locksRecords(...)` 按 `LOCK MODE` 和指令说明文件怎样锁定记录，`reading(...)` 给出 `READ` 的锁短语。`UNLOCK`（`unlock(...)`）释放这些锁，`COMMIT` 和 `ROLLBACK` 释放所有文件的锁（`CobolFile.freeAllRecords()`）。对 GnuCOBOL 没有锁，`UNLOCK` 只设置 `FILE STATUS`。
 - **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），带键的文件也一样：用 `headed()` 的索引文件与 `run` 写出的字节相同，`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。

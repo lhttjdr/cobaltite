@@ -4,7 +4,7 @@
 
 指令のために、設定したバージョンの指令にない値のために、省略値をマニュアルから決められない指令がないために、または使われるかもしれない指令ファイルがあるために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
 
-指令によって長さが変わるレコードについても説明します：[`DIALECT"ACU"` での `COMP-1` の集団項目](#dialectacu-での-comp-1-の集団項目)。
+指令によって長さが変わるレコードについても説明します：[`DIALECT"ACU"` での `COMP-1` の集団項目](#dialectacu-での-comp-1-の集団項目)。また、[`FDCLEAR` での `WRITE` の後のレコード](#fdclear-での-write-の後のレコード)についても説明します。
 
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
@@ -491,3 +491,50 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## FDCLEAR での WRITE の後のレコード
+
+**プログラムに `FDCLEAR` または `DIALECT"ENTCOBOL"` があり、失敗した `WRITE` の後でレコードを使っていれば、影響を受けます。キーが無効なとき、レコードはそのまま残ります。以前のバージョンの Cobaltite はレコードをクリアしていました。** それ以外の `WRITE` の後では、レコード領域は `DEFAULTBYTE` のバイトになります。既定は空白で、`DIALECT"ENTCOBOL"` では x"00" です。`WRITE` のページは、このように失敗した `WRITE` はレコード領域に影響しないと述べています（HRLHLHPDFC0E）。次のプログラムは拒否されません：
+
+```cobol
+      $SET FDCLEAR
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat" ORGANIZATION INDEXED
+               ACCESS DYNAMIC RECORD KEY PART.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD.
+          05 PART PIC X(3).
+          05 ITEM PIC X(5).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT STOCK
+           MOVE "A01BOLTS" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           MOVE "A01SCREW" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           CLOSE STOCK
+           STOP RUN.
+       ADD-RECORD.
+           WRITE STOCK-RECORD
+               INVALID KEY DISPLAY "not added: [" STOCK-RECORD "]"
+               NOT INVALID KEY DISPLAY "added: [" STOCK-RECORD "]"
+           END-WRITE.
+```
+
+```
+cobaltite run --dialect MF ADDS.cbl
+```
+
+```
+added: [        ]
+not added: [A01SCREW]
+```
+
+- **違いが見える場所：** `INVALID KEY` の文、エラーのための `USE` 手続き、`FILE STATUS` を持つプログラムの `WRITE` の後の文です。以前のバージョンはここで `not added: [        ]` と表示しました。
+- **確認すること：** このような失敗の後でレコードが空だとみなしているプログラムです。その場合は `INVALID KEY` で空白をレコードに転記してください。
+- **ほかの失敗、** たとえば開いていないファイルへの `WRITE`（状態 48）やディスクがいっぱいのとき（9/007）は、これまでどおりレコードをクリアします。これは私たちの解釈で、それらを挙げたページはありません。

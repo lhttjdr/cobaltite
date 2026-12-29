@@ -136,6 +136,20 @@ fn comp_1_groups_with_dialect_acu_guid_45c29e5b() {
     f.shows(&command, "000000010");
 }
 
+/// The record after a WRITE with FDCLEAR (HRCDRHCDIR35): it stays after an invalid key (HRLHLHPDFC0E), and without the directive always.
+#[test]
+fn the_record_after_a_write_with_fdclear_hrlhlhpdfc0e() {
+    let f = Folder::new("fdclear");
+    let (program, command) = (starting("      $SET FDCLEAR\n"), starting("cobaltite run --dialect MF ADDS.cbl"));
+    f.write("ADDS.cbl", &program);
+    f.shows(&command, starting("added: [").trim());
+    f.write("ADDS.cbl", &changed(&program, "FDCLEAR", "DIALECT\"ENTCOBOL\" NOINDD NOOUTDD"));
+    // It sets DEFAULTBYTE"00" (HRCDRHCDIRB5).
+    f.shows(&command, "added: [\0\0\0\0\0\0\0\0]\nnot added: [A01SCREW]");
+    f.write("ADDS.cbl", &changed(&program, "FDCLEAR", "NOFDCLEAR"));
+    f.shows(&command, "added: [A01BOLTS]\nnot added: [A01SCREW]");
+}
+
 /// LEVEL78-PREC with AND beside another operator (chq1747658133654, the point UDT059): the message, the parentheses, and the
 /// default, from left to right.
 #[test]

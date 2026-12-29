@@ -636,6 +636,7 @@ impl Display for Condition {
             Condition::Called => write!(f, "called"),
             Condition::Failed => write!(f, "failed"),
             Condition::Succeeded => write!(f, "succeeded"),
+            Condition::AreaKept => write!(f, "record area kept"),
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),
             Condition::Fail(text) => write!(f, "fail: {text}"),
             Condition::Like(a, b, how) => write!(f, "{a} like {b} {how:?}"),

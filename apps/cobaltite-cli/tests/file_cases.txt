@@ -9582,3 +9582,262 @@ close f.
 stop run.
 --- out
     1234.
+=== FILES-336 fdclear-invalid-key: FDCLEAR and WRITE INVALID KEY of a key which is there: the record area is as it was; after a WRITE which went well it is cleared (HRLHLHPDFC0E HRCDRHCDIR35)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 v pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4).
+01 w pic x(6).
+procedure division.
+open output f move "k1abcd" to r
+write r invalid key display "inv" not invalid key display "ok[" r "]" end-write
+move "k1efgh" to r
+write r invalid key display "inv[" r "]" not invalid key display "ok" end-write
+display "[" r "]"
+move "k2" to k
+write r invalid key display "inv" end-write display "[" r "]"
+close f open input f read f next end-read read f next end-read display r
+goback.
+--- out
+ok[      ]
+inv[k1efgh]
+[k1efgh]
+[      ]
+k2efgh
+=== FILES-337 fdclear-invalid-key-status: the same with FILE STATUS and no phrase: 22, and the record area is as it was (HRLHLHPDFC0E HRCDRHCDIR35)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 v pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4).
+01 w pic x(6).
+procedure division.
+open output f move "k1abcd" to r write r display s "[" r "]"
+move "k1efgh" to r write r display s "[" r "]"
+write r invalid key display "inv[" r "]" end-write
+goback.
+--- out
+00[      ]
+22[k1efgh]
+inv[k1efgh]
+=== FILES-338 fdclear-invalid-key-relative: the same for a relative file whose record is there (HRLHLHPDFC0E HRCDRHCDIR35)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization relative access dynamic relative key n file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 v pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4).
+01 w pic x(6).
+procedure division.
+open output f move 1 to n move "k1abcd" to r write r display s "[" r "]"
+move "k1efgh" to r write r display s "[" r "]"
+goback.
+--- out
+00[      ]
+22[k1efgh]
+=== FILES-339 fdclear-out-of-sequence: FDCLEAR and WRITE in sequence of a lower key: 21, and the record area is as it was (HRLHLHPDFC0E HRCDRHCDIR35)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 v pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4).
+01 w pic x(6).
+procedure division.
+open output f move "k2abcd" to r write r display s "[" r "]"
+move "k1efgh" to r write r invalid key display "inv[" r "]" end-write display s
+goback.
+--- out
+00[      ]
+inv[k1efgh]
+21
+=== FILES-340 fdclear-use: FDCLEAR and a USE procedure, performed for the invalid key: it sees the record area as it was (HRLHLHPDFC0E HRCDRHCDIR35)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 v pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4).
+01 w pic x(6).
+procedure division.
+declaratives.
+ds section.
+use after standard error procedure on f.
+dp.
+display "use[" r "]".
+end declaratives.
+main section.
+open output f move "k1abcd" to r write r display "[" r "]"
+move "k1efgh" to r write r display "[" r "]"
+goback.
+--- out
+[      ]
+use[k1efgh]
+[k1efgh]
+=== FILES-341 fdclear-write-from: FDCLEAR and WRITE FROM with an invalid key: the record area has what FROM moved (HRLHLHPDFC0E HRCDRHCDIR35)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 v pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4).
+01 w pic x(6).
+procedure division.
+open output f move "k1abcd" to w write r from w display s "[" r "]"
+move "k1efgh" to w write r from w invalid key display "inv[" r "]" end-write
+goback.
+--- out
+00[      ]
+inv[k1efgh]
+=== FILES-342 fdclear-closed: FDCLEAR and WRITE of a file which is not open: 48, no invalid key, so the record area is cleared as after each WRITE (HRLHLHPDFC0E HRCDRHCDIR35)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 v pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4).
+01 w pic x(6).
+procedure division.
+move "k1abcd" to r write r invalid key display "inv" end-write display s "[" r "]"
+goback.
+--- out
+48[      ]
+=== FILES-343 fdclear-low-values: FDCLEAR with DEFAULTBYTE"0": LOW-VALUES after a WRITE, and the record area is as it was after an invalid key (HRLHLHPDFC0E HRCDRHCDIR35 HRCDRHCDIR2L)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear defaultbyte"0"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 v pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4).
+01 w pic x(6).
+procedure division.
+open output f move "k1abcd" to r write r if r = low-values display s " cleared" end-if
+move "k1efgh" to r write r display s "[" r "]"
+goback.
+--- out
+00 cleared
+22[k1efgh]
+=== FILES-344 fdclear-relative-24: FDCLEAR and WRITE of record 10 in sequence with a RELATIVE KEY of one digit: 24, and the record area is as it was (HRLHLHPDFC0E HRLHLPDF613U906 HRCDRHCDIR35)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization relative access sequential relative key n file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 0.
+procedure division.
+open output f perform 9 times move "abcd" to r write r end-perform display s "[" r "]"
+move "efgh" to r write r invalid key display "inv[" r "]" end-write display s "[" r "]"
+goback.
+--- out
+00[    ]
+inv[efgh]
+24[efgh]
