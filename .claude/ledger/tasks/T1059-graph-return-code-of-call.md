@@ -2,7 +2,7 @@
 id: T1059
 title: Data flow - a CALL sets RETURN-CODE
 short: 数据流：CALL 设置 RETURN-CODE
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -12,7 +12,7 @@ branch: t1059-t1031
 depends: [T1021]
 claims: [crates/cobaltite-semantics (data flow), crates/cobaltite-graph]
 progress: 75
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -20,6 +20,8 @@ batch: 294
 From T1021 (row MLT-067 in tasks/T1021-*.md): the data flow of a CALL does not say that RETURN-CODE is set, neither for library routines nor for programs. Rule per dialect with its page, unknown where the program is not known, graph and lint tests.
 
 ## Log
+
+- 2026-12-29 11:47 pm: written, joined into the data flow tree of T0880 (agent aee1f359a2476d442).
 
 - 2026-12-29 11:44 runtime-engineer: code, cases, tests, docs (3 languages) and design written in koopa-rs-t1059-t1031, uncommitted, one worktree with T1031; nothing compiled or tested; waits for a machine. On it: also regenerate the fixtures tests/graph/*/expected.jsonl
 

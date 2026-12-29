@@ -12,7 +12,7 @@ branch:
 depends: []
 claims: [crates/cobaltite-semantics]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief

@@ -13,7 +13,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0940-compiled-as-run
 branch: join-calls-294
 progress: 75
 actual_min: 13
-batch: 294
+batch: 295
 ---
 
 ## Brief

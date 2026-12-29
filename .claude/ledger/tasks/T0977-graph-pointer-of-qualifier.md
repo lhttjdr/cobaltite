@@ -14,7 +14,7 @@ claims: [crates/cobaltite-semantics/src/uses.rs]
 progress: 90
 commits: [1449e1964]
 updated: 2026-12-29
-batch: 294
+batch: 295
 ---
 
 ## Brief

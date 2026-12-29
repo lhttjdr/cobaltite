@@ -12,7 +12,7 @@ branch: t1065-external-start
 depends: [T1034]
 claims: [crates/cobaltite-runtime (external), crates/cobaltite-java]
 progress: 90 (waits for a machine: the joined tree is not compiled and no test has run)
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -46,6 +46,8 @@ Waits for a machine: check, cobaltite-java, cobaltite-interp, call_cases, file_c
 - Joined tree: /home/demo/Workspaces/koopa-rs-t1065-joined (branch t1065-t1078-t1075-joined on batch294 569d9b11d, uncommitted; patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-T1078-T1075a-joined.patch)
 
 ## Notes for others
+
+- To do with the corrections of the review of the joined tree, not before: CALLS-619 is also a row of T1058; mine becomes CALLS-650 (row and every place that names it).
 
 - IBM: what such a record starts with is undefined (6.4 PG p. 608); bytes 0 without a word stays, CALLS-600. A point for it needs marks of undefined bytes over programs and addresses, more than an S.
 - Found, not changed: the record area of a file of the program starts with bytes 0, while HRLHLHCPRO01U052 gives "internal data items in the File Section" the byte of DEFAULTBYTE (`cleared` in cobaltite-ir/src/lower.rs leaves files out). A wrong value by that page; needs a task.

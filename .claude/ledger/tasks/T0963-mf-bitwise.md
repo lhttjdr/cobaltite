@@ -14,7 +14,7 @@ claims: [expressions in crates/cobaltite-ir and runtime]
 progress: 100
 started: 2026-12-29 06:26
 updated: 2026-12-29 10:33
-batch: 294
+batch: 295
 ---
 
 ## Brief

@@ -12,7 +12,7 @@ branch: t0907-t1051-on-join (1221a18fc, with T1053)
 depends: []
 claims: [crates/cobaltite-description/src/sql.rs, crates/cobaltite-java/src/CobolSql.java]
 progress: 95
-batch: 294
+batch: 295
 ---
 
 ## Brief

@@ -12,7 +12,7 @@ branch:
 depends: []
 claims: [crates/cobaltite-rules/unspecified]
 progress: 60
-batch: 294
+batch: 295
 ---
 
 ## Brief

@@ -12,7 +12,7 @@ branch:
 depends: [T1020]
 claims: [crates/cobaltite-lint, crates/cobaltite-semantics]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief

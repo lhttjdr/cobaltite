@@ -13,7 +13,7 @@ depends: [T0936]
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 85
 actual_min: 25
-batch: 294
+batch: 295
 ---
 
 ## Brief

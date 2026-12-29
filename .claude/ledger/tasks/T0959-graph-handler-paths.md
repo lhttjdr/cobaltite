@@ -15,7 +15,7 @@ claims: [crates/cobaltite-graph, crates/cobaltite-semantics/src/flow.rs]
 progress: 90
 commits: [6686d7c16, 9c4a04ec5, c38a699ba]
 actual_min: 106
-batch: 294
+batch: 295
 ---
 
 ## Brief

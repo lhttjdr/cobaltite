@@ -12,7 +12,7 @@ branch: t0999-graph-warnings
 depends: [T0996]
 claims: [crates/cobaltite-graph/src/lib.rs (Unit, Warning), crates/cobaltite-backend/src/{lib,parser,session}.rs, crates/cobaltite-parser/src/parser.rs (Message), apps/cobaltite-cli/src/{analyze,main}.rs, apps/cobaltite-cli/tests/graph_warnings.rs, docs/ai/graph-export/units.md, docs/ai/graph-export (format 22), apps/cobaltite-cli/tests/graph.rs (format), design/graph-and-dataflow.md, design/cases/graph-and-dataflow.tsv]
 progress: 90
-batch: 294
+batch: 295
 ---
 
 ## Brief

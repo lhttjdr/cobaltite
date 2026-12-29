@@ -12,7 +12,7 @@ branch:
 depends: [T0917]
 claims: [crates/cobaltite-semantics (layout), crates/cobaltite-ir, crates/cobaltite-java]
 progress: 85
-batch: 294
+batch: 295
 ---
 
 ## Brief

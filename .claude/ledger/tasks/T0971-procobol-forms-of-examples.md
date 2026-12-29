@@ -12,7 +12,7 @@ branch: t0971-oracle-sample-forms
 depends: [T0954]
 claims: [PREPARE, DESCRIBE, GRANT in the SQL crates]
 progress: 80
-batch: 294
+batch: 295
 ---
 
 ## Brief

@@ -12,7 +12,7 @@ branch: t1017-part-behind-linkage
 depends: []
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 70
-batch: 294
+batch: 295
 ---
 
 ## Brief

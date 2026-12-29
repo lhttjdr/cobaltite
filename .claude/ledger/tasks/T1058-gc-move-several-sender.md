@@ -12,7 +12,7 @@ branch: t1058-gc-move-again
 depends: [T1030]
 claims: [crates/cobaltite-interp (MOVE), crates/cobaltite-native]
 progress: 90
-batch: 294
+batch: 295
 ---
 
 ## Brief

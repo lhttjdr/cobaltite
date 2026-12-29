@@ -14,7 +14,7 @@ claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm]
 progress: 70
 started: 2026-12-29 08:43
 updated: 2026-12-29
-batch: 294
+batch: 295
 ---
 
 ## Brief

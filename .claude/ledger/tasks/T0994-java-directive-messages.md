@@ -2,7 +2,7 @@
 id: T0994
 title: Java - a stop by division by zero or a subscript has the message of run
 short: Java 报错文字与 run 一致
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t0994-java-error-texts
 branch: t0994-java-error-texts
 depends: [T0968]
 claims: [crates/cobaltite-java]
-progress: 80
-batch: 294
+progress: 90
+batch: 295
 ---
 
 ## Brief
@@ -25,10 +25,16 @@ Defect 19 of T0896 (MDR-056 to 061, 131): division by zero and a subscript outsi
 
 - 2026-12-29 11:40 java-engineer: the two doubts corrected in the joined tree (only there): numbers above an int, and a table in an area. Not compiled.
 
+- 2026-12-29 11:45 java-engineer: the four points of the review corrected in the joined tree, staged, patch renewed. Not compiled.
+  - areas.rs:613 (`as_deref().unwrap_or("FILLER")`); `Cobol.position(long)` returns an `int` at once.
+  - Rows TABLE-500 to 517 are now TABLE-520 to 537 (table and cases); read the older numbers in this file so.
+  - An argument which leaves its row: by reading, Java also stops for `C(1 I)` alone, as it passes a copy by `path`, which is strict. So the old TABLE-515 would have failed. Only shared storage goes through `area_of`. TABLE-535 now passes the table too (shared), TABLE-538 (alone) and TABLE-539 (S changes I) are `java wrong`, and table-bounds.md (en, zh, ja) names the exception.
+
 ## Time
 
 - 2026-12-29 11:13 → 2026-12-29 11:34 java-engineer
 - 2026-12-29 11:35 → 2026-12-29 11:40 java-engineer
+- 2026-12-29 11:43 → 2026-12-29 11:46 java-engineer
 
 ## Result
 

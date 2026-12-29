@@ -387,3 +387,10 @@ batch	task	first review	cause of each return
 295	T1103	pass	corrections are in
 295	T1002	pass	corrections are in
 295	T1061	pass	corrections are in
+295	T0988	pass	points of review 3 answered
+295	T0924	return	table before the code: shared registers, values handed on, SORT and XML registers missing
+295	T1099	pass	five points answered
+295	T1075	return	SORT ends at once, the page says at the next RETURN or RELEASE; SORT-RETURN 0 not told
+295	T0907	pass	one red test to correct
+295	T0908	return	refusal of a given element without a test at its place; message false after COMMIT
+295	T0937	return	second try hides the first error; false message in Java; JA16SJIS route

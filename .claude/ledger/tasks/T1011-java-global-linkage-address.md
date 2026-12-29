@@ -13,7 +13,7 @@ depends: [T0883]
 claims: [crates/cobaltite-java/src/sharing.rs]
 progress: 80
 actual_min: 30
-batch: 294
+batch: 295
 updated: 2026-12-29 09:03
 ---
 

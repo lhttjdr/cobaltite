@@ -23,6 +23,7 @@ a#c is only answered by the misleading message that the length of MSG is not kno
 design/cases/json-xml-names.tsv JXN-017 (a#c, a-1#c, 1#c, #a#c, a#1c; #move and #1st run; 'a#c' as text). JXN-014 to 016 (#1st, #12) came with T0974.
 
 ## Log
+- 11:52 Review answered in the joined tree: comment entries and the text of NOTE are left out (test: AUTHOR and PROGRAM-ID with #); guide tells `a#` apart; the cut of IDENTIFIERLEN is told as the reason only between two names (build.rs, test in options.rs). Not compiled. Patch written anew.
 - 11:40 In the joined tree /home/demo/Workspaces/koopa-rs-join-t1002; the common run is in T1002's Result.
 - 11:32 Written, not compiled, not committed: ~/.cobaltite/patches/batch295/t0992-uncommitted.patch on batch294 (569d9b11d).
 - 07:04 research done, commit 45f639019 in t0997-mf-research (worktree koopa-rs-t0997-mf-research). Not implemented.

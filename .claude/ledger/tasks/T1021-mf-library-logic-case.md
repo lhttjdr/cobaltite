@@ -13,7 +13,7 @@ depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java, crates/cobaltite-rules, crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-semantics, crates/cobaltite-description, crates/cobaltite-graph, apps/cobaltite-cli]
 progress: 100
 actual_min: 64
-batch: 294
+batch: 295
 commits: [57a1e0f24, 6d62cb777, 474d46e4b, 1bbd7d955]
 ---
 

@@ -13,7 +13,7 @@ depends: [T0979]
 claims: [crates/cobaltite-semantics (files), crates/cobaltite-interp, crates/cobaltite-java]
 progress: 70
 started: 2026-12-29 06:35
-batch: 294
+batch: 295
 ---
 
 ## Brief

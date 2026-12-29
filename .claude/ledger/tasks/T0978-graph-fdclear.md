@@ -14,7 +14,7 @@ claims: [crates/cobaltite-semantics]
 progress: 90
 commits: [38ecfff2d]
 updated: 2026-12-29
-batch: 294
+batch: 295
 ---
 
 ## Brief

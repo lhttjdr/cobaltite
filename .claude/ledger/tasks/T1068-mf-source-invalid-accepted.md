@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -38,6 +38,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
   - T1073 rows are CPR-056 and 057, T1096 rows MIF-042 to 044; `name` in Directives.kg takes `_` and `-`.
   - Guides (en, zh, ja) with tests: `signs_of_a_word_…`, `lengths_…` (guide_replace.rs), `if_and_end_in_two_texts_…` and `booleans_…` (guide_directives.rs).
   - No row yet for `#1st`: a name since batch 294, not in this base; add it after the join.
+- 2026-12-29 11:46 Measured with cobc and read, tree not touched: see Notes for others, `_` and `:TAG:`.
 
 ## Time
 
@@ -45,6 +46,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 11:27 to 11:31 (paper only: common run, three open points)
 - 2026-12-29 11:32 to 11:32 (paper only: programs for MIF-037)
 - 2026-12-29 11:35 to 11:43
+- 2026-12-29 11:44 to 11:46
 
 ## Result
 
@@ -149,8 +151,11 @@ What was searched for MIF-037 (for `docs/evidence`):
 
 ## Notes for others
 
-- `_` is a part of the word in every dialect, GnuCOBOL too, where it is not measured with cobc.
-- An unmatched `:TAG:` in library text is copied character by character, so `REPLACING ==TAG==` still changes the TAG in it (from reading the code, not run): a "Known limit" of design/copy-replace.md, a wrong result, wants a task.
+- `_` in GnuCOBOL, measured with cobc 3.2.0 (`-E`; default, ibm, mf, cobol2014; COPY and REPLACE alike): `==W==` leaves `W_A` and `A_W`, `LEADING ==WS_==` and `TRAILING ==_A==` match, `==1==` leaves `1ST-A` and `1_A`. As in the tree.
+- `REPLACING ==TAG==` against `:TAG:` is right, not a wrong result: the colon is a separator and `TAG` a text-word of its own.
+  - Micro Focus: HRLHLHCLANU904 (ED 2.1 en, VC 11.0 ja; vtv1742953018188 of VC 12.0), HRLHLHGLOS01 (VC 11.0 ja). IBM: Enterprise COBOL 6.4 and 6.5 Language Reference, COPY (6.5: pdf p. 735 en, 729 ja; 6.4: pdf p. 721: TAG is a standalone operand as the colons are separators). ISO: FCD 1989:2001 and CD 2009, "Text-words", rule 1. cobc: `:X:`.
+  - The other way round differs, from reading `at_dummy_operand` (not run): `:TAG:` in library text is one text-word here, so `==:TAG==` does not match in it and `==:==` only its second colon; `LEADING ==:TAG:==` is counted as one text-word. By the pages it is three; cobc gives `X:`, `XTAGX` and a syntax error.
+  - To correct in the tree: the line under "Known limits", "`:TAG:` is one with its colons" in design/copy-replace.md, "is still one" in docs/using/replace.md (en, zh, ja).
 
 The corrected rows count: last review of tasks/T0895-*.md (points 1 to 7, 13 to 17, 21 add or change defects).
 

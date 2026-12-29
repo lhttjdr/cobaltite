@@ -12,7 +12,7 @@ branch: join-calls-294
 depends: [T0887]
 claims: [crates/cobaltite-interp]
 progress: 70
-batch: 294
+batch: 295
 actual_min: 7
 ---
 

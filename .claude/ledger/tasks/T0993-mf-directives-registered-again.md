@@ -12,7 +12,7 @@ branch: t0993-mf-points
 depends: [T0968]
 claims: [rules of these directives, UAR001, UDI033, UDI014]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
