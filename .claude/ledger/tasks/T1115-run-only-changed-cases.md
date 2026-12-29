@@ -24,10 +24,12 @@ Wanted: 1. COBALTITE_CASES=<ids> in every table test, by one shared helper. 2. C
 - 2026-12-29 12:05 ec2-runner: no source changed (its role excludes that). In ~/.cobaltite/patches/batch295/t1115/: `harness.md` (each place and the helper for points 1 to 4), `prove.sh` (run list for the machine), `tests_for.py` (draft for point 5, not finished).
 - 2026-12-29 12:10 runtime-engineer: points 1 and 4 for the tables written, commit b65e0a7e2 on t1115-case-selection (/home/demo/Workspaces/koopa-rs-t1115-case-selection), not compiled. Helper: apps/cobaltite-cli/tests/selection/mod.rs.
 - 2026-12-29 12:26 runtime-engineer: flow_trace, format and graph_warnings take COBALTITE_CASES (188701518); t1115-tests-for merged into t1115-case-selection (b15616e2f); `tests-for.py --check` is clean. t1115-three-ways has no commit yet, so it is not joined.
+- 2026-12-29 12:31 ec2-runner: checked on i-0d52693e7ee1cfb95. b65e0a7e2 (12 test binaries) and 188701518 (flow_trace, format, graph_warnings) compile without a warning; unit test, one case of each table, the row checks and the selections which have to fail: as wanted. One changed case in a built tree: 0.6 to 12 s on the machine; from the development machine 65 and 63 s, with `pool-run-known-head.patch` 22 and 19 s. Open: `PST-009` is unknown to procobol_statements (statements/mod.rs:44 takes the hyphen out); `PST001` passes programs_which_are_refused without running a program; `cargo test` waits for a build place also when nothing is to be built. Not run: three_ways, whole tables.
 
 ## Time
 - 2026-12-29 12:07 → 2026-12-29 12:10 runtime-engineer (case tables)
 - 2026-12-29 12:02 → 12:05 ec2-runner, 3 min (preparation only)
+- 2026-12-29 12:11 → 12:31 ec2-runner, 20 min (checks on the machine)
 
 ## Result
 

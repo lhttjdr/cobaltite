@@ -52,6 +52,14 @@ At the merge: the Java marks `no` of the MPT programs of T0929 in directive_case
 
 "Review 1" of T0899, points 7, 8, 13, 14: rows which only Java refuses are defects; COBCH0379 and COBCH0658; programs which run today and would stop with defect 12 are named in the guide.
 
+### Web search for UDT068 (manual-researcher, 2026-12-29)
+
+The point stays, with `numeric` for `unguaranteed`. Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese. www.microfocus.com answers 403, so Micro Focus pages were read in `reference/` only.
+
+- The queries (NUMERIC, class condition, COMP, COMP-5, COMP-X, beyond the PICTURE) gave the pages on truncation (HRLHLHCLANU939, 940), on TRUNC, and pages of IBM and TIBCO on COMP-5. None speaks of the class condition of a binary item. No post of the vendor on it in community.rocketsoftware.com.
+- Truncation (HRLHLHCLANU939, Enterprise Developer 2.1) says that such a value can be there: "The storage allocated for an item can have space for larger numbers than specified by the PICTURE clause". It does not say whether it is NUMERIC.
+- `language-reference-44` of COBOL for UNIX (HP MPE/iX 5.0) has the same list of usages, without a sentence for binary numbers.
+
 ## Review 1 (RETURN)
 
 **T0928: RETURN, short (points 1 to 3). I found no wrong result.** Read on t0928.patch; the author says it was never compiled or run. I saw no compile error in the parts I read (see the end).

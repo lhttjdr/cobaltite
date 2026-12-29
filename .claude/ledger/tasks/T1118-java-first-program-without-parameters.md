@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4

@@ -2,7 +2,7 @@
 id: T1052
 title: OpenTP1: TX calls that table 4-2 forbids return TX-OK in an MHP, a service and a main program
 short: OpenTP1：不允许的 TX 调用返回成功
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1052-opentp1-tx-forbidden
 branch: t1052-opentp1-tx-forbidden
 depends: []
 claims: [crates/cobaltite-description/src/opentp1, crates/cobaltite-java]
-progress: 95
+progress: 85
 commits: [7a18c039d, fc7c09df9, b1d38d240]
 actual_min: 28
 batch: 295
@@ -31,6 +31,7 @@ Defects 2 and 3 of the audit T0901: TXROLLBACK and TXCOMMIT in an MHP end its tr
 ## Time
 
 - 2026-12-29 09:42 → 2026-12-29 10:10 runtime-engineer (28 min, T0876, T0952 and the change of UCA042 beside it)
+- 2026-12-29 12:06 → 12:09 runtime-engineer (return; nothing built)
 
 ## Cases
 
@@ -57,6 +58,7 @@ They become OTP-095 and on of design/cases/opentp1.tsv; the rows OTS-001 to 007 
 - What a branch did to the transaction is known to the caller; TXINFORM in another branch is refused (UTP033), as no page tells it.
 - BEGIN, U-ROLL, TXBEGIN and TXROLLBACK in an SPP below an MHP are refused (UTP034), a contradiction of the guide and the pages.
 - Rows OTP-095 to OTP-103, OTP-105 and OTP-106; search in docs/evidence/README.md.
+- 2026-12-29, return written, NOT COMPILED OR TESTED: UTP032 and UTP034 have the value `as-in-spp` at `unguaranteed`; `/home/demo/Workspaces/koopa-rs-join-library-295` (branch join-library-295 on f8c6d4dc7, uncommitted), patch `~/.cobaltite/patches/batch295/join-library-295-untested.patch`, with the three commits up to b1d38d240.
 
 ## Notes for others
 

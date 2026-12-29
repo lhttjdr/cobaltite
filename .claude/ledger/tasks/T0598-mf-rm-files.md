@@ -80,3 +80,21 @@ Not in the table: what else only DIALECT"RM" changes for files (OPEN waits only 
 
 ## Notes for others
 - 2026-12-26 00:46 pm: note (T0594 review): the RM tests pin exact refusal messages; when you clear a refused directive of the list, do not just update the expected text: implement or refuse the IBMCOMP subset / CALL flag effects first.
+
+### Web search for FILES-840 and FILES-857 (manual-researcher, 2026-12-29)
+
+Neither is settled. Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese. www.microfocus.com answers 403, so Micro Focus pages were read in `reference/` only.
+
+**FILES-840** (full disk, corrupt index, broken pipe with `FILETYPE"21"`): register the point, refused by default. 9/nnn is not the best value for `unguaranteed`; the statuses of RM/COBOL have more for them.
+- A moderator of the vendor (C. Glazier, 5 January 2012, https://community.rocketsoftware.com/rocket-visual-cobol-28/migration-from-rmcobol-working-with-the-rm-cobol-file-handler-15987): with the RM file handler "you should receive the same ANSI85 status codes that are returned from RM COBOL programs". The question was on 35 for a missing file, and he calls the documentation incorrect there, so it is no rule for these cases.
+- RM/COBOL User's Guide 12, Input/Output Errors:
+  - full disk: 34 for a sequential file (PDF page 452), 24 for a relative or indexed one (PDF page 451);
+  - corrupt index: 98 (PDF pages 463, 464);
+  - broken pipe: no status of its own. "Broken pipe" is error 29 of the C library (Table 39, PDF page 467), and errors of the operating system are given as 30, "permanent error" (PDF page 452). So 30 would be an inference.
+- For comparison, the numbers of Micro Focus itself (D. Sacre, 2013, https://community.rocketsoftware.com/rocket-net-express-server-express-30/error-codes-delivered-by-cbl-routines-22724): 9/007 "Disk space exhausted", 9/041 "Corrupt index file", 9/042 "Attempt to write on broken pipe". The article is on the CBL_ routines, not on `FILETYPE"21"`.
+- BKCGCGRMSCS003 has none of the three.
+
+**FILES-857** (`INTEROP=RM`, line sequential files): keep the proposal, refused at the start.
+- INTEROP (GUID-D5474B13, Visual COBOL 11.0 ja): with RM all file organizations of the folder use RMFM, the file handler of RM/COBOL. It does not name line sequential files, nor what is passed on as the device of ASSIGN.
+- Articles and threads read, none with a word on line sequential files under INTEROP: 11014 ("all files"), 22951 (example only), 11903, 1651, 16413. Thread 6952 tells that RM/COBOL keeps trailing spaces which Visual COBOL removes, for files of the Micro Focus file handler.
+- Trailing Blanks in Line Sequential Files (BKCGCGRMCIS002F001, title from the results, not in `reference/`, not read: 403). By the summary it compares the two systems and does not name INTEROP.

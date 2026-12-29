@@ -2,16 +2,16 @@
 id: T1062
 title: Data descriptions - valid forms refused
 short: 数据描述：合法写法被拒
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1003-295
-branch: t1003-295 (one commit each: T1003, T0917, T1062, on 13602f916)
+branch: t1003-295 (T1003, T0917, T1062, on b294-fix-rest f8c6d4dc7: bc23307db)
 depends: [T0917]
 claims: [crates/cobaltite-semantics (data, level 78), crates/cobaltite-ir]
-progress: 70
+progress: 85
 batch: 294
 ---
 
@@ -43,10 +43,16 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   4. `cargo test --locked --no-fail-fast -p cobaltite-rules -p cobaltite-grammars -p cobaltite-parser -p cobaltite-runtime -p cobaltite-semantics -p cobaltite-ir -p cobaltite-interp -p cobaltite-java -p cobaltite-llvm -p cobaltite-native -p cobaltite-description`
   5. `COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden`
   6. `tools/dev/precheck.sh 13602f916`
+- 12:29 The tree is on b294-fix-rest: merge bc23307db (f8c6d4dc7 into t1003-295), 16 conflicts. Not compiled, not tested; precheck.py text f8c6d4dc7 prints nothing.
+  - Group with items after a table DEPENDING ON, NOODOSLIDE: batch 294's rule holds (all occurrences, HRLHLHPDF40F). UDT069 is retired, DAT-362 runs, DAT-361 has 294's message, the Java test of the point is removed.
+  - PROBE67 was taken twice: that of run.moved-floats is PROBE69. Rules missing for Fujitsu: 81. Native metadata: version 46.
+  - Owed on a machine: cargo check; COBALTITE_WRITE_UNSPECIFIED=1 (Unspecified.java); options dump; diagram overview; the DAT and STR tables, three_ways; golden full (Cobol.kg).
+  - Decided for DAT-327, not in this tree (its row still says ok): refuse, with T1063 (GUID-C0AA0079).
 
 ## Time
 - 2026-12-29 11:26 → 11:45 runtime-engineer (19 min), code only
 - 2026-12-29 11:12 → 11:25 runtime-engineer (13 min), code only, T1003 and T0917 corrections among it
+- 2026-12-29 12:23 → 12:30 runtime-engineer (7 min), merge onto b294-fix-rest, code only
 
 ## Result
 

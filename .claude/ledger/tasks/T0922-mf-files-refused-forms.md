@@ -131,3 +131,21 @@ State at 12:06: nothing compiled, nothing committed.
 - **Affected so far**: a program with VALUE OF FILE-ID beside a name in ASSIGN is refused; before, the clause was ignored.
 - Design: START gets the size as an expression, a literal is asked at lowering, an item at the START. OPEN gets `reversed`; the reader seeks back from the end fixed at OPEN. DELETE FILE is an operation of its own: open 9/029, locked 38, missing 35, side files go too. A key gets further parts, also in the description on disk (`file_keys.rs`, `KeyedFile.java`, a new version of design/indexed-file-format.md).
 - Machine: `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases`; `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_assign_printer --test mf_organization`; `cargo test --locked -p cobaltite-semantics`; `cargo test --locked -p cobaltite-rules --test manual_pages`.
+
+### Web search for the open points (manual-researcher, 2026-12-29)
+
+**FILES-103 is settled: 21, no point.** The others stay open and are to be registered as planned. Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese. www.microfocus.com answers 403, so Micro Focus pages were read in `reference/` only.
+
+- **FILES-103** (OUTPUT in sequential access, the same key again): the key has to be greater than each earlier one, so an equal key is a sequence error, status 21.
+  - NOSEQCHECK (HRFLRHEXFH1N, Visual COBOL 2.3 Update 2, Japanese): with OFF, the default, the prime key of each record written to a file with ACCESS SEQUENTIAL, opened for OUTPUT or EXTEND, must be greater than those of all records before it; if they are not written in order, status 21 is returned.
+  - `fhcnfg` of Net Express 5.1 WP1: "whether a check is made that the primary key of each new record written is greater than that of any previous key".
+  - Server Express 1.0 and 2.0 (`fhcnfg`) have only "in ascending order of prime key"; the later page wins.
+  - The row becomes `ok` with 21, for EXTEND too (a neighbour row). With NOSEQCHECK=ON an equal key is no sequence error; 22 is then the status left by HRLHLPDF613U906, an inference.
+- **FILES-016** (NOT OPTIONAL, OPEN EXTEND of a missing file): open. Article 3002 (D. Sacre, 2016) says that OPTIONAL-FILE, the default, gives 05 and creates the file for I-O and EXTEND, and NOOPTIONAL-FILE gives 35. It does not speak of NOT OPTIONAL in the SELECT.
+- **FILES-808** (part record with REVERSED): open. COBRT018 is a part record at the end of the file, without a word on REVERSED.
+- **FILES-829, 830** (START with SIZE 0 or larger than the key): open, nothing found.
+- **FILES-028, 819** (another SELECT after CLOSE WITH LOCK, DELETE FILE beside an open one): open. COBRT138 and COBRT210 speak of "a file which you previously closed with lock".
+- **FILES-127** (REWRITE with another length): open, no result has 45 for it.
+- **FILES-856 to 858** (READ, REWRITE, DELETE of record 0): open. `BKMAMASCODS004` has 2/3 for START with 0 only.
+- **FILES-813** (DELETE FILE of a missing file, 35): stays an inference, no page or post has it.
+- `BKMAMASCODS004` is not in `reference/` yet: it has to be added (README, SHA256SUMS, S3) before a row names it.

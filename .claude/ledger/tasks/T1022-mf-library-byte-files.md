@@ -2,7 +2,7 @@
 id: T1022
 title: Micro Focus library: byte-stream files
 short: MF 库例程：字节流文件
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 6
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1022-library-byte-files
 branch: t1022-library-byte-files
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
-progress: 75
+progress: 85
 batch: 295
 ---
 
@@ -26,10 +26,12 @@ CBL_CREATE_FILE, CBL_OPEN_FILE, CBL_READ_FILE, CBL_WRITE_FILE, CBL_CLOSE_FILE, C
 ## Time
 
 - 2026-12-29 10:58 → 11:20 runtime-engineer (code, tests, docs; nothing built)
+- 2026-12-29 12:09 → 12:28 runtime-engineer (with T1023: returns, web search, join; nothing built)
 
 ## Result
 
 Written in full, uncommitted in the worktree; never compiled. Points UCA051 to UCA056. A copy: ~/.cobaltite/patches/batch295/t1022-untested.patch. Left: a machine, `Unspecified.java` made anew, the tests, commit, precheck.
+- 2026-12-29, return written, NOT COMPILED OR TESTED: `/home/demo/Workspaces/koopa-rs-join-library-295` (branch join-library-295 on f8c6d4dc7, uncommitted), patch `~/.cobaltite/patches/batch295/join-library-295-untested.patch`. "a.dat/" is no file in Java either (MLB-077); changes left beside a file are refused before anything is done (MLB-078); a reader which denies writing is kept from a COBOL file which writes and shares, and the other way round (MLB-050); VERSION 46; web search recorded.
 
 ## Notes for others
 
@@ -40,6 +42,8 @@ Written in full, uncommitted in the worktree; never compiled. Points UCA051 to U
 - CBL_CREATE_FILE: access-mode 0 (page) and 2 (example of the same page) run, others are refused.
 - A read over the end runs, as the example of the vendor does it: the bytes there are given, and RETURN-CODE is marked as not known: a look at it is a registered point, refused by default.
 - A read that begins at or behind the end: the same mark, the buffer is left.
+- Java: a COBOL `OPEN` of "a.dat/" opens a.dat (`Path` drops the separator), run gives 30; `OPEN OUTPUT` would empty it: a wrong result, by reading.
+- `side_state` takes a side file which cannot be read as none; d8d8c5a37 (T0952) changes that and is not in the joined tree.
 
 ## Review 1 (RETURN)
 
@@ -167,3 +171,16 @@ Paths below are under /home/demo/Workspaces/koopa-rs-t1023-library-files.
 **Proposed lines for cases.md**
 - "A name of a file with a separator at its end, and a link to a folder with one: Java drops it, the system does not."
 - "A routine that copies, renames, deletes or reads a data file by its bytes: what about the side file with changes of a killed run?"
+
+### Web search for UCA051 to UCA056 (manual-researcher, 2026-12-29)
+
+No point is closed. UCA053 and UCA052 get a better basis for their values; the others stay as they are. Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese. www.microfocus.com answers 403, so Micro Focus pages were read in `reference/` only.
+
+- **UCA053** (numbers of failures): a knowledge-base article of the vendor (D. Sacre, 2013, "Error codes delivered by CBL_ routines", https://community.rocketsoftware.com/rocket-net-express-server-express-30/error-codes-delivered-by-cbl-routines-22724) lists the byte-stream routines and "most of the codes". Its texts fit the value `run-time-error`: 9/034 "Incorrect mode or file descriptor", 9/142 "File not open - cannot be closed", 9/037 "File access denied", 9/021 "File is a directory", 9/009 "Directory not found", 9/104 "Null file name used in a file operation".
+  - It stays a point: the article does not say which routine gives which number in which case.
+  - No right to the file has two candidates, 9/037 and 9/035 "Attempt to access a file with incorrect permission". The text of `why` should name both.
+  - The evidence of the joined tree says of post 22724 that it adds nothing. For UCA053 and UCA057 it does; that sentence needs a correction.
+- **UCA052** (buffer with flags 128): `as-before` has two hints. In article 18676 of the same community the program had "no data returned in the input buffer" with flags 128 and return code 0. ACUCOBOL-GT 8.1.3, Appendices, I-28, has "the file is not read" for 128, but that is another product. No Micro Focus COBOL page says it.
+- **UCA051** (read over the end): silent. The article on 12592 (22852) explains the number only, "no next logical record exists". The vendor's sample in post 12161 reads exactly the size of the file.
+- **UCA054** (write behind the end): silent. The pages of other systems which say that the bytes are zero are no evidence here.
+- **UCA055, UCA056**: silent. The chapter in the help of Microsoft COBOL (https://dos-help.soulsphere.org/cobol1.hlp/), which has the routines of Micro Focus, has the same values and no word on others.

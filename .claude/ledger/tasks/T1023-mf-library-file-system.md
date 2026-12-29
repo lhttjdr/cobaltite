@@ -2,7 +2,7 @@
 id: T1023
 title: Micro Focus library: files and folders
 short: MF 库例程：文件与目录
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1023-library-files
 branch: t1023-library-files
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
-progress: 70
+progress: 85
 batch: 295
 ---
 
@@ -26,10 +26,12 @@ CBL_CHECK_FILE_EXIST, CBL_COPY_FILE, CBL_DELETE_FILE, CBL_RENAME_FILE, CBL_CREAT
 ## Time
 
 - 2026-12-29 11:29 → 11:55 runtime-engineer (code, tests, docs; nothing built)
+- 2026-12-29 12:09 → 12:28 runtime-engineer (with T1022: returns, web search, join; nothing built)
 
 ## Result
 
 Written in full (run, compiled, Java, 153 cases, 12 tests of their own, one of two runs, docs in three languages, design); uncommitted, never compiled. Points UCA057 to UCA065. The folder of the process never changes: a state of the run is put before relative paths (design/mf-library-files.md). A copy: ~/.cobaltite/patches/batch295/t1023-untested.patch, on top of that of T1022.
+- 2026-12-29, return written, NOT COMPILED OR TESTED: `/home/demo/Workspaces/koopa-rs-join-library-295` (branch join-library-295 on f8c6d4dc7, uncommitted), patch `~/.cobaltite/patches/batch295/join-library-295-untested.patch`. MLF-101 to 104 are new, MLF-010, 018, 020 and 080 changed: "a.dat/", changes left beside a file, a folder in only one name of a rename, wildcards in names of folders (UCA060), a copy beside readers, a half copy, the folder of MFEXTMAP. A file of another run is now UCA060.
 
 ## Notes for others
 
@@ -102,3 +104,15 @@ Paths below are under /home/demo/Workspaces/koopa-rs-t1023-library-files.
 **Proposed lines for cases.md**
 - "A name of a file with a separator at its end, and a link to a folder with one: Java drops it, the system does not."
 - "A routine that copies, renames, deletes or reads a data file by its bytes: what about the side file with changes of a killed run?"
+
+### Web search for UCA057 to UCA065 (manual-researcher, 2026-12-29)
+
+No point is closed. UCA057 and UCA065 get a better basis; the others are silent. Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese. www.microfocus.com answers 403, so Micro Focus pages were read in `reference/` only.
+
+- **UCA057** (numbers of failures): the knowledge-base article of the vendor (D. Sacre, 2013, https://community.rocketsoftware.com/rocket-net-express-server-express-30/error-codes-delivered-by-cbl-routines-22724) lists the routines for files and folders and has 9/009 "Directory not found", 9/037 "File access denied" (beside 9/035 "Attempt to access a file with incorrect permission"), 9/021 "File is a directory", 9/007 "Disk space exhausted" and 9/104 "Null file name used in a file operation". They fit `run-time-error`. It does not say which routine gives which.
+- **UCA058** (folder exists, not empty): the same list has 9/036 "File already exists", without a word on folders, and no entry for a folder which exists or is not empty. It is "most of" the codes only. 9/036 for a folder would be an inference; the refusal at every level stays right. Other products have numbers of their own and are no evidence.
+- **UCA059** (details of a missing file): `persist.cbl` of Personal COBOL 1.1, lines 212 to 220, fills the details with low-values, calls, and takes `file-date = zero` for "not there". This fits `as-before`, and zeros written by the routine too.
+- **UCA060, UCA061**: silent. An article on `CBL_COPY_FILE` in the results has 14791 (9/199) for an unexpected error of the system; it was not opened.
+- **UCA062** (`/file.ext`): silent. The help of Microsoft COBOL (https://dos-help.soulsphere.org/cobol1.hlp/), with the routines of Micro Focus, counts "any following colon" in the length of the device and says nothing of a separator alone.
+- **UCA063, UCA064**: silent. That help is for DOS: a colon is added to "a valid drive letter".
+- **UCA065** (group of 23 bytes): the last item has two bytes in the syntax of that help and in both groups of `persist.cbl` (lines 136 to 164), and "the normal value for param-length is 24". So the one byte in the example of `fhdire` (Server Express 2.0) looks like a misprint. What the routine does with 23 is still not told.

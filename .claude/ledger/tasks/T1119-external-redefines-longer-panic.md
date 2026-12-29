@@ -2,7 +2,7 @@
 id: T1119
 title: A record that redefines a shorter EXTERNAL record panics the interpreter
 short: EXTERNAL 记录被更长的 REDEFINES 时崩溃
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1.5

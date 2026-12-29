@@ -2,7 +2,7 @@
 id: T1121
 title: VALUE with two literals is read as the BS2000 form in other dialects and the item gets no value
 short: VALUE 1 1 被静默丢掉初值
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1

@@ -1,8 +1,18 @@
 # Findings that are not tasks
 
-One line each: date, place, what is wrong, page, found by. Rules: README, "Convergence". A line goes when it is corrected (with the commit in the message) or becomes a task.
+One line each: class (A now, B next batch, C later; README "Convergence"), date, place, what is wrong, page, found by. Rules: README, "Convergence". A line goes when it is corrected (with the commit in the message) or becomes a task.
 
-| Date | Place | What | Page | Found by |
-| --- | --- | --- | --- | --- |
-| 2026-12-29 | crates/cobaltite-interp/src/dli.rs:118, crates/cobaltite-native/src/dli.rs:152 (`area_size`) | EXEC DLI LOG FROM a group with OCCURS DEPENDING ON, without LENGTH, writes the maximum of the group, not today's length (by reading; plan in T1114) | SC33-0512-1 (CICS/MVS 2.1.2) p. 26: the default is the LENGTH special register | T1114 |
-| 2026-12-29 | run and compiled, GnuCOBOL | PERFORM TIMES ends too early when a contained program needs a GLOBAL declarative that executes the same PERFORM (CTL-248, wrong result) | measured with cobc 3.2 | T1101 |
+| Class | Date | Place | What | Page | Found by |
+| --- | --- | --- | --- | --- | --- |
+| A (root: length of a group with OCCURS DEPENDING ON) | 2026-12-29 | crates/cobaltite-interp/src/dli.rs:118, crates/cobaltite-native/src/dli.rs:152 (`area_size`) | EXEC DLI LOG FROM a group with OCCURS DEPENDING ON, without LENGTH, writes the maximum of the group, not today's length (by reading; plan in T1114) | SC33-0512-1 (CICS/MVS 2.1.2) p. 26: the default is the LENGTH special register | T1114 |
+| B | 2026-12-29 | run and compiled, GnuCOBOL | PERFORM TIMES ends too early when a contained program needs a GLOBAL declarative that executes the same PERFORM (CTL-248, wrong result) | measured with cobc 3.2 | T1101 |
+| C | 2026-12-29 | `tokenize_line`, program_area.rs | `D ` in column 1 of free format is a debugging line for every dialect; cobc takes it as text with `-std=default` and `ibm` | measured with cobc 3.2 | T1101 |
+| C | 2026-12-29 | run, GnuCOBOL | PERFORM of a whole declarative section which is needed again inside it is refused; cobc goes on | measured with cobc 3.2 | T1101 |
+| C | 2026-12-29 | rules GC+MVS | also stands for `-std=bs2000` and `realia`, which do as `-std=default` with PERFORM | measured with cobc 3.2 | T1101 |
+| A | 2026-12-29 | run, two hard links to one file | a run loses changes (FBR-051, wrong result) | - | T0909 |
+| A | 2026-12-29 | MF numbers | NUM-139 (CHECKDIV"COBOL370") and NUM-223 (power with an expression as exponent): wrong result | see the rows | T0916 |
+| B | 2026-12-29 | compiled, Pro*COBOL | stops at the statement for unknown host variables (C16): valid code refused | - | T0939 |
+| B | 2026-12-29 | MF directives | CASE, FLAG, FLAGAS, SAA, OOCTRL within a program, SWITCH-TYPE, REMAINDER, mixed RETRYLOCK refused (MDR-487, 490 to 494, 496, 502): valid code refused | see the rows | T0968 |
+| B | 2026-12-29 | formatter and lint | FML-036, 037, 053, 054; two are false findings of lint | see the rows | T0976 |
+| C | 2026-12-29 | Java | CALLS-433 to 474 refused and told | see the rows | T0883 |
+| C | 2026-12-29 | CICS | CHA-014 refused and told (IBM CICS) | see the row | T0983 |

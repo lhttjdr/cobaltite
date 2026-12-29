@@ -2,7 +2,7 @@
 id: T1120
 title: Endless recursion of a program or function with LOCAL-STORAGE aborts with a core dump instead of a message
 short: 无限递归时崩溃而不是报错
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1.5

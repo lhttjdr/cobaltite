@@ -131,3 +131,32 @@ Proposed lines for cases.md:
 - "A row marked `yes` without a run: does the front end take every form in it (section `D` in column 1 of free format, GO TO out of DECLARATIVES, RECURSIVE, XML PARSE)?"
 
 Still to do: T0993, then T0758 and T1087. This report ends my run, so please call me again for them.
+
+## Review 2 (PASS)
+
+T1101, commit 383d6adb8, second round: **PASS**. It holds only once the common run in the task file has compiled and its tests are green. I read the diff, and compiled and ran nothing of this tree.
+
+**Measured:** I extracted the programs of CTL-203 to CTL-248 and ran all 46 with cobc 3.2 (`-std=ibm`, `mvs`, or `default` for CTL-248). Every output equals the expected one. For the refused rows it equals what the row says cobc shows.
+
+**The three points of review 1**
+1. **GLOBAL declarative: answered.**
+   - Both refusals and the statement that such programs do not end are gone from code, design and guide (en, zh, ja).
+   - In run and compiled programs the PERFORMs of the outer call are no longer looked at.
+   - Java puts them aside while the declarative runs for a contained program (`apart`, with `saved` and `restore`).
+   - My z1 form is now CTL-242 and 243 (`ddesc/`). CTL-244 has a PERFORM of its own within the declarative, CTL-245 a program with a GO TO.
+2. **Rows marked `yes` which the tree refuses: answered.**
+   - CTL-222, 223, 226, 227, 228 and 230 now say refused, with the message and what cobc shows. The main checkout's build of Dec 29 00:53 refuses all six with exactly those words and shows nothing before.
+   - CTL-220 and 221 parse with `DD SECTION`.
+   - CTL-229 says what its program gives in cobc (`oioi/`).
+3. **EXIT SECTION before an empty last paragraph in Java: answered.** The refusal is replaced by the right result: control goes to the last paragraph with the mark that its end is passed. CTL-246 and 247 test it (`as/+`); the older build gave `asx` with `run`.
+
+**What else the commit changed**
+- No compile error seen, in Rust or in the generated Java. The new lambda uses `performs`, which is declared before the declaratives, so there is no illegal forward reference.
+- The numbers shown through a `PIC X` redefinition change no expected output.
+- CTL-248 is marked `wrong` for run and compiled and `defect` in the table, as `rows_and_programs` wants. It is in the design as not yet corrected.
+
+**For `found.md`:** I found nothing older that is new. I did not write to the file, as my role does not edit files. "Notes for others" of T1101 has four older findings which are not in `found.md` yet, besides CTL-248. Please copy them, or make them tasks:
+- Java, all dialects: EXIT SECTION in a last performed paragraph comes back there, while run goes on behind the section (`ends_section` in `crates/cobaltite-java/src/procedures.rs`).
+- `D ` in column 1 of free format is taken as a debugging line for every dialect; cobc 3.2 with `-std=default` and `ibm` takes it as program text (`program_area.rs`, `tokenize_line`).
+- PERFORM of a whole declarative section which is needed again inside it is refused in run; cobc 3.2 goes on.
+- GC+MVS also stands for `-std=bs2000` and `realia`, which do as `-std=default` with PERFORM.

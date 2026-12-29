@@ -56,6 +56,15 @@ The remainder is that of the quotient as the item has it: for IBM, and for Micro
 - With IBM at 534 the two models which HRCDRHCDIR96 names no longer differ for P in this repository. The point stays, as the page itself does not tell the place of the last digit.
 - NUM-354 to 356 are of T0942 and still clash with batch 294.
 
+### Web search for UAR025 and UAR026 (manual-researcher, 2026-12-29)
+
+Both points stay. No page found has `P` in the quotient of a DIVIDE with REMAINDER. Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese. www.microfocus.com answers 403, so Micro Focus pages were read in `reference/` only.
+
+- **UAR025** (`REMAINDER"2"`): an article of the vendor (12621, https://community.rocketsoftware.com/rocket-net-express-server-express-30/unexpected-results-in-remainder-target-in-divide-statement-without-on-size-12621) has a quotient too small for its item and repeats the page of the directive: signed, "of sufficient size to hold any valid value". Nothing on the last digit.
+  - The basis of `places-of-item` is confirmed in both drafts of ISO/IEC 1989: FCD 2001 (PDF page 469) and FCD 2010 (PDF page 498), DIVIDE, 6c: "derived from the quotient by truncation of digits at the least significant end and that has the same number of digits and the same decimal point location as the data item referenced by identifier-3".
+  - It is only a basis: "the same number of digits" there does not agree with "of sufficient size" of HRCDRHCDIR96, so Micro Focus does not follow that sentence as a whole.
+- **UAR026** (IBM, ROUNDED or edited quotient): DIVIDE in the results for Enterprise COBOL 6.3 and 6.5 has the sentence already cited, "truncated rather than rounded". The APARs on wrong remainders (PI97620 read; PH14291, PI90580, PH51837, PH53320 from the results) are about overlapping items, ARCH and OPT, with no `P` and no word on the places.
+
 ## Review 1 (RETURN)
 
 T1104 (second round) and T0669, by reading only; nothing compiled or run. I read the code, tables and manual pages, and the main docs passages in en, zh and ja, not every docs hunk.
