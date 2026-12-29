@@ -511,3 +511,10 @@ batch	task	first review	cause of each return
 296	T1125	return	LINAGE items checked at OPEN INPUT and at a WRITE which stays on its page; unlisted.tsv excuses by name; SUPPRESS
 297	T0922	return	record 0 refused though INVALID KEY pages settle it; DYNAMIC/EXTERNAL DISK, SUPPRESS on split keys and START SIZE per part missed; Java DELETE FILE beside an absent file
 297	T0922	pass	round 2: all twelve points met; four small ones handed on
+297	T0886	return	CICS header reordered twice, ENTRY without USING in CICS, records of one FD not known as same storage, compiled refuses after output, OMITTED, CALL PROGRAM untold, refusals without tests
+297	T1118	return	Java checks places of a parameter which control does not reach (K > 0 AND T(K)); the missing parameter is told before an earlier error
+297	T0913	return	JSON_OBJECT('id' : F(X)) refused as a subscripted host variable; USQ138 without a compiled test; changed result of :V:I beside :V not told
+297	T0886	return	round 2: first points met; SET ADDRESS refusal also for IBM without a page; new CICS refusal without test and guide. PM checks these two
+297	T1118	return	round 2: first points met; the same early look in unknown_before (Cobol.known) stops valid programs; PM checks by the rows
+297	T1133	return	guide test counts blocks; GC SORT keys and comparisons count the half byte; Java without main loses the refusal; guide examples
+297	T1133	pass	round 2: all points met; MAX(T(ALL)) of a packed table is refused for GC as cobc does; first compile decides

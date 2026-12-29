@@ -2,13 +2,13 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: ../koopa-rs-t1017-part-behind-linkage
-branch: t1017-part-behind-linkage
+worktree: ../koopa-rs-t1017-on-296
+branch: t1017-on-296
 depends: []
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 70
@@ -20,6 +20,8 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+
+- 2026-12-29 22:18 pm: moved onto main 6ca964923 tonight without a machine.
 - 2026-12-29 08:55 grammar-engineer: paused for T0968. Code of run, compiled, Java, graph and lint written, never compiled; case file, table, design page and guide not yet; ~/.cobaltite/patches/batch294/t1017-wip.patch.
 - 2026-12-29 09:52 grammar-engineer: table corrected by all points of the review, code of run, compiled, Java, graph and lint, tests, guide (#ssrange with "who is affected", 3 languages) and design page written; nothing compiled or tested. ~/.cobaltite/patches/batch294/t1017.patch on 6392beb6e. At a machine: hashes.tsv, then call_cases, java, llvm, interp, guide tests. At the merge: `part_checks` of T1017 and `checks_bounds` of T1049 are both set by SSRANGE, keep both; graph FORMAT 23 is also set by other trees of the batch; the evidence #mf-refmod-beyond is in t0997-mf-research.
 
@@ -28,6 +30,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 ## Time
 - 2026-12-29 08:27 → 08:55 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 09:39 → 09:52 grammar-engineer (docs, tests, patch, 13 min, no machine)
+- 2026-12-29 22:15 → (open) runtime-engineer (onto main 6ca964923, no machine)
 
 ## Result
 

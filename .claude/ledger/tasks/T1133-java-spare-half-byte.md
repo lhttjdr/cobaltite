@@ -2,7 +2,7 @@
 id: T1133
 title: Java: a COMP-3 item with an even number of digits has a spare half byte, which run reads as one more digit and Java stops at
 short: Java：COMP-3 偶数位的多余半字节
-state: review
+state: blocked
 priority: high
 size: M
 estimate_h: 8
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1133-java-usings
 branch: t1133-java-usings
 depends: []
 claims: []
-progress: 60
+progress: 85
 batch: 297
 ---
 
@@ -26,16 +26,27 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 
 - 2026-12-29 20:11 java-engineer: table completed for points 1 to 9 of the review: NUM-594 to 641 (48 rows), GC rows measured with cobc 3.2 (programs h, i, j); search recorded in docs/evidence/README.md. No code. Patch: rows.patch in the same folder.
 - 2026-12-29 21:10 java-engineer: code, tests and docs of the passed table written as a patch, the Rust part NOT compiled and no Rust test run: ~/.cobaltite/patches/batch297/t1133/t1133.patch (applies on 32a0876a4). Tomorrow: merge main after batch 296, apply it with --3way, then tomorrow.sh <machine> in the same folder.
+- 2026-12-29 21:38 java-engineer: patch brought onto main of batch 296 and T1118 with its correction; NUM-612 has a test and a row (PHV-268), GC receivers with P are measured with cobc 3.2 and in the table. NOT compiled, no Rust test run (no machine); javac took the runtime files. Blocked: waits for a machine.
+  - After T1118 is applied: `cd /home/demo/Workspaces/koopa-rs-t1133-java-usings && git apply --index ~/.cobaltite/patches/batch297/t1133/t1133.patch` (53 files), then `~/.cobaltite/patches/batch297/t1133/tomorrow.sh <machine>`, which writes crates/cobaltite-java/src/Unspecified.java and design/cases/move-arithmetic.tsv on the machine; copy both back, then `tomorrow.sh <machine> tests`.
+  - Commit with a `Changed-results:` line for each program which results_of_run names.
+  - t1133-on-32a0876a4.patch is the old patch, not to be used.
+- 2026-12-29 22:02 java-engineer: points 1 to 8 of review 1 done in a new t1133.patch (58 files, on the tree of T1118 with its correction). NOT compiled, no Rust test run (no machine). The GC cases were run with cobc 3.2; javac took the runtime, gc/RuntimeCheck.java has 0 differences. Blocked: waits for a machine.
+- 2026-12-29 22:13 java-engineer: GC comparisons narrowed as the PM decided; new t1133.patch, tomorrow.sh. NOT compiled, no Rust test run. All 54 x 54 pairs of packed integers of up to 18 digits measured with cobc 3.2 (47628 comparisons, also -O2, -debug, -std=ibm, mf): only COMP-6 with the same odd digits counts the half byte (gc/cmp3/).
+- 2026-12-29 22:17 java-engineer: after review 2: MAX(T(ALL)) refused before the run (NUM-678; 679 runs); the GC rule which stays for the JVM is a limit in design/policy-at-run-time.md and docs/translation/java.md, as `run` cannot tell a new run from a CALL. New t1133.patch, tomorrow.sh, commit-message.txt. NOT compiled.
 
 ## Time
 
 - 2026-12-29 19:33 → 2026-12-29 19:44 java-engineer (11 min for both tasks) (case tables, both tasks of this worktree together)
 - 2026-12-29 19:45 → 20:11 java-engineer
 - 2026-12-29 20:39 → 21:10 java-engineer (up to 20:59 beside T1118)
+- 2026-12-29 21:18 → 21:38 java-engineer (beside T1118)
+- 2026-12-29 21:42 → 22:02 java-engineer (with T1118, one session)
+- 2026-12-29 22:03 → 22:13 java-engineer
+- 2026-12-29 22:16 → 22:17 java-engineer
 
 ## Cases
 
-NUM-594 to 641 (48 rows).
+NUM-594 to 649 without 612, and PHV-268 (which is NUM-612).
 
 Rows: `design/cases/move-arithmetic.tsv` NUM-594 to 616 of the worktree.
 
@@ -53,7 +64,9 @@ Valid programs which must not be refused or change:
 - X"12345F" only moved with its group, compared as a group, written, or passed on BY REFERENCE
 - a store into such an item: it sets the half byte to zero
 - a parameter 9(5) COMP-3 given to 9(4) whose first digit is zero
-- MF: all as it is, with UAR020 at each level (NUM-375, NUM-380, PRT-022)
+- MF: COMP-3 as it is, with UAR020 at each level (NUM-375, NUM-380, PRT-022); COMP-6 with an odd number of digits is not unchanged, it stops with UAR020 (NUM-640, 668)
+- NUM-650 to 669 (review 1; 596 without its packed comparison): 650 to 655 comparisons refused, 656 those which are not, 657 to 663 keys of SORT, MERGE and a table, 664 to 667 IBM with READ and SORT, 668 and 669 NUMERIC of MF COMP-6. PHV-405 instead of PHV-268.
+- NUM-650, 653 to 655 run now; NUM-670 to 677 new (670 to 673, 675, 676 refused, 674 and 677 run).
 
 ## Result
 
@@ -66,13 +79,70 @@ Written, not compiled (but for the Java runtime files, which javac took; gc/Runt
 
 Open:
 
-- NUM-612 (host variable of EXEC SQL, MF) has code (CobolDescription.java) but no test and no row yet.
 - RENAMES of such an item is not in NUM-614.
-- GC, a receiver with P (9(4)P COMP-3): with a phrase cobc lets a small addend keep the half byte, run takes it as a size error. Not in the table.
+- GC, a receiver with P at the end of its PICTURE (9(4)P COMP-3): what cobc 3.2 does depends on the amount, so the run ends with a message where the half byte is not zero, or with a size error phrase and a sum which does not fit (NUM-645 to 649; NUM-644 is right). P at the front was right.
 - GC, a half byte of A to F with a phrase, ROUNDED or a large addend: cobc gives numbers without a meaning; the run ends with "this is not a valid number".
 - `Changed-results:` lines for the commit message: from results_of_run.
+After review 1, point by point:
+
+- 1, 5: the guide has a section of its own with programs, messages and remedies for IBM, MF and GC; `the_guide_on_numbers_hrlhlhpdfa02` runs them (26 blocks).
+- 2: `Number::order_of_keys`, `Cobol.keyWithHalf`: the half byte counts in keys, one rule for all measured rows (gc/sort/).
+- 3: GC comparisons of two packed integers of up to 18 digits run, without the half byte. Refused where one has a digit there: decimals or P, over 18 digits, COMP-6 with the same odd digits, and ABS, MAX, MIN, MEAN, MEDIAN of a packed item (cobc counts there even for integers; found with this measurement). One rule for run, compiled and Java: crates/cobaltite-ir/src/unused_half.rs. The remedy `N = P + 0` of the version before was wrong (cobc takes `* 1`, and `+ 0` in some programs, as the item): it is a MOVE to a DISPLAY item now.
+- 4: `Cobol.unusedHalf == null` refuses; GC sets `leavesOutUnusedHalf`; `run` of the first program tells the rule if `main` did not. Test `unused_half_byte_without_main_uar020_uar027` (IBM, MF, GC).
+- 6: MF is not unchanged: COMP-6 with an odd number of digits stops with UAR020, also at NUMERIC. For the commit message.
+- 7: NUM-664 to 667. 8: docs/translation/java.md. 9 (speed) left.
 
 ## Notes for others
 
 - 2026-12-29 19:46 pm: step 1 read. Decided: the way of the rows (run and compiled corrected too, Java not widened); IBM, RM, ISO a registered point like UAR020, refused by default, once the web search is recorded; GC as cobc does in all cases, ADD/SUBTRACT and MOVE to the same description too; the second reader of CobolDescription.java (NUM-612, 613) belongs to this task. Estimate 8 h.
 - For .claude/skills/task-work/cases.md: a byte pattern called invalid: can a valid statement of the dialect (ADD past the picture) produce it?
+- 2026-12-29 21:13 pm: the patch is reviewed after its first compile; NUM-612 needs a test and a row first.
+- 2026-12-29 21:42 pm: PHV-268 is taken by T0913: the row and case are PHV-405 in t1133.patch (old copy t1133-phv268.patch).
+- For .claude/skills/task-work/cases.md: a value rule for odd bytes: also SORT/MERGE keys, and comparison with the same description and with another scale.
+
+## Review 1 (RETURN)
+
+T1133 at afd069fb0: **RETURN**. By reading only, nothing compiled. I ran cobc 3.2 and `cobaltite.296`; my programs are deleted.
+
+**Confirmed, correct in this task**
+1. **An existing test will panic.** apps/cobaltite-cli/tests/arithmetic_cases.rs:549 (`the_guide_on_numbers_hrlhlhpdfa02`) destructures exactly 20 code blocks of docs/using/numbers.md. The patch adds a 21st in en, zh and ja and leaves the .rs file unchanged. So the "tested" GC example is run by no test (NUM-620 is a similar program), and it lacks IDENTIFICATION and DATA DIVISION.
+2. **GC SORT keys: wrong order, and a regression.** cobc counts the half byte in a COMP-3 key; crates/cobaltite-runtime/src/sorting.rs:63 uses `Number::get`, which now drops it.
+   - Keys X"12345F" (A), X"02346F" (B), X"02344F" (C): cobc and 296 give C B A; by the new code C A B. Table SORT: cobc also puts X"12345F" last.
+   - Valid program: N 9(4) COMP-3 at 9999 released, then twice ADD 1 and released. cobc: 9999, 0000, 0001. 296, and the new code by reading: 0000, 0001, 9999.
+   - Java's sort key uses `Cobol.fromPacked`, so the same. No SORT case exists; MERGE not measured.
+3. **GC comparison of packed items is not always "left out".** NUM-596 has only operands without decimals. In cobc:
+   - N = 9999, ADD 1, then `IF N = V` with V 9(4)V9, S9(4)V9 or 9(6)V99 COMP-3 of zero is false (N > V for 9(4)V9). It is true for 9(5) COMP-3, zoned 9(4)V9 and a literal.
+   - COMP-6 9(3) X"1234" against another 9(3) COMP-6 of 234, or a 9(3)V9 COMP-6, is not equal; against 9(4) or 9(5) COMP-6, COMP-3, zoned or a literal it is.
+   - The new code finds all of these equal. "Reading: left out (measured)" in compatibility/execution.md (3 languages), design/move-arithmetic.md and the UAR027 note must change too.
+4. **Java without `main` loses the refusal silently.** Cobol.java:4258: `unusedHalf == null` now means "GnuCOBOL, leave it out", and only `main` sets it (procedures.rs:1283). An IBM, RM, ISO or MF program started by Java code (docs/translation/java.md:720 supports this) reads X"12345F" as 2345 with no message; before, it stopped. Null must not mean accepted: let GC set its rule, or set it at the program's start as `Cobol.describe` does. Needs a test.
+5. **Guide: the GC example alone is not enough.** The IBM/ISO/RM row stops programs that run today, and the MF COMP-6 row is new too. The project rule asks for the message, the setting and a tested example. Add one IBM program with the UAR027 message, `--unspecified UAR027=unguaranteed` and the remedy, plus a variant for MF COMP-6. The GC `P` row needs its message tested as quoted.
+6. **MF is not "unchanged":** odd COMP-6 now stops (UAR020). The rows say so; `Affected` and the commit message must too. NUM-640 has only the MOVE: add IS NUMERIC for MF COMP-6 (`refuses_unused_half` is new there).
+
+**Missing cases (no defect found)**
+7. IBM: READ, then group MOVE, then use; SORT with such a key; both also with half byte zero. For MF, 296 stops at the use, not at READ, in run and Java, and at the SORT before the output file exists. IBM takes the same path, but no row pins it.
+8. docs/translation/java.md:805 (zh, ja too) says NUM-594 to 643; the cases go to 649. design/cases/move-arithmetic.tsv and Unspecified.java are not in the commit; both must be generated and committed with it.
+
+**Can wait (C M R G U)**
+9. Speed: each small GC ADD to even COMP-3 reads the item again and computes with `Exact` (number.rs, `add_with_half`), also when the half byte is zero and the sum fits. Not measured. 2 0 4 0 2.
+
+**Checked, nothing found**
+- Half byte zero: no path refuses it for IBM, RM, ISO or MF. SPACES, LOW-VALUES and HIGH-VALUES stay "not a number", not the point.
+- Compiled: inline code takes only odd COMP-3, the rest goes to the runtime; `cbl_store` passes the new bits; meta VERSION is raised.
+- Refusals come at the reading statement, before a store. UAR027 has default and `unguaranteed` cases; `measured` has no value, so it refuses (not tested at its place).
+- GC ADD/SUBTRACT: 12 more forms in cobc (signs C and F kept, below zero, 9P addend, SUBTRACT 1 2, -0) agree with the code by reading.
+- Ids: UAR027, NUM-594 to 649 and PHV-405 are free on main, in the other worktrees and in the other tasks' patches.
+
+Proposed line for cases.md: "A value rule for odd bytes: also SORT/MERGE keys, and comparison with the same description and with another scale."
+
+## Review 2 (PASS)
+
+T1133, second review at ccec2a517, by reading (nothing compiled): **PASS**, on condition that the first compile and the tests are green. I found nothing that the corrections break.
+- **1, 5 met:** 26 code blocks, the same in en, zh and ja, and 26 names in arithmetic_cases.rs:552. The test covers IBM, MF, MF COMP-6 (also NUMERIC), the remedy, and GC with both quoted messages.
+- **2 met:** `order_of_keys` and `Cobol.keyWithHalf`, NUM-657 to 663 (table SORT stays refused in Java, listed). NUM-657 and 658 agree with my cobc runs.
+- **3 met by your rule**, in all three ways, after both numbers are read. I ran cobc again: 9(4) COMP-3 after ADD past its picture, against COMP-3 of 2, 5 (signed) and 18 digits and COMP-6 of 3, 4 and 5 digits, leaves the half byte out in each.
+- **4 met:** nobody told = refused (Cobol.java:4528); `run` tells the rule (procedures.rs:763); the test covers IBM, MF and GC. Doubt, not run: Java code that starts a GC program and then an IBM or MF one in the same JVM keeps the GC rule (`knowsUnusedHalf`), so the second reads 2345 without a word. A line in design/policy-at-run-time.md is enough.
+- **6 met in cases** (NUM-668, 669); `Affected` and the commit message must still say that odd COMP-6 of MF now stops.
+- **7 met:** NUM-664 to 667.
+- **8 half met:** the docs are right, but design/cases/move-arithmetic.tsv has no NUM-6xx row and Unspecified.java no UAR027. Both are generated on the machine (tomorrow.sh) and must be in the same commit.
+- **`MAX(T(ALL))`: yes, refuse it, before the run.** cobc 3.2 does not compile it ("unexpected ALL", 8 `-std` values tried), so no program that cobc takes is lost. One GC-only check at crates/cobaltite-ir/src/conditions.rs:1307, before `Condition::Numbers` is returned, serves run, compiled and Java: a packed item compared with one of the five functions whose `Given::Every` item is packed with an unused half byte. Then crates/cobaltite-ir/src/unused_half.rs:42-43 goes, plus one case and a line in the guide. I would put it into this task, as it is a result without a word; after it only that case needs a look.
+- 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.

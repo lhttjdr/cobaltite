@@ -3,16 +3,16 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: review
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
 branch: t0913-host-groups
 depends: [T0870, T0912]
-claims: [SQL.kg, apps/cobaltite-cli/tests/check_for.rs, crates/cobaltite-rules/unspecified/sql.toml, crates/cobaltite-interp, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/unknown.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-lint, crates/cobaltite-description, CobolSql.java, CobolDatabase.java, Unspecified.java]
+claims: [apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-ir/src/syntax.rs, SQL.kg, apps/cobaltite-cli/tests/check_for.rs, apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-ir/src/syntax.rs, crates/cobaltite-rules/unspecified/sql.toml, crates/cobaltite-interp, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/unknown.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-lint, crates/cobaltite-description, CobolSql.java, CobolDatabase.java, Unspecified.java]
 size: M
 estimate_h: 5
-actual_min: 114
+actual_min: 121
 progress: 85
 ---
 
@@ -98,6 +98,7 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 - 2026-12-29 19:32 → 2026-12-29 19:49 procobol-engineer: rows for design/cases, step 1 of batch 297 (17 min)
 - 2026-12-29 19:55 → 2026-12-29 20:28 procobol-engineer: table after its second review, then the code, tests and guide (33 min)
 - 2026-12-29 20:28 → 21:15 procobol-engineer: compile and test without a database
+- 2026-12-29 21:18 → 21:25 procobol-engineer: returned by the review, corrected without compiling; worktree on main
 
 ## Log
 - 2026-12-29 12:15 procobol-engineer: case table written; base of the worktree renewed (joined SQL tree and step 3 of T0912, tree a95cc0b06, staged). No code yet. phv039.cbl and phv042.cbl in tests/oracle-defects have `PIC C17-A(5)` and `PIC C20-X(2)` by an error of their generator: correct them when they move
@@ -122,23 +123,24 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
   - Red, corrected by reading only: `for_of_pro_cobol_refused_7_12_7_13` (the case with AT needed DECLARE DATABASE), `groups_and_for_of_pro_cobol_4_17_7_13_usq137` in check_for.rs (declared no SQLCA; its part with the graph has never been reached).
   - Found by the tests: FOR with FETCH into single items was still refused; it fetches one row now (E-34, PHV-338). The message for an indicator whose PICTURE is too short is gone in Rust and Java, as an indicator which is no 2-byte binary is refused before (4-18).
   - Rows: 65 ok and 64 refused, set before those two tests are green (PHV-332, 334 to 336, 353 to 355, 357, 358 and 401 rest on them); no-test with the reason: PHV-271, 301, 302, 324, 367.
-  - Tomorrow, base main after batch 296 (P = ~/.cobaltite/patches/batch297/t0913, W = the worktree, M = a machine which the PM names):
-    1. On the new base: `git apply --3way $P/t0913-on-cf24bf574.patch`; new points or rows of main with the numbers USQ137 to USQ139, SQL009, PHV-268 to PHV-401 would clash: look first.
-    2. `tools/dev/pool-run.sh M W 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql -p cobaltite-java --test sql -p cobaltite-cli --test check_for'`, then the list of `python3 tools/dev/tests-for.py <base>` ($P/all.sh has it; the machine is in $P/run.sh).
-    3. Oracle, each with `tools/dev/pool-run.sh M W '<command>'`:
-       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh with_the_database_and_with_the_answers`
-       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh in_java_with_the_database`
-       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh defects_with_the_database`
-       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh refused_with_the_database`
-       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh samples_of_the_guide`
-       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol`
-       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh refused_programs_share_no_object_with_the_others`
+  - The commands for tomorrow are in the next entry.
+
+- 2026-12-29 21:25 procobol-engineer: review 1 (~/.cobaltite/patches/batch297/t0913-review-code-1.md) corrected by reading, NOT compiled, not committed. Worktree on main 5d6c02abe (no conflict); patch ~/.cobaltite/patches/batch297/t0913/t0913-on-main-5d6c02abe.patch (51 files; the old-… one is of before).
+  - Point 1 and 4: `subscripted_host` and `with_items` go by the nodes hostParameterName and hostParameterSpecification (`text_with_places` in cobaltite-semantics/src/syntax.rs); only in what the grammar does not read (`VALUES (:V(1:2))`) the text counts. Seen with the binary of main: every subscripted form has the node or is unread, but for FETCH INTO :T(1), which is not understood as before. Tests: `no_host_variables_of_pro_cobol_4_13_4_16_7_3` (JSON, `:TBS. TV(1)`), `text_for_the_database_with_groups_4_17` (PHV-402, 403).
+  - Point 2: `for_of_zero_stops_a_compiled_program_at_the_look_10_12_usq138` in compile.rs (run and compiled, 9 programs, 3 levels). Exit code 3 for WHENEVER is by reading.
+  - Point 3: guide en, zh, ja, "One form gives another result with a database"; tested in `indicators_after_a_blank_4_19`, at the database in hostgroups.cbl.
+  - Doubts: both were right. The indicators of a replaced group are left out of its text (PHV-403); `:V :I` is an indicator in `gives_at` and in `gives` of Java (PHV-404).
+  - Tomorrow (P = ~/.cobaltite/patches/batch297/t0913, W = /home/demo/Workspaces/koopa-rs-t0913-host-groups, M = a machine which the PM names, R = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh):
+    1. `$R M $W 'cargo check --locked --workspace --tests'`
+    2. `$R M $W 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql -p cobaltite-java --test sql -p cobaltite-description --lib -p cobaltite-cli --test check_for --test compile -- groups for_of host_variables indicators group no_host neighbours text_for host_tables raw_route rows_processed errors_in_a_row'`, then all without a database: $P/tests-for.txt has each command; $P/all.sh runs them (the machine is in $P/run.sh).
+    3. Oracle, each as `$R M $W 'until [ -e /run/oracle-ready ]; do sleep 2; done; COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh <name>'` with <name> = with_the_database_and_with_the_answers, in_java_with_the_database, defects_with_the_database, refused_with_the_database, samples_of_the_guide, statements_of_pro_cobol, refused_programs_share_no_object_with_the_others.
     4. The settled programs of oracle-defects go to tests/oracle or tests/oracle-refused, their rows to ok or refused; PHV-271 and 324 get hostgroups and hostfor as test; PHV-367: measure `PREPARE S FROM 'INSERT INTO T VALUES (:A :B)'` with EXECUTE USING one and two host variables.
-    5. One commit, `tools/dev/precheck.sh <base>`, hand over.
+    5. results_of_run against the new list of main; one commit; `$R M $W tools/dev/precheck.sh`; hand over.
 
 ## Result
 
 ## Notes for others
+- With a database, the colon of JSON right before a name, `JSON_OBJECT('id':NAME)`, is taken for a host variable by `bound_text` (cobaltite-description/src/sql/database.rs), as on main: by reading. With a blank after the colon it is not. The names of a cursor's query on two lines (`:G.` / `K`) are not put together either.
 - PCB-00214 (JUSTIFIED is not allowed for a host variable; Error Messages 8.0.5 to 11.2) contradicts row PHV-137, which accepts it as inferred. The guide is silent. Not in this task's rows.
 - PCB-00231, PCB-00580 and PCB-00581: one item as host variable and as its own indicator, or one host variable with two different indicators in a block, are refused by Pro*COBOL and accepted here with answers.
 - A group in VALUES for OpenESQL through ODBC (`bound_odbc`) has the same gap as R1: a task of its own.
@@ -147,3 +149,39 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 
 - 2026-12-29 12:29 pm: from T0934: FOR n with RETURNING into a descriptor belongs here.
 - 2026-12-29 16:55 pm: only the case table is written; code after 296.
+- 2026-12-29 21:13 pm: claim of check_for.rs confirmed. Code is reviewed by reading tonight; answers and tests on 2026-12-30 on main.
+
+## Review 1 (RETURN)
+
+T0913, review by reading: **RETURN**. 1 valid form is newly refused, 1 test gap, 1 guide gap; the rest is small. Nothing was built. "Base" below means a run of `cobaltite.296` with answers.
+
+**To correct in this task**
+1. **Valid SQL refused, high.** `crates/cobaltite-ir/src/sql.rs`, `subscripted_host` (about 3930): it skips blanks after any colon in the text, so a colon that starts no host variable counts too.
+   - `INSERT INTO T SELECT JSON_OBJECT('id' : UPPER(NAME)) FROM U` runs on base (SQLCODE 0). By reading, it is now refused with "the host variable : UPPER(NAME) has a subscript … 7-3"; `JSON {'a' : F(X)}` takes the same path.
+   - `key : value` is a form we list as supported from 19 (`docs/dialects/compatibility-notes/procobol.md:190`). Run, compiled and Java share this code.
+   - Correction: start from the `hostParameterSpecification` nodes, not from the text. Add the form to PHV-375 and its test.
+2. **USQ138 has no test in a compiled program, medium.** The decision on F08 asks for run, compiled and Java, and PHV-344 to 346 say "yes" for all three, but their only test is `sql/cases.rs` (run and Java).
+   - The new condition `may_be_none` in `crates/cobaltite-ir/src/unknown.rs:95` matters only for compiled code. If it is wrong, the program ends with "internal error: the code of the program does not look for what is not known".
+   - `hostfor.cbl` never looks at the SQLCA after FOR of 0. Model for a test: `rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119` in `apps/cobaltite-cli/tests/compile.rs`.
+3. **A changed result is not told, medium.** `to_database.rs:403` and `CobolSql.java` `toBind`: the n-th use of a name now takes the n-th host variable.
+   - With a database and I = -1, `UPDATE T SET A = :V:I, B = :V` stored NULL in both columns; now B gets the value. That is right (PHV-400), but the guide (en, zh, ja) lists only programs that stop. Add old, new and what to do, and name it under `Affected`.
+4. **Names split after the dot, low.** `SQL.kg` allows `:G. K` over two lines; both text scanners stop at the blank.
+   - `VALUES (:TBS. TK(1))` passes the 7-3 check (it runs on base, and still will), against PHV-369 and 373.
+   - `VALUES (:OUTR. GRP)` is not replaced in `with_groups`, so with a database it ends with "host variables which are not those of the statement". Using the nodes as in point 1 corrects both.
+
+**Doubts, by reading only**
+- `with_groups`: `VALUES (:G:GI, :GI)`, a group of indicators also used as a value, becomes `:G.K, :G.V:GI.A, :GI.B, :GI.A, :GI.B`: one bind too many, so probably ORA-00913, not wrong data. Skip the indicator when replacing.
+- `to_database.rs:2551` (`gives_at`) still takes `:I` in `:V :I` for a host variable of its own, and `only_given` now gets that text. It could matter only for the NULLs of host table elements in a static block. Add `:V :I` to the unit test at 3343.
+
+**Checked, no finding**
+- Groups in VALUES and INTO, their indicators (4-17, 4-20, 7-4, 7-16), PIC A and edited items (4-16), scaled binary (4-13, note 6) and indicators (4-19) agree with the text of 10.2. The outer join, blocks, VARYING, level 49 with VARCHAR=YES and the other precompilers stay accepted.
+- FOR: FETCH into single items gets one row (E-34). The host variable of FOR is taken off only for EXECUTE and OPEN; descriptors, ALLOCATE and FREE keep their own path.
+- The new refusals come before anything is sent. Those of the form are made when the program is read; USQ138, USQ139, FOR below 0 and OPEN of a prepared query at the statement.
+- `CobolSql.java` and `CobolDatabase.java` do the same as Rust in every changed branch.
+- The required changes of the table review are in the code: USQ137, USQ139, one result for 342 and 343, N = 0 and 2, release 8.0.
+- Guide: the three languages have the same table, example and messages, and a test compares them.
+- USQ137 to 139, SQL009 and PHV-268 to 401 are free in main (5d6c02abe) and in the other `koopa-rs-*` worktrees.
+
+No scores: every point belongs in this task. For `cases.md`: "A check on the text of a statement: which other meanings has the character (`:` in JSON_OBJECT, `:=`, `..`)?"
+- 2026-12-29 21:33 pm: the added claims are confirmed. Blocked only by the machine of 2026-12-30.
+- 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.

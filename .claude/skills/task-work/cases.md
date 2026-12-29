@@ -356,3 +356,8 @@ Every line comes from a review return. Go through the common part and the part o
 - A key of several parts: every check which used the size of the key item.
 - A message that forbids a form elsewhere does not grant it here: was the clause already there in the edition that first has the message?
 - A page that allows a form in the header does not yet allow every use of it: read the page of the section (LINKAGE SECTION) for what may be referenced.
+- A list which is put into another order (arguments by parameter number): who else counts it by position (DFHEIBLK and DFHCOMMAREA, RETURNING, OMITTED)?
+- "The same storage": REDEFINES, records of one FD, SAME RECORD AREA, linkage items that got the same address.
+- A check written before a statement: a guard before it (`K > 0 AND T(K)`), and an earlier error in the same statement: which one does `run` tell?
+- A check on the text of a statement: which other meanings has the character (`:` in JSON_OBJECT, `:=`, `..`)? Is there a node of the grammar for it?
+- A rule for odd bytes of a number: also SORT and MERGE keys, and a comparison with the same description and with another scale.

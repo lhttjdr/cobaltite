@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -43,6 +43,11 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 
 - 2026-12-29 20:11 java-engineer: code, tests, tables, design and docs (en, zh, ja) written with points 10 to 15; nothing compiled (Rust) or run in the pool, not committed. The runtime .java files compile with javac. About 120 test programs were run with the old binary of `run` first: as the rows say; one kind follows this tree, not that binary (STRING with a function, `string-subscripts` = once). Patch: ~/.cobaltite/patches/batch297/t1133/t1118.patch.
 - 2026-12-29 21:10 java-engineer: committed alone, 32a0876a4 on cf24bf574 (branch t1133-java-usings). The last pool run (r3) ended green, 8 of 8 binaries; no pool run after it. Not run: the commands of ~/.cobaltite/patches/batch297/t1118/tomorrow.sh <machine>, and the full precheck.sh (only its text part, no finding).
+- 2026-12-29 21:38 java-engineer: points 1 and 2 of review 2 corrected; on main of batch 296 (5d6c02abe). NOT compiled and no Rust test run on this base (no machine); only the runtime .java files went through javac and rustfmt read the .rs files. Blocked: waits for a machine.
+  - Base: commit c9d05fc3f, branch t1133-java-usings (32a0876a4 rebased; that one is kept as branch t1118-before-main, to be deleted once this is merged). The worktree is clean.
+  - Correction: `cd /home/demo/Workspaces/koopa-rs-t1133-java-usings && git apply --index ~/.cobaltite/patches/batch297/t1118/correction.patch` (20 files), then `~/.cobaltite/patches/batch297/t1118/tomorrow.sh <machine>`; commit, `tools/dev/precheck.sh 5d6c02abe`, review.
+  - T1133 comes on top, in the same worktree.
+- 2026-12-29 22:02 java-engineer: point 1 of review 3: one rule for every look which the translator writes before a statement. NOT compiled, no Rust test run (no machine); the runtime .java files went through javac. New correction.patch (tree id beside it) and tomorrow.sh. Blocked: waits for a machine.
 
 ## Time
 
@@ -50,10 +55,12 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - 2026-12-29 19:33 → 2026-12-29 19:44 java-engineer (11 min for both tasks) (case tables, both tasks of this worktree together)
 - 2026-12-29 19:45 → 20:11 java-engineer
 - 2026-12-29 20:12 → 20:59 java-engineer (with the pool runs)
+- 2026-12-29 21:18 → 21:38 java-engineer (correction, main and the T1133 additions together)
+- 2026-12-29 21:42 → 22:02 java-engineer (with T1133, one session)
 
 ## Cases
 
-CALLS-844 to 883 (40 rows), CALLS-723, CHK-006 to 009.
+CALLS-844 to 883 (40 rows), CALLS-884 to 907 (891 to 907 with the correction), CALLS-723, CHK-006 to 009.
 
 Rows: `design/cases/calls.tsv` CALLS-844 to 874 of the worktree. They replace CALLS-723 (to `yes`) and CHK-007 to 009 when the code is there.
 
@@ -73,16 +80,30 @@ Valid programs which must not be refused or change:
 - EXIT PROGRAM GIVING of a parameter (CALLS-730)
 
 Not part of it, stays as it is: a CALL with fewer arguments whose use Java does not find (refused at the translation), the class library which calls programs (CALLS-732), a first program which is called too (CALLS-733). EXEC SQL does not apply: without a description it is refused before.
+- CALLS-1100 to 1105: looks at unknown and undefined bytes at places which are not come to (the four programs of review 3 among them)
 
 ## Result
 
-Done and committed: 32a0876a4. Java goes as far as run where the first program has USING and is run without its parameters.
+Written, not proved: c9d05fc3f and correction.patch. Java goes as far as run where the first program has USING and is run without its parameters.
+
+- Cause corrected (crates/cobaltite-java/src/reach.rs, missing.rs): a place in a parameter is looked at before the statement only if control always gets there, else where its operand is evaluated (AND, OR, each turn of STRING and UNSTRING, INTO, FROM and BY of VARYING, after the test of a divisor). An earlier error of the same statement comes first.
+- Tests: four new ones in tests/first_without_parameters.rs, with and without a description, MF, IBM and GC; rows CALLS-891 to 907.
+- Also lifted: the refusal of a part of a parameter with OCCURS DEPENDING ON.
+- Left: SQL, WRITE, SORT and other statements keep the look before the statement; a short parameter after a size error of a power or function is still looked at; a contained program does not check a short parameter of the outer one (older); STRING of a WORKING-STORAGE item with subscript 0 after an overflow is still evaluated early (older). The compiled column of the new rows says "not looked at".
+
+The pool results below are of 32a0876a4, before the correction.
 
 - Green on the pool with this code: `cargo check` of cobaltite-java and cobaltite-cli (no warnings); 15 test binaries of cobaltite-java; three_ways for the programs in ~/.cobaltite/patches/batch297/t1118/three_ways-programs.txt; arithmetic_cases, call_cases, control_cases, file_cases, library_routines_java, strings_cases, table_cases, two_runs of cobaltite-cli.
 - Not run: mf_organization, mf_record_locks, micro_focus_prototypes (guide examples) of cobaltite-interp; unspecified (guide on calls) of cobaltite-cli; docs_contents, manual_pages, design_cases of cobaltite-rules; the Oracle suite. Commands: ~/.cobaltite/patches/batch297/t1118/tomorrow.sh.
 - Two defects of compiled programs found and registered as rows CALLS-889 and CALLS-890 (found.md).
+After review 3 (correction.patch, written, not proved):
+
+- The looks written before a statement: `given_before`, `reach_before`, `there_before` had the rule; `unbounded_before`, `undefined_before`, `unknown_before`, `check_known_places`, `known_places_condition`, `check_known_for_invoke` and `check_given` have it now: a place which can be nowhere (`can_be_nowhere`, unknown.rs) is left to the operand which evaluates it. `check_shared`, `section_functions`, `one_pointer_per_record`, `hostfd_before` needed nothing.
+- Limit, told in the guide: Java stops where run goes on for an item with an invalid subscript which STRING (after an overflow) or UNSTRING (a receiver without a piece) does not come to, if it is not in a parameter of the first program.
 
 ## Notes for others
+
+- For .claude/skills/task-work/cases.md: a check written before a statement: a guard before it (`K > 0 AND T(K)`), and an earlier error in the same statement.
 
 ## Review 1 (PASS)
 
@@ -98,3 +119,47 @@ Notes:
 - 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.
 
 - 2026-12-29 19:46 pm: written by the author of T1133 here, not as slice 4 of T1125; the patch in koopa-rs-t1118 may be used.
+- 2026-12-29 21:13 pm: 32a0876a4 is reviewed by reading tonight.
+
+## Review 2 (RETURN)
+
+T1118, 32a0876a4 on cf24bf574: RETURN (1 and 2). I read the diff. The new Java was not built or run. `run` and the old Java were tried with cobaltite.296.
+
+1. **A valid program stops in Java, `run` goes on.** crates/cobaltite-java/src/unknown.rs:305 `reach_before` finds every place of a parameter before the statement, also in parts control does not get to. The new `? … : null` (about :332) only covers a position that depends on another missing parameter, not one from WORKING-STORAGE. K = 0, TB with TE OCCURS 3 and T PIC XX are parameters:
+   - `IF K > 0 AND TE(K) = 'x'`: `run` shows in / after. Java 296 shows in, then "a subscript of TE is 0", with and without `[[parameters]]`.
+   - `IF K > 0 AND T(K:1) = 'x'`: the same, "T(0:1) is not within its 2 characters".
+   - `STRING 'abcdef' TE(K)` or `T(K:1) INTO A` (3 characters): `run` goes on (MF, IBM; GC with `[[parameters]]`). Java 296 without a description refused before the first statement (tried with TE(K), MF). The new code no longer refuses and, by reading, stops with the wrong error; 296 does so with a description.
+   - The IF defect is older, but it is the task's goal, and the commit newly exposes STRING. `PERFORM VARYING … OR TE(K)`, `PERFORM UNTIL` and `EVALUATE TRUE` were right in 296.
+   - Rows needed: subscript and reference modification of the parameter itself, not come to, in AND/OR and STRING; with and without a description. CALLS-869 and 888 only have a missing Q as subscript of a WORKING-STORAGE table.
+
+2. **Another message than `run`, by reading.** missing.rs:320 `there_before` writes `Cobol.there(q)` before anything of the computation, without the `Step`s that `given_checks` has. design/calls.md says such a check does not overtake an earlier error. Results of `run` (MF, IBM):
+   - `COMPUTE C = E(K) + Q ON SIZE ERROR` and `DIVIDE E(K) INTO Q`, K = 0: "a subscript of E is 0".
+   - `ADD X TO Q ON SIZE ERROR` and `DIVIDE X BY Q GIVING C`, X = "abc": "X does not have a valid number in it".
+   - The new Java says "Q is used, but the program was called without it" in all four. The tests have this order only for STRING and UNSTRING (first_without_parameters.rs:102, 136).
+
+**Not to be corrected here**
+3. `IF ADDRESS OF T = NULL … STRING T …`: `run` says "T is used, but it has no address", Java by reading "a record is used, but it has no address" (Cobol.java `storage()`; the task log has the case). Text only, no row for STRING. C4 M1 R6 G0 U6 = 32.5.
+
+**No finding**
+- CALL passing it on, contained programs, FILE STATUS and SORT, and shares: nothing found by reading. Nothing seen printed or written before a stop; LINAGE's file is told in CALLS-862.
+- en, zh and ja say the same. The class library refusal is still in the guide. But "runs on where it does not" (docs/using/calls.md:238, zh and ja too) is untrue until 1 is corrected.
+- CALLS-889/890: state `defect`, 7 + 1 lines in differences.tsv, consistent with CALLS-851, 854, 855, 863 and 884. I could not confirm them: my two compiled trials (DIVIDE … GIVING C Q, … REMAINDER Q) failed, at least one because /tmp was full. My scratch folder there is deleted.
+
+Before the batch: tomorrow.sh and the full precheck.sh have not run, so the guide examples, docs_contents, manual_pages and design_cases are unproved.
+Proposed line for cases.md: "A check written before a statement: a guard before it (`K > 0 AND T(K)`), and an earlier error in the same statement."
+
+## Review 3 (RETURN)
+
+T1118, review 2 of ddd0459e6: RETURN for one thing (1). By reading; programs tried with `run` and the old Java of cobaltite.296, not with the new Java.
+- **Points 1 and 2 of the first review:** the programs named there are met by reading: AND/OR, STRING, UNSTRING and INTO look at a place in its turn, and `there_before` does what comes earlier first. I found nothing else that the correction breaks.
+1. **Valid programs still stop, by the other check (missed before).** crates/cobaltite-java/src/unknown.rs:112 `unknown_before` (called at statements.rs:266) is unchanged. It writes `Cobol.known(<place>)` before the statement, also for a place not come to. The guard at :174 helps only if the parameter is missing. MF, K = 0, all parameters given in full by a description; `run` goes on, Java 296 ends with "a subscript of … is 0", and the same line stays in the new code:
+   - `COMPUTE C = 1 / K + TN(K) ON SIZE ERROR`, TN numeric in a parameter.
+   - `STRING 'abcdef' TN(K) DELIMITED BY SIZE INTO A`; `STRING 'abcdef' DELIMITED BY SIZE W DELIMITED BY TE(K) INTO A`.
+   - `COMPUTE C = 1 / K + E(K) ON SIZE ERROR`, E in WORKING-STORAGE: by reading also without a description, as USING alone is enough.
+   - So docs/using/calls.md:238 and :241 (zh, ja too) say "runs on" for programs which stop. CALLS-893 has the delimiter only without a description, 900 only alphanumeric items, 904 only the fixed SN(5). Rows needed for these four.
+2. **SQL, WRITE, SORT (your question): SQL yes, in a narrow case.** reach.rs:456 looks at all places first. `01 V PIC XX. 01 VB REDEFINES V. 02 VA PIC XX. 02 VN PIC X(4).`, `USING V`, the description gives V = '12': `EXEC SQL SELECT NAME INTO :VN FROM CUST WHERE ID = :K END-EXEC` with sqlcode = 100. `run` shows in / +000000100 / after; Java 296 ends with "VN goes up to byte 6, but the program was called with something of 2 bytes". By reading the new code does the same. It needs a REDEFINES longer than what is given, and no row. It may be a task of its own, with a row of state `defect`: C6 M1 R6 G0 U6 = 38.5 (floor 55: C 6, U 6, R 6).
+   - WRITE: none found. `WRITE R FROM W AFTER ADVANCING VN(5) LINES` beyond the bytes, file not open, ends in `run` too, with the same message.
+   - SORT: none found. GC `SORT … USING G GIVING F` with the FILE STATUS of F beyond the bytes goes on in both.
+Before the batch: nothing of this is compiled; CALLS-891 to 907 say compiled "not looked at".
+- 2026-12-29 22:14 pm: no more review; the rows CALLS-891 to 907 and 1100 to 1105 decide after the compile.
+- 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.

@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 21:11）
+# AOV 和 AOE（2026-12-29 22:14）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** Pro*COBOL 变量写法（0.8 h） → MF 自定义函数 FUNCTION-ID（8 h） → MF 自定义函数：递归与 Java（5 h） → MF 自定义函数：原型与 REPOSITORY（5 h），共 **18.8 h**。
-- 未完成 35 个，剩余估计 113.1 h；有先后关系的 11 个，独立的 24 个。
+- 未完成 35 个，剩余估计 111.1 h；有先后关系的 11 个，独立的 24 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -18,13 +18,13 @@
 
 | 任务 | 名称 | 状态 | 剩余 | 最早开始 | 最早完成 | 最迟开始 | 最迟完成 | 余量 | 等待 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [T0913](tasks/T0913-procobol-bind-forms.md) | Pro*COBOL 变量写法 | 审查或修改 | 0.8 h | 0 h | 0.8 h | 0 h | 0.8 h | **0** |  |
+| [T0913](tasks/T0913-procobol-bind-forms.md) | Pro*COBOL 变量写法 | 卡住 | 0.8 h | 0 h | 0.8 h | 0 h | 0.8 h | **0** |  |
 | [T0966](tasks/T0966-mf-function-id.md) | MF 自定义函数 FUNCTION-ID | 未开始 | 8 h | 0.8 h | 8.8 h | 0.8 h | 8.8 h | **0** | T0913 |
 | [T1047](tasks/T1047-mf-user-functions-b.md) | MF 自定义函数：递归与 Java | 未开始 | 5 h | 8.8 h | 13.8 h | 8.8 h | 13.8 h | **0** | T0966 |
 | [T1048](tasks/T1048-mf-user-functions-c.md) | MF 自定义函数：原型与 REPOSITORY | 未开始 | 5 h | 13.8 h | 18.8 h | 13.8 h | 18.8 h | **0** | T1047 |
 | [T1123](tasks/T1123-root-graph-reads-writes.md) | 根源：流程图自带一份读写表 | 未开始 | 3.5 h | 0 h | 3.5 h | 9.3 h | 12.8 h | 9.3 h |  |
 | [T1132](tasks/T1132-graph-causes-left-in-known.md) | 数据流图：清单里剩下的缺失 | 未开始 | 6 h | 3.5 h | 9.5 h | 12.8 h | 18.8 h | 9.3 h | T1123 |
-| [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 审查或修改 | 1 h | 0 h | 1 h | 9.8 h | 10.8 h | 9.8 h |  |
+| [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 卡住 | 1 h | 0 h | 1 h | 9.8 h | 10.8 h | 9.8 h |  |
 | [T1134](tasks/T1134-mf-chain.md) | MF：CHAIN 语句 | 未开始 | 8 h | 1 h | 9 h | 10.8 h | 18.8 h | 9.8 h | T0886 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 10.8 h | 13.8 h | 10.8 h |  |
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 3 h | 8 h | 13.8 h | 18.8 h | 10.8 h | T0717, T0718 |
@@ -41,7 +41,6 @@
 | [T1126](tasks/T1126-root-evaluate-when.md) | 根源：下标求值时机不统一 | 未开始 | 6 h | 0 h | 6 h | 12.8 h | 18.8 h | 12.8 h |  |
 | [T0955](tasks/T0955-points-settled-by-examples.md) | 示例定论的 SQL 未定点 | 未开始 | 4 h | 0 h | 4 h | 14.8 h | 18.8 h | 14.8 h |  |
 | [T1009](tasks/T1009-mf-cbl-alloc-mem.md) | MF：内存分配库例程 | 未开始 | 4 h | 0 h | 4 h | 14.8 h | 18.8 h | 14.8 h |  |
-| [T1133](tasks/T1133-java-spare-half-byte.md) | Java：COMP-3 偶数位的多余半字节 | 审查或修改 | 3.2 h | 0 h | 3.2 h | 15.6 h | 18.8 h | 15.6 h |  |
 | [T0997](tasks/T0997-mf-case-default-unix.md) | MF：UNIX 上程序名区分大小写 | 未开始 | 3 h | 0 h | 3 h | 15.8 h | 18.8 h | 15.8 h |  |
 | [T1001](tasks/T1001-mf-native-ebcdic.md) | MF：NATIVE EBCDIC 比较顺序 | 未开始 | 3 h | 0 h | 3 h | 15.8 h | 18.8 h | 15.8 h |  |
 | [T1127](tasks/T1127-root-same-storage.md) | 根源：重叠判断分散在 8 处 | 未开始 | 3 h | 0 h | 3 h | 15.8 h | 18.8 h | 15.8 h |  |
@@ -50,6 +49,7 @@
 | [T0872](tasks/T0872-audit-plan.md) | 补查总计划 | 未开始 | 2 h | 0 h | 2 h | 16.8 h | 18.8 h | 16.8 h |  |
 | [T1017](tasks/T1017-mf-refmod-behind-linkage-item.md) | MF：LINKAGE 项之后的部分引用被拒绝 | 卡住 | 1.5 h | 0 h | 1.5 h | 17.3 h | 18.8 h | 17.3 h |  |
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.4 h | 0 h | 1.4 h | 17.4 h | 18.8 h | 17.4 h |  |
+| [T1133](tasks/T1133-java-spare-half-byte.md) | Java：COMP-3 偶数位的多余半字节 | 审查或修改 | 1.2 h | 0 h | 1.2 h | 17.6 h | 18.8 h | 17.6 h |  |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | 同一文件打开两次 | 未开始 | 0.5 h | 0 h | 0.5 h | 18.3 h | 18.8 h | 18.3 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 18.3 h | 18.8 h | 18.3 h |  |
 | [T0665](tasks/T0665-mask-passwords-other-sql.md) | SQL 里的密码遮盖 | 卡住 | 0.4 h | 0 h | 0.4 h | 18.4 h | 18.8 h | 18.4 h |  |
@@ -57,4 +57,4 @@
 | [T0816](tasks/T0816-dbspace-level-8.md) | DBSPACE | 未开始 | 0.3 h | 0 h | 0.3 h | 18.5 h | 18.8 h | 18.5 h |  |
 | [T0849](tasks/T0849-mf-bit-operator-names-before-12.md) | B-AND 等作数据名 | 未开始 | 0.2 h | 0 h | 0.2 h | 18.6 h | 18.8 h | 18.6 h |  |
 | [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 0.2 h | 0 h | 0.2 h | 18.6 h | 18.8 h | 18.6 h |  |
-| [T1118](tasks/T1118-java-first-program-without-parameters.md) | Java：首个程序缺少参数时应停止 | 审查或修改 | 0.2 h | 0 h | 0.2 h | 18.6 h | 18.8 h | 18.6 h |  |
+| [T1118](tasks/T1118-java-first-program-without-parameters.md) | Java：首个程序缺少参数时应停止 | 卡住 | 0.2 h | 0 h | 0.2 h | 18.6 h | 18.8 h | 18.6 h |  |

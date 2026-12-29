@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: review
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 79
+actual_min: 102
 progress: 80
-updated: 2026-12-29 20:45
+updated: 2026-12-29 21:42
 ---
 
 ## Brief
@@ -68,6 +68,8 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 19:32 → 19:51 runtime-engineer (19 min, case table)
 - 2026-12-29 20:01 → 20:35 runtime-engineer (34 min, code, tests, guide; nothing compiled)
 - 2026-12-29 20:35 → 20:45 runtime-engineer (10 min, cargo check and call_cases on i-09b3a4dcb258c93d6, guide)
+- 2026-12-29 21:16 → 21:36 runtime-engineer (20 min, corrections of review 1, onto main; nothing compiled)
+- 2026-12-29 21:39 → 21:42 runtime-engineer (3 min, the two points of review 2; nothing compiled)
 
 ## Log
 
@@ -106,9 +108,31 @@ design/cases/calls.tsv; new rows there.
   - The guide tells that the IBM result is new and that one argument for A and B stops at B (en, zh, ja), with a test. STICKY-LINKAGE"2" and the convention name of ENTRY are in found.md.
   - STOPPED HERE. Not run: the other commands of `tools/dev/tests-for.py cf24bf574` (guide tests, interp entries, unspecified, Java micro_focus and files_and_calls, graph, reads, docs_contents, manual_pages, design_cases), three_ways, precheck, Changed-results, COBALTITE_WRITE_UNSPECIFIED=1 for Unspecified.java. Nothing committed. One commit for the task (PM).
 
+- 2026-12-29 21:36 runtime-engineer: corrections of review 1 written, on main 6ca964923. NOTHING COMPILED, RUN OR COMMITTED; the marks `yes` and `ok` of the rows are what the cases expect.
+  - 1 CICS: the EIB is dropped first, names numbered in the order of `parameters`; CALLS-1034 to 1037 (IBM, MF). 2 ENTRY without USING takes no EIB: CALLS-1038, 1039. 3 records of one FD and SAME RECORD AREA: CALLS-1040 to 1046.
+  - 4 `compile` refuses the level where the source shows it, else the program ends at the CALL (tests/unspecified.rs). 5 OMITTED beside a parameter which may be omitted: only at the CALL, CALLS-1047 to 1049. 6 CALL PROGRAM for IBM, GC, RM, name in an item: CALLS-1023, 1050 to 1052, guide section. 7 CALLS-1053, 929; the Java words were already in the `not yet` lines of calls-907 and 918.
+  - Doubts: an ENTRY read twice is an internal error; CALLS-969 to 971 have tests. No row of the table is `no-test`.
+  - Also new: `SET ADDRESS OF` an item which a parameter redefines is refused (CALLS-946; ran before, both moved). DFL-634 of the graph table expected the old shared RETURN-CODE and was corrected.
+  - Defects left in the table, of this task: CALLS-933 (`check` does not warn at the header), 1031 (IBM `SET C1 TO FALSE C2 TO TRUE` runs), 1054 (`ENTRY "E" C0 USING A`: the grammar takes the C alone).
+  - Files in ~/.cobaltite/patches/batch297/t0886: `after-review-1.patch` (the whole work, base 6ca964923), `case-ids.txt`, `tests-for.txt`.
+  - On a machine M, each as `tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0886-call-forms '<command>'`, in this order:
+    1. `cargo check --locked --workspace --tests` (read the warnings)
+    2. `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified`, and copy crates/cobaltite-java/src/Unspecified.java back if it differs
+    3. `COBALTITE_CASES=<content of case-ids.txt> cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases`
+    4. `COBALTITE_CASES=cics-call-entry-mf,cics-call-headers-ibm,cics-call-headers-mf,sql-entry-mf cargo test --locked --no-fail-fast -p cobaltite-cli --test compile`
+    5. `cargo test --locked --no-fail-fast -p cobaltite-interp --test entries --test micro_focus_prototypes --test cics` and `cargo test --locked --no-fail-fast -p cobaltite-cli --test unspecified --test graph_cases`
+    6. the commands of tests-for.txt, the last one is three_ways with the programs named
+    7. `COBALTITE_RUN_RESULTS=1 cargo test --locked -p cobaltite-cli --test three_ways results_of_run -- --nocapture`, for the lines `Changed-results`
+    8. one commit, then `tools/dev/precheck.sh 6ca964923` on it. Its text step was red on main itself: docs/unspecified-inventory.tsv:771 names crates/cobaltite-ir/src/bits.rs:197, which is line 199.
+
+- 2026-12-29 21:42 runtime-engineer: the two points of review 2. NOTHING COMPILED OR RUN. Patch `after-review-2.patch` (base 6ca964923) replaces after-review-1; case-ids.txt has 161 ids, tests-for.txt is new. The commands and their order stay as in the entry before.
+  - SET ADDRESS OF an item which a parameter redefines: refused for Micro Focus only. Lifting the refusal alone would have shown the old argument in B for IBM, since a parameter has its own storage: `redefining_parameter` (taking.rs) makes the item and its only redefining parameter one based record (lower.rs, `storage`). CALLS-1059, 1060. Two such parameters for IBM stay refused, no page tells which goes with it: CALLS-1061 (batch 296 moved both).
+  - CICS header with an item which redefines DFHCOMMAREA and not DFHCOMMAREA: refused, CALLS-1062 (interp entries.rs, IBM and MF); the remedy runs, CALLS-1063 (HDRE, HDRF of cics-call-headers-*; batch 296 shows the same lines).
+  - Look at first on the machine: CALLS-1059 and 1060 in Java. Batch 296 wrote Java for adr2.cbl which javac refuses, and stopped at B before SET ADDRESS OF in run ("A is used, but it has no address").
+
 ## Result
 
-Compiles; the 128 cases of the task pass. The other tests, precheck and the commit wait for a machine.
+On main 6ca964923 with the corrections of reviews 1 and 2, not committed. This state is NOT compiled and NOT run; the 128 cases passed only before the review, on cf24bf574. Waits for a machine.
 
 ## Added by the review of T0869
 
@@ -117,3 +141,42 @@ Defect 10 is a defect (review B). Rows 009 010 103 105 109 145 146 147 are allow
 
 - 2026-12-29 20:02 pm: table reviewed, go with changes (batch297/t0886-review-table.md). Decided: a name twice is refused before the run where the two storages are known to differ, else at the CALL; a contained MF program has its own RETURN-CODE with the rules which hold for a separate program (HRLHLHCLANU020 speaks of a program, and a contained one is a program), told in the guide; CHAIN is T1134.
 - 2026-12-29 21:15 pm: for 2026-12-30: base is main 6ca964923; patch of the work batch297/t0886/work-2045.patch (on cf24bf574). Then the remaining tests of tests-for.py, one commit, review.
+- 2026-12-29 21:13 pm: code is reviewed by reading tonight, before the remaining tests.
+
+## Review 1 (RETURN)
+
+T0886 code review (reading only, uncommitted work on cf24bf574): **RETURN**. "296" = I ran the program with `cobaltite.296`. What the new code does is traced by reading, not run.
+
+Confirmed (R = /home/demo/Workspaces/koopa-rs-t0886-call-forms, programs in /tmp/claude-1000/s/124976812947/scratchpad/t886r):
+1. **Valid CICS programs stop (IBM and MF; run and compiled).** `cics_header` puts DFHCOMMAREA first in `parameters`, but `Takes.numbers` follows the written header. `taken` (R/crates/cobaltite-ir/src/taking.rs:113-125) therefore reorders the arguments before `without_eib` / `cics_called` drop the EIB.
+   - `cics1.cbl`: callee has DFHCOMMAREA in LINKAGE and `USING A`; `CALL 'SUBC' USING DFHEIBLK DFHEIBLK X`. 296: `A=abc`, `BACK new`. New: argument 1 becomes OMITTED, so "has to be called with DFHEIBLK and DFHCOMMAREA first".
+   - `USING A DFHCOMMAREA` fails the same way when the second argument is a real commarea. `USING DFHCOMMAREA A` and a header without USING are fine.
+   - Neither header has a test. Correct it by numbering after the EIB is dropped, or by leaving CICS callees positional.
+2. **ENTRY without USING in an MF CICS program stops in run** (`ce.cbl`; 296 shows S, E). `call_entry` (R/crates/cobaltite-interp/src/entries.rs:54) now goes through `parameters_for` and `without_eib`, which wants two arguments. Before, it passed none. No test.
+3. **The same storage is not known as such: two records of one FD as parameters (MF).** `redefined_record` (taking.rs:241) follows only `.redefines`, but records of one file share storage through `file_records` (lower.rs, `storage`). `fd2.cbl`: `USING R1 R2`, `CALL "S" USING "abc" "123"`, 296 shows `123123`; the new code still does, without UCA067, so "abc" is lost without a word. Files sharing one record area go the same way (`areas`). Needs a row and a test.
+4. **Compiled programs refuse `unguaranteed` only after earlier output.** `asks_for_storages` (R/crates/cobaltite-llvm/src/emit/entries.rs:38-48) uses `fail` at the CALL even if `is_known`. A DISPLAY before the CALL is printed first. UCA018 with a literal uses `self.refuse` when compiling (emit.rs:4134-4138); do the same here. docs/using/calls.md says "`compile` … refuse the level", but the test in unspecified.rs asserts that compile succeeds, and sees no output only because the CALL is the first statement.
+5. **OMITTED counts as known to differ from any item** (taking.rs:70). `gdyn.cbl`: W got P OMITTED and does `CALL "S" USING P OMITTED`, S has `USING A A`. Both are omitted; 296 runs, new refuses before the run. An item of the linkage section has to give `None` there.
+6. **CALL PROGRAM: effect not told and not tested outside MF.** 296 runs it as a plain CALL for IBM and GC (`cp.cbl`: `IN S`, `BACK`); now refused. The guide (en, zh, ja) has only the MF message, and does not say that it ran before. CALLS-1020 is `ok` for MF, IBM, GC and a name in an item, but calls-1020 has only MF with a literal. The IBM, GC and "does not come back" texts are in no test (CALLS-1023 is `no-test`).
+7. **Other refusals whose words are in no test:** ENTRY with another call convention than the header (ir/src/entries.rs:69; mfunit.md claims it in three languages), and in java/src/repeated.rs the CALL by a name in an item and "only the run tells". CALLS-929 (IBM function) is `no-test` too, though its refusal is new.
+
+Doubts:
+- `entry_names.remove` (ir/src/entries.rs:72): a second lowering of the same ENTRY would drop it silently (`None => return Ok(())`). I found no case; an internal error would be safer.
+- CALLS-969 to 971 (RETURN-CODE after a CBL_ routine, ENTCOBOL/OS390, graph with two registers) are `no-test`, though the review of the table asked for the first two and return_code.rs changed the graph.
+
+No fault found: RETURN-CODE of contained programs in run, compiled and Java (read; GIVING, STOP RUN, CANCEL, INITIAL, GLOBAL declarative have cases), one name twice in CALL USING, A or B alone in USING, STICKY-LINKAGE, IBM last argument. en, zh and ja agree in what I read (guide, points, compatibility, mfunit). No comparison with vendor compilers.
+Scores: none, all of 1 to 7 belong in this task. 1 to 3 first.
+Not checked: tests not run, nothing compiled; the evidence text and the 2600 lines of call_cases.txt only by sample.
+Proposed for `cases.md`: "A list reordered by parameter number: who else counts these arguments by position (EIB and COMMAREA, RETURNING first, OMITTED lists)?" and "Same storage: REDEFINES, records of one FD, SAME RECORD AREA."
+
+## Review 2 (RETURN)
+
+T0886 second review (by reading; "296" = I ran it with `cobaltite.296`; nothing compiled): **RETURN**, for two small effects of the corrections. All seven points and both doubts are met.
+R = /home/demo/Workspaces/koopa-rs-t0886-call-forms; programs in /tmp/claude-1000/s/124976812947/scratchpad/t886r.
+Met: 1 and 2 (names in the order of the parameters, EIB taken off before `taken`, an ENTRY gets neither), 3 (`first_with_storage`), 4 (`refuse` when compiling), 5 (`may_be_omitted`; run and compiled compare null alike), 6, 7; internal error for an unread ENTRY; CALLS-969 to 971 have cases.
+1. **New refusal also stops IBM programs, with Micro Focus pages only.** `addressed_beside_parameters` (R/crates/cobaltite-ir/src/taking.rs:295, called at lower.rs:713) has no check of the dialect. `adr2.cbl` (`USING B C`, B REDEFINES A, `SET ADDRESS OF A TO ADDRESS OF C`) shows `A 123 B 123` with 296, for MF and for IBM; both are refused now. For MF it is row CALLS-946, tested and told in the guide.
+   - For IBM there is no row, no test and no IBM page. The guide has it only in the Micro Focus list (docs/using/calls.md:412; zh and ja :423), and the message cites HRLHLHPDF307. Enterprise COBOL 6.4 LR p. 264 allows use of an operand of SET ADDRESS and of what redefines it.
+   - Either limit it to MF, or add the IBM row, page, test and guide line.
+2. **New CICS refusal, untold and untested.** `no_repeated_names` (taking.rs:256) now adds DFHCOMMAREA where the header does not name it. `cics5.cbl` (`01 A REDEFINES DFHCOMMAREA`, `USING A`, `CALL 'SUBC' USING DFHEIBLK X`) shows `A=abc`, `BACK new` with 296 for IBM and MF; refused now. The refusal can be right, as the translator puts DFHCOMMAREA before A. But no test reaches this branch (entries.rs has only `USING DFHCOMMAREA A A`), and the guide does not name who is affected or the remedy (`USING DFHCOMMAREA`, or no USING).
+No third review needed: the PM can check these two in the diff. The first compile and run have to cover the CICS programs `cics-call-headers-*` and `cics-call-entry-mf`, CALLS-1047 to 1049 compiled, and CALLS-1043 in Java (`areas.with`), which I could only read.
+- 2026-12-29 21:50 pm: both corrections of review 2 read in the diff: accepted. No more review; the compile and the cases of 2026-12-30 decide.
+- 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.

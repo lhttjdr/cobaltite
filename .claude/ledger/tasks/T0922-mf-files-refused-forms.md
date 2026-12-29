@@ -242,3 +242,5 @@ T0922, 602b5b3c8, round 2: **PASS with small points** (none blocks the batch). R
 4. FILES-949 (`\r\r\n`, LINE ADVANCING with EXTEND) is still not checked against the Object COBOL 4.1 pages, as the author says. (Open doubt, not new)
 
 Left to the batch, as not run by the author: golden, NIST, the whole of three_ways.
+- 2026-12-29 21:13 pm: moved onto main: a9fb86c36 (branch t0922-refused-forms); cases FILES-970, 972, 973, 975 are now FILES-1021 to 1024, as main has others under these ids. Not compiled there; first run on 2026-12-30: check, file_cases, table_and_cases.
+- 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.
