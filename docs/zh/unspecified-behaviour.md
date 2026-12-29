@@ -1220,7 +1220,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - 测试：`sqlerrd_reserved_for_future_use_usq057`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：SQLERRD(1)、(2)、(4)、(6) 和变量下标，在默认级别、`measured`、`unguaranteed` 下，MODE=ORACLE 与 ANSI，SCROLL 游标，只写和 SQLERRD(3)）和 `sqlerrd_reserved_for_future_use_guid_fc85e714`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 检索记录见 [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
-`USQ055`：不带 AUTOCOMMIT（也不带 TRANSACTION=AUTO 或 ESQLVERSION=2.0）经 ODBC 运行的 OpenESQL 正常结束，而还有没被 COMMIT 或 ROLLBACK 结束的修改。INIT=PROT 只在异常结束时回滚（ibk1742952485065），没有页面说正常结束时怎样。Cobaltite 在每个级别都回滚这些修改；默认级别下运行随后以该点的错误结束，错误中列出连接名。
+`USQ055`：不带 AUTOCOMMIT（也不带 TRANSACTION=AUTO 或 ESQLVERSION=2.0）经 ODBC 运行的 OpenESQL 正常结束，而还有没被 COMMIT 或 ROLLBACK 结束的修改。INIT=PROT 只在异常结束时回滚（ibk1742952485065），没有页面说正常结束时怎样；与 `USQ058` 一样，各页面指向回滚。Cobaltite 在每个级别都回滚这些修改；默认级别下运行随后以该点的错误结束，错误中列出连接名。
 
 - `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
 - `unguaranteed`：取值 `rollback`；运行正常结束，并给出该点的警告。
@@ -1228,7 +1228,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - 什么算修改：以 PostgreSQL 的回答为准（`txid_current_if_assigned`）；其他种类中，最后一次 COMMIT 或 ROLLBACK 之后的每条语句都可能修改了行，消息会这样说明。
 - 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
-`USQ058`：不带 AUTOCOMMIT 经 ODBC 运行的 OpenESQL 对一个还有未被 COMMIT 或 ROLLBACK 结束的修改的连接执行 CONNECT RESET。CONNECT（bcj1764777205979）和 DISCONNECT（iij1742952484981）都没有说这些修改被提交还是回滚，ODBC 的 SQLDisconnect 把它交给驱动程序。默认在断开任何连接之前拒绝。
+`USQ058`：不带 AUTOCOMMIT 经 ODBC 运行的 OpenESQL 对一个还有未被 COMMIT 或 ROLLBACK 结束的修改的连接执行 DISCONNECT 或 CONNECT RESET。DISCONNECT（iij1742952484981）和 CONNECT（bcj1764777205979）都没有说这些修改被提交还是回滚。有页面说没有 COMMIT 的修改不会保存，但没有指明由哪条语句结束它们（sbt1742952477048）；有一个示例只有在修改保留时才有意义（bmh1742952517431）（[证据](../evidence/sql.md#openesql-open-transaction-at-disconnect)）。默认在结束任何连接之前拒绝；`unguaranteed` 级别下回滚这些修改。在该语句之前执行 COMMIT 或 ROLLBACK，或使用 `SQL(AUTOCOMMIT)`，就没有这样的修改。
 
 - `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
 - `unguaranteed`：取值 `rollback`；先回滚这些修改，再断开连接，并给出该点的警告。

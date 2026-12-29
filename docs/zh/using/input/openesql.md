@@ -451,18 +451,21 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - `ERRORMAP` 像映射 SQLCA 一样映射驱动程序的每条记录，`~` 使 `MESSAGE_TEXT` 成为空格（SQL Error Mapping，rzl1742952189757）。
     - `ROW_NUMBER`、`DB2_ROW_NUMBER` 和 `COLUMN_NUMBER` 是记录所在的行和列：取自驱动程序（`SQL_DIAG_ROW_NUMBER`、`SQL_DIAG_COLUMN_NUMBER`）；宿主表逐组执行，行为元素的序号。没有行或列的记录是点 `USQ101`：默认和 `measured` 下被拒绝；`unguaranteed` 下给出 ODBC 的数值，没有为 -1，不知道为 -2，并给出警告。
     - 页面没有规定之处，包括其后针对前一条语句所满足条件的 `WHENEVER`，是点 `USQ092`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)），每个级别都拒绝。
-  - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。
-  - `RESET` 关闭其连接的游标。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同。
+  - 当前连接被 `RESET` 或 `DISCONNECT` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET` 或 `DISCONNECT`，是点 `USQ130`，被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。`FETCH`、`CLOSE` 和 `GET NEXT RESULT SET` 发往其游标所在的连接，所以对仍然打开的连接的游标照常运行。
+  - `RESET` 和 `DISCONNECT` 关闭其连接的所有游标，包括 `WITH HOLD` 的。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同；有 `ANSI92ENTRY` 时 `FETCH` 得到 -19519 和 `24000`（pih1742952490398）。测试 `cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398`。
   - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以程序在此后查看 SQLSTATE 的地方结束。使用 `TESTSQLSTATE` 时语句本身被拒绝。
   - 页面为 -19701 和 -19702 各给出两个文本，没有说什么时候出现哪一个。之后查看 `SQLERRM` 的程序是点 `USQ059`：默认在查看处结束。`unguaranteed` 级别下，没有连接时的语句得到 "NULL connection name"，没有连接时的 `RESET` 或 `DISCONNECT` 得到 "Attempt to close non-existent connection"。测试 `texts_of_minus_19701_and_19702_through_odbc_usq059`。
     - 各版本都用 "or" 并列两个文本：Visual COBOL 12.0（hqm1742952528237）、3.0 和 5.0 到 10.0、Enterprise Developer 7.0 到 10.0、Server Express 2.0 到 5.1（[证据](../../evidence/sql.md)）。
-  - `RESET` 一个还有未被 `COMMIT` 或 `ROLLBACK` 结束的修改的连接，是点 `USQ058`：`CONNECT`（bcj1764777205979）和 `DISCONNECT`（iij1742952484981）都没有说这些修改被提交还是回滚。默认在断开任何连接之前拒绝；`unguaranteed` 级别下回滚这些修改，并给出它的警告。什么算修改，见下面的 `COMMIT`。测试 `connect_reset_with_changes_through_odbc_usq058`。
+  - `RESET` 或 `DISCONNECT` 一个还有未被 `COMMIT` 或 `ROLLBACK` 结束的修改的连接，是点 `USQ058`：`CONNECT`（bcj1764777205979）和 `DISCONNECT`（iij1742952484981）都没有说这些修改被提交还是回滚。默认在结束任何连接之前拒绝；`unguaranteed` 级别下回滚这些修改，并给出它的警告。请在它之前写 `COMMIT` 或 `ROLLBACK`，或设置 `SQL(AUTOCOMMIT)`。什么算修改，见下面的 `COMMIT`。测试 `connect_reset_with_changes_through_odbc_usq058`、`disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048`、`disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467`、`disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981`。
   - 形式 1 或 2 的数据源是 DSN，含 `=` 时是连接字符串。写成 `用户名.密码` 或 `用户名/密码` 的用户给出连接字符串的关键字 `UID`（用户名）和 `PWD`（密码）。
   - 以 `CURRENT`、`DEFAULT` 和 `ALL` 为名称被拒绝：页面说它们 "are invalid"，但没有说程序得到什么。
   - 驱动程序拒绝的 `CONNECT` 被拒绝：页面对驱动程序的错误给出 -10000（fne1742952527671），又有 -19703 "Could not make connection"（hqm1742952528237），没有说它得到哪一个。
   - 对 SQL Server，`AS` 的名称同时是数据库（bcj1764777205979）；在对 SQL Server 检查之前被拒绝。
   - `WITH PROMPT` 在任何形式中都在程序运行之前被拒绝。
-- 带名称、`DEFAULT` 或宿主变量的 `SET CONNECTION` 使该连接成为当前连接，之后的语句都发往那里（SET CONNECTION，Visual COBOL 12.0 的 yfj1742952516683，11.0 的 HRDBRHESQL0W）。其他连接仍打开时当前连接被 `RESET` 之后，它也能再选定一个。测试 `set_connection_through_odbc_yfj1742952516683`。
+- `DISCONNECT`：按名称（单词、字面量或宿主变量）结束一个连接，或结束 `CURRENT`（没有操作数时也是它）、`DEFAULT` 或 `ALL`（Enterprise Developer 12.0 的 iij1742952484981）。它与 `CONNECT RESET` 一样结束连接，上面的各点同样适用。测试 `disconnect_through_odbc_iij1742952484981_hqm1742952528237`、`disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065`、`operands_of_disconnect_through_odbc_iij1742952484981`。
+  - 按名称结束时不需要有当前连接。名称不是任何连接时是 -19702，其他连接保持不变。
+  - 页面没有的 `DISCONNECT ALL SQL`，以及为 NULL 的宿主变量，被拒绝。
+- 带名称、`DEFAULT` 或宿主变量的 `SET CONNECTION` 使该连接成为当前连接，之后的语句都发往那里（SET CONNECTION，Visual COBOL 12.0 的 yfj1742952516683，11.0 的 HRDBRHESQL0W）。其他连接仍打开时当前连接被 `RESET` 或 `DISCONNECT` 之后，它也能再选定一个。测试 `set_connection_through_odbc_yfj1742952516683`。
   - 不是任何连接的名称是点 `USQ072`：-19701 和 -19702 都用于程序 "refers to a connection which does not exist" 的情况，两者的两种文本中都有 "Connection name not found"，没有页面说明出现哪一个（hqm1742952528237）。默认在任何东西执行之前拒绝；在 `unguaranteed` 下为 -19701 "Connection name not found"，并给出其警告，当前连接保持不变。
 - `COMMIT [WORK]` 和 `ROLLBACK [WORK]`。
   - 它们针对当前连接，按上面的选项关闭该连接的游标。其他连接的游标保持打开：对它执行 `FETCH` 得到下一行，在 `SET CONNECTION` 之后也是如此；有 `ANSI92ENTRY` 时也不是 -19519。需要在此结束读取的程序，用 `CLOSE` 关闭该游标。测试 `commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683`。
@@ -580,7 +583,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 文本原样交给驱动，因此错误出现在 `PREPARE` 还是 `EXECUTE` 由驱动决定；`SQLERRD(3)` 和事务的结束与程序中直接写出的语句相同。与那里一样，只执行查询和原样发送的语句，其他语句在驱动之前被拒绝。
   - `EXECUTE IMMEDIATE` 的结果集被丢弃："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。没有行的结果集没有返回行，因此为 0。页面没有给出 +1 时的 SQLSTATE，而是否有行只有在语句运行之后才知道，所以程序在 +1 之后查看 SQLSTATE 的地方结束。使用 `TESTSQLSTATE` 时语句本身要依据 SQLSTATE，因此在驱动执行返回结果集的语句之前就被拒绝（`EXECUTE IMMEDIATE` 为此先准备文本）。
   - 空文本为 -19957 "Statement text not found or empty"（hqm1742952528237）。
-  - 所在连接被 `CONNECT RESET` 之后，对语句的 `EXECUTE` 是点 `USQ131`，始终拒绝：请重新准备。
+  - 所在连接被 `CONNECT RESET` 或 `DISCONNECT` 之后，对语句的 `EXECUTE` 是点 `USQ131`，始终拒绝：请重新准备。测试 `prepared_before_disconnect_through_odbc_usq131_iij1742952484981`。
   - 用 `EXECUTE` 执行返回结果集的语句是点 `USQ063`：页面只说不能这样做。默认在驱动执行之前拒绝；在 `unguaranteed` 下结果集像 `EXECUTE IMMEDIATE` 那样被丢弃。测试 `execute_of_a_query_through_odbc_usq063`。
   - 页面说动态语句不能含有的内容是点 `USQ064`：`PREPARE` 文本中的 `SELECT INTO`、宿主变量或注释，`EXECUTE IMMEDIATE` 文本中的 `SELECT INTO`、宿主变量或参数标记，以及宿主变量个数与参数标记个数不同的 `USING`。默认在询问驱动之前拒绝；在 `unguaranteed` 下原样交给驱动。测试 `dynamic_sql_through_odbc_usq064`。
   - 已准备语句属于 `PREPARE` 时的连接。当前连接是其他连接时执行 `EXECUTE` 或打开其游标是点 `USQ065`，由于没有页面说明它在哪个连接上运行，在所有级别都拒绝。测试 `prepared_at_another_connection_through_odbc_usq065`。

@@ -451,18 +451,21 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - `ERRORMAP` は SQLCA と同じようにドライバーの各レコードを変え、`~` は `MESSAGE_TEXT` を空白にします（SQL Error Mapping、rzl1742952189757）。
     - `ROW_NUMBER`、`DB2_ROW_NUMBER`、`COLUMN_NUMBER` はレコードの行と列で、ドライバーのものです（`SQL_DIAG_ROW_NUMBER`、`SQL_DIAG_COLUMN_NUMBER`）。組ごとに実行するホスト テーブルでは、行は要素の番号です。行や列のないレコードは点 `USQ101` で、既定と `measured` では拒否し、`unguaranteed` では ODBC の数（なければ -1、わからなければ -2）を警告とともに返します。
     - ページが定めていないところは、前の文が満たした条件についてのそのあとの `WHENEVER` も含めて点 `USQ092` で（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）、どのレベルでも拒否します。
-  - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。
-  - `RESET` はその接続のカーソルを閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。
+  - ほかの接続が開いたまま現在の接続を `RESET` または `DISCONNECT` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` と `DISCONNECT` は点 `USQ130` で、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。`FETCH`、`CLOSE`、`GET NEXT RESULT SET` はカーソルの接続へ行くので、残っている接続のカーソルに対しては動きます。
+  - `RESET` と `DISCONNECT` は、`WITH HOLD` のものも含めて、その接続のカーソルをすべて閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。`ANSI92ENTRY` があれば `FETCH` は -19519 と `24000` を得ます（pih1742952490398）。テスト `cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398`。
   - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、プログラムはその後で SQLSTATE を参照するところで終わります。`TESTSQLSTATE` では文そのものを拒否します。
   - ページは -19701 と -19702 にそれぞれ 2 つのテキストを示し、どちらがいつ来るかは書いていません。その後で `SQLERRM` を参照するプログラムは点 `USQ059` で、デフォルトでは参照するところで終わります。`unguaranteed` では、接続のない文は "NULL connection name"、接続のない `RESET` と `DISCONNECT` は "Attempt to close non-existent connection" を得ます。テスト `texts_of_minus_19701_and_19702_through_odbc_usq059`。
     - どの版も 2 つのテキストを "or" で並べています：Visual COBOL 12.0（hqm1742952528237）、3.0、5.0〜10.0、Enterprise Developer 7.0〜10.0、Server Express 2.0〜5.1（[証拠](../../evidence/sql.md)）。
-  - COMMIT も ROLLBACK も終えていない変更のある接続の `RESET` は点 `USQ058` です：`CONNECT`（bcj1764777205979）も `DISCONNECT`（iij1742952484981）も、変更がコミットされるかロールバックされるかを書いていません。デフォルトではどの接続を切る前にも拒否し、`unguaranteed` では変更をロールバックして警告を出します。何を変更とみなすかは下の `COMMIT` にあります。テスト `connect_reset_with_changes_through_odbc_usq058`。
+  - COMMIT も ROLLBACK も終えていない変更のある接続の `RESET` と `DISCONNECT` は点 `USQ058` です：`CONNECT`（bcj1764777205979）も `DISCONNECT`（iij1742952484981）も、変更がコミットされるかロールバックされるかを書いていません。デフォルトではどの接続を終える前にも拒否し、`unguaranteed` では変更をロールバックして警告を出します。その前に `COMMIT` か `ROLLBACK` を書くか、`SQL(AUTOCOMMIT)` を指定してください。何を変更とみなすかは下の `COMMIT` にあります。テスト `connect_reset_with_changes_through_odbc_usq058`、`disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048`、`disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467`、`disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981`。
   - 形式 1 か 2 のデータ ソースは DSN で、`=` を含むときは接続文字列です。`名前.パスワード` か `名前/パスワード` と書いたユーザーから、接続文字列のキーワード `UID`（名前）と `PWD`（パスワード）を作ります。
   - 名前としての `CURRENT`、`DEFAULT`、`ALL` は拒否します。ページは "are invalid" と言いますが、プログラムが何を得るかは言いません。
   - ドライバーが拒んだ `CONNECT` は拒否します。ページにはドライバーのエラーの -10000（fne1742952527671）と -19703 "Could not make connection"（hqm1742952528237）があり、どちらになるかは書かれていません。
   - SQL Server では `AS` の名前はデータベースでもあります（bcj1764777205979）。SQL Server で確かめるまで拒否します。
   - `WITH PROMPT` はどの形式でも、プログラムを動かす前に拒否します。
-- 名前、`DEFAULT` またはホスト変数の `SET CONNECTION` は、その接続を現在の接続にし、あとの文はそこへ行きます（SET CONNECTION、Visual COBOL 12.0 の yfj1742952516683、11.0 の HRDBRHESQL0W）。ほかの接続が開いたまま現在の接続を `RESET` したあとも、接続を選び直せます。テスト `set_connection_through_odbc_yfj1742952516683`。
+- `DISCONNECT`：名前（語、リテラル、ホスト変数）の接続、`CURRENT`（オペランドがないときも同じ）、`DEFAULT`、または `ALL` を終えます（Enterprise Developer 12.0 の iij1742952484981）。`CONNECT RESET` と同じように接続を終え、上の点も同じです。テスト `disconnect_through_odbc_iij1742952484981_hqm1742952528237`、`disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065`、`operands_of_disconnect_through_odbc_iij1742952484981`。
+  - 名前で終えるときは、現在の接続は要りません。どの接続でもない名前は -19702 で、ほかの接続はそのままです。
+  - ページにない `DISCONNECT ALL SQL` と、NULL のホスト変数は拒否します。
+- 名前、`DEFAULT` またはホスト変数の `SET CONNECTION` は、その接続を現在の接続にし、あとの文はそこへ行きます（SET CONNECTION、Visual COBOL 12.0 の yfj1742952516683、11.0 の HRDBRHESQL0W）。ほかの接続が開いたまま現在の接続を `RESET` または `DISCONNECT` したあとも、接続を選び直せます。テスト `set_connection_through_odbc_yfj1742952516683`。
   - どの接続でもない名前は点 `USQ072` です：-19701 と -19702 はどちらもプログラムが "refers to a connection which does not exist" ときのもので、どちらの 2 つのテキストにも "Connection name not found" があり、どちらが来るかを述べるページはありません（hqm1742952528237）。既定では何かを実行する前に拒否します。`unguaranteed` では -19701、"Connection name not found" に警告を付け、現在の接続はそのままです。
 - `COMMIT [WORK]` と `ROLLBACK [WORK]`。
   - 現在の接続に対する文で、上のオプションに従ってその接続のカーソルを閉じます。ほかの接続のカーソルは開いたままです。その `FETCH` は、`SET CONNECTION` の後でも次の行を返し、`ANSI92ENTRY` があっても -19519 にはなりません。そこで読み取りを終える必要があるプログラムは、`CLOSE` でカーソルを閉じます。テスト `commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683`。
@@ -580,7 +583,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - テキストはそのままドライバーに渡るので、エラーが `PREPARE` で来るか `EXECUTE` で来るかはドライバーが決めます。`SQLERRD(3)` とトランザクションの終わりはプログラムに書いた文と同じです。そこと同じく、問い合わせと書いたとおりに送る文だけを実行し、ほかはドライバーの前で拒否します。
   - `EXECUTE IMMEDIATE` の結果セットは破棄します："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。行のない結果セットは行を返さないので 0 です。+1 の SQLSTATE をページは示さず、行が来るかは文が動いたあとでしかわからないので、プログラムは +1 の後で SQLSTATE を参照するところで終わります。`TESTSQLSTATE` では文そのものが SQLSTATE に従うので、結果セットを返す文をドライバーが実行する前に拒否します（そのために `EXECUTE IMMEDIATE` はまずテキストを準備します）。
   - 空のテキストは -19957 "Statement text not found or empty"（hqm1742952528237）です。
-  - その接続を `CONNECT RESET` したあと、文の `EXECUTE` は点 `USQ131` で、常に拒否します。準備し直してください。
+  - その接続を `CONNECT RESET` または `DISCONNECT` したあと、文の `EXECUTE` は点 `USQ131` で、常に拒否します。準備し直してください。テスト `prepared_before_disconnect_through_odbc_usq131_iij1742952484981`。
   - 結果セットを返す文の `EXECUTE` は点 `USQ063` です：ページはできないと言うだけです。既定ではドライバーが実行する前に拒否し、`unguaranteed` では `EXECUTE IMMEDIATE` と同じく結果セットを破棄します。テスト `execute_of_a_query_through_odbc_usq063`。
   - 動的な文が持てないとページが言うものは点 `USQ064` です：`PREPARE` のテキストの `SELECT INTO`、ホスト変数、注釈、`EXECUTE IMMEDIATE` のテキストの `SELECT INTO`、ホスト変数、パラメーター マーカー、そしてホスト変数の数がパラメーター マーカーの数と違う `USING`。既定ではドライバーに尋ねる前に拒否し、`unguaranteed` ではそのままドライバーに渡します。テスト `dynamic_sql_through_odbc_usq064`。
   - 準備済みの文は `PREPARE` のときの接続に属します。別の接続が現在の接続のときの `EXECUTE` やそのカーソルの `OPEN` は点 `USQ065` で、どちらの接続で動くかをどのページも書いていないので、どのレベルでも拒否します。テスト `prepared_at_another_connection_through_odbc_usq065`。

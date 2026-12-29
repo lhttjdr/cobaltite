@@ -265,12 +265,12 @@ name = "unspecified.sql.openesql-run-ends-in-transaction"
 class = "unknown"
 scope = "MF"
 what = "the end of a run of OpenESQL through ODBC without AUTOCOMMIT, with changes which no COMMIT or ROLLBACK ended; Cobaltite rolls them back"
-searched = "Visual COBOL 12.0 OpenESQL: ROLLBACK gmp1742952484448, SET AUTOCOMMIT obl1742952483734, SQLCLRTRANS enc1742952483561, INIT ibk1742952485065, Database Connections nbj1742952474252, Embedded SQL statements wmr1742952513950; Visual COBOL 11.0 AUTOCOMMIT HRDBRHSQLO06, TRANSACTION GUID-89019343; Server Express 4.0 SP2 and Net Express 4.0 dbesql.htm, Server Express 2.0 dbembe.htm; docs/evidence/sql.md, points of EXEC SQL (ledger T0144)"
+searched = "Visual COBOL 12.0 OpenESQL: ROLLBACK gmp1742952484448, SET AUTOCOMMIT obl1742952483734, SQLCLRTRANS enc1742952483561, INIT ibk1742952485065, Database Connections nbj1742952474252, Embedded SQL statements wmr1742952513950, Embedding a TSQL Stored Procedure sbt1742952477048, AUTOCOMMIT fim1742952483467, the examples bmh1742952517431, yfj1742952516683, jmt1742952515913, xoy1742952517047 and fwb1742952468271; release notes of Visual COBOL 10.0 (02731137); Visual COBOL 11.0 AUTOCOMMIT HRDBRHSQLO06, TRANSACTION GUID-89019343; Server Express 4.0 SP2 and Net Express 4.0 dbesql.htm, Server Express 2.0 dbembe.htm; SQLDisconnect of the ODBC 3 reference refuses a connection with an open transaction (SQLSTATE 25000), so OpenESQL has to end it; docs/evidence/sql.md, changes without COMMIT at DISCONNECT, CONNECT RESET and the end of a run"
 values = ["rollback"]
 
 [USQ055.unguaranteed]
 value = "rollback"
-why = "INIT=PROT rolls back at an abnormal end (ibk1742952485065) and OpenESQL disconnects at the end of the program (nbj1742952474252), but no page says that the changes are rolled back, rather than committed, when a run ends normally; ODBC leaves it to the driver"
+why = "INIT=PROT rolls back at an abnormal end (ibk1742952485065) and OpenESQL disconnects at the end of the program (nbj1742952474252), but no page says that the changes are rolled back, rather than committed, when a run ends normally; that changes without COMMIT are not saved is said without naming what ends them (sbt1742952477048), and the release notes of Visual COBOL 10.0 call a rollback at a disconnect after a COMMIT unwarranted; one example is of use only if they stay (bmh1742952517431)"
 
 [USQ056]
 name = "unspecified.sql.block-text-bind-cut"
@@ -306,13 +306,13 @@ why = "the guides give no value for the fields reserved for future use (8.3.4.5,
 name = "unspecified.sql.openesql-connect-reset-in-transaction"
 class = "unknown"
 scope = "MF"
-what = "CONNECT RESET of OpenESQL through ODBC without AUTOCOMMIT of a connection with changes which no COMMIT or ROLLBACK ended; Cobaltite rolls them back"
-searched = "Visual COBOL 12.0 OpenESQL: CONNECT bcj1764777205979, DISCONNECT iij1742952484981 (Enterprise Developer 12.0), Database Connections nbj1742952474252, ROLLBACK gmp1742952484448, INIT ibk1742952485065; Visual COBOL 11.0 DISCONNECT HRDBRHESQL0D, AUTOCOMMIT HRDBRHSQLO06; Server Express 4.0 SP2 and Net Express 4.0 dbesql.htm, Server Express 2.0 dbembe.htm; SQLDisconnect of the ODBC 3 reference leaves a transaction to the driver (SQLSTATE 25000); docs/evidence/sql.md, points of EXEC SQL (ledger T0509)"
+what = "DISCONNECT or CONNECT RESET of OpenESQL through ODBC without AUTOCOMMIT of a connection with changes which no COMMIT or ROLLBACK ended; Cobaltite rolls them back"
+searched = "Visual COBOL 12.0 OpenESQL: CONNECT bcj1764777205979, DISCONNECT iij1742952484981 (Enterprise Developer 12.0), Database Connections nbj1742952474252, ROLLBACK gmp1742952484448, INIT ibk1742952485065, Embedding a TSQL Stored Procedure sbt1742952477048, AUTOCOMMIT fim1742952483467, SET AUTOCOMMIT obl1742952483734, the examples bmh1742952517431, yfj1742952516683, jmt1742952515913, xoy1742952517047 and fwb1742952468271; release notes of Visual COBOL 10.0 (02731137); Visual COBOL 11.0 DISCONNECT HRDBRHESQL0D, AUTOCOMMIT HRDBRHSQLO06; Server Express 4.0 SP2 and Net Express 4.0 dbesql.htm, Server Express 2.0 dbembe.htm; SQLDisconnect of the ODBC 3 reference refuses a connection with an open transaction (SQLSTATE 25000), so OpenESQL has to end it; docs/evidence/sql.md, changes without COMMIT at DISCONNECT, CONNECT RESET and the end of a run"
 values = ["rollback"]
 
 [USQ058.unguaranteed]
 value = "rollback"
-why = "the pages of CONNECT and DISCONNECT only say that the connection is reset and its cursors closed (bcj1764777205979, iij1742952484981), and SQLDisconnect of ODBC refuses a connection with a transaction open or leaves it to the driver; rolling back first is what INIT=PROT does at an abnormal end (ibk1742952485065)"
+why = "the pages of DISCONNECT and CONNECT only say that the connection is closed with its cursors (iij1742952484981, bcj1764777205979); that changes without COMMIT are not saved is said without naming the statement which ends them (sbt1742952477048), and the release notes of Visual COBOL 10.0 call a rollback at a disconnect after a COMMIT unwarranted; one example is of use only if they stay (bmh1742952517431)"
 
 [USQ059]
 name = "unspecified.sql.openesql-connection-error-text"

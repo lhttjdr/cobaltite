@@ -24,7 +24,7 @@ ODC-022	OPEN, then SYNCPOINT, which closes the cursor	ends the run: which SYNCPO
 ODC-023	AUTOCOMMIT, OPEN, DESCRIBE CURSOR	ends the run: which the commit of autocommit mode may have closed, as a FETCH there asks for its own answer	elf1742952514882 (ED 12.0 en)	read	read	read		no-test		n/a	n/a
 ODC-024	ODC-020, ODC-021 and ODC-023 with an answer for DESCRIBE CURSOR C1 INTO :SQLDA which has columns; with one which has sqlcode = -1	the columns; SQLCODE -1, the SQLDA as it was, and WHENEVER SQLERROR acts	ours: an answer written for the statement itself is taken, as for FETCH	read	read	read		no-test		n/a	n/a
 ODC-025	ODC-020 with ANSI92ENTRY	as ODC-020: the SQLSTATE of the page is for FETCH only	pih1742952490398 (ED 12.0 en)	read	read	read		no-test		n/a	n/a
-ODC-026	OPEN, DISCONNECT ALL, DESCRIBE CURSOR	SQLCODE -19701, the SQLDA as it was	hqm1742952528237 (vcedmessages 12.0 en)	read	read	read		no-test		n/a	n/a
+ODC-026	OPEN, DISCONNECT ALL, DESCRIBE CURSOR	SQLCODE -19701, the SQLDA as it was	hqm1742952528237 (VCM 12.0 en)	read	read	read		no-test		n/a	n/a
 ODC-027	Cursor opened at connection A, SET CONNECTION B, DISCONNECT CURRENT; DESCRIBE CURSOR	the columns: the cursor is at A	elf1742952514882 (ED 12.0 en)	read	read	read		no-test		n/a	n/a
 ODC-028	Two queries in the DECLARE, GET NEXT RESULT SET with 0, DESCRIBE CURSOR; the same after it gave 100	ends the run: the description has no answer for DESCRIBE CURSOR C1 INTO :SQLDA; the columns of the first query are not taken	ours: the answers have the columns of the first result set only	read	read	read		no-test		n/a	n/a
 ODC-029	ODC-028 with two answers for DESCRIBE CURSOR C1 INTO :SQLDA, one for before GET NEXT RESULT SET and one for after	each its own columns, in the order of the answers	elf1742952514882 (ED 12.0 en)	read	read	read		no-test		n/a	n/a
@@ -43,7 +43,7 @@ ODC-055	PostgreSQL: PREPARE S1 again after OPEN with other columns, DESCRIBE CUR
 ODC-056	PostgreSQL: never opened; closed by CLOSE; closed by COMMIT; with ANSI92ENTRY	refused with the words of the design; the SQLDA as it was	elf1742952514882 (ED 12.0 en)	read	no	no		no-test		n/a	n/a
 ODC-057	PostgreSQL: WITH HOLD, OPEN, COMMIT, DESCRIBE CURSOR, FETCH	the columns, then the row	elf1742952514882 (ED 12.0 en)	read	no	no		no-test		n/a	n/a
 ODC-058	PostgreSQL: cursor at connection A while B is the current one, without a COMMIT between	the columns at A	elf1742952514882 (ED 12.0 en)	read	no	no		no-test		n/a	n/a
-ODC-059	Through ODBC without any CONNECT	SQLCODE -19701, NULL connection name; needs no database	hqm1742952528237 (vcedmessages 12.0 en)	read	no	no		no-test		n/a	n/a
+ODC-059	Through ODBC without any CONNECT	SQLCODE -19701, NULL connection name; needs no database	hqm1742952528237 (VCM 12.0 en)	read	no	no		no-test		n/a	n/a
 ODC-060	PostgreSQL: a cursor open at A and one at B, B is the current one, CONNECT RESET; DESCRIBE CURSOR of each	the columns of the one at A; the one at B is refused: which CONNECT RESET closed	elf1742952514882 (ED 12.0 en); bcj1764777205979 (ED 12.0 en)	read	no	no		no-test		n/a	n/a
 ODC-061	PostgreSQL: two queries in the DECLARE; DESCRIBE CURSOR, GET NEXT RESULT SET, DESCRIBE CURSOR, GET NEXT RESULT SET with 100, DESCRIBE CURSOR	the columns of the first, then of the second query; then refused: which has no result set	elf1742952514882 (ED 12.0 en)	read	no	no		no-test		n/a	n/a
 ODC-062	PostgreSQL: cursor of a call of a procedure with an OUT parameter	refused as not yet: the row has the OUT parameters	elf1742952514882 (ED 12.0 en)	read	no	no		no-test		n/a	n/a

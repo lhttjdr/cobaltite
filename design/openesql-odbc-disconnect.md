@@ -14,7 +14,7 @@ Cases: [cases/openesql-odbc-disconnect.tsv](cases/openesql-odbc-disconnect.tsv),
 | bcj1764777205979 (ED 12.0 en) | `CONNECT RESET` "resets (disconnects)" a connection. Nothing about the open transaction |
 | sbt1742952477048 (VC 12.0 en) | What a program does not commit, by `COMMIT` or `SQL(AUTOCOMMIT)`, "is not saved to the data source"; the page does not name the statement which ends it |
 | fim1742952483467 (ED 12.0 en) | NOAUTOCOMMIT is the default |
-| hqm1742952528237 (vcedmessages 12.0 en) | -19702 for a connection which is not there |
+| hqm1742952528237 (VCM 12.0 en) | -19702 for a connection which is not there |
 
 No page says in so many words whether `DISCONNECT` commits or rolls back. The evidence points to a rollback; the search is in `docs/evidence/sql.md`, "OpenESQL: changes without COMMIT at DISCONNECT, CONNECT RESET and the end of a run".
 
@@ -37,7 +37,7 @@ The lowering, the runtime, Java, check, lint and the graph need no change: `DISC
 1. If there is no connection at all: -19702, "Attempt to close non-existent connection". This is before the operand is read, so a host variable is not asked for then.
 2. `disconnect_form` takes the text apart by `tokens`:
    - no operand, or `CURRENT`: `Reset::Current`; `ALL`: `Reset::All`; `DEFAULT`: `Reset::Default`;
-   - else one name, a word, a literal or a host variable: `Reset::Named(value(token, host)?.trim().to_uppercase())`. The words above are operands only without quotes. A literal or a host variable with `DEFAULT` names the connection `DEFAULT`, as in `SET CONNECTION`;
+   - else one name, a word, a literal or a host variable: `Reset::Named(value(token, host)?.trim().to_uppercase())`. The words above are operands only without quotes. Behind the name of a host variable its indicator may follow, the only way for it to be NULL. A literal or a host variable with `DEFAULT` names the connection `DEFAULT`, as in `SET CONNECTION`;
    - more than one word, which the grammar takes as `ALL SQL`: refused, see "Refusals".
 3. `ended_connections(s, reset, "DISCONNECT")`.
 
@@ -97,17 +97,17 @@ Only programs change which stop today at `DISCONNECT` with "not supported with a
 
 `CONNECT RESET` keeps its words and its steps but one: step 5 also takes the cursors which were already marked. This shows only with ANSI92ENTRY, at a `FETCH` after `CONNECT RESET` of a cursor which the commit of autocommit mode may have closed: it gives -19519 and 24000, where the program stops today with "which is not open".
 
-After `DISCONNECT` or `CONNECT RESET` of the current connection, `FETCH`, `CLOSE` and `GET NEXT RESULT SET` of a cursor at another one run, by the gate of [openesql-describe-cursor.md](openesql-describe-cursor.md), "Through ODBC", step 1. ODD-031 rests on it: the one of the two designs which is coded first changes the gate.
+After `DISCONNECT` or `CONNECT RESET` of the current connection, `FETCH`, `CLOSE` and `GET NEXT RESULT SET` of a cursor at another one run, by the gate of [openesql-describe-cursor.md](openesql-describe-cursor.md), "Through ODBC", step 1. ODD-031 rests on it (`SqlAction::at_its_cursor`).
 
 No program which runs today stops.
 
 ## Tests
 
-- In `crates/cobaltite-interp/tests/sql/cases.rs`, by the model of `connect_reset_with_changes_through_odbc_usq058`, with the page IDs iij1742952484981, bcj1764777205979, sbt1742952477048 and fim1742952483467 in the names or comments.
-- `not_done_through_odbc_yet_hrdbrhsqlo0b` loses its line of `DISCONNECT ALL`. `statements_without_a_connection_through_odbc_hqm1742952528237` stays as it is.
+- In `crates/cobaltite-interp/tests/sql/cases.rs`, beside `connect_reset_with_changes_through_odbc_usq058`, with the page IDs iij1742952484981, bcj1764777205979, sbt1742952477048 and fim1742952483467 in the names or comments.
+- `statements_without_a_connection_through_odbc_hqm1742952528237` has `DISCONNECT` without a connection.
 - `disconnect_form` has a unit test in `odbc.rs`, without a database.
 - `connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237` also asks that the notice of USQ058 names sbt1742952477048.
-- The rows with "PostgreSQL:" in front need a real PostgreSQL (`tools/odbc-test.sh`); without one they say that they were skipped. What ODD-014, ODD-016 and ODD-028 expect of the server comes from reading psqlODBC, not from a run.
+- The rows with "PostgreSQL:" in front need a real PostgreSQL (`tools/odbc-test.sh`); without one they say that they were skipped. That nothing is closed before a refusal (ODD-009, ODD-012, ODD-022) shows only in the code: the run ends there.
 
 ## Docs which change with the code
 

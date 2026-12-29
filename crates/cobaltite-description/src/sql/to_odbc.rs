@@ -1,6 +1,6 @@
 //! What a database of OpenESQL through ODBC gives to a statement, made into an [`Answer`], so that
 //! the rest is done as with the answers of a description of the input (input.md, "A database
-//! through ODBC"). The statements which are done so far: the forms of CONNECT, COMMIT and
+//! through ODBC"). The statements which are done so far: the forms of CONNECT, DISCONNECT, COMMIT and
 //! ROLLBACK, SET CONNECTION, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the
 //! cursors of a query, with FETCH NEXT, PRIOR, FIRST and LAST of those which scroll; of dynamic SQL
 //! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries; CALL and
@@ -185,8 +185,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if matches!(s.action, SqlAction::Execute) && first == "CONNECT" {
             return self.odbc_connect(s, values);
         }
-        // Before what needs a current connection, as it chooses one, also after CONNECT RESET of the
-        // current one while others are open.
+        // Before what needs a current connection, as a name needs none.
+        if matches!(s.action, SqlAction::Execute) && first == "DISCONNECT" {
+            return self.odbc_disconnect(s, values);
+        }
+        // Before what needs a current connection, as it chooses one, also after CONNECT RESET or DISCONNECT of
+        // the current one while others are open.
         if matches!(s.action, SqlAction::Execute) && first == "SET" && w.get(1).is_some_and(|x| x == "CONNECTION") {
             return self.odbc_set_connection(s, values);
         }
@@ -199,16 +203,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // does not exist. The most likely cause is attempting to execute an Embedded SQL statement
         // before a CONNECT has executed successfully, or after all connections have been
         // disconnected" (SQLCODE Values, hqm1742952528237). After CONNECT RESET of the current
-        // connection while others are open, no page says which one is then current, if any.
-        // DISCONNECT "closes the connection(s) to a database" (iij1742952484981), so without one it is
-        // -19702, "Attempt to close non-existent connection", as CONNECT RESET is.
+        // connection, or DISCONNECT, while others are open, no page says which one is then current, if any. A
+        // statement at its open cursor goes to the connection of the cursor, whichever is current.
         if self.session.odbc.as_deref().is_none_or(|o| o.names().is_empty()) {
-            return match first {
-                "DISCONNECT" => self.own_code(s, -19702, "Attempt to close non-existent connection"),
-                _ => self.own_code(s, -19701, "NULL connection name"),
-            };
+            return self.own_code(s, -19701, "NULL connection name");
         }
-        if self.session.odbc.as_deref().is_some_and(|o| o.current().is_none()) {
+        if !s.action.at_its_cursor() && self.session.odbc.as_deref().is_some_and(|o| o.current().is_none()) {
             return self.no_current(&text);
         }
         if tables_not_done {
@@ -256,7 +256,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             Ok((t, params))
         };
-        let key = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. }).then(|| self.cursor_key());
+        let key = (matches!(s.action, SqlAction::Open { .. }) || s.action.at_its_cursor()).then(|| self.cursor_key());
         let cursor = key.as_ref().map(|(source, name)| format!("{source} {name}"));
         let o = s.open_esql.unwrap_or_default();
         match &s.action {
@@ -447,7 +447,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::ExecutePrepared { name } => {
                 let dynamic = other.expect("the text of the prepared statement is found before it comes here (`prepared`)");
                 let key = format!("{} {name}", self.program.source);
-                // CONNECT RESET forgets the statements prepared at the connections it resets, so that
+                // CONNECT RESET and DISCONNECT forget the statements prepared at the connections they end, so that
                 // EXECUTE of one is refused as not prepared before it comes here.
                 let Some((columns, at)) = self.session.odbc.as_deref().and_then(|db| db.prepared(&key)) else {
                     return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
@@ -1431,61 +1431,86 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Err(OdbcError::Environment(why)) => wrong(format!("{why}: {text}")),
                 }
             }
-            Connect::Reset(reset) => {
-                if matches!(reset, Reset::Current) && self.odbc().current().is_none() && !self.odbc().names().is_empty() {
-                    return self.no_current(&text);
-                }
-                let names = match reset {
-                    Reset::Current => self.odbc().current().into_iter().collect(),
-                    Reset::Default => Some("DEFAULT".to_string()).filter(|n| self.odbc().has(n)).into_iter().collect(),
-                    Reset::All => self.odbc().names(),
-                };
-                // -19702, "Attempt to close non-existent connection" (hqm1742952528237).
-                if names.is_empty() {
-                    return self.own_code(s, -19702, "Attempt to close non-existent connection");
-                }
-                // A connection with changes which no COMMIT or ROLLBACK ended: no page says whether
-                // CONNECT RESET commits them or rolls them back (CONNECT bcj1764777205979,
-                // DISCONNECT iij1742952484981, Database Connections nbj1742952474252), so this is
-                // the point USQ058, refused before any connection is reset; accepted, they are
-                // rolled back (`Odbc::disconnect`).
-                let db = self.session.odbc.as_deref().expect("it is opened");
-                let pending: Vec<(String, Changes)> = names.iter().filter_map(|n| db.changes(n).map(|c| (n.clone(), c))).collect();
-                if !pending.is_empty() {
-                    let place = format!("not supported: CONNECT RESET with {}, as no page of OpenESQL says whether CONNECT RESET commits or rolls them back: {text}", odbc::uncommitted(&pending));
-                    match self.decide("USQ058") {
-                        Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
-                        decision => return wrong(refused_at(decision, place)),
-                    }
-                }
-                let mut last = Ok(Called::default());
-                for n in names {
-                    last = self.odbc().disconnect(&n);
-                    if last.is_err() {
-                        break;
-                    }
-                }
-                // The cursors of a connection which is gone are closed with it, which FETCH and
-                // CLOSE then refuse, as for those which COMMIT closed.
-                let gone: Vec<(usize, String)> = self.session.open.iter().filter(|(_, o)| o.ended_by.is_none()).map(|(k, _)| k.clone()).collect();
-                for key in gone {
-                    if !self.odbc().is_open(&format!("{} {}", key.0, key.1)) {
-                        if let Some(o) = self.session.open.get_mut(&key) {
-                            (o.ended_by, o.closed) = (Some("CONNECT RESET"), true);
-                        }
-                    }
-                }
-                // So are its prepared statements: EXECUTE of one is then refused as not prepared,
-                // as no page says what it gives.
-                let db = self.session.odbc.as_deref().expect("it is opened");
-                let unprepared: Vec<(usize, String)> = self.session.prepared.keys().filter(|(source, name)| db.prepared(&format!("{source} {name}")).is_none()).cloned().collect();
-                for key in unprepared {
-                    self.session.prepared.remove(&key);
-                    self.unprepared(key, "CONNECT RESET");
-                }
-                self.called(s, last, None)
+            Connect::Reset(reset) => self.ended_connections(s, reset, "CONNECT RESET"),
+        }
+    }
+
+    /// DISCONNECT [name | ALL | CURRENT | DEFAULT] (iij1742952484981 of Enterprise Developer 12.0). Without any connection it is
+    /// -19702, "Attempt to close non-existent connection" (hqm1742952528237), whatever it names.
+    fn odbc_disconnect(&mut self, s: &Sql<M::Place>, values: &[(String, Option<String>)]) -> Done<Answer> {
+        if self.session.odbc.as_deref().is_none_or(|o| o.names().is_empty()) {
+            return self.own_code(s, -19702, "Attempt to close non-existent connection");
+        }
+        let host = |name: &str| -> Result<String, String> {
+            match values.iter().find(|(n, _)| n.trim_start_matches(':').eq_ignore_ascii_case(name)) {
+                Some((_, Some(v))) => Ok(v.clone()),
+                Some((_, None)) => Err(format!("the host variable {name} of DISCONNECT is NULL")),
+                None => Err(format!("the host variable {name} of DISCONNECT is not one of the statement")),
+            }
+        };
+        match odbc::disconnect_form(&s.text, &host) {
+            Ok(which) => self.ended_connections(s, which, "DISCONNECT"),
+            Err(why) => wrong(format!("not supported: {why}: {}", short(&s.text))),
+        }
+    }
+
+    /// Ends the connections `which` for the statement `by`, CONNECT RESET (bcj1764777205979 of Visual COBOL 12.0) or DISCONNECT
+    /// (iij1742952484981), with all their cursors and prepared statements. Design: design/openesql-odbc-disconnect.md.
+    fn ended_connections(&mut self, s: &Sql<M::Place>, which: Reset, by: &'static str) -> Done<Answer> {
+        let text = short(&s.text);
+        if which == Reset::Current && self.odbc().current().is_none() && !self.odbc().names().is_empty() {
+            return self.no_current(&text);
+        }
+        let mut names: Vec<String> = match which {
+            Reset::Current => self.odbc().current().into_iter().collect(),
+            Reset::Default => Some("DEFAULT".to_string()).filter(|n| self.odbc().has(n)).into_iter().collect(),
+            Reset::Named(name) => Some(name).filter(|n| self.odbc().has(n)).into_iter().collect(),
+            Reset::All => self.odbc().names(),
+        };
+        names.sort();
+        // -19702, "Attempt to close non-existent connection" (hqm1742952528237).
+        if names.is_empty() {
+            return self.own_code(s, -19702, "Attempt to close non-existent connection");
+        }
+        // Connections with changes which no COMMIT or ROLLBACK ended: the point USQ058, decided once and refused before any
+        // connection ends; accepted, the changes are rolled back (`Odbc::disconnect`).
+        let db = self.session.odbc.as_deref().expect("it is opened");
+        let pending: Vec<(String, Changes)> = names.iter().filter_map(|n| db.changes(n).map(|c| (n.clone(), c))).collect();
+        if !pending.is_empty() {
+            let place = format!("not supported: {by} with {}, as no page of OpenESQL says whether {by} commits or rolls them back: {text}", odbc::uncommitted(&pending));
+            match self.decide("USQ058") {
+                Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
+                decision => return wrong(refused_at(decision, place)),
             }
         }
+        // "All cursors opened for that connection are automatically closed" (iij1742952484981), also those WITH HOLD and those which
+        // a COMMIT, a ROLLBACK or the commit of autocommit mode only may have closed. The driver knows their connection until it ends.
+        let at_driver = |(source, name): &(usize, String)| format!("{source} {name}");
+        let db = self.session.odbc.as_deref().expect("it is opened");
+        let theirs: Vec<(usize, String)> = self.session.open.keys().filter(|key| db.cursor_of(&at_driver(key)).is_some_and(|(at, _)| names.contains(&at))).cloned().collect();
+        let mut last = Ok(Called::default());
+        for n in &names {
+            last = self.odbc().disconnect(n);
+            if last.is_err() {
+                break;
+            }
+        }
+        for key in theirs {
+            if self.odbc().is_open(&at_driver(&key)) {
+                continue;
+            }
+            if let Some(o) = self.session.open.get_mut(&key) {
+                (o.ended_by, o.closed) = (Some(by), true);
+            }
+        }
+        // So are their prepared statements: a use of one is the point USQ131.
+        let db = self.session.odbc.as_deref().expect("it is opened");
+        let unprepared: Vec<(usize, String)> = self.session.prepared.keys().filter(|key| db.prepared(&at_driver(key)).is_none()).cloned().collect();
+        for key in unprepared {
+            self.session.prepared.remove(&key);
+            self.unprepared(key, by);
+        }
+        self.called(s, last, None)
     }
 
     /// SET CONNECTION: the connection which it names becomes the current one (SET CONNECTION,
@@ -1554,7 +1579,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What a statement which goes as written (`w`), executed with what the call gave (whether it
     /// was SQL_NO_DATA, and the rows), changed at the current connection, for the end of the run
-    /// and CONNECT RESET (USQ055, USQ058). A definition, and an INSERT, UPDATE or DELETE which
+    /// and of a connection (USQ055, USQ058). A definition, and an INSERT, UPDATE or DELETE which
     /// changed rows, changed something; one of no row only may have, by a trigger
     /// (`Odbc::changes`). A definition with MySQL commits after it ([`Self::commits_implicitly`];
     /// before it nothing was open, [`Self::commit_allowed`]), so nothing is then open.
@@ -2538,8 +2563,8 @@ pub(super) fn no_connection_of_the_name(by: &str, name: &str, text: &str) -> Str
     )
 }
 
-/// Why a statement is refused after CONNECT RESET of the current connection while others are still
-/// open: -19701 is for a program which refers to a connection "after all connections have been
+/// Why a statement is refused after CONNECT RESET or DISCONNECT of the current connection while others are
+/// still open: -19701 is for a program which refers to a connection "after all connections have been
 /// disconnected" (SQLCODE Values, hqm1742952528237), and no page says which connection is current
 /// after the current one is disconnected and others are not.
 pub(super) fn no_current(text: &str) -> String {

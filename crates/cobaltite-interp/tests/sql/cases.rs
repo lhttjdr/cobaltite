@@ -15605,6 +15605,279 @@ fn connect_reset_with_changes_through_odbc_usq058() {
     assert_eq!(odbc_outcome(&toml, nothing, &c), ("+0000000100\n+0000\n+0000000000\n".into(), Ok(0)));
 }
 
+/// Two connections of the tests of DISCONNECT, A and B, the current one.
+const A_AND_B: &str = "SQL{CONNECT USING :CS AS A} SQL{CONNECT USING :CS AS B}";
+
+/// DISCONNECT through ODBC (iij1742952484981 of Enterprise Developer 12.0): without an operand, CURRENT, DEFAULT and ALL end the one
+/// connection, after which a statement is -19701 and another DISCONNECT -19702 (hqm1742952528237 of the messages); a name, as a
+/// word, a literal or a host variable, ends that connection, whichever is current; one of none is -19702 and changes nothing. After
+/// the end of the current one while another is left, the point USQ130 until SET CONNECTION. DISCONNECT ALL leaves nothing for the
+/// end of the run (USQ055).
+#[test]
+fn disconnect_through_odbc_iij1742952484981_hqm1742952528237() {
+    let Some(c) = odbc_connection("disconnect_through_odbc_iij1742952484981_hqm1742952528237") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |procedure: &str| odbc_outcome(&toml, procedure, &c);
+    cobaltite_rules::unspecified::take_reached();
+    for end in ["DISCONNECT", "DISCONNECT CURRENT", "DISCONNECT DEFAULT", "DISCONNECT ALL"] {
+        let one = format!(
+            "SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} SQL{{SELECT 1 INTO :N}} SQL{{COMMIT}} SQL{{{end}}} DISPLAY SQLCODE.
+            SQL{{DELETE FROM CBL_ODBC_NONE}} DISPLAY SQLCODE. SQL{{{end}}} DISPLAY SQLCODE."
+        );
+        assert_eq!(run(&one), ("+0000000000\n-0000019701\n-0000019702\n".into(), Ok(0)), "{end}");
+    }
+    // The table is only at B, so the query runs there.
+    let at_b = format!("{A_AND_B} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_Q0 (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_Q0 VALUES (7)}} SQL{{COMMIT}}");
+    let query = "SQL{SELECT K INTO :N FROM CBL_ODBC_Q0} DISPLAY SQLCODE N.";
+    for name in ["a", "'a'", ":NAME"] {
+        let named = format!("MOVE 'a' TO NAME. {at_b} SQL{{DISCONNECT {name}}} DISPLAY SQLCODE. {query} SQL{{DISCONNECT A}} DISPLAY SQLCODE. SQL{{DISCONNECT ALL}} DISPLAY SQLCODE.");
+        assert_eq!(run(&named), ("+0000000000\n+0000000000+0007\n-0000019702\n+0000000000\n".into(), Ok(0)), "{name}");
+    }
+    for name in ["NONE", "DEFAULT"] {
+        let none = format!("{at_b} SQL{{DISCONNECT {name}}} DISPLAY SQLCODE. {query} SQL{{DISCONNECT B}} DISPLAY SQLCODE. SQL{{DISCONNECT A}} DISPLAY SQLCODE.");
+        assert_eq!(run(&none), ("-0000019702\n+0000000000+0007\n+0000000000\n+0000000000\n".into(), Ok(0)), "{name}");
+    }
+    for then in ["DISCONNECT CURRENT", "DISCONNECT", "SELECT 1 INTO :N"] {
+        for level in [None, Some("USQ130=unguaranteed")] {
+            let procedure = format!("{A_AND_B} SQL{{DISCONNECT B}} DISPLAY SQLCODE. SQL{{{then}}} DISPLAY 'AFTER'.");
+            let (out, result) = match level {
+                None => run(&procedure),
+                Some(l) => with_unspecified(l, || run(&procedure)),
+            };
+            let failed = result.unwrap_err();
+            assert_eq!(out, "+0000000000\n", "{then}");
+            assert!(failed.contains("not supported: a statement after the current connection ended while others are open") && failed.contains(&unspecified_text("USQ130", level)), "{then}: {failed}");
+        }
+    }
+    let chosen = format!("{A_AND_B} SQL{{DISCONNECT B}} SQL{{SET CONNECTION A}} SQL{{DISCONNECT CURRENT}} DISPLAY SQLCODE. SQL{{DISCONNECT}} DISPLAY SQLCODE.");
+    assert_eq!(run(&chosen), ("+0000000000\n-0000019702\n".into(), Ok(0)));
+    let all = format!("{A_AND_B} SQL{{SELECT 1 INTO :N}} SQL{{DISCONNECT ALL}} DISPLAY SQLCODE.");
+    assert_eq!(run(&all), ("+0000000000\n".into(), Ok(0)));
+    assert!(cobaltite_rules::unspecified::take_reached().is_empty());
+}
+
+/// DISCONNECT ALL ends the automatic connection of INIT too (iij1742952484981; INIT, ibk1742952485065 of Visual COBOL 12.0).
+#[test]
+fn disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065() {
+    if odbc_connection("disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065").is_none() {
+        return;
+    }
+    let dsn = std::env::var("COBALTITE_ODBC_DSN").expect("COBALTITE_ODBC_DSN, the data source of tools/odbc-test.sh");
+    let init = format!("SQL(INIT DB={dsn} PASS=cobaltite.cobaltite)");
+    let procedure = "SQL{SELECT 5 INTO :N} DISPLAY SQLCODE N. SQL{COMMIT} SQL{DISCONNECT ALL} DISPLAY SQLCODE. SQL{DELETE FROM CBL_ODBC_NONE} DISPLAY SQLCODE.";
+    assert_eq!(with_sql_directive(&init, "[database]\nkind = \"postgresql\"", procedure), ("+0000000000+0005\n+0000000000\n-0000019701\n".into(), Ok(0)));
+}
+
+/// What DISCONNECT does not take is refused, and nothing is closed (iij1742952484981): more than one word, a host variable which is
+/// NULL. Without any connection it is -19702 before that (hqm1742952528237). SET AUTOCOMMIT is not done through ODBC, so no
+/// connection has a mode of its own there which a DISCONNECT with a host variable could leave unknown.
+#[test]
+fn operands_of_disconnect_through_odbc_iij1742952484981() {
+    let toml = "[database]\nkind = \"postgresql\"";
+    for operand in ["", "ALL", "C1", ":NAME:I"] {
+        let without = format!("MOVE -1 TO I. SQL{{DISCONNECT {operand}}} DISPLAY SQLCODE.");
+        assert_eq!(odbc_outcome(toml, &without, "DSN=NONE"), ("-0000019702\n".into(), Ok(0)), "{operand}");
+    }
+    let Some(c) = odbc_connection("operands_of_disconnect_through_odbc_iij1742952484981") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    for (operand, why) in [
+        (":NAME:I", "not supported: the host variable NAME of DISCONNECT is NULL: DISCONNECT"),
+        ("ALL SQL", "not supported: DISCONNECT with more than one word behind it, as the page has only a name, ALL, CURRENT or DEFAULT (iij1742952484981): DISCONNECT ALL SQL"),
+    ] {
+        let (out, result) = odbc_outcome(&toml, &format!("MOVE -1 TO I. {A_AND_B} DISPLAY 'BEFORE'. SQL{{DISCONNECT {operand}}} DISPLAY 'AFTER'."), &c);
+        let failed = result.unwrap_err();
+        assert!(out == "BEFORE\n" && failed.contains(why), "{operand}: {out}{failed}");
+    }
+    let own_mode = format!("MOVE 'A' TO NAME. {A_AND_B} SQL{{SET CONNECTION A}} DISPLAY 'BEFORE'. SQL{{SET AUTOCOMMIT ON}} SQL{{DISCONNECT :NAME}} DISPLAY 'AFTER'.");
+    let (out, result) = odbc_outcome(&toml, &own_mode, &c);
+    let failed = result.unwrap_err();
+    assert!(out == "BEFORE\n" && failed.contains("not supported with a database through ODBC yet: this statement: SET AUTOCOMMIT ON"), "{out}{failed}");
+}
+
+/// "All cursors opened for that connection are automatically closed" (DISCONNECT, iij1742952484981 of Enterprise Developer 12.0): also one
+/// WITH HOLD, and one which a COMMIT or the commit of autocommit mode only may have closed, by CONNECT RESET too (bcj1764777205979).
+/// FETCH of one is refused as not open, and with ANSI92ENTRY -19519 and 24000 (pih1742952490398). A cursor of another connection
+/// goes on, also when the one which ended was the current one: FETCH, GET NEXT RESULT SET and CLOSE go to the connection of the cursor.
+#[test]
+fn cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398() {
+    let Some(c) = odbc_connection("cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |directive: &str, procedure: &str| odbc_directive_outcome(directive, &toml, procedure, &c);
+    let rows = "SELECT 1 AS K UNION ALL SELECT 2 UNION ALL SELECT 3 ORDER BY K";
+    let cursors = format!("SQL{{DECLARE C1 CURSOR FOR {rows}}} SQL{{DECLARE C2 CURSOR WITH HOLD FOR {rows}}} SQL{{DECLARE C3 CURSOR FOR {rows}}}");
+    let not_open = |cursor: &str| format!("not supported: FETCH of the cursor {cursor}, which is not open, as the pages of OpenESQL give its SQLSTATE only with ANSI92ENTRY");
+    let begin = format!(
+        "{cursors} SQL{{CONNECT USING :CS AS A}} SQL{{OPEN C1}} SQL{{OPEN C2}} SQL{{CONNECT USING :CS AS B}} SQL{{OPEN C3}} SQL{{FETCH C3 INTO :N}} DISPLAY SQLCODE N.
+        SQL{{DISCONNECT A}} DISPLAY SQLCODE. SQL{{FETCH C3 INTO :N}} DISPLAY SQLCODE N."
+    );
+    let begun = "+0000000000+0001\n+0000000000\n+0000000000+0002\n";
+    for cursor in ["C1", "C2"] {
+        let (out, result) = run("SQL", &format!("{begin} SQL{{FETCH {cursor} INTO :N}} DISPLAY 'AFTER'."));
+        assert_eq!(out, begun, "{result:?}");
+        assert!(result.as_ref().unwrap_err().contains(&not_open(cursor)), "{result:?}");
+    }
+    let ansi92 = format!("{begin} SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{FETCH C2 INTO :N}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{DISCONNECT ALL}} DISPLAY SQLCODE.");
+    assert_eq!(run("SQL(ANSI92ENTRY)", &ansi92), (format!("{begun}-0000019519 24000\n-0000019519 24000\n+0000000000\n"), Ok(0)));
+    // OPEN with AUTOCOMMIT, and COMMIT, mark the cursor before its connection ends.
+    for end in ["DISCONNECT A", "DISCONNECT", "CONNECT RESET"] {
+        let opened = |commit: &str| format!("{cursors} {A_AND_B} SQL{{SET CONNECTION A}} SQL{{OPEN C1}} {commit} SQL{{{end}}} DISPLAY SQLCODE. SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' SQLSTATE.");
+        assert_eq!(run("SQL(AUTOCOMMIT ANSI92ENTRY)", &opened("")), ("+0000000000\n-0000019519 24000\n".into(), Ok(0)), "{end}");
+        for (directive, commit) in [("SQL(AUTOCOMMIT)", ""), ("SQL", "SQL{COMMIT}")] {
+            let (out, result) = run(directive, &opened(commit));
+            assert!(out == "+0000000000\n" && result.as_ref().unwrap_err().contains(&not_open("C1")), "{directive} {end}: {out}{result:?}");
+        }
+    }
+    for end in ["DISCONNECT", "DISCONNECT B", "CONNECT RESET"] {
+        let other = format!(
+            "{cursors} SQL{{CONNECT USING :CS AS A}} SQL{{OPEN C1}} SQL{{OPEN C2}} SQL{{CONNECT USING :CS AS B}} SQL{{{end}}} DISPLAY SQLCODE.
+            SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE N. SQL{{CLOSE C1}} DISPLAY SQLCODE.
+            SQL{{GET NEXT RESULT SET FOR C2}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{DISCONNECT A}} DISPLAY SQLCODE."
+        );
+        assert_eq!(run("SQL", &other), ("+0000000000\n+0000000000+0001\n+0000000000\n+0000000100 02000\n+0000000000\n".into(), Ok(0)), "{end}");
+    }
+}
+
+/// A statement whose connection DISCONNECT ended after its PREPARE is the point USQ131, refused at every level, also after a CONNECT
+/// of the same name (iij1742952484981 of Enterprise Developer 12.0); prepared again it runs.
+#[test]
+fn prepared_before_disconnect_through_odbc_usq131_iij1742952484981() {
+    let Some(c) = odbc_connection("prepared_before_disconnect_through_odbc_usq131_iij1742952484981") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let prepare = "MOVE 'CREATE TEMPORARY TABLE CBL_ODBC_Q1 (K INTEGER)' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.";
+    let begin = format!("SQL{{CONNECT USING :CS AS A}} {prepare} SQL{{DISCONNECT A}} DISPLAY SQLCODE. SQL{{CONNECT USING :CS AS A}}");
+    for level in [None, Some("USQ131=unguaranteed")] {
+        let procedure = format!("{begin} SQL{{EXECUTE S1}} DISPLAY 'AFTER'.");
+        let (out, result) = match level {
+            None => odbc_outcome(&toml, &procedure, &c),
+            Some(l) => with_unspecified(l, || odbc_outcome(&toml, &procedure, &c)),
+        };
+        let failed = result.unwrap_err();
+        assert_eq!(out, "+0000000000\n+0000000000\n");
+        assert!(failed.contains("DISCONNECT ended the connection of the statement S1 after its PREPARE") && failed.contains(&unspecified_text("USQ131", level)), "{failed}");
+    }
+    let again = format!("{begin} {prepare} SQL{{EXECUTE S1}} DISPLAY SQLCODE. SQL{{ROLLBACK}} SQL{{DISCONNECT}} DISPLAY SQLCODE.");
+    assert_eq!(odbc_outcome(&toml, &again, &c), ("+0000000000\n".repeat(5), Ok(0)));
+}
+
+/// USQ058 for DISCONNECT as for CONNECT RESET: changes which no COMMIT or ROLLBACK ended, of which neither page speaks (iij1742952484981,
+/// bcj1764777205979 of Enterprise Developer 12.0); that they are "not saved to the data source" is said without the statement which ends
+/// them (sbt1742952477048 of Visual COBOL 12.0). By default it is refused before any connection ends, and names the connections which
+/// have some; at `unguaranteed` the changes are rolled back with one notice. A definition is such a change.
+#[test]
+fn disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048() {
+    let Some(c) = odbc_connection("disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |procedure: &str| odbc_outcome(&toml, procedure, &c);
+    let dropped = "SQL{DROP TABLE IF EXISTS CBL_ODBC_Q2} SQL{DROP PROCEDURE IF EXISTS CBL_ODBC_Q3}";
+    let setup = format!("SQL{{CONNECT USING :CS}} {dropped} SQL{{CREATE TABLE CBL_ODBC_Q2 (K INTEGER)}} SQL{{COMMIT}} SQL{{DISCONNECT}} DISPLAY SQLCODE.");
+    assert_eq!(run(&setup), ("+0000000000\n".into(), Ok(0)));
+    let rows = || run("SQL{CONNECT USING :CS} SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_Q2} DISPLAY N. SQL{DISCONNECT}.");
+    let procedures = || run("SQL{CONNECT USING :CS} SQL{SELECT COUNT(*) INTO :N FROM PG_PROC WHERE PRONAME = 'cbl_odbc_q3'} DISPLAY N. SQL{DISCONNECT}.");
+    let none = || ("+0000\n".to_string(), Ok(0));
+    let refused = |by: &str, on: &str| format!("not supported: {by} with changes which no COMMIT or ROLLBACK ended, on the connection {on}, as no page of OpenESQL says whether {by} commits or rolls them back: ");
+    for (by, end) in [("DISCONNECT", "DISCONNECT"), ("DISCONNECT", "DISCONNECT ALL"), ("DISCONNECT", "DISCONNECT A"), ("CONNECT RESET", "CONNECT RESET"), ("CONNECT RESET", "CONNECT RESET ALL")] {
+        let procedure = format!("SQL{{CONNECT USING :CS AS A}} SQL{{INSERT INTO CBL_ODBC_Q2 VALUES (1)}} DISPLAY SQLCODE. SQL{{{end}}} DISPLAY SQLCODE.");
+        let (out, result) = run(&procedure);
+        let failed = result.unwrap_err();
+        assert_eq!(out, "+0000000000\n", "{end}");
+        assert!(failed.contains(&refused(by, "A")) && failed.contains(&unspecified_text("USQ058", None)), "{end}: {failed}");
+        assert_eq!(rows(), none(), "{end}");
+        cobaltite_interp::reached();
+        cobaltite_rules::unspecified::take_reached();
+        assert_eq!(with_unspecified("USQ058=unguaranteed", || run(&procedure)), ("+0000000000\n+0000000000\n".into(), Ok(0)), "{end}");
+        let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+        assert_eq!(noticed, ["USQ058"], "{end}");
+        assert_eq!(rows(), none(), "{end}");
+    }
+    // Only B has changes: the message names it alone.
+    let (out, result) = run(&format!("{A_AND_B} SQL{{INSERT INTO CBL_ODBC_Q2 VALUES (1)}} DISPLAY SQLCODE. SQL{{DISCONNECT ALL}} DISPLAY 'AFTER'."));
+    let failed = result.unwrap_err();
+    assert!(out == "+0000000000\n" && failed.contains(&refused("DISCONNECT", "B")), "{out}{failed}");
+    // Both: one notice for the statement.
+    let both = format!("SQL{{CONNECT USING :CS AS A}} SQL{{INSERT INTO CBL_ODBC_Q2 VALUES (1)}} SQL{{CONNECT USING :CS AS B}} SQL{{INSERT INTO CBL_ODBC_Q2 VALUES (2)}} SQL{{DISCONNECT ALL}} DISPLAY SQLCODE.");
+    let failed = run(&both).1.unwrap_err();
+    assert!(failed.contains("not supported: DISCONNECT with changes which no COMMIT or ROLLBACK ended, on the connections A, B, as no page"), "{failed}");
+    cobaltite_interp::reached();
+    assert_eq!(with_unspecified("USQ058=unguaranteed", || run(&both)), ("+0000000000\n".into(), Ok(0)));
+    assert_eq!(cobaltite_interp::reached().reached.len(), 1);
+    assert_eq!(rows(), none());
+    // A definition (sbt1742952477048).
+    let made = "SQL{CONNECT USING :CS} SQL{CREATE PROCEDURE CBL_ODBC_Q3() LANGUAGE SQL AS 'SELECT 1'} DISPLAY SQLCODE. SQL{DISCONNECT CURRENT} DISPLAY SQLCODE.";
+    let (out, result) = run(made);
+    let failed = result.unwrap_err();
+    assert!(out == "+0000000000\n" && failed.contains(&refused("DISCONNECT", "DEFAULT")), "{out}{failed}");
+    assert_eq!(with_unspecified("USQ058=unguaranteed", || run(made)), ("+0000000000\n+0000000000\n".into(), Ok(0)));
+    assert_eq!(procedures(), none());
+    assert_eq!(odbc_directive_outcome("SQL(AUTOCOMMIT)", &toml, made, &c), ("+0000000000\n+0000000000\n".into(), Ok(0)));
+    assert_eq!(procedures(), ("+0001\n".into(), Ok(0)));
+    assert_eq!(run(&format!("SQL{{CONNECT USING :CS}} {dropped} SQL{{COMMIT}} SQL{{DISCONNECT}} DISPLAY SQLCODE.")), ("+0000000000\n".into(), Ok(0)));
+}
+
+/// DISCONNECT without anything to roll back is 0 and no point (iij1742952484981 of Enterprise Developer 12.0): after COMMIT and after
+/// ROLLBACK; with AUTOCOMMIT, ESQLVERSION=2.0 and TRANSACTION=AUTO (fim1742952483467); and where PostgreSQL says that the transaction
+/// wrote nothing: queries and an open cursor, an UPDATE of no row, an INSERT whose value cannot be converted, with either way of
+/// psqlODBC to fetch.
+#[test]
+fn disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467() {
+    let Some(c) = odbc_connection("disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |procedure: &str| odbc_outcome(&toml, procedure, &c);
+    let setup = "SQL{CONNECT USING :CS} SQL{DROP TABLE IF EXISTS CBL_ODBC_Q4} SQL{CREATE TABLE CBL_ODBC_Q4 (K INTEGER)} SQL{COMMIT} SQL{DISCONNECT} DISPLAY SQLCODE.";
+    assert_eq!(run(setup), ("+0000000000\n".into(), Ok(0)));
+    let rows = || run("SQL{CONNECT USING :CS} SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_Q4} DISPLAY N. SQL{DISCONNECT}.");
+    cobaltite_rules::unspecified::take_reached();
+    for (end, count) in [("COMMIT", "+0001\n"), ("ROLLBACK", "+0001\n")] {
+        assert_eq!(run(&format!("SQL{{CONNECT USING :CS}} SQL{{INSERT INTO CBL_ODBC_Q4 VALUES (1)}} SQL{{{end}}} SQL{{DISCONNECT}} DISPLAY SQLCODE.")), ("+0000000000\n".into(), Ok(0)), "{end}");
+        assert_eq!(rows(), (count.into(), Ok(0)), "{end}");
+    }
+    for (n, directive) in ["SQL(AUTOCOMMIT)", "SQL(ESQLVERSION=2.0)", "SQL(TRANSACTION=AUTO)"].into_iter().enumerate() {
+        let insert = "SQL{CONNECT USING :CS} SQL{INSERT INTO CBL_ODBC_Q4 VALUES (1)} SQL{DISCONNECT} DISPLAY SQLCODE.";
+        assert_eq!(odbc_directive_outcome(directive, &toml, insert, &c), ("+0000000000\n".into(), Ok(0)), "{directive}");
+        assert_eq!(rows(), (format!("+{:04}\n", n + 2), Ok(0)), "{directive}");
+    }
+    for fetch in ["UseDeclareFetch=0", "UseDeclareFetch=1"] {
+        for (statements, shown) in [
+            ("SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_Q4} SQL{DECLARE C1 CURSOR FOR SELECT K FROM CBL_ODBC_Q4} SQL{OPEN C1} SQL{FETCH C1 INTO :N}", "+0000000000 00000\n"),
+            ("SQL{UPDATE CBL_ODBC_Q4 SET K = 2 WHERE K = 99}", "+0000000100 02000\n"),
+            ("SQL{INSERT INTO CBL_ODBC_Q4 VALUES ('ABC')}", "-0000010000 22P02\n"),
+        ] {
+            let procedure = format!("SQL{{CONNECT USING :CS}} SQL{{COMMIT}} {statements} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{DISCONNECT}} DISPLAY SQLCODE.");
+            assert_eq!(odbc_outcome(&toml, &procedure, &format!("{c};{fetch}")), (format!("{shown}+0000000000\n"), Ok(0)), "{fetch}: {statements}");
+        }
+    }
+    assert!(cobaltite_rules::unspecified::take_reached().is_empty());
+    assert_eq!(run("SQL{CONNECT USING :CS} SQL{DROP TABLE CBL_ODBC_Q4} SQL{COMMIT} SQL{DISCONNECT} DISPLAY SQLCODE."), ("+0000000000\n".into(), Ok(0)));
+}
+
+/// USQ058 where the server does not tell a change for certain: PostgreSQL gives a transaction its id for SELECT ... FOR UPDATE, which only
+/// locks, and for an INSERT which fails on a duplicate key after a query, and the message says that it "wrote or locked rows"; another
+/// server, here kind = "db2" with the database of the tests, cannot be asked, so a query may have changed rows. DISCONNECT
+/// (iij1742952484981) and CONNECT RESET (bcj1764777205979 of Enterprise Developer 12.0) alike.
+#[test]
+fn disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981() {
+    let Some(c) = odbc_connection("disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981") else { return };
+    let toml = |kind: &str| format!("[database]\nkind = \"{kind}\"\nconnect = \"{c}\"");
+    let run = |kind: &str, procedure: &str| odbc_outcome(&toml(kind), procedure, &c);
+    let setup = "SQL{CONNECT USING :CS} SQL{DROP TABLE IF EXISTS CBL_ODBC_Q5} SQL{CREATE TABLE CBL_ODBC_Q5 (K INTEGER PRIMARY KEY)}
+        SQL{INSERT INTO CBL_ODBC_Q5 VALUES (1)} SQL{COMMIT} SQL{DISCONNECT} DISPLAY SQLCODE.";
+    assert_eq!(run("postgresql", setup), ("+0000000000\n".into(), Ok(0)));
+    let locked = "with statements which no COMMIT or ROLLBACK ended and which wrote or locked rows, on the connection A, as PostgreSQL gives a transaction its id when it first writes or locks a row";
+    let maybe = "with statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection A, as a query can call a function which writes";
+    for by in ["DISCONNECT", "CONNECT RESET"] {
+        for (kind, statements, shown, what) in [
+            ("postgresql", "SQL{SELECT K INTO :N FROM CBL_ODBC_Q5 FOR UPDATE}", "+0000000000 00000\n", locked),
+            ("postgresql", "SQL{SELECT K INTO :N FROM CBL_ODBC_Q5} SQL{INSERT INTO CBL_ODBC_Q5 VALUES (1)}", "-0000010000 23505\n", locked),
+            ("db2", "SQL{SELECT K INTO :N FROM CBL_ODBC_Q5}", "+0000000000 00000\n", maybe),
+        ] {
+            let (out, result) = run(kind, &format!("SQL{{CONNECT USING :CS AS A}} {statements} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{{by}}} DISPLAY 'AFTER'."));
+            let failed = result.unwrap_err();
+            assert_eq!(out, shown, "{by}: {statements}");
+            assert!(failed.contains(&format!("not supported: {by} {what}")) && failed.contains(&unspecified_text("USQ058", None)), "{by}: {statements}: {failed}");
+        }
+    }
+    assert_eq!(run("postgresql", "SQL{CONNECT USING :CS} SQL{DROP TABLE CBL_ODBC_Q5} SQL{COMMIT} SQL{DISCONNECT} DISPLAY SQLCODE."), ("+0000000000\n".into(), Ok(0)));
+}
+
 /// USQ059: the page gives two texts for each of -19701 and -19702 and not which one comes when
 /// (SQLCODE Values, hqm1742952528237 of Visual COBOL 12.0, HRDBRHESQL17 of 11.0): a program which reads SQLERRMC after
 /// one ends there by default; at `unguaranteed` it gets the text of the case, "NULL connection name"
@@ -15681,7 +15954,6 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{WITH X AS (SELECT 1 AS K) SELECT K INTO :N FROM X}.", "INTO other than that of SELECT INTO"),
         ("SQL{DECLARE C9 CURSOR FOR (SELECT 1)} SQL{OPEN C9}.", "a cursor of other than a query"),
         ("SQL{SYNCPOINT}.", "this statement"),
-        ("SQL{DISCONNECT ALL}.", "this statement"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
         ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
         ("SQL{EXECUTE IMMEDIATE 'SET OPTION DATE EUR'}.", "EXECUTE IMMEDIATE of a statement which begins with SET"),

@@ -1076,7 +1076,7 @@ pub trait Odbc {
     /// The floating point columns (by their index from 0) which the fetches of an open cursor after
     /// this give as SQL_C_DOUBLE; the others come as text.
     fn as_doubles(&mut self, cursor: &str, columns: &[usize]);
-    /// Whether a cursor is open: not after CONNECT RESET of its connection.
+    /// Whether a cursor is open: not after CONNECT RESET or DISCONNECT of its connection.
     fn is_open(&self, cursor: &str) -> bool;
     /// Closes a cursor; nothing if it is not open.
     fn close(&mut self, cursor: &str);
@@ -1103,8 +1103,8 @@ pub trait Odbc {
     /// (SQLNumResultCols), 0 for a statement which gives none.
     fn prepare(&mut self, name: &str, text: &str) -> Odbced<(Called, usize)>;
     /// The number of the columns of the result set of the statement prepared as `name`, and the
-    /// connection where it was prepared; `None` when there is none: not after CONNECT RESET of its
-    /// connection.
+    /// connection where it was prepared; `None` when there is none: not after CONNECT RESET or DISCONNECT
+    /// of its connection.
     fn prepared(&self, name: &str) -> Option<(usize, String)>;
     /// Frees the statement prepared as `name`, if there is one.
     fn unprepare(&mut self, name: &str);
@@ -1222,6 +1222,28 @@ pub fn set_connection(text: &str, host: HostText<'_>) -> Result<String, String> 
         Some(token) if t.len() == 3 => Ok(value(token, host)?.trim().to_uppercase()),
         // The grammar takes only these (yfj1742952516683), so another is a defect.
         _ => Err("SET CONNECTION without one name, DEFAULT or host variable came to run time, which the grammar does not take: a defect of Cobaltite".into()),
+    }
+}
+
+/// Which connections DISCONNECT ends: "name", ALL, CURRENT or DEFAULT, and the current one without any of them (DISCONNECT,
+/// iij1742952484981 of Enterprise Developer 12.0). A literal or a host variable is a name, whatever it holds. An error is why
+/// it is refused.
+pub fn disconnect_form(text: &str, host: HostText<'_>) -> Result<Reset, String> {
+    let t = tokens(text);
+    // Behind the name of a host variable there can only be its indicator variable, by which it is NULL.
+    if let Some(variable) = t.get(1).and_then(|token| token.strip_prefix(':')) {
+        let name = if variable.is_empty() { t.get(2).map_or("", String::as_str) } else { variable };
+        return Ok(Reset::Named(host(name.split(':').next().unwrap_or_default())?.trim().to_uppercase()));
+    }
+    match &t[..] {
+        [_] => Ok(Reset::Current),
+        [_, token] => match token.to_uppercase().as_str() {
+            "CURRENT" => Ok(Reset::Current),
+            "ALL" => Ok(Reset::All),
+            "DEFAULT" => Ok(Reset::Default),
+            _ => Ok(Reset::Named(value(token, host)?.trim().to_uppercase())),
+        },
+        _ => Err("DISCONNECT with more than one word behind it, as the page has only a name, ALL, CURRENT or DEFAULT (iij1742952484981)".into()),
     }
 }
 
@@ -1576,11 +1598,14 @@ pub enum Connect {
     Reset(Reset),
 }
 
+/// Which connections CONNECT RESET or DISCONNECT ends.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reset {
     Current,
     Default,
     All,
+    /// That of this name, in upper case as CONNECT keeps it: DISCONNECT only.
+    Named(String),
 }
 
 /// The value of a host variable of CONNECT, by its name without the colon.
@@ -2311,6 +2336,45 @@ mod tests {
             assert_eq!(is_datetime_type(t), Some(false), "{t}");
         }
         assert_eq!((is_datetime_type(0), is_datetime_type(1000)), (None, None));
+    }
+
+    /// DISCONNECT with each operand of its page (iij1742952484981 of Enterprise Developer 12.0): a word in either case; a literal
+    /// and a host variable are names, also 'ALL' and 'CURRENT'; more than one word, which the grammar takes as ALL SQL, is an error.
+    #[test]
+    fn forms_of_disconnect_iij1742952484981() {
+        let host: HostText<'_> = &|name| match name {
+            "H" => Ok("c1   ".into()),
+            "ALL-OF" => Ok("ALL".into()),
+            _ => Err(format!("the host variable {name} of DISCONNECT is NULL")),
+        };
+        let form = |t: &str| disconnect_form(t, host);
+        let named = |n: &str| Ok(Reset::Named(n.to_string()));
+        for t in ["DISCONNECT", "disconnect current", "DISCONNECT CURRENT"] {
+            assert_eq!(form(t), Ok(Reset::Current), "{t}");
+        }
+        for t in ["DISCONNECT ALL", "disconnect all"] {
+            assert_eq!(form(t), Ok(Reset::All), "{t}");
+        }
+        for t in ["DISCONNECT DEFAULT", "disconnect default"] {
+            assert_eq!(form(t), Ok(Reset::Default), "{t}");
+        }
+        for (t, name) in [
+            ("DISCONNECT c1", "C1"),
+            ("DISCONNECT 'c1'", "C1"),
+            ("DISCONNECT \"C1 \"", "C1"),
+            ("DISCONNECT :H", "C1"),
+            ("DISCONNECT 'ALL'", "ALL"),
+            ("DISCONNECT 'CURRENT'", "CURRENT"),
+            ("DISCONNECT 'default'", "DEFAULT"),
+            ("DISCONNECT :ALL-OF", "ALL"),
+            ("DISCONNECT : H", "C1"),
+            ("DISCONNECT :H:I", "C1"),
+            ("DISCONNECT :H INDICATOR :I", "C1"),
+        ] {
+            assert_eq!(form(t), named(name), "{t}");
+        }
+        assert_eq!(form("DISCONNECT :N:I"), Err("the host variable N of DISCONNECT is NULL".into()));
+        assert!(form("DISCONNECT ALL SQL").unwrap_err().starts_with("DISCONNECT with more than one word behind it, as the page has only a name, ALL, CURRENT or DEFAULT"));
     }
 
     /// What a text of dynamic SQL cannot have (PREPARE, jmt1742952515913 of Visual COBOL 12.0;
