@@ -23,10 +23,10 @@ impl<'a> Translator<'a> {
         let (mut out, mut keys, mut errors) = (Vec::new(), HashMap::new(), Vec::new());
         for (id, l) in self.programs_below() {
             for (o, _) in l.blocks.iter().flat_map(|b| &b.operations) {
-                let (file, key, length) = match *o {
-                    Operation::Read { file, by: Reading::Key(key), .. } => (file, key, None),
-                    Operation::Start { file, key, length, .. } => (file, key, Some(length)),
-                    Operation::Delete { file, .. } => (file, 0, None),
+                let (file, key, length) = match o {
+                    &Operation::Read { file, by: Reading::Key(key), .. } => (file, key, None),
+                    &Operation::Start { file, key, length, .. } => (file, key, Some(length)),
+                    &Operation::Delete { file, .. } => (file, 0, None),
                     _ => continue,
                 };
                 let (owner, file) = self.home_of(id, file);
@@ -34,9 +34,14 @@ impl<'a> Translator<'a> {
                     continue;
                 }
                 let description = &self.ir.files[file];
-                let Some(place) = description.keyed.as_ref().and_then(|k| k.keys.get(key)).map(|k| &k.place) else { continue };
-                let length = length.unwrap_or(place.len());
-                match self.item_at(file, place.start, length, used) {
+                let Some(described) = description.keyed.as_ref().and_then(|k| k.keys.get(key)) else { continue };
+                let length = length.unwrap_or(described.length());
+                // The value of a split key is made of its parts in the record.
+                let item = match described.more.is_empty() {
+                    true => self.item_at(file, described.place.start, length, used),
+                    false => self.longest_record(file),
+                };
+                match item {
                     Some(item) => {
                         keys.insert((self.id, file, key, length), item);
                         out.push((item, description.record.address));
@@ -76,6 +81,12 @@ impl<'a> Translator<'a> {
         all.iter().find(|i| used.contains(i)).or(all.first()).copied()
     }
 
+    /// The longest record of a file, which has all of its keys.
+    fn longest_record(&self, file: FileId) -> Option<ItemId> {
+        let size = |r: &ItemId| self.program.items[*r].layout.map_or(0, |l| l.size);
+        self.program.files[file].records.iter().copied().max_by_key(size)
+    }
+
     fn keyed(&self, file: FileId) -> Option<&'a Keyed> {
         self.ir.files[file].keyed.as_ref()
     }
@@ -92,6 +103,7 @@ impl<'a> Translator<'a> {
             let method = if key.duplicates { "keyWithDuplicates" } else { "key" };
             let (start, length) = (key.place.start + 1, key.place.len());
             more += &format!(".{method}(\"{}\", {start}, {length})", self.key_name(file, i));
+            more.extend(key.more.iter().map(|p| format!(".also({}, {})", p.start + 1, p.len())));
             if let Some(character) = key.sparse {
                 more += &format!(".suppressing({character})");
             }
@@ -188,7 +200,11 @@ impl<'a> Translator<'a> {
 
     /// The name of the item which is a key.
     fn key_name(&self, file: FileId, key: usize) -> String {
-        let place = &self.keyed(file).expect("has keys").keys[key].place;
+        let keyed = self.keyed(file).expect("has keys");
+        if let Some(name) = &keyed.split_names[key] {
+            return name.clone();
+        }
+        let place = &keyed.keys[key].place;
         let item = self.item_at(file, place.start, place.len(), &HashSet::new());
         item.and_then(|i| self.program.items[i].name.clone()).unwrap_or_else(|| format!("KEY {key}"))
     }
@@ -204,8 +220,13 @@ impl<'a> Translator<'a> {
         let keyed = self.keyed(file).expect("has keys");
         let Some(k) = keyed.keys.get(key) else { return self.at_number(file) };
         let (owner, there) = self.home_of(self.id, file);
-        let item = self.fields.keys[&(owner, there, key, length.unwrap_or(k.place.len()))];
-        let value = self.bytes_of(&self.place_of_item(item))?.full;
+        let length = length.unwrap_or(k.length());
+        let item = self.fields.keys[&(owner, there, key, length)];
+        let mut value = self.bytes_of(&self.place_of_item(item))?.full;
+        if !k.more.is_empty() {
+            let parts: Vec<String> = k.parts().map(|p| format!("{}, {}", p.start + 1, p.len())).collect();
+            value = format!("KeyedFile.joined({value}, {length}, {})", parts.join(", "));
+        }
         Ok(if key == 0 { format!("at({value}).") } else { format!("at(\"{}\", {value}).", self.key_name(file, key)) })
     }
 
@@ -254,7 +275,8 @@ impl<'a> Translator<'a> {
                 let at = if self.is_direct(file) { self.at_key(file, 0, None)? } else { String::new() };
                 self.with_invalid_key(s, file, &at, "delete()", handled, None, None)
             }
-            [&Operation::Start { file, key, length, relation, handled, is_named }] => {
+            [Operation::Start { file, key, length, size, relation, handled, is_named }] => {
+                let (file, handled) = (*file, *handled);
                 let sign = match relation {
                     Start::Less => "<",
                     Start::LessOrEqual => "<=",
@@ -262,7 +284,12 @@ impl<'a> Translator<'a> {
                     Start::GreaterOrEqual => ">=",
                     Start::Greater => ">",
                 };
-                let at = self.unnamed_key(file, is_named).to_string() + &self.at_key(file, key, Some(length))?;
+                let mut at = self.unnamed_key(file, *is_named).to_string() + &self.at_key(file, *key, Some(*length))?;
+                if let Some(size) = size {
+                    let n = self.number(size)?;
+                    let n = if n.kind == Type::Big { format!("{}.longValue()", n.primary()) } else { n.code };
+                    at += &format!("withSize({n}, {}).", self.decided_point("UFI065"));
+                }
                 self.with_invalid_key(s, file, &at, &format!("start(\"{sign}\")"), handled, None, None)
             }
             _ => unsupported(s),

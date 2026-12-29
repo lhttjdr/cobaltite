@@ -5,14 +5,14 @@
 //! crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
 //! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 to UFI041 in mf_hostfd.rs, those for UFI053 in mf_organization.rs, that for
-//! UFI054, UFI057 and UFI058, UFI061 and UFI062 in apps/cobaltite-cli/tests/file_cases.txt, and those for UFI045 to UFI051 in
+//! UFI054, UFI057 and UFI058, UFI061 to UFI069 in apps/cobaltite-cli/tests/file_cases.txt, and those for UFI045 to UFI051 in
 //! apps/cobaltite-cli/tests/indexed_cases.txt, which `file_cases` runs. UFI052 is in
 //! apps/cobaltite-cli/tests/compile (external-advancing-mf, external-advancing-level-mf) and crates/cobaltite-java/tests/files_and_calls.rs.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI009", "UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI041", "UFI042", "UFI043", "UFI044", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052", "UFI053", "UFI054", "UFI055", "UFI056", "UFI057", "UFI058", "UFI060", "UFI061", "UFI062"];
+const POINTS: &[&str] = &["UFI009", "UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI041", "UFI042", "UFI043", "UFI044", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052", "UFI053", "UFI054", "UFI055", "UFI056", "UFI057", "UFI058", "UFI060", "UFI061", "UFI062", "UFI064", "UFI065", "UFI066", "UFI067", "UFI069"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -533,6 +533,32 @@ fn status_points_hrlhlhpdfb05_hrlhlpdf613u907() {
             match registry().decide(code, &policy) {
                 Decision::Accept { value: v, .. } => assert!(accepted && v == value, "{code} {level}: {v}"),
                 Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{code} {level}: {}", r.text),
+            }
+        }
+    }
+}
+
+/// UFI064 to UFI069: OPEN REVERSED (HRLHLHPDFA07), DELETE FILE (HRLHLHPDF80C), CLOSE WITH LOCK (HRLHLHPDF807), START WITH
+/// SIZE (HRLHLHPDFC05) and REWRITE of another length (HRLHLPDF613U908).
+#[test]
+fn points_of_the_file_statements_ufi064_to_ufi069_hrlhlhpdfa07_hrlhlhpdf80c_hrlhlhpdfc05() {
+    let points = [
+        ("UFI066", "reversed-part-record", "HRLHLHPDFA07", None),
+        ("UFI069", "delete-file-open-elsewhere", "HRLHLHPDF80C", None),
+        ("UFI064", "lock-and-another-select", "HRLHLHPDF807", Some("opens")),
+        ("UFI065", "start-size-out-of-range", "HRLHLHPDFC05", None),
+        ("UFI067", "rewrite-other-length", "HRLHLPDF613U908", Some("status-44")),
+    ];
+    for (code, name, page, choice) in points {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), true));
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/micro-focus.md#mf-refused-file-forms"), "{code}");
+        for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value, .. } => assert!(level == Level::Unguaranteed && Some(value) == choice, "{code} {level}: {value}"),
+                Decision::Refuse(r) => assert!((level != Level::Unguaranteed || choice.is_none()) && r.level == level, "{}", r.text),
             }
         }
     }

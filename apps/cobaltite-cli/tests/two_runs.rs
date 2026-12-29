@@ -561,6 +561,32 @@ fn modes_of_two_runs_bkfhfhshafs002_hrlhlhpdfa07() {
     });
 }
 
+/// DELETE FILE of a file which another run has open: no page tells what it does (UFI069; HRLHLHPDF80C), so the run ends there at each level, and the file
+/// stays. After the other run it is deleted.
+#[test]
+fn delete_file_which_another_run_has_open_ufi069_hrlhlhpdf80c() {
+    let place = Place::new("delete-file");
+    let there = made(&place, RELATIVE, "MF");
+    let first = Program::new("holds", &opening("", RELATIVE_IN_ORDER, "INPUT", "ACCEPT W"), "MF", Way::Run);
+    let deletes = parallel::each(&ways(), || (), |_, way| Program::new("deletes", &source("", RELATIVE, "DISPLAY 'BEFORE' DELETE FILE F PERFORM TELL"), "MF", *way));
+    let accepts = Program::by("deletes-accepted", &source("", RELATIVE, "DELETE FILE F PERFORM TELL"), "MF", Way::Run, &["UFI069=unguaranteed"]);
+    for second in &deletes {
+        let folder = place.data(&format!("data-{:?}", second.way), Some(&there));
+        let holding = first.holding(&folder);
+        let refused = |program: &Program, out: &str| {
+            let (code, shown, errors) = program.ran(&folder);
+            assert!(code != Some(0) && shown == out, "{:?}: {code:?} {shown}{errors}", program.way);
+            assert!(errors.contains("not supported: DELETE FILE of the file F (data), which another SELECT or another run has open (UFI069 "), "{:?}: {errors}", program.way);
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{:?}", program.way);
+        };
+        refused(second, "BEFORE\n");
+        refused(&accepts, "");
+        assert_eq!(holding.end(), "00\n", "{:?}", second.way);
+        assert_eq!(second.shown(&folder), "BEFORE\n00\n", "{:?}", second.way);
+        assert!(!folder.join("data").exists(), "{:?}", second.way);
+    }
+}
+
 /// The versions which do not look at the files of their own run unit (UFI024) look at those of other runs: main.1 and
 /// "Detection of multiple OPENs" in changes.1 of COBOL 3.2, 6.2.1 and 6.2.2 of fhmusr of Object COBOL 4.1.
 #[test]

@@ -52,6 +52,8 @@ operands-in-parentheses = "point"
 json-and-xml-of-micro-focus = true
 # HRLHLHPDFC07.
 string-receivers = "point"
+# HRLHLHPDFA07, HRLHLHPDF80C, HRLHLHPDFC05, HRLHLHPDF209.
+file-forms-of-micro-focus = true
 
 # "For MF only: It must not be DBCS" (LENGTH, language-reference-48.htm of COBOL 3.2, Issue 14), only there.
 [since."COBOL-3.2"]

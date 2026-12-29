@@ -163,7 +163,8 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
         smallest: f.smallest,
         fits: f.fits,
         is_optional: f.is_optional,
-        is_optional_for_update: rules.missing_for_update == cobaltite_rules::MissingForUpdate::Created && !f.is_not_optional,
+        is_optional_for_update: rules.missing_for_update == cobaltite_rules::MissingForUpdate::Created,
+        is_not_optional: f.is_not_optional,
         rules: cobaltite_runtime::files::FileRules {
             has_micro_focus_statuses: matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }),
             cuts_longer: f.cuts_longer,

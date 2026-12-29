@@ -498,7 +498,7 @@ UFI059 = "whether WRITE and REWRITE give the status 02 where another record has 
 name = "unspecified.files.status-without-rm-counterpart"
 class = "unknown"
 scope = "MF"
-what = "which status of RM/COBOL a full disk (9/007), a folder which is not there (9/009), a part record at the end of a file (9/018), a folder opened as a file (9/021), a corrupt index file (9/041) and a broken pipe (9/042) have with FILETYPE\"21\""
+what = "which status of RM/COBOL a full disk (9/007), a folder which is not there (9/009), a part record at the end of a file (9/018), a folder opened as a file (9/021), DELETE FILE of an open file (9/029), a corrupt index file (9/041), a broken pipe (9/042) and WRITE of the relative record 0 (9/129) have with FILETYPE\"21\""
 searched = "docs/evidence/micro-focus.md#mf-rm-statuses: BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0 and fhscod of Server Express list none of them; Appendix A of the RM/COBOL User's Guide 12 has 34 and 24 for a full disk, 35 for a path which is not found and 98 for a damaged file or another record length, which no page of Micro Focus takes over"
 values = ["rm-cobol"]
 
@@ -512,3 +512,48 @@ class = "unknown"
 scope = "MF"
 what = "what a line sequential file or one for a printer has with INTEROP=RM of the file handler configuration file"
 searched = "docs/evidence/micro-focus.md#mf-interop-rm: in RM/COBOL the device which ASSIGN names tells what becomes of trailing spaces and of the length of a record (User's Guide 12, p. 248), and neither GUID-D5474B13 nor GUID-8F9ACEE9 tells which device a program compiled by Micro Focus passes on"
+
+[UFI064]
+name = "unspecified.files.lock-and-another-select"
+class = "unknown"
+scope = "MF"
+what = "whether CLOSE WITH LOCK of one SELECT also keeps another SELECT of the same file from being opened in the run unit"
+searched = "docs/evidence/micro-focus.md#mf-refused-file-forms: HRLHLHPDF807 speaks of the file of the statement, HRLHLPDF613U907 of a file previously closed with lock, as do COBRT138 and COBRT210; none has two SELECT of one file"
+values = ["opens"]
+
+[UFI064.unguaranteed]
+value = "opens"
+why = "the lock counts for the SELECT which was closed, as the rule of CLOSE speaks of its file-name"
+
+[UFI065]
+name = "unspecified.files.start-size-out-of-range"
+class = "unknown"
+scope = "MF"
+what = "what START WITH SIZE does with a size which is less than 1 or greater than the length of the key"
+searched = "docs/evidence/micro-focus.md#mf-refused-file-forms: HRLHLHPDFC05 has the number of characters of the key and no limit; fhexfh has a key length greater than zero and no bigger than the key, and no result for another one"
+
+[UFI066]
+name = "unspecified.files.reversed-part-record"
+class = "unknown"
+scope = "MF"
+what = "where OPEN INPUT REVERSED begins to read a file which ends with a part of a record"
+searched = "docs/evidence/micro-focus.md#mf-refused-file-forms: the page of REVERSED (HRLHLHPDFA07) has only fixed-length records and positions the file at its end; RT018 (emrunt) and COBRT018 name a part record at the end of a file and not REVERSED"
+
+[UFI067]
+name = "unspecified.files.rewrite-other-length"
+class = "unknown"
+scope = "MF"
+what = "which status REWRITE gives for a record of another length than the one which was read, in a sequential file"
+searched = "docs/evidence/micro-focus.md#mf-refused-file-forms: Visual COBOL 12.0 has both, 44 in the list of ANSI'85 codes (gse1742952093956) and 45 in the table of the status keys (xvg1742953048987), as HRLHLPDF613U908 has it; HRLHLPDF613U910 leaves 45 out, and fhscod has 44"
+values = ["status-44"]
+
+[UFI067.unguaranteed]
+value = "status-44"
+why = "the lists of status codes have it (gse1742952093956, fhscod), and 45 is in the table of status keys only"
+
+[UFI069]
+name = "unspecified.files.delete-file-open-elsewhere"
+class = "unknown"
+scope = "MF"
+what = "what DELETE FILE does with a file which another SELECT of the run unit or another run has open"
+searched = "docs/evidence/micro-focus.md#mf-refused-file-forms: HRLHLHPDF80C and run-time error 029 (HRERRHRERR0V, fhscod) name only a file which the statement finds open, not by which SELECT or run; HRLHLHPDF807 has nothing on it"

@@ -10,7 +10,7 @@
 - **现有文件不会被改成带有键记录的文件**，`OPEN I-O` 或 `EXTEND` 也不会。所以在重新创建文件之前，下面所说的情况都不会发生。
 - `run`、编译后的程序和转换为 Java 的程序写出并读取相同的文件。
 - 其他方言的程序创建的文件没有这份记录。它们能读取带有记录的文件，并保留该记录。
-- 如果文件的第一行是 `cobaltite indexed file 2`，或者在某个键有 [`SUPPRESS`](sparse-keys.md) 时是 `cobaltite indexed file 3`，它就带有这份记录；用 `head -c 24 <文件>` 可以看到。
+- 如果文件的第一行是 `cobaltite indexed file 2`，或者在某个键有 [`SUPPRESS`](sparse-keys.md) 时是 `cobaltite indexed file 3`，在某个键由几部分组成时是 `cobaltite indexed file 4`，它就带有这份记录；用 `head -c 24 <文件>` 可以看到。
 
 ## 谁会受影响
 

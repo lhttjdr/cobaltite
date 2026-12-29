@@ -670,7 +670,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `environment = "micro-focus"`：[コマンドラインと環境](../dialects/compatibility/execution.md#コマンドラインと環境)。
 - `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](../dialects/compatibility/execution.md#micro-focus-の-line-sequential-ファイル) を参照してください。
   - それ以外は `as-bytes` を持ちます：IBM のマニュアルが述べるとおり、制御文字はデータです。
-- `files.missing-for-update = "created"`：`OPEN I-O` と `EXTEND` は、`OPTIONAL` でも `NOT OPTIONAL` でもないファイルを `OPTIONAL` として扱い、存在しなければ状態 05 で作ります。既定の指令 `OPTIONAL-FILE` のとおりです。
+- `files.missing-for-update = "created"`：`OPEN I-O` と `EXTEND` は、`OPTIONAL` でも `NOT OPTIONAL` でもないファイルを `OPTIONAL` として扱い、存在しなければ状態 05 で作ります。既定の指令 `OPTIONAL-FILE` のとおりです。`NOT OPTIONAL` は `I-O` にだけ効くので（HRLHLHPDF209）、`EXTEND` はそのファイルも作ります。
   - ほかは `"error"` で、どちらも 35 です。`NOOPTIONAL-FILE` でもそうです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 - `display-numbers = "micro-focus"`：`DISPLAY` が数値について何を表示するか。
   - 小数点はありません。

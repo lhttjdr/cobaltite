@@ -423,6 +423,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI060` | `unspecified.files.sort-stopped-at-its-end` | unknown | MF | refuse, unguaranteed |
 | `UFI061` | `unspecified.files.status-without-rm-counterpart` | unknown | MF | refuse, unguaranteed |
 | `UFI062` | `unspecified.files.line-sequential-with-interop-rm` | unknown | MF | refuse |
+| `UFI064` | `unspecified.files.lock-and-another-select` | unknown | MF | refuse, unguaranteed |
+| `UFI065` | `unspecified.files.start-size-out-of-range` | unknown | MF | refuse |
+| `UFI066` | `unspecified.files.reversed-part-record` | unknown | MF | refuse |
+| `UFI067` | `unspecified.files.rewrite-other-length` | unknown | MF | refuse, unguaranteed |
+| `UFI069` | `unspecified.files.delete-file-open-elsewhere` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -1093,8 +1098,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI057`：値が英数字 1 文字（その繰り返しを含む）でない場合と、キーに DBCS 文字がある場合。ファイル ハンドラーはこの値に 1 文字しか持たないので（fhexfh）、どのレベルでも拒否します。
   - `UFI058`：`DUPLICATES` のないキー。fhmisc は `DUPLICATES` のあるキーだけとし、HRLHLHPDF209 の構文図はそれを求めていません。どのレベルでも拒否します。このようなキーの値はファイルの 2 つのレコードにあってはならず、`SUPPRESS` のための例外もないからです（HRLHLHPDF209）。
 - `UFI060`（MF）：`RELEASE` も `RETURN` も残っていないときに、プログラムが `SORT-RETURN` を 16 にした場合のこと。`GIVING` の最後のファイルの `USE` の手続きの中や、`OUTPUT PROCEDURE` の最後の `RETURN` の後がそれに当たります。`SORT` と `MERGE` は次のこれらの文で終わりますが（HRLHLHPDFC04、HRLHLHPDFA01）、それがないときのことを述べたページはありません。既定では文の終わりで拒否します。`unguaranteed` では、すべてのレコードを処理したまま文が終わり、`SORT-RETURN` は 16 のままです。調べた記録は[根拠](../evidence/README.md#mf-sort-return-at-the-end)にあります。テスト：`file_cases`（`apps/cobaltite-cli`）、`sort_return_when_none_is_left_hrlhlhpdfc04`（`cobaltite-runtime`）、`use_procedures_of_sort_and_of_a_second_open_hrlhlhpdfc04`（`cobaltite-rules`）。
-- `UFI061`（MF）：`FILETYPE"21"` と `FILE STATUS` のあるプログラムで、ディスクが一杯（9/007）、フォルダーがない（9/009）、ファイルの末尾のレコードが不完全（9/018）、フォルダーをファイルとして開いた（9/021）、索引ファイルの破損（9/041）、パイプの切断（9/042）が起きた場合。RM/COBOL の状態の一覧にはこれらがありません（BKCGCGRMSCS003）。既定では起きた場所で拒否し、実行はそこで終わります。`unguaranteed` では、RM/COBOL 自身の状態（User's Guide 12、付録 A）を項目に入れます。ディスクが一杯のとき順ファイルは 34、相対ファイルと索引ファイルは 24、索引ファイルの破損と不完全なレコードは 98、フォルダーがないときは 35 です。パイプの切断とフォルダーをファイルとして開いたときの 30 は当方の推測です。[evidence](../evidence/micro-focus.md#mf-rm-statuses) と[ガイド](using/rm-files.md)を参照。
+- `UFI061`（MF）：`FILETYPE"21"` と `FILE STATUS` のあるプログラムで、ディスクが一杯（9/007）、フォルダーがない（9/009）、ファイルの末尾のレコードが不完全（9/018）、フォルダーをファイルとして開いた（9/021）、開いているファイルの `DELETE FILE`（9/029）、索引ファイルの破損（9/041）、パイプの切断（9/042）、相対レコード 0 の `WRITE`（9/129）が起きた場合。RM/COBOL の状態の一覧にはこれらがありません（BKCGCGRMSCS003）。既定では起きた場所で拒否し、実行はそこで終わります。`unguaranteed` では、RM/COBOL 自身の状態（User's Guide 12、付録 A）を項目に入れます。ディスクが一杯のとき順ファイルは 34、相対ファイルと索引ファイルは 24、索引ファイルの破損と不完全なレコードは 98、フォルダーがないときは 35、`DELETE FILE` は 41、レコード 0 は 24 です。パイプの切断とフォルダーをファイルとして開いたときの 30 は当方の推測です。[evidence](../evidence/micro-focus.md#mf-rm-statuses) と[ガイド](using/rm-files.md)を参照。
 - `UFI062`（MF）：`extfh.cfg` に `INTEROP=RM` があるときに、プログラムが行順ファイルかプリンター用のファイルを開く場合。RM/COBOL では行末の空白の扱いが `ASSIGN` の装置で決まりますが、Micro Focus のプログラムがどの装置を渡すかを述べるページはありません（GUID-D5474B13）。実行の開始時に拒否し、受け付けるレベルはありません。[evidence](../evidence/micro-focus.md#mf-interop-rm) と[ガイド](using/rm-files.md)を参照。
+- `UFI064` から `UFI067` と `UFI069`（MF）：ファイルの文のうち、ページに結果がないか、2 つの結果がある書き方。調べた記録は [evidence](../evidence/micro-focus.md#mf-refused-file-forms)、書き換え方は[ファイル](using/files.md#実行が終わるファイルの文)にあります。テスト：`file_cases`（`apps/cobaltite-cli`）、`points_of_the_file_statements_ufi064_to_ufi069_hrlhlhpdfa07_hrlhlhpdf80c_hrlhlhpdfc05`（`cobaltite-rules`）。
+  - `UFI064`：同じ実行単位のほかの `SELECT` が `WITH LOCK` で閉じたファイルの `OPEN` か `DELETE FILE`。既定では拒否し、`unguaranteed` では文を実行します。
+  - `UFI065`：`START WITH SIZE` の長さが 1 より小さいか、キーより長い場合。どのレベルでも拒否します。
+  - `UFI066`：末尾に不完全なレコードがあるファイルの `OPEN INPUT REVERSED`。どのレベルでも `READ` で拒否します。
+  - `UFI067`：順ファイルで、読んだレコードと長さの違うレコードの `REWRITE`。既定では拒否し、`unguaranteed` では 44 です。
+  - `UFI069`：ほかの `SELECT` かほかの実行が開いているファイルの `DELETE FILE`。どのレベルでも拒否し、ファイルは残ります。
 - `UFI026`（MF）：`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）のとき、`ASSIGN TO PRINTER N OF G` のように `ASSIGN` 句の名前が修飾されている場合のファイル名。このとき名前は外部ファイル参照、つまり 1 つの COBOL の語です（BKFHFHNAMES006）。修飾語が何をするかはどのページにもありません。どのレベルも拒否します。[evidence](evidence/README.md#mf-assign-qualified-external) を参照。テスト：`cobaltite-interp` の `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：`EXTERNAL` も `ASSIGN"EXTERNAL"` もない `ASSIGN TO` の語で、プログラムが宣言せず、ほかのどこにも書いていないもの。2.3 Update 1、2.3 Update 2、6.0 以外の版が対象です。語はプログラムが値を入れないデータ項目で（HRLHLHPDF209、BKFHFHNAMES005）、そのとき `OPEN` が何をするかを述べたページはありません。既定では何も実行しないうちに拒否します。`unguaranteed` は、書かれたとおりの語の名前のファイルを開きます。書き換え方は [ASSIGN](using/input/README.md#assign) にあります。[execution.md](dialects/compatibility/execution.md) と [evidence](evidence/README.md#mf-assign-undeclared-word) も参照。テスト：`cobaltite-interp` の `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 と Server Express 2.0 から 5.1（レベル 10 と 11 も含む）で、ファイル名の付いた `ASSIGN TO KEYBOARD` または `DISPLAY`。デバイスの章ではファイルが行順になり（prdevc）、言語リファレンスでは語を無視します（lrpdf2、lhpdf209）。既定では拒否し、`unguaranteed` では行順にします。もともと行順のファイルと、語を無視するほかの版では、この点は関係しません。[evidence](evidence/README.md#mf-assign-console-with-name) を参照。テスト：`cobaltite-interp` の `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。

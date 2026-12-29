@@ -576,6 +576,7 @@ impl Lowerer<'_> {
             "writeStatement" => self.write(&s, context),
             "rewriteStatement" => self.rewrite(&s, context),
             "deleteStatement" => self.delete(&s, context),
+            "deleteFileStatement" if self.dialect().file_forms_of_micro_focus => self.delete_files(&s),
             "startStatement" => self.start(&s, context),
             "unlockStatement" => self.unlock(&s),
             // [MF] They free the locks which the run unit holds on records, not those on files (HRLHLHPDF808, HRLHLHPDFB06). Without

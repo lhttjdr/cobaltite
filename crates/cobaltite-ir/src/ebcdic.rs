@@ -76,6 +76,7 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::FreeRecordLocks
         | Operation::Open { .. }
         | Operation::Close { .. }
+        | Operation::DeleteFile { .. }
         | Operation::Read { .. }
         | Operation::Write { .. }
         | Operation::Print { .. }

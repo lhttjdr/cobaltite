@@ -99,6 +99,13 @@ class CobolFile {
     private static final String DISK_FULL = "9" + (char) 7;
     /** [MF] 9/021: what OPEN OUTPUT is to write is a folder. */
     static final String IS_FOLDER = "9" + (char) 21;
+    /** [MF] 9/029: DELETE FILE of an open file (HRERRHRERR0V; fhscod of Server Express 2.0). */
+    private static final String DELETES_OPEN = "9" + (char) 29;
+    /** [MF] 9/129: the RELATIVE KEY of a WRITE is zero (RT129, emrunt of Server Express 2.0). */
+    static final String RECORD_ZERO = "9" + (char) 129;
+
+    /** [MF] Those which CLOSE WITH LOCK closed, and where, as `CLOSED_WITH_LOCK` of cobaltite-runtime. */
+    private static final Map<CobolFile, Path> CLOSED_WITH_LOCK = new java.util.IdentityHashMap<>();
 
     /** The extended file status 9/009 of an OPEN which makes the file: its folder is not there (RT009, HRERRHRERR0B). */
     static final String NO_FOLDER = "9" + (char) 9;
@@ -139,6 +146,10 @@ class CobolFile {
     private boolean isLocked;
     /** What {@link #noRewind} says. */
     private boolean isNoRewind;
+    /** What {@link #reversed} says. */
+    private boolean isNextReversed;
+    /** [MF] Opened REVERSED: how many bytes of the file are before the record which was read last, at first all which it had at the OPEN; else -1. */
+    private long reversedLeft = -1;
     private boolean hasOnlyWhole;
     private boolean hasOnlyText;
     /** What {@link #opensDirectories} says. */
@@ -160,6 +171,8 @@ class CobolFile {
     private boolean isOptional;
     /** What {@link #optionalForUpdate} says. */
     private boolean isOptionalForUpdate;
+    /** What {@link #notOptional} says. */
+    private boolean isNotOptional;
     /** It is OPTIONAL, and was not there when it was opened. */
     private boolean wasMissing;
     /** It is open, but not there, as it is OPTIONAL: it has no records. */
@@ -528,9 +541,15 @@ class CobolFile {
         return this;
     }
 
-    /** Whether it is OPTIONAL for this OPEN: `forUpdate` for I-O and EXTEND. */
-    final boolean isOptional(boolean forUpdate) {
-        return isOptional || forUpdate && isOptionalForUpdate;
+    /** [MF] After {@link #optionalForUpdate}: NOT OPTIONAL, which has an effect for I-O only (HRLHLHPDF209). */
+    CobolFile notOptional() {
+        isNotOptional = true;
+        return this;
+    }
+
+    /** Whether it is OPTIONAL for an OPEN in this mode, as `makes` of cobaltite-runtime. */
+    final boolean isOptional(OpenMode opening) {
+        return isOptional || isOptionalForUpdate && (opening == OpenMode.EXTEND || opening == OpenMode.BOTH && !isNotOptional);
     }
 
     /** The records have different lengths, but none is shorter than this. */
@@ -567,7 +586,7 @@ class CobolFile {
             return;
         }
         Path folder = path.getParent();
-        if (!isOptional(newMode != OpenMode.INPUT) && folder != null && Files.notExists(folder)) {
+        if (!isOptional(newMode) && folder != null && Files.notExists(folder)) {
             decided(point("UFI055"), "not supported: OPEN " + shown(newMode) + " of the file " + name + ", whose folder is not there");
         }
     }
@@ -1636,7 +1655,7 @@ class CobolFile {
             case RECORD_LOCKED -> "99";
             // 9/139, "Record length or key inconsistent" (fhscod of Server Express 2.0).
             case "39", "44" -> "98";
-            case DISK_FULL, NO_FOLDER, PART_RECORD, IS_FOLDER, BROKEN_INDEX, BROKEN_PIPE -> null;
+            case DISK_FULL, BROKEN_INDEX, BROKEN_PIPE, NO_FOLDER, IS_FOLDER, PART_RECORD, DELETES_OPEN, RECORD_ZERO -> null;
             default -> status;
         };
     }
@@ -1660,13 +1679,15 @@ class CobolFile {
             case DISK_FULL -> isKeyed() ? "24" : "34";
             case BROKEN_INDEX, PART_RECORD -> "98";
             case NO_FOLDER -> "35";
+            case DELETES_OPEN -> "41";
+            case RECORD_ZERO -> "24";
             default -> "30";
         };
     }
 
     /** The status for a message, by the statuses of Micro Focus. */
     private String shownStatus() {
-        boolean isExtended = List.of(BROKEN_PIPE, BROKEN_INDEX, FILE_LOCKED, RECORD_LOCKED, DISK_FULL, NO_FOLDER, IS_FOLDER, PART_RECORD).contains(status);
+        boolean isExtended = List.of(BROKEN_PIPE, BROKEN_INDEX, FILE_LOCKED, RECORD_LOCKED, DISK_FULL, NO_FOLDER, IS_FOLDER, PART_RECORD, DELETES_OPEN, RECORD_ZERO).contains(status);
         return isExtended ? String.format("9/%03d", (int) status.charAt(1)) : status;
     }
 
@@ -1908,6 +1929,118 @@ class CobolFile {
         return this;
     }
 
+    /** [MF] For the next OPEN, which is INPUT: REVERSED, so that READ gives the last record first (HRLHLHPDFA07). */
+    final CobolFile reversed() {
+        isNextReversed = true;
+        return this;
+    }
+
+    /** [MF] What no page tells of an OPEN, as `refused_open` of cobaltite-runtime: UFI064. */
+    private void refuseOpen() {
+        if (!microFocus || isOpen() || described == null && (assigned.isEmpty() || literalName().isEmpty())) {
+            return;
+        }
+        try {
+            refuseAfterLock(path(), "OPEN");
+        } catch (IOException | InvalidPathException e) {
+            // The OPEN itself gives the status.
+        }
+    }
+
+    /** As `refused_after_lock` there. */
+    private void refuseAfterLock(Path path, String statement) {
+        for (Path locked : CLOSED_WITH_LOCK.values()) {
+            if (locked.equals(path) || isOnePath(locked, path)) {
+                decided(point("UFI064"), "not supported: " + statement + " of the file " + name + " (" + path + "), which another SELECT of the run unit closed WITH LOCK");
+                return;
+            }
+        }
+    }
+
+    /** The program with the file has left the memory: a CLOSE WITH LOCK does not last longer. */
+    final void forgetLock() {
+        isLocked = false;
+        CLOSED_WITH_LOCK.remove(this);
+    }
+
+    /** [MF] DELETE FILE (HRLHLHPDF80C), as `delete_file` of cobaltite-runtime. */
+    final void deleteFile() {
+        if (!isOpen()) {
+            described = Cobol.describedFile(assigned);
+        }
+        if (described == null && (assigned.isEmpty() || literalName().isEmpty())) {
+            throw new IllegalStateException("not supported: deleting " + name + ", as its name is only spaces, and it is not known what the compiler does then");
+        }
+        if (isOnDevice()) {
+            throw new IllegalStateException("not supported: DELETE FILE of the file " + name + ", which is a device or a process and no file on disk");
+        }
+        done("deleting", isOpen() ? DELETES_OPEN : isLocked ? "38" : deleted());
+    }
+
+    private boolean isOnDevice() {
+        if (described != null) {
+            return false;
+        }
+        Mapped mapped = microFocusMappedPlace();
+        return mapped.isPipe() || microFocusDevice(mapped.isList() ? listedPath(mapped) : mapped.paths().get(0), onWindows) != null;
+    }
+
+    private String deleted() {
+        RunLock lock = null;
+        try {
+            Path path = path();
+            refuseAfterLock(path, "DELETE FILE");
+            if (Files.readAttributes(path, BasicFileAttributes.class).isDirectory()) {
+                return IS_FOLDER;
+            }
+            // Before the lock is asked for, as closing its file would free the one which this run has.
+            boolean isElsewhere = OPEN.stream().anyMatch(other -> other.openedAt != null && !other.isNotThere() && canBeOnePath(other.openedAt, path));
+            if (!isElsewhere) {
+                try {
+                    lock = RunLock.waitFor(RunLock.beside(path, ".cobaltite-lock"), RunLock.TRIES);
+                    isElsewhere = lock == null;
+                } catch (IOException e) {
+                    // No lock can be had there, and none is needed then.
+                }
+            }
+            if (isElsewhere) {
+                decided(point("UFI069"), "not supported: DELETE FILE of the file " + name + " (" + path + "), which another SELECT or another run has open");
+            }
+            // Of a symbolic link only the link goes, as for the system, and what is kept beside the file itself stays.
+            Path beside = Files.isSymbolicLink(path) ? null : RunLock.beside(path, ".cobaltite-records");
+            Files.delete(path);
+            if (beside != null) {
+                try {
+                    Files.deleteIfExists(beside);
+                } catch (IOException e) {
+                    // The next one who opens the file finds that it is not for it.
+                }
+            }
+            return "00";
+        } catch (NoSuchFileException e) {
+            return "35";
+        } catch (AccessDeniedException e) {
+            return "37";
+        } catch (IOException | InvalidPathException e) {
+            return "30";
+        } finally {
+            if (lock != null) {
+                lock.free();
+            }
+        }
+    }
+
+    /** Whether both are one file, or that cannot be told. */
+    private static boolean canBeOnePath(Path one, Path other) {
+        try {
+            return Files.isSameFile(one, other);
+        } catch (NoSuchFileException e) {
+            return false;
+        } catch (IOException e) {
+            return true;
+        }
+    }
+
     /** It keeps the mode in which it is open already. One which was closed WITH LOCK cannot be opened. */
     private void opening(OpenMode newMode, java.lang.Runnable open) {
         // As in cobaltite run, which finds where the file is before anything else of OPEN.
@@ -1931,6 +2064,7 @@ class CobolFile {
             mode = newMode;
             // A device is at no path.
             openedAt = null;
+            reversedLeft = -1;
         }
         openedAgainAs = secondOpen != null && isOpen() && newMode != mode ? newMode : null;
         if (isLocked) {
@@ -1938,6 +2072,7 @@ class CobolFile {
         } else {
             Declarative[] all = declaratives;
             if (!openedOnDevice(newMode)) {
+                refuseOpen();
                 open.run();
             }
             if (given != null && status.startsWith("0")) {
@@ -1949,6 +2084,7 @@ class CobolFile {
             }
         }
         openedAgainAs = null;
+        isNextReversed = false;
         if (!isOpen() && !hasModes) {
             mode = null;
         }
@@ -2118,6 +2254,7 @@ class CobolFile {
         if (refused != null) {
             throw new IllegalStateException(refused);
         }
+        refuseReversedDevice();
         if (device == Device.CONSOLE) {
             device = newMode == OpenMode.INPUT ? Device.INPUT : Device.OUTPUT;
         }
@@ -2143,6 +2280,12 @@ class CobolFile {
             done("opening", "30");
         }
         return true;
+    }
+
+    private void refuseReversedDevice() {
+        if (isNextReversed) {
+            throw new IllegalStateException("not supported: OPEN INPUT REVERSED of the file " + name + ", which is a device or a process and no file on disk (HRLHLHPDFA07)");
+        }
     }
 
     private static boolean startsProcess(String name) {
@@ -2186,6 +2329,7 @@ class CobolFile {
             decidePipe("UFI019", "not supported: OPEN " + (newMode == OpenMode.BOTH ? "I-O" : newMode.name()) + " of the file " + name + ", whose name starts"
                     + " the command " + pipeCommand + ", for which it has to be opened " + needed);
         }
+        refuseReversedDevice();
         if (pipeWay == '|' && kind != Kind.LINES && kind != Kind.FIXED) {
             done("opening", "37");
             return;
@@ -2745,6 +2889,10 @@ class CobolFile {
         }
         if (result.equals("00") && how != Closing.REEL) {
             isLocked = how == Closing.LOCK;
+            CLOSED_WITH_LOCK.remove(this);
+            if (isLocked && microFocus && openedAt != null) {
+                CLOSED_WITH_LOCK.put(this, RunLock.resolved(openedAt));
+            }
         }
         boolean isTapeOnly = result.equals("00") && (how == Closing.NO_REWIND || how == Closing.REEL);
         done("closing", isTapeOnly ? "07" : result);
@@ -2885,9 +3033,9 @@ class CobolFile {
             String first = new String(in.readNBytes(64), StandardCharsets.ISO_8859_1);
             String name = "cobaltite indexed file ";
             String zeros = "\n" + "\0".repeat(7);
-            boolean isRecorded = first.startsWith(name + "2" + zeros) || first.startsWith(name + "3" + zeros);
+            boolean isRecorded = first.startsWith(name + "2" + zeros) || first.startsWith(name + "3" + zeros) || first.startsWith(name + "4" + zeros);
             boolean isCut = first.length() >= 9 && first.length() < 32
-                    && ((name + "3" + zeros).startsWith(first) || (name + "2" + zeros).startsWith(first) || (name + "1" + zeros).startsWith(first));
+                    && ((name + "4" + zeros).startsWith(first) || (name + "3" + zeros).startsWith(first) || (name + "2" + zeros).startsWith(first) || (name + "1" + zeros).startsWith(first));
             return isRecorded || isCut || first.length() >= 32 && isLaterVersion(first);
         } catch (IOException e) {
             // The OPEN itself gives the status.
@@ -2907,7 +3055,8 @@ class CobolFile {
         }
         String number = content.substring(name.length(), at);
         String zeros = "\n" + "\0".repeat(7);
-        boolean isKnown = number.equals("1") || content.startsWith(name + "2" + zeros) || content.startsWith(name + "3" + zeros);
+        boolean isKnown = number.equals("1") || content.startsWith(name + "2" + zeros) || content.startsWith(name + "3" + zeros)
+                || content.startsWith(name + "4" + zeros);
         return !number.isEmpty() && !isKnown && at < content.length() && content.charAt(at) == '\n';
     }
 
@@ -2939,8 +3088,8 @@ class CobolFile {
             decideOpen(path, mode);
             // GnuCOBOL does not create lines for I-O, see openingInputOutput.
             boolean isUnmade = opensDirectories && kind == Kind.LINES && mode == OpenMode.BOTH;
-            refuseFolderName(path, isNew || !isInput && !isUnmade && isOptional(true));
-            wasMissing = isOptional(!isNew && !isInput) && Files.notExists(path);
+            refuseFolderName(path, isNew || !isInput && !isUnmade && isOptional(mode));
+            wasMissing = isOptional(mode) && Files.notExists(path);
             if (wasMissing && isInput) {
                 openedAt = path;
                 openedAs = OpenMode.INPUT;
@@ -3000,6 +3149,9 @@ class CobolFile {
                 abandon();
                 done("opening", wrong);
                 return;
+            }
+            if (isNextReversed) {
+                reversedLeft = inputChannel.size();
             }
             openedAt = path;
             isWrittenBySort = false;
@@ -4825,6 +4977,10 @@ class CobolFile {
 
         /** In the byte of a key which tells whether it has duplicates: it has SUPPRESS, whose character is the next byte. */
         static final int SPARSE = 2;
+        /** The same: it is a split key, whose further parts follow, their number in 4 bytes, and the start and the end of each. */
+        static final int SPLIT = 4;
+        /** As `MOST_PARTS` there. */
+        static final int MOST_PARTS = 4096;
 
         /** How a relative or indexed file describes its records, as the header of a side file with entries keeps it. */
         static final class Description {
@@ -4834,8 +4990,15 @@ class CobolFile {
             final boolean[] duplicates;
             /** For each key the character of SUPPRESS, or -1. */
             final int[] sparse;
+            /** For each key the start and the end of each further part of a split key, one after the other. */
+            final long[][] more;
 
             Description(int kind, long largest, long[] starts, long[] ends, boolean[] duplicates, int[] sparse) {
+                this(kind, largest, starts, ends, duplicates, sparse, new long[starts.length][0]);
+            }
+
+            Description(int kind, long largest, long[] starts, long[] ends, boolean[] duplicates, int[] sparse, long[][] more) {
+                this.more = more;
                 this.kind = kind;
                 this.largest = largest;
                 this.starts = starts;
@@ -4846,7 +5009,13 @@ class CobolFile {
 
             /** How many bytes {@link #bytes} has. */
             int length() {
-                return 13 + 17 * starts.length + (int) Arrays.stream(sparse).filter(c -> c >= 0).count();
+                return 13 + 17 * starts.length + (int) Arrays.stream(sparse).filter(c -> c >= 0).count()
+                        + Arrays.stream(more).mapToInt(parts -> parts.length == 0 ? 0 : 4 + 8 * parts.length).sum();
+            }
+
+            /** Whether some key has several parts. */
+            boolean isSplit() {
+                return Arrays.stream(more).anyMatch(parts -> parts.length > 0);
             }
 
             /** Whether some key has SUPPRESS. */
@@ -4858,9 +5027,13 @@ class CobolFile {
                 ByteBuffer out = ByteBuffer.allocate(length());
                 out.put((byte) kind).putLong(largest).putInt(starts.length);
                 for (int i = 0; i < starts.length; i++) {
-                    out.putLong(starts[i]).putLong(ends[i]).put((byte) ((duplicates[i] ? 1 : 0) | (sparse[i] >= 0 ? SPARSE : 0)));
+                    out.putLong(starts[i]).putLong(ends[i]).put((byte) ((duplicates[i] ? 1 : 0) | (sparse[i] >= 0 ? SPARSE : 0) | (more[i].length > 0 ? SPLIT : 0)));
                     if (sparse[i] >= 0) {
                         out.put((byte) sparse[i]);
+                    }
+                    if (more[i].length > 0) {
+                        out.putInt(more[i].length / 2);
+                        Arrays.stream(more[i]).forEach(out::putLong);
                     }
                 }
                 return out.array();
@@ -4982,28 +5155,46 @@ class CobolFile {
             if (count < 0 || count > 1024) {
                 throw notTheFormat();
             }
-            // The longest there can be: a key with SUPPRESS has one byte more. What is behind it can be entries or nothing.
-            byte[] rest = readAt(ch, 29, 18 * count + 32);
+            // The longest there can be without split keys: a key with SUPPRESS has one byte more. What is behind it can be entries or nothing.
+            Header header = headerIn(kind, largest, count, readAt(ch, 29, 18 * count + 32));
+            header = header != null ? header : headerIn(kind, largest, count, readAt(ch, 29, 1 << 20));
+            if (header == null) {
+                throw notTheFormat();
+            }
+            return header;
+        }
+
+        /** Null if these bytes, which are after the number of the keys, are no description and states. */
+        private static Header headerIn(int kind, long largest, int count, byte[] rest) {
             ByteBuffer all = ByteBuffer.wrap(rest);
+            long[][] more = new long[count][0];
             long[] starts = new long[count], ends = new long[count];
             boolean[] duplicates = new boolean[count];
             int[] sparse = new int[count];
             for (int i = 0; i < count; i++) {
                 if (all.remaining() < 18) {
-                    throw notTheFormat();
+                    return null;
                 }
                 starts[i] = all.getLong();
                 ends[i] = all.getLong();
                 int how = all.get();
-                duplicates[i] = (how & ~SPARSE) != 0;
+                duplicates[i] = (how & ~(SPARSE | SPLIT)) != 0;
                 sparse[i] = (how & SPARSE) != 0 ? all.get() & 255 : -1;
+                if ((how & SPLIT) != 0) {
+                    int parts = all.remaining() < 4 ? 0 : all.getInt();
+                    if (parts <= 0 || parts > MOST_PARTS || all.remaining() < 16 * parts) {
+                        return null;
+                    }
+                    more[i] = new long[2 * parts];
+                    Arrays.setAll(more[i], n -> all.getLong());
+                }
             }
             if (all.remaining() < 32) {
-                throw notTheFormat();
+                return null;
             }
             long[] a = {all.getLong(), all.getLong()};
             long[] b = {all.getLong(), all.getLong()};
-            return new Header(new Description(kind, largest, starts, ends, duplicates, sparse), a, b);
+            return new Header(new Description(kind, largest, starts, ends, duplicates, sparse, more), a, b);
         }
 
         static void writeHeader(FileChannel ch, Header header) throws IOException {
@@ -6223,8 +6414,13 @@ class CobolFile {
         java.util.List<RunRecords.Turn> turns = java.util.List.of();
         try {
             turns = turnToRead();
+            stepBack();
             long at = beforeReading();
-            return afterReading(at, readRecord());
+            String record = afterReading(at, readRecord());
+            if (reversedLeft > 0 && status.startsWith("0")) {
+                reversedLeft -= size;
+            }
+            return record;
         } catch (IOException e) {
             isWaiting = false;
             status = "30";
@@ -6232,6 +6428,17 @@ class CobolFile {
         } finally {
             turns.forEach(RunRecords.Turn::close);
         }
+    }
+
+    /** [MF] Before a READ of a file opened REVERSED, as `step_back` of cobaltite-runtime: goes to the record before the one which was read last. */
+    private void stepBack() throws IOException {
+        if (reversedLeft <= 0 || isAtEnd || input == null) {
+            return;
+        }
+        if (reversedLeft % size != 0) {
+            decided(point("UFI066"), "not supported: READ of the file " + name + ", which was opened REVERSED and ends with a part of a record");
+        }
+        goTo(reversedLeft - size);
     }
 
     /**
@@ -6332,7 +6539,7 @@ class CobolFile {
             status = "46";
             return null;
         }
-        if (isMissing || isUncreated) {
+        if (isMissing || isUncreated || reversedLeft == 0) {
             return atEnd();
         }
         if (kind == Kind.LINES && hasMicroFocusLines) {
@@ -6838,6 +7045,10 @@ class CobolFile {
         byte[] bytes = bytes(text);
         int length = lastRead;
         lastRead = -1;
+        if (microFocus && length >= 0 && length != bytes.length) {
+            // 45 by HRLHLPDF613U908 (xvg1742953048987 of 12.0), 44 by gse1742952093956 of 12.0 and fhscod.
+            decided(point("UFI067"), "not supported: REWRITE of the file " + name + ", whose length is not that of the record which was read");
+        }
         String result = length < 0 ? "43" : length != bytes.length ? "44" : "00";
         if (result.equals("00")) {
             java.util.List<RunRecords.Turn> turns = java.util.List.of();
@@ -7151,7 +7362,7 @@ class CobolFile {
         status = result;
         lastDone = what;
         area = null;
-        if (!isKeyed() && !what.equals("opening") && !what.equals("closing")) {
+        if (!isKeyed() && !what.equals("opening") && !what.equals("closing") && !what.equals("deleting")) {
             ended(result);
         }
         boolean isGood = result.startsWith("0");

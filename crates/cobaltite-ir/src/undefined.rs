@@ -314,6 +314,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::CheckOccurrences { .. }
             | Operation::Open { .. }
             | Operation::Close { .. }
+            | Operation::DeleteFile { .. }
             | Operation::Read { .. }
             | Operation::Write { .. }
             | Operation::Rewrite { .. }
@@ -793,7 +794,7 @@ pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<
         Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. }
         | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. }
         | Operation::PointBy { .. } | Operation::Free { .. } | Operation::Fill { .. } | Operation::Alter { .. }
-        | Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Write { .. }
+        | Operation::Open { .. } | Operation::Close { .. } | Operation::DeleteFile { .. } | Operation::Read { .. } | Operation::Write { .. }
         | Operation::Print { .. } | Operation::PrintPage { .. } | Operation::SaveFrame(_) | Operation::RestoreFrame(_)
         | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::SortBegin { .. }
         | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. }

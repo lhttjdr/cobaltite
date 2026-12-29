@@ -341,7 +341,7 @@ impl<'a> Translator<'a> {
                 self.method.line("break sentence;");
                 return Ok(Reach::No);
             }
-            "openStatement" | "closeStatement" => self.open_or_close(s)?,
+            "openStatement" | "closeStatement" | "deleteFileStatement" => self.open_or_close(s)?,
             "unlockStatement" => self.unlock(s)?,
             "readStatement" => return self.read(s),
             "returnStatement" => return self.read(s),
@@ -438,6 +438,7 @@ impl<'a> Translator<'a> {
             | Operation::Alter { .. }
             | Operation::Open { .. }
             | Operation::Close { .. }
+            | Operation::DeleteFile { .. }
             | Operation::Read { .. }
             | Operation::Write { .. }
             | Operation::Print { .. }
@@ -1967,7 +1968,7 @@ impl<'a> Translator<'a> {
         let own = self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| f.outer.is_none() && !f.is_for_sort);
         let names: Vec<String> = own.map(|(name, _)| name.clone()).collect();
         for name in names {
-            self.method.line(format!("if ({name}.isOpen()) {{\n    {name}.closeLeft();\n}}"));
+            self.method.line(format!("if ({name}.isOpen()) {{\n    {name}.closeLeft();\n}}\n{name}.forgetLock();"));
         }
     }
 

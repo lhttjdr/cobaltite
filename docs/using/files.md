@@ -204,3 +204,91 @@ not supported: OPEN OUTPUT of the file F, which is open INPUT, where there is a 
 ## `RELATIVE KEY` without a value in a compiled program
 
 In sequential access only `READ` and `WRITE` set the `RELATIVE KEY` item, and its value before is not used. Compiled programs of older versions read it, and a `WRITE` ended the run with the error 163 if the item had no `VALUE`. Such a program now writes its records, as with `cobaltite run`. Nothing has to be changed.
+
+## `WRITE` of the relative record 0 gives 9/129
+
+**A program which asks for 24 or has `INVALID KEY` for this has to ask for the new status.** `WRITE` with the `RELATIVE KEY` 0 gives 9/129, record zero of a relative file (emrunt), whose bytes are `X"3981"`. Older versions gave 24, with `INVALID KEY`. It concerns the dialects of Micro Focus.
+
+Without `FILE STATUS` and without a `USE` procedure the run ends at the `WRITE`. This program shows `there is no record 0`, and not `invalid key`:
+
+```cobol
+       identification division.
+       program-id. record0.
+       environment division.
+       input-output section.
+       file-control.
+           select out-file assign to "out.dat" organization relative
+               access random relative key record-number
+               file status is file-state.
+       data division.
+       file section.
+       fd  out-file.
+       01  r pic x(4).
+       working-storage section.
+       01  record-number pic 9(4) value 0.
+       01  file-state.
+           03  state-1 pic x.
+           03  state-2 pic x comp-x.
+       procedure division.
+           open output out-file
+           write r from "aaaa"
+               invalid key display "invalid key"
+           end-write
+           if state-1 = "9" and state-2 = 129
+               display "there is no record 0"
+           end-if
+           close out-file
+           stop run.
+```
+
+## `OPEN EXTEND` makes a file with `NOT OPTIONAL`
+
+**A program which looks for 35 after `OPEN EXTEND` to find out that a file is not there has to look for 05.** `NOT OPTIONAL` has an effect for `OPEN I-O` only (HRLHLHPDF209), so `EXTEND` makes a file which is not there and gives 05. Older versions gave 35 and made no file. It concerns the dialects of Micro Focus. `OPEN I-O` gives 35 as before, and with `NOOPTIONAL-FILE` so does `EXTEND`.
+
+To keep such a file from being made, use `OPEN INPUT` first, which gives 35. This program shows `the file was not there`:
+
+```cobol
+       identification division.
+       program-id. extends.
+       environment division.
+       input-output section.
+       file-control.
+           select not optional log-file assign to "log.dat"
+               file status is file-state.
+       data division.
+       file section.
+       fd  log-file.
+       01  r pic x(4).
+       working-storage section.
+       01  file-state pic xx.
+       procedure division.
+           open extend log-file
+           if file-state = "05"
+               display "the file was not there"
+           end-if
+           write r from "aaaa"
+           close log-file
+           stop run.
+```
+
+## File statements which end the run
+
+These statements run with older versions of Cobaltite. The manuals give two results for them, or none, so the run now ends there by default:
+
+| Message | what to write | or accept it |
+| --- | --- | --- |
+| `not supported: OPEN of the file G (f.dat), which another SELECT of the run unit closed WITH LOCK` | `CLOSE` without `WITH LOCK` | `UFI064=unguaranteed`: the file is opened, as before |
+| `not supported: REWRITE of the file F, whose length is not that of the record which was read` | keep the length of the record | `UFI067=unguaranteed`: 44, as before |
+
+The setting is `--unspecified <point>=unguaranteed`. In a project, `cobaltite.toml` has it, and `cobaltite run --project . program.cbl` reads it:
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { UFI067 = "unguaranteed" }
+```

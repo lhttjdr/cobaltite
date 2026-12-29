@@ -294,6 +294,31 @@ fn items_of_files_hrlhlhpdfb02_hrlhlhpdf40i() {
     assert_eq!(of(&relative("RANDOM"), "", "READ F. STOP RUN."), is("Read"));
 }
 
+/// READ KEY and START by the name of a split key read all its parts, also for the graph, and SIZE its item (HRLHLHPDF209, HRLHLHPDFB02, HRLHLHPDFC05);
+/// DELETE FILE reads the item with the name of the file (HRLHLHPDF80C).
+#[test]
+fn parts_of_a_split_key_hrlhlhpdf209_hrlhlhpdfc05_and_delete_file_hrlhlhpdf80c() {
+    let of = |statement: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO DYNAMIC W ORGANIZATION INDEXED \
+             ACCESS DYNAMIC RECORD KEY SK = P2 P1 ALTERNATE RECORD KEY P3.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n05 P1 PIC X.\n05 P2 PIC X.\n05 P3 PIC X.\n\
+             WORKING-STORAGE SECTION.\n01 N PIC 9.\n01 W PIC X(9).\nPROCEDURE DIVISION.\nMOVE 1 TO N. MOVE 'F' TO W.\n{statement}\n"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let mut read: Vec<&str> = p.uses.iter().filter(|u| u.access == Access::Read).filter_map(|u| p.items[u.item].name.as_deref()).collect();
+        read.sort();
+        read.join(" ")
+    };
+    assert_eq!(of("READ F KEY IS SK."), "P1 P2");
+    assert_eq!(of("START F KEY = SK."), "P1 P2");
+    assert_eq!(of("START F KEY = SK WITH SIZE N."), "N P1 P2");
+    assert_eq!(of("DELETE FILE F."), "W");
+}
+
 #[test]
 fn gnucobol_initializes() {
     let m = analyzed(ITEMS, "DISPLAY A.", Options { initialized: true, ..Default::default() });

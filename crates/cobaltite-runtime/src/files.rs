@@ -123,6 +123,11 @@ pub const NO_FOLDER: Status = [b'9', 9];
 /// [MF] The extended file status 9/018 of a READ: a part record at the end of the file (RT018; emrunt, fhscod and fhfsta of Server
 /// Express 2.0).
 pub const PART_RECORD: Status = [b'9', 18];
+/// [MF] The extended file status 9/029, "Attempt to delete open file" (HRERRHRERR0V; fhscod of Server Express 2.0).
+pub const DELETES_OPEN: Status = [b'9', 29];
+/// [MF] The extended file status 9/129, "Attempt to access record zero of relative file": "The value specified in the RELATIVE KEY data item contains
+/// the value zero" (emrunt of Server Express 2.0).
+pub(crate) const RECORD_ZERO: Status = [b'9', 129];
 
 /// [MF] Whether a WRITE with this status leaves the record area as it is: "the contents of the record area are unaffected"
 /// at an invalid key and at an attempt to write beyond the boundaries of the file (HRLHLHPDFC0E),
@@ -133,7 +138,7 @@ pub fn leaves_record_area(status: Status) -> bool {
 
 /// Whether it is an extended file status, whose second byte is a number.
 pub(crate) fn is_extended(status: Status) -> bool {
-    matches!(status, BROKEN_PIPE | BROKEN_INDEX | FILE_LOCKED | RECORD_LOCKED | DISK_FULL | NO_FOLDER | IS_FOLDER | PART_RECORD)
+    matches!(status, BROKEN_PIPE | BROKEN_INDEX | FILE_LOCKED | RECORD_LOCKED | DISK_FULL | NO_FOLDER | IS_FOLDER | PART_RECORD | DELETES_OPEN | RECORD_ZERO)
 }
 
 /// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.
@@ -392,6 +397,8 @@ struct Open {
     at_end: bool,
     /// The length of the record which was read last, for REWRITE.
     last_read: Option<usize>,
+    /// [MF] Opened REVERSED: how many bytes of the file are before the record which was read last, at first all which it had at the OPEN.
+    reversed: Option<u64>,
     /// [MF] Where it starts, if it can be locked.
     record_at: Option<u64>,
     /// [MF] How many records others had replaced at the last READ, see [`crate::one_path::Together`].
@@ -425,7 +432,7 @@ type Printer = (bool, Option<Page>, usize, bool, bool, bool);
 impl Open {
     fn new(stream: Stream) -> Open {
         let (last_read, page) = (None, None);
-        Open { stream, at_end: false, last_read, record_at: None, replaced: 0, quiet: None, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
+        Open { stream, at_end: false, last_read, reversed: None, record_at: None, replaced: 0, quiet: None, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
     }
 
     /// The process which it is open on, if it is on one.
@@ -479,6 +486,7 @@ pub struct SequentialFile {
     rules: FileRules,
     is_optional: bool,
     is_optional_for_update: bool,
+    is_not_optional: bool,
     open: Option<Open>,
     /// See [`SequentialFile::with_fits`].
     fits: Option<(usize, usize)>,
@@ -507,6 +515,8 @@ pub struct SequentialFile {
     policy: cobaltite_rules::unspecified::Policy,
     /// See [`SequentialFile::with_phrase`].
     phrase: ReadLock,
+    /// [MF] See [`SequentialFile::reversed`].
+    opens_reversed: bool,
     /// See [`SequentialFile::refused_change`].
     stopped: Option<Stopped>,
     /// The READ found a record which another run has locked, and is tried again.
@@ -533,6 +543,7 @@ impl SequentialFile {
             rules,
             is_optional: false,
             is_optional_for_update: false,
+            is_not_optional: false,
             open: None,
             fits: None,
             device: None,
@@ -547,6 +558,7 @@ impl SequentialFile {
             locks: None,
             policy: Default::default(),
             phrase: ReadLock::None,
+            opens_reversed: false,
             stopped: None,
             is_waiting: false,
             puts_through: false,
@@ -616,7 +628,7 @@ impl SequentialFile {
 
     /// [MF] Before an OPEN: why it is refused, if it is, at UFI055.
     pub(crate) fn refused_before(&self, name: &str, path: &Path, mode: OpenMode) -> Result<(), String> {
-        let makes = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
+        let makes = self.makes(mode);
         match (mode, makes || !self.rules.has_micro_focus_statuses) {
             (OpenMode::Output, _) | (_, true) => Ok(()),
             _ => decide_folder(name, path, statement_of(mode), &self.policy),
@@ -632,6 +644,16 @@ impl SequentialFile {
     /// For OPTIONAL only when it is opened I-O or EXTEND, as OPTIONAL-FILE of Micro Focus has it.
     pub fn optional_for_update(self, is_optional_for_update: bool) -> SequentialFile {
         SequentialFile { is_optional_for_update, ..self }
+    }
+
+    /// [MF] NOT OPTIONAL, which "has effect only when the file is opened input-output" (HRLHLHPDF209).
+    pub fn not_optional(self, is_not_optional: bool) -> SequentialFile {
+        SequentialFile { is_not_optional, ..self }
+    }
+
+    /// Whether an OPEN in this mode takes the file as OPTIONAL.
+    fn makes(&self, mode: OpenMode) -> bool {
+        self.is_optional || self.is_optional_for_update && is_made_for_update(mode, self.is_not_optional)
     }
 
     /// The length of the shortest record, which is only told in the header of
@@ -676,6 +698,30 @@ impl SequentialFile {
     /// [MF] The next READs have this phrase for locks.
     pub(crate) fn with_phrase(&mut self, phrase: ReadLock) {
         self.phrase = phrase;
+    }
+
+    /// [MF] Whether the next OPEN has REVERSED: "the file is positioned at its end", and READ gives the last record first (HRLHLHPDFA07).
+    pub(crate) fn reversed(&mut self, is_reversed: bool) {
+        self.opens_reversed = is_reversed;
+    }
+
+    /// Whether the OPEN which is under way has it.
+    pub(crate) fn opens_reversed(&self) -> bool {
+        self.opens_reversed
+    }
+
+    /// [MF] Before a READ of a file opened REVERSED: goes to the record before the one which was read last. A part of a record at the end has no place
+    /// in the pages: UFI066.
+    fn step_back(&mut self) -> io::Result<()> {
+        let size = self.largest as u64;
+        let Some(open) = self.open.as_mut().filter(|o| !o.at_end) else { return Ok(()) };
+        let (Some(before), Stream::Reader(r)) = (open.reversed.filter(|n| *n > 0), &mut open.stream) else { return Ok(()) };
+        if before % size != 0 {
+            let decided = crate::running::decide("UFI066", &self.policy).noted();
+            self.stopped = decided.err().map(|r| Stopped::Unknown(r, "which was opened REVERSED and ends with a part of a record"));
+            return Ok(());
+        }
+        r.seek(SeekFrom::Start(before - size)).map(drop)
     }
 
     /// After a READ or REWRITE: why it is refused, whatever status it gave: it is not known whether another file has locked the record, UFI035 and
@@ -740,7 +786,7 @@ impl SequentialFile {
             Stream::Both(_) => self.turns(runs, true).map(Some),
             Stream::Reader(r) | Stream::Lines(r) => {
                 // What is in the buffer is whole, and as good as on the disk while no run is there which replaces records. A character of a line can take two bytes.
-                let is_in_buffer = r.buffer().len() > 2 * self.largest + FILE_HEADER;
+                let is_in_buffer = open.reversed.is_none() && r.buffer().len() > 2 * self.largest + FILE_HEADER;
                 if is_in_buffer && open.quiet.is_some() && open.quiet == Some(runs.changes()?) { Ok(None) } else { self.turns(runs, false).map(Some) }
             }
             _ => Ok(None),
@@ -1149,10 +1195,11 @@ impl SequentialFile {
             return *b"41";
         }
         self.device = None;
+        let is_reversed = std::mem::take(&mut self.opens_reversed);
         if path.as_os_str().is_empty() {
             return without_name(&self.rules);
         }
-        let is_optional = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
+        let is_optional = self.makes(mode);
         let mut is_missing = is_optional && matches!(path.try_exists(), Ok(false));
         if is_missing && mode == OpenMode::Input {
             self.open = Some(Open::new(Stream::Missing));
@@ -1208,6 +1255,11 @@ impl SequentialFile {
                 return DOES_NOT_FIT;
             }
         }
+        let reversed = match is_reversed.then(|| file.metadata()) {
+            None => None,
+            Some(Ok(m)) => Some(m.len()),
+            Some(Err(_)) => return FAILED,
+        };
         let mut headed = Headed::of(self.largest);
         if self.organization == Organization::Headed {
             if mode == OpenMode::Output || is_missing {
@@ -1261,7 +1313,7 @@ impl SequentialFile {
             }
         }
         // Reports go on with a page of their own.
-        self.open = Some(Open { is_new: mode != OpenMode::Extend, headed, ..Open::new(stream) });
+        self.open = Some(Open { is_new: mode != OpenMode::Extend, headed, reversed, ..Open::new(stream) });
         // GnuCOBOL says it for new files with lines as well.
         let tells = mode != OpenMode::Output || self.organization == Organization::Lines && self.rules.has_gnucobol_statuses;
         if is_missing && tells { WAS_MISSING } else { OK }
@@ -1300,9 +1352,16 @@ impl SequentialFile {
 
     fn read_once(&mut self, record: &mut [u8]) -> (Status, usize) {
         let Ok(turn) = self.turn_to_read() else { return (FAILED, 0) };
+        if self.step_back().is_err() || self.stopped.is_some() {
+            return (FAILED, 0);
+        }
         let Ok(at) = self.before_reading(turn.is_some()) else { return (FAILED, 0) };
         let (status, length) = self.read_converted(record);
-        (self.after_reading(at, status), length)
+        let status = self.after_reading(at, status);
+        if let Some(before) = self.open.as_mut().and_then(|o| o.reversed.as_mut()).filter(|_| status[0] == b'0') {
+            *before = before.saturating_sub(self.largest as u64);
+        }
+        (status, length)
     }
 
     fn read_converted(&mut self, record: &mut [u8]) -> (Status, usize) {
@@ -1327,6 +1386,10 @@ impl SequentialFile {
         let reader: &mut dyn Read = match &mut open.stream {
             Stream::Writer(_) => return *b"47",
             _ if open.at_end => return *b"46",
+            _ if open.reversed == Some(0) => {
+                open.at_end = true;
+                return AT_END;
+            }
             Stream::Missing | Stream::Uncreated => {
                 open.at_end = true;
                 return AT_END;
@@ -1761,7 +1824,14 @@ impl SequentialFile {
         let Some(Open { stream: Stream::Both(f), headed, .. }) = &mut self.open else { return *b"49" };
         match read {
             None => *b"43",
-            Some(n) if n != record.len() => *b"44",
+            Some(n) if n != record.len() => {
+                // [MF] 45 by HRLHLPDF613U908 (xvg1742953048987 of 12.0), 44 by gse1742952093956 of 12.0 and fhscod: UFI067.
+                if self.rules.has_micro_focus_statuses {
+                    let decided = crate::running::decide("UFI067", &self.policy).noted();
+                    self.stopped = decided.err().map(|r| Stopped::Unknown(r, "whose length is not that of the record which was read"));
+                }
+                *b"44"
+            }
             Some(n) => {
                 let after = match self.organization {
                     Organization::Headed => headed.padding(n) as i64,
@@ -1772,6 +1842,11 @@ impl SequentialFile {
             }
         }
     }
+}
+
+/// Whether OPTIONAL-FILE makes a file which is not there for an OPEN in this mode: for I-O not one with NOT OPTIONAL.
+pub(crate) fn is_made_for_update(mode: OpenMode, is_not_optional: bool) -> bool {
+    mode == OpenMode::Extend || mode == OpenMode::Both && !is_not_optional
 }
 
 /// As GnuCOBOL does it: the record, without the spaces at its end, replaces the line which was

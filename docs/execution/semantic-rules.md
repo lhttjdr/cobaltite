@@ -919,7 +919,7 @@ These rules have values which are only for Micro Focus:
   - The others have `as-bytes`: control characters are data, as the manual of IBM tells.
 - `files.missing-for-update = "created"`: `OPEN I-O` and `EXTEND` take a file which is neither
   `OPTIONAL` nor `NOT OPTIONAL` as `OPTIONAL`, and make it with the status 05 if it is not there, as
-  the default directive `OPTIONAL-FILE` has it.
+  the default directive `OPTIONAL-FILE` has it. `EXTEND` makes one with `NOT OPTIONAL` too, as that has an effect for `I-O` only (HRLHLHPDF209).
   - The others have `"error"`, 35 for both, and so has `NOOPTIONAL-FILE` (BKCGCGRMCIS002F015,
     Enterprise Developer 2.3 Update 1).
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers.

@@ -190,6 +190,7 @@ of_dialect! {
     operands_in_parentheses: InParentheses = "operands-in-parentheses", InParentheses::read;
     json_and_xml_of_micro_focus: bool = "json-and-xml-of-micro-focus", yes_or_no;
     string_receivers: StringReceivers = "string-receivers", StringReceivers::read;
+    file_forms_of_micro_focus: bool = "file-forms-of-micro-focus", yes_or_no;
 }
 
 /// The values of a file, or of an entry of its `since`, by their keys.

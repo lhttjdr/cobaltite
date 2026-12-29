@@ -257,7 +257,7 @@ impl Ctx {
         for f in (0..self.files.len()).filter(|&f| own(&self.meta.files[f])) {
             let c = &mut self.files[f];
             // A lock does not last longer than they do.
-            c.is_locked = false;
+            c.forget_lock();
             if c.opened.is_on_pipe() {
                 let displayed = self.out.flush().and(self.errors.flush());
                 result = result.and(displayed.map_err(|e| e.to_string()));

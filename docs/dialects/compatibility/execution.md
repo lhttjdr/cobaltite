@@ -896,8 +896,8 @@ leaves of the old one is the point `UFI009`, refused by default ([file statuses]
 ## Files which are not there, for Micro Focus
 
 With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `OPEN EXTEND` take a file as `OPTIONAL`
-unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
-an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. For IBM
+(`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
+an `OPTIONAL` file that was not there. With `NOT OPTIONAL` `OPEN I-O` gives 35; for `EXTEND` the phrase has no effect (HRLHLHPDF209). This is so for sequential, line sequential, relative and indexed files. For IBM
 and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE` both give
 35, also where `RM` sets the directive (BKCGCGRMCIS002F015, Enterprise Developer 2.3 Update 1).
 
@@ -1689,6 +1689,7 @@ COBOL 3.2 (`MF:COBOL-3.2`) has its own 14 run-time tunables, not the 53 tuners a
   - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels check the keys whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
   - An indexed file which a Micro Focus program makes records its keys, and a program with other keys gets 39 (HRLHLHPDF209, HRLHLPDF613U907), in `run`, compiled programs and Java. A file without that record gives 39 only where its records contradict the keys, else 00: [indexed files and their keys](../../using/indexed-files.md).
   - `SUPPRESS` of `ALTERNATE RECORD KEY` is executed in every version, in `run`, compiled programs and Java (fhmisc, HRLHLHPDF209), also for records of variable length, for which COBOL/2 1.2 brought it (changes.1 of COBOL 3.2): a record whose key has only the suppressed character is not in the index of the key, and `WRITE` of a second one gives 00. A value of different characters is refused (`UFI057`), and a key without `DUPLICATES` too (`UFI058`): [suppressed values of alternate keys](../../using/sparse-keys.md).
+  - `OPEN INPUT REVERSED`, `DELETE FILE`, `START WITH SIZE`, split keys, `ASSIGN TO LINE ADVANCING FILE` and `ASSIGN TO DISK` are executed in `run`, compiled programs and Java (HRLHLHPDFA07, HRLHLHPDF80C, HRLHLHPDFC05, HRLHLHPDF209). `REVERSED` is for record sequential files with records of fixed length, `SIZE` for indexed files. `WRITE` of the relative record 0 gives 9/129. What the pages leave open is refused, by default or at every level (`UFI064` to `UFI067`, `UFI069`): [files](../../using/files.md#file-statements-which-end-the-run).
   - In a run whose first program is of a later level, the file is read by the rules of that level, which have no `isam_open_key_check`. A program of 3.2 there does not know what the file sets, so such an OPEN is refused, and the message says which level read the file.
   - Java refuses every file of 3.2 and of level 10 before running (file-name mapping, above), so it does not reach such an OPEN; compiled programs do what `run` does.
 - Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the pages do not tell what the run then gives: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59 tells "a file status error" for a name too long, with no code).

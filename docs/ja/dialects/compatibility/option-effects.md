@@ -327,7 +327,9 @@
     - どちらのページもない版は、ページのある最も近い版に従います。3.2 より前の版は 3.2（ページは 1994 年の COBOL for UNIX）、レベル 15 は 14 です。これらの版では語を無視します。レベル 13 と 14 には REUZE Developer 6.0d のページ（lhpdf209）があり、これも語を無視します。レベル 12 だけの指定は Net Express 5.1 を表します。
     - 拒否するもの：相対ファイルと索引ファイルの `KEYBOARD`、`DISPLAY`、`FILE` と、整列用ファイルのすべての装置（書き方にその語がないため。HRLHLHPDF209 の図。整列用ファイルの書き方 5 には装置がない）。`EXTERNAL` の後の修飾された名前（そこは COBOL の語です。BKFHFHNAMES006）。
     - `DISK FROM` データ項目：ファイルの名前は、`ASSIGN` 指令に関係なく、`OPEN` のたびにその項目にある値です。項目がすべて空白なら `SELECT` の後の名前になります（HRLHLHPDF209）。項目は宣言が必要です。実行の前に拒否するもの：`VALUE OF FILE-ID` との併用（HRLHLHPDF40S）と、整列用ファイル。
-    - まだ対応していないもの：名前のないこれらの語、`LINE ADVANCING FILE`、`MULTIPLE REEL`。
+    - 名前のない `DISK` は [`VALUE OF FILE-ID`](../../using/file-id.md) の名前を使います（HRLHLHPDF209）。この句がなければ、ファイルの名前は `SELECT` の名前を大文字にしたものです（Object COBOL 4.1 の fhname）。名前のない `EXTERNAL DISK` と `DYNAMIC DISK` も同じです。
+    - `LINE ADVANCING FILE` は、`SEQUENTIAL"ADVANCING"` と同じく、ファイルを行送りファイルにします（HRLHLHPDF209）。
+    - まだ対応していないもの：名前のない `DISK FILE`、`FILE`、`KEYBOARD`、`DISPLAY` と、`MULTIPLE REEL`。
   - `ASSIGN-PRINTER"filename"` は、指定したファイルに書きます。名前にはパスと拡張子を付けられ、どの版でも、どのプラットフォームでも使えます。名前は `PRINTER` の後の定数と同じく書かれたとおりに使い、ファイル名のマッピングも適用されます。名前のない 2 つのファイルは、下の `LPT1` と同じく同じファイルになります。
   - ファイル名のマッピング（`dd_`、`COBDATA`）はこの名前にも、拡張子を含めて適用されます（BKCGCGRMCIS002F004）。`PRINT-EXT"PRN"` があるときの `PRTOUT` は、`dd_PRTOUT` ではなく `dd_PRTOUT.PRN` でマップされます（HRCDRHCDIR58、BKFHFHNAMEU002）。
   - どちらの指令も、その `$SET` から後に効きます。2 つの `SELECT` の間にも書けます。

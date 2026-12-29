@@ -1943,6 +1943,8 @@ pub const INPUT: u32 = 0;
 pub const OUTPUT: u32 = 1;
 pub const BOTH: u32 = 2;
 pub const EXTEND: u32 = 3;
+/// [MF] INPUT with REVERSED.
+pub const INPUT_REVERSED: u32 = 4;
 
 /// OPEN. If it gives `true` the file has LINAGE, and the program calls [`cbl_page`] and then
 /// [`cbl_open_page`], which end it.
@@ -1959,7 +1961,9 @@ pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas,
         Some(Locking::AllOther),
         Some(Locking::Records { is_manual: true }),
     ][locking as usize];
-    let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
+    let is_reversed = mode == INPUT_REVERSED;
+    let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend, OpenMode::Input][mode as usize];
+    ctx.files[file as usize].reversed(is_reversed);
     ctx.files[file as usize].starts_opening(mode);
     let path = ctx.located(file, areas, mode == OpenMode::Output);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
@@ -2234,6 +2238,38 @@ fn refuse_state(ctx: &mut Ctx, file: u32, statement: &str, bytes: Option<&[u8]>)
 fn refuse_change(ctx: &mut Ctx, file: u32, statement: &str) {
     if let Some(why) = ctx.files[file as usize].opened.refused_change(&ctx.meta.files[file as usize].name, statement) {
         ctx.fail(&why);
+    }
+}
+
+/// [MF] DELETE FILE (HRLHLHPDF80C).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_delete_file(ctx: *mut Ctx, file: u32, areas: *const Areas) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    ctx.pass_displayed(file);
+    let status = match ctx.located(file, areas, false) {
+        Ok(Ok(path)) => match ctx.files[file as usize].delete_file(&ctx.meta.files[file as usize].name, &path) {
+            Ok(status) => status,
+            Err(why) => ctx.fail(&why),
+        },
+        Ok(Err(_)) => {
+            let text = connection::delete_device(&ctx.meta.files[file as usize].name);
+            ctx.fail(&text)
+        }
+        Err(status) => status,
+    };
+    ctx.done("deleting", file, areas, status, false);
+}
+
+/// [MF] The value `size` of WITH SIZE of a START in `program`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_key_size(ctx: *mut Ctx, file: u32, key: u32, size: u32, program: u32) -> u64 {
+    let ctx = &mut *ctx;
+    let size = integer(ctx, size);
+    let meta = &ctx.meta.files[file as usize];
+    let length = meta.shape.keyed.as_ref().and_then(|k| k.keys.get(key as usize)).map_or(0, |k| k.length());
+    match cobaltite_runtime::connection::key_size(size, length, &meta.name, &ctx.meta.programs[program as usize].unspecified) {
+        Ok(size) => size as u64,
+        Err(why) => ctx.fail(&why),
     }
 }
 

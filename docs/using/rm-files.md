@@ -19,7 +19,7 @@ Related: [indexed files](indexed-files.md) · [behaviour no manual settles](../u
 
 **The list of Micro Focus does not have every status. Cobaltite keeps those with two digits, such as 10, 22, 30 or 34, as they are without the directive. That is our reading of the page:** RM/COBOL itself has them with the same meaning (User's Guide 12, Appendix A). When a file gets 30 or 34, the error output says so once for the file.
 
-For a full disk (9/007), a folder which is not there (9/009), a part record at the end of a file (9/018), a folder opened as a file (9/021), a corrupt index file (9/041) and a broken pipe (9/042) no page has a status of RM/COBOL. The run ends there with `UFI061`. With `--unspecified UFI061=unguaranteed` the item gets what RM/COBOL itself has (User's Guide 12, Appendix A):
+For a full disk (9/007), a folder which is not there (9/009), a part record at the end of a file (9/018), a folder opened as a file (9/021), `DELETE FILE` of an open file (9/029), a corrupt index file (9/041), a broken pipe (9/042) and `WRITE` of the relative record 0 (9/129) no page has a status of RM/COBOL. The run ends there with `UFI061`. With `--unspecified UFI061=unguaranteed` the item gets what RM/COBOL itself has (User's Guide 12, Appendix A):
 
 | Error | Without the directive | `unguaranteed` |
 | --- | --- | --- |
@@ -28,8 +28,10 @@ For a full disk (9/007), a folder which is not there (9/009), a part record at t
 | `OPEN` which makes the file, in a folder which is not there | 9/009 | `35` |
 | part record at the end of a file | 9/018 | `98` |
 | `OPEN OUTPUT` of a folder | 9/021 | `30`, our inference |
+| `DELETE FILE` of an open file | 9/029 | `41` |
 | corrupt index file | 9/041 | `98` |
 | broken pipe | 9/042 | `30`, our inference |
+| `WRITE` of the relative record 0 | 9/129 | `24` |
 
 The appendix has no broken pipe and no folder in place of a file. It gives errors of the operating system as 30.
 

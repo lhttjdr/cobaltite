@@ -639,9 +639,13 @@ impl Program {
                         let f = self.file(&n);
                         self.files[f].select = Some(c.clone());
                     }
-                    // A key made of several items has a name of its own.
+                    // A key made of several items has a name of its own, which the name of the file can qualify.
+                    let file = first_below(&c, "fileName").map(|n| name_of(&n));
                     for k in all_below(&c, "recordKeyDefinition") {
-                        self.first(&k, "identifier", "record key");
+                        if let Some(n) = first_below(&k, "identifier") {
+                            self.other(&n, "record key");
+                            self.others.last_mut().expect("it was added").switch = file.clone();
+                        }
                     }
                 }
                 _ => self.environment(&c, encodings),

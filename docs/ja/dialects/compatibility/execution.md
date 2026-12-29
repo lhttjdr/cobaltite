@@ -613,7 +613,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ## Micro Focus で存在しないファイル
 
-既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
+既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` はファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。`NOT OPTIONAL` があると、`OPEN I-O` は 35 です。`EXTEND` にはこの指定は効きません（HRLHLHPDF209）。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 
 ## 開かれていないファイルへの長さが有効でないレコード
 
@@ -1173,6 +1173,7 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
   - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルは、このファイルの内容にかかわらずキーを検査します（KEYCHECK、HRCDRHCDIR3Z）。
   - Micro Focus のプログラムが作成する索引ファイルは自分のキーを記録し、違うキーのプログラムは 39 になります（HRLHLHPDF209、HRLHLPDF613U907）。`run`、コンパイルしたプログラム、Java のどれでも同じです。記録のないファイルは、レコードがキーと矛盾するときだけ 39 で、それ以外は 00 です：[索引ファイルとそのキー](../../using/indexed-files.md)。
   - `ALTERNATE RECORD KEY` の `SUPPRESS` は、どの版でも、`run`、コンパイルしたプログラム、Java で実行します（fhmisc、HRLHLHPDF209）。可変長レコードでも同じで、COBOL/2 1.2 からの機能です（COBOL 3.2 の changes.1）。キーが抑制する文字だけからなるレコードは、そのキーの索引に入らず、2 つ目の `WRITE` の状態は 00 です。異なる文字からなる値は拒否します（`UFI057`）。`DUPLICATES` のないキーも拒否します（`UFI058`）：[副キーの抑制される値](../../using/sparse-keys.md)。
+  - `OPEN INPUT REVERSED`、`DELETE FILE`、`START WITH SIZE`、複数の部分からなるキー、`ASSIGN TO LINE ADVANCING FILE`、`ASSIGN TO DISK` は、`run`、コンパイルしたプログラム、Java で実行します（HRLHLHPDFA07、HRLHLHPDF80C、HRLHLHPDFC05、HRLHLHPDF209）。`REVERSED` は固定長レコードのレコード順ファイル、`SIZE` は索引ファイルのためのものです。相対レコード 0 の `WRITE` は 9/129 です。ページにないことは、既定で、またはどのレベルでも拒否します（`UFI064` から `UFI067`、`UFI069`）：[ファイル](../../using/files.md#実行が終わるファイルの文)。
   - 最初のプログラムが後のレベルの実行では、ファイルはそのレベルの規則で読まれ、その規則に `isam_open_key_check` はありません。そこでの 3.2 のプログラムはファイルの設定がわからないので、そのような OPEN は拒否し、メッセージはどのレベルがファイルを読んだかを示します。
   - Java は 3.2 とレベル 10 のすべてのファイルを実行前に拒否するので（上のファイル名マッピング）、そのような OPEN には至りません。コンパイルしたプログラムは `run` と同じです。
 - 既定値だけを受け入れ、他の値は点 `URR044`（未規定の動作）です。ページが実行の結果を述べていないためです：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19。Vol 1 p. 59 は長すぎる名前に "a file status error" とだけ述べ、コードはありません）。

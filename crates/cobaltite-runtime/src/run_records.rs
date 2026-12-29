@@ -427,14 +427,30 @@ impl RunRecords {
 /// In the byte of a key which tells whether it has duplicates: it has SUPPRESS, whose character is the next byte.
 const SPARSE: u8 = 2;
 
+/// The same: it is a split key, whose further parts follow, their number in 4 bytes, and the start and the end of each.
+const SPLIT: u8 = 4;
+/// More parts than this has no key: what tells them is no description.
+const MOST_PARTS: usize = 4096;
+
+/// A key in a [`Description`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct KeyPlace {
+    /// Its start and its end.
+    pub(crate) place: (u64, u64),
+    pub(crate) duplicates: bool,
+    /// The character of SUPPRESS.
+    pub(crate) sparse: Option<u8>,
+    /// The further parts of a split key.
+    pub(crate) more: Vec<(u64, u64)>,
+}
+
 /// How a relative or indexed file describes its records, as the header of a side file with entries keeps it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Description {
     /// 0 relative, 1 fixed, 2 varying, 3 counted, 4 headed.
     pub(crate) kind: u8,
     pub(crate) largest: u64,
-    /// Where each key is: start, end, whether it has duplicates, and the character of SUPPRESS.
-    pub(crate) keys: Vec<(u64, u64, bool, Option<u8>)>,
+    pub(crate) keys: Vec<KeyPlace>,
 }
 
 impl Description {
@@ -443,23 +459,33 @@ impl Description {
         out.push(self.kind);
         out.extend(self.largest.to_be_bytes());
         out.extend((self.keys.len() as u32).to_be_bytes());
-        for &(start, end, duplicates, sparse) in &self.keys {
-            out.extend(start.to_be_bytes());
-            out.extend(end.to_be_bytes());
-            out.push(u8::from(duplicates) | if sparse.is_some() { SPARSE } else { 0 });
-            out.extend(sparse);
+        for k in &self.keys {
+            out.extend(k.place.0.to_be_bytes());
+            out.extend(k.place.1.to_be_bytes());
+            out.push(u8::from(k.duplicates) | if k.sparse.is_some() { SPARSE } else { 0 } | if k.more.is_empty() { 0 } else { SPLIT });
+            out.extend(k.sparse);
+            if !k.more.is_empty() {
+                out.extend((k.more.len() as u32).to_be_bytes());
+                k.more.iter().for_each(|p| out.extend([p.0.to_be_bytes(), p.1.to_be_bytes()].concat()));
+            }
         }
         out
     }
 
     /// How many bytes [`Self::bytes`] has.
     pub(crate) fn length(&self) -> usize {
-        13 + self.keys.iter().map(|k| 17 + usize::from(k.3.is_some())).sum::<usize>()
+        let more = |k: &KeyPlace| if k.more.is_empty() { 0 } else { 4 + 16 * k.more.len() };
+        13 + self.keys.iter().map(|k| 17 + usize::from(k.sparse.is_some()) + more(k)).sum::<usize>()
     }
 
     /// Whether some key has SUPPRESS.
     pub(crate) fn is_sparse(&self) -> bool {
-        self.keys.iter().any(|k| k.3.is_some())
+        self.keys.iter().any(|k| k.sparse.is_some())
+    }
+
+    /// Whether some key has several parts.
+    pub(crate) fn is_split(&self) -> bool {
+        self.keys.iter().any(|k| !k.more.is_empty())
     }
 
     /// The number in the areas of layouts: the same for two runs which describe the records in the same way.
@@ -535,14 +561,18 @@ pub(crate) fn read_header(file: &File) -> io::Result<Option<Header>> {
     if count > 1024 {
         return Err(not_the_format());
     }
-    // The longest there can be: a key with SUPPRESS has one byte more. What is behind it can be entries or nothing.
-    let mut rest = vec![0u8; 18 * count + 32];
-    let read = read_at(file, &mut rest, 29)?;
-    rest.truncate(read);
-    let mut all = first.to_vec();
-    all.extend(&rest);
-    let (description, used) = parse_description(&all)?;
-    let states = all.get(used..used + 32).ok_or_else(not_the_format)?;
+    // The longest there can be without split keys: a key with SUPPRESS has one byte more. What is behind it can be entries or nothing.
+    let read = |most: usize| -> io::Result<_> {
+        let mut rest = vec![0u8; most];
+        let read = read_at(file, &mut rest, 29)?;
+        rest.truncate(read);
+        let mut all = first.to_vec();
+        all.extend(&rest);
+        let (description, used) = parse_description(&all)?;
+        let states = all.get(used..used + 32).ok_or_else(not_the_format)?.to_vec();
+        Ok((description, states))
+    };
+    let (description, states) = read(18 * count + 32).or_else(|_| read(1 << 20))?;
     let number = |at: usize| u64::from_be_bytes(states[at..at + 8].try_into().unwrap());
     Ok(Some((description, (number(0), number(8)), (number(16), number(24)))))
 }
@@ -571,7 +601,20 @@ pub(crate) fn parse_description(bytes: &[u8]) -> io::Result<(Description, usize)
                 Some(*bytes.get(at - 1).ok_or_else(not_the_format)?)
             }
         };
-        keys.push((start, end, key[16] & !SPARSE != 0, sparse));
+        let mut more = Vec::new();
+        if key[16] & SPLIT != 0 {
+            let parts = bytes.get(at..at + 4).ok_or_else(not_the_format)?;
+            let parts = u32::from_be_bytes(parts.try_into().unwrap()) as usize;
+            at += 4;
+            if parts == 0 || parts > MOST_PARTS {
+                return Err(not_the_format());
+            }
+            let all = bytes.get(at..at + 16 * parts).ok_or_else(not_the_format)?;
+            let number = |b: &[u8]| u64::from_be_bytes(b.try_into().unwrap());
+            more.extend(all.chunks_exact(16).map(|p| (number(&p[..8]), number(&p[8..]))));
+            at += 16 * parts;
+        }
+        keys.push(KeyPlace { place: (start, end), duplicates: key[16] & !(SPARSE | SPLIT) != 0, sparse, more });
     }
     Ok((Description { kind, largest, keys }, at))
 }
@@ -941,6 +984,32 @@ mod tests {
         member
     }
 
+    fn key(start: u64, end: u64, duplicates: bool, sparse: Option<u8>) -> KeyPlace {
+        KeyPlace { place: (start, end), duplicates, sparse, more: Vec::new() }
+    }
+
+    /// The further parts of a split key (HRLHLHPDF209) are behind its flags and its character; the header is read back with many of them.
+    #[test]
+    fn header_with_a_split_key() {
+        let side = folder("split").join("data.cobaltite-records");
+        let more: Vec<(u64, u64)> = (0..100).map(|n| (2 * n, 2 * n + 1)).collect();
+        let desc = Description { kind: 1, largest: 300, keys: vec![KeyPlace { more: vec![(0, 1)], ..key(4, 6, false, None) }, KeyPlace { more, ..key(1, 2, true, Some(b' ')) }] };
+        let bytes = desc.bytes();
+        assert_eq!((bytes.len(), desc.length(), &bytes[29..34]), (13 + 17 + 20 + 18 + 1604, bytes.len(), &[4, 0, 0, 0, 1][..]));
+        assert_eq!(parse_description(&bytes).unwrap(), (desc.clone(), bytes.len()));
+        assert!((13..bytes.len()).all(|n| parse_description(&bytes[..n]).is_err()));
+        let mut all = HEADER.to_vec();
+        all.resize(16, 0);
+        std::fs::write(&side, &all).unwrap();
+        let file = std::fs::OpenOptions::new().read(true).write(true).open(&side).unwrap();
+        let header = (desc.clone(), (1, 2), (3, 4));
+        write_header(&file, &header).unwrap();
+        assert_eq!(read_header(&file).unwrap(), Some(header));
+        // The order of the parts counts.
+        let other = Description { keys: vec![KeyPlace { more: vec![(4, 6)], ..key(0, 1, false, None) }, desc.keys[1].clone()], ..desc.clone() };
+        assert_ne!(other.number(), desc.number());
+    }
+
     fn sets(all: &[u8]) -> BTreeSet<u8> {
         all.iter().copied().collect()
     }
@@ -1086,7 +1155,7 @@ mod tests {
     #[test]
     fn header_with_a_suppressed_key() {
         let side = folder("sparse").join("data.cobaltite-records");
-        let desc = Description { kind: 1, largest: 6, keys: vec![(0, 2, false, None), (2, 4, true, Some(b'A')), (4, 6, false, Some(0))] };
+        let desc = Description { kind: 1, largest: 6, keys: vec![key(0, 2, false, None), key(2, 4, true, Some(b'A')), key(4, 6, false, Some(0))] };
         let bytes = desc.bytes();
         assert_eq!((bytes.len(), &bytes[46..48], &bytes[64..]), (13 + 17 + 18 + 18, &[3, b'A'][..], &[2, 0][..]));
         assert_eq!(parse_description(&bytes).unwrap(), (desc.clone(), bytes.len()));
@@ -1102,7 +1171,7 @@ mod tests {
         write_at(&file, &[9; 40], entries_at(&desc)).unwrap();
         assert_eq!(read_header(&file).unwrap(), Some(header));
         // Without the character it is another description, so that two runs do not take each other for the same.
-        let other = Description { keys: vec![(0, 2, false, None), (2, 4, true, None), (4, 6, false, Some(0))], ..desc.clone() };
+        let other = Description { keys: vec![key(0, 2, false, None), key(2, 4, true, None), key(4, 6, false, Some(0))], ..desc.clone() };
         assert_ne!(other.number(), desc.number());
     }
 
@@ -1113,7 +1182,7 @@ mod tests {
         let folder = folder("entries");
         let (side, data) = (folder.join("data.cobaltite-records"), folder.join("data"));
         std::fs::write(&data, b"old data").unwrap();
-        let desc = Description { kind: 1, largest: 6, keys: vec![(0, 3, false, None), (3, 6, true, None)] };
+        let desc = Description { kind: 1, largest: 6, keys: vec![key(0, 3, false, None), key(3, 6, true, None)] };
         let a = (b"old data".len() as u64, sum(b"old data"));
         let header = (desc.clone(), a, (0, 0));
         std::fs::write(&side, b"").unwrap();

@@ -33,14 +33,14 @@ Numbers are big-endian, offsets begin at 0.
 
 | Offset | Bytes | Content |
 | --- | --- | --- |
-| 0 | 32 | `cobaltite indexed file 2`, or 3 where a key has `SUPPRESS`, a line feed, and 7 zero bytes |
+| 0 | 32 | `cobaltite indexed file 2`, 3 where a key has `SUPPRESS`, or 4 where a key has several parts, a line feed, and 7 zero bytes |
 | 32 | 4 | Length of the header, from offset 0 to the last byte before the orders or the records |
 | 36 | 1 | 1 if the orders of the alternate keys follow the header, else 0 |
 | 37 | 8 | Shortest record; for fixed records the same as the longest |
 | 45 | 1 | Kind of the records: 1 fixed, 2 varying, 3 counted, 4 headed |
 | 46 | 8 | Longest record |
 | 54 | 4 | Number of keys, the record key first |
-| 58 | 17 for each key, 18 with `SUPPRESS` | Start (8), end (8), flags (1): 1 for duplicates, 2 for `SUPPRESS`, whose character is the next byte |
+| 58 | 17 for each key, 18 with `SUPPRESS` | Start (8), end (8), flags (1): 1 for duplicates, 2 for `SUPPRESS`, whose character is the next byte, 4 for a split key, whose further parts follow: their number (4 bytes) and start and end (8 bytes each) of each |
 | then | 0 or 1 | A zero byte, only if the records are fixed and the length of the header with the orders would be a multiple of the record length |
 
 Bytes 45 to the end of the keys are `Description::bytes`, as in `.cobaltite-records`. Behind the header there are the orders, if any (the number of records in 8 bytes, then 8 bytes for each record and alternate key, 0 for a record which is suppressed there), and the records, both as in a file without the record.
@@ -84,6 +84,7 @@ The keys of the file (from its header, or else those of the program) lead the in
 - **The shortest record is recorded** beside the longest: both are fixed attributes of a file (HRLHLHGLOS01). Which of the attributes `OPEN` looks at is left to the system (HRLHLHPDFA07), so another size is no plain 39 but UFI045. For fixed records it is 39: their length decides where each record is.
 - **A broken header gives 9/041**, not 39: "Corrupt index file" (RT041, emfsta of Server Express 2.0 and 4.0 SP2; fhscod of Object COBOL 4.1). A file cut before its 9th byte is read as records: `cobaltit` can be the record of a short file, and nothing else tells the two apart.
 - **A file with a suppressed key has the number 3**, so that an older version refuses it as a later one and does not read its keys and orders wrongly. All other files keep the number 2.
+- **A file with a split key has the number 4** for the same reason, with or without `SUPPRESS`.
 - **Not recorded**: the names and classes of the keys, `IDXFORMAT`, the program, a date. The same program gives the same bytes.
 - **No record is added to a file which has none.** The first program which changes it need not name all of its keys; what it named would then give 39 to a right one. The record comes only with a file which is made.
 - **The header is written at `OPEN`**, so that a file whose run was killed, or which got no record, has its keys.
@@ -161,6 +162,5 @@ Server Express 4.0 to 5.1 and Net Express 5.1 reserve 16 to 255 (rhcdir3n). The 
 - The class of a key is not compared: HRLHLHPDF209 asks for the same data description, but a key counts as alphanumeric there. So 00 is the reading; no page names a status for another class.
 - `KEYCHECK` of Object COBOL 4.1 to Server Express 2.0 compares the number of keys only (cyadir); the file handler looks at the rest, by its default `KEYCHECK=ON`. In fhcnfg of Server Express 1.0 the texts of `ON` and `OFF` are the wrong way round, which is taken as a misprint.
 - Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0 and 2.0.11 SP1, and Visual COBOL 13.0 have no name here, so no rule of their own.
-- Split keys are refused in a program, so the header has no place for them. They need a later version of it.
 - A class of Micro Focus which Java code uses without a program of the translation does not read extfh.cfg.
 - Files of RM/COBOL without the mark `RMKF` would not be known: whether its versions 3 and 4 have it was not found.

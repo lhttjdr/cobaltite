@@ -292,6 +292,7 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             operand(to, out);
             region(r, out);
         }
+        Operation::Start { size, .. } => size.iter().for_each(|e| expression(e, out)),
         Operation::Write { record, advance, .. } => {
             place(record, out);
             if let Some(cobaltite_ir::Advance::Lines(n)) = advance {
@@ -336,7 +337,14 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             }
         },
         // These are refused where the statement is.
-        _ => {}
+        // Without a place, or with one which is not told here.
+        Operation::Count { .. } | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks { .. } | Operation::ForgetException { .. }
+        | Operation::Switch { .. } | Operation::Alter { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::DeleteFile { .. }
+        | Operation::Read { .. } | Operation::Print { .. } | Operation::PrintPage { .. } | Operation::Shares { .. } | Operation::Fail { .. }
+        | Operation::SaveFrame { .. } | Operation::RestoreFrame { .. } | Operation::Delete { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. }
+        | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortDeclared { .. } | Operation::SortEnd { .. } | Operation::SortTable { .. }
+        | Operation::Return { .. } | Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. }
+        | Operation::MessageCount { .. } | Operation::DisplayOnScreen { .. } | Operation::AcceptOnScreen { .. } | Operation::CallForScreen { .. } => {}
     }
 }
 
@@ -989,6 +997,10 @@ impl<'a> Translator<'a> {
             let is_closed = |f: &&cobaltite_ir::File| f.outer.is_none() && !f.is_for_sort && (f.external.is_none() || self.ir.rules.cancel_closes_externals);
             for (id, (name, f)) in self.fields.files.iter().zip(&self.ir.files).enumerate().filter(|(_, (_, f))| is_closed(f)) {
                 fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.closeLeft();\n        }}"));
+                // [MF] The lock is also for the other files of the run unit at its path.
+                if matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
+                    fields.push(format!("        {name}.forgetLock();"));
+                }
                 // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
                 if f.area_while_open {
                     if let Some((area, _)) = self.record_area(id) {

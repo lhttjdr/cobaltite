@@ -114,6 +114,7 @@ fn values_are_those_of_the_questions_for_the_dialect() {
                 ("ISO" | "IBM", _) => StringReceivers::DisplayOrNational,
                 _ => StringReceivers::None,
             },
+            file_forms_of_micro_focus: mf,
         };
         assert_eq!(rules.dialect(), &expected, "{syntax:?}");
     }

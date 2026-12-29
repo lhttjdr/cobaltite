@@ -178,6 +178,7 @@ fn pairs(family: Overlapping, statement: &str, operation: &Operation) -> Vec<Pai
         | Operation::Alter { .. }
         | Operation::Open { .. }
         | Operation::Close { .. }
+        | Operation::DeleteFile { .. }
         | Operation::Read { .. }
         | Operation::Write { .. }
         | Operation::Print { .. }

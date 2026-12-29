@@ -311,7 +311,7 @@ pub(crate) fn of_operation<'a>(operation: &'a Operation, program: Option<&'a Pro
         Operation::SortTable { table, stride: _, keys: _ } => l.used(table),
         // EXEC SQL looks at each host variable which it reads, as many rows as it sends.
         Operation::Sql(_) => {}
-        Operation::Open { file: id, mode, no_rewind: _, locking: _ } => {
+        Operation::Open { file: id, mode, no_rewind: _, locking: _, reversed: _ } => {
             let f = file(*id)?;
             l.value(&f.assigned);
             match mode {
@@ -319,6 +319,7 @@ pub(crate) fn of_operation<'a>(operation: &'a Operation, program: Option<&'a Pro
                 OpenMode::Input | OpenMode::Both => {}
             }
         }
+        Operation::DeleteFile { file: id } => l.value(&file(*id)?.assigned),
         Operation::Close { file: id, how: _ } | Operation::PrintPage { file: id, starts: _ } => l.told(&file(*id)?.assigned),
         // The record area is known too, as a key is in it and a shorter record leaves the rest of it as it was.
         Operation::Read { file: id, by, handled: _, lock: _, is_named: _ } => {
@@ -354,8 +355,9 @@ pub(crate) fn of_operation<'a>(operation: &'a Operation, program: Option<&'a Pro
             l.named(&f.record);
             l.relative_key_for_update(f);
         }
-        Operation::Start { file: id, key: _, length: _, relation: _, handled: _, is_named: _ } => {
+        Operation::Start { file: id, key: _, length: _, size, relation: _, handled: _, is_named: _ } => {
             let f = file(*id)?;
+            size.iter().for_each(|e| l.number(e));
             l.told(&f.assigned);
             l.named(&f.record);
             l.relative_key(f);

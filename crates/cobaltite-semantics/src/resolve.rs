@@ -245,6 +245,8 @@ impl Resolver<'_> {
                 // [MF] The name after a device, such as PRINTER or DISK, can be a word which is only for the operating system, as in
                 // ASSIGN TO name (HRLHLHPDF209: "external-file-reference, data-name-1 or literal-1").
                 "dataName" if is("diskClause") && self.is_word_after_device(node, &c) => continue,
+                // [MF] The name which a split key gets here (HRLHLHPDF209).
+                "identifier" if is("recordKeyDefinition") && node.has_child("dataName") => continue,
                 "dataName" if is("recordKeyDefinition") || is("diskClause") => {
                     let mut qualifiers = qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
                     if is("recordKeyDefinition") {
@@ -1090,7 +1092,7 @@ impl Resolver<'_> {
             return None;
         }
         let p = self.program();
-        // A split-key-name is an OtherName here, which no qualifier of Cobaltite names by a file.
+        // A split-key-name is an OtherName here, which needs no qualifier.
         if let Some(defs) = p.names.get(&name_of(node)) {
             if defs.iter().any(|d| matches!(d, Definition::Other(i) if p.others[*i].kind == "record key")) {
                 return None;

@@ -625,6 +625,8 @@ pub struct Keyed {
     /// RECORD KEY, and then those of ALTERNATE RECORD KEY. None if the file is
     /// relative.
     pub keys: Vec<Key>,
+    /// [MF] For each of them, the name of a split key (HRLHLHPDF209).
+    pub split_names: Vec<Option<String>>,
     /// RELATIVE KEY
     pub number: Option<Place>,
     /// KEYCHECK of Micro Focus, the default: keys of an indexed file which do not match those of the file give 39 at
@@ -766,9 +768,11 @@ pub enum Operation {
     /// See also [`Block::segment`].
     Alter { paragraph: ProcedureId, to: BlockId },
     /// `no_rewind`: the FILE STATUS tells that it is not a tape.
-    /// `locking`: that of the OPEN itself, of Micro Focus: LOCKING with MS, SHARING or WITH LOCK.
-    Open { file: FileId, mode: OpenMode, no_rewind: bool, locking: Option<cobaltite_runtime::one_path::Locking> },
+    /// `locking`: that of the OPEN itself, of Micro Focus: LOCKING with MS, SHARING or WITH LOCK. `reversed`: the last record is read first.
+    Open { file: FileId, mode: OpenMode, no_rewind: bool, locking: Option<cobaltite_runtime::one_path::Locking>, reversed: bool },
     Close { file: FileId, how: Closing },
+    /// [MF] DELETE FILE: removes the file itself.
+    DeleteFile { file: FileId },
     /// Fails at the end of the file, or if there is no such record. `handled`:
     /// there is a phrase for it, AT END or INVALID KEY; so in what follows. `lock`: the phrase for locks, of Micro Focus.
     /// `is_named`: KEY names the key.
@@ -795,8 +799,8 @@ pub enum Operation {
     Rewrite { file: FileId, record: Place, handled: bool },
     Delete { file: FileId, handled: bool },
     /// Compares the first `length` bytes of a key.
-    /// `is_named`: it has KEY.
-    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool, is_named: bool },
+    /// `is_named`: it has KEY. `size`: of Micro Focus, WITH SIZE, how many of these bytes are compared.
+    Start { file: FileId, key: usize, length: usize, size: Option<Expression>, relation: Start, handled: bool, is_named: bool },
     /// SORT and MERGE: from here on records can be added to the work file.
     /// `after` is where the program goes on after the statement.
     SortBegin { file: FileId, after: BlockId },

@@ -50,6 +50,14 @@ final class KeyedFile extends CobolFile {
     /** The same where a key has SUPPRESS, whose records can have no place in the orders. */
     private static final String RECORDED_SPARSE = "cobaltite indexed file 3\n" + "\0".repeat(7);
 
+    /** The same where a key has several parts, with SUPPRESS or not. */
+    private static final String RECORDED_SPLIT = "cobaltite indexed file 4\n" + "\0".repeat(7);
+
+    /** The beginning of a file with these keys. */
+    private static String recorded(RunRecords.Description description) {
+        return description.isSplit() ? RECORDED_SPLIT : description.isSparse() ? RECORDED_SPARSE : RECORDED;
+    }
+
     /** Where the description of the keys is in it. */
     private static final int DESCRIPTION = 45;
 
@@ -86,13 +94,30 @@ final class KeyedFile extends CobolFile {
         LOST
     }
 
-    /** A part of the record. */
-    private record Key(String name, int position, int length, boolean hasDuplicates, int sparse) {
+    /** A part of the record; [MF] `more` has the position and the length of each further part of a split key, whose value is all of them, one after the other. */
+    private record Key(String name, int position, int length, boolean hasDuplicates, int sparse, int[] more) {
         /** `sparse` where the key has no SUPPRESS. */
         static final int NOT_SPARSE = -1;
 
         String in(String record) {
-            return record.substring(position - 1, position - 1 + length);
+            String first = record.substring(position - 1, position - 1 + length);
+            if (more.length == 0) {
+                return first;
+            }
+            StringBuilder all = new StringBuilder(first);
+            for (int i = 0; i < more.length; i += 2) {
+                all.append(record, more[i] - 1, more[i] - 1 + more[i + 1]);
+            }
+            return all.toString();
+        }
+
+        /** How many characters a record has at least which has the key. */
+        int end() {
+            int end = position - 1 + length;
+            for (int i = 0; i < more.length; i += 2) {
+                end = Math.max(end, more[i] - 1 + more[i + 1]);
+            }
+            return end;
         }
 
         /** [MF] Whether a record with this value is not in the index of the key, as it has only the character of SUPPRESS (fhmisc, fhexfh). */
@@ -250,20 +275,49 @@ final class KeyedFile extends CobolFile {
 
     /** The first one is the key which each record has for itself. */
     KeyedFile key(String name, int position, int length) {
-        described.add(new Key(name, position, length, false, Key.NOT_SPARSE));
+        described.add(new Key(name, position, length, false, Key.NOT_SPARSE, new int[0]));
         return this;
     }
 
     /** One which several records can have. */
     KeyedFile keyWithDuplicates(String name, int position, int length) {
-        described.add(new Key(name, position, length, true, Key.NOT_SPARSE));
+        described.add(new Key(name, position, length, true, Key.NOT_SPARSE, new int[0]));
         return this;
     }
 
     /** [MF] The key named last has SUPPRESS with this character. */
     KeyedFile suppressing(int character) {
         Key last = described.remove(described.size() - 1);
-        described.add(new Key(last.name(), last.position(), last.length(), last.hasDuplicates(), character));
+        described.add(new Key(last.name(), last.position(), last.length(), last.hasDuplicates(), character, last.more()));
+        return this;
+    }
+
+    /** [MF] The key named last is a split key, which has this part too (HRLHLHPDF209). */
+    KeyedFile also(int position, int length) {
+        Key last = described.remove(described.size() - 1);
+        int[] more = java.util.Arrays.copyOf(last.more(), last.more().length + 2);
+        more[more.length - 2] = position;
+        more[more.length - 1] = length;
+        described.add(new Key(last.name(), last.position(), last.length(), last.hasDuplicates(), last.sparse(), more));
+        return this;
+    }
+
+    /** The value of a split key in the record area: the position and the length of each part, and how many characters of it are meant. */
+    static String joined(String record, int most, int... parts) {
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < parts.length; i += 2) {
+            all.append(record, parts[i] - 1, parts[i] - 1 + parts[i + 1]);
+        }
+        return all.substring(0, most);
+    }
+
+    /** [MF] After {@link #at}: WITH SIZE of START, how many characters of the key are compared (HRLHLHPDFC05). `point`: UFI065, for another number. */
+    KeyedFile withSize(long characters, String... point) {
+        if (characters < 1 || characters > wanted.length()) {
+            decided(point, "not supported: START of the file " + name + " WITH SIZE " + characters + ", where the key has " + wanted.length() + " bytes");
+        } else {
+            wanted = wanted.substring(0, (int) characters);
+        }
         return this;
     }
 
@@ -569,6 +623,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile notOptional() {
+        super.notOptional();
+        return this;
+    }
+
+    @Override
     KeyedFile optionalForUpdate() {
         super.optionalForUpdate();
         return this;
@@ -759,7 +819,7 @@ final class KeyedFile extends CobolFile {
             int length = DESCRIPTION + description.length;
             // A version which does not know this takes a file whose length does not fit for no file of its own.
             boolean isPadded = kind == 1 && (length + (orders == null ? 0 : orders.length())) % Math.max(1, largest) == 0;
-            return (own.isSparse() ? RECORDED_SPARSE : RECORDED) + bytes(length + (isPadded ? 1 : 0)).substring(4) + (orders == null ? "\0" : "\1") + bytes(smallest)
+            return recorded(own) + bytes(length + (isPadded ? 1 : 0)).substring(4) + (orders == null ? "\0" : "\1") + bytes(smallest)
                     + new String(description, StandardCharsets.ISO_8859_1) + (isPadded ? "\0" : "") + (orders == null ? "" : orders);
         }
     }
@@ -777,10 +837,11 @@ final class KeyedFile extends CobolFile {
     private static Start startOf(String content) {
         Start without = new Start(Begins.WITHOUT, null, false, 0);
         if (content.length() < RECORDED.length()) {
-            boolean isCut = content.length() >= 9 && (RECORDED.startsWith(content) || RECORDED_SPARSE.startsWith(content) || ORDERS.startsWith(content));
+            boolean isCut = content.length() >= 9 && (RECORDED.startsWith(content) || RECORDED_SPARSE.startsWith(content) || RECORDED_SPLIT.startsWith(content)
+                    || ORDERS.startsWith(content));
             return isCut ? new Start(Begins.BROKEN, null, false, 0) : without;
         }
-        if (content.startsWith(RECORDED) || content.startsWith(RECORDED_SPARSE)) {
+        if (content.startsWith(RECORDED) || content.startsWith(RECORDED_SPARSE) || content.startsWith(RECORDED_SPLIT)) {
             Start read = recordedIn(content);
             return read == null ? new Start(Begins.BROKEN, null, false, 0) : read;
         }
@@ -803,7 +864,6 @@ final class KeyedFile extends CobolFile {
         }
         List<Key> keys = new ArrayList<>();
         int at = DESCRIPTION + 13;
-        boolean isSparse = false;
         for (int i = 0; i < count; i++) {
             if (at + 17 > content.length()) {
                 return null;
@@ -820,10 +880,27 @@ final class KeyedFile extends CobolFile {
                 return null;
             }
             int sparse = hasCharacter ? content.charAt(at++) : Key.NOT_SPARSE;
-            isSparse |= hasCharacter;
-            keys.add(new Key("", (int) from + 1, (int) (to - from), (how & ~RunRecords.SPARSE) != 0, sparse));
+            int[] more = {};
+            if ((how & RunRecords.SPLIT) != 0) {
+                long parts = at + 4 > content.length() ? 0 : number("\0\0\0\0" + content.substring(at, at + 4), 0);
+                at += 4;
+                if (parts < 1 || parts > RunRecords.MOST_PARTS || at + 16 * parts > content.length()) {
+                    return null;
+                }
+                more = new int[2 * (int) parts];
+                for (int part = 0; part < parts; part++, at += 16) {
+                    long start = number(content, at);
+                    long end = number(content, at + 8);
+                    if (start < 0 || start >= end || end > smallest) {
+                        return null;
+                    }
+                    more[2 * part] = (int) start + 1;
+                    more[2 * part + 1] = (int) (end - start);
+                }
+            }
+            keys.add(new Key("", (int) from + 1, (int) (to - from), (how & ~(RunRecords.SPARSE | RunRecords.SPLIT)) != 0, sparse, more));
         }
-        if (length < at || length > at + 1 || length > at && content.charAt(at) != 0 || isSparse != content.startsWith(RECORDED_SPARSE)
+        if (length < at || length > at + 1 || length > at && content.charAt(at) != 0 || !content.startsWith(recorded(describe(kind, (int) largest, keys)))
                 || keys.get(0).hasDuplicates() || keys.get(0).sparse() != Key.NOT_SPARSE) {
             return null;
         }
@@ -831,7 +908,8 @@ final class KeyedFile extends CobolFile {
     }
 
     private static boolean isSameKey(Key a, Key b) {
-        return a.position() == b.position() && a.length() == b.length() && a.hasDuplicates() == b.hasDuplicates() && a.sparse() == b.sparse();
+        return a.position() == b.position() && a.length() == b.length() && a.hasDuplicates() == b.hasDuplicates() && a.sparse() == b.sparse()
+                && java.util.Arrays.equals(a.more(), b.more());
     }
 
     /** The place among the keys of the file of this one of the program, or -1. */
@@ -1012,14 +1090,20 @@ final class KeyedFile extends CobolFile {
         long[] starts = new long[keys.size()], ends = new long[keys.size()];
         boolean[] duplicates = new boolean[keys.size()];
         int[] sparse = new int[keys.size()];
+        long[][] more = new long[keys.size()][];
         for (int i = 0; i < keys.size(); i++) {
             Key k = keys.get(i);
             starts[i] = k.position() - 1;
             ends[i] = k.position() - 1 + k.length();
             duplicates[i] = k.hasDuplicates();
             sparse[i] = k.sparse();
+            more[i] = new long[k.more().length];
+            for (int part = 0; part < k.more().length; part += 2) {
+                more[i][part] = k.more()[part] - 1;
+                more[i][part + 1] = k.more()[part] - 1 + k.more()[part + 1];
+            }
         }
-        return new RunRecords.Description(kind, size, starts, ends, duplicates, sparse);
+        return new RunRecords.Description(kind, size, starts, ends, duplicates, sparse, more);
     }
 
     @Override
@@ -1365,12 +1449,10 @@ final class KeyedFile extends CobolFile {
         }
         switch (entry.kind) {
             case RunRecords.WRITE -> {
-                int at = keys.get(0).position() - 1;
-                int len = keys.get(0).length();
-                if (record.length() < at + len) {
+                if (record.length() < keys.get(0).end()) {
                     return;
                 }
-                String key = record.substring(at, at + len);
+                String key = keys.get(0).in(record);
                 while (l.ordinals.size() <= entry.number) {
                     l.ordinals.add(null);
                 }
@@ -1694,7 +1776,7 @@ final class KeyedFile extends CobolFile {
         try {
             path = path();
             decideOpen(path, OpenMode.valueOf(newMode.name()));
-            refuseFolderName(path, newMode == Mode.OUTPUT || newMode != Mode.INPUT && isOptional(true));
+            refuseFolderName(path, newMode == Mode.OUTPUT || newMode != Mode.INPUT && isOptional(OpenMode.valueOf(newMode.name())));
             refuseOfRmCobol();
             look(newMode, false);
             if (isLockedAt(path, OpenMode.valueOf(newMode.name()))) {
@@ -1729,7 +1811,7 @@ final class KeyedFile extends CobolFile {
                 return "37";
             }
             // Only now, as another run can have made it before this one had the lock.
-            wasMissing = isOptional(newMode == Mode.EXTEND || newMode == Mode.BOTH) && newMode != Mode.OUTPUT && Files.notExists(path);
+            wasMissing = isOptional(OpenMode.valueOf(newMode.name())) && newMode != Mode.OUTPUT && Files.notExists(path);
             isMissing = wasMissing && newMode == Mode.INPUT;
             isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
             realPath = RunLock.resolved(path);
@@ -2181,7 +2263,7 @@ final class KeyedFile extends CobolFile {
             String record = content.substring(at, at + length);
             at += length + after;
             for (Key key : keys) {
-                if (key.position() - 1 + key.length() > length) {
+                if (key.end() > length) {
                     return false;
                 }
             }
@@ -3427,11 +3509,15 @@ final class KeyedFile extends CobolFile {
             long last = isGnuCobol ? kept.slots : records.isEmpty() ? 0 : Long.parseLong(records.lastKey());
             first = isDirect ? wanted : numberKey(last + 1);
             long next = Long.parseLong(first);
+            if (next == 0 && microFocus) {
+                return RECORD_ZERO;
+            }
             if (next == 0 || next > (isGnuCobol ? LARGEST_NUMBER : largestNumber)) {
                 return "24";
             }
         } else {
             first = keys.get(0).in(record);
+            // [MF] An equal key is one out of order too: each has to be greater than those before it (NOSEQCHECK, HRFLRHEXFH1N).
             if (!isDirect && lastWritten != null && lastWritten.compareTo(first) >= 0) {
                 return "21";
             }

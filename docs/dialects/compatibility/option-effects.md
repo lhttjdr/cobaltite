@@ -951,7 +951,10 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       have the word (the drawings of HRLHLHPDF209; format 5, of sort files, has no device); a qualified name after `EXTERNAL`, which has a COBOL word (BKFHFHNAMES006).
     - `DISK FROM` an item: the file has the name which is in the item at each `OPEN`, whatever `ASSIGN` says; while the item is all spaces, the name after `SELECT`
       (HRLHLHPDF209). The item has to be declared. Refused before the run: `VALUE OF FILE-ID` besides it (HRLHLHPDF40S), and a sort file.
-    - Not yet: these words without a name, `LINE ADVANCING FILE` and `MULTIPLE REEL`.
+    - `DISK` without a name takes the name in [`VALUE OF FILE-ID`](../../using/file-id.md) (HRLHLHPDF209); without that clause the file has the name of its `SELECT` in upper case
+      (fhname of Object COBOL 4.1). `EXTERNAL DISK` and `DYNAMIC DISK` without a name are the same.
+    - `LINE ADVANCING FILE` makes the file a line advancing file, as `SEQUENTIAL"ADVANCING"` does (HRLHLHPDF209).
+    - Not yet: `DISK FILE`, `FILE`, `KEYBOARD` and `DISPLAY` without a name, and `MULTIPLE REEL`.
   - The filename mapping (`dd_`, `COBDATA`) applies to the name (BKCGCGRMCIS002F004), with its extension: `PRTOUT` with
     `PRINT-EXT"PRN"` is mapped by `dd_PRTOUT.PRN`, not by `dd_PRTOUT` (HRCDRHCDIR58, BKFHFHNAMEU002).
   - Both directives count from their `$SET` on, also between two `SELECT`s.

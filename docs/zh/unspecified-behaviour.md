@@ -423,6 +423,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI060` | `unspecified.files.sort-stopped-at-its-end` | unknown | MF | refuse, unguaranteed |
 | `UFI061` | `unspecified.files.status-without-rm-counterpart` | unknown | MF | refuse, unguaranteed |
 | `UFI062` | `unspecified.files.line-sequential-with-interop-rm` | unknown | MF | refuse |
+| `UFI064` | `unspecified.files.lock-and-another-select` | unknown | MF | refuse, unguaranteed |
+| `UFI065` | `unspecified.files.start-size-out-of-range` | unknown | MF | refuse |
+| `UFI066` | `unspecified.files.reversed-part-record` | unknown | MF | refuse |
+| `UFI067` | `unspecified.files.rewrite-other-length` | unknown | MF | refuse, unguaranteed |
+| `UFI069` | `unspecified.files.delete-file-open-elsewhere` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -1093,8 +1098,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI057`：值不是一个字母数字字符（重复书写也算一个），或者键含有 DBCS 字符。每个级别都拒绝，因为文件处理器只为它保存一个字符（fhexfh）。
   - `UFI058`：没有 `DUPLICATES` 的键。fhmisc 说只有带 `DUPLICATES` 的键可以这样，HRLHLHPDF209 的语法图没有这个要求。每个级别都拒绝，因为这种键的值不得出现在文件的两个记录中，而且没有为 `SUPPRESS` 规定例外（HRLHLHPDF209）。
 - `UFI060`（MF）：程序在已没有 `RELEASE` 或 `RETURN` 时把 `SORT-RETURN` 设为 16，即在 `GIVING` 最后一个文件的 `USE` 过程中，或在 `OUTPUT PROCEDURE` 的最后一次 `RETURN` 之后。手册说 `SORT` 和 `MERGE` 在下一条这样的语句处结束（HRLHLHPDFC04、HRLHLHPDFA01），没有说明不再有这种语句时如何。默认在该语句结束时拒绝。`unguaranteed` 时语句照常结束，所有记录都已处理，`SORT-RETURN` 保持 16。检索记录见[证据](../evidence/README.md#mf-sort-return-at-the-end)。测试：`file_cases`（`apps/cobaltite-cli`）、`sort_return_when_none_is_left_hrlhlhpdfc04`（`cobaltite-runtime`）、`use_procedures_of_sort_and_of_a_second_open_hrlhlhpdfc04`（`cobaltite-rules`）。
-- `UFI061`（MF）：带有 `FILETYPE"21"` 和 `FILE STATUS` 的程序遇到磁盘已满（9/007）、文件夹不存在（9/009）、文件末尾的记录不完整（9/018）、把文件夹当作文件打开（9/021）、索引文件损坏（9/041）或管道断开（9/042）。RM/COBOL 状态的列表中没有这些（BKCGCGRMSCS003）。默认在发生处拒绝，运行在那里结束；`unguaranteed` 时该项得到 RM/COBOL 自身的状态（User's Guide 12，附录 A）：磁盘已满时顺序文件为 34，相对文件或索引文件为 24，索引文件损坏和记录不完整为 98，文件夹不存在为 35。管道断开和把文件夹当作文件打开的 30 是我们的推断。见 [evidence](../evidence/micro-focus.md#mf-rm-statuses) 和[指南](using/rm-files.md)。
+- `UFI061`（MF）：带有 `FILETYPE"21"` 和 `FILE STATUS` 的程序遇到磁盘已满（9/007）、文件夹不存在（9/009）、文件末尾的记录不完整（9/018）、把文件夹当作文件打开（9/021）、对打开的文件执行 `DELETE FILE`（9/029）、索引文件损坏（9/041）、管道断开（9/042）或对相对记录 0 执行 `WRITE`（9/129）。RM/COBOL 状态的列表中没有这些（BKCGCGRMSCS003）。默认在发生处拒绝，运行在那里结束；`unguaranteed` 时该项得到 RM/COBOL 自身的状态（User's Guide 12，附录 A）：磁盘已满时顺序文件为 34，相对文件或索引文件为 24，索引文件损坏和记录不完整为 98，文件夹不存在为 35，`DELETE FILE` 为 41，记录 0 为 24。管道断开和把文件夹当作文件打开的 30 是我们的推断。见 [evidence](../evidence/micro-focus.md#mf-rm-statuses) 和[指南](using/rm-files.md)。
 - `UFI062`（MF）：`extfh.cfg` 中有 `INTEROP=RM` 时，程序打开行顺序文件或打印机文件。在 RM/COBOL 中，`ASSIGN` 的设备决定如何处理行尾空格，而没有页面说明 Micro Focus 的程序传递哪个设备（GUID-D5474B13）。运行开始时拒绝，没有任何级别接受。见 [evidence](../evidence/micro-focus.md#mf-interop-rm) 和[指南](using/rm-files.md)。
+- `UFI064` 到 `UFI067` 和 `UFI069`（MF）：文件语句中页面没有给出结果或给出两种结果的写法。检索记录见 [evidence](../evidence/micro-focus.md#mf-refused-file-forms)，改写方法见[文件](using/files.md#使运行结束的文件语句)。测试：`file_cases`（`apps/cobaltite-cli`）、`points_of_the_file_statements_ufi064_to_ufi069_hrlhlhpdfa07_hrlhlhpdf80c_hrlhlhpdfc05`（`cobaltite-rules`）。
+  - `UFI064`：对同一运行单元中另一个 `SELECT` 以 `WITH LOCK` 关闭的文件执行 `OPEN` 或 `DELETE FILE`。默认拒绝；`unguaranteed` 时执行该语句。
+  - `UFI065`：`START WITH SIZE` 的长度小于 1 或大于键的长度。每个级别都拒绝。
+  - `UFI066`：以 `OPEN INPUT REVERSED` 打开末尾有不完整记录的文件。每个级别都在 `READ` 处拒绝。
+  - `UFI067`：对顺序文件 `REWRITE` 与所读记录长度不同的记录。默认拒绝；`unguaranteed` 时为 44。
+  - `UFI069`：`DELETE FILE` 的文件正由另一个 `SELECT` 或另一次运行打开。每个级别都拒绝，文件保留。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中带文件名的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`。设备一章说文件是行顺序文件（prdevc），语言参考说该词被忽略（lrpdf2、lhpdf209）。默认拒绝；`unguaranteed` 时为行顺序文件。文件本来就是行顺序文件时不涉及此点；在其他版本中该词被忽略，也不涉及。见 [evidence](evidence/README.md#mf-assign-console-with-name)。测试：`cobaltite-interp` 的 `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。

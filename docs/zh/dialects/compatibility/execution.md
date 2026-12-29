@@ -613,7 +613,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ## Micro Focus 中不存在的文件
 
-使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，两者都给出 35，由 `RM` 设定该指令时也一样（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
+使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。带 `NOT OPTIONAL` 时，`OPEN I-O` 给出 35；该短语对 `EXTEND` 不起作用（HRLHLHPDF209）。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，两者都给出 35，由 `RM` 设定该指令时也一样（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
 
 ## 文件未打开时长度无效的记录
 
@@ -1173,6 +1173,7 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
   - 只有级别 10 时，TRUE 给出 39，因为 3.2 和 Object COBOL 4.1 都如此；FALSE 时这样的 OPEN 被拒绝，并要求指明产品。更晚的级别不论该文件写了什么都检查键（KEYCHECK，HRCDRHCDIR3Z）。
   - Micro Focus 程序创建的索引文件记录自己的键，键不同的程序得到 39（HRLHLHPDF209、HRLHLPDF613U907），`run`、编译后的程序和 Java 都是如此。没有这份记录的文件只在记录与键矛盾时得到 39，否则得到 00：[索引文件及其键](../../using/indexed-files.md)。
   - `ALTERNATE RECORD KEY` 的 `SUPPRESS` 在每个版本中都执行，`run`、编译后的程序和 Java 都是如此（fhmisc、HRLHLHPDF209），变长记录也一样，COBOL/2 1.2 起支持（COBOL 3.2 的 changes.1）：键全部由被抑制的字符组成的记录不进入该键的索引，第二个这样的记录的 `WRITE` 得到 00。由不同字符组成的值被拒绝（`UFI057`），没有 `DUPLICATES` 的键也被拒绝（`UFI058`）：[副键中被抑制的值](../../using/sparse-keys.md)。
+  - `OPEN INPUT REVERSED`、`DELETE FILE`、`START WITH SIZE`、由几部分组成的键、`ASSIGN TO LINE ADVANCING FILE` 和 `ASSIGN TO DISK` 在 `run`、编译后的程序和 Java 中都执行（HRLHLHPDFA07、HRLHLHPDF80C、HRLHLHPDFC05、HRLHLHPDF209）。`REVERSED` 用于定长记录的记录顺序文件，`SIZE` 用于索引文件。`WRITE` 相对记录 0 时为 9/129。页面没有说明的情况默认拒绝，或在每个级别都拒绝（`UFI064` 到 `UFI067`、`UFI069`）：[文件](../../using/files.md#使运行结束的文件语句)。
   - 第一个程序属于更晚级别的运行按该级别的规则读取文件，而那些规则没有 `isam_open_key_check`。其中的 3.2 程序不知道文件设置了什么，所以这样的 OPEN 被拒绝，信息会说明是哪个级别读取了文件。
   - Java 在运行前拒绝 3.2 和级别 10 的每个文件（见上文的文件名映射），所以到不了这样的 OPEN；编译后的程序与 `run` 相同。
 - 只接受默认值，其他值是点 `URR044`（未规定行为），因为各页没有说明运行结果：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 对过长的名字只说 "a file status error"，没有代码）。

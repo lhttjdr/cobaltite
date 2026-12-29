@@ -6,7 +6,7 @@
 //!
 //! - With two digits, such as 10, 22 or 34: they stay, which is our reading, as Appendix A of the RM/COBOL User's Guide 12 (pp. 419 to 427)
 //!   has them with the same meaning. A program which can see one of the errors among them (3x) is told so once for each file.
-//! - 9/007, 9/009, 9/018, 9/021, 9/041 and 9/042, for which no page of Micro Focus has a status of RM/COBOL: the point UFI061
+//! - 9/007, 9/009, 9/018, 9/021, 9/029, 9/041, 9/042 and 9/129, for which no page of Micro Focus has a status of RM/COBOL: the point UFI061
 //!   (docs/evidence/micro-focus.md#mf-rm-statuses).
 //!   Where it is accepted they are what Appendix A has for the error: [`of_rm_cobol`].
 //!
@@ -41,7 +41,7 @@ pub fn of(status: Status) -> Option<Status> {
 
 /// What RM/COBOL itself has for a status which the page does not have, by Appendix A of its User's Guide 12: a full disk is 34 for a sequential
 /// file (p. 424) and 24 for a relative or indexed one (p. 423), a damaged index 98, and so a file whose length does not fit the record length
-/// (p. 436), and a file which cannot be found by its path 35 (p. 424), which is so for a folder that is not there. It has no broken pipe and no
+/// (p. 436), a DELETE FILE of an open file 41 (p. 427), a WRITE with a relative key below one 24 (p. 423), and a file which cannot be found by its path 35 (p. 424), which is so for a folder that is not there. It has no broken pipe and no
 /// folder in place of a file: they are errors of the operating system, and those are 30 (pp. 424 and 439), which is our inference.
 fn of_rm_cobol(status: Status, is_keyed: bool) -> Status {
     match status {
@@ -49,6 +49,8 @@ fn of_rm_cobol(status: Status, is_keyed: bool) -> Status {
         files::DISK_FULL => *b"34",
         files::BROKEN_INDEX | files::PART_RECORD => *b"98",
         files::NO_FOLDER => *b"35",
+        files::DELETES_OPEN => *b"41",
+        files::RECORD_ZERO => *b"24",
         files::BROKEN_PIPE | files::IS_FOLDER => *b"30",
         _ => status,
     }
@@ -108,6 +110,8 @@ mod tests {
             (files::NO_FOLDER, "9/009"),
             (files::PART_RECORD, "9/018"),
             (files::IS_FOLDER, "9/021"),
+            (files::DELETES_OPEN, "9/029"),
+            (files::RECORD_ZERO, "9/129"),
             (files::BROKEN_INDEX, "9/041"),
             (files::BROKEN_PIPE, "9/042"),
         ] {
@@ -131,6 +135,8 @@ mod tests {
             (files::PART_RECORD, false, b"98"),
             (files::NO_FOLDER, false, b"35"),
             (files::IS_FOLDER, true, b"30"),
+            (files::DELETES_OPEN, false, b"41"),
+            (files::RECORD_ZERO, true, b"24"),
             (files::BROKEN_PIPE, false, b"30"),
         ] {
             assert_eq!(told("writing", "F", is_keyed, status), Ok(*rm));

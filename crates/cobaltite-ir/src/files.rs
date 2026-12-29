@@ -14,7 +14,7 @@ use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target, Usage};
 use crate::conditions::relation;
 use crate::length::Length;
 use crate::lower::Lowerer;
-use crate::operands::address_untold;
+use crate::operands::{address_untold, Value};
 use crate::statements::{part, Context};
 use crate::syntax::{error, has_word, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
@@ -307,9 +307,9 @@ impl Lowerer<'_> {
                 // MS: the locks of one run unit do nothing but where two of its files have one path (HRLHLHDMSO01U913, see
                 // `one_path` of cobaltite-runtime).
                 "lockingClause" if self.program.settings.ms => locking = Some(c),
-                "relativeKeyClause" => number = Some(self.number_of_bytes(&self.key_name(&c)?)?),
-                "recordKeyClause" => keys.insert(0, (self.key_name(&c)?, has_duplicates(&c), c)),
-                "alternateRecordKeyClause" => keys.push((self.key_name(&c)?, has_duplicates(&c), c)),
+                "relativeKeyClause" => number = Some(self.number_of_bytes(&only(&*part(&c, "recordKeyDefinition")?)?)?),
+                "recordKeyClause" => keys.insert(0, (self.key_names(&c)?, has_duplicates(&c), c)),
+                "alternateRecordKeyClause" => keys.push((self.key_names(&c)?, has_duplicates(&c), c)),
                 "fileStatusClause" => {
                     let place = self.place(&only(&c)?, Length::Sent)?;
                     if place.size != 2 {
@@ -337,6 +337,7 @@ impl Lowerer<'_> {
             }
         }
         let is_printer = device == Some(Device::Printer);
+        let is_line_advancing = device == Some(Device::LineAdvancing);
         // [MF] KEYBOARD, DISPLAY and FILE are only in the formats of sequential files (HRLHLHPDF206IMG, HRLHLHPDF207IMG), and that
         // of sort files, format 5, has no device at all (HRLHLHPDF210IMG): the drawings of HRLHLHPDF209.
         if let Some((what, device)) = device.and_then(|d| Some((d.words()?, d))) {
@@ -408,10 +409,12 @@ impl Lowerer<'_> {
         // [MF] ASSIGN TO PRINTER, with the name of a file too, is "equivalent to specifying LINE ADVANCING" (16.2.1 of prdevc,
         // Object COBOL 4.1; 15.2.3 of Server Express 2.0): a printer sequential file (fhorgs of Server Express 2.0,
         // BKFHFHORGSS006), as `select prseq assign to printer "prseq.dat"` is one (HHFLCHFILE0F).
-        if is_printer {
+        // LINE ADVANCING FILE itself is the "file suitable for a printer" (HRLHLHPDF209), also with an ORGANIZATION which says SEQUENTIAL.
+        if is_printer || is_line_advancing {
             let is_record_sequential = matches!(organization, Organization::Fixed | Organization::LineAdvancing);
             if file.is_sort_file || is_indexed || is_relative || !is_record_sequential {
-                return error(select, format!("not supported: ASSIGN TO PRINTER for {name}, which is not a record sequential file"));
+                let what = if is_printer { "PRINTER" } else { "LINE ADVANCING FILE" };
+                return error(select, format!("not supported: ASSIGN TO {what} for {name}, which is not a record sequential file"));
             }
             organization = Organization::LineAdvancing;
         }
@@ -599,7 +602,8 @@ impl Lowerer<'_> {
         if access != Access::Sequential && !is_indexed && (!is_relative || number.is_none()) {
             return error(select, format!("{name} has no key for this ACCESS MODE"));
         }
-        let place_of = |(node, duplicates, clause): (Rc<Tree>, bool, Rc<Tree>)| {
+        let split_names: Vec<Option<String>> = keys.iter().map(|k| k.0 .0.clone()).collect();
+        let place_of = |((split, names), duplicates, clause): ((Option<String>, Vec<Rc<Tree>>), bool, Rc<Tree>)| {
             let suppressed = clause.child_named("suppressClause");
             if clause.has_child("passwordClause") || suppressed.is_some() && !self.program.settings.rules.mf_keys_can_be_sparse() {
                 return unsupported(&clause);
@@ -607,12 +611,31 @@ impl Lowerer<'_> {
             if duplicates && clause.is_node_named("recordKeyClause") {
                 return unsupported(&clause);
             }
-            let key = self.place(&node, Length::Sent)?;
+            let node = &names[0];
+            if split.is_some() {
+                let mut parts = Vec::new();
+                for n in &names {
+                    parts.extend(self.parts_of_key(n, &record, smallest.min(shortest), &name)?);
+                }
+                let sparse = match suppressed {
+                    // As for a key which is one item: one with the name and the size of the whole key, and the characters of its parts.
+                    Some(s) => {
+                        let items = names.iter().map(|n| self.first_of_part(n)).collect::<Result<Vec<_>>>()?;
+                        let widest = items.iter().find(|p| p.kind.is_national() || matches!(*p.kind, Kind::Dbcs(..))).unwrap_or(&items[0]);
+                        let whole = Place { name: split.clone().unwrap_or_default(), size: parts.iter().map(|p| p.len()).sum(), ..widest.clone() };
+                        Some(self.suppressed_character(&s, &clause, &whole, duplicates, &name)?)
+                    }
+                    None => None,
+                };
+                let place = parts.remove(0);
+                return Ok(Key { place, duplicates, sparse, more: parts });
+            }
+            let key = self.place(node, Length::Sent)?;
             let sparse = suppressed.map(|s| self.suppressed_character(&s, &clause, &key, duplicates, &name)).transpose()?;
             match self.within(&key, &record) {
-                Some(place) if place.end <= smallest.min(shortest) => Ok(Key { place, duplicates, sparse }),
-                Some(_) => error(&node, format!("{} is not in all records of {name}", key.name)),
-                None => error(&node, format!("{} is not in the records of {name}", key.name)),
+                Some(place) if place.end <= smallest.min(shortest) => Ok(Key { place, duplicates, sparse, more: Vec::new() }),
+                Some(_) => error(node, format!("{} is not in all records of {name}", key.name)),
+                None => error(node, format!("{} is not in the records of {name}", key.name)),
             }
         };
         let keys = keys.into_iter().map(place_of).collect::<Result<Vec<_>>>()?;
@@ -623,7 +646,7 @@ impl Lowerer<'_> {
         let checks_keys = self.program.settings_of_select(select).checks_keys || !is_indexed;
         let index_format = self.program.settings_of_select(select).index_format.filter(|_| is_indexed);
         let edition = self.program.settings.rules.configuration_edition();
-        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, asks_for_key_check: self.program.settings_of_select(select).key_check_given && is_indexed, index_format, is_opened: false,
+        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, split_names, number, checks_keys, asks_for_key_check: self.program.settings_of_select(select).key_check_given && is_indexed, index_format, is_opened: false,
             edition,
             against_handler: crate::rules::against_handler(index_format, &self.program.settings.rules),
             key_check_of_handler: crate::rules::key_check_of_handler(checks_keys, &self.program.settings.rules),
@@ -640,7 +663,11 @@ impl Lowerer<'_> {
                 _ => None,
             };
             if let Some(what) = what {
-                let maker = if is_printer { "ASSIGN TO PRINTER" } else { "SEQUENTIAL\"ADVANCING\"" };
+                let maker = match () {
+                    _ if is_printer => "ASSIGN TO PRINTER",
+                    _ if is_line_advancing => "ASSIGN TO LINE ADVANCING FILE",
+                    _ => "SEQUENTIAL\"ADVANCING\"",
+                };
                 return error(description, format!("not supported: {what} for {name}, which {maker} makes a line advancing file, as no page tells what they do together"));
             }
         }
@@ -817,8 +844,70 @@ impl Lowerer<'_> {
         Ok(Some(self.alphanumeric_bytes_of(&text_of(&name), &name)?))
     }
 
-    fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
-        only(&*part(clause, "recordKeyDefinition")?)
+    /// The item which is a key, or [MF] the name of a split key and the items of which it consists, in their order (HRLHLHPDF209).
+    fn key_names(&self, clause: &Rc<Tree>) -> Result<(Option<String>, Vec<Rc<Tree>>)> {
+        let definition = part(clause, "recordKeyDefinition")?;
+        match definition.child_named("identifier").filter(|_| self.dialect().file_forms_of_micro_focus) {
+            Some(name) if definition.has_child("dataName") => Ok((Some(upper(&name)), definition.children_named("dataName").to_vec())),
+            _ => Ok((None, vec![only(&*definition)?])),
+        }
+    }
+
+    /// A part of a split key, the first occurrence if it is in a table.
+    fn first_of_part(&self, name: &Rc<Tree>) -> Result<Place> {
+        let Some(Target { program, definition: Definition::Item(i) }) = self.resolved(name)? else {
+            return error(name, format!("{} is not an item, which a part of a split key has to be (HRLHLHPDF209)", upper(name)));
+        };
+        if program != self.id {
+            return error(name, format!("{} is not in a record of the file (HRLHLHPDF209)", upper(name)));
+        }
+        let tables = self.tables(i)?;
+        if let Some((table, ..)) = tables.iter().find(|t| self.program.items[t.0].occurs.as_ref().is_some_and(|o| o.variable)) {
+            let table = self.program.items[*table].name.clone().unwrap_or_default();
+            return error(name, format!("{} is in the table {table}, whose size is variable, so it cannot be a part of a key (HRLHLHPDF209)", upper(name)));
+        }
+        let ones = vec![Expression::Number(Decimal::new(1, 0)); tables.len()];
+        self.place_in(self.resolved(name)?, name, ones, Length::Sent)
+    }
+
+    /// Where a part of a split key is in the record: of an item in a table "all occurrences", one after the other (HRLHLHPDF209).
+    fn parts_of_key(&self, name: &Rc<Tree>, record: &Place, shortest: usize, file: &str) -> Result<Vec<std::ops::Range<usize>>> {
+        let first = self.first_of_part(name)?;
+        let word = &first.name;
+        if first.varies() {
+            return error(name, format!("{word} is an item whose size is variable, so it cannot be a part of a key (HRLHLHPDF209)"));
+        }
+        let Some(start) = first.address.checked_sub(record.address).filter(|_| first.area == record.area) else {
+            return error(name, format!("{word} is not in the records of {file}"));
+        };
+        let mut starts = vec![start];
+        for s in &first.subscripts {
+            starts = starts.iter().flat_map(|at| (0..s.max as usize).map(move |n| at + n * s.stride)).collect();
+        }
+        let mut out: Vec<std::ops::Range<usize>> = Vec::new();
+        for at in starts {
+            match out.last_mut() {
+                Some(last) if last.end == at => last.end += first.size,
+                _ => out.push(at..at + first.size),
+            }
+        }
+        let end = out.iter().map(|p| p.end).max().unwrap_or(0);
+        match () {
+            _ if end > record.size => error(name, format!("{word} is not in the records of {file}")),
+            _ if end > shortest => error(name, format!("{word} is not in all records of {file}")),
+            _ => Ok(out),
+        }
+    }
+
+    /// The key of the file which this name of a split key means, in a READ or START.
+    fn split_key(&self, file: FileId, name: &Rc<Tree>) -> Option<usize> {
+        let names = &self.files[file].as_ref()?.keyed.as_ref()?.split_names;
+        let words = upper(name);
+        let mut words = words.split_whitespace();
+        let first = words.next()?;
+        // A qualifier can only be the file. More than that is no name of a key.
+        let is_plain = matches!(words.next(), None | Some("OF" | "IN")) && words.count() <= 1;
+        names.iter().position(|n| n.as_deref() == Some(first)).filter(|_| is_plain)
     }
 
     /// Where an item is in a record, if it is always at the same place in it.
@@ -916,7 +1005,10 @@ impl Lowerer<'_> {
                 let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
                     return internal(select, "a SELECT without the name of its file,");
                 };
-                Ok((Operand::Text(self.alphanumeric_bytes_of(&text_of(&name), &name)?), false))
+                // [MF] "folded to upper case by the Compiler" (fhname of Object COBOL 4.1; system-reference-1-59 of COBOL for UNIX on
+                // HP MPE/iX 5.0), of a file whose ASSIGN and FILE-ID give no name.
+                let word = if self.dialect().file_forms_of_micro_focus { upper(&name) } else { text_of(&name) };
+                Ok((Operand::Text(self.alphanumeric_bytes_of(&word, &name)?), false))
             }
             AssignedTo::Named(name) => self.assigned_name(clause, &name),
             AssignedTo::Dynamic(name) => {
@@ -1342,8 +1434,10 @@ impl Lowerer<'_> {
             }
             let words: Vec<&str> = words.iter().map(String::as_str).filter(|w| *w != "WITH").collect();
             // GnuCOBOL does not look at it.
+            let is_reversed = words == ["REVERSED"] && self.dialect().file_forms_of_micro_focus;
             let no_rewind = match words.as_slice() {
                 [] => false,
+                _ if is_reversed => false,
                 ["NO", "REWIND"] => !self.rules.has_gnucobol_statuses,
                 ["LOCK"] if self.rules.has_gnucobol_statuses || self.program.settings.locks_files => false,
                 _ => return unsupported(s),
@@ -1356,11 +1450,40 @@ impl Lowerer<'_> {
             if no_rewind && !matches!(mode, OpenMode::Input | OpenMode::Output) {
                 return error(s, "NO REWIND is only for INPUT and OUTPUT");
             }
-            let is_neither = self.files[file].as_ref().is_some_and(|f| !f.is_optional && !f.is_not_optional);
-            if is_neither && matches!(mode, OpenMode::Both | OpenMode::Extend) {
+            if is_reversed {
+                self.can_be_reversed(file, mode, s)?;
+            }
+            // NOT OPTIONAL has an effect for I-O only (HRLHLHPDF209).
+            let is_asked = self.files[file].as_ref().is_some_and(|f| !f.is_optional && (mode == OpenMode::Extend || mode == OpenMode::Both && !f.is_not_optional));
+            if is_asked {
                 self.needs("run.files.missing-for-update", s)?;
             }
-            self.add(Operation::Open { file, mode, no_rewind, locking: how }, s);
+            self.add(Operation::Open { file, mode, no_rewind, locking: how, reversed: is_reversed }, s);
+            self.debug_file(file, s)?;
+            let done = self.declare(file, s);
+            self.declared(done, s);
+        }
+        Ok(())
+    }
+
+    /// [MF] REVERSED "can be used only for" sequential files of fixed length opened INPUT (HRLHLHPDFA07).
+    fn can_be_reversed(&self, file: FileId, mode: OpenMode, s: &Tree) -> Result<()> {
+        let Some(f) = &self.files[file] else { return Ok(()) };
+        let what = match f.organization {
+            _ if mode != OpenMode::Input => "in another mode than INPUT",
+            _ if f.keyed.is_some() || f.is_for_sort => "which is no sequential file",
+            Organization::Fixed => return Ok(()),
+            Organization::Lines => "which is line sequential",
+            _ => "whose records are not of fixed length",
+        };
+        error(s, format!("not supported: OPEN REVERSED of {}, {what}: it is for the INPUT of record sequential files with records of fixed length (HRLHLHPDFA07)", f.name))
+    }
+
+    /// [MF] DELETE FILE (HRLHLHPDF80C).
+    pub fn delete_files(&mut self, s: &Rc<Tree>) -> Result<()> {
+        for name in s.children_named("fileName") {
+            let file = self.file(&name)?;
+            self.add(Operation::DeleteFile { file }, s);
             self.debug_file(file, s)?;
             let done = self.declare(file, s);
             self.declared(done, s);
@@ -1498,7 +1621,7 @@ impl Lowerer<'_> {
                 Some(k) => self.key_for(file, k, false)?.0,
                 None => 0,
             }),
-            _ if key.is_some() => return error(s, "KEY is only for reading by a key"),
+            _ if key.is_some() && self.files[file].is_some() => return error(s, "KEY is only for reading by a key"),
             _ => on.unwrap_or(Reading::Next),
         };
         self.check_locks(file, by, &locks, s)?;
@@ -1728,6 +1851,10 @@ impl Lowerer<'_> {
     /// Which key of a file this is, and its length. With `or_part` it can also
     /// be the first part of one.
     fn key_for(&self, file: FileId, name: &Rc<Tree>, or_part: bool) -> Result<(usize, usize)> {
+        if let Some(i) = self.split_key(file, name) {
+            let key = &self.files[file].as_ref().and_then(|f| f.keyed.as_ref()).expect("it has the key").keys[i];
+            return Ok((i, key.length()));
+        }
         let place = self.place(name, Length::Sent)?;
         let Some(f) = &self.files[file] else { return Ok((0, 0)) };
         let Some(keyed) = &f.keyed else { return error(name, format!("{} has no keys", f.name)) };
@@ -1737,10 +1864,10 @@ impl Lowerer<'_> {
             }
         }
         if let Some(at) = self.within(&place, &f.record) {
-            if let Some(i) = keyed.keys.iter().position(|k| k.place == at) {
+            if let Some(i) = keyed.keys.iter().position(|k| k.more.is_empty() && k.place == at) {
                 return Ok((i, at.len()));
             }
-            let fits = |k: &&(usize, &Key)| or_part && k.1.place.start == at.start && at.end <= k.1.place.end;
+            let fits = |k: &&(usize, &Key)| or_part && k.1.more.is_empty() && k.1.place.start == at.start && at.end <= k.1.place.end;
             let found: Vec<_> = keyed.keys.iter().enumerate().filter(|k| fits(&k)).collect();
             if let &[(i, _)] = &found[..] {
                 return Ok((i, at.len()));
@@ -1766,7 +1893,7 @@ impl Lowerer<'_> {
     }
 
     pub fn start(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let (mut by, mut key) = (Relation::Equal, None);
+        let (mut by, mut key, mut size) = (Relation::Equal, None, None);
         for p in parts(s) {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "START" | "KEY") => {}
@@ -1778,6 +1905,7 @@ impl Lowerer<'_> {
                     // Fujitsu: KEY with more data names, which is not done.
                     "identifier" if key.is_some() => return unsupported(s),
                     "identifier" => key = Some(n),
+                    "size" if self.dialect().file_forms_of_micro_focus => size = Some(n),
                     _ => return unsupported(s),
                 },
                 _ => return unsupported(s),
@@ -1791,7 +1919,7 @@ impl Lowerer<'_> {
         if keyed.keys.is_empty() && keyed.number.is_none() {
             return error(s, "START needs a RELATIVE KEY");
         }
-        let first = keyed.keys.first().map_or(0, |k| k.place.len());
+        let first = keyed.keys.first().map_or(0, |k| k.length());
         let is_named = key.is_some();
         let (key, length) = key.map_or(Ok((0, first)), |k| self.key_for(file, &k, true))?;
         let relation = match by {
@@ -1802,9 +1930,37 @@ impl Lowerer<'_> {
             Relation::Greater => Start::Greater,
             Relation::NotEqual => return unsupported(s),
         };
-        self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey"), is_named }, s);
+        let size = size.map(|n| self.size_of_key(file, key, &n)).transpose()?;
+        // SIZE counts "the number of characters in the key" (HRLHLHPDFC05), of the whole one also where KEY names its first part.
+        let length = match self.files[file].as_ref().and_then(|f| f.keyed.as_ref()?.keys.get(key)) {
+            Some(whole) if size.is_some() => whole.length(),
+            _ => length,
+        };
+        self.add(Operation::Start { file, key, length, size, relation, handled: s.has_child("invalidKey"), is_named }, s);
         self.debug_file(file, s)?;
         self.either_key(file, s, context)
+    }
+
+    /// [MF] WITH SIZE of a START: how many characters of the key are compared, an integer or an elementary integer item (HRLHLHPDFC05); "greater than
+    /// zero and no bigger than the key being used" (fcd-key-length of fhexfh, Server Express 2.0, which is for indexed files).
+    fn size_of_key(&self, file: FileId, key: usize, size: &Rc<Tree>) -> Result<Expression> {
+        let Some(node) = nodes(size).into_iter().next() else { return unsupported(size) };
+        let Some(f) = &self.files[file] else { return Ok(Expression::Number(Decimal::new(1, 0))) };
+        let Some(key) = f.keyed.as_ref().and_then(|k| k.keys.get(key)) else {
+            return error(size, format!("not supported: START WITH SIZE for {}, which is not an indexed file (fhexfh)", f.name));
+        };
+        let value = self.value(&node)?;
+        if let Value::Operand(Operand::Item(p)) = &value {
+            if !matches!(&*p.kind, Kind::Number(n) if n.scale == 0) {
+                return error(&node, format!("not supported: START WITH SIZE {}, which is not an elementary integer item (HRLHLHPDFC05)", p.name));
+            }
+        }
+        let e = self.integer_of(value, &node)?;
+        if let Expression::Number(n) = &e {
+            let policy = &self.program.settings.rules.unspecified;
+            cobaltite_runtime::connection::key_size(n.to_integer(), key.length(), &f.name, policy).or_else(|why| error(size, why))?;
+        }
+        Ok(e)
     }
 
     /// The declarative, and the phrases for what can happen with a key.
