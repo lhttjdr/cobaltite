@@ -577,12 +577,12 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `types.composite-subscripts = true`：項目の添字をまとめて検査し、指す場所が表の中にあることを求めます（Micro Focus、HRCDRHCDIR1H）。`false`：どの添字も 1 からその反復回数までであることを求めます（ほかの方言）。
 - `types.initialize-phrases = true`：`INITIALIZE` に `WITH FILLER`、`TO VALUE`、`TO DEFAULT` を書けます（Micro Focus、HRLHLHPDF90B）。`false`：それらがあると拒否します（ほかの方言）。
 - `types.sort-by-ebcdic-alphabet = true`：`SORT` と `MERGE` の `COLLATING SEQUENCE` に `IS EBCDIC` のアルファベットを指定できます（Micro Focus、HRLHLHPDF205）。`false`：拒否します（ほかの方言）。
-- `types.functions-by-repository = true`：`REPOSITORY` 段落に書いた組み込み関数は `FUNCTION` なしで使え、プログラムの名前にその関数の名前は使えません（Micro Focus、HRLHLHPDF206）。`false`：この段落は `run` に影響しません（ほかの方言）。
+- `types.functions-by-repository = true`：`REPOSITORY` 段落に書いた組み込み関数は `FUNCTION` なしで使え、プログラムの名前にその関数の名前は使えません（Micro Focus、Net Express 3.1 と Server Express 2.0 から、HRLHLHPDF206）。`false`：この段落は `run` に影響しません（ほかの方言と、それより前の版）。
 - `types.optional-procedure-division = true`：手続き部のないプログラムは実行でき、何もしません（Micro Focus、HRLHLHPDF601）。`false`：拒否します（ほかの方言）。
 - `types.programs-named-by-file = true`：ファイルの最初のプログラムに `PROGRAM-ID` がなければ、ファイルの名前がその名前です（Micro Focus、HRLHLHPDFX01）。`false`：名前がなく、拒否します（ほかの方言）。
 - `types.table-values = true`：`FROM` と `TO` のある `VALUE` は表の各要素に初期値を与えます（Micro Focus のレベル 12 から、HRLHLHPDF40R）。`false`：拒否します（ほかの方言）。
 - `types.texts-in-binary-groups = true`：`COMP` または `COMP-3` の集団の中で PICTURE が数字でない項目は `DISPLAY` です。`COMP-5` の集団の中の編集項目も同じです（Micro Focus、HRLHLHPDF40Q）。`false`：集団の用途になり、PICTURE がそれに合いません（ほかの方言）。
-- `types.renames-of-renames = true`：レベル 66 は、その前にある別のレベル 66 を再命名できます（Micro Focus：Server Express は 2.0 から、すべての版でレベル 12 から、HRLHLHPDF40L）。`false`：その名前は見つかりません（ほかの方言）。
+- `types.renames-of-renames = true`：レベル 66 は、その前にある別のレベル 66 を再命名できます（Micro Focus：Server Express は 2.2 から、すべての版でレベル 12 から、HRLHLHPDF40L）。`false`：拒否します（ほかの方言と、それより前の版）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
   - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
   - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。

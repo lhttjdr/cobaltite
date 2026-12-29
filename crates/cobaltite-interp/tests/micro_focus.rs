@@ -729,17 +729,18 @@ fn picture_implied_by_value_hrlhlhpdf402() {
     assert!(number.iter().any(|e| e.contains("the length of A is not known: no PICTURE")), "{number:?}");
 }
 
-/// "A 66 level entry may rename another 66 level entry" (HRLHLHPDF40L, lrpdf4 of Server Express 2.2 SP1, level 11); lrpdf4 of
-/// Object COBOL 4.1, level 10, has "cannot rename another 66 level entry" alone.
+/// "A 66 level entry may rename another 66 level entry" (HRLHLHPDF40L, lrpdf4 of Server Express 2.0.11 SP1 and 2.2 SP1, level 11);
+/// lrpdf4 of Object COBOL 4.1, Net Express 3.0 and 3.1 and Server Express 2.0 has "cannot rename another 66 level entry" alone.
 #[test]
 fn renames_of_level_66_hrlhlhpdf40l() {
     let source = fixed("", "01 G.\n 02 A PIC X.\n 02 B PIC X.\n66 R RENAMES A.\n66 S RENAMES R.", "DISPLAY S.");
-    for syntax in ["MF:SX-2.0", "MF:LEVEL-11", "MF:NE-4.0", "MF:VC-12.0"] {
+    for syntax in ["MF:SX-2.2", "MF:LEVEL-11", "MF:NE-4.0", "MF:VC-12.0"] {
         assert!(lowered_at(&source, syntax).is_ok(), "{syntax}");
     }
-    // Their books only have "cannot rename another 66 level entry" (lrpdf4).
-    for syntax in ["MF:LEVEL-10", "MF:NE-3.0", "MF:NE-3.1"] {
-        assert!(lowered_at(&source, syntax).is_err(), "{syntax}");
+    for syntax in ["MF:LEVEL-10", "MF:NE-3.0", "MF:NE-3.1", "MF:SX-2.0"] {
+        let errors = lowered_at(&source, syntax).map(|_| ()).unwrap_err();
+        let told = "R is a level 66 itself, which another one cannot rename here (HRLHLHPDF40L, rule types.renames-of-renames)";
+        assert!(errors.iter().any(|e| e == told), "{syntax}: {errors:?}");
     }
 }
 
@@ -1399,6 +1400,14 @@ fn functions_by_the_repository_hrlhlhpdf206() {
     let errors = lowered_policy(&source_with(all, min, "DISPLAY MIN"), &[]).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("MIN cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)")), "{errors:?}");
     assert_eq!(shown(lowered_policy(&source_with(one, min, "DISPLAY MIN"), &[])), "M\n");
+    // "Declaration of intrinsic-function-names that may be used without specifying the word FUNCTION" is in lrpdf2 from Net Express 3.1 and
+    // Server Express 2.0 on. Net Express 3.0 does not have it: the name is no function there, and is free for the program.
+    for syntax in ["MF:NE-3.1", "MF:SX-2.0", "MF:SX-2.2", "MF:NE-4.0"] {
+        assert_eq!(shown(lowered_at(&source(all, "DISPLAY UPPER-CASE(A)"), syntax)), "ABC\n", "{syntax}");
+        assert!(lowered_at(&source_with(all, min, "DISPLAY MIN"), syntax).is_err(), "{syntax}");
+    }
+    assert!(lowered_at(&source(all, "DISPLAY UPPER-CASE(A)"), "MF:NE-3.0").is_err());
+    assert_eq!(shown(lowered_at(&source_with(all, min, "DISPLAY MIN"), "MF:NE-3.0")), "M\n");
 }
 
 /// "Intrinsic-function-name-1 must not be specified as a user-defined word" (HRLHLHPDF206): each kind of name is refused, and so is a

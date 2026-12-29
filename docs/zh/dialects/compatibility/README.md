@@ -707,7 +707,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `COMP` 或 `COMP-3` 组中的字母数字或编辑型数据项 | 全部 | HRLHLHPDF40Q |
 | `FLOAT-SHORT` 和 `FLOAT-LONG`，与 `COMP-1` 和 `COMP-2` 相同 | 有这些词的版本 | HRLHLHPDF40Q |
 | `COMP-1` 或 `COMP-2` 数据项的 88 层，使用浮点字面量；对它做测试就是与这种数据项比较，默认拒绝（`UAR001`） | 全部 | HRLHLHPDF40R |
-| 对另一个 66 层使用 `RENAMES` | Server Express 从 2.0 起，以及从级别 12 起的所有版本 | HRLHLHPDF40L |
+| 对另一个 66 层使用 `RENAMES` | Server Express 从 2.2 起（其手册从 2.0.11 SP1 起允许，2.0 禁止），以及从级别 12 起的所有版本 | HRLHLHPDF40L |
 | 用 `FROM` 和 `TO` 给表的元素指定 `VALUE` | 从级别 12 起 | HRLHLHPDF40R |
 | 程序中的 `THREAD-LOCAL-STORAGE SECTION`，与 `WORKING-STORAGE` 相同 | 有该节的版本 | HRLHLHPDF304 |
 
@@ -719,7 +719,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 - 文件中的第一个程序没有标识部或 `PROGRAM-ID`：程序名就是文件名（HRLHLHPDFX01）。后面的程序这样写会被拒绝。
 - 没有过程部的程序，它什么都不做（HRLHLHPDF601）。只有句子、没有过程部标题的程序还不能执行，会被拒绝。
-- 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206）。程序自己的名称与所设版本的函数同名时会被拒绝。
+- 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206），从 Net Express 3.1 和 Server Express 2.0 起。程序自己的名称与所设版本的函数同名时会被拒绝。
 - `CURSOR IS` 和 `CRT STATUS IS` 中的限定名（HRLHLHPDF205）。
 
 尚不支持：用户定义的函数、`ADDRESS OF PROGRAM`、带 `CHAINING` 的 `CHAIN`、使用 text-name 的 `EXEC`。

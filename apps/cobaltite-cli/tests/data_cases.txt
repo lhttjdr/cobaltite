@@ -7344,3 +7344,50 @@ END PROGRAM M.
 ABCDE
 --- items
 G A B C R S
+=== DAT-367 RENAMES of another level 66 at Server Express 2.2 (HRLHLHPDF40L (ED 2.1 en); lrpdf4 (SX 2.0.11 SP1, SX 2.2 SP1))
+--- options --dialect mf:SX-2.2 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A.
+  03 A1 PIC XX VALUE "AB".
+  03 A2 PIC 9(2) VALUE 34.
+ 02 B.
+  03 B1 PIC X VALUE "C".
+  03 B2 PIC XX VALUE "DE".
+ 66 R RENAMES A THRU B1.
+ 66 S RENAMES R.
+PROCEDURE DIVISION.
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- out
+AB34C
+--- items
+G A A1 A2 B B1 B2 R S
+=== DAT-368 RENAMES of another level 66 is refused at Server Express 2.0 (lrpdf4 (SX 2.0): "A 66 level entry cannot rename another 66 level entry"; HRLHLHPDF40L (ED 2.1 en))
+--- options --dialect mf:SX-2.0 --rules MF
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A.
+  03 A1 PIC XX VALUE "AB".
+  03 A2 PIC 9(2) VALUE 34.
+ 02 B.
+  03 B1 PIC X VALUE "C".
+  03 B2 PIC XX VALUE "DE".
+ 66 R RENAMES A THRU B1.
+ 66 S RENAMES R.
+PROCEDURE DIVISION.
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+R is a level 66 itself, which another one cannot rename here (HRLHLHPDF40L, rule types.renames-of-renames)

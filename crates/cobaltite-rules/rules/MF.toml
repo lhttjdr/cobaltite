@@ -148,11 +148,11 @@ initialize-phrases = true
 # COLLATING SEQUENCE of SORT and MERGE with an alphabet which IS EBCDIC (HRLHLHPDF205).
 sort-by-ebcdic-alphabet = true
 # "Intrinsic-function-name-1 may be specified in a function-identifier without being preceded by the word FUNCTION", and "must not be
-# specified as a user-defined word within the scope of this Repository paragraph" (HRLHLHPDF206).
-functions-by-repository = true
+# specified as a user-defined word within the scope of this Repository paragraph" (HRLHLHPDF206): see `since`.
+functions-by-repository = false
 # "The Procedure Division is optional" (HRLHLHPDF601).
 optional-procedure-division = true
-# The first source element of a file can be identified by the basename of the file (HRLHLHPDFX01).
+# The first source element of a file can be identified by the basename of the file (HRLHLHPDFX01; lrcpro of Object COBOL 4.1).
 programs-named-by-file = true
 # Format 4 of VALUE (HRLHLHPDF40R); the grammar has it from level 12 on.
 table-values = true
@@ -173,9 +173,18 @@ numeric-literals = "micro-focus"
 # is one (HRLHLHCLANU014F004).
 null-arguments = "refused"
 
-# RENAMES of a level 66: "cannot" alone in lrpdf4 of Object COBOL 4.1 and 4.1.20, Net Express 3.0 and 3.1, and Server Express 1.0 and 2.0.
-# Server Express 2.0.11 SP1 and 2.2 SP1, Net Express 4.0 and all later books have "may".
+# The REPOSITORY paragraph "also allows declaration of intrinsic-function-names that may be used without specifying the word FUNCTION":
+# lrpdf2 of Net Express 3.1, Server Express 2.0 and all later books. That of Net Express 3.0 only has classes, interfaces and properties
+# in the paragraph, and Object COBOL 4.1 has no such paragraph.
+[since."NE-3.1".types]
+functions-by-repository = true
+
 [since."SX-2.0".types]
+functions-by-repository = true
+
+# RENAMES of a level 66: "cannot" alone in lrpdf4 of Object COBOL 4.1 and 4.1.20, Net Express 3.0 and 3.1, and Server Express 1.0 and 2.0.
+# Server Express 2.0.11 SP1, which is no release of its own here, and 2.2 SP1, Net Express 4.0 and all later books have "may".
+[since."SX-2.2".types]
 renames-of-renames = true
 
 # "The PICTURE clause may be omitted for an elementary item when an alphanumeric or national literal is specified in a
@@ -185,6 +194,7 @@ renames-of-renames = true
 picture-from-value = true
 
 [since."level 12".types]
+functions-by-repository = true
 renames-of-renames = true
 
 # USAGE BIT came with level 14 (lhpdf40q of REUZE Developer 6.0d; not in that of Server Express and Net Express 5.x).
