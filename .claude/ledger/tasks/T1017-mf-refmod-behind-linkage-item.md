@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1017-on-296
 branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 90
+progress: 95
 actual_min: 175
 batch: 297
 ---

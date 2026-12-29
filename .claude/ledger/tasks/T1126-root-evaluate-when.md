@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1126-evaluate-when
 branch: t1126-evaluate-when
 depends: [T1122, T1046]
 claims: []
-progress: 35
+progress: 80
 batch: 297
 commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98, 7c05b004f, 3bee8f855, 42597097f, a743dbf69]
 started: 2026-12-29
