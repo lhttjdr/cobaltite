@@ -2,7 +2,7 @@
 id: T1163
 title: A COPY inside a data description whose copybook is missing is ignored and the program runs
 short: 描述中的 COPY 缺文件仍执行
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1163-copy-left
 branch: t1163-copy-left
 depends: []
 claims: [design/copy-replace.md, design/cases/copy-left.tsv, crates/cobaltite-semantics/src/build.rs, crates/cobaltite-semantics/src/layout.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-ir/src/syntax.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-ir/src/prototypes.rs, crates/cobaltite-parser/src/parser.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/preprocessing/, crates/cobaltite-backend/src/parser.rs, docs/using/copybooks.md]
-progress: 90
+progress: 100
 batch: 298
 actual_min: 47
 commits: [b978c23eb, 6af9db355, 07ffd2515, a05e0c86f, 2a5dd1862]
