@@ -56,9 +56,9 @@ working-storage section.
 01 out-buff-end pic x(4) comp-x value in-buff-len.
 01 bs-misc.
   03 eof-flag pic x comp-x value fals.
-    88 eof value 1.
+    88 eof value tru.
   03 last-block-flag pic x comp-x value fals.
-    88 last-block value 1.
+    88 last-block value tru.
   03 next-byte pic x.
 01 k-0 pic x comp-x value 0.
 01 k-1 pic x comp-x value 1.
