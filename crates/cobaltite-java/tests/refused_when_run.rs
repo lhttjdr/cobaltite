@@ -95,22 +95,20 @@ fn address_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhl
     }
 }
 
-/// Where Java does not find whether control gets to the parameter, it refuses the run before the first statement; the interpreter
-/// executes the program (HRLHLHPDF620S001, HRLHLHPDF60L).
+/// Statements which control does not get to use no parameter, also those which need not get to all of their operands where it does; those are in
+/// first_without_parameters.rs (HRLHLHPDF620S001, HRLHLHPDF60L).
 #[test]
 fn first_program_whose_parameter_nothing_checks_hrlhlhpdf620s001_hrlhlhpdf60l() {
-    let sub = program("NOCHECKS", "", "01 L PIC XX.", " USING L", "DISPLAY 'sub' GOBACK.");
-    for (i, (name, statement)) in [
-        ("T", "STRING T DELIMITED BY SIZE INTO W"),
-        ("N", "COMPUTE N = 6 / Q"),
-        ("T", "CALL 'NOCHECKS' USING T(1:1)"),
-    ].into_iter().enumerate() {
-        let group = [program(&format!("NOCHECK{i}"), "", LINKAGE, " USING N T Q", &format!("DISPLAY 'in' IF W = 'other' {statement} END-IF DISPLAY 'end' GOBACK.")), sub.clone()];
-        assert_eq!(interpreted_by(&group, Dialect::MicroFocus), "in\nend\n", "{statement}");
-        let shown = java_shown(&format!("first-unchecked-{i}"), &[group.to_vec()], Dialect::MicroFocus).concat();
-        let text = format!("not supported in Java: {name}, which the program was called without, is used where Java does not find whether control gets to it");
-        assert!(shown.contains(&text) && !shown.contains("in\n"), "{statement}: {shown}");
+    let sub = |i: usize| program(&format!("NOCHECKS{i}"), "", "01 L PIC XX.", " USING L", "DISPLAY 'sub' GOBACK.");
+    let groups: Vec<Vec<String>> = ["STRING T DELIMITED BY SIZE INTO W", "COMPUTE N = 6 / Q", "CALL 'NOCHECKS2' USING T(1:1)"]
+        .into_iter()
+        .enumerate()
+        .map(|(i, statement)| vec![program(&format!("NOCHECK{i}"), "", LINKAGE, " USING N T Q", &format!("DISPLAY 'in' IF W = 'other' {statement} END-IF DISPLAY 'end' GOBACK.")), sub(i)])
+        .collect();
+    for group in &groups {
+        assert_eq!(interpreted_by(group, Dialect::MicroFocus), "in\nend\n", "{}", group[0]);
     }
+    check_groups_by("first-unchecked", &groups, &[], Dialect::MicroFocus);
 }
 
 /// A condition is evaluated also where nothing depends on it, so what cannot be evaluated ends the run (HRLHLHPDF90A).
@@ -332,11 +330,10 @@ fn first_of_two_errors_of_a_call_hrlhlhpdf804() {
     }
 }
 
-/// READ INTO, whose phrase is not done at the end of the file, and a contained program use a parameter where Java has no check
+/// READ INTO, whose phrase is not done at the end of the file, and a contained program which is not called use no parameter
 /// (HRLHLHPDF620S001).
 #[test]
 fn first_program_whose_parameter_a_read_or_a_contained_program_uses_hrlhlhpdf620s001() {
-    let text = "not supported in Java: T, which the program was called without, is used where Java does not find whether control gets to it";
     let file = format!("SELECT OPTIONAL F ASSIGN TO '{}/read-into-first'.", env!("CARGO_TARGET_TMPDIR"));
     let read = with_files("READFIRST", &file, "FD F.\n01 R PIC XX.", "", "DISPLAY 'in' OPEN INPUT F READ F INTO T AT END DISPLAY 'end' END-READ CLOSE F GOBACK.");
     let read = read.replacen("PROCEDURE DIVISION.", "LINKAGE SECTION.\n01 T PIC XX.\nPROCEDURE DIVISION USING T.", 1);
@@ -345,8 +342,7 @@ fn first_program_whose_parameter_a_read_or_a_contained_program_uses_hrlhlhpdf620
         .replacen("END PROGRAM OUTERFIRST.", &format!("{inner}END PROGRAM OUTERFIRST."), 1);
     for (what, source) in [("read-into", read), ("contained", outer)] {
         assert_eq!(interpreted_by(std::slice::from_ref(&source), Dialect::MicroFocus), "in\nend\n", "{what}");
-        let shown = java_shown(&format!("first-{what}"), &[vec![source]], Dialect::MicroFocus).concat();
-        assert!(shown.contains(text) && !shown.contains("in\n"), "{what}: {shown}");
+        check_groups_by(&format!("first-{what}"), &[vec![source]], &[], Dialect::MicroFocus);
     }
 }
 

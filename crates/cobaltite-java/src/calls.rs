@@ -1518,6 +1518,12 @@ impl<'a> Translator<'a> {
             self.method.line(format!("if (true) {{\n    throw new IllegalStateException({});\n}}", crate::encoded::quoted_text(&text)));
             return Ok(());
         }
+        // Nothing of an argument is read here.
+        if !self.arguments_checked {
+            let given: Vec<&Place> = call.arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).map(|a| &a.place).collect();
+            let areas = self.areas_which_can_miss(&given);
+            self.check_there(&areas);
+        }
         let copy_of = |p: &Place| call.copy_of(p);
         // The program gets the storage, and so also what is after the last
         // occurrence of an OCCURS DEPENDING ON.

@@ -1327,6 +1327,9 @@ impl<'a> Translator<'a> {
     /// Writes what computes a result. Gives the test whether it fits, and the
     /// statement to store it.
     fn checked_store(&mut self, t: &'a Store, same: &Expression, s: &Rc<Tree>) -> Result<(String, String)> {
+        // The interpreter finds a target before it looks whether the number fits.
+        let areas = self.areas_in_place(&t.to);
+        self.check_there(&areas);
         if let Some(kind) = floating_of(&t.to) {
             let value = self.number(t.with.as_ref().unwrap_or(same))?;
             let name = self.method.names.add("result");
@@ -1461,6 +1464,9 @@ impl<'a> Translator<'a> {
             return Ok(Reach::Yes);
         };
         self.shares_late(0)?;
+        // The interpreter finds a target before it looks whether the number fits.
+        let areas = self.areas_in_place(&quotient.to);
+        self.check_there(&areas);
         let (test, store) = self.checked_value(quotient_value, &quotient.to, rounded, s)?;
         self.fits_or(&test, &store, &f);
         let is_exact = self.ir.rules.is_exact();
@@ -1468,6 +1474,8 @@ impl<'a> Translator<'a> {
             self.method.open(&format!("if (!{f})"));
         }
         self.shares_late(1)?;
+        let areas = self.areas_in_place(rest);
+        self.check_there(&areas);
         let (test, store) = self.checked_value(rest_value, rest, false, s)?;
         self.fits_or(&test, &store, &f);
         if !is_exact {
@@ -2180,12 +2188,13 @@ impl<'a> Translator<'a> {
                 if test_after {
                     self.method.open("do");
                     let (reach, l) = self.round(s, false, false, true)?;
-                    self.method.close(&format!(" while ({go_on});"));
+                    self.at_part(&phrase, |t| t.method.close(&format!(" while ({go_on});")));
                     self.label(at, &l);
                     let comes_to_test = reach != Reach::No || l.was_continued;
                     return Ok(if (comes_to_test && go_on != "true") || l.was_left { Reach::Yes } else { Reach::No });
                 }
-                self.method.open(&format!("while ({go_on})"));
+                // The interpreter tells the place of the phrase, not of the statement.
+                self.at_part(&phrase, |t| t.method.open(&format!("while ({go_on})")));
                 let (_, l) = self.round(s, false, false, true)?;
                 self.method.close("");
                 self.label(at, &l);
@@ -2216,10 +2225,10 @@ impl<'a> Translator<'a> {
             let (_, l) = self.round(s, false, false, false)?;
             let done = self.condition(phrase)?;
             let done = self.test(done, false)?.code;
-            self.method.open(&format!("if ({done})"));
+            self.at_part(phrase, |t| t.method.open(&format!("if ({done})")));
             self.method.line("break;");
             self.method.close("");
-            self.method.line(format!("{};", v.step));
+            self.at_part(phrase, |t| t.method.line(format!("{};", v.step)));
             self.method.close("");
             self.label(start, &l);
             return Ok(Reach::Yes);
@@ -2232,7 +2241,8 @@ impl<'a> Translator<'a> {
                 if are_local { first.to_string() } else { [&[first], inner.as_slice()].concat().join(", ") }
             };
             let reset = if i == 0 || are_local { with_inner(&v.reset) } else { String::new() };
-            self.method.open(&format!("for ({reset}; {}; {})", v.go_on, with_inner(&v.step)));
+            let header = format!("for ({reset}; {}; {})", v.go_on, with_inner(&v.step));
+            self.at_part(&all[i], |t| t.method.open(&header));
         }
         let (_, l) = self.round(s, codes.len() > 1, false, true)?;
         for _ in &codes {

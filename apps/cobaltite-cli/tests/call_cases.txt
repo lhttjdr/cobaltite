@@ -13548,3 +13548,40 @@ end program X"5355420A".
 
 --- told
 PROGRAM-ID X"5355420A": a name cannot have the character X"0A" (Enterprise COBOL 6.4 Language Reference, p. 102)
+=== calls-877 sort-keeps-status-gc: SORT USING G and GIVING F leaves both FILE STATUS items as they are, GC (measured: cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat" organization sequential file status is sg.
+select f assign to "f.dat" organization sequential file status is sf.
+select s assign to "s.tmp".
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+fd f.
+01 fr pic x(4).
+sd s.
+01 sr pic x(4).
+working-storage section.
+01 sg pic xx.
+01 sf pic xx.
+procedure division.
+open output g
+write gr from "wxyz"
+write gr from "abcd"
+close g
+move "zz" to sg sf
+sort s ascending key sr using g giving f
+display sg "/" sf
+open input f
+read f
+display fr "/" sf
+close f
+stop run.
+--- out
+zz/zz
+abcd/00

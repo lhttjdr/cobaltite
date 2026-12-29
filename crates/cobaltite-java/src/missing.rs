@@ -9,8 +9,11 @@
 //! a READ, which is not done at the end of the file) or where Java does not look (as in the programs in it), the CALL is refused:
 //! [`Translator::cannot_miss`].
 //!
-//! The first program of a run is called without its parameters if no description of the input gives them: `main` sets the field to 0.
-//! Where a check is not right in that program, `main` refuses the run before its first statement ([`Translator::cannot_start_without`]).
+//! The first program of a run is called by nobody: it has the parameters which the description of the input gives, and without one none.
+//! `main` sets the field to their number. As nothing can be refused there, each of them is also a `Cobol.Area` which ends the run where
+//! its bytes are read or written, in that program and in those in it. What is left are the places where Java does not read what the
+//! statement gets to ([`Translator::there_before`]), and those where it would before it is known whether the statement gets there
+//! ([`Translator::area_which_can_miss`]).
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -39,12 +42,20 @@ pub(crate) struct Missing {
     fewest: Vec<Option<usize>>,
     /// The numbers of the parameters of those which are used where no check can be.
     unchecked: Vec<HashSet<usize>>,
+    /// The operations and ends of the first block of each of [`STATEMENTS`] and of each CALL, by where they are in memory: control gets
+    /// to them with the statement.
+    first: HashSet<usize>,
+}
+
+/// Which operation or end it is.
+fn identity<T>(of: &T) -> usize {
+    std::ptr::from_ref(of) as usize
 }
 
 impl Missing {
     pub fn of(world: &World) -> Missing {
         let count = world.all.len();
-        let mut out = Missing { fewest: vec![None; count], unchecked: vec![HashSet::new(); count] };
+        let mut out = Missing { fewest: vec![None; count], unchecked: vec![HashSet::new(); count], first: HashSet::new() };
         for (caller, (_, lowered)) in world.all.iter().enumerate() {
             for b in &lowered.blocks {
                 let End::Call { program, arguments, .. } = &b.end else { continue };
@@ -63,14 +74,14 @@ impl Missing {
             out.fewest[0] = Some(0);
         }
         for id in (0..count).filter(|&id| out.fewest[id].is_some()) {
-            out.unchecked[id] = unchecked(world, id);
+            out.unchecked[id] = unchecked(world, id, &mut out.first);
         }
         out
     }
 }
 
 /// The parameters of a program which are used where the check of [`Translator::given_before`] or of a condition is not.
-fn unchecked(world: &World, id: usize) -> HashSet<usize> {
+fn unchecked(world: &World, id: usize, reached: &mut HashSet<usize>) -> HashSet<usize> {
     let (program, lowered): (&Program, &ir::Program) = world.all[id];
     let mut out = HashSet::new();
     // By its text, as not all operations have a list of their places.
@@ -92,11 +103,19 @@ fn unchecked(world: &World, id: usize) -> HashSet<usize> {
         let is_checked = |at: crate::At| statements.contains(&at) && first[&at] == i;
         for (o, p) in &b.operations {
             crate::data::operation_places(o, &mut in_blocks);
+            if is_checked(key(p)) {
+                reached.insert(identity(o));
+            }
             if !(is_always_used(o) && is_checked(key(p)) || passed_over.contains(&key(p))) {
                 find(format!("{o:?}"), &own);
             }
         }
         crate::data::end_places(&b.end, &mut in_blocks);
+        // A CALL looks for its arguments only if there is such a program.
+        let calls = |e: &End| matches!(e, End::Call { program: called @ Operand::Text(_), .. } if first.get(&key(&b.end_position)) == Some(&i) && !world.programs_called(id, called).is_empty());
+        if is_checked(key(&b.end_position)) || calls(&b.end) {
+            reached.insert(identity(&b.end));
+        }
         match &b.end {
             // Where the condition is evaluated.
             End::Branch { .. } => {}
@@ -104,7 +123,7 @@ fn unchecked(world: &World, id: usize) -> HashSet<usize> {
             _ if passed_over.contains(&key(&b.end_position)) => {}
             // All arguments are looked for before anything of the CALL is done. By the rules of Micro Focus and GnuCOBOL the program
             // which is called finds its parameter omitted instead (HRLHLHPDF60L).
-            End::Call { program: called @ Operand::Text(_), .. } if first.get(&key(&b.end_position)) == Some(&i) && lowered.parameter_items.is_empty() && !world.programs_called(id, called).is_empty() => {}
+            e @ End::Call { .. } if lowered.parameter_items.is_empty() && calls(e) => {}
             end => find(format!("{end:?}"), &own),
         }
     }
@@ -167,7 +186,150 @@ fn can_only_fail_in_size(e: &Expression) -> bool {
     }
 }
 
+/// The places which an operation gets to in any case, but for what ends the run before. After a division by zero, a power or a function
+/// it need not go on, as with ON SIZE ERROR.
+fn always_reached(o: &Operation) -> Vec<&Place> {
+    let mut out = Vec::new();
+    match o {
+        Operation::Compute { value, stores, .. } => {
+            if evaluated(value, &mut out) && has_few_digits(value) {
+                for s in stores {
+                    if !s.with.as_ref().is_none_or(|e| evaluated(e, &mut out) && has_few_digits(e)) {
+                        break;
+                    }
+                    crate::data::place(&s.to, &mut out);
+                }
+            }
+        }
+        Operation::Divide { dividend, divisor, .. } => {
+            let _ = evaluated(dividend, &mut out) && evaluated(divisor, &mut out);
+        }
+        // ADDRESS OF looks at none of its bytes.
+        Operation::Point { .. } => {}
+        o if is_always_used(o) => crate::data::operation_places(o, &mut out),
+        _ => {}
+    }
+    out
+}
+
+/// Adds the places of an expression in the order in which they are evaluated, up to the first which need not be. Whether that goes on
+/// after the expression.
+fn evaluated<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) -> bool {
+    match e {
+        Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => true,
+        Expression::Item(p) => {
+            crate::data::place(p, out);
+            true
+        }
+        Expression::Negate(e) => evaluated(e, out),
+        Expression::Binary { operator, left, right, .. } => {
+            evaluated(left, out) && evaluated(right, out) && matches!(operator, Operator::Add | Operator::Subtract | Operator::Multiply)
+        }
+        Expression::Function(_) => false,
+    }
+}
+
+/// Whether the items of an expression have so few digits that no sum or product of them is too large to go on.
+fn has_few_digits(e: &Expression) -> bool {
+    let mut places = Vec::new();
+    crate::data::expression(e, &mut places);
+    let digits = places.iter().map(|p| match &*p.kind {
+        Kind::Number(n) => n.digits as usize + n.scale.unsigned_abs() as usize,
+        _ => 100,
+    });
+    digits.sum::<usize>() <= 30
+}
+
 impl Translator<'_> {
+    /// The area of the parameter which a place is in, if that is one of the first program of the run, which can be called without it.
+    pub(crate) fn area_which_can_miss(&self, p: &Place) -> Option<String> {
+        let (owner, n) = match p.area {
+            Area::Parameter(n) => (self.id, n),
+            Area::Based(b) => (self.id, self.ir.based[b].parameter?),
+            Area::OuterParameter(_, n) => (self.world.owner(self.id, p.area), n),
+            _ => return None,
+        };
+        if owner != 0 || !self.world.starts(0) {
+            return None;
+        }
+        if self.id == 0 {
+            let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
+            return self.fields.areas.field_name(item).map(str::to_string);
+        }
+        let parameter = self.interfaces[0].parameters.get(n).filter(|p| p.is_area)?;
+        parameter.name.as_ref().map(|f| format!("{}.this.{f}", self.world.classes[0]))
+    }
+
+    /// The areas of the parameters which can be missing among these places, each once.
+    pub(crate) fn areas_which_can_miss(&self, places: &[&Place]) -> Vec<String> {
+        let mut out = Vec::new();
+        for area in places.iter().filter_map(|p| self.area_which_can_miss(p)) {
+            if !out.contains(&area) {
+                out.push(area);
+            }
+        }
+        out
+    }
+
+    /// The same for all places in a place, itself included.
+    pub(crate) fn areas_in_place(&self, p: &Place) -> Vec<String> {
+        let mut places = Vec::new();
+        crate::data::place(p, &mut places);
+        self.areas_which_can_miss(&places)
+    }
+
+    /// The same for an operand.
+    pub(crate) fn areas_in_operand(&self, o: &Operand) -> Vec<String> {
+        let mut places = Vec::new();
+        crate::data::operand(o, &mut places);
+        self.areas_which_can_miss(&places)
+    }
+
+    /// The condition which is true if all of these areas have bytes.
+    pub(crate) fn have_bytes(areas: &[String]) -> String {
+        areas.iter().map(|a| format!("Cobol.hasBytes({a})")).collect::<Vec<_>>().join(" && ")
+    }
+
+    /// Ends the run if one of these areas has none.
+    pub(crate) fn check_there(&mut self, areas: &[String]) {
+        for area in areas {
+            self.method.line(format!("Cobol.there({area});"));
+        }
+    }
+
+    /// The text of a place, `text`, for a check before a statement; an empty one if it is of a parameter which is not there: using that
+    /// ends the run where the statement gets to it.
+    pub(crate) fn text_if_there(&self, text: String, p: &Place) -> String {
+        let areas = self.areas_in_place(p);
+        match areas.is_empty() {
+            true => text,
+            false => format!("{} ? {text} : \"\"", Self::have_bytes(&areas)),
+        }
+    }
+
+    /// Whether a statement gets to all places of this operation: [`Translator::given_before`] has checked them.
+    pub(crate) fn is_checked_before(&self, o: &Operation) -> bool {
+        is_always_used(o) && self.world.missing.first.contains(&identity(o))
+    }
+
+    /// The same for the end of a block.
+    pub(crate) fn is_end_checked_before(&self, e: &End) -> bool {
+        self.world.missing.first.contains(&identity(e))
+    }
+
+    /// Before a statement: the parameters which it gets to in any case, but which Java need not read there, as those of a computation
+    /// which it does not begin if the divisor is zero.
+    fn there_before(&mut self, s: &Rc<Tree>) {
+        let mut places = Vec::new();
+        for o in self.operations(s) {
+            if !is_always_used(o) && self.world.missing.first.contains(&identity(o)) {
+                places.extend(always_reached(o));
+            }
+        }
+        let areas = self.areas_which_can_miss(&places);
+        self.check_there(&areas);
+    }
+
     /// Whether some CALL gives this program fewer arguments than it has parameters.
     pub(crate) fn can_miss(&self) -> bool {
         self.world.missing.fewest[self.id].is_some()
@@ -201,10 +363,6 @@ impl Translator<'_> {
             return None;
         }
         let needed = self.needed(self.id);
-        if let Some(used) = (0..needed).find(|n| self.world.missing.unchecked[self.id].contains(n)) {
-            let name = &self.ir.parameters[used];
-            return Some(format!("not supported in Java: {name}, which the program was called without, is used where Java does not find whether control gets to it"));
-        }
         // The field which has the number would keep 0 when the class library calls this program.
         let last = needed.checked_sub(1).filter(|_| self.world.calls_back)?;
         let name = &self.ir.parameters[last];
@@ -277,14 +435,19 @@ impl Translator<'_> {
 
     /// Before a statement: what its operations use has an argument, else the run ends.
     pub(crate) fn given_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.arguments_checked = false;
         if self.arguments_given.is_none() {
             return Ok(());
         }
         let mut steps = Vec::new();
-        for o in self.operations(s) {
+        for o in self.operations(s).into_iter().filter(|o| self.is_checked_before(o)) {
             operation_steps(o, &mut steps);
         }
         for e in self.ends.get(&key(&position(s))).cloned().unwrap_or_default() {
+            if !self.is_end_checked_before(e) {
+                continue;
+            }
+            self.arguments_checked |= matches!(e, End::Call { .. });
             match e {
                 End::Branch { .. } => {}
                 End::Switch { on, .. } => steps.push(Step::Computed(on)),
@@ -302,6 +465,7 @@ impl Translator<'_> {
         for check in self.given_checks(&steps)? {
             self.method.line(check.statement());
         }
+        self.there_before(s);
         Ok(())
     }
 

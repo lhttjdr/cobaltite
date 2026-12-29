@@ -63,24 +63,24 @@ pub fn of_condition<'a>(program: &'a Program, condition: &'a Condition) -> Check
 
 ## 4. What each has today
 
-R: `run`, C: compiled programs, J: Java. A letter which is absent has no check there; `j`: Java refuses the program; `–`: the operation has nothing of the kind; `?`: not looked at. Undefined and unknown are from the list, except where the cell says otherwise. Compiled programs follow unknown bytes only from EXEC SQL ([unknown-contents.md](unknown-contents.md)): `c`.
+R: `run`, C: compiled programs, J: Java. A letter which is absent has no check there; `j`: Java refuses the program; `–`: the operation has nothing of the kind; `?`: not looked at. The first column is for the first program of a run, which is called by nobody; a `CALL` with fewer arguments than the program called uses in a way that `cannot_miss` does not follow is refused in the translation. Undefined and unknown are from the list, except where the cell says otherwise. Compiled programs follow unknown bytes only from EXEC SQL ([unknown-contents.md](unknown-contents.md)): `c`.
 
 | Operation | Passed, address, reach | Subscript | Count | Number | Undefined | Unknown |
 | --- | --- | --- | --- | --- | --- | --- |
 | `Move`, `Display` | RCJ | RCJ | RCJ | RCJ | RCJ | RcJ |
-| the `Move` of `READ INTO` | RCj | RCJ | RCJ | RCJ | RC: Java leaves out the subscript | R, Java refuses an unknown subscript with the length of the record |
+| the `Move` of `READ INTO` | RCJ | RCJ | RCJ | RCJ | RC: Java leaves out the subscript | R, Java refuses an unknown subscript with the length of the record |
 | `Compute` without division | RCJ | RCJ | RCJ | RCJ | RCJ | RcJ |
-| `Compute` with a division or `ON SIZE ERROR`, `Divide` | RCj | RCJ | RCJ | RCJ | RCJ | RcJ |
+| `Compute` with a division or `ON SIZE ERROR`, `Divide` | RCJ | RCJ | RCJ | RCJ | RCJ | RcJ |
 | `Fill`, `CheckOccurrences` | RCJ | RCJ | RCJ | – | RCJ | RcJ |
 | `Accept` | RCJ | RCJ | RCJ | – | RCJ | RcJ |
-| `String`, `Unstring` | RCj | RCJ | RCJ | RCJ | RCJ | RcJ |
+| `String`, `Unstring` | RCJ | RCJ | RCJ | RCJ | RCJ | RcJ |
 | `Tally`, `Replace`, `Convert` | RCJ | RCJ | RCJ | RCJ | RCJ | RcJ |
-| `Point`, `PointBy`, `SetObject`, `SetClass` | RCJ; Java also stops at `ADDRESS OF` a parameter without an argument | RCJ | RCJ | RCJ | RCJ | RcJ |
+| `Point`, `PointBy`, `SetObject`, `SetClass` | RCJ; `ADDRESS OF` a parameter without an argument is `NULL` | RCJ | RCJ | RCJ | RCJ | RcJ |
 | `Allocate`, `Free` | RCj | ? | ? | ? | RCJ | RcJ |
-| `Open`, `Write`, `Print`: `LINAGE`, `ADVANCING` | RCj | RCJ | RCJ | RCJ | RCJ; `LINAGE` only where a page begins | RcJ, the same |
-| `Read`, `Write`, `Rewrite`, `Delete`, `Start`, `Release`, `Return`: record and keys | RCj | – | RCJ | RCJ | RCJ | RcJ; for `FROM` Java looks at all of the item, the others at what is moved |
+| `Open`, `Write`, `Print`: `LINAGE`, `ADVANCING` | RCJ | RCJ | RCJ | RCJ | RCJ; `LINAGE` only where a page begins | RcJ, the same |
+| `Read`, `Write`, `Rewrite`, `Delete`, `Start`, `Release`, `Return`: record and keys | RCJ | – | RCJ | RCJ | RCJ | RcJ; for `FROM` Java looks at all of the item, the others at what is moved |
 | `Close` | – | – | – | – | – | RcJ: the name of the file, for a message |
-| `SortUsing`, `SortGiving`: the name and the length of the file | RCj | RCJ | RCJ | RCJ | RCJ | RcJ |
+| `SortUsing`, `SortGiving`: the name and the length of the file | RCJ | RCJ | RCJ | RCJ | RCJ | RcJ |
 | `SortTable` | RCj | j | j | j | RCj | Rcj |
 | `Markup`: JSON and XML GENERATE, JSON PARSE | RCj | ? | ? | ? | RCJ, the items where they are read; what `SUPPRESS` without `WHEN` leaves out is not read | RcJ, the same |
 | `Markup`: XML PARSE, and `XmlEvent` | RCj | RCj | RCj | – | RCj | Rcj, the document where it is read |
@@ -90,7 +90,7 @@ R: `run`, C: compiled programs, J: Java. A letter which is absent has no check t
 | `Branch`: numbers, texts, classes | RCJ | RCJ; Java looks at all of an AND or OR first | the same | RCJ | RCJ | RcJ |
 | `Branch`: pointers, objects | RCJ | RCJ | RCJ | – | RCJ | RcJ |
 | `Switch` (`GO TO … DEPENDING ON`) | RCJ | RCJ | RCJ | RCJ | RCJ | RcJ |
-| `Call`, `Invoke` | RCj where a part is passed | RCJ | RCJ | RCJ | RCJ | RcJ |
+| `Call`, `Invoke` | RCJ | RCJ | RCJ | RCJ | RCJ | RcJ |
 | `Cics`, `Dli` | RCj | RCj | RCj | RCj | RCj, of LINK and XCTL the arguments | Rcj, the storage where it is read |
 | `Perform`, `Return`, `Jump`, `Altered`, `Declare` | – | – | – | – | – | – |
 | `Leave`, `Stop` with `GIVING` | RCJ | RCJ | RCJ | RCJ | RCJ | what is given back is looked at where the program which called gets it; nobody gets that of the first program |

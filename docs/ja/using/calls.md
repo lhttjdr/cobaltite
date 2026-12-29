@@ -242,7 +242,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | プログラムにあるもの | 以前の Java | 今（`run` と同じ） | すること |
 | --- | --- | --- | --- |
 | 実行を始めるプログラムの見出しに `USING` があり、そのパラメーターを使う | 空の項目のまま続いた | その文で `T is used, but the program was called without it`（HRLHLHPDF620S001） | それを呼び出すプログラムから始めるか、[入力の記述](input/README.md)の `[[parameters]]` でパラメーターを渡す |
-| 同じで、パラメーターを `STRING`、除算、内側のプログラムで使う | 空の項目のまま続いた | 最初の文の前に `not supported in Java: T, which the program was called without, is used where …` | 同じ。または `cobaltite run` を使う |
+| 同じで、パラメーターを `STRING`、`UNSTRING`、除算、`READ ... INTO`、内側のプログラムで使う | 空の項目のまま続いた。または最初の文の前に `not supported in Java: T, which the program was called without, is used where …` で止まった | 文がそのパラメーターに達したところで同じメッセージ。達しなければ続く。たとえば `STRING` のあふれた後の項目、`UNSTRING` で切り出しが届かない受け取り側、`ON SIZE ERROR` 付きのゼロ除算より後の部分、ファイルの終わりでの `INTO` | 同じ |
 | 同じだが、`SET P TO ADDRESS OF T` のようにパラメータのアドレスを取るだけである | `a record is used, but it has no address` で終わった | アドレスは `NULL`。`cobaltite run` と同じ | 何も要らない |
 | 同じで、[入力の記述](input/README.md)がそのパラメータを与える | 最初の文の前に `a record is used, but it has no address` で終わった | 実行される。`cobaltite run` と同じ | 何も要らない |
 | `IF E(I) = 1 CONTINUE END-IF` のように何もしない `IF` で、条件を評価できない | 条件を省いた | 条件のメッセージ。添字が 0 のときなど（HRLHLHPDF90A） | 添字か項目を直すか、`IF` を取り除く |

@@ -1367,19 +1367,18 @@ impl Translator<'_> {
         }
         out.push(format!("        {class} program = {instance};"));
         if let Some(call) = &parameters {
-            out.push(format!("        {call};"));
+            // The statements which use one that it does not give end the run (`missing.rs`).
+            match &self.arguments_given {
+                Some(field) => out.push(format!("        program.{field} = {call};")),
+                None => out.push(format!("        {call};")),
+            }
             // [MF] The program starts with a MOVE of each parameter which is not in its LINKAGE SECTION, see `ir::CopiedParameter`.
             for c in self.ir.copied_parameters.iter().filter(|c| !c.is_overwritten) {
                 if let Some(field) = self.fields.areas.field_name(c.item) {
+                    out.push(format!("        Cobol.there(program.{field});"));
                     out.push(format!("        Cobol.reach(program.{field}, {});", crate::encoded::quoted_text(&self.ir.parameters[c.number])));
                 }
             }
-        }
-        // Only a description of the input gives the first program its parameters.
-        if let Some(field) = &self.arguments_given {
-            out.push("        if (!CobolDescription.given()) {".into());
-            out.push(format!("            program.{field} = 0;"));
-            out.push("        }".into());
         }
         // The system gets the system area as a number, or RETURN-CODE.
         let code = match gives {

@@ -33,6 +33,11 @@ fn is_record_area(f: &cobaltite_ir::File, p: &Place) -> bool {
     p.item.is_none() && f.outer.is_none() && f.record.area == p.area && f.record.address == p.address && f.record.size == p.size
 }
 
+/// Whether `p` is where a file keeps the length of the record which was read, which is always known.
+fn is_length_read(ir: &cobaltite_ir::Program, p: &Place) -> bool {
+    p.item.is_none() && ir.files.iter().filter_map(|f| f.length_read.as_ref()).any(|l| l.area == p.area && l.address == p.address)
+}
+
 /// Whether a place is characters.
 fn is_text(p: &Place) -> bool {
     matches!(*p.kind, Kind::Text)
@@ -64,7 +69,7 @@ impl Translator<'_> {
         let mut out = Vec::new();
         for p in places {
             let text = self.known_text(p)?;
-            let line = format!("Cobol.known({text}, {});", quoted_text(&p.name));
+            let line = format!("Cobol.known({}, {});", self.text_if_there(text, p), quoted_text(&p.name));
             if !out.contains(&line) {
                 out.push(line);
             }
@@ -111,7 +116,8 @@ impl Translator<'_> {
         let operations = self.operations(s);
         let mut lines: Vec<String> = Vec::new();
         let ir = self.ir;
-        // The targets of the MOVEs before, with what each moved as characters.
+        // The targets of the MOVEs before, with what each moved as characters, and the numbers which the statement keeps for itself, as how
+        // often a PERFORM still goes: they are computed from what is checked.
         let mut written: Vec<(&Place, Option<&Place>)> = Vec::new();
         for o in operations {
             // The statements for files check what they read of the storage of their file, and
@@ -145,7 +151,7 @@ impl Translator<'_> {
                 _ => {}
             }
             for p in places {
-                if moved.iter().any(|m| std::ptr::eq(*m, p)) {
+                if moved.iter().any(|m| std::ptr::eq(*m, p)) || is_length_read(ir, p) {
                     continue;
                 }
                 // What an earlier MOVE of the statement put into all of it, as WRITE, REWRITE
@@ -162,7 +168,11 @@ impl Translator<'_> {
                 let text = match ir.files.iter().position(|f| is_record_area(f, checked)) {
                     Some(file) if self.fields.file_records[file].is_none() => continue,
                     Some(file) => self.area_text(file)?.full,
-                    None => self.known_text(checked)?,
+                    None if self.is_checked_before(o) => self.known_text(checked)?,
+                    None => {
+                        let text = self.known_text(checked)?;
+                        self.text_if_there(text, checked)
+                    }
                 };
                 let line = format!("Cobol.known({text}, {});", quoted_text(&p.name));
                 if !lines.contains(&line) {
@@ -171,6 +181,9 @@ impl Translator<'_> {
             }
             if let Operation::Move { to, .. } = o {
                 written.extend(to.iter().map(|t| (t, moved.first().copied())));
+            }
+            if let Operation::Compute { stores, .. } = o {
+                written.extend(stores.iter().filter(|s| s.to.item.is_none() && s.to.area == cobaltite_ir::Area::Own).map(|s| (&s.to, None)));
             }
         }
         for line in lines {
@@ -280,9 +293,8 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
-    /// Whether the program can be called with fewer bytes of a parameter than it has, or without one: the first
-    /// program, whose parameters the description of the input gives (`parm`, a record which a REDEFINES passes,
-    /// parameters left out at the end).
+    /// Whether the program can be called with fewer bytes of a parameter than it has: the first program, whose
+    /// parameters the description of the input gives (`parm`, a record which a REDEFINES passes).
     pub fn checks_reach(&self) -> bool {
         self.id == 0 && !self.ir.parameters.is_empty()
     }
@@ -317,6 +329,11 @@ impl Translator<'_> {
                 return self.no(format!("{}, which the description of the input can leave out, with an OCCURS DEPENDING ON", p.name));
             }
             let area = self.area_now(item, p)?;
+            // Where it is can depend on another parameter, which is not there.
+            let mut places = Vec::new();
+            crate::data::place(p, &mut places);
+            let needed = self.areas_which_can_miss(&places[1..]);
+            let area = if needed.is_empty() { area } else { format!("{} ? {area} : null", Self::have_bytes(&needed)) };
             let line = format!("Cobol.reach({area}, {});", quoted_text(&p.name));
             if !lines.contains(&line) {
                 lines.push(line);

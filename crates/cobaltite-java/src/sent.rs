@@ -390,6 +390,8 @@ impl<'a> Translator<'a> {
         for &o in &checks {
             let Operation::Shares { statement, pairs } = o else { continue };
             for p in pairs {
+                // The interpreter finds both, also if they are never one storage.
+                self.pair_is_there(p);
                 let Some(late) = p.late else {
                     self.check_pair(statement, p)?;
                     continue;
@@ -405,6 +407,16 @@ impl<'a> Translator<'a> {
             }
         }
         Ok(())
+    }
+
+    /// Ends the run if an operand of a pair is a parameter which the first program was called without, where the interpreter finds it.
+    fn pair_is_there(&mut self, p: &Pair) {
+        let (first, second) = match p.late {
+            None => (true, true),
+            Some(late) => (late.first.is_none(), false),
+        };
+        let areas = [(first, &p.a), (second, &p.b)].into_iter().filter(|(now, _)| *now).flat_map(|(_, p)| self.areas_in_place(p)).collect::<Vec<_>>();
+        self.check_there(&areas);
     }
 
     fn check_pair(&mut self, statement: &str, p: &Pair) -> Result<()> {

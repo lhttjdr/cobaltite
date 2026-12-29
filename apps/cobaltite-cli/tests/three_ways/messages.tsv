@@ -22,12 +22,10 @@ java	 of the same run unit has it open 	 of the same run unit has it open 	Java 
 compiled	not supported: the name of the environment variable in 	not supported: the name of the environment variable: 	compiled programs do not name the item
 java	PERFORM nested too deeply: 	PERFORM or CALL nested too deeply: the stack of the Java machine is full	Java does not count the PERFORMs: its own stack is full first, at no place which it could tell
 java	 whose sign is not valid, to more than one item	 whose characters are not all digits, to 	Java refuses every MOVE of such characters, whatever the number of its targets
-java	 is used, but the program was called without it	, which the program was called without, is used where Java does not find	Java refuses the first program before its first statement, where it does not find whether control gets to the parameter
-java	there is no program "	, which the program was called without, is used where Java does not find	Java refuses the first program before its first statement, where it does not find whether control gets to the parameter
 java	in the description of the input (--input) answers it	the answers of [[calls]] are not for Java	Java reads no description of the input for calls
 java	in the description of the input (--input) answers it	Nothing takes its place in Java; 	Java reads no description of the input for calls
 java	 is not within its 	 is not within 	Java does not name the function
 java	 is used, but the program was called without it	a subscript of 	Java looks at the subscript before it looks for the parameter
 java	 goes up to byte 	a record is used up to byte 	Java does not name the item
 java	 gives back 	 cannot be called here	Java does not tell why a call does not fit
-java	 does not have a valid number in it, but X	, which the program was called without, is used where Java does not find	Java refuses the first program before its first statement, where it does not find whether control gets to the parameter
+compiled	division by zero	 is used, but the program was called without it	a compiled program reads each item of an expression before it computes

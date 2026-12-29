@@ -242,7 +242,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 程序中有 | 以前在 Java 中 | 现在，与 `run` 相同 | 办法 |
 | --- | --- | --- | --- |
 | 运行所开始的程序首部有 `USING`，并且使用了其中的参数 | 以空的数据项继续执行 | 在该语句处 `T is used, but the program was called without it`（HRLHLHPDF620S001） | 从调用它的程序开始运行，或在[输入描述](input/README.md)中用 `[[parameters]]` 给出参数 |
-| 同上，而参数用在 `STRING`、除法或内含程序中 | 以空的数据项继续执行 | 在第一条语句之前 `not supported in Java: T, which the program was called without, is used where …` | 同上，或使用 `cobaltite run` |
+| 同上，而参数用在 `STRING`、`UNSTRING`、除法、`READ ... INTO` 或内含程序中 | 以空的数据项继续执行，或在第一条语句之前以 `not supported in Java: T, which the program was called without, is used where …` 停止 | 语句执行到该参数时给出同样的消息。执行不到时继续运行，例如 `STRING` 溢出之后的项目、`UNSTRING` 中没有分到片段的接收项、带 `ON SIZE ERROR` 的除以零之后的部分、文件结束时的 `INTO` | 同上 |
 | 同上，但只取该参数的地址，如 `SET P TO ADDRESS OF T` | 以 `a record is used, but it has no address` 结束 | 地址为 `NULL`，与 `cobaltite run` 相同 | 无需处理 |
 | 同上，且[输入描述](input/README.md)给出了该参数 | 在第一条语句之前以 `a record is used, but it has no address` 结束 | 可以执行，与 `cobaltite run` 相同 | 无需处理 |
 | 什么也不做的 `IF`，如 `IF E(I) = 1 CONTINUE END-IF`，而条件无法求值 | 略去条件 | 条件的消息，例如下标为 0 时（HRLHLHPDF90A） | 改正下标或数据项，或去掉该 `IF` |

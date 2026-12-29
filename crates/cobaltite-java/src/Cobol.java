@@ -339,6 +339,15 @@ final class Cobol {
         return line.isEmpty() ? "" : line.substring(line.indexOf(' ') + 1) + ": ";
     }
 
+    /** A parameter of the first program is used, which was called without it. */
+    static final class CalledWithout extends IllegalStateException {
+        private static final long serialVersionUID = 1;
+
+        CalledWithout(String name) {
+            super(name + " is used, but the program was called without it");
+        }
+    }
+
     /** The line of COBOL_LINES for an error, or "": the first line of Java of its statement, and the place. */
     private static String lineOf(Throwable e) {
         for (StackTraceElement frame : e.getStackTrace()) {
@@ -363,6 +372,8 @@ final class Cobol {
             if (isNone && frame.getMethodName().equals("enter") && isEntered(name)) continue;
             // A method of the storage checks a subscript for the statement which called it.
             if (isNone && e instanceof IndexOutOfBoundsException && name.indexOf('$') >= 0) continue;
+            // So does one which reads or writes a parameter.
+            if (isNone && e instanceof CalledWithout) continue;
             return isNone ? "" : found;
         }
         return "";
@@ -5640,16 +5651,30 @@ final class Cobol {
         area.rootArea().calledWithout = name;
     }
 
+    /** Whether there are bytes for `area`: the program was called with the parameter which it is in, or that has an address. */
+    static boolean hasBytes(Area area) {
+        Area root = area.rootArea();
+        return root.all != null && root.calledWithout == null;
+    }
+
     /**
-     * Before a statement which uses `area`, the bytes of the place `name` of a parameter: ends the run if the program
-     * was called without them, as the interpreter does where it finds the place (`range_at`: `beyond_parameter`, and
-     * `area_of`: `missing_parameter`).
+     * The statement gets to the parameter which `area` is in, but Java need not read or write it there: ends the run if the
+     * program was called without it, as {@link Area} does where its bytes are used.
+     */
+    static void there(Area area) {
+        Area.storage(area.rootArea());
+    }
+
+    /**
+     * Before a statement which uses `area`, the bytes of the place `name` of a parameter: ends the run if the program was
+     * called with fewer, as the interpreter does where it finds the place (`range_at`: `beyond_parameter`). `area` is null
+     * if the program was called without something which tells where the place is: using that ends the run.
      */
     static void reach(Area area, String name) {
-        Area root = area.rootArea();
-        if (root.calledWithout != null) {
-            throw new IllegalStateException(root.calledWithout + " is used, but the program was called without it");
+        if (area == null) {
+            return;
         }
+        Area root = area.rootArea();
         int last = area.offset() + area.size;
         if (root.calledWith >= 0 && last > root.calledWith) {
             throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + root.calledWith + " bytes");
@@ -6485,6 +6510,9 @@ final class Cobol {
             }
             if (root.all == null) {
                 throw new IllegalStateException("a record is used, but it has no address");
+            }
+            if (root.calledWithout != null) {
+                throw new CalledWithout(root.calledWithout);
             }
             return root;
         }

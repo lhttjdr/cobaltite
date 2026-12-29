@@ -201,7 +201,7 @@ impl<'a> Translator<'a> {
         self.method.is_cleared = false;
         let mut sources = Vec::new();
         let target = match self.operations(s)[..] {
-            [Operation::String { items, into, pointer: None }] => {
+            [Operation::String { items, into, pointer: None }] if !self.takes_in_turn(items, into, None) => {
                 for (item, delimiter) in items {
                     operand(item, &mut sources);
                     delimiter.iter().for_each(|d| operand(d, &mut sources));
@@ -331,9 +331,10 @@ impl<'a> Translator<'a> {
             return self.no(format!("STRING into {}, which is also one of the items it uses", into.name));
         }
         let goes_one_by_one = items.iter().any(|(item, _)| goes_one_by_one(self.ir, item, into));
-        if goes_one_by_one || taken.into_iter().chain(pointer).any(|p| self.can_touch(p, into)) {
+        if goes_one_by_one || self.takes_in_turn(items, into, pointer.as_ref()) || taken.into_iter().chain(pointer).any(|p| self.can_touch(p, into)) {
             return self.string_by_items(s, items, into, pointer.as_ref());
         }
+        self.target_is_first(items, into, pointer.as_ref());
         let (mut text, size, can_end_with_space) = self.joined(items)?;
         let room = self.size_of_place(into)?;
         self.note_numbers(into);
@@ -382,23 +383,82 @@ impl<'a> Translator<'a> {
         self.branch(&overflows, &fits, failed.as_ref(), succeeded.as_ref())
     }
 
-    /// STRING where an item, a delimiter or the pointer can be in the target. No page tells what it does ("undefined
+    /// Whether STRING may not come to an item or a delimiter which needs a parameter that the first program can be called without: after
+    /// an overflow, or with a POINTER which is not in the target.
+    fn takes_in_turn(&self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) -> bool {
+        // How many characters there can be before an item: not known with a function, and of no use if the room is not known.
+        let mut before = (into.part.is_none() && into.cut.is_none()).then_some(0);
+        for (item, delimiter) in items {
+            let needs = |o: &Operand| !self.areas_in_operand(o).is_empty();
+            if (needs(item) || delimiter.as_ref().is_some_and(needs)) && (pointer.is_some() || before.is_none_or(|n| n > into.size)) {
+                return true;
+            }
+            before = match item {
+                Operand::Item(p) => before.map(|n| n + p.size),
+                Operand::Text(t) => before.map(|n| n + t.len()),
+                Operand::Figurative(_) => before.map(|n| n + 1),
+                _ => None,
+            };
+        }
+        false
+    }
+
+    /// The interpreter finds the target of STRING first. If something else can be missing too, the target is told.
+    fn target_is_first(&mut self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) {
+        let others = pointer.is_some_and(|p| !self.areas_in_place(p).is_empty())
+            || items.iter().flat_map(|(item, d)| std::iter::once(item).chain(d)).any(|o| !self.areas_in_operand(o).is_empty());
+        if others {
+            let areas = self.areas_in_place(into);
+            self.check_there(&areas);
+        }
+    }
+
+    /// STRING where an item, a delimiter or the pointer can be in the target, or [`Translator::takes_in_turn`]. No page tells what it does ("undefined
     /// results", p. 487 of the Language Reference of Enterprise COBOL 6.4; HRLHLHDPF60RU031): as in the interpreter each
     /// item is what it is when its turn comes, and the pointer is set at the end.
     fn string_by_items(&mut self, s: &Rc<Tree>, items: &'a [(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) -> Result<Reach> {
         let room = self.size_of_place(into)?;
         self.note_numbers(into);
+        let in_turn = self.takes_in_turn(items, into, pointer);
+        self.target_is_first(items, into, pointer);
         let into = self.held_at(into)?;
         // Functions, and where the items are, before any of them is put there.
         let mut held = Vec::new();
+        // What needs a parameter which can be missing waits: a function up to where the POINTER is known, a place up to its turn.
+        let mut late = Vec::new();
         for (item, delimiter) in items {
-            let item = self.held_operand(item)?;
-            held.push((item, delimiter.as_ref().map(|d| self.held_operand(d)).transpose()?));
+            let mut hold = |t: &mut Self, o: &'a Operand| {
+                if !in_turn || t.areas_in_operand(o).is_empty() {
+                    return t.held_operand(o);
+                }
+                if matches!(o, Operand::Function(_)) && t.ir.rules.evaluates_string_once {
+                    let name = t.method.names.add("text");
+                    late.push((name.clone(), o));
+                    return Ok(Held::Text(name));
+                }
+                Ok(Held::Operand(o.clone()))
+            };
+            let first = hold(self, item)?;
+            held.push((first, delimiter.as_ref().map(|d| hold(self, d)).transpose()?));
         }
         let (position, test) = pointer.map_or(Ok(("1".into(), None)), |p| self.pointer(p, room, false))?;
         let string = self.method.names.add("string");
         self.method.line(format!("Cobol.Stringing {string} = new Cobol.Stringing({room}, {position});"));
-        for (piece, (source, _)) in held.into_iter().zip(items) {
+        for (name, function) in late {
+            let text = self.taken(function, 1)?.full;
+            self.method.line(match pointer {
+                Some(_) => format!("String {name} = {string}.overflows() ? \"\" : {text};"),
+                None => format!("String {name} = {text};"),
+            });
+        }
+        for (piece, (source, delimited)) in held.into_iter().zip(items) {
+            let needed: Vec<String> = match in_turn {
+                true => std::iter::once(source).chain(delimited).flat_map(|o| self.areas_in_operand(o)).collect(),
+                false => Vec::new(),
+            };
+            if !needed.is_empty() {
+                self.method.open(&format!("if (!{string}.overflows())"));
+            }
             // Where the item starts, from the start of the target, if it is a part of it. Only for Micro Focus, whose national and
             // DBCS items are not translated: so in bytes, which are its characters.
             let behind = match &piece.0 {
@@ -426,6 +486,9 @@ impl<'a> Translator<'a> {
             };
             let code = if self.is_wide { self.put_wide(&new, &into)? } else { self.moved_text(Text::known(new, room), &into)? };
             self.method.line(code + ";");
+            if !needed.is_empty() {
+                self.method.close("");
+            }
         }
         if let Some(p) = pointer {
             self.set_pointer(format!("{string}.position()"), room, p, test.as_deref())?;
@@ -543,6 +606,9 @@ impl<'a> Translator<'a> {
         };
         // [GC] A function as delimiter is evaluated once, though the items are read again.
         let mut texts = Vec::new();
+        // One which needs a parameter that can be missing is not used if the position is not in the text.
+        let is_late = pointer.is_some() && delimiters.iter().any(|(d, _)| !self.areas_in_operand(d).is_empty());
+        let mut searched = String::new();
         for (d, all) in delimiters {
             let text = match d {
                 Operand::Function(_) if self.ir.unstring_reads_again && into.len() > 1 => Some(self.held_operand(d)?),
@@ -550,8 +616,11 @@ impl<'a> Translator<'a> {
             };
             let text = if let Some(Held::Text(name)) = text { Some(name) } else { None };
             let method = if *all { "atAll" } else { "at" };
-            code += &format!(".{method}({})", text.clone().map_or_else(|| self.taken(d, 1).map(|t| t.full), Ok)?);
+            searched += &format!(".{method}({})", text.clone().map_or_else(|| self.taken(d, 1).map(|t| t.full), Ok)?);
             texts.push(text);
+        }
+        if !is_late {
+            code += &searched;
         }
         let mut test = None;
         // A counter which holds more than it can be given stays as it is, too, if the position is not in the text.
@@ -569,6 +638,11 @@ impl<'a> Translator<'a> {
         }
         let pieces = self.method.names.add("pieces");
         self.method.line(format!("Cobol.Pieces {pieces} = {code};"));
+        // Then no item gets a piece either.
+        if is_late {
+            self.method.open(&format!("if ({pieces}.hasNext())"));
+            self.method.line(format!("{pieces}{searched};"));
+        }
         // [GC] The sender and the delimiters are read again for each item: only the one before it can have changed them since. It has no
         // national items here (`needs_national`).
         let read_again = match from {
@@ -608,6 +682,9 @@ impl<'a> Translator<'a> {
             }
             self.piece(f, &pieces, text.size, delimiters.is_empty(), name)?;
         }
+        if is_late {
+            self.method.close("");
+        }
         if let Some(p) = pointer {
             self.set_pointer(format!("{pieces}.position()"), text.size, p, test.as_deref())?;
         }
@@ -645,7 +722,8 @@ impl<'a> Translator<'a> {
         };
         let to = &f.to;
         // [MF] One which gets nothing keeps the mark of a RELATIVE KEY in doubt (UFI037), so it is not put there again.
-        let may_stay = cobaltite_ir::undefined::is_number(self.ir, to);
+        // And one which needs a parameter that can be missing is not looked for then.
+        let may_stay = cobaltite_ir::undefined::is_number(self.ir, to) || !self.areas_in_place(to).is_empty();
         if is_plain(to) && !may_stay && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
             let target = self.path(to)?;
             let code = format!("Cobol.left({pieces}.next({target}), {})", to.size);

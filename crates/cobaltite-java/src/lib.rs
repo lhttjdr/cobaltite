@@ -809,6 +809,8 @@ struct Translator<'a> {
     entering: Option<usize>,
     /// The field with the number of arguments of the CALL, if some CALL has fewer than the program has parameters: see `missing.rs`.
     arguments_given: Option<String>,
+    /// [`Translator::given_before`] has checked the arguments of the CALL which is written.
+    arguments_checked: bool,
     /// The first and last unit of each range which is performed.
     performed: BTreeSet<(usize, usize)>,
     /// The fields of the sections of the DECLARATIVES, by their procedures.
@@ -963,6 +965,7 @@ impl<'a> Translator<'a> {
             entry_statements: Vec::new(),
             entering: None,
             arguments_given: None,
+            arguments_checked: false,
             performed: BTreeSet::new(),
             declaratives: HashMap::new(),
             first_declarative: 0,

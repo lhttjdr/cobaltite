@@ -87,7 +87,9 @@ impl Translator<'_> {
             // The interpreter tells the place of the file, not of the statement.
             self.at_part(&n, |t| -> Result<()> {
                 let length = if method == "writeTo" { t.length_given(file)? } else { String::new() };
-                let code = format!("{name}.{method}({}{used}{length});", t.to_open(file)?);
+                let status = t.ir.files[file].status.as_ref().filter(|_| t.ir.rules.sort_sets_status).and_then(|p| t.area_which_can_miss(p));
+                let status = status.map_or_else(String::new, |area| format!(".statusInSort({area})"));
+                let code = format!("{name}.{method}({}{status}{used}{length});", t.to_open(file)?);
                 t.method.line(code);
                 if t.ir.rules.sort_sets_status {
                     t.set_status(file)?;

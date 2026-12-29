@@ -672,7 +672,7 @@ fn description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2() {
 }
 
 /// A description which gives the first program its parameters: it runs also where Java has no check that they are there, as in STRING
-/// (HRLHLHPDF620S001). Without one `main` refuses it: `first_program_whose_parameter_nothing_checks` in refused_when_run.rs.
+/// (HRLHLHPDF620S001). Without one: first_without_parameters.rs.
 #[test]
 fn description_gives_a_parameter_which_nothing_checks_hrlhlhpdf620s001() {
     let source = given_program("01 P PIC X(3).\n01 Q PIC X(3).", "P Q", "DISPLAY 'STARTED'. IF P = 'abc' STRING P DELIMITED BY SIZE INTO Q END-IF. DISPLAY Q.");

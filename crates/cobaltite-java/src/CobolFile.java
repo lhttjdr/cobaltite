@@ -1800,6 +1800,8 @@ class CobolFile {
     }
 
     /** What {@link #declaringInSort} says. */
+    /** See {@link #statusInSort(Cobol.Area)}. */
+    private Cobol.Area statusInSort;
     private Declarative[] declarativesInSort = NO_DECLARATIVES;
     /** What {@link #endingSort} says. */
     private boolean endsSort;
@@ -1817,6 +1819,12 @@ class CobolFile {
     CobolFile endingSort(Declarative... all) {
         declarativesInSort = all;
         endsSort = true;
+        return this;
+    }
+
+    /** SORT sets the FILE STATUS after each step: this item, which the first program can be called without. */
+    CobolFile statusInSort(Cobol.Area item) {
+        statusInSort = item;
         return this;
     }
 
@@ -7371,6 +7379,9 @@ class CobolFile {
         isUnexpected = false;
         declared = null;
         status = result;
+        if (statusInSort != null) {
+            Cobol.there(statusInSort);
+        }
         lastDone = what;
         area = null;
         if (!isKeyed() && !what.equals("opening") && !what.equals("closing") && !what.equals("deleting")) {
