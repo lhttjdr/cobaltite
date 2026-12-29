@@ -55,6 +55,8 @@ enum Ends<'a> {
     Without(&'a str),
     /// With this text.
     With(&'a str),
+    /// As this item has no number: Java does not name it.
+    NoNumber(&'a str),
 }
 
 /// Java and the interpreter display this, and end so. `@` in a program is the folder of its files. Each program is checked alone, as the test
@@ -69,12 +71,14 @@ fn runs(what: &str, group: &[String], dialect: Dialect, expected: &str, ends: En
         Ends::Well => return assert_eq!(theirs, expected, "{what}: {}", group[0]),
         Ends::Without(name) => format!("{name} is used, but the program was called without it"),
         Ends::With(text) => text.to_string(),
+        Ends::NoNumber(_) => "is not a number".to_string(),
     };
     let failure = theirs.strip_prefix(&format!("{expected}FAILED")).unwrap_or_else(|| panic!("{what}: Java shows {theirs}: {}", group[0]));
     assert!(failure.contains(&text), "{what}: Java tells {failure}: {}", group[0]);
     // The interpreter of these tests does not know the folder.
     if !group[0].contains('@') {
         let ours = interpreted_failure(group, dialect);
+        let text = if let Ends::NoNumber(name) = ends { format!("{name} does not have a valid number in it") } else { text };
         assert!(ours.contains(&text), "{what}: the interpreter tells {ours}: {}", group[0]);
         // With its place.
         if matches!(ends, Ends::Without(_)) {
@@ -510,7 +514,7 @@ fn an_earlier_error_of_the_statement_is_told_before_the_parameter_hrlhlhpdf620s0
     use Ends::*;
     for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
         let subscript = With("a subscript of EN is 0");
-        let number = With("X does not have a valid number in it");
+        let number = NoNumber("X");
         let statements = [
             ("COMPUTE C = EN(K) + Q ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", subscript),
             ("DIVIDE EN(K) INTO Q", "", subscript),

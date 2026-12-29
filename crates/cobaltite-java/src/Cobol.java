@@ -5798,16 +5798,20 @@ final class Cobol {
 
     /**
      * The same before a statement for a place which it need not come to: one which is not there, as with a subscript outside the table,
-     * says nothing, and ends the run where the statement evaluates it. True, for conditions.
+     * says nothing, and ends the run where the statement evaluates it. The place is not looked for if the run has nothing which is not
+     * known. True, for conditions.
      */
     static boolean knownIfFound(Supplier<String> text, String name) {
+        if (UNKNOWN_CHARS.isEmpty()) {
+            return true;
+        }
         String found = ifFound(text);
         return found == null || knownBool(found, name);
     }
 
     /** The same for the bytes of an area which EXEC SQL can leave not known. */
     static void checkUnknownIfFound(Supplier<Area> area) {
-        Area found = ifFound(area);
+        Area found = unknown.isEmpty() ? null : areaIfFound(area);
         if (found != null) {
             checkUnknown(found);
         }
@@ -5815,18 +5819,38 @@ final class Cobol {
 
     /** The same for undefined bytes. True, for conditions. */
     static boolean definedIfFound(Supplier<Area> area, String name) {
-        Area found = ifFound(area);
+        Area found = undefined.isEmpty() ? null : areaIfFound(area);
         return found == null || defined(found, name);
+    }
+
+    /** The same where it is compared with 0. */
+    static boolean definedWithZeroIfFound(Supplier<Area> area, String name) {
+        Area found = undefined.isEmpty() ? null : areaIfFound(area);
+        return found == null || definedWithZero(found, name);
     }
 
     /** Before a statement which changes `area`: its marks are forgotten, or all of `owner` if there is no such place (`forget_changed`). */
     static void definesIfFound(Supplier<Area> area, String owner) {
-        Area found = ifFound(area);
+        if (undefined.isEmpty() && unknown.isEmpty()) {
+            return;
+        }
+        Area found = areaIfFound(area);
         if (found == null) {
             undefined.removeIf(u -> owner.equals(u.owner) && u.point == null);
         } else {
             defines(found);
         }
+    }
+
+    /** An area whose storage is there too. */
+    private static Area areaIfFound(Supplier<Area> area) {
+        return ifFound(() -> {
+            Area found = area.get();
+            if (found != null) {
+                found.root();
+            }
+            return found;
+        });
     }
 
     private static <T> T ifFound(Supplier<T> place) {

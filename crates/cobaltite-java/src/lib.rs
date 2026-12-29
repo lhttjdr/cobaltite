@@ -20,6 +20,7 @@ mod assigned;
 mod calls;
 mod comments;
 mod lines;
+mod looks;
 pub mod smap;
 mod data;
 mod encoded;
@@ -887,15 +888,21 @@ struct Translator<'a> {
     sent: Option<sent::Sent<'a>>,
     /// The pairs which the statement asks when the turn of a receiver comes.
     late_shares: Vec<sent::LateShares<'a>>,
-    /// While a MOVE is written: the operation which is.
+    /// While a statement of `looks::has_own_looks` is written: the operation which is.
     moving: Option<&'a ir::Operation>,
     /// While a MOVE sends what one of its receivers can change.
     kept: Option<held::Kept<'a>>,
     /// The variables with the values of functions which the statement computes before it changes one of their arguments, by
     /// [`held::function_key`].
     held_values: HashMap<String, held::HeldValue>,
-    /// The places of parameters which are looked at when the turn of the receiver with this number comes (`reach.rs`).
-    late_reach: Vec<(usize, cobaltite_ir::Place)>,
+    /// The receivers of the statement which are looked at when their turn comes (`looks.rs`).
+    turns: Vec<looks::Turn<'a>>,
+    /// The operations of the statement whose looks are written.
+    looked: Vec<&'a ir::Operation>,
+    /// Those which send a copy: what is sent was looked at when that was made.
+    of_copy: Vec<&'a ir::Operation>,
+    /// The looks which are written stand at their operation, which control has come to.
+    is_at_operation: bool,
     /// The statement of which the variables of what it keeps are declared already, and of how many of its parts.
     held: Option<(At, usize)>,
     /// The decimals which are needed of the next quotient, if it is the whole
@@ -1017,7 +1024,10 @@ impl<'a> Translator<'a> {
             moving: None,
             kept: None,
             held_values: HashMap::new(),
-            late_reach: Vec::new(),
+            turns: Vec::new(),
+            looked: Vec::new(),
+            of_copy: Vec::new(),
+            is_at_operation: false,
             held: None,
             catches_zero: false,
             quotient: None,

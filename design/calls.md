@@ -330,9 +330,100 @@ In Java, `StopRun` carries the status through the programs which are still activ
 - **An INVOKE which goes on after a method has its own position.** After the initialization of a class, and after each method in COBOL which the class library calls, the run goes back to the block of the INVOKE (`Frame::again`, `Machine::repeats`) and executes only its end again; compiled programs tell the position anew at the label `again`. Ruled out: to go on within the end of the method, whose position the message then had.
 - **Nothing is written in Java behind a CALL which cannot come back**, as `javac` refuses statements which are never reached. The same holds behind a loop whose condition has only numeric literals and never ends it (`go_on`, CALLS-425); one which `constant` does not compute goes through `Cobol.holds`, whose value `javac` does not know (CALLS-445).
 - **An error of what comes back has the place where the program was left**, as `run` finds it there: that of the `GOBACK` or `EXIT PROGRAM`, or the last character of the statements where control comes to their end (`end_of_statements` of cobaltite-ir). In Java the CALL finds it, so the program called keeps the place (`leftAt`), but only one which can give back something that a CALL cannot take (`World::find_told`).
-- **The first program has no arguments** unless a description of the input gives them. In Java `main` sets the field `argumentsGiven` to the number which is given, as a CALL does, and the checks of `missing.rs` do the rest before a statement which gets to the parameter in any case. A parameter which is not given is also a `Cobol.Area` with `calledWithout`, which ends the run where its bytes are read or written, in the contained programs too. So a statement which need not get to all of its operands is written such that it reads each in its turn (`area_which_can_miss`), and `Cobol.there` stands where `run` finds a place without reading it, as a target before a size error. What the statement evaluates before that place ends the run first (`Cobol.inOrder`, CALLS-897 to 899). A description can also give a parameter with fewer bytes than its record has. Then each place is looked at (`reach.rs`, `Cobol.reach`) before the statement if control gets there in any case, else where its operand is evaluated: in its comparison, at its turn in `STRING` and `UNSTRING`, after the test of a divisor, at the `MOVE` of `INTO`, at the turn of a receiver whose subscript the statement changes (CALLS-891 to 896, 1106 to 1113). The looks at bytes which are not known or undefined stay before the statement, and leave out a place which is not there (`knownIfFound`, CALLS-1100 to 1105). Ruled out: to look at all places of a statement before it, which ends the run at `K > 0 AND T(K)`. Only beside a class library which can call programs `main` refuses the run (CALLS-732).
+- **The first program has no arguments** unless a description of the input gives them. In Java `main` sets the field `argumentsGiven` to the number which is given, as a CALL does, and the checks of `missing.rs` do the rest before a statement which gets to the parameter in any case. A parameter which is not given is also a `Cobol.Area` with `calledWithout`, which ends the run where its bytes are read or written, in the contained programs too. So a statement which need not get to all of its operands is written such that it reads each in its turn (`area_which_can_miss`), and `Cobol.there` stands where `run` finds a place without reading it, as a target before a size error. What the statement evaluates before that place ends the run first (`Cobol.inOrder`, CALLS-897 to 899). A description can also give a parameter with fewer bytes than its record has. Then each place is looked at (`reach.rs`, `Cobol.reach`) before the statement if control gets there in any case, else where its operand is evaluated: in its comparison, at its turn in `STRING` and `UNSTRING`, after the test of a divisor, at the `MOVE` of `INTO`, at the turn of a receiver whose subscript the statement changes (CALLS-891 to 896, 1106 to 1113). The looks at bytes which are not known or undefined come first and leave out a place which is not there (CALLS-1100 to 1105). The section "How Java looks at places" has the rules for all looks. Ruled out: to look at all places of a statement before it, which ends the run at `K > 0 AND T(K)`. Only beside a class library which can call programs `main` refuses the run (CALLS-732).
 - **A check put before a statement does not overtake an error which `run` finds earlier**: `missing.rs` lists what the interpreter does up to the use of the parameter (`Step`), and where the argument is missing Java does that first (`Cobol.missing`, `Cobol.failure`).
 - **What only a CALL which is made refuses, Java refuses when it is made**: an argument which is not passed as the header has it (`passed` of cobaltite-ir) becomes a `throw` at the CALL, so that a program which never gets there runs.
+
+## How Java looks at places
+
+`run` looks at a place when an operation uses it. Java writes these looks into the program. **One module writes them all** (`looks.rs`): a caller gives it the place, the question, the moment and the form, and no other code writes a look before a use. Outside of it stand:
+
+- the looks of a CALL of a library routine, whose order is that of [mf-library-memory.md](mf-library-memory.md), "The order before a routine";
+- what goes with the RETURN-CODE when a CALL comes back (`Cobol.passes`, `Cobol.used` in `calls.rs`);
+- the marks which are set or forgotten where a statement stores: `Cobol.readTo` and `Cobol.defines` in `files.rs` for READ, `Cobol.defines` in `library.rs` for the status of a routine. They ask nothing.
+
+### Two kinds
+
+| Kind | Questions | Where |
+| --- | --- | --- |
+| `Look::Bytes` | Are the bytes undefined? Are they not known: by the description of the input, after EXEC SQL, or as new memory of `CBL_ALLOC_MEM` into which nothing was put (`UCA072`)? | first, at every place of the operation or comparison, also at one which control does not come to |
+| `Look::Place` | Is the parameter given (`given`)? Is the place within the bytes given (`reach`, and `unbounded` for `OCCURS UNBOUNDED`)? Has the record of an argument storage (`storage`, `Cobol.hasStorage`)? | after that, only where control comes to the place |
+
+These are the two phases of [checks-of-operations.md](checks-of-operations.md), section 5. HOSTFD asks about a file and not about a place, so it stands before both.
+
+### When
+
+The moment is the later of two answers: that of `known(statement, operations, operation, which, place, look)` ([evaluate-when.md](evaluate-when.md), section 6), and where control comes to the operand. `which` is `Sent` or `Receiver(n)`.
+
+| Moment | `Look::Bytes` | `Look::Place` |
+| --- | --- | --- |
+| `Before`, a statement | lines before its operation, for all places of that | lines behind those, up to the first place which control need not come to; for the others where the operand is evaluated |
+| `Before`, a condition | in the expression, before each comparison on its own: the right side of `AND` is not looked at when the left side is false | behind the bytes, in the same comparison |
+| `Before`, `PERFORM VARYING` | `FROM`, `BY` and `UNTIL`, each where it is evaluated | the same |
+| `Filled` | behind the variables of the hidden items, the sender first; which looks these are says [evaluate-when.md](evaluate-when.md), section 11 | the same |
+| `Turn` of receiver 0 | as `Before`: lines before its operation | the same |
+| `Evaluated`, `Turn` of a later receiver | behind `Look::Place`, at that turn | given, reach, subscript |
+
+- **A look before a statement or comparison says nothing about a place which cannot be found**: a subscript outside its table or without a valid number, a division by zero in it, a part outside its item, a record without an address, a missing parameter, a place beyond the bytes given. The operation ends the run there if control comes to it (CALLS-1214, 1220 to 1223, 1232).
+- **Bytes come before a missing parameter, also in the same operation or comparison** (CALLS-1225, 1228).
+- **What a subscript, position, length or number of occurrences reads is asked before the place itself.** `E(TN(2))` ends the run for TN if TN(2) is not known (CALLS-1213).
+- **A place which is always there is asked plainly**, without the form for one that may not be found.
+
+### At a turn
+
+A receiver whose place an earlier receiver of the same operation changes, and each receiver behind it, is looked at between the storing of the receiver before it and its own (WHN-150 to 153, 170).
+
+- The looks at the turn of a receiver behind the first one are lines in the order given, reach, subscript, known, defined. Nothing is left out: control is there, so a place which cannot be found ends the run.
+- `known` alone says which receivers have a turn, also in ADD, SUBTRACT, MULTIPLY, DIVIDE, COMPUTE and SET (WHN-270 to 278). The writer has no question of its own for it: there is no `is_placed_late`.
+- **Each operation of a statement has its own looks, and they stand before that operation:** first at the bytes of all its places, then at the places, as for a statement with one operation. The lists of the bytes are made for one operation, not for the statement. So a later operation is looked at with what the earlier ones have changed, and an error of an earlier one comes first, as in `run` (CALLS-1361).
+  - These statements have several: SET with several items, MOVE, ADD and SUBTRACT CORRESPONDING, MOVE to receivers of several kinds, INITIALIZE, and DIVIDE with CHECKDIV"ACOS", whose operations stand in two branches.
+  - INITIALIZE has at least one operation for each identifier-1 of which something is set: a `Fill`, or with REPLACING by an item a MOVE for each item, and what FASTINIT and `CheckOccurrences` add. `known` says `Before` for them, as their only receiver is that of the operation, and the looks stand before the operation all the same: later than `known` says, never earlier (CALLS-1245, 1363, 1366). Java writes the copies of FASTINIT with the `Fill` behind them, so their looks stand there, in the order of the operations. An item of which nothing is set has no operation, and is not looked at. If the subscripts are held, the looks stand behind the hidden items, as for CORRESPONDING.
+  - The `Turn` of receiver 0 is this moment, for the sender, for what is computed and for the receiver: **what an operation is sent is looked at before its receiver 0, whatever the statement is** (CALLS-1360, 1362). There are both phases there, and not the order of a turn below. No operation is left out for the number of them in the statement.
+  - A receiver behind the first one of its operation has a turn within the operation if `known` says so, with the order below.
+  - `Filled` is an operation before, which fills the hidden items: the looks of MF, IBM, ISO 1985 and RM/COBOL for the subscripts of the groups of CORRESPONDING stand behind it (WHN-275, 277).
+  - A turn belongs to an operation and the number of a receiver in it. Whoever writes an operation notes which one it is (`moving`) and writes its looks first: `operation`, and also `arithmetic` and `divide_of_acos`, for `Compute` and `Divide`, with ON SIZE ERROR and without. `look_late(n)` takes only a turn of that operation.
+  - `all_shares_asked` proves it: an operation or a turn whose looks were not written is an internal error, and no Java is written. No statement is left out.
+- Where GnuCOBOL reads the sender again for each receiver (`Operand::is_read_again`), the sender is asked about with `Receiver(n)`. If the answer is a turn, its looks stand at that turn, before those of the receiver (WHN-175).
+- `ADD 1 TO K TN(K)` looks at the TN(K) of the new K (CALLS-1230, 1231). `run` and compiled programs do not yet: they ask in the first phase, with the old K, and not again.
+- What a statement changes is no longer undefined: `defines` is written by the same module, behind the looks at bytes, and for a receiver with a turn at that turn (CALLS-1234).
+- Where control does not come to a receiver, as after a division by zero, its looks at a turn are not done either: they stand in the same branch as the storing.
+
+### How a subscript is read
+
+1. **`Look::Place` is a list of steps**, as `missing.rs` has them (`Step`): each subscript with its checks, the part, the place, in the order of `run`. They are written as lines, or in a condition as arguments of `Cobol.inOrder`. There is no lambda, so every variable of Java can be read.
+2. **`Look::Bytes` before a statement or comparison evaluates the place in a lambda**, `Cobol.knownIfFound(() -> …)`, as an expression of Java cannot go on after an error in another way. The lambda has the same code for the place as the operation, so bounds, numbers and lengths have one rule and not two. At a turn there is no lambda.
+
+A lambda reads only variables which are never set again. Hence:
+
+- **A variable of `PERFORM VARYING` which such a lambda reads is a field, not a local of the `for`.** `find_loop_variables` takes a variable or index-name out of `locals` if a subscript, position, length or number of occurrences of a place with a look of form 2 reads it. It asks the finished operations, by the lists which the writer uses. All variables of one loop with `AFTER` are fields if one is. So `for (i = 1; i <= 3; i++)` stands where `for (int i = 1; …)` stood, and the condition of the `for` can have the look too.
+- **The other variables of Java are set once, where they are declared**: hidden items, positions of `STRING` and `UNSTRING`, `sqlIndex`. A new kind of variable keeps to that.
+- **The writer proves it.** If a place in form 2 reads a variable which is in `locals`, the translation ends with an internal error which names it, and no Java is written that `javac` refuses.
+- **A line which the code of a place needs first**, as the test of a number of occurrences, goes into the body of the lambda. Before it, it would end the run for a place which control does not come to (CALLS-1214).
+- **A look changes nothing.** `FUNCTION RANDOM` and user functions in a subscript are refused already.
+- **It costs nothing where nothing is marked.** The runtime returns before it evaluates the lambda if this run has no unknown or undefined bytes, as `run` does with an empty list. New memory counts: its characters come from `Cobol.unknownChar`, as those of the description do, so the first block ends the short way for the rest of the run.
+
+### Which programs get other Java
+
+- The loop variables above become fields in programs which have looks of form 2: the first program with `USING`; every program of a run in which one can call `CBL_ALLOC_MEM` (`can_allocate`), with or without `USING` and also if it does not call it itself, as the memory can be passed on (CALLS-1235); programs which can have undefined bytes (`undefined::has_tracked_items` and `of_byte_files`); and with EXEC SQL, for the arguments of an `INVOKE` or of a `CALL` of a program which is not among those translated. The arguments of a library routine called by a literal are among them, also a number `BY VALUE`, as the item which is copied (`BY VALUE LN(I)`).
+- In all other programs, and for a loop variable which no such place reads, the Java stays as it is (CALLS-1240, 1241).
+
+### Not yet
+
+- Java evaluates a subscript of an item in WORKING-STORAGE before `STRING` and `UNSTRING`, also where its turn does not come (CALLS-1221, 1222).
+- The items of `INTO` in EXEC SQL are looked at before the statement, also where no row is found (CALLS-1229).
+- `run` and compiled programs look for a place in the first phase, while bytes are not known: CALLS-1220, 1223, 1225, 1227, 1230, 1231, 1236, 1364 and 1365. They ask within one operation, with the old subscript; from one operation to the next they are right. Java is right there. The guide tells both messages (CALLS-1249).
+
+### Ruled out
+
+- **An explicit test of the bounds in the expression** (`i >= 1 && i <= 3 ? … : true`). It needs a second form of each rule: bounds, numbers with invalid digits, `OCCURS DEPENDING ON`, parts, addresses, divisions and functions in a subscript. Each could differ from the first.
+- **A copy of the loop variable for the lambda.** The condition of a `for` or `if` has no place for a declaration.
+- **A lambda with the subscripts as parameters.** They would be evaluated outside it, where an error ends the run.
+- **Looks at bytes only where control comes.** `COMPUTE C = 1 / K + TN(2)` ends the run for a TN(2) which is not known, also if K is 0 (CALLS-1224).
+
+### What the others say, and one source for the checks
+
+- `check`, `lint` and the graph say nothing about these looks: they read neither what is in the items of a run nor the generated Java (CALLS-1242).
+- The list of checks in [checks-of-operations.md](checks-of-operations.md) can take three things from here. The writer is its way *emitted*, whoever lists the checks, so `missing.rs`, `reach.rs`, `undefined.rs` and `unknown.rs` can give up their lists one by one. The `Step` list is its order on the way. "A place which cannot be found says nothing in the first phase" is the rule for `run` and compiled programs too.
 
 ## Refusals
 

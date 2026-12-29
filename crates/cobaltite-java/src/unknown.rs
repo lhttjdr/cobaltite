@@ -12,17 +12,18 @@
 //!
 //! A look before a statement asks only about the bytes which are there. The statement need not come to a place whose subscript is
 //! outside the table, whose part is not within the item, or whose record has no address: such a place is left to the operation, which
-//! ends the run where it evaluates it, after what comes first ([`can_be_nowhere`], `Cobol.knownIfFound`).
+//! ends the run where it evaluates it, after what comes first. `looks.rs` writes the looks.
 
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::unknown::{self, moved_by_function};
-use cobaltite_ir::{Area, Condition, End, Operand, Operation, Place};
+use cobaltite_ir::{Condition, End, Operand, Operation, Place};
 use cobaltite_runtime::Kind;
 
 use crate::encoded::quoted_text;
 use crate::held::Looks;
+use crate::looks::{Bytes, Form};
 use crate::syntax::Result;
 use crate::Translator;
 
@@ -33,17 +34,13 @@ fn covers(w: &Place, p: &Place) -> bool {
     plain(w) && plain(p) && w.area == p.area && w.address <= p.address && p.address + p.size <= w.address + w.size
 }
 
-/// Whether what the items have can be such that there is no such place, so that finding it ends the run.
-pub(crate) fn can_be_nowhere(p: &Place) -> bool {
-    !crate::reach::is_fixed(p) || p.slides.is_some() || matches!(p.area, Area::Based(_) | Area::OuterBased(..))
-}
-
-/// The line which ends the run if `text`, that of the place `p`, is not known.
-fn known_line(text: &str, p: &Place, name: &str) -> String {
-    match can_be_nowhere(p) {
-        true => format!("Cobol.knownIfFound(() -> {text}, {});", quoted_text(name)),
-        false => format!("Cobol.known({text}, {});", quoted_text(name)),
-    }
+/// A place whose bytes are looked at before a statement.
+pub(crate) struct Looked<'p> {
+    pub place: &'p Place,
+    /// What the statement uses, which an earlier MOVE of it can have made from the place.
+    name: &'p str,
+    /// The file whose record area the place is.
+    file: Option<usize>,
 }
 
 /// Whether `p` is the record area of the file `f`, which no item of the program is.
@@ -56,12 +53,9 @@ fn is_length_read(ir: &cobaltite_ir::Program, p: &Place) -> bool {
     p.item.is_none() && ir.files.iter().filter_map(|f| f.length_read.as_ref()).any(|l| l.area == p.area && l.address == p.address)
 }
 
-/// The line which ends the run if EXEC SQL left bytes of `area`, that of the place `p`, not known.
-pub(crate) fn check_unknown(area: &str, p: &Place) -> String {
-    match can_be_nowhere(p) {
-        true => format!("Cobol.checkUnknownIfFound(() -> {area});"),
-        false => format!("Cobol.checkUnknown({area});"),
-    }
+/// Whether a place is a number which the program keeps for itself, as how often a PERFORM still goes: it is computed from what is looked at.
+pub(crate) fn is_own_number(p: &Place) -> bool {
+    p.item.is_none() && p.area == cobaltite_ir::Area::Own && p.name.starts_with('(')
 }
 
 /// Whether a place is characters.
@@ -69,7 +63,7 @@ fn is_text(p: &Place) -> bool {
     matches!(*p.kind, Kind::Text)
 }
 
-impl Translator<'_> {
+impl<'a> Translator<'a> {
     /// Whether bytes of parameters can be not known: the first program has parameters, which the
     /// description of the input can leave without a value or only tell in part.
     pub fn tracks_unknown(&self) -> bool {
@@ -90,122 +84,108 @@ impl Translator<'_> {
         Ok(self.text_of(p)?.full)
     }
 
-    /// The statements which check that these places are known.
-    pub fn check_known_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
+    /// The look whether a place is known.
+    fn known_place(&mut self, l: &Looked, form: Form) -> Result<Option<String>> {
+        let name = quoted_text(l.name);
+        self.look_at_bytes(Bytes::Known, form, l.place, &name, |t| match l.file {
+            Some(file) => t.area_text(file).map(|text| Some(text.full)),
+            None => t.known_text(l.place).map(Some),
+        })
+    }
+
+    /// The looks whether these places are known, each once.
+    pub(crate) fn known_places(&mut self, places: &[&Place], form: Form) -> Result<Vec<String>> {
         let mut out = Vec::new();
-        for p in places {
-            let text = self.known_text(p)?;
-            let line = known_line(&self.text_if_there(text, p), p, &p.name);
-            if !out.contains(&line) {
-                out.push(line);
-            }
+        for p in places.iter().filter(|p| !is_own_number(p)) {
+            let look = self.known_place(&Looked { place: p, name: &p.name, file: None }, form)?;
+            out.extend(look.filter(|l| !out.contains(l)));
         }
         Ok(out)
     }
 
-    /// The condition which is true when these places are known.
-    fn known_places_condition(&mut self, places: &[&Place]) -> Result<Option<String>> {
-        let mut parts = Vec::new();
-        for p in places {
-            let text = self.known_text(p)?;
-            let part = match can_be_nowhere(p) {
-                true => format!("Cobol.knownIfFound(() -> {text}, {})", quoted_text(&p.name)),
-                false => format!("Cobol.knownBool({text}, {})", quoted_text(&p.name)),
-            };
-            if !parts.contains(&part) {
-                parts.push(part);
-            }
-        }
-        Ok((!parts.is_empty()).then(|| parts.join(" && ")))
-    }
-
-    /// The check for a condition, as `condition` of the interpreter checks what it uses.
-    pub fn unknown_condition_checks(&mut self, c: &Condition) -> Result<Option<String>> {
-        if !self.tracks_unknown() {
-            return Ok(None);
-        }
-        let places = cobaltite_ir::undefined::condition_uses(c);
-        self.known_places_condition(&places)
-    }
-
-    /// The check for the place of a condition which SWITCH compares, which is used before it.
-    pub fn unknown_condition_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
+    /// The looks for a condition, as `condition` of the interpreter checks what it uses.
+    pub(crate) fn unknown_condition_checks(&mut self, c: &Condition) -> Result<Vec<String>> {
         if !self.tracks_unknown() {
             return Ok(Vec::new());
         }
-        self.check_known_places(places)
+        self.known_places(&cobaltite_ir::undefined::condition_uses(c), Form::Condition)
     }
 
-    /// Before a statement: checks what its operations use, except what they move as characters,
-    /// as `check_known_in` of the interpreter does.
-    pub fn unknown_before(&mut self, looks: &Looks<'_>) -> Result<()> {
-        if !self.tracks_unknown() {
-            return Ok(());
+    /// What an operation moves on as characters, or checks itself, and an item of which it takes only the address.
+    pub(crate) fn moved_on<'p>(&self, o: &'p Operation) -> Vec<&'p Place> {
+        let mut moved: Vec<&Place> = unknown::addressed(o).into_iter().collect();
+        match o {
+            Operation::Move { from: Operand::Item(from), to } if to.iter().all(|t| unknown::moves_characters(from, t)) => moved.push(from),
+            Operation::Move { from: Operand::Item(from), to } if unknown::moved(o, self.ir).is_some() && self.carries_not_known(from, to) => moved.push(from),
+            Operation::Move { from: Operand::Function(f), to } if to.iter().all(is_text) => moved.extend(moved_by_function(f)),
+            Operation::String { items, into, .. } if is_text(into) => {
+                moved.push(into);
+                for (item, _) in items {
+                    match item {
+                        Operand::Item(i) if unknown::moves_characters(i, into) => moved.push(i),
+                        Operand::Function(f) => moved.extend(moved_by_function(f)),
+                        _ => {}
+                    }
+                }
+            }
+            Operation::Unstring { from: Operand::Item(from), into, .. } if is_text(from) => {
+                moved.push(from);
+                for x in into {
+                    moved.push(&x.to);
+                    moved.extend(x.delimiter.iter());
+                    moved.extend(x.count.iter());
+                }
+            }
+            Operation::Tally { item: Operand::Item(item), .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } if is_text(item) => moved.push(item),
+            _ => {}
         }
-        let mut lines: Vec<String> = Vec::new();
+        moved
+    }
+
+    /// The places which are looked at before a statement with these operations: what they use, except what they move as characters, as
+    /// `check_known_in` of the interpreter does, and without those for which `waits` holds.
+    /// `earlier`: the operations of the statement which are written.
+    pub(crate) fn unknown_places(&self, operations: &[&'a Operation], earlier: &[&'a Operation], waits: &dyn Fn(&Operation, &Place) -> bool) -> Vec<Looked<'a>> {
         let ir = self.ir;
+        let mut out: Vec<Looked> = Vec::new();
         // The targets of the MOVEs before, with what each moved as characters, and the numbers which the statement keeps for itself, as how
         // often a PERFORM still goes: they are computed from what is checked.
-        let mut written: Vec<(&Place, Option<&Place>)> = Vec::new();
-        for o in looks.operations.iter().copied() {
+        let mut written: Vec<(&Place, Option<&'a Place>)> = Vec::new();
+        for o in earlier {
+            // What they changed of the program is asked again, as it is by then.
+            let hidden = |t: &&Place| t.item.is_none() && t.area == cobaltite_ir::Area::Own;
+            match o {
+                Operation::Move { to, .. } => written.extend(to.iter().filter(hidden).map(|t| (t, self.moved_on(o).first().copied()))),
+                Operation::Compute { stores, .. } => written.extend(stores.iter().map(|s| &s.to).filter(hidden).map(|t| (t, None))),
+                _ => {}
+            }
+        }
+        for &o in operations {
             // The statements for files check what they read of the storage of their file, and
             // `CobolMarkup` the items which XML and JSON read. The screen and messages are not
             // translated.
             let places = unknown::places(o, Some(ir)).expect("the files of a statement are in its program");
-            let mut moved: Vec<&Place> = unknown::addressed(o).into_iter().collect();
-            match o {
-                Operation::Move { from: Operand::Item(from), to } if to.iter().all(|t| unknown::moves_characters(from, t)) => moved.push(from),
-                Operation::Move { from: Operand::Item(from), to } if unknown::moved(o, ir).is_some() && self.carries_not_known(from, to) => moved.push(from),
-                Operation::Move { from: Operand::Function(f), to } if to.iter().all(|t| is_text(t)) => moved.extend(moved_by_function(f)),
-                Operation::String { items, into, .. } if is_text(into) => {
-                    moved.push(into);
-                    for (item, _) in items {
-                        match item {
-                            Operand::Item(i) if unknown::moves_characters(i, into) => moved.push(i),
-                            Operand::Function(f) => moved.extend(moved_by_function(f)),
-                            _ => {}
-                        }
-                    }
-                }
-                Operation::Unstring { from: Operand::Item(from), into, .. } if is_text(from) => {
-                    moved.push(from);
-                    for x in into {
-                        moved.push(&x.to);
-                        moved.extend(x.delimiter.iter());
-                        moved.extend(x.count.iter());
-                    }
-                }
-                Operation::Tally { item: Operand::Item(item), .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } if is_text(item) => moved.push(item),
-                _ => {}
-            }
+            let moved = self.moved_on(o);
             for p in places {
-                if moved.iter().any(|m| std::ptr::eq(*m, p)) || is_length_read(ir, p) {
+                if moved.iter().any(|m| std::ptr::eq(*m, p)) || is_length_read(ir, p) || waits(o, p) {
                     continue;
                 }
                 // What an earlier MOVE of the statement put into all of it, as WRITE, REWRITE
                 // and RELEASE ... FROM put into the record, is known when the interpreter gets
                 // there, or as known as what that MOVE moved as characters.
-                let put = written.iter().rev().find(|(w, _)| covers(w, p));
-                let checked = match put {
+                let place = match written.iter().rev().find(|(w, _)| covers(w, p)) {
                     Some((_, None)) => continue,
                     Some((_, Some(from))) => *from,
+                    None if is_own_number(p) => continue,
                     None => p,
                 };
                 // The record area of a file is that of its records; a file none of whose records
                 // the program names has none in Java, which nothing can make not known.
-                let text = match ir.files.iter().position(|f| is_record_area(f, checked)) {
-                    Some(file) if self.fields.file_records[file].is_none() => continue,
-                    Some(file) => self.area_text(file)?.full,
-                    None if self.is_checked_before(o) => self.known_text(checked)?,
-                    None => {
-                        let text = self.known_text(checked)?;
-                        self.text_if_there(text, checked)
-                    }
-                };
-                let line = known_line(&text, checked, &p.name);
-                if !lines.contains(&line) {
-                    lines.push(line);
+                let file = ir.files.iter().position(|f| is_record_area(f, place));
+                if file.is_some_and(|f| self.fields.file_records.get(f).is_some_and(Option::is_none)) {
+                    continue;
                 }
+                out.push(Looked { place, name: &p.name, file });
             }
             if let Operation::Move { to, .. } = o {
                 written.extend(to.iter().map(|t| (t, moved.first().copied())));
@@ -214,6 +194,21 @@ impl Translator<'_> {
                 written.extend(stores.iter().filter(|s| s.to.item.is_none() && s.to.area == cobaltite_ir::Area::Own).map(|s| (&s.to, None)));
             }
         }
+        out
+    }
+
+    /// Before a statement: the looks at what its operations use, but for the bytes which are looked at when a receiver has its turn.
+    pub fn unknown_before(&mut self, looks: &Looks<'a>) -> Result<()> {
+        if !self.tracks_unknown() {
+            return Ok(());
+        }
+        let ir = self.ir;
+        let all = self.unknown_places(&looks.operations, &self.looked, &|o, p| self.waits(o, p));
+        let mut lines: Vec<String> = Vec::new();
+        for l in &all {
+            let line = self.known_place(l, Form::Before)?;
+            lines.extend(line.filter(|l| !lines.contains(l)));
+        }
         for line in lines {
             self.method.line(line);
         }
@@ -221,7 +216,7 @@ impl Translator<'_> {
         // `check_known_for_invoke`, and GIVING where the program which called gets it.
         for e in looks.ends.iter().copied() {
             if matches!(e, End::Switch { .. } | End::Call { .. } | End::Debug { .. }) {
-                for line in self.check_known_places(&unknown::end_places(e, ir))? {
+                for line in self.known_places(&unknown::end_places(e, ir), Form::Before)? {
                     self.method.line(line);
                 }
             }
@@ -250,14 +245,13 @@ impl Translator<'_> {
                 };
                 let Some(item) = p.item else { continue };
                 if self.tracks_unknown() {
-                    for line in self.check_known_places(&[p])? {
+                    for line in self.known_places(&[p], Form::Before)? {
                         self.method.line(line);
                     }
                 }
                 // EXEC SQL marks only items of a `Cobol.Area`. The number of an object is checked where it is read.
                 if has_sql && self.is_viewed(item) && self.can_carry(p) && self.program.items[item].layout.is_some() && !matches!(&*p.kind, Kind::Object) {
-                    let area = self.area_of(item, p)?;
-                    self.method.line(check_unknown(&area, p));
+                    self.look_at_marks(item, p)?;
                 }
             }
         }
@@ -323,7 +317,7 @@ impl Translator<'_> {
 impl Translator<'_> {
     /// The checks that the places in records with OCCURS UNBOUNDED are in the storage of the argument or of the pointer
     /// (`Cobol.reachUnbounded`), each as something which is true.
-    fn unbounded_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
+    pub(crate) fn unbounded_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
         let mut out: Vec<String> = Vec::new();
         for p in places {
             let Some(item) = p.item else { continue };
@@ -335,7 +329,7 @@ impl Translator<'_> {
             if p.slides.is_some() {
                 return self.no(format!("{}, which is after a table with OCCURS UNBOUNDED or has two of them", p.name));
             }
-            let (from, length, area) = match (&p.cut, &p.part) {
+            let (part, area) = match (&p.cut, &p.part) {
                 (Some(cut), part) => {
                     let (from, length) = match part {
                         Some(part) => {
@@ -344,16 +338,12 @@ impl Translator<'_> {
                         }
                         None => ("1".to_string(), self.length_after(0, p, cut)?),
                     };
-                    (from, length, self.area_of(item, &Place { cut: None, part: None, ..(*p).clone() })?)
+                    (Some((from, length)), self.area_of(item, &Place { cut: None, part: None, ..(*p).clone() })?)
                 }
-                (None, _) => (String::new(), String::new(), self.area_of(item, p)?),
+                (None, _) => (None, self.area_of(item, p)?),
             };
             let record = self.area_name(record)?;
-            let name = quoted_text(&p.name);
-            let check = match from.is_empty() {
-                true => format!("Cobol.reachUnbounded({area}, {record}, {name})"),
-                false => format!("Cobol.reachUnbounded({area}, {from}, {length}, {record}, {name})"),
-            };
+            let check = crate::looks::reach_unbounded(&area, part, &record, &p.name);
             if !out.contains(&check) {
                 out.push(check);
             }
@@ -361,15 +351,33 @@ impl Translator<'_> {
         Ok(out)
     }
 
+    /// Whether the program has a record with OCCURS UNBOUNDED.
+    pub(crate) fn has_unbounded(&self) -> bool {
+        (0..self.program.items.len()).any(|i| self.program.items[i].parent.is_none() && self.program.is_unbounded_group(i))
+    }
+
+    /// Whether a place is in one.
+    pub(crate) fn is_in_unbounded(&self, p: &Place) -> bool {
+        p.item.is_some_and(|i| self.program.is_unbounded_group(self.record_of(i)))
+    }
+
     /// Before a statement: what it always uses of records with OCCURS UNBOUNDED. A place to which control need not get is found by
     /// `Cobol.Area` where it is used, without its name.
     pub(crate) fn unbounded_before(&mut self, looks: &Looks<'_>) -> Result<()> {
-        if !(0..self.program.items.len()).any(|i| self.program.items[i].parent.is_none() && self.program.is_unbounded_group(i)) {
+        if !self.has_unbounded() {
             return Ok(());
         }
         let mut places: Vec<&Place> = Vec::new();
         for o in looks.operations.iter().copied().filter(|o| crate::missing::is_always_used(o)) {
+            let from = places.len();
             crate::data::operation_places(o, &mut places);
+            // Those of a receiver with a turn are looked at then.
+            let late = self.late_places(o);
+            let mut n = 0;
+            places.retain(|p| {
+                n += 1;
+                n <= from || !late.iter().any(|l| std::ptr::eq(*l, *p))
+            });
         }
         for e in looks.ends.iter().copied() {
             match e {

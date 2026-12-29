@@ -228,9 +228,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 ## Translated programs which stop where run stops
 
-**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`.** If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. For a subscript the words are the same, `a subscript of E is 0, and has to be from 1 to 3`. They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
-
-**The reason can be another one, not yet as `run` has it, where a statement changes an item, uses it as a subscript after that, and then uses a parameter which the program was called without.** With `MOVE 1 TO I E(I) T` and `I` 0 before it, `run` says that `T` is used, but the program was called without it; Java looks at the subscript with the old value of `I`, and says `a subscript of E is 0, and has to be from 1 to 3`. The statement is the same. Give the parameter, or set `I` in a statement before it.
+**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`, but for the cases under [Where run stops and Java goes on](#where-run-stops-and-java-goes-on).** If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. For a subscript the words are the same, `a subscript of E is 0, and has to be from 1 to 3`. They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
 
 **Java stops where `run` goes on, not yet corrected, at an item with a subscript or part which is not valid and which `STRING` or `UNSTRING` does not come to, if it is not in a parameter of the first program.** With 0 in `K` this is so for `E(K)` in `STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`, where `A` has 3 characters, and for a receiver `E(K)` with characters in `UNSTRING W DELIMITED BY ',' INTO A E(K)`, where `W` has no comma. The message is `a subscript of E is 0, and has to be from 1 to 3`. Test `K` with `IF` before the statement.
 
@@ -244,7 +242,15 @@ In Java these programs went on, or had another message, with an earlier build:
 | the same, where the parameter is used in `STRING`, `UNSTRING`, a division, `READ ... INTO` or a contained program | went on with an empty item, or stopped before the first statement with `not supported in Java: T, which the program was called without, is used where …` | the same message where the statement gets to the parameter. It runs on where it does not, as at `T(K)` in `K > 0 AND T(K) = "x"` with 0 in `K`, at an item of `STRING` after an overflow, a receiver of `UNSTRING` without a piece, what comes after a division by zero with `ON SIZE ERROR`, or `INTO` at the end of the file | the same |
 | the same, and it only takes the address of the parameter, as `SET P TO ADDRESS OF T` | ended with `a record is used, but it has no address` | the address is `NULL`, as with `cobaltite run` | nothing |
 | the same, and the [description of the input](input/README.md) gives that parameter | ended before the first statement with `a record is used, but it has no address` | runs, as with `cobaltite run` | nothing |
-| the same, and the description gives the parameter, with a subscript or a part which is not valid, or beyond the bytes given, in what the statement does not get to, as `T(K)` in `K > 0 AND T(K) = "x"` | ended with the message for that subscript, part or byte | runs on, as with `cobaltite run` | nothing |
+| the same, and the description gives the parameter, with a subscript or a part which is not valid, or beyond the bytes given, in what the statement does not get to, as `T(K)` in `K > 0 AND T(K) = "x"` | ended with the message for that subscript, part or byte | runs on, as with `cobaltite run`; with `rest = "unknown"` `run` can stop [where Java goes on](#where-run-stops-and-java-goes-on) | nothing |
+| the same, and `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` or `SET` changes an item which is a subscript of a later receiver, as `ADD 1 TO K SN(K)` with 0 in `K`, or `DIVIDE 7 BY 2 GIVING Q REMAINDER SN(Q)` | looked at the receiver with the old subscript: `a subscript of SN is 0, and has to be from 1 to 9`, or changed what is beyond the bytes given | the receiver of the new subscript, as with `cobaltite run`; the run ends if that is beyond the bytes given | Give enough bytes in the description |
+| the same with `rest = "unknown"`, and `SET` changes such a subscript, as `SET K TN(K) UP BY 1` | asked whether the item of the old subscript is known, and not that of the new one | asks about the item of the new subscript, as `cobaltite run`: `TN is used, but what is in it is not known` | Give the bytes in the description |
+| the same with `GC`, and `MOVE`, `ADD` or `SUBTRACT CORRESPONDING` changes a subscript of its own group | changed what is beyond the bytes given | `Y goes up to byte 6, but the program was called with something of 4 bytes` | Give enough bytes in the description |
+| the same, and `INITIALIZE` changes a subscript of a later item of its own, as `INITIALIZE I X OF HE(I) REPLACING NUMERIC DATA BY 1` | looked at the item with the old subscript: with 0 in `I` it ended with `a subscript of X is 0, and has to be from 1 to 4`, or it changed what is beyond the bytes given | the item which `cobaltite run` sets; if that is beyond the bytes given, `X goes up to byte 9, but the program was called with something of 4 bytes` | Give enough bytes in the description |
+| a statement which changes an item, uses it as a subscript after that, and then uses a parameter which the program was called without, as `MOVE 1 TO I E(I) T` with 0 in `I` before it | `a subscript of E is 0, and has to be from 1 to 3` | `T is used, but the program was called without it` | Give the parameter |
+| `USING` in the first program, a [description of the input](input/README.md) with `rest = "unknown"`, and a comparison which uses bytes that are not known, while the next one uses a parameter which is not given, as `IF X = TN(2) AND U = 1` | `U is used, but the program was called without it` | `TN is used, but what is in it is not known`: what is in the operands is asked first | Give the bytes in the description |
+| the same, and `PERFORM VARYING ... FROM` or `BY` has an item which is not known | `'' is not a number` or another message for its characters | `TN is used, but what is in it is not known` | Give the bytes in the description |
+| the same, and `AND` or `OR` leaves out a comparison with a table whose number of occurrences is not valid, as `K = 1 AND V = "x"` with 0 in `K` | ended with `the number of occurrences in V is 9, and has to be from 0 to 3` | runs on, as with `cobaltite run` | nothing |
 | `IF` with nothing to do, as `IF E(I) = 1 CONTINUE END-IF`, and the condition cannot be evaluated | the condition was left out | the message of the condition, as for a subscript which is 0 (HRLHLHPDF90A) | Correct the subscript or the item, or take the `IF` away |
 | `BY VALUE` for an item which is not described as the parameter, or for a parameter `BY REFERENCE` | the `CALL` was executed, or `cobaltite java` refused the program | `B is passed BY VALUE, but is not described as the parameter X` at the `CALL` (HRLHLHPDF804) | Describe both alike |
 | for IBM, `RETURNING L`, and the program does not set `L` on its way to `GOBACK` | 0 came back; if no statement sets it, `cobaltite java` refuses the program, now as before | `L does not have a valid number in it` at its `GOBACK` (Enterprise COBOL for z/OS 6.5 Language Reference, p. 332) | Set `L` before `GOBACK` |
@@ -256,6 +262,56 @@ In Java these programs went on, or had another message, with an earlier build:
   - The first program is called too, by itself or by one which comes after it: `run` starts it without its parameters, but its class gets no `main`. Put the program which calls it first, or start it with `cobaltite run`.
   - The first program uses a parameter, and the class library can call programs, as with `entryCallback`: the class stops before the first statement with `not supported in Java: T, which the program was called without, is used, and the class library can call programs too`. Start a program which calls it.
 - **Whoever translates called programs one by one** gets the same classes as before for them: only their `main` is without parameters. Java code or a translated program which calls the class gives them.
+
+### Where run stops and Java goes on
+
+**With bytes that are not known, `run` and compiled programs can stop where Java goes on, or stop with another message. This is not yet corrected: Java is right.** Bytes are not known with `rest = "unknown"` in the [description of the input](input/README.md), and in new memory of `CBL_ALLOC_MEM` (`MF`). `run` then looks for all places of a computation before it begins, also for one to which control does not come, and for a receiver with the subscript of before. `SET` and `INITIALIZE` with several items are done item by item, so there an item is looked for after the one before it is set. Without such bytes `run` and Java do the same. A compiled program reads each item of an expression before it computes, so it stops at the first statement of the table also without such bytes.
+
+`K` is 0, `X` is `PIC 9` and has the character `z`, only `TN(1)` is known, and `U` is a parameter which is not given:
+
+| Statement | `run` and compiled programs | Java | What to do |
+| --- | --- | --- | --- |
+| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | the statements of `ON SIZE ERROR` | Test `K` with `IF` before the statement |
+| `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`, `IBM`: `X does not have a valid number in it`; `GC`: `a subscript of TN is 10, and has to be from 1 to 3` | the statements of `ON SIZE ERROR` | Give `X` a number |
+| `COMPUTE C = X + TN(K)` | `MF`, `IBM`: `a subscript of TN is 0, and has to be from 1 to 3` | `MF`, `IBM`: `'z' is not a number` | Give `X` a number, and test `K` |
+| `ADD TN(2) TO U` | `MF`, `IBM`: `U is used, but the program was called without it` | `TN is used, but what is in it is not known` | Give `U` and `TN(2)` in the description |
+| `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` is 1, and `TN(1)` gets 1 more | Write two statements: `ADD 1 TO K`, then `ADD 1 TO TN(K)` |
+| the same with 1 in `K` | `MF`, `IBM`: `TN does not have a valid number in it`; `GC` goes on | `TN is used, but what is in it is not known` | Give `TN(2)` in the description |
+| `SUBTRACT 1 FROM K TN(K)` with 2 in `K` | `TN is used, but what is in it is not known` | `K` is 1, and `TN(1)` gets 1 less | Write two statements, or give `TN(2)` |
+| `COMPUTE K E(TN(K)) = 2` with 1 in `K` | `MF`, `IBM`: `TN does not have a valid number in it`; `GC`: `a subscript of E is 0, and has to be from 1 to 3` | `TN is used, but what is in it is not known` | Give `TN(2)` in the description |
+
+**Or give all bytes in the description**, with `rest = "spaces"` or a value for each item. This program, with `cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl`, stops at the `COMPUTE` with `a subscript of E is 0, and has to be from 1 to 3`. Its translation shows `size error` and `after`:
+
+```cobol
+identification division.
+program-id. LOOKS.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 c pic 9(3) value 0.
+01 e-table value "123".
+   02 e pic 9 occurs 3.
+linkage section.
+01 t.
+   02 tn pic 9 occurs 3.
+procedure division using t.
+compute c = 1 / k + e(k)
+  on size error display "size error"
+end-compute
+display "after"
+goback.
+```
+
+```toml
+format = 1
+[[parameters]]
+name = "T"
+rest = "unknown"
+[parameters.values]
+"TN(1)" = 1
+```
+
+With `rest = "spaces"` both show `size error` and `after`.
 
 <a id="a-program-with-a-name-after-as"></a>
 ## A program with a name after AS

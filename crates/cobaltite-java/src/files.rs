@@ -837,12 +837,12 @@ impl<'a> Translator<'a> {
         };
         self.method.open(&format!("if ({name}.turnsPage({by}))"));
         if self.tracks_undefined() {
-            for line in self.check_places(&cobaltite_ir::undefined::page_uses(&ir.files[file]))? {
+            for line in self.defined_places(&cobaltite_ir::undefined::page_uses(&ir.files[file]), crate::looks::Form::Before)? {
                 self.method.line(line);
             }
         }
         if self.tracks_unknown() {
-            for line in self.check_known_places(&cobaltite_ir::unknown::page_places(&ir.files[file]))? {
+            for line in self.known_places(&cobaltite_ir::unknown::page_places(&ir.files[file]), crate::looks::Form::Before)? {
                 self.method.line(line);
             }
         }

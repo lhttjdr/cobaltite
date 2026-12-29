@@ -221,10 +221,10 @@ impl<'a> Translator<'a> {
             let Some(record) = place.item.map(|i| self.record_of(i)).filter(|r| self.based_records().contains(r)) else { continue };
             // Not a parameter of this program: one which it was called without can be passed on.
             let Some(based) = self.ir.based_with(record).filter(|b| b.parameter.is_none()) else { continue };
-            let name = crate::encoded::quoted_text(&based.name);
+            let name = &based.name;
             if checked.insert(based.records[0]) {
                 let area = self.area_name(record)?;
-                self.method.line(format!("Cobol.hasStorage({area}, {name});"));
+                self.method.line(crate::looks::has_storage(&area, name));
             }
         }
         Ok(())

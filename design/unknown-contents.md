@@ -28,7 +28,7 @@ A fifth question is not one of bytes but of time: with HOSTFD, whether the file 
 | `crates/cobaltite-ir/src/hostfd.rs` | Which files a statement or condition reaches; what is refused when the program is lowered | run, compiled, Java |
 | `crates/cobaltite-interp/src/unknown.rs`, `files.rs`, `lib.rs` | The checks before each operation, end and condition | run |
 | `crates/cobaltite-native/src/undefined.rs`, `crates/cobaltite-llvm/src/emit/undefined.rs` | The same for compiled programs | compiled |
-| `crates/cobaltite-java/src/undefined.rs`, `unknown.rs`; `Cobol.java` | The same for translated programs. An unknown character is a character of its own (`Cobol.unknownChar`) and moves with the string | Java |
+| `crates/cobaltite-java/src/undefined.rs`, `unknown.rs`, `looks.rs`; `Cobol.java` | The same for translated programs. An unknown character is a character of its own (`Cobol.unknownChar`) and moves with the string | Java |
 
 Compiled programs follow `Unknown` for the fields of the SQLCA and the ORACA (`area_not_known`), for the host variables a block of PL/SQL leaves undefined (`undefined_by_block`) or does not give after ORA-01405 (`USQ034`), and for those which get a NULL with UNSAFE_NULL=YES (`host_not_known`).
 

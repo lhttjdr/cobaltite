@@ -847,6 +847,8 @@ impl<'a> Translator<'a> {
             }
         }
         excluded.extend(p.implicit.iter().map(|&i| Definition::Item(i)));
+        // A lambda of Java cannot read a variable which the head of a `for` changes.
+        excluded.extend(self.read_by_looks());
         let is_alone = |d: &Definition| match d {
             Definition::Item(i) => {
                 let shares = p.items.iter().any(|x| x.redefines == Some(*i))

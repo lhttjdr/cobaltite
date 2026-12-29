@@ -14,7 +14,7 @@ use cobaltite_semantics::ItemId;
 use crate::areas::assigned;
 use crate::data::{description_of, expression};
 use crate::functions::has_function_to_call_once;
-use crate::held::{is_mark, is_number_held, Kept, Looks};
+use crate::held::{is_mark, is_number_held, Kept};
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
 use crate::numbers::{decimals_of, is_native, is_scaled, largest_stored, shifted, storage, without, Num, Type, PRIMARY};
@@ -253,6 +253,12 @@ impl<'a> Translator<'a> {
         for p in self.operations(part).into_iter().flat_map(|o| cobaltite_ir::unknown::places(o, None).unwrap_or_default()) {
             crate::lines::subscripts(Some(place), p, &self.ir.files);
         }
+        // The condition of a loop stands in its head, which has the place of this phrase.
+        if part.is_node_named("varying") || part.is_node_named("until") {
+            for p in crate::looks::places_compared(&self.ends_of(part)) {
+                crate::lines::subscripts(Some(place), p, &self.ir.files);
+            }
+        }
         let out = write(self);
         self.method.lines.current = outer;
         out
@@ -267,31 +273,26 @@ impl<'a> Translator<'a> {
             self.refuse_unheld(&self.operations(s))?;
         }
         // A phrase of the statement can have statements with receivers and pairs of their own.
-        let outer_reach = std::mem::take(&mut self.late_reach);
-        let outer_values = std::mem::take(&mut self.held_values);
+        let turns = self.turns_of(s);
+        let of_copy = self.copies_sent(s);
+        let outer = (std::mem::replace(&mut self.turns, turns), std::mem::take(&mut self.looked), std::mem::replace(&mut self.of_copy, of_copy), self.moving.take(), std::mem::take(&mut self.held_values));
         self.held = None;
+        let reach = self.statement_with_looks(s);
+        (self.turns, self.looked, self.of_copy, self.moving, self.held_values) = outer;
+        reach
+    }
+
+    fn statement_with_looks(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let first = self.statement_parts(s).swap_remove(0);
         self.begin_part(s, 0, &first, self.ends_of(s))?;
         self.section_functions(s)?;
         self.one_pointer_per_record(s)?;
         let outer = std::mem::take(&mut self.late_shares);
-        let reach = self.check_shared(s).and_then(|()| self.statement_itself(s)).and_then(|reach| self.all_shares_asked().map(|()| reach));
+        let reach = self.check_shared(s).and_then(|()| self.statement_itself(s)).and_then(|reach| self.all_shares_asked().and_then(|()| self.all_looked_at(s)).map(|()| reach));
         self.late_shares = outer;
-        self.held_values = outer_values;
-        self.late_reach = outer_reach;
         let reach = reach?;
         self.undefined_after(s)?;
         Ok(reach)
-    }
-
-    /// Looks at the places which these operations use, in the order of the interpreter: is it given, does it reach too far, and then is
-    /// what is in it defined and known.
-    pub(crate) fn looks_before(&mut self, s: &Rc<Tree>, looks: &Looks<'a>) -> Result<()> {
-        self.given_before(looks)?;
-        self.reach_before(s, looks)?;
-        self.unbounded_before(looks)?;
-        self.undefined_before(s, looks)?;
-        self.unknown_before(looks)
     }
 
     /// The operations of a MOVE, part by part (`held.rs`).
@@ -320,7 +321,7 @@ impl<'a> Translator<'a> {
                     }
                     continue;
                 }
-                self.moving = Some(o);
+                self.begin_operation(o, s)?;
                 self.declare_number_for_return_code(o)?;
                 self.operation(o, s)?;
             }
@@ -363,6 +364,7 @@ impl<'a> Translator<'a> {
             }
             "setStatement" | "declareStatement" | "allocateStatement" | "freeStatement" => {
                 for o in self.operations(s) {
+                    self.begin_operation(o, s)?;
                     self.declare_number_for_return_code(o)?;
                     self.operation(o, s)?;
                 }
@@ -441,6 +443,7 @@ impl<'a> Translator<'a> {
     }
 
     pub(crate) fn operation(&mut self, o: &'a Operation, s: &Rc<Tree>) -> Result<()> {
+        self.begin_operation(o, s)?;
         self.reach_of_operation(o, s)?;
         match o {
             Operation::Move { from, to } => {
@@ -702,7 +705,16 @@ impl<'a> Translator<'a> {
         // FASTINIT: the FILLER items of the first element go to the others before the group is
         // initialized, in the area of the group which the INITIALIZE after them is of.
         let mut copies: Vec<(&Place, &Place)> = Vec::new();
+        let mut of_copies: Vec<&'a Operation> = Vec::new();
         for o in self.operations(s) {
+            // The looks for those copies stand where the copies are written.
+            if crate::areas::fast_copy(o).is_some() {
+                of_copies.push(o);
+            } else {
+                for of in of_copies.drain(..).chain([o]) {
+                    self.begin_operation(of, s)?;
+                }
+            }
             if let Operation::CheckOccurrences { cut, name } = o {
                 self.check_counts(name, cut)?;
                 continue;
@@ -896,8 +908,7 @@ impl<'a> Translator<'a> {
 
     fn arithmetic(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let (failed, succeeded) = (body(s, "onSizeError"), body(s, "notOnSizeError"));
-        let is_acos = self.ir.rules.division_by_zero == cobaltite_ir::DivisionByZero::Dividend;
-        if s.is_node_named("divideStatement") && is_acos && failed.is_none() && succeeded.is_none() {
+        if self.divides_as_acos(s) {
             return self.divide_of_acos(s);
         }
         let mut reach = Reach::Yes;
@@ -916,6 +927,7 @@ impl<'a> Translator<'a> {
             self.method.line(format!("boolean {flag} = false;"));
         }
         for o in operations {
+            self.begin_operation(o, s)?;
             match o {
                 Operation::Compute { value, stores, checked: false, unchecked, .. } if unchecked.reports() => {
                     let shared = shared.as_deref();
@@ -943,15 +955,23 @@ impl<'a> Translator<'a> {
         Ok(reach)
     }
 
+    /// Whether [`Self::divide_of_acos`] writes a statement: its operations stand in two branches.
+    pub(crate) fn divides_as_acos(&self, s: &Rc<Tree>) -> bool {
+        let is_acos = self.ir.rules.division_by_zero == cobaltite_ir::DivisionByZero::Dividend;
+        s.is_node_named("divideStatement") && is_acos && body(s, "onSizeError").is_none() && body(s, "notOnSizeError").is_none()
+    }
+
     /// [MF] DIVIDE with CHECKDIV"ACOS", without ON SIZE ERROR: by zero the quotient and the remainder get the
     /// dividend, see `Lowerer::divide` in cobaltite-ir. With GIVING the first operation is for that.
     fn divide_of_acos(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let condition = self.condition(s)?;
         let mut operations = self.operations(s);
         if s.child_named("giving").is_some() {
-            let Operation::Compute { value, stores, checked: false, unchecked, .. } = operations.remove(0) else { return unsupported(s) };
+            let o = operations.remove(0);
+            let Operation::Compute { value, stores, checked: false, unchecked, .. } = o else { return unsupported(s) };
             let test = self.test(condition, false)?.code;
             self.method.open(&format!("if ({test})"));
+            self.begin_operation(o, s)?;
             self.undefined_by(*unchecked, |t| t.compute(value, stores))?;
             self.method.close(" else {");
             self.method.indent += 1;
@@ -960,6 +980,7 @@ impl<'a> Translator<'a> {
             self.method.open(&format!("if ({test})"));
         }
         for o in operations {
+            self.begin_operation(o, s)?;
             match o {
                 Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
                 Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } if !quotient.rounded => {
@@ -1668,7 +1689,7 @@ impl<'a> Translator<'a> {
         let stored = self.ir.rules.remainder_of_stored_quotient();
         let keeps_sign = negative && self.keeps_sign(quotient);
         // Between the two there can be a check of the remainder's place.
-        let is_late = !self.late_shares.is_empty() || !self.late_reach.is_empty();
+        let is_late = !self.late_shares.is_empty() || self.turns.iter().any(|t| t.has_looks());
         // javac refuses a division by the literal zero (`-Xlint:divzero`), also where a test keeps control from it.
         let is_zero = b.literal.is_some_and(|n| n.is_zero());
         if a.kind < Type::Big && b.kind < Type::Big && !is_zero && number_of(quotient).is_some_and(|q| q.scale == 0) && !stored && !keeps_sign {
@@ -1818,25 +1839,13 @@ impl<'a> Translator<'a> {
         if whens.len() > 1 {
             if let Some((subject, cases)) = self.cases(&whens)? {
                 self.at_part(&places[0], |t| -> Result<()> {
-                    for check in t.given_first(whens[0].0)? {
-                        t.method.line(check.statement());
-                    }
-                    if let Some(check) = t.reach_first(whens[0].0)? {
-                        t.method.line(format!("Cobol.done({check});"));
-                    }
                     // The interpreter checks the subject at the first comparison.
-                    let mut first = whens[0].0;
-                    while let Condition::Or(a, _) = first {
-                        first = a;
-                    }
+                    let first = crate::looks::first_comparison(whens[0].0);
                     // It was written before, at the place of the statement.
                     for p in cobaltite_ir::undefined::condition_uses(first) {
                         crate::lines::subscripts(t.method.lines.current, p, &t.ir.files);
                     }
-                    for line in t.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
-                        t.method.line(line);
-                    }
-                    for line in t.unknown_condition_places(&cobaltite_ir::undefined::condition_uses(first))? {
+                    for line in t.looks_of_subject(whens[0].0)? {
                         t.method.line(line);
                     }
                     t.method.open(&format!("switch ({subject})"));
@@ -2407,7 +2416,7 @@ impl<'a> Translator<'a> {
         let ir = self.ir;
         let used: Vec<&Place> =
             self.operations(v).into_iter().flat_map(|o| cobaltite_ir::undefined::uses(ir, o)).filter(|p| format!("{p:?}") != item).collect();
-        if !self.check_places(&used)?.is_empty() {
+        if !self.defined_places(&used, crate::looks::Form::Before)?.is_empty() {
             return self.no("PERFORM VARYING with an item which a shorter record can leave undefined");
         }
         let until = self.condition(v)?;
@@ -2420,8 +2429,8 @@ impl<'a> Translator<'a> {
             Some(why) => self.checked_return_code(target, from, why)?,
             None => self.assignment(target, from, false)?,
         };
-        let mut reach_first = self.reach_of_loop(from, target)?;
-        let reach_step = self.reach_of_loop(step, target)?;
+        let mut reach_first = self.looks_of_loop(from, target)?;
+        let reach_step = self.looks_of_loop(step, target)?;
         let mut reset = assigned.clone();
         if is_local {
             let kind = self.format_of(target).and_then(|n| n.java(target.size)).unwrap_or("int");

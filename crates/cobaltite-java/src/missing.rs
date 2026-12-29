@@ -26,6 +26,7 @@ use cobaltite_ir::{Address, Area, Condition, End, Expression, Operand, Operation
 use crate::calls::World;
 use crate::encoded::quoted_text;
 use crate::held::Looks;
+use crate::looks::{Check, First};
 use crate::nest::Program;
 use crate::syntax::{all_named, position, Result};
 use crate::{key, Translator};
@@ -300,26 +301,21 @@ impl Translator<'_> {
         areas.iter().map(|a| format!("Cobol.hasBytes({a})")).collect::<Vec<_>>().join(" && ")
     }
 
-    /// Ends the run if one of these areas has none.
-    pub(crate) fn check_there(&mut self, areas: &[String]) {
-        for area in areas {
-            self.method.line(format!("Cobol.there({area});"));
-        }
-    }
-
-    /// The text of a place, `text`, for a check before a statement; an empty one if it is of a parameter which is not there: using that
-    /// ends the run where the statement gets to it.
-    pub(crate) fn text_if_there(&self, text: String, p: &Place) -> String {
-        let areas = self.areas_in_place(p);
-        match areas.is_empty() {
-            true => text,
-            false => format!("{} ? {text} : \"\"", Self::have_bytes(&areas)),
-        }
+    /// The condition which is true if a program which some CALL gives fewer arguments was called without one that this place, or what tells
+    /// where it is, belongs to. That of the first program is an area which says so itself.
+    pub(crate) fn arguments_missing(&self, p: &Place) -> Option<String> {
+        // The method of a condition name is in the class of its group; who calls it has the check.
+        let fewest = self.world.missing.fewest[self.id].filter(|_| self.id != 0 && !self.relative)?;
+        let field = self.arguments_given.as_ref()?;
+        let mut places = Vec::new();
+        crate::data::place(p, &mut places);
+        let last = places.iter().filter_map(|p| if let Area::Parameter(n) = p.area { Some(n) } else { None }).max()?;
+        (last >= fewest && last < self.ir.parameters.len()).then(|| format!("{field} < {}", last + 1))
     }
 
     /// Whether a statement gets to all places of this operation: [`Translator::given_before`] has checked them.
     pub(crate) fn is_checked_before(&self, o: &Operation) -> bool {
-        is_always_used(o) && self.world.missing.first.contains(&identity(o))
+        is_always_used(o) && (self.is_at_operation || self.world.missing.first.contains(&identity(o)))
     }
 
     /// The same for the end of a block.
@@ -369,7 +365,7 @@ impl Translator<'_> {
     /// The checks that parameters have an argument, in the order in which the interpreter gets to them. What it does before the first use of
     /// one can end the run as well, as a subscript which is 0: the check does it first if the argument is missing, so that Java tells the
     /// same reason.
-    fn given_checks(&mut self, steps: &[Step]) -> Result<Vec<Check>> {
+    pub(crate) fn given_checks(&mut self, steps: &[Step]) -> Result<Vec<Check>> {
         let (Some(field), Some(fewest)) = (self.arguments_given.clone(), self.world.missing.fewest[self.id]) else { return Ok(Vec::new()) };
         let ir = self.ir;
         let is_checked = |p: &Place| matches!(p.area, Area::Parameter(n) if n >= fewest && n < ir.parameters.len());
@@ -438,7 +434,7 @@ impl Translator<'_> {
         }
         let mut steps = Vec::new();
         for o in looks.operations.iter().copied().filter(|o| self.is_checked_before(o)) {
-            operation_steps(o, &mut steps);
+            operation_steps(o, self.first_of(o), &mut steps);
         }
         for e in looks.ends.iter().copied() {
             if !self.is_end_checked_before(e) {
@@ -491,34 +487,6 @@ impl Translator<'_> {
     }
 }
 
-/// That a parameter has an argument.
-pub(crate) struct Check {
-    field: String,
-    number: usize,
-    name: String,
-    /// What can end the run before the parameter is used, as arguments of a method.
-    before: String,
-}
-
-impl Check {
-    /// Something which is true, or ends the run.
-    pub fn condition(&self) -> String {
-        let Check { field, number, name, before } = self;
-        match before.is_empty() {
-            true => format!("Cobol.given({field}, {number}, {name})"),
-            false => format!("({field} >= {number} || Cobol.missing({name}, {before}))"),
-        }
-    }
-
-    pub fn statement(&self) -> String {
-        let Check { field, number, name, before } = self;
-        match before.is_empty() {
-            true => format!("Cobol.given({field}, {number}, {name});"),
-            false => format!("if ({field} < {number}) {{\n    Cobol.missing({name}, {before});\n}}"),
-        }
-    }
-}
-
 /// What the interpreter does in a statement or a comparison, as far as it can end the run.
 #[derive(Clone, Copy)]
 pub(crate) enum Step<'p> {
@@ -537,6 +505,17 @@ pub(crate) enum Step<'p> {
 }
 
 impl<'p> Step<'p> {
+    /// Whether a number which the program keeps for itself is in it, for which Java has another variable or none.
+    pub(crate) fn uses_own_number(self) -> bool {
+        let mut places = Vec::new();
+        match self {
+            Step::Uses(p) | Step::Found(p) | Step::Read(p) => crate::data::place(p, &mut places),
+            Step::Computed(e) | Step::NotZero(e) => crate::data::expression(e, &mut places),
+            Step::Shown(o) => crate::data::operand(o, &mut places),
+        }
+        places.into_iter().any(crate::unknown::is_own_number)
+    }
+
     /// Before a computation which uses such a parameter come its parts, in their order. One of literals cannot end the run.
     pub(crate) fn in_parts(self, is_checked: &dyn Fn(&Place) -> bool, out: &mut Vec<Step<'p>>) {
         if let Step::Computed(e) = self {
@@ -629,16 +608,18 @@ pub(crate) fn moved<'p>(from: &'p Operand, to: &'p Place, out: &mut Vec<Step<'p>
     }
 }
 
-/// The steps of an operation, in the order of `Machine::operation` of the interpreter.
-pub(crate) fn operation_steps<'p>(o: &'p Operation, out: &mut Vec<Step<'p>>) {
+/// The steps of an operation up to its receivers with a turn, in the order of `Machine::operation` of the interpreter.
+pub(crate) fn operation_steps<'p>(o: &'p Operation, first: First, out: &mut Vec<Step<'p>>) {
     match o {
         Operation::Move { from, to } => {
-            all_found(|out| crate::data::operand(from, out), out);
-            to.iter().for_each(|t| moved(from, t, out));
+            if first.sent {
+                all_found(|out| crate::data::operand(from, out), out);
+            }
+            to.iter().take(first.receivers).for_each(|t| moved(from, t, out));
         }
         Operation::Compute { value, stores, .. } => {
             out.push(Step::Computed(value));
-            for s in stores {
+            for s in stores.iter().take(first.receivers) {
                 out.extend(s.with.iter().map(Step::Computed));
                 found(&s.to, out);
             }

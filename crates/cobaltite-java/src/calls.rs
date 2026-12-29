@@ -750,15 +750,14 @@ impl<'a> Translator<'a> {
             .collect();
         for place in given {
             if self.tracks_unknown() {
-                for line in self.check_known_places(&[place])? {
+                for line in self.known_places(&[place], crate::looks::Form::Before)? {
                     self.method.line(line);
                 }
             }
             let Some(item) = place.item.filter(|_| has_sql) else { continue };
             // Only the items of a `Cobol.Area` can have bytes which are not known, as EXEC SQL marks those.
             if self.is_viewed(item) {
-                let area = self.area_of(item, place)?;
-                self.method.line(crate::unknown::check_unknown(&area, place));
+                self.look_at_marks(item, place)?;
             } else if self.has_member_inside(item) {
                 return self.no(format!("CALL of {called}, which is not among the given programs, with {}, which has items which EXEC SQL can leave unknown", place.name));
             }

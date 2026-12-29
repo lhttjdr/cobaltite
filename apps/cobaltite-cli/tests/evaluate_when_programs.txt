@@ -982,7 +982,6 @@ display i g
 --- out
 33
 === WHN-150 MF IBM
---- java defect
 01 i pic 9 value 0.
 linkage section.
 01 t.
@@ -1017,7 +1016,6 @@ rest = 'unknown'
 --- out
 44
 === WHN-152 MF IBM
---- java defect
 01 i pic 9 value 2.
 linkage section.
 01 p.
@@ -1034,7 +1032,6 @@ parm = '13'
 SE goes up to byte 6, but the program was called with something of 4 bytes
 --- out
 === WHN-153 MF IBM
---- java defect
 01 i pic 9 value 5.
 linkage section.
 01 p.
@@ -1297,7 +1294,6 @@ parm = '13'
 SE goes up to byte 6, but the program was called with something of 4 bytes
 --- out
 === WHN-170 MF IBM
---- java defect
 01 i pic 9 value 2.
 linkage section.
 01 p.
@@ -1370,7 +1366,6 @@ value = 0
 --- out
 33
 === WHN-175 GC
---- java defect
 01 m pic 9 value 2.
 01 x pic x(5).
 linkage section.
@@ -2294,7 +2289,6 @@ display t
 --- out
 773456
 === WHN-270a MF IBM GC
---- java defect
 01 k pic 9 value 0.
 linkage section.
 01 p.
@@ -2309,7 +2303,6 @@ parm = '1234'
 --- out
 12234
 === WHN-270b MF IBM GC
---- java defect
 01 k pic 9 value 1.
 linkage section.
 01 p.
@@ -2325,7 +2318,6 @@ parm = '1234'
 SN goes up to byte 8, but the program was called with something of 6 bytes
 --- out
 === WHN-271a MF IBM GC
---- java defect
 01 i pic 9 value 0.
 linkage section.
 01 p.
@@ -2341,7 +2333,6 @@ parm = '1234'
 SN goes up to byte 7, but the program was called with something of 6 bytes
 --- out
 === WHN-271b MF IBM GC
---- java defect
 01 i pic 9 value 0.
 linkage section.
 01 p.
@@ -2356,7 +2347,6 @@ parm = '1234'
 --- out
 31234
 === WHN-272 MF IBM GC
---- java defect
 01 q pic 9 value 0.
 linkage section.
 01 p.
@@ -2371,7 +2361,6 @@ parm = '1234'
 --- out
 31214
 === WHN-273a MF
---- java defect
 $set checkdiv"acos"
 01 q pic 9 value 0.
 01 k pic 9 value 2.
@@ -2388,7 +2377,6 @@ parm = '1234'
 --- out
 31214
 === WHN-273b MF
---- java defect
 $set checkdiv"acos"
 01 q pic 9 value 0.
 01 k pic 9 value 0.
@@ -2406,7 +2394,6 @@ parm = '1234'
 SN goes up to byte 9, but the program was called with something of 6 bytes
 --- out
 === WHN-274 GC
---- java defect
 01 a.
    02 x pic 9 value 1.
    02 y pic 9 value 1.
@@ -2444,7 +2431,6 @@ parm = '12'
 --- out
 23
 === WHN-276a GC
---- java defect
 01 ga.
    02 x pic 9 value 1.
    02 y pic 9 value 0.
@@ -2464,7 +2450,6 @@ parm = '12'
 Y goes up to byte 6, but the program was called with something of 4 bytes
 --- out
 === WHN-276b GC
---- java defect
 01 ga.
    02 x pic 9 value 1.
    02 y pic 9 value 0.
@@ -2520,7 +2505,6 @@ parm = '22'
 --- out
 22
 === WHN-278a MF IBM GC
---- java defect
 --- compiled not supported in compiled programs: `rest = "unknown"` for the parameter T
 01 k pic 9 value 2.
 linkage section.
@@ -2539,7 +2523,6 @@ rest = 'unknown'
 --- out
 10
 === WHN-278b MF IBM GC
---- java defect
 --- compiled not supported in compiled programs: `rest = "unknown"` for the parameter T
 01 k pic 9 value 2.
 01 v value "123".

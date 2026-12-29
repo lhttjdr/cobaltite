@@ -203,6 +203,7 @@ crates/cobaltite-java/src/KeyedFile.java	@files java:keyed_and_sorted cli:java_n
 crates/cobaltite-java/src/lib.rs	@languagejava
 crates/cobaltite-java/src/library.rs	cli:library_routines_java
 crates/cobaltite-java/src/lines.rs	java:programs cli:coverage
+crates/cobaltite-java/src/looks.rs	@languagejava java:looks java:first_without_parameters java:sql cli:table_cases
 crates/cobaltite-java/src/markup.rs	java:markup
 crates/cobaltite-java/src/missing.rs	@languagejava
 crates/cobaltite-java/src/names.rs	java:names_in_source_encoding java:programs

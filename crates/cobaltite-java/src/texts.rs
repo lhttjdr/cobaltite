@@ -1232,18 +1232,7 @@ impl Translator<'_> {
     // -- conditions ----------------------------------------------------------
 
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
-        let mut checks: Vec<String> = Vec::new();
-        checks.extend(self.given_condition(c)?.iter().map(|c| c.condition()));
-        checks.extend(self.reach_condition(c)?);
-        checks.extend(self.unbounded_condition(c)?);
-        // [MF] HOSTFD (HRCDRHCDIR8S): before a leaf condition, UFI039.
-        checks.extend(self.hostfd_condition_checks(c)?);
-        if let Some(found) = self.condition_checks(c)? {
-            checks.push(found);
-        }
-        if let Some(found) = self.unknown_condition_checks(c)? {
-            checks.push(found);
-        }
+        let checks = self.looks_of_comparison(c)?;
         let test = self.test_itself(c, negated)?;
         let checks = (!checks.is_empty()).then(|| checks.join(" && "));
         Ok(match checks {
@@ -1254,13 +1243,8 @@ impl Translator<'_> {
 
     fn test_itself(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         if let Some(named) = self.named(c, negated)? {
-            // Of several comparisons with one item; `test` has the check of a single one.
-            let mut prefix: Vec<String> = Vec::new();
-            if matches!(c, Condition::And(..) | Condition::Or(..)) {
-                prefix.extend(self.given_first(c)?.iter().map(|c| c.condition()));
-                prefix.extend(self.reach_first(c)?);
-                prefix.extend(self.hostfd_named_checks(c));
-            }
+            // Of several comparisons with one item; `test` has the looks of a single one.
+            let prefix = if matches!(c, Condition::And(..) | Condition::Or(..)) { self.looks_of_named(c)? } else { Vec::new() };
             return Ok(match prefix.is_empty() {
                 true => named,
                 false => Test { code: format!("{} && {}", prefix.join(" && "), named.at(AND)), precedence: AND },

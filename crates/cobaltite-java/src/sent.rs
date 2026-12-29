@@ -524,7 +524,7 @@ impl<'a> Translator<'a> {
 
     /// Before the receiver `n` of the statement is changed: the pairs which are asked then.
     pub(crate) fn shares_late(&mut self, n: usize) -> Result<()> {
-        self.reach_late(n)?;
+        self.look_late(n)?;
         for i in 0..self.late_shares.len() {
             let LateShares { statement, pair, of, .. } = self.late_shares[i];
             if self.moving.is_some_and(|o| !std::ptr::eq(o, of)) {
@@ -547,8 +547,8 @@ impl<'a> Translator<'a> {
     /// After a statement: that each pair was asked where the statement was translated. No program gets the error: each translation with
     /// several receivers ([`Self::move_to_all`], those of `Compute` and of `Divide`) asks for each of them.
     pub(crate) fn all_shares_asked(&mut self) -> Result<()> {
-        if let Some((_, p)) = self.late_reach.first() {
-            return self.no(format!("{}, whose place was not looked at where its turn comes, which is an internal error", p.name));
+        if let Some(turn) = self.turns.iter().find(|t| t.has_looks()) {
+            return self.no(format!("{}, whose place was not looked at where its turn comes, which is an internal error", turn.name()));
         }
         match self.late_shares.iter().find(|l| !l.is_asked) {
             Some(l) => self.no(format!("{} whose receivers were translated without asking whether they share storage, which is an internal error", l.statement)),

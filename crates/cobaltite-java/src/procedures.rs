@@ -1375,8 +1375,9 @@ impl Translator<'_> {
             // [MF] The program starts with a MOVE of each parameter which is not in its LINKAGE SECTION, see `ir::CopiedParameter`.
             for c in self.ir.copied_parameters.iter().filter(|c| !c.is_overwritten) {
                 if let Some(field) = self.fields.areas.field_name(c.item) {
-                    out.push(format!("        Cobol.there(program.{field});"));
-                    out.push(format!("        Cobol.reach(program.{field}, {});", crate::encoded::quoted_text(&self.ir.parameters[c.number])));
+                    let area = format!("program.{field}");
+                    out.push(format!("        {};", crate::looks::there(&area)));
+                    out.push(format!("        {};", crate::looks::reach(&area, &self.ir.parameters[c.number])));
                 }
             }
         }

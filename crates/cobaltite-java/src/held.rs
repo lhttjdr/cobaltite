@@ -18,6 +18,7 @@ use cobaltite_ir::{self as ir, Area, End, Expression, Operand, Operation, Part, 
 use cobaltite_runtime::{Figurative, Kind};
 
 use crate::encoded::quoted_text;
+use crate::looks::has_own_looks;
 use crate::numbers::{is_scaled, storage, Num, Type, PRIMARY};
 use crate::places::{floating_of, number_of};
 use crate::syntax::{position, Result};
@@ -202,7 +203,13 @@ impl<'a> Translator<'a> {
     /// Before the part `n` of a statement: the looks at its places. Where one of them needs what the part keeps, that is declared first
     /// ([`known`]).
     pub(crate) fn begin_part(&mut self, s: &Rc<Tree>, n: usize, part: &[&'a Operation], ends: Vec<&'a End>) -> Result<()> {
-        let (held, rest): (Vec<_>, Vec<_>) = written(part).into_iter().partition(|o| Self::holds(s) && is_number_held(o));
+        let (held, all_others): (Vec<_>, Vec<_>) = written(part).into_iter().partition(|o| Self::holds(s) && is_number_held(o));
+        // Each of the others can have its looks before itself: here stand those of the first one.
+        let rest = match has_own_looks(s) {
+            true => all_others.iter().copied().take(if self.divides_as_acos(s) { 0 } else { 1 }).collect(),
+            false => all_others.clone(),
+        };
+        self.looked.extend(held.iter().chain(&rest));
         let all = self.operations(s);
         let is_filled = |o: &'a Operation| {
             let number = all.iter().position(|x| std::ptr::eq(*x, o)).expect("it is one of them");
@@ -211,12 +218,18 @@ impl<'a> Translator<'a> {
             places.iter().any(|p| known(s, &all, number, Which::Sent, p, Look::Place) == Known::Filled)
         };
         // A later part always stands where its places are known.
-        if n == 0 && (held.is_empty() || !rest.iter().any(|o| is_filled(o))) {
-            return self.looks_before(s, &Looks { operations: [held, rest].concat(), ends });
+        if n == 0 && (held.is_empty() || !all_others.iter().any(|o| is_filled(o))) {
+            self.looks_before(s, &Looks { operations: [held, rest].concat(), ends })?;
+        } else {
+            self.looks_before(s, &Looks { operations: held, ends: Vec::new() })?;
+            self.declare_part(s, n)?;
+            self.looks_before(s, &Looks { operations: rest, ends })?;
         }
-        self.looks_before(s, &Looks { operations: held, ends: Vec::new() })?;
-        self.declare_part(s, n)?;
-        self.looks_before(s, &Looks { operations: rest, ends })
+        if !has_own_looks(s) {
+            return Ok(());
+        }
+        self.looks_of_copies(part)?;
+        self.take_marks(s, &all_others)
     }
 
     /// Declares the variables of the part `n` of a statement, once.
@@ -327,6 +340,24 @@ impl<'a> Translator<'a> {
             return self.no(format!("MOVE of a function to {name}, which is edited or in floating point, and to RETURN-CODE, which numbers it"));
         }
         Ok(())
+    }
+
+    /// The operations of a MOVE which send what was copied before the first of them.
+    pub(crate) fn copies_sent(&self, s: &Rc<Tree>) -> Vec<&'a Operation> {
+        let mut out = Vec::new();
+        if !s.is_node_named("moveStatement") {
+            return out;
+        }
+        let at = |o: &'a Operation| match o {
+            Operation::Move { from: Operand::Item(p), .. } if !is_mark(o) => Some((p.area, p.address, p.item)),
+            _ => None,
+        };
+        for part in self.statement_parts(s) {
+            let mut all = part.into_iter().skip_while(|o| !is_sender_copy(o)).filter(|o| at(o).is_some());
+            let Some(first) = all.next() else { continue };
+            out.extend(all.filter(|o| at(o) == at(first)));
+        }
+        out
     }
 
     /// The operand which a later operation of the MOVE sends, if it was copied before the first receiver got it.

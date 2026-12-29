@@ -16,6 +16,7 @@ use cobaltite_ir::undefined;
 use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Reading};
 
 use crate::held::Looks;
+use crate::looks::{Bytes, Form};
 use crate::syntax::{position, unsupported, Result};
 use crate::texts::quoted;
 use crate::Translator;
@@ -30,7 +31,7 @@ impl<'a> Translator<'a> {
     }
 }
 
-impl Translator<'_> {
+impl<'a> Translator<'a> {
     /// Whether a file of the program can have undefined bytes.
     pub fn tracks_undefined(&self) -> bool {
         undefined::has_tracked_items(self.ir) || undefined::of_byte_files(self.ir).next().is_some()
@@ -139,7 +140,7 @@ impl Translator<'_> {
     pub fn into_checks(&mut self, to: &Place) -> Result<Vec<String>> {
         let ir = self.ir;
         let used: Vec<&Place> = cobaltite_ir::unknown::place_uses(to).into_iter().filter(|p| !std::ptr::eq(*p, to) && undefined::is_number(ir, p)).collect();
-        self.check_places(&used)
+        self.defined_places(&used, Form::Before)
     }
 
     /// The `Cobol.Area` with the bytes of a place which can have undefined ones, if it can.
@@ -167,51 +168,41 @@ impl Translator<'_> {
         self.area_now(item, p).map(Some)
     }
 
-    /// The statements which check that these places do not have undefined bytes.
-    pub fn check_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
+    /// The looks whether these places have undefined bytes, each once.
+    pub(crate) fn defined_places(&mut self, places: &[&Place], form: Form) -> Result<Vec<String>> {
         let mut out = Vec::new();
         for p in places {
-            if let Some(area) = self.watched_area(p)? {
-                // One which cannot be found is left to the statement, which need not come to it.
-                let name = crate::encoded::quoted_text(&p.name);
-                let line = match crate::unknown::can_be_nowhere(p) {
-                    true => format!("Cobol.definedIfFound(() -> {area}, {name});"),
-                    false => format!("Cobol.used({area}, {name});"),
-                };
-                if !out.contains(&line) {
-                    out.push(line);
-                }
-            }
+            let name = crate::encoded::quoted_text(&p.name);
+            let look = self.look_at_bytes(Bytes::Defined, form, p, &name, |t| t.watched_area(p))?;
+            out.extend(look.filter(|l| !out.contains(l)));
         }
         Ok(out)
     }
 
-    /// The same as a condition which is true, for what is evaluated right after it.
-    pub fn condition_checks(&mut self, c: &Condition) -> Result<Option<String>> {
+    /// The same for one comparison, before it is evaluated.
+    pub(crate) fn condition_checks(&mut self, c: &Condition) -> Result<Vec<String>> {
         if !self.tracks_undefined() {
-            return Ok(None);
-        }
-        // The name of a condition with several values is one method, whose first comparison
-        // uses the item.
-        let mut first = c;
-        while let Condition::Or(a, _) | Condition::And(a, _) = first {
-            first = a;
+            return Ok(Vec::new());
         }
         // [MF] Of a status which is not 0 this is known without its number (UCA053).
         let ir = self.ir;
-        let with_zero = undefined::compared_with_zero(first).filter(|p| undefined::is_watched(ir, p));
-        let uses: Vec<&Place> = undefined::condition_uses(first).into_iter().filter(|u| !with_zero.is_some_and(|p| std::ptr::eq(*u, p))).collect();
-        let checks = self.check_places(&uses)?;
-        let mut all: Vec<String> = checks.iter().map(|c| c.replace("Cobol.used(", "Cobol.defined(").trim_end_matches(';').to_string()).collect();
+        let with_zero = undefined::compared_with_zero(c).filter(|p| undefined::is_watched(ir, p));
+        let uses: Vec<&Place> = undefined::condition_uses(c).into_iter().filter(|u| !with_zero.is_some_and(|p| std::ptr::eq(*u, p))).collect();
+        let mut all = self.defined_places(&uses, Form::Condition)?;
         if let Some(p) = with_zero {
-            if let Some(area) = self.watched_area(p)? {
-                all.push(format!("Cobol.definedWithZero({area}, {})", crate::encoded::quoted_text(&p.name)));
-            }
+            let name = crate::encoded::quoted_text(&p.name);
+            all.extend(self.look_at_bytes(Bytes::DefinedWithZero, Form::Condition, p, &name, |t| t.watched_area(p))?);
         }
-        if all.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(all.join(" && ")))
+        Ok(all)
+    }
+
+    /// The places which a statement with this operation can look at or forget the marks of, for the variables of loops.
+    pub(crate) fn undefined_places(&self, o: &'a Operation) -> Vec<Cow<'a, Place>> {
+        let ir = self.ir;
+        let mut out = self.all_uses(o);
+        out.extend(undefined::forgotten(ir, o).unwrap_or_default().into_iter().map(Cow::Borrowed));
+        out.retain(|p| undefined::is_watched(ir, p));
+        out
     }
 
     /// The sending item of the MOVE to the system area of GOBACK, EXIT PROGRAM or STOP RUN GIVING, which is among the operations of
@@ -262,7 +253,7 @@ impl Translator<'_> {
             let ir = self.ir;
             let read: Vec<Cow<Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::used(ir, o)).collect();
             let read: Vec<&Place> = read.iter().map(|p| &**p).collect();
-            for line in self.check_places(&read)? {
+            for line in self.defined_places(&read, Form::Before)? {
                 self.method.line(line);
             }
             // What its operations which are followed use, such as the copies for BY CONTENT, which
@@ -289,7 +280,7 @@ impl Translator<'_> {
                     false => undefined::used(self.ir, o),
                 };
                 // What goes to the system area is used at the end, see `end_uses`.
-                these.retain(|p| !set.iter().any(|s| same(s, p)) && !given.is_some_and(|g| std::ptr::eq(&**p, g)));
+                these.retain(|p| !set.iter().any(|s| same(s, p)) && !given.is_some_and(|g| std::ptr::eq(&**p, g)) && !self.waits_for_turn(o, p));
                 used.extend(these);
                 set.extend(changed(o));
             }
@@ -299,7 +290,7 @@ impl Translator<'_> {
                 used.extend(ends.iter().flat_map(|e| self.end_uses(&operations, e)).map(Cow::Owned));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
-            for line in self.check_places(&used)? {
+            for line in self.defined_places(&used, Form::Before)? {
                 self.method.line(line);
             }
             // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
@@ -309,13 +300,7 @@ impl Translator<'_> {
             match forgotten.filter(|_| ends_known) {
                 Some(places) => {
                     for p in places {
-                        if let Some(area) = self.watched_area(p)? {
-                            let line = match crate::unknown::can_be_nowhere(p) {
-                                true => format!("Cobol.definesIfFound(() -> {area}, {});", self.owner()),
-                                false => format!("Cobol.defines({area});"),
-                            };
-                            self.method.line(line);
-                        }
+                        self.defines(p, Form::Before)?;
                     }
                 }
                 None => self.method.line(format!("Cobol.forget({});", self.owner())),
@@ -327,12 +312,13 @@ impl Translator<'_> {
             let ir = self.ir;
             let read: Vec<Cow<Place>> = operations.iter().filter(|o| matches!(o, Operation::Read { .. })).flat_map(|o| undefined::used(ir, o)).collect();
             let read: Vec<&Place> = read.iter().map(|p| &**p).collect();
-            for line in self.check_places(&read)? {
+            for line in self.defined_places(&read, Form::Before)? {
                 self.method.line(line);
             }
             return Ok(());
         }
-        let is_move = carries_in(s);
+        let is_own = crate::looks::has_own_looks(s);
+        let is_move = carries_in(s) && (!is_own || self.is_followed(s));
         let mut used: Vec<Cow<Place>> = Vec::new();
         let mut set: Vec<&Place> = Vec::new();
         let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
@@ -347,9 +333,10 @@ impl Translator<'_> {
                 true => undefined::used(self.ir, o),
                 false => self.all_uses(o),
             };
-            these.retain(|p| !set.iter().any(|s| same(s, &whole(p))) && !given.is_some_and(|g| std::ptr::eq(&**p, g)));
+            these.retain(|p| !set.iter().any(|s| same(s, &whole(p))) && !given.is_some_and(|g| std::ptr::eq(&**p, g)) && !self.waits_for_turn(o, p));
             used.extend(these);
-            if let Some(from) = self.carried(o).filter(|_| is_move) {
+            // Those of a statement whose operations have looks of their own are taken for all of them ([`Self::take_marks`]).
+            if let Some(from) = self.carried(o).filter(|_| is_move && !is_own) {
                 takes.push(from);
             }
             set.extend(changed(o));
@@ -358,9 +345,13 @@ impl Translator<'_> {
             used.extend(self.end_uses(&operations, e).into_iter().map(Cow::Owned));
         }
         let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
-        for line in self.check_places(&used)? {
+        for line in self.defined_places(&used, Form::Before)? {
             self.method.line(line);
         }
+        self.take(&takes)
+    }
+
+    fn take(&mut self, takes: &[&Place]) -> Result<()> {
         if !takes.is_empty() {
             // What a statement before took and did not carry, as it ended with an error.
             self.method.line("Cobol.carried();");
@@ -372,8 +363,41 @@ impl Translator<'_> {
         Ok(())
     }
 
+    /// Before a part of a statement whose operations have looks of their own: takes the marks which its moves [carry](Self::carry_part).
+    pub(crate) fn take_marks(&mut self, s: &Rc<Tree>, part: &[&Operation]) -> Result<()> {
+        if !self.tracks_undefined() || !carries_in(s) || !self.is_followed(s) {
+            return Ok(());
+        }
+        let takes: Vec<&Place> = part.iter().filter(|o| !crate::held::is_mark(o)).filter_map(|o| self.carried(o)).collect();
+        self.take(&takes)
+    }
+
+    /// Whether the marks of all operations of a statement are followed, so that a move can carry them.
+    fn is_followed(&self, s: &Rc<Tree>) -> bool {
+        self.operations(s).iter().all(|o| undefined::is_followed(o) && !matches!(o, Operation::Read { .. }))
+    }
+
+    /// Before or after a statement which puts something into a place: its marks are forgotten.
+    fn defines(&mut self, p: &Place, form: Form) -> Result<()> {
+        let owner = self.owner();
+        if let Some(line) = self.look_at_bytes(Bytes::Defines, form, p, &owner, |t| t.watched_area(p))? {
+            self.method.line(line);
+        }
+        Ok(())
+    }
+
+    /// Whether the bytes of a place which this operation uses are looked at when a receiver has its turn. One which `undefined::used` made is
+    /// the beginning of what a MOVE sends.
+    fn waits_for_turn(&self, o: &Operation, p: &Cow<Place>) -> bool {
+        match (p, o) {
+            (Cow::Borrowed(p), _) => self.waits(o, p),
+            (Cow::Owned(_), Operation::Move { from: Operand::Item(from), .. }) => self.waits(o, from),
+            (Cow::Owned(_), _) => false,
+        }
+    }
+
     /// The sending item of a MOVE which carries the marks of its bytes, if it can have some.
-    fn carried<'o>(&self, o: &'o Operation) -> Option<&'o Place> {
+    pub(crate) fn carried<'o>(&self, o: &'o Operation) -> Option<&'o Place> {
         match o {
             Operation::Move { from: Operand::Item(from), to } if undefined::carries(self.ir, from, to) && undefined::is_watched(self.ir, from) => Some(from),
             _ => None,
@@ -406,9 +430,9 @@ impl Translator<'_> {
         }
         let operations = self.operations(s);
         // [MF] RETURN-CODE has a new number: the area beside it has no bytes whose change would tell that.
-        if self.ir.follows_statuses && operations.iter().flat_map(|o| changed(o)).any(|p| p.item.is_none() && p.name == "RETURN-CODE") {
-            self.uses_return_code = true;
-            self.method.line(format!("Cobol.defines({});", crate::library::CODE_MARKS));
+        let code = operations.iter().flat_map(|o| changed(o)).find(|p| p.item.is_none() && p.name == "RETURN-CODE");
+        if let Some(code) = code.filter(|_| self.ir.follows_statuses) {
+            self.defines(code, Form::There)?;
         }
         for o in &operations {
             if let Operation::Fill { to, pieces } = o {
@@ -418,13 +442,12 @@ impl Translator<'_> {
                         let list: Vec<String> = pieces.iter().flat_map(|(off, bytes)| [off.to_string(), bytes.len().to_string()]).collect();
                         self.method.line(format!("Cobol.initialized({area}, new int[]{{{}}});", list.join(", ")));
                     } else {
-                        self.method.line(format!("Cobol.defines({area});"));
+                        self.defines(to, Form::There)?;
                     }
                 }
             }
         }
-        let is_followed = operations.iter().all(|o| undefined::is_followed(o) && !matches!(o, Operation::Read { .. }));
-        if !carries_in(s) || is_write(s) || !is_followed {
+        if !carries_in(s) || is_write(s) || !self.is_followed(s) {
             return Ok(());
         }
         // Those of the parts before the last one are carried already ([`Translator::carry_part`]).
