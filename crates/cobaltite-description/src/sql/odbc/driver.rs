@@ -11,7 +11,7 @@ use odbc_sys::{
 };
 
 use super::{
-    typed, CallText, Called, Changes, Column, ColumnKind, Concurrent, Declared, Described, Diagnostic, Fitting, Gave, Given, Known, Odbc, OdbcError, Odbced, Opening, Orientation, Own, Param, Raw,
+    numeric_precision, typed, CallText, Called, Changes, Column, ColumnKind, Concurrent, CursorColumns, Declared, Described, Diagnostic, Fitting, Gave, Given, Known, Odbc, OdbcError, Odbced, Opening, Orientation, Own, Param, Raw,
     Receiving, Routine, Scrolling, Waits, Way,
 };
 
@@ -103,7 +103,30 @@ struct Cursor {
     at_end: bool,
     /// The row with what comes back of a call at PostgreSQL.
     own: Option<OwnRow>,
+    /// The first sizes of the columns of the result set which it is on, with PostgreSQL ([`Driver::first_sizes`]).
+    first: Option<FirstSizes>,
+    /// Whether it was opened with a concurrency, for which the driver may have described the columns itself.
+    concurrent: bool,
 }
+
+/// What [`Driver::first_sizes`] found.
+#[derive(Clone, Debug)]
+struct FirstSizes {
+    /// The size of each column, 0 for one of a type which has a size and none declared; `None` where an attribute or a column
+    /// gave an error.
+    sizes: Option<Vec<u64>>,
+    /// The `UnknownSizes` of the connection.
+    unknown_sizes: Option<i32>,
+    /// Whether the driver may have described the columns itself before.
+    parses: bool,
+}
+
+/// SQL_ATTR_PGOPT_PARSE and SQL_ATTR_PGOPT_UNKNOWNSIZES of psqlODBC: `Parse` and `UnknownSizes` of the connection string
+/// (pgapifunc.h of psqlODBC).
+const PGOPT_PARSE: ConnectionAttribute = ConnectionAttribute(65538);
+const PGOPT_UNKNOWNSIZES: ConnectionAttribute = ConnectionAttribute(65542);
+/// SQL_IS_INTEGER, the length of an attribute of a driver which is an integer (SQLSetConnectAttr, ODBC 3 reference).
+const IS_INTEGER: i32 = -6;
 
 /// The row in which PostgreSQL gives the values which come back of a call ([`CallText::for_postgresql`]): the only one of its
 /// result.
@@ -373,6 +396,11 @@ impl Driver {
             return Err(OdbcError::Driver(diagnostics(HandleType::Dbc, dbc.as_handle())));
         }
         Ok((handle.as_hstmt(), name))
+    }
+
+    /// The connection of this name where the server is PostgreSQL.
+    fn postgresql_at(&self, name: &str) -> Option<HDbc> {
+        (self.server == crate::Server::PostgreSql).then(|| self.connections.get(name).copied()).flatten()
     }
 
     /// Sets the QUERYTIME of SET OPTION on a statement handle: SQL_ATTR_QUERY_TIMEOUT, the seconds to wait for the
@@ -667,6 +695,78 @@ impl Driver {
         Ok(kinds)
     }
 
+    /// The columns 1 to `count` of the result set of a prepared or executed statement, as SQLDescribeCol gives them.
+    fn described_columns(statement: HStmt, count: usize) -> Odbced<Vec<Described>> {
+        let mut columns = Vec::with_capacity(count);
+        for column in 1..=count as u16 {
+            let mut name = [0u8; 256];
+            let (mut name_length, mut sql_type, mut size, mut digits, mut nullable) = (0i16, SqlDataType::UNKNOWN_TYPE, 0 as ULen, 0i16, Nullability::UNKNOWN);
+            // SAFETY: a prepared or executed statement; the buffers are as long as is passed.
+            let r = unsafe { odbc_sys::SQLDescribeCol(statement, column, name.as_mut_ptr(), name.len() as i16, &mut name_length, &mut sql_type, &mut size, &mut digits, &mut nullable) };
+            checked(r, HandleType::Stmt, statement.as_handle())?;
+            let length = (name_length.max(0) as usize).min(name.len());
+            columns.push(Described {
+                name: String::from_utf8_lossy(&name[..length]).into_owned(),
+                sql_type: sql_type.0,
+                size: size as u64,
+                digits,
+                nullable: if nullable == Nullability::NULLABLE {
+                    Some(true)
+                } else if nullable == Nullability::NO_NULLS {
+                    Some(false)
+                } else {
+                    None
+                },
+            });
+        }
+        Ok(columns)
+    }
+
+    /// The size of each column of the result set of an executed statement, asked for with nothing else: psqlODBC keeps the
+    /// description of a column of a table from the first question for its type or whether it can be NULL.
+    fn sizes_of(statement: HStmt) -> Odbced<Vec<u64>> {
+        let mut count = 0i16;
+        // SAFETY: an executed statement.
+        checked(unsafe { odbc_sys::SQLNumResultCols(statement, &mut count) }, HandleType::Stmt, statement.as_handle())?;
+        let mut sizes = Vec::new();
+        for column in 1..=count.max(0) as u16 {
+            let mut size = 0 as ULen;
+            // SAFETY: a null pointer for what is not asked for ("SQLDescribeCol", ODBC 3 reference).
+            let r = unsafe { odbc_sys::SQLDescribeCol(statement, column, null_mut(), 0, null_mut(), null_mut(), &mut size, null_mut(), null_mut()) };
+            checked(r, HandleType::Stmt, statement.as_handle())?;
+            sizes.push(size as u64);
+        }
+        Ok(sizes)
+    }
+
+    /// An integer attribute of psqlODBC of a connection, `None` where the driver does not give it.
+    fn attribute_of(connection: HDbc, attribute: ConnectionAttribute) -> Option<i32> {
+        let mut value = 0i32;
+        // SAFETY: the buffer is an i32, as SQL_IS_INTEGER says.
+        let r = unsafe { odbc_sys::SQLGetConnectAttr(connection, attribute, &mut value as *mut i32 as Pointer, IS_INTEGER, null_mut()) };
+        succeeded(r).then_some(value)
+    }
+
+    /// The first sizes of the columns of the result set which an executed statement of PostgreSQL is on, before any other
+    /// SQLDescribeCol of it: with `UnknownSizes` 1 a NUMERIC without a declared precision has the size 0, and a declared one
+    /// its own (`getNumericColumnSizeX` of psqlODBC), which nothing else of the driver tells apart. Nothing goes to the server.
+    /// An error of the question is none of the statement; one of setting `UnknownSizes` back is, as the connection would go
+    /// on with another setting.
+    fn first_sizes(statement: HStmt, connection: HDbc, concurrent: bool) -> Odbced<FirstSizes> {
+        let unknown_sizes = Driver::attribute_of(connection, PGOPT_UNKNOWNSIZES);
+        let parses = concurrent || Driver::attribute_of(connection, PGOPT_PARSE) != Some(0);
+        let none = FirstSizes { sizes: None, unknown_sizes, parses };
+        let Some(before) = unknown_sizes else { return Ok(none) };
+        // No way out between this and where it is set back.
+        // SAFETY: an open connection; the value is an integer passed as the pointer.
+        let set = unsafe { odbc_sys::SQLSetConnectAttr(connection, PGOPT_UNKNOWNSIZES, 1 as Pointer, IS_INTEGER) };
+        let sizes = if succeeded(set) { Driver::sizes_of(statement).ok() } else { None };
+        // SAFETY: the same.
+        let back = unsafe { odbc_sys::SQLSetConnectAttr(connection, PGOPT_UNKNOWNSIZES, before as isize as Pointer, IS_INTEGER) };
+        checked(back, HandleType::Dbc, connection.as_handle())?;
+        Ok(FirstSizes { sizes, ..none })
+    }
+
     /// The rows of the result set which a statement is on: 0, 1, or more. SQLRowCount tells it of some drivers, which may
     /// have read the row of the parameters already; of the others at most two rows are read.
     fn rows_of(statement: HStmt) -> Odbced<i64> {
@@ -688,18 +788,20 @@ impl Driver {
     /// The kinds of the columns of the first result with columns from the one which a statement is on, after `called` of the
     /// call of ODBC which came to it: a result without columns is the count of rows of a statement in the procedure or
     /// the batch ("SQLMoreResults", ODBC 3 reference), not a result set. No kinds, and [`Called::no_data`], after the last.
-    fn at_result_set(statement: HStmt, mut called: Called) -> Odbced<(Vec<ColumnKind>, Called)> {
+    /// The first sizes of its columns with `postgresql`, the connection there and whether the cursor has a concurrency.
+    fn at_result_set(statement: HStmt, mut called: Called, postgresql: Option<(HDbc, bool)>) -> Odbced<(Vec<ColumnKind>, Option<FirstSizes>, Called)> {
         while !called.no_data {
+            let first = postgresql.map(|(dbc, concurrent)| Driver::first_sizes(statement, dbc, concurrent)).transpose()?;
             let kinds = Driver::kinds_of(statement)?;
             if !kinds.is_empty() {
-                return Ok((kinds, called));
+                return Ok((kinds, first, called));
             }
             // SAFETY: an executed statement.
             let more = checked(unsafe { odbc_sys::SQLMoreResults(statement) }, HandleType::Stmt, statement.as_handle())?;
             called.warnings.extend(more.warnings);
             called.no_data = more.no_data;
         }
-        Ok((Vec::new(), called))
+        Ok((Vec::new(), None, called))
     }
 
     /// What a call of a stored procedure gave which a statement executed, `called` of the last call of ODBC, after the rest
@@ -748,12 +850,17 @@ impl Driver {
     fn opened(&mut self, cursor: &str, text: &str, params: &[Param], how: Option<&Opening>, receiving: &[Option<(Receiving, bool)>], is_call: bool) -> Odbced<Called> {
         self.close(cursor);
         let (statement, connection, bound, done) = self.executed_as(text, params, how, receiving)?;
+        let concurrent = how.is_some_and(|h| h.concurrency.is_some());
+        let postgresql = self.postgresql_at(&connection).map(|dbc| (dbc, concurrent));
         let first = match is_call {
             // Without a result set the call is done all the same: only the cursor has no rows.
-            true => Driver::at_result_set(statement, done.clone()).map(|(kinds, c)| (kinds, Called { no_data: done.no_data, ..c.clone() }, c.no_data)),
-            false => Driver::kinds_of(statement).map(|kinds| (kinds, done, false)),
+            true => Driver::at_result_set(statement, done.clone(), postgresql).map(|(kinds, first, c)| (kinds, first, Called { no_data: done.no_data, ..c.clone() }, c.no_data)),
+            false => postgresql
+                .map(|(dbc, concurrent)| Driver::first_sizes(statement, dbc, concurrent))
+                .transpose()
+                .and_then(|first| Driver::kinds_of(statement).map(|kinds| (kinds, first, done, false))),
         };
-        let (kinds, done, at_end) = match first {
+        let (kinds, first, done, at_end) = match first {
             Ok(first) => first,
             Err(e) => {
                 // SAFETY: not used again.
@@ -763,7 +870,7 @@ impl Driver {
         };
         self.touch(&connection);
         let first_kinds = kinds.clone();
-        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, first_kinds, doubles: Vec::new(), params: bound, receiving: receiving.to_vec(), at_end, own: None });
+        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, first_kinds, doubles: Vec::new(), params: bound, receiving: receiving.to_vec(), at_end, own: None, first, concurrent });
         Ok(done)
     }
 
@@ -1205,6 +1312,7 @@ impl Odbc for Driver {
     }
 
     fn next_results(&mut self, cursor: &str) -> Odbced<Called> {
+        let postgresql = self.cursors.get(cursor).and_then(|c| Some((self.postgresql_at(&c.connection)?, c.concurrent)));
         let Some(c) = self.cursors.get_mut(cursor) else {
             return Err(OdbcError::Refused(format!("the cursor {cursor} is not open")));
         };
@@ -1216,10 +1324,11 @@ impl Odbc for Driver {
             true => Called { no_data: true, ..Called::default() },
             false => checked(unsafe { odbc_sys::SQLMoreResults(c.statement) }, HandleType::Stmt, c.statement.as_handle())?,
         };
-        let (kinds, done) = Driver::at_result_set(c.statement, done)?;
+        let (kinds, first, done) = Driver::at_result_set(c.statement, done, postgresql)?;
         c.doubles.clear();
         c.at_end = done.no_data;
         c.kinds = kinds;
+        c.first = first;
         Ok(done)
     }
 
@@ -1384,30 +1493,26 @@ impl Odbc for Driver {
         let Some(p) = self.prepared.get(name) else {
             return Err(OdbcError::Refused(format!("the statement {name} is not prepared")));
         };
-        let statement = p.statement;
-        let mut columns = Vec::with_capacity(p.columns);
-        for column in 1..=p.columns as u16 {
-            let mut name = [0u8; 256];
-            let (mut name_length, mut sql_type, mut size, mut digits, mut nullable) = (0i16, SqlDataType::UNKNOWN_TYPE, 0 as ULen, 0i16, Nullability::UNKNOWN);
-            // SAFETY: a prepared statement; the buffers are as long as is passed.
-            let r = unsafe { odbc_sys::SQLDescribeCol(statement, column, name.as_mut_ptr(), name.len() as i16, &mut name_length, &mut sql_type, &mut size, &mut digits, &mut nullable) };
-            checked(r, HandleType::Stmt, statement.as_handle())?;
-            let length = (name_length.max(0) as usize).min(name.len());
-            columns.push(Described {
-                name: String::from_utf8_lossy(&name[..length]).into_owned(),
-                sql_type: sql_type.0,
-                size: size as u64,
-                digits,
-                nullable: if nullable == Nullability::NULLABLE {
-                    Some(true)
-                } else if nullable == Nullability::NO_NULLS {
-                    Some(false)
-                } else {
-                    None
-                },
-            });
+        Driver::described_columns(p.statement, p.columns)
+    }
+
+    fn described_cursor(&self, cursor: &str) -> Odbced<CursorColumns> {
+        let Some(c) = self.cursors.get(cursor) else {
+            return Err(OdbcError::Refused(format!("the cursor {cursor} is not open")));
+        };
+        if c.at_end || c.kinds.is_empty() {
+            return Ok(CursorColumns::NoResultSet);
         }
-        Ok(columns)
+        if c.own.is_some() {
+            return Ok(CursorColumns::RowOfCall);
+        }
+        let columns = Driver::described_columns(c.statement, c.kinds.len())?;
+        let precision = |i: usize, d: &Described| {
+            let size = c.first.as_ref().and_then(|f| f.sizes.as_ref()?.get(i).copied());
+            let unknown_sizes = c.first.as_ref().and_then(|f| f.unknown_sizes);
+            numeric_precision(self.server, d.sql_type, d.size, size, unknown_sizes, c.first.as_ref().is_none_or(|f| f.parses))
+        };
+        Ok(CursorColumns::Columns(columns.into_iter().enumerate().map(|(i, d)| (precision(i, &d), d)).map(|(p, d)| (d, p)).collect()))
     }
 
     fn described_params(&self, name: &str) -> Odbced<Vec<Described>> {
@@ -1508,6 +1613,7 @@ fn kept_as_asked(asked: &[(usize, &str)], read: &[Result<usize, i16>]) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
 
     /// The attributes of a cursor read back after all are set (DECLARE CURSOR vrs1742952484075, BEHAVIOR
     /// HRDBRHSQLO08): all as asked open the cursor; one which the driver changed, or could not read, is

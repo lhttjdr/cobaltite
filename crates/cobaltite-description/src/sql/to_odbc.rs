@@ -4,11 +4,11 @@
 //! ROLLBACK, SET CONNECTION, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the
 //! cursors of a query, with FETCH NEXT, PRIOR, FIRST and LAST of those which scroll; of dynamic SQL
 //! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries; CALL and
-//! EXECSP of stored procedures, the cursors of their result sets, and GET NEXT RESULT SET; and SET OPTION,
+//! EXECSP of stored procedures, the cursors of their result sets, GET NEXT RESULT SET and DESCRIBE CURSOR; and SET OPTION,
 //! SET :h = CURRENT CONNECTION and CURRENT DATABASE, SET TRACELEVEL and GET DIAGNOSTICS. The others are refused.
 
 use super::database::bound_odbc as bound;
-use super::odbc::{self, Called, Changes, Column, ColumnKind, Concurrent, Connect, Diagnostic, OdbcError, Opening, Orientation, Param, Raw, Receiving, Reset, Scrolling, Way};
+use super::odbc::{self, Called, Changes, Column, ColumnKind, Concurrent, Connect, CursorColumns, Diagnostic, OdbcError, Opening, Orientation, Param, Precision, Raw, Receiving, Reset, Scrolling, Way};
 use super::*;
 use crate::Datetime;
 use cobaltite_rules::options::{Concurrency, CursorType, PicxBinding};
@@ -410,6 +410,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
                 }
                 let columns = self.sqlda_columns(s, &key, *bind)?;
+                let mut answer = Answer::of_database(None, Vec::new(), Ending::default());
+                answer.columns = Some(columns);
+                Ok(answer)
+            }
+            // DESCRIBE CURSOR: "describes the result set for an open cursor" (DESCRIBE, elf1742952514882 of Enterprise Developer 12.0),
+            // that of the handle of the cursor: its text may be prepared again since, and GET NEXT RESULT SET gives it another one.
+            SqlAction::DescribeCursor { .. } => {
+                if let Some(why) = self.not_described(s) {
+                    return wrong(why);
+                }
+                let (name, cursor) = (&self.cursor().name, cursor.expect("it is a cursor"));
+                let db = self.session.odbc.as_deref().expect("it is opened");
+                let columns = match self.told(s, db.described_cursor(&cursor), "SQLDescribeCol")? {
+                    CursorColumns::NoResultSet => {
+                        return wrong(format!("not supported: DESCRIBE CURSOR of the cursor {name}, which has no result set, as the page describes the result set of an open cursor (elf1742952514882): {text}"));
+                    }
+                    CursorColumns::RowOfCall => {
+                        return refuse(&format!("DESCRIBE CURSOR of the cursor {name} of a stored procedure whose OUT parameters PostgreSQL gives as its row"));
+                    }
+                    CursorColumns::Columns(columns) => self.columns_of(s, columns, false)?,
+                };
                 let mut answer = Answer::of_database(None, Vec::new(), Ending::default());
                 answer.columns = Some(columns);
                 Ok(answer)
@@ -1609,23 +1630,38 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// left open as well (USQ074); accepted, it is the position of the parameter, as SQLNAMEC of a
     /// derived column is (HRDBRHESQL18).
     fn sqlda_columns(&self, s: &Sql<M::Place>, key: &str, bind: bool) -> Done<Vec<crate::Column>> {
-        let text = short(&s.text);
         let db = self.session.odbc.as_deref().expect("it is opened");
-        let (described, call) = if bind { (db.described_params(key), "SQLDescribeParam") } else { (db.described(key), "SQLDescribeCol") };
-        let described = match described {
+        let described = match bind {
             // A parameter has no name: the messages name it by its position.
-            Ok(d) if bind => d.into_iter().enumerate().map(|(i, c)| odbc::Described { name: format!("parameter {}", i + 1), ..c }).collect(),
-            Ok(d) => d,
-            Err(OdbcError::Refused(why)) => return wrong(format!("not supported: {why}: {text}")),
-            Err(OdbcError::Environment(why)) => return wrong(format!("{why}: {text}")),
+            true => self.told(s, db.described_params(key), "SQLDescribeParam")?.into_iter().enumerate().map(|(i, c)| odbc::Described { name: format!("parameter {}", i + 1), ..c }).collect(),
+            false => self.told(s, db.described(key), "SQLDescribeCol")?,
+        };
+        self.columns_of(s, described.into_iter().map(|d| (d, Precision::Declared)).collect(), bind)
+    }
+
+    /// What `call` of the driver gave for a DESCRIBE, or the message for its error.
+    fn told<T>(&self, s: &Sql<M::Place>, described: odbc::Odbced<T>, call: &str) -> Done<T> {
+        let text = short(&s.text);
+        match described {
+            Ok(d) => Ok(d),
+            Err(OdbcError::Refused(why)) => wrong(format!("not supported: {why}: {text}")),
+            Err(OdbcError::Environment(why)) => wrong(format!("{why}: {text}")),
             // SQLDescribeCol or SQLDescribeParam of a statement which SQLPrepare took: no driver here
             // fails it, so no test reaches this. "Few drivers fully implement the ODBC calls necessary
             // for DESCRIBE BIND VARIABLES" (HRDBRHESQL0C of Visual COBOL 11.0, English).
             Err(OdbcError::Driver(d)) => {
                 let why = d.first().map_or("without a diagnostic record".to_string(), |d| format!("with SQLSTATE {}, {}", d.state, d.message));
-                return wrong(format!("not supported with a database through ODBC yet: DESCRIBE which {call} of the driver refused ({why}): {text}"));
+                wrong(format!("not supported with a database through ODBC yet: DESCRIBE which {call} of the driver refused ({why}): {text}"))
             }
-        };
+        }
+    }
+
+    /// The columns of an SQLDA of what the driver described ([`Self::sqlda_columns`]); `bind`: they are parameters. The precision of a
+    /// NUMERIC which has none declared, or of which the driver does not tell, is left open too (USQ074), as SQLLEN has "the
+    /// precision and the scale" of the result (BKDBDBDATAS022).
+    fn columns_of(&self, s: &Sql<M::Place>, described: Vec<(odbc::Described, Precision)>, bind: bool) -> Done<Vec<crate::Column>> {
+        let text = short(&s.text);
+        let (described, precisions): (Vec<_>, Vec<_>) = described.into_iter().unzip();
         let o = s.open_esql.unwrap_or_default();
         let is_datetime = |c: &odbc::Described| matches!(c.sql_type, 91 | 9 | 92 | 10 | 93 | 11);
         let dt_char = match o.describe_dt_char {
@@ -1646,7 +1682,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for c in &described {
             sqlvars.push(odbc::sqlvar_of(c, dt_char, o.describe_varchar49).or_else(|why| wrong(format!("{why}: {text}")))?);
         }
-        let mut open: Vec<&str> = sqlvars.iter().flat_map(|v| v.open.iter().map(String::as_str)).collect();
+        let numeric = |name: &str, which: &str, how: &str| {
+            format!("the precision and the scale of the NUMERIC column {name}, {which}, as the driver gives its default or that of the rows read so far and SQLLEN has those of the result (BKDBDBDATAS022); a CAST in the query to a NUMERIC with {how} settles it")
+        };
+        let numerics: Vec<String> = described
+            .iter()
+            .zip(precisions)
+            .filter_map(|(d, precision)| match precision {
+                Precision::Declared => None,
+                Precision::None => Some(numeric(&d.name, "which has none declared", "a precision and a scale which hold its values")),
+                Precision::NotKnown => Some(numeric(&d.name, "of which the driver does not tell whether they are declared", "a precision below 28, without UnknownSizes in the connection string,")),
+            })
+            .collect();
+        let mut open: Vec<&str> = sqlvars.iter().flat_map(|v| v.open.iter()).chain(&numerics).map(String::as_str).collect();
         if bind && !described.is_empty() {
             open.push("SQLNAME of an input parameter of DESCRIBE BIND VARIABLES FOR, which no page gives (HRDBRHESQL0C, HRDBRHESQL18)");
         }

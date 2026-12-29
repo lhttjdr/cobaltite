@@ -1123,6 +1123,9 @@ pub trait Odbc {
     /// The columns of the result set of the statement prepared as `name`, as SQLDescribeCol gives
     /// them, for DESCRIBE and PREPARE INTO.
     fn described(&self, name: &str) -> Odbced<Vec<Described>>;
+    /// The columns of the result set which an open cursor is on, as SQLDescribeCol gives them, for DESCRIBE CURSOR. The cursor is not
+    /// moved, and no text goes to the server.
+    fn described_cursor(&self, cursor: &str) -> Odbced<CursorColumns>;
     /// The parameters of the statement prepared as `name`, as SQLNumParams and SQLDescribeParam
     /// give them, without names, for DESCRIBE BIND VARIABLES FOR.
     fn described_params(&self, name: &str) -> Odbced<Vec<Described>>;
@@ -1256,6 +1259,45 @@ pub struct Described {
     pub size: u64,
     pub digits: i16,
     pub nullable: Option<bool>,
+}
+
+/// What [`Odbc::described_cursor`] gives.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CursorColumns {
+    /// The cursor has no result set: a call which gives none, or after the last GET NEXT RESULT SET.
+    NoResultSet,
+    /// PostgreSQL gives the OUT parameters of its call as the row.
+    RowOfCall,
+    Columns(Vec<(Described, Precision)>),
+}
+
+/// Whether the precision and the scale which SQLDescribeCol gives for a column are declared ones.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Precision {
+    /// They are, or it is no NUMERIC of PostgreSQL.
+    Declared,
+    /// None is declared: they are the default of the driver, or of the rows read so far.
+    None,
+    /// The driver does not tell.
+    NotKnown,
+}
+
+/// Whether a NUMERIC (SQL type 2 or 3) of PostgreSQL has a declared precision. `now`: its size as SQLDescribeCol gives it; `first`:
+/// the one which it gave first with `UnknownSizes` 1 (`Driver::first_sizes`), if it did; `unknown_sizes`: that of the connection, if
+/// it is known; `parses`: the driver may have described the columns itself before, by its catalog, where one without a precision has
+/// its default, 28 (`getNumericColumnSizeX` of psqlODBC).
+pub fn numeric_precision(server: crate::Server, sql_type: i16, now: u64, first: Option<u64>, unknown_sizes: Option<i32>, parses: bool) -> Precision {
+    const DEFAULT: u64 = 28;
+    if server != crate::Server::PostgreSql || !matches!(sql_type, 2 | 3) {
+        return Precision::Declared;
+    }
+    match first {
+        Some(0) => Precision::None,
+        Some(DEFAULT) if parses => Precision::NotKnown,
+        Some(_) => Precision::Declared,
+        None if unknown_sizes != Some(0) || now == 0 || now >= DEFAULT => Precision::NotKnown,
+        None => Precision::Declared,
+    }
 }
 
 /// Whether a parameter of this SQL type is a binary one: SQL_BINARY, SQL_VARBINARY and SQL_LONGVARBINARY; `None` for a type
@@ -1816,6 +1858,37 @@ pub fn no_default() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// SQLLEN of a NUMERIC has "the precision and the scale" of the result (DESCRIBE statement, BKDBDBDATAS022 of Visual COBOL 11.0):
+    /// which size of psqlODBC is a declared precision, by each line of the table in design/openesql-describe-cursor.md.
+    #[test]
+    fn precision_of_a_numeric_through_odbc_bkdbdbdatas022() {
+        let pg = |sql_type, now, first, unknown_sizes, parses| numeric_precision(crate::Server::PostgreSql, sql_type, now, first, unknown_sizes, parses);
+        for sql_type in [2, 3] {
+            for parses in [false, true] {
+                assert_eq!(pg(sql_type, 28, Some(0), Some(0), parses), Precision::None);
+                for declared in [7, 40] {
+                    assert_eq!(pg(sql_type, declared, Some(declared), Some(0), parses), Precision::Declared);
+                }
+                for (unknown_sizes, now, expected) in [
+                    (Some(0), 0, Precision::NotKnown),
+                    (Some(0), 7, Precision::Declared),
+                    (Some(0), 27, Precision::Declared),
+                    (Some(0), 28, Precision::NotKnown),
+                    (Some(0), 40, Precision::NotKnown),
+                    (Some(1), 7, Precision::NotKnown),
+                    (Some(2), 7, Precision::NotKnown),
+                    (None, 7, Precision::NotKnown),
+                ] {
+                    assert_eq!(pg(sql_type, now, None, unknown_sizes, parses), expected, "{unknown_sizes:?} {now}");
+                }
+            }
+            assert_eq!(pg(sql_type, 28, Some(28), Some(0), false), Precision::Declared);
+            assert_eq!(pg(sql_type, 28, Some(28), Some(0), true), Precision::NotKnown);
+            assert_eq!(numeric_precision(crate::Server::Db2, sql_type, 28, None, None, true), Precision::Declared);
+        }
+        assert_eq!(pg(4, 0, Some(0), Some(0), true), Precision::Declared);
+    }
 
     /// What the driver answers when it is asked for the types of the parameters of a statement: an error of the server for the
     /// statement is the statement's (SQLCODE -10000 with its SQLSTATE, hqm1742952528237 of Visual COBOL 12.0), one of the driver

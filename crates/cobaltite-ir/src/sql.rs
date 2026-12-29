@@ -355,7 +355,6 @@ fn refused_in_open_esql(s: &Rc<Tree>, o: OpenEsqlOptions) -> Option<String> {
             page("the pages tell where the rows of OUTPUT go only for INTO and a cursor", "INTO, DECLARE CURSOR")
         }
         _ if s.child_named("prompt").is_some_and(|p| !words(p).contains(&"NO".to_string())) => page("WITH PROMPT asks for what the connection needs in a dialog", "CONNECT"),
-        _ if name == "describeStatement" && s.has_child("cursorName") => Some("as the SQLDA of OpenESQL is not executed".into()),
         _ if s.child_named("cursorScrolling").is_some_and(|c| words(c) == ["DATASET"]) => page("DATASET is only for the OpenESQL Managed Runtime", "DECLARE CURSOR"),
         // With BEHAVIOR=UNOPTIMIZED, and only then, it chooses at run time whether the cursors declared after it
         // scroll (SET SCROLLOPTION, HRDBRHESQL0Y), which is fixed here when they are declared.
@@ -961,8 +960,14 @@ impl Lowerer<'_> {
                 if describes_ansi.is_none() && describes_oracle.is_none() && (is_input || describes.is_none()) {
                     return unsupported(&s);
                 }
-                let Some(name) = below(&s, "statementName") else { return unsupported(&s) };
-                SqlAction::Describe { name: upper(&name).replace(' ', ""), bind: describes_bind }
+                // DESCRIBE CURSOR of OpenESQL has the name of a cursor, not of a statement (elf1742952514882).
+                if s.has_child("cursorName") {
+                    SqlAction::DescribeCursor { cursor: self.cursor(&s)? }
+                } else if let Some(name) = below(&s, "statementName") {
+                    SqlAction::Describe { name: upper(&name).replace(' ', ""), bind: describes_bind }
+                } else {
+                    return unsupported(&s);
+                }
             }
             "allocateDescriptorStatement" => SqlAction::AllocateDescriptor { name: self.ansi_descriptor(&s)?, most: self.ansi_most(&s)?, array },
             "deallocateDescriptorStatement" => SqlAction::DeallocateDescriptor { name: self.ansi_descriptor(&s)? },
@@ -2696,6 +2701,9 @@ impl Lowerer<'_> {
         }
         if let (Some(at), SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) = (&own, action) {
             return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
+        }
+        if let (Some(at), SqlAction::DescribeCursor { .. }) = (&own, action) {
+            return error(at, "DESCRIBE CURSOR has no AT in its syntax (elf1742952514882): the cursor is at the database of its DECLARE");
         }
         let declared = match action {
             SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => self.prepared_at(name, s)?,

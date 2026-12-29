@@ -256,7 +256,6 @@ strict モードは、PL/SQL の式の中（SQL 文の外）のこうした関�
 
 - ダイアログで尋ねる `WITH PROMPT`。
 - OpenESQL Managed Runtime だけの `DATASET`。
-- OpenESQL の SQLDA を実行しないため `DESCRIBE CURSOR`。
 
 これらについてウェブで検索しました（2026-12-17）：
 

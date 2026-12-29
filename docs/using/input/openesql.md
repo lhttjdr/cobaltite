@@ -83,6 +83,35 @@ A cursor of several queries, each followed by `;`, gives a result set for each (
 whole text of the queries, as `"SELECT A FROM T; SELECT B FROM U;"`; the answer of its `OPEN` has the first result
 set in `rows`, and the others in `result-sets`.
 
+## DESCRIBE CURSOR
+
+`DESCRIBE CURSOR C1 INTO :SQLDA` puts the columns of the result set of an open cursor into the SQLDA (elf1742952514882 of Enterprise Developer 12.0). With the answers of a description the columns are in an answer with `columns` for the query of the cursor, as for `DESCRIBE` of a statement:
+
+```toml
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"
+rows = [["ANN", 1.5], ["BOB", 2]]
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"
+columns = [
+  { name = "NAME", type = 452, length = 5, ccsid = 1208 },
+  { name = "PRICE", type = 485, length = [7, 2] },
+]
+```
+
+- `OPEN` takes the answer with `rows` and `DESCRIBE CURSOR` the one with `columns`. An answer is for one statement; `repeat = true` makes it for more, also for `DESCRIBE S1` and `DESCRIBE CURSOR C1` of one text.
+- A cursor declared `AT DB1` has `AT DB1` before the query, as in the answer for `OPEN`.
+- The text of a prepared statement is the one at `OPEN`, also after another `PREPARE` of the name.
+- After `GET NEXT RESULT SET` the columns of the query are not taken, as they are those of the first result set. Give the statement an answer of its own: `statement = "DESCRIBE CURSOR C1 INTO :SQLDA"`.
+- A cursor which is not open for certain stops the run, with `ANSI92ENTRY` too: the page describes "the name of an open cursor" and gives no SQLCODE for another. So does one which `COMMIT`, the commit of autocommit mode, or the end of its connection closed or may have closed. An answer for the statement itself gives it.
+- After the last connection ended it gets -19701.
+- Refused before the program runs: `AT` before the statement, which its syntax does not have, and a cursor without a `DECLARE`.
+
+**Who is affected**: programs with `DESCRIBE CURSOR`, which are refused as a whole without it. They run, and need the answer with `columns`.
+
+Tests: `describe_cursor_of_open_esql_elf1742952514882`, `answers_for_describe_cursor_elf1742952514882_qez1742952484255`, `describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`, `describe_cursor_example_of_the_guide_elf1742952514882`; compiled: `sql-describe-cursor-mf.cbl`. Through a database see [below](#a-database-through-odbc).
+
 ## Connections, cursors and other-sql
 
 With the answers of a description a connection which ends takes its cursors with it, and a statement which cannot succeed gets no 0 from `other-sql` (Visual COBOL and Enterprise Developer 12.0).
@@ -459,7 +488,7 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
     - `ERRORMAP` maps each record of the driver as it maps the SQLCA, and `~` makes `MESSAGE_TEXT` spaces (SQL Error Mapping, rzl1742952189757).
     - `ROW_NUMBER`, `DB2_ROW_NUMBER` and `COLUMN_NUMBER` are the row and the column of the record: those of the driver (`SQL_DIAG_ROW_NUMBER`, `SQL_DIAG_COLUMN_NUMBER`), and for host tables, which are executed set by set, the element. A record which has none is the point `USQ101`: refused by default and at `measured`; `unguaranteed` gives the numbers of ODBC, -1 for none and -2 for not known, with a warning.
     - What the page leaves open, also `WHENEVER` after it for the condition which the statement before it met, is the point `USQ092` ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)), refused at every level.
-  - After `RESET` or `DISCONNECT` of the current connection while others are still open, no page says which one is then current, if any. A statement, and `RESET` or `DISCONNECT` of the current one, are then the point `USQ130`, refused until `SET CONNECTION` chooses one (below). `FETCH`, `CLOSE` and `GET NEXT RESULT SET` go to the connection of their cursor, so they run for a cursor of a connection which is left.
+  - After `RESET` or `DISCONNECT` of the current connection while others are still open, no page says which one is then current, if any. A statement, and `RESET` or `DISCONNECT` of the current one, are then the point `USQ130`, refused until `SET CONNECTION` chooses one (below). `FETCH`, `CLOSE`, `GET NEXT RESULT SET` and `DESCRIBE CURSOR` go to the connection of their cursor, so they run for a cursor of a connection which is left.
   - `RESET` and `DISCONNECT` close all cursors of their connection, also those `WITH HOLD`. `FETCH` and `CLOSE` of one are refused, as after `COMMIT`; with `ANSI92ENTRY` `FETCH` gets -19519 and `24000` (pih1742952490398). Test `cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398`.
   - These pages give no SQLSTATE for -19701, -19702 and -19707, so a program ends where it looks at SQLSTATE after one. With `TESTSQLSTATE` the statement itself is refused.
   - The page gives two texts for each of -19701 and -19702, and not which one comes when. A program which looks at `SQLERRM` after one is the point `USQ059`: by default it ends there. At `unguaranteed` it gets "NULL connection name" for a statement without a connection and "Attempt to close non-existent connection" for `RESET` or `DISCONNECT` without one. Test `texts_of_minus_19701_and_19702_through_odbc_usq059`.
@@ -599,7 +628,12 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
     - `TINYINT`, `SMALLINT` and `INTEGER` are 502, 500 and 496 with SQLLEN 1, 2 and 4 (COMP-5); `NUMERIC` and `DECIMAL` are 484 with the precision in the first byte of SQLLEN and the scale in the second (COMP-3); `CHAR` is 452, `VARCHAR` 452 (`DESCRIBEVARCHARPICX`, the default) or 448 (`DESCRIBEVARCHAR49`), with the length of the column. A column which can be NULL has the odd SQLTYPE.
     - A date, a time and a timestamp are 386, 390 and 394 with `DESCRIBEDTREC` (also given by `BEHAVIOR=ANSI` or `UNOPTIMIZED`), and 384, 388 and 392 with `DESCRIBEDTCHAR` (also given by `BEHAVIOR=OPTIMIZED` or `MAINFRAME`). Without any of them the pages disagree: the point `USQ075`, refused by default, records at `unguaranteed`. An explicit `DESCRIBEDTCHAR` or `DESCRIBEDTREC`, before `BEHAVIOR` or after it, wins: `DESCRIBEDTREC` overrides `BEHAVIOR=OPTIMIZED` (GUID-D9FDAD96), and only `OPTIMIZED` sets `DESCRIBEDTCHAR` (GUID-158F8CE2).
     - What the pages leave open is the point `USQ074`, refused by default before the SQLDA is touched: SQLLEN of `BIGINT` (the page gives "1, 2, 4, or 18"), of a date, a time and a timestamp, floating-point and long columns, columns which the driver gives as Unicode, and a column whose nullability is not known. At `unguaranteed` the SQLTYPE of the same name (ESQL-BIGINT 492 and the others) is taken. Test `describe_through_odbc_usq074_usq075`.
-    - Binary columns and the other types of ODBC (`BIT`, `GUID`, intervals) are refused. `DESCRIBE CURSOR` is refused before the program runs, with a database or without (test `what_open_esql_still_refuses`).
+    - Binary columns and the other types of ODBC (`BIT`, `GUID`, intervals) are refused.
+  - `DESCRIBE CURSOR` puts what SQLDescribeCol of the open cursor gives into the SQLDA, by the same rules (elf1742952514882 of Enterprise Developer 12.0). It goes to the connection of the cursor, also when another one is current, and moves nothing: the next `FETCH` gives its row. After `GET NEXT RESULT SET` it describes that result set. Test `describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18`.
+    - A cursor which is not open is refused, with `ANSI92ENTRY` too, as the page gives no SQLCODE for it. With AUTOCOMMIT every `DESCRIBE CURSOR` is refused, as `FETCH` is: the commit after `OPEN` may have closed the cursor. Use `SQL(NOAUTOCOMMIT)`, the default. Test `describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06`.
+    - A `NUMERIC` of PostgreSQL without a declared precision, such as `X NUMERIC`, `X + 0` or `SUM(D)`, is part of the point `USQ074`: SQLLEN has the precision and the scale of the result (BKDBDBDATAS022), and the driver gives its default, 28 and 6, or that of the rows read so far. By default it is refused; at `unguaranteed` the program gets what the driver gives at that moment. A `CAST` in the query settles it: `SELECT CAST(X AS NUMERIC(9,3)) ...`. `DESCRIBE` of a statement gives the default of the driver without a point. Test `describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022`.
+    - A declared precision is described, up to 255. With `Parse=1` in the connection string, or for a cursor with a concurrency, the driver does not tell a declared precision of 28 from its default: both are the point then, and a `CAST` to a precision below 28 settles it.
+    - Refused: a cursor which has no result set left. Not yet: the cursor of a stored procedure whose `OUT` parameters PostgreSQL gives as its row.
   - `DESCRIBE SELECT LIST FOR` is `DESCRIBE`, its default form. `DESCRIBE BIND VARIABLES FOR` puts the input parameters instead, as SQLDescribeParam gives them: SQLD their number (0 for a statement which has none), SQLTYPE and SQLLEN of each as for a column (DESCRIBE HRDBRHESQL0C, BKDBDBDATAS019). Tests `describe_bind_variables_through_odbc_hrdbrhesql0c`, `describe_select_list_and_bind_variables_hrdbrhesql0c`.
     - No page gives SQLNAME of a parameter (HRDBRHESQL18 names only columns). It is left open with the rest of the point `USQ074`: refused by default before the SQLDA is touched, at `unguaranteed` the position of the parameter, as for a derived column.
     - Without a database through ODBC, `DESCRIBE BIND VARIABLES FOR` is refused when it runs: the answers of a description of the input describe columns, not parameters.
@@ -607,4 +641,4 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
   - `FETCH`, `EXECUTE` and `OPEN` `USING DESCRIPTOR` (and `FETCH INTO DESCRIPTOR`) take the host variables at SQLDATA and the indicators at SQLIND, by the SQLTYPE and SQLLEN which the program set, as without a database (BKDBDBDATAS020, BKDBDBDATAS021). Test `describe_through_odbc_hrdbrhesql0c`.
 - Refused before the driver is asked: an unsigned packed decimal host variable (uie1742952528511); `ALLOWNULLCHAR` with `kind = "postgresql"` (HRDBRHSQLO04); `AT`; a statement of Pro\*COBOL, which needs `kind = "oracle"`, and one of neither OpenESQL nor Pro\*COBOL; OpenESQL with `kind = "oracle"`. Test `open_esql_through_odbc_without_a_driver_bcj1764777205979`.
 - `INIT=S` and `INIT=X` are refused for every run (test `other_options_of_open_esql`).
-- Not yet, and refused: `DESCRIBE CURSOR`, `CALL` in dynamic SQL, host tables of statements other than `INSERT`, a searched `UPDATE` or `DELETE`, `SELECT INTO`, `FETCH NEXT`, `CALL` and `EXECUTE` of a prepared `INSERT`, `UPDATE` or `DELETE`, `FETCH` other than `NEXT`, `PRIOR`, `FIRST` and `LAST`, `WHERE CURRENT OF` in dynamic SQL, `AT`, the statements of OpenESQL which are not SQL (such as `BEGIN TRAN`, `QUERY ODBC`), the rest of the table of host variables, and the Java translation, which refuses the ODBC kinds of `[database]` as not there yet (test `java_refuses_openesql_through_odbc_bcj1764777205979`). Those after `CONNECT` are refused before the driver runs them (test `not_done_through_odbc_yet_hrdbrhsqlo0b`).
+- Not yet, and refused: `CALL` in dynamic SQL, host tables of statements other than `INSERT`, a searched `UPDATE` or `DELETE`, `SELECT INTO`, `FETCH NEXT`, `CALL` and `EXECUTE` of a prepared `INSERT`, `UPDATE` or `DELETE`, `FETCH` other than `NEXT`, `PRIOR`, `FIRST` and `LAST`, `WHERE CURRENT OF` in dynamic SQL, `AT`, the statements of OpenESQL which are not SQL (such as `BEGIN TRAN`, `QUERY ODBC`), the rest of the table of host variables, and the Java translation, which refuses the ODBC kinds of `[database]` as not there yet (test `java_refuses_openesql_through_odbc_bcj1764777205979`). Those after `CONNECT` are refused before the driver runs them (test `not_done_through_odbc_yet_hrdbrhsqlo0b`).

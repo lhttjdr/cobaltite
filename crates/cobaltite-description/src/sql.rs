@@ -703,6 +703,9 @@ struct Open {
     result_sets: std::collections::VecDeque<Rc<[Vec<Cell>]>>,
     /// The name of the database of Pro*COBOL which it is at, if it is not the default one.
     database: Option<String>,
+    /// OpenESQL: the text by which the answer of its OPEN was found, with its AT before it: that of the DECLARE, or of the prepared
+    /// statement as it was then. DESCRIBE CURSOR finds the columns of its first result set by it; `None` after GET NEXT RESULT SET.
+    query: Option<String>,
     /// OpenESQL: its connection, as [`Session::connection`].
     connection: Option<Option<String>>,
     /// Of a cursor variable with a database: the host variables of its first FETCH which are PIC N,
@@ -3013,6 +3016,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                 }
             }
+            SqlAction::DescribeCursor { .. } => other = self.session.open.get(&self.cursor_key()).filter(|o| o.ended_by.is_none()).and_then(|o| o.query.clone()),
             _ => {}
         }
         // A cursor is at the database of its DECLARE, whose host variable has its value when the
@@ -3022,10 +3026,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ => &s.at,
         };
         values.extend(self.take_at(s, at.as_ref())?);
-        // After RELEASE only CONNECT begins a session again (`Executing::logged_off`). FETCH, CLOSE and GET NEXT RESULT SET
-        // have no AT: they are at the database of their cursor, which OPEN took (3-5).
+        // After RELEASE only CONNECT begins a session again (`Executing::logged_off`). FETCH, CLOSE, GET NEXT RESULT SET and
+        // DESCRIBE CURSOR have no AT: they are at the database of their cursor, which OPEN took (3-5).
         let session_at = match &s.action {
-            SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. } => self.cursor_database(),
+            action if action.at_its_cursor() => self.cursor_database(),
             _ => self.at.as_ref().map(|(_, name)| name.clone()),
         };
         if !words(&s.text).first().is_some_and(|w| w == "CONNECT") {
@@ -3279,7 +3283,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             warn(NO_TRACE);
         }
         let what = match &s.action {
-            SqlAction::Prepare { .. } | SqlAction::Describe { .. } => words(&s.text),
+            SqlAction::Prepare { .. } | SqlAction::Describe { .. } | SqlAction::DescribeCursor { .. } => words(&s.text),
             _ => words(other.as_deref().unwrap_or(&s.text)),
         };
         let what = without_count(&what);
@@ -3525,6 +3529,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             unsettled: false,
             stopped: false,
             database,
+            query: None,
             connection: None,
             result_sets: Default::default(),
             nationals: None,
@@ -3694,6 +3699,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // An empty name is the default connection (Pro*COBOL Programmer's Guide 10.2, E-56).
         self.at = at.filter(|(_, name)| s.oracle.is_none() || !name.is_empty());
         Ok(value)
+    }
+
+    /// Why DESCRIBE CURSOR is refused, where its cursor is not open for certain ([`connections::not_described`]).
+    fn not_described(&self, s: &Sql<M::Place>) -> Option<String> {
+        if !matches!(s.action, SqlAction::DescribeCursor { .. }) {
+            return None;
+        }
+        let key = self.cursor_key();
+        let ended = match self.session.open.get(&key) {
+            Some(open) => Some((open.ended_by?, open.closed)),
+            None => None,
+        };
+        Some(connections::not_described(&key.1, ended, &short(&s.text)))
     }
 
     /// The database of the cursor of FETCH, CLOSE or GET NEXT RESULT SET: that which OPEN took, or that of its DECLARE
@@ -4707,7 +4725,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // has, which needs no answer.
                 Err(_) if s.describes_ansi.as_ref().is_some_and(|(_, is_input)| *is_input) && description.other_sql.is_some() => Ok(for_others()),
                 Err(_) if s.describes_oracle.as_ref().is_some_and(|(_, is_bind)| *is_bind) && description.other_sql.is_some() => Ok(for_others()),
-                Err(e) => Err(e),
+                Err(e) => match self.not_described(s) {
+                    Some(why) => wrong(format!("{why}; the description of the input needs an answer for {}", short(&s.text))),
+                    None => Err(e),
+                },
             },
             SqlAction::Open { .. } => {
                 let key = self.cursor_key();
@@ -4727,7 +4748,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
                 let result_sets = a.result_sets.iter().cloned().collect();
                 let connection = self.session.connection_at(database.as_ref());
-                let open = Open { text, statement, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, closed: false, unsettled: false, stopped: false, database, connection, result_sets, nationals: None, executed: false, stale: false, releases: self.releases(s) };
+                let query = other.filter(|_| s.open_esql.is_some()).map(|text| match &self.at {
+                    Some((at, _)) => format!("{at} {text}"),
+                    None => text.to_string(),
+                });
+                let open = Open { text, statement, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, closed: false, unsettled: false, stopped: false, database, query, connection, result_sets, nationals: None, executed: false, stale: false, releases: self.releases(s) };
                 self.session.closed.remove(&key);
                 self.session.open.insert(key, open);
                 only(&a.ending)
@@ -4971,6 +4996,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let Some(open) = self.session.open.get_mut(&key).filter(|o| o.ended_by.is_none()) else {
                     return wrong(format!("the cursor {} is not open, and what GET NEXT RESULT SET does then is not supported", key.1));
                 };
+                open.query = None;
                 match open.result_sets.pop_front() {
                     Some(rows) => {
                         (open.rows, open.at, open.size, open.fetched) = (rows, vec![At::row(0)], 1, 0);

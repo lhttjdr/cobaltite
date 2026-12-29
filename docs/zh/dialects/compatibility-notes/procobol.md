@@ -255,8 +255,7 @@ PL/SQL Language Reference 不允许其中一些函数出现在 PL/SQL 的表达�
 因为这里做不到而拒绝的：
 
 - `WITH PROMPT`（它在对话框中询问）；
-- `DATASET`（只用于 OpenESQL Managed Runtime）；
-- `DESCRIBE CURSOR`（不执行 OpenESQL 的 SQLDA）。
+- `DATASET`（只用于 OpenESQL Managed Runtime）。
 
 对这些做了网上搜索（2026-12-17）：
 

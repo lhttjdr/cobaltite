@@ -1,0 +1,16 @@
+format = 1
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT A FROM T; SELECT B, C FROM U;"
+rows = [["A1"], ["A2"]]
+result-sets = [[["B1", 1]]]
+
+[[sql]]
+statement = "SELECT A FROM T; SELECT B, C FROM U;"
+repeat = true
+columns = [{ name = "A", type = 453, length = 5, ccsid = 1208 }]
+
+[[sql]]
+statement = "DESCRIBE CURSOR C1 INTO :SQLDA"
+columns = [{ name = "B", type = 453, length = 5, ccsid = 1208 }, { name = "C", type = 496, length = 4 }]

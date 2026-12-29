@@ -336,8 +336,7 @@ Still refused, as the pages leave it open:
 Refused as they cannot be done here:
 
 - `WITH PROMPT`, which asks in a dialog;
-- `DATASET`, only for the OpenESQL Managed Runtime;
-- `DESCRIBE CURSOR`, as the SQLDA of OpenESQL is not executed.
+- `DATASET`, only for the OpenESQL Managed Runtime.
 
 Searched on the web (2026-12-17) for these:
 

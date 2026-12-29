@@ -29,7 +29,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             let handle = self.cursor_handle(s, h)?;
             let database = self.at.as_ref().map(|(_, name)| name.clone());
-            let open = Open { text: None, statement: None, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: true, for_update: false, ended_by: None, closed: false, unsettled: false, stopped: false, database, connection: None, result_sets: Default::default(), nationals: None, executed: false, stale: false, releases: false };
+            let open = Open { text: None, statement: None, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: true, for_update: false, ended_by: None, closed: false, unsettled: false, stopped: false, database, query: None, connection: None, result_sets: Default::default(), nationals: None, executed: false, stale: false, releases: false };
             self.session.variables.insert(handle, open);
         }
         Ok(())
