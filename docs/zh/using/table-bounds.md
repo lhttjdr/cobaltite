@@ -21,7 +21,7 @@
 - 字面量下标（如 `B(1 4)` 或 `E(5)`）如果超出自己的范围，无论如何设置，都在运行之前被拒绝。
 - 指定 `NOBOUND` 和 `NOBOUNDOPT` 时，图会给这种语句标上 `unknown: ["subscript"]`，`check` 和 `lint` 不提示该记录中哪些项从未使用。
 - 指定 `ODOSLIDE` 且各次出现的长度会变化的表，与以前一样逐个检查下标。
-- `CALL` 的 `RETURNING` 之后的数据项，指定 `NOBOUND` 和 `NOBOUNDOPT` 时，`run` 和 `java` 也在超出表的下标处结束运行：尚未支持。编译后的程序继续执行。
+- `CALL` 或 `INVOKE` 的 `RETURNING` 之后的数据项与其他位置规则相同。运行因它的下标而结束时，在 `CALL` 之前就结束：被调用的程序不会执行。
 - 函数中与 `ALL` 并列的下标超出自己的范围时，如 `FUNCTION SUM(B(I ALL))`，Java 在那里结束运行：尚未支持。
 - 作为接收项时，会改变该处的内容。指定 `NOBOUND` 时，那可能是记录中的另一个项。
 
@@ -67,6 +67,41 @@
 
 - 显示 `4`，即 `b(2 1)`。
 - 改为 `b(2 i)` 时运行结束：`a subscript of B is 4, and has to be from 1 to 3`。
+
+本身就是表的记录，以及 `LINKAGE SECTION` 中带 `OCCURS 1` 的基本项，使用 `NOBOUND` 和 `NOBOUNDOPT`：
+
+```cobol
+      $SET NOBOUND NOBOUNDOPT
+       identification division.
+       program-id. storage.
+       data division.
+       working-storage section.
+       01 r             occurs 2.
+          03 c          pic x occurs 3.
+       01 g             pic x(4) value "WXYZ".
+       01 i             pic 9 value 5.
+       procedure division.
+           move "ABC" to r(1).
+           move "DEF" to r(2).
+           display c(1 i).
+           call "given" using g i.
+           goback.
+       end program storage.
+       identification division.
+       program-id. given.
+       data division.
+       linkage section.
+       01 e             pic x occurs 1.
+       01 i             pic 9.
+       procedure division using e i.
+           subtract 2 from i.
+           display e(i).
+           goback.
+       end program given.
+```
+
+- 先显示 `E`，即 `r(2)` 的第二个字符；再显示 `Y`，即 `g` 传入的 4 个字节中的第三个。
+- 去掉 `subtract 2 from i.` 一行后，显示 `E` 之后运行结束：`E goes up to byte 5, but the program was called with something of 4 bytes`。
 
 ## 翻译成的 Java
 

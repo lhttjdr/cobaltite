@@ -751,6 +751,9 @@ fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
     let nested = block_after(&pages, ["Example", "示例", "例"], 1);
     let within = "a subscript of B is 4, and has to be from 1 to 3";
     assert!(nested.contains("b(1 i)") && pages.iter().all(|p| p.contains("`b(2 i)`") && p.contains(&format!("`{within}`"))));
+    let storage = block_after(&pages, ["Example", "示例", "例"], 2);
+    let passed = "E goes up to byte 5, but the program was called with something of 4 bytes";
+    assert!(pages.iter().all(|p| [passed, "subtract 2 from i."].iter().all(|t| p.contains(&format!("`{t}`")))));
     let wide = block_after(&pages, ["In translated Java", "翻译成的 Java", "変換した Java"], 0);
     let beyond = "a subscript of E is 4294967297, and has to be from 1 to 3";
     assert!(wide.contains("e(i)") && pages.iter().all(|p| p.contains(&format!("`{beyond}`"))));
@@ -760,8 +763,11 @@ fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
         ("plain", plain.to_string(), "", text),
         ("alone", source.replace(" NOBOUNDOPT", ""), "", &alone),
         ("nested", nested.clone(), "4", within),
+        ("storage", storage.clone(), "E\nY", ""),
+        ("storage-out", storage.replace("           subtract 2 from i.\n", ""), "E", passed),
         ("nested-out", nested.replace("b(1 i)", "b(2 i)"), "", within),
     ];
+    let ends = ["wide", "plain", "alone", "nested-out", "storage-out"];
     for (name, source, shows, told) in cases {
         // The class of Java has the name of the program.
         let program = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
@@ -770,7 +776,7 @@ fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
         for (i, (o, _)) in all.iter().enumerate() {
             // Java does not say which directive lets the subscript go further.
             let told = if i == java { told.split(": with NOBOUND").next().unwrap() } else { told };
-            let is_right = String::from_utf8_lossy(&o.stdout).trim_end() == shows && o.status.success() != shows.is_empty();
+            let is_right = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end() == shows && o.status.success() == !ends.contains(&name);
             assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(told)), "{name}, way {i}: {}", shown(o));
         }
     }

@@ -21,7 +21,7 @@ Dialect: `MF` only, with `run` and `compile`. `java` does the same with `NOBOUND
 - A subscript which is a literal, as in `B(1 4)` or `E(5)`, is refused before the run if it is outside its own range, with every setting.
 - With `NOBOUND` and `NOBOUNDOPT` the graph marks such a statement with `unknown: ["subscript"]`, and `check` and `lint` do not tell which items of that record are never used.
 - A table with `ODOSLIDE` whose occurrences change their length is checked by each subscript, as before.
-- At the item after `RETURNING` of a `CALL`, `run` and `java` end the run at a subscript outside its table with `NOBOUND` and `NOBOUNDOPT` too: not yet. A compiled program goes on.
+- At the item after `RETURNING` of a `CALL` or `INVOKE` the same holds as elsewhere. Where the run ends at its subscript, it ends before the `CALL`: the program is not executed.
 - Java ends the run at a subscript outside its own range which stands beside `ALL` in a function, as in `FUNCTION SUM(B(I ALL))`: not yet.
 - A receiving item changes what is there. With `NOBOUND` that can be another item of the record.
 
@@ -67,6 +67,41 @@ A table in a table, with `BOUND`:
 
 - It displays `4`, which is `b(2 1)`.
 - With `b(2 i)` the run ends: `a subscript of B is 4, and has to be from 1 to 3`.
+
+A record which is a table itself, and an elementary item with `OCCURS 1` in the `LINKAGE SECTION`, with `NOBOUND` and `NOBOUNDOPT`:
+
+```cobol
+      $SET NOBOUND NOBOUNDOPT
+       identification division.
+       program-id. storage.
+       data division.
+       working-storage section.
+       01 r             occurs 2.
+          03 c          pic x occurs 3.
+       01 g             pic x(4) value "WXYZ".
+       01 i             pic 9 value 5.
+       procedure division.
+           move "ABC" to r(1).
+           move "DEF" to r(2).
+           display c(1 i).
+           call "given" using g i.
+           goback.
+       end program storage.
+       identification division.
+       program-id. given.
+       data division.
+       linkage section.
+       01 e             pic x occurs 1.
+       01 i             pic 9.
+       procedure division using e i.
+           subtract 2 from i.
+           display e(i).
+           goback.
+       end program given.
+```
+
+- It displays `E`, the second character of `r(2)`, and then `Y`, the third of the 4 bytes which `g` passes.
+- Without the line `subtract 2 from i.` the run ends after `E`: `E goes up to byte 5, but the program was called with something of 4 bytes`.
 
 ## In translated Java
 

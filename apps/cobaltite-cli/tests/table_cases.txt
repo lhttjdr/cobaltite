@@ -11103,7 +11103,8 @@ A
 --- told
 a subscript of O is 4, and has to be from 1 to 3
 === table-449 sub-boundopt-nested: NOBOUND with BOUNDOPT in a table of tables: within the outermost table it goes on, behind it the run stops (HRCDRHCDIR1I, HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java stops check yes graph yes
+--- not yet (java) a subscript of C is 4, and has to be from 1 to 3
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -11634,7 +11635,8 @@ goback.
 Q
 1239567R 9
 === table-547 sub-composite-arrays: the same in a record whose items are set one by one, never as characters (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java stops check yes graph yes
+--- not yet (java) a subscript of B is 4, and has to be from 1 to 3
 identification division.
 program-id. M.
 data division.
@@ -11728,8 +11730,8 @@ end program S.
 4
 --- told
 B goes up to byte 6, but the program was called with something of 5 bytes
-=== table-551 sub-nobound-returning: NOBOUND and NOBOUNDOPT: the item of RETURNING of a CALL with a subscript behind its table is what is there; run and Java stop, not yet (HRCDRHCDIR1I)
---- status 0 dialect MF run wrong compiled yes java wrong check yes graph unknown
+=== table-551 sub-nobound-returning: NOBOUND and NOBOUNDOPT: the item of RETURNING of a CALL with a subscript behind its table is what is there (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -11844,7 +11846,8 @@ E
 --- told
 E goes up to byte 7, but there are only 6 bytes from the address of its record on
 === table-555 sub-nobound-all: NOBOUND and NOBOUNDOPT: a subscript behind its table beside ALL in a function (HRCDRHCDIR1I)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java stops check yes graph unknown
+--- not yet (java) a subscript of B is 3, and has to be from 1 to 2
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -11885,3 +11888,190 @@ goback.
 4
 --- told
 B goes up to byte 6, but there are only 5 bytes from the address of its record on
+=== table-557 sub-nobound-returning-area: NOBOUND and NOBOUNDOPT: the item of RETURNING which gets the system area, with a subscript behind its table which the program called changes: that of before counts, and behind the record the run stops before the CALL (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 e pic s9(9) comp-5 occurs 3 value 1.
+ 03 z pic s9(9) comp-5 value 2.
+01 i pic 9 external.
+procedure division.
+move 4 to i
+call "S" returning e(i)
+display z i
+move 5 to i
+call "S" returning e(i)
+display "BACK"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 external.
+procedure division.
+display "S"
+move 1 to i
+goback giving 7.
+end program S.
+--- out
+S
++00000000071
+--- told
+a subscript of E is 5, and has to be from 1 to 3
+=== table-558 sub-composite-returning: the item of RETURNING of a CALL in a table of tables: within the outermost table it goes on, behind it the run stops before the CALL (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+01 i pic 9 value 4.
+procedure division.
+move "123456" to t
+call "S" returning b(1 i)
+display t
+move 7 to i
+call "S" returning b(1 i)
+display "BACK"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic 9.
+procedure division returning l.
+display "S"
+move 7 to l
+goback.
+end program S.
+--- out
+S
+123756
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== table-559 sub-nobound-returning-before: NOBOUND and NOBOUNDOPT: the item of RETURNING with the subscript 0, and a part of it (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 y pic xx value "ab".
+ 03 e pic xx occurs 2.
+01 i pic 9 value 0.
+01 k pic 9 value 2.
+procedure division.
+move "cdef" to g(3:)
+call "S" returning e(i)(k:1)
+display g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+procedure division returning l.
+display "S"
+move "7" to l
+goback.
+end program S.
+--- out
+S
+a7cdef
+=== table-573 sub-nobound-returning-parameter: NOBOUND and NOBOUNDOPT: the item of RETURNING behind its table in a parameter: within the storage which is passed it goes on, behind it the run stops before the CALL (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(4) value "ABCD".
+01 i pic 9 value 4.
+procedure division.
+call "T" using g i
+display g
+move 5 to i
+call "T" using g i
+goback.
+end program M.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 9.
+procedure division using t i.
+call "S" returning e(i)
+goback.
+end program T.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+procedure division returning l.
+display "S"
+move "7" to l
+goback.
+end program S.
+--- out
+S
+ABC7
+--- told
+E goes up to byte 5, but the program was called with something of 4 bytes
+=== table-574 sub-nobound-returning-invoke: NOBOUND and NOBOUNDOPT: the item of RETURNING of an INVOKE with a subscript behind its table; behind the record the run stops before the INVOKE (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+ acc is class "acc".
+data division.
+working-storage section.
+01 g.
+ 03 e pic x occurs 3.
+ 03 z pic x(3) value "XYZ".
+01 i pic 9 value 5.
+procedure division.
+move "ABC" to g(1:3)
+invoke acc "give" returning e(i)
+display g
+move 7 to i
+invoke acc "give" returning e(i)
+display "BACK"
+goback.
+end program M.
+class-id. acc inherits from base.
+object section.
+class-control.
+ acc is class "acc"
+ base is class "base".
+class-object.
+method-id. "give".
+linkage section.
+01 l pic x.
+procedure division returning l.
+display "G"
+move "7" to l
+exit method.
+end method "give".
+end class-object.
+end class acc.
+--- out
+G
+ABCX7Z
+--- told
+a subscript of E is 7, and has to be from 1 to 3

@@ -7,6 +7,7 @@
 //! `check` and the graph one of these:
 //! - `yes`;
 //! - `no`: refused there as not yet, with the words of `--- not yet` (`not_yet/mod.rs`); for `check --for run`, that the run stops without having shown anything, which only the run tells;
+//! - `stops`, for Java: the program is translated, and its run stops where the others go on, not yet, with the words of `--- not yet`;
 //! - `wrong`: a known defect, `defect` in the table. It is executed too, and the test fails when it is right, so that who
 //!   corrects it writes `yes`;
 //! - `unknown`, for the graph: it tells that it does not know something.
@@ -175,6 +176,12 @@ fn table_cases() {
             refused_otherwise.extend(differs);
             is_right
         };
+        // What it shows before that is right.
+        let stops_not_yet = |o: &Output| {
+            let differs = not_yet.stops_otherwise(case.title.split(' ').next().unwrap(), "java", o);
+            let is_right = differs.is_none() && !fits(case, o) && case.out.starts_with(String::from_utf8_lossy(&o.stdout).trim_end());
+            (is_right, differs)
+        };
         let mut tell = |way: &str, known: &str, is_right: bool, o: &Output| {
             if is_right == (known == "wrong") {
                 wrong.push(format!("{way}, which is {known} in the case: {}", shown(o)));
@@ -203,7 +210,16 @@ fn table_cases() {
         } else {
             made
         };
-        tell("java", &case.java, if case.java == "no" { is_not_yet("java", &ran) } else { fits(case, &ran) }, &ran);
+        let is_right = match case.java.as_str() {
+            "no" => is_not_yet("java", &ran),
+            "stops" => {
+                let (is_right, differs) = stops_not_yet(&ran);
+                refused_otherwise.extend(differs);
+                is_made && is_right
+            }
+            _ => fits(case, &ran),
+        };
+        tell("java", &case.java, is_right, &ran);
         // A program which runs has no error in `check`, which with `--for run` tells all that `run` refuses before it executes anything
         // (docs/using/json.md); and the graph has nothing unknown for it.
         let checked = cobaltite("check", case, &run).args(["--json", "--for", "run"]).output().unwrap();

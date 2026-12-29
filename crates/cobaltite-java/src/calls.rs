@@ -1406,7 +1406,7 @@ impl<'a> Translator<'a> {
         self.returned_at = returned_to.clone();
         // The subscripts of another item after RETURNING count as they are here too, before the program can change them.
         let found = match call.returning {
-            Some(Returning::Item(a)) if self.invoked.is_none() && returned_to.is_none() && cobaltite_ir::holds_returning_subscripts(&self.ir.rules) => Some(Returning::Item(self.held_place(a, false)?)),
+            Some(Returning::Item(a)) if self.invoked.is_none() && returned_to.is_none() && cobaltite_ir::holds_returning_subscripts(&self.ir.rules) => Some(Returning::Item(self.held_returning(a)?)),
             _ => None,
         };
         let returning = found.as_ref().or(call.returning);
@@ -1700,7 +1700,7 @@ impl<'a> Translator<'a> {
                     && !cobaltite_ir::returns_bytes(to.ir.rules.by_value, &a.kind);
                 if is_edited {
                     // The first of the two steps can change what a subscript of the item has.
-                    a = self.held_place(&a, false)?;
+                    a = self.held_returning(&a)?;
                 }
                 // Bytes which are no number are found when the program comes back, as by the interpreter.
                 if p.is_area && to.ir.returning_storage.is_none() && has_digits(&a.kind) {
@@ -1911,6 +1911,25 @@ impl<'a> Translator<'a> {
         for s in &mut a.subscripts {
             s.value = self.held_occurrence(s, &a.name, reaches && can_leave(s, is_reached))?;
         }
+        self.hold_part(&mut a)?;
+        Ok(a)
+    }
+
+    /// [MF] The same for the item after RETURNING of a CALL or INVOKE: where subscripts which can be out of their own range lead to is looked
+    /// at here, before the statement does anything, as run does (`held_subscripts`).
+    fn held_returning(&mut self, a: &Place) -> Result<Place> {
+        let is_reached = a.item.is_some_and(|i| self.is_reached(i));
+        let mut held = self.held_place(&Place { part: None, ..a.clone() }, is_reached)?;
+        if let Some(last) = self.reached_indexes(&held)?.and_then(|all| all.last().cloned()) {
+            self.method.line(format!("{last};"));
+        }
+        held.part = a.part.clone();
+        self.hold_part(&mut held)?;
+        Ok(held)
+    }
+
+    /// Where the reference modification of a place starts, in a local variable, if it is no literal and the size of the place is known.
+    fn hold_part(&mut self, a: &mut Place) -> Result<()> {
         if let (Some(size), whole) = (a.known_size(), a.size) {
             if let Some(part) = a.part.as_mut().filter(|part| crate::places::literal(&part.start).is_none()) {
                 let start = self.integer(&part.start)?.code;
@@ -1921,7 +1940,7 @@ impl<'a> Translator<'a> {
                 part.start = self.local_number(at);
             }
         }
-        Ok(a)
+        Ok(())
     }
 
     /// A subscript of the item `name` in a local variable, declared here, or the literal which it is.
@@ -1967,7 +1986,7 @@ impl<'a> Translator<'a> {
     /// [MF] The item after RETURNING of an INVOKE, with its subscripts and its part as they are now: see [`Self::held_place`]. Here the
     /// length of the part is in a local variable too if no number in the program tells it.
     pub(crate) fn held_for_invoke(&mut self, a: &Place) -> Result<Place> {
-        let mut a = self.held_place(a, false)?;
+        let mut a = self.held_returning(a)?;
         if let (Some(part), None) = (a.part.clone(), a.known_size()) {
             let (at, length) = self.measured_part(&a.name, &part, a.size / part.width)?;
             let start = self.local_number(at);
@@ -1984,11 +2003,8 @@ impl<'a> Translator<'a> {
         let there = self.interfaces[id].ir;
         let Some(Returning::Item(a)) = call.returning.filter(|_| cobaltite_ir::holds_returning_subscripts(&self.ir.rules)) else { return Ok(None) };
         let (Some(part), None, Ok(Some(size))) = (&a.part, a.known_size(), cobaltite_ir::given_size(by_value, there)) else { return Ok(None) };
-        let mut a = Place { cut: None, ..a.clone() };
+        let mut a = self.held_returning(&Place { cut: None, part: None, ..a.clone() })?;
         let (width, whole) = (part.width, a.size / part.width);
-        for s in &mut a.subscripts {
-            s.value = self.held_occurrence(s, &a.name, false)?;
-        }
         let (at, length) = self.measured_part(&a.name, part, whole)?;
         let bytes = if width == 1 { length.clone() } else { format!("{length} * {width}") };
         let ends = |test: String, text: String| {
@@ -2127,8 +2143,7 @@ impl<'a> Translator<'a> {
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let (Some(Returning::Item(a)), Some(p), Some(_)) = (call.returning, &to.returning, to.ir.returning_storage) else { return Ok((None, None)) };
-        // Each subscript is looked at by itself here, as in run (`held_subscripts`).
-        let a = self.held_place(&Place { cut: None, ..a.clone() }, false)?;
+        let a = self.held_returning(&Place { cut: None, ..a.clone() })?;
         let Some(name) = p.name.as_ref() else { return Ok((Some(a), None)) };
         let shared = self.is_same_storage(p, &a)?;
         for (k, (x, q)) in call.arguments.iter().zip(&to.parameters).enumerate() {
@@ -2340,7 +2355,7 @@ impl<'a> Translator<'a> {
             }
         }
         // The first of the two steps can change what a subscript of the item has.
-        let a = &self.held_place(a, false)?;
+        let a = &self.held_returning(a)?;
         let item = ir::Expression::Item(a.clone());
         let line = self.take_back(id, p, a, object, from)?;
         self.method.line(line + ";");

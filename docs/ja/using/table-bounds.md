@@ -21,7 +21,7 @@
 - `B(1 4)` や `E(5)` のようにリテラルの添え字が自分の範囲の外にあると、どの設定でも実行の前に拒否します。
 - `NOBOUND` と `NOBOUNDOPT` を指定すると、グラフはこのような文に `unknown: ["subscript"]` を付け、`check` と `lint` はそのレコードのどの項目が使われないかを示しません。
 - `ODOSLIDE` を指定し、各反復の長さが変わる表は、以前と同じく添え字を一つずつ検査します。
-- `CALL` の `RETURNING` の後の項目では、`NOBOUND` と `NOBOUNDOPT` を指定しても、`run` と `java` は表の外の添え字で実行を終えます：まだ対応していません。コンパイルしたプログラムは先へ進みます。
+- `CALL` や `INVOKE` の `RETURNING` の後の項目も、ほかの場所と同じ規則です。その添え字で実行が終わるときは `CALL` の前に終わり、呼び出し先のプログラムは実行されません。
 - 関数で `ALL` と並ぶ添え字が自分の範囲の外にあると、`FUNCTION SUM(B(I ALL))` のように、Java はそこで実行を終えます：まだ対応していません。
 - 受け取り側の項目では、その位置の内容が変わります。`NOBOUND` では、それがレコードの別の項目のこともあります。
 
@@ -67,6 +67,41 @@
 
 - `b(2 1)` である `4` を表示します。
 - `b(2 i)` にすると実行が終わります：`a subscript of B is 4, and has to be from 1 to 3`。
+
+それ自体が表であるレコードと、`LINKAGE SECTION` にある `OCCURS 1` の基本項目、`NOBOUND` と `NOBOUNDOPT` の場合：
+
+```cobol
+      $SET NOBOUND NOBOUNDOPT
+       identification division.
+       program-id. storage.
+       data division.
+       working-storage section.
+       01 r             occurs 2.
+          03 c          pic x occurs 3.
+       01 g             pic x(4) value "WXYZ".
+       01 i             pic 9 value 5.
+       procedure division.
+           move "ABC" to r(1).
+           move "DEF" to r(2).
+           display c(1 i).
+           call "given" using g i.
+           goback.
+       end program storage.
+       identification division.
+       program-id. given.
+       data division.
+       linkage section.
+       01 e             pic x occurs 1.
+       01 i             pic 9.
+       procedure division using e i.
+           subtract 2 from i.
+           display e(i).
+           goback.
+       end program given.
+```
+
+- まず `r(2)` の 2 文字目の `E` を、次に `g` が渡す 4 バイトの 3 番目の `Y` を表示します。
+- `subtract 2 from i.` の行がないと、`E` の後で実行が終わります：`E goes up to byte 5, but the program was called with something of 4 bytes`。
 
 ## 変換した Java
 
