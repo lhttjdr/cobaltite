@@ -54,4 +54,4 @@
 | UDT | 076 (point) | T1166 |
 | DAT | 660 to 669 | T1166 |
 | STF | 400 to 422 | T1133 (counters of GnuCOBOL) |
-| STF | 423, 424 | T1017 |
+| STF | 423 | T1017 |

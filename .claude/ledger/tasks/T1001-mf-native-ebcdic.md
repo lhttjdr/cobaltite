@@ -2,7 +2,7 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 7
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1001-ebcdic
 branch: t1001-ebcdic
 depends: [T0993]
 claims: [comparisons, SORT, functions of cobaltite-ir, runtime, java]
-progress: 90
+progress: 100
 batch: 298
 ---
 
