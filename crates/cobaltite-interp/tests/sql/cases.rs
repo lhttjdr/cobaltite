@@ -1152,6 +1152,22 @@ fn groups_and_indicators_which_are_refused_4_20_7_4_7_16() {
     sends(&format!("{deep} 01 X PIC X."), "MOVE 4 TO IN-K. SQL{INSERT INTO T VALUES (:OUTER.INNER)}.", &[(":OUTER.INNER.IN-K", "4")]);
     let in_table = "a table of groups has no table and no group in it (Pro*COBOL Programmer's Guide 10.2, 7-16); use a table for each item";
     group_refused("01 TT. 05 TTE OCCURS 3. 10 TT-K PIC S9(4) COMP. 10 TT-V PIC X OCCURS 2.", "INSERT INTO T VALUES (:TTE)", in_table);
+    // PHV-408: an item of such a table, whose whole is no host variable; the remedy which the message names is one.
+    let in_no_other = "which has a table or a group in it, or is in a table, and so is no host variable either (Pro*COBOL Programmer's Guide 10.2, 7-16); MOVE its elements to a table which is in no other, and use that";
+    let tables = "01 TT. 05 TTE OCCURS 3. 10 TT-K PIC S9(4) COMP. 10 TT-V PIC X OCCURS 2. 01 TX. 05 TXE OCCURS 3. 10 TXG. 15 TX-K PIC S9(4) COMP. \
+                  01 TW. 05 TWE OCCURS 2. 10 TWF OCCURS 3. 15 TW-K PIC S9(4) COMP. 01 OWN-T. 05 OWN PIC S9(4) COMP OCCURS 3.";
+    for (item, table) in [("TT-K", "TTE"), ("TT-V", "TTE"), ("TXG", "TXE"), ("TX-K", "TXE"), ("TW-K", "TWF")] {
+        group_refused(tables, &format!("INSERT INTO T VALUES (:{item})"), &format!("not allowed: :{item}, as it is an item of the table {table}, {in_no_other}"));
+    }
+    let moved = "MOVE 7 TO TW-K(2, 1). MOVE 8 TO TW-K(2, 2). MOVE 9 TO TW-K(2, 3). PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 MOVE TW-K(2, I) TO OWN(I) END-PERFORM.";
+    sends(tables, &format!("{moved} SQL{{INSERT INTO T (K) VALUES (:OWN)}}."), &[(":OWN(1)", "7"), (":OWN(2)", "8"), (":OWN(3)", "9")]);
+    // PHV-409: a group with a table in it names the groups in it only where they are host variables.
+    let groups_in = "a host variable which is a group has no group in it, but for a VARCHAR (Pro*COBOL Programmer's Guide 10.2, 4-17); ";
+    group_refused("", "INSERT INTO T VALUES (:TGS)", &format!("{groups_in}write the groups in it, and the items beside them"));
+    for group in ["TT", "TX", "TW"] {
+        let remedy = "write the items, and MOVE those of a table which has a table or a group in it to a table which is in no other";
+        group_refused(tables, &format!("INSERT INTO T VALUES (:{group})"), &format!("{groups_in}{remedy}"));
+    }
     // PHV-315: an item of a table of groups by itself.
     for statement in ["INSERT INTO T VALUES (:TGK, :TGV)", "INSERT INTO T VALUES (:TGE.TGK, 'x')", "SELECT K INTO :TGK FROM T", "DELETE FROM T WHERE K = :TGK", "UPDATE T SET K = :TGK", "EXECUTE BEGIN P(:TGK); END;"] {
         let errors = group_errors("", &format!("SQL{{{statement}}}."), Some(OracleOptions::default()));
@@ -1605,7 +1621,7 @@ fn the_guide_of_groups_and_for() {
     assert_eq!(result, Ok(0));
     let sent: Vec<Vec<&str>> = d.statements().iter().map(|s| s.values.iter().map(|(_, v)| v.as_deref().unwrap().trim_end()).collect()).collect();
     assert_eq!(sent, [vec!["1", "SMITH"], vec!["1"], vec!["SMITH"]]);
-    let bad = "01 PA PIC A(3). 01 ED PIC ZZ9. 01 SC PIC S9(4)V99 COMP. 01 LONG-I PIC S9(9) COMP.";
+    let bad = "01 PA PIC A(3). 01 ED PIC ZZ9. 01 SC PIC S9(4)V99 COMP. 01 LONG-I PIC S9(9) COMP. 01 TT. 05 TTE OCCURS 2. 10 TT-V PIC X OCCURS 3.";
     for (statement, release, message) in [
         ("DELETE FROM T WHERE K = :GRP", 1002, "a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT"),
         ("DELETE FROM T RETURNING K, V INTO :GRP", 1002, "USQ137"),
@@ -1613,6 +1629,7 @@ fn the_guide_of_groups_and_for() {
         ("INSERT INTO T VALUES (:V:LONG-I)", 1002, "one is a signed integer of 2 bytes"),
         ("INSERT INTO T VALUES (:TV(1))", 1002, "has a subscript or is a part of an item"),
         ("INSERT INTO T VALUES (:TGE.TGK)", 1002, "is an item of the table"),
+        ("INSERT INTO T VALUES (:TT-V)", 1002, "which has a table or a group in it"),
         ("INSERT INTO T VALUES (:PA)", 1002, "a PIC A item cannot be a host variable"),
         ("INSERT INTO T VALUES (:ED)", 1002, "an edited item cannot be a host variable"),
         ("INSERT INTO T VALUES (:SC)", 1002, "is an integer, without a scale"),

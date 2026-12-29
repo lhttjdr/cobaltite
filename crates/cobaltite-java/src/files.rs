@@ -17,6 +17,7 @@ use cobaltite_semantics::{Category, Definition, ItemId};
 
 use crate::data::{is_inside, is_national, is_text, size_of};
 use crate::areas::assigned;
+use crate::names::class_name;
 use crate::numbers::{Num, Type, PRIMARY};
 use crate::places::number_of;
 use crate::statements::Reach;
@@ -476,7 +477,7 @@ impl<'a> Translator<'a> {
                 about.extend(self.comments.beside(n));
             }
             comments::javadoc(&about, "    ", out);
-            let (field, name, size) = (&self.fields.file_fields[id], &file.name, file.record.size);
+            let (field, name, size) = (&self.fields.file_fields[id].clone(), &file.name, file.record.size);
             if file.is_for_sort {
                 let lengths = match file.smallest {
                     _ if self.ir.rules.sorts_whole_area => ".asGnuCobol()".into(),
@@ -561,7 +562,21 @@ impl<'a> Translator<'a> {
                 "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{names}{status}",
                 assigned,
             );
-            let points = if self.points_of(id).is_empty() { String::new() } else { format!(".decidedBy({POINTS})") };
+            let mut points = if self.points_of(id).is_empty() { String::new() } else { format!(".decidedBy({POINTS})") };
+            // The message of a failed statement has the name which the item has then. Without a FILE STATUS, or with one which does
+            // not keep the run from ending.
+            let mut name_now = None;
+            if file.status.is_none() || file.rm_file_errors > 0 {
+                match self.name_of_item(id) {
+                    Ok(None) => {}
+                    Ok(Some(code)) => {
+                        let method = self.fields.methods.add(&format!("nameOf{}", class_name(&file.name)));
+                        points.push_str(&format!(".nameNow(this::{method})"));
+                        name_now = Some(format!("    /** The name which the item of ASSIGN has now, for the message of a statement which failed. */\n    private String {method}() {{\n        return {code};\n    }}"));
+                    }
+                    Err(e) => self.fail(e),
+                }
+            }
             let made = made + &points;
             // [MF] An OPEN of a file which is open already, where a USE for a mode can be needed (X3.23-1985, VII-51).
             let made = match self.ir.rules.lines_of_micro_focus && (self.has_mode_declaratives() || external.is_some()) {
@@ -591,6 +606,7 @@ impl<'a> Translator<'a> {
                 None => made,
             };
             out.push(format!("    private final {class} {field} = {made};"));
+            out.extend(name_now);
             let used_as = &self.fields.files[id];
             if used_as != field {
                 out.push("    /** The same for a statement of this program, which decides its points. */".into());
@@ -868,18 +884,24 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// The name which the item of ASSIGN has when the code runs, if it is in one.
+    fn name_of_item(&mut self, file: FileId) -> Result<Option<String>> {
+        let name @ Operand::Item(_) = &self.ir.files[file].assigned else { return Ok(None) };
+        let mut chars = self.text(name, 1)?.code;
+        // [MF] DISK FROM: while the item is all spaces, the name after SELECT (HRLHLHPDF209).
+        if let Some(other) = &self.ir.files[file].if_blank {
+            chars = format!("Cobol.namedOr({chars}, {})", quoted(other));
+        }
+        Ok(Some(self.name_in_item(&chars, crate::encoded::Named::File, &self.ir.files[file].name)?))
+    }
+
     /// A file which is opened next: with its name, if that is in an item.
     pub fn to_open(&mut self, file: FileId) -> Result<String> {
         let code = self.fields.files[file].clone();
+        if let Some(name) = self.name_of_item(file)? {
+            return Ok(format!("{code}.named({name})"));
+        }
         Ok(match &self.ir.files[file].assigned {
-            name @ Operand::Item(_) => {
-                let mut chars = self.text(name, 1)?.code;
-                // [MF] DISK FROM: while the item is all spaces, the name after SELECT (HRLHLHPDF209).
-                if let Some(other) = &self.ir.files[file].if_blank {
-                    chars = format!("Cobol.namedOr({chars}, {})", quoted(other));
-                }
-                format!("{code}.named({})", self.name_in_item(&chars, crate::encoded::Named::File, &self.ir.files[file].name)?)
-            }
             // On UNIX its bytes go to the file system, which `Cobol.toSystem` checks: see `encoded.rs`. In ISO-2022-JP a
             // character beyond ASCII is bytes of ASCII after an escape sequence (WHATWG Encoding Standard 12.2.1), which
             // `Cobol.nameOf` cannot read: refused there, as the interpreter gives the file system those bytes.

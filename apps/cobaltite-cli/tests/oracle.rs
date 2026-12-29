@@ -420,6 +420,23 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
     let database = with_database(work, name, Path::new(REFUSED).join(format!("{name}.interpreter")).exists());
     // `<name>.args` for the options which cannot be in the program, such as TYPE_CODE (G 10-9).
     let more: Vec<String> = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
+    if REFUSED_BEFORE_THE_RUN.contains(&name) {
+        let command = |command: &str| {
+            let mut c = cobaltite();
+            c.arg(command).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).current_dir(work);
+            c
+        };
+        for (how, o) in [
+            ("run", command("run").arg("--input").arg(&database).arg(&source).output().unwrap()),
+            ("compile", command("compile").args(options).arg(&source).arg("-o").arg(work.join(name)).output().unwrap()),
+            ("java", command("java").arg(&source).arg("-o").arg(work.join(format!("{name}-java"))).output().unwrap()),
+        ] {
+            if o.status.success() || !o.stdout.is_empty() || !String::from_utf8_lossy(&o.stderr).contains(why) {
+                wrong.push(format!("{name}: {how} does not refuse it with \"{why}\":\n{}", shown(&o)));
+            }
+        }
+        return wrong;
+    }
     let ran = cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).arg(&source).current_dir(work).output().unwrap();
     let program = work.join(name);
     let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).arg(&source).arg("-o").arg(&program).output().unwrap();
@@ -441,6 +458,10 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
     }
     wrong
 }
+
+/// The programs of `tests/oracle-refused` which `run`, `compile` and `java` refuse when they read them: a form of the host variables
+/// which the Programmer's Guide 10.2 does not allow (4-13, 4-16, 7-3, 7-13).
+const REFUSED_BEFORE_THE_RUN: &[&str] = &["phv019", "phv039", "phv040", "phv129", "phv131"];
 
 /// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
 /// Java runtime has the same rule (`CobolSql.java`).
@@ -1284,6 +1305,9 @@ fn refused_with_the_database() {
     let mut names: Vec<String> = fs::read_dir(REFUSED).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
     assert!(names.len() >= 66, "only {} programs in {REFUSED}", names.len());
+    for name in REFUSED_BEFORE_THE_RUN {
+        assert!(names.iter().any(|n| n == name), "{name} of REFUSED_BEFORE_THE_RUN is no program of tests/oracle-refused");
+    }
     // A program at a time before; now the programs which share no table at once, each with its
     // own files, and the messages in the order of the names as before.
     let wrong = about_each_program(Path::new(REFUSED), &names, |name| refused_one(name, &work, options));

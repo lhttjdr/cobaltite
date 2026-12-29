@@ -545,6 +545,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile nameNow(java.util.function.Supplier<String> name) {
+        super.nameNow(name);
+        return this;
+    }
+
+    @Override
     KeyedFile withStatus() {
         super.withStatus();
         return this;

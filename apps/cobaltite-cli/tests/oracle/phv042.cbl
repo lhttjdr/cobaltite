@@ -1,11 +1,11 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORAPHV116.
-      * Pro*COBOL with a database: INSERT with a group, with the
-      * columns named; a group of one item. Rows of
-      * design/cases/procobol-host-variables.tsv. The rows are read
-      * back by queries of the database, as text. Only the database
-      * decides whether it can delete from the first query: without it
-      * the program is refused there.
+       PROGRAM-ID. ORAPHV042.
+      * Pro*COBOL with a database: group items, and items of the same
+      * name qualified with a point. Rows of design/cases/procobol-
+      * host-variables.tsv. The rows are read back by queries of the
+      * database, as text. Only the database decides whether it can
+      * delete from the first query: without it the program is refused
+      * there.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -36,43 +36,46 @@
        01 I-ED PIC -(19)9.
        01 ROW-TEXT PIC X(80).
        01 ROW-IND PIC S9(4) COMP.
-       01 M03-G.
-           05 M03-GK PIC S9(4) COMP VALUE 1.
-           05 M03-GV PIC X(2) VALUE "ab".
-       01 M03-K PIC S9(4) COMP VALUE 2.
+       01 C20-G1.
+           05 C20-X PIC X(2) VALUE "a1".
+           05 C20-Y PIC S9(4) COMP VALUE 1.
+       01 C20-G2.
+           05 C20-X PIC X(2) VALUE "a2".
+           05 C20-Y PIC S9(4) COMP VALUE 2.
        PROCEDURE DIVISION.
        MAIN-P.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL DELETE FROM (SELECT K, V FROM (SELECT 1 K, 1 V
              FROM DUAL) MODEL DIMENSION BY (K) MEASURES (V)
              RULES (V[2] = V[1])) END-EXEC.
-      * m03: INSERT with a group, with the columns named; a group of
-      * one item (10.2 4-17).
+      * c20: group items, and items of the same name qualified with a
+      * point (10.2 4-17, 4-18).
            EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
-             'DROP TABLE CBL_M03'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             'DROP TABLE CBL_C20'; EXCEPTION WHEN OTHERS THEN NULL; END;
              END-EXEC.
-           EXEC SQL CREATE TABLE CBL_M03 (K NUMBER PRIMARY KEY, V
-             VARCHAR2(10)) END-EXEC.
+           EXEC SQL CREATE TABLE CBL_C20 (X VARCHAR2(2), Y NUMBER)
+             END-EXEC.
            EXEC SQL COMMIT WORK END-EXEC.
-           EXEC SQL INSERT INTO CBL_M03 (K, V) VALUES (:M03-G) END-EXEC.
+           EXEC SQL INSERT INTO CBL_C20 VALUES (:C20-G1) END-EXEC.
            PERFORM SHOW.
-           EXEC SQL INSERT INTO CBL_M03 (K, V) VALUES (:M03-K,
-             :M03-G.GV) END-EXEC.
+           EXEC SQL INSERT INTO CBL_C20 VALUES (:C20-G2.C20-X,
+             :C20-G1.C20-Y) END-EXEC.
            PERFORM SHOW.
-           EXEC SQL INSERT INTO CBL_M03 (K, V) VALUES (:M03-G.GK + 2,
-             :M03-GV) END-EXEC.
+           EXEC SQL SELECT 'zz', 9 INTO :C20-G2 FROM DUAL END-EXEC.
            PERFORM SHOW.
-           EXEC SQL DECLARE M03-R CURSOR FOR SELECT K||' ['||V||']' FROM
-             CBL_M03 ORDER BY K END-EXEC.
-           EXEC SQL OPEN M03-R END-EXEC.
+           DISPLAY C20-X OF C20-G2 C20-X OF C20-G1.
+           MOVE C20-Y OF C20-G2 TO I-ED. DISPLAY "#" I-ED.
+           EXEC SQL DECLARE C20-R CURSOR FOR SELECT X||' '||Y FROM
+             CBL_C20 ORDER BY X END-EXEC.
+           EXEC SQL OPEN C20-R END-EXEC.
            MOVE 0 TO SQLCODE.
            PERFORM UNTIL SQLCODE NOT = 0
              MOVE SPACES TO ROW-TEXT
-             EXEC SQL FETCH M03-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             EXEC SQL FETCH C20-R INTO :ROW-TEXT:ROW-IND END-EXEC
              IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
            END-PERFORM.
-           EXEC SQL CLOSE M03-R END-EXEC.
-           EXEC SQL DROP TABLE CBL_M03 END-EXEC.
+           EXEC SQL CLOSE C20-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_C20 END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            STOP RUN.
        SHOW.

@@ -134,6 +134,12 @@
            EXEC SQL FOR :N INSERT INTO CBL_HF VALUES (:GRP)
              END-EXEC.
            PERFORM SHOW.
+           EXEC SQL FOR :N UPDATE CBL_HF SET V = 'ww' WHERE K = :K
+             END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL FOR :N DELETE FROM CBL_HF WHERE K = :K AND V = :V
+             END-EXEC.
+           PERFORM SHOW.
            PERFORM ALL-ROWS.
       * FOR of 0: no row, and the next statement (8.0.5 10-12)
            MOVE 0 TO N.

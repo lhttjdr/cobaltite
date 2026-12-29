@@ -1,6 +1,7 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORAPHV129.
-      * Pro*COBOL with a database: subscripted host tables. Rows of
+       PROGRAM-ID. ORAPHV116.
+      * Pro*COBOL with a database: INSERT with a group, with the
+      * columns named; a group of one item. Rows of
       * design/cases/procobol-host-variables.tsv. The rows are read
       * back by queries of the database, as text. Only the database
       * decides whether it can delete from the first query: without it
@@ -35,47 +36,43 @@
        01 I-ED PIC -(19)9.
        01 ROW-TEXT PIC X(80).
        01 ROW-IND PIC S9(4) COMP.
-       01 M16-TT.
-           05 M16-TK PIC S9(4) COMP OCCURS 3 TIMES.
-           05 M16-TV PIC X(3) OCCURS 3 TIMES.
-           05 M16-TI PIC S9(4) COMP OCCURS 3 TIMES.
-           05 M16-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
-       01 M16-N PIC S9(4) COMP.
-       01 M16-J PIC S9(4) COMP.
+       01 M03-G.
+           05 M03-GK PIC S9(4) COMP VALUE 1.
+           05 M03-GV PIC X(2) VALUE "ab".
+       01 M03-K PIC S9(4) COMP VALUE 2.
        PROCEDURE DIVISION.
        MAIN-P.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL DELETE FROM (SELECT K, V FROM (SELECT 1 K, 1 V
              FROM DUAL) MODEL DIMENSION BY (K) MEASURES (V)
              RULES (V[2] = V[1])) END-EXEC.
-      * m16: subscripted host tables (10.2 7-3, 7-10: invalid; 4-17).
+      * m03: INSERT with a group, with the columns named; a group of
+      * one item (10.2 4-17).
            EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
-             'DROP TABLE CBL_M16'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             'DROP TABLE CBL_M03'; EXCEPTION WHEN OTHERS THEN NULL; END;
              END-EXEC.
-           EXEC SQL CREATE TABLE CBL_M16 (K NUMBER PRIMARY KEY, V
+           EXEC SQL CREATE TABLE CBL_M03 (K NUMBER PRIMARY KEY, V
              VARCHAR2(10)) END-EXEC.
            EXEC SQL COMMIT WORK END-EXEC.
-           MOVE 11 TO M16-TK(1). MOVE 12 TO M16-TK(2). MOVE 13 TO
-               M16-TK(3).
-           MOVE "aaa" TO M16-TV(1). MOVE "bbb" TO M16-TV(2). MOVE "ccc"
-               TO M16-TV(3).
-           MOVE 0 TO M16-TI(1) M16-TI(2) M16-TI(3).
-           MOVE 1 TO M16-TK2(1). MOVE 2 TO M16-TK2(2).
-           MOVE 2 TO M16-N.
-           EXEC SQL INSERT INTO CBL_M16 VALUES (:M16-TK(N), :M16-TV(N))
-             END-EXEC.
+           EXEC SQL INSERT INTO CBL_M03 (K, V) VALUES (:M03-G) END-EXEC.
            PERFORM SHOW.
-           EXEC SQL DECLARE M16-R CURSOR FOR SELECT K||' ['||V||']' FROM
-             CBL_M16 ORDER BY K END-EXEC.
-           EXEC SQL OPEN M16-R END-EXEC.
+           EXEC SQL INSERT INTO CBL_M03 (K, V) VALUES (:M03-K,
+             :M03-G.M03-GV) END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL INSERT INTO CBL_M03 (K, V) VALUES
+             (:M03-G.M03-GK + 2, :M03-GV) END-EXEC.
+           PERFORM SHOW.
+           EXEC SQL DECLARE M03-R CURSOR FOR SELECT K||' ['||V||']' FROM
+             CBL_M03 ORDER BY K END-EXEC.
+           EXEC SQL OPEN M03-R END-EXEC.
            MOVE 0 TO SQLCODE.
            PERFORM UNTIL SQLCODE NOT = 0
              MOVE SPACES TO ROW-TEXT
-             EXEC SQL FETCH M16-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             EXEC SQL FETCH M03-R INTO :ROW-TEXT:ROW-IND END-EXEC
              IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
            END-PERFORM.
-           EXEC SQL CLOSE M16-R END-EXEC.
-           EXEC SQL DROP TABLE CBL_M16 END-EXEC.
+           EXEC SQL CLOSE M03-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_M03 END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            STOP RUN.
        SHOW.

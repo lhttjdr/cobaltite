@@ -9880,7 +9880,8 @@ final class CobolSql {
                 }
             }
             boolean isDynamic = dynamicBlock || s.action.is("Open") && program.cursor != null && program.cursor.query.prepared != null;
-            List<String> w = textWords;
+            // FOR stands before the verb, which tells what the statement does (Pro*COBOL Programmer's Guide 10.2, 7-12).
+            List<String> w = CobolDescription.words(withoutFor(s.text));
             String first = w.isEmpty() ? "" : w.get(0);
             // The connection: the default one, or that of the name of AT, in the runtime context of CONTEXT USE (3-3 to 3-6, 12-7).
             String named = null;

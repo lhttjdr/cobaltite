@@ -21799,3 +21799,195 @@ goback.
 --- out
 inv
 23
+=== FILES-1030 name-in-item-read: no FILE STATUS, ASSIGN TO DYNAMIC: READ of a file which was never opened: the message has the name in the item (HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 d pic x(2).
+working-storage section.
+01 w pic x(9) value "f.dat".
+01 n pic 9(4) value 1.
+procedure division.
+display "a" read f display "next"
+goback.
+--- out
+a
+--- told reading F (f.dat) failed with the status 47
+=== FILES-1031 name-in-item-start: no FILE STATUS, ASSIGN TO DYNAMIC: START of a file which was never opened: the message has the name in the item (HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w organization indexed access dynamic record key k.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 d pic x(2).
+working-storage section.
+01 w pic x(9) value "f.dat".
+01 n pic 9(4) value 1.
+procedure division.
+display "a" start f key = k display "next"
+goback.
+--- out
+a
+--- told starting F (f.dat) failed with the status 47
+=== FILES-1032 name-in-item-write: no FILE STATUS, ASSIGN TO DYNAMIC: WRITE of a file which was never opened: the message has the name in the item (HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 d pic x(2).
+working-storage section.
+01 w pic x(9) value "f.dat".
+01 n pic 9(4) value 1.
+procedure division.
+display "a" write r display "next"
+goback.
+--- out
+a
+--- told writing F (f.dat) failed with the status 48
+=== FILES-1033 name-in-item-delete: no FILE STATUS, ASSIGN TO DYNAMIC: DELETE of a file which was never opened: the message has the name in the item (HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w organization relative access dynamic relative key n.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 d pic x(2).
+working-storage section.
+01 w pic x(9) value "f.dat".
+01 n pic 9(4) value 1.
+procedure division.
+display "a" delete f display "next"
+goback.
+--- out
+a
+--- told deleting from F (f.dat) failed with the status 49
+=== FILES-1034 name-in-item-rewrite: no FILE STATUS, ASSIGN TO DYNAMIC: REWRITE of a file which was never opened: the message has the name in the item (HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w organization relative access dynamic relative key n.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 d pic x(2).
+working-storage section.
+01 w pic x(9) value "f.dat".
+01 n pic 9(4) value 1.
+procedure division.
+display "a" rewrite r display "next"
+goback.
+--- out
+a
+--- told rewriting F (f.dat) failed with the status 49
+=== FILES-1035 name-in-item-close: no FILE STATUS, ASSIGN TO DYNAMIC: CLOSE of a file which was never opened: the message has the name in the item (HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 d pic x(2).
+working-storage section.
+01 w pic x(9) value "f.dat".
+01 n pic 9(4) value 1.
+procedure division.
+display "a" close f display "next"
+goback.
+--- out
+a
+--- told closing F (f.dat) failed with the status 42
+=== FILES-1036 name-in-item-changed: the same READ after a CLOSE, with another name in the item since: the message has the name which is there now (HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 d pic x(2).
+working-storage section.
+01 w pic x(9) value "f.dat".
+01 n pic 9(4) value 1.
+procedure division.
+display "a" open output f close f move "g.dat" to w read f display "next"
+goback.
+--- out
+a
+--- told reading F (g.dat) failed with the status 47
+=== FILES-1037 name-in-item-external: the same READ of an EXTERNAL file (HRLHLPDF613U908)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w.
+data division.
+file section.
+fd f external.
+01 r.
+03 k pic x(2).
+03 d pic x(2).
+working-storage section.
+01 w external pic x(9).
+01 n pic 9(4) value 1.
+procedure division.
+display "a" move "f.dat" to w read f display "next"
+goback.
+--- out
+a
+--- told reading F (f.dat) failed with the status 47

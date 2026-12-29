@@ -512,7 +512,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             Ok(sets)
         };
-        let w = words(&s.text);
+        // FOR stands before the verb, which tells what the statement does (Pro*COBOL Programmer's Guide 10.2, 7-12).
+        let w = words(without_for(&s.text));
         let first = w.first().map_or("", String::as_str);
         let has = |word: &str| w.iter().any(|x| x == word);
         // The connection: the default one, or that of the name of AT, in the runtime context of

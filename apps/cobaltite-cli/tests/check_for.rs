@@ -842,8 +842,8 @@ fn names_of_several_programs_hrlhlhclanu008_hrlhlhpdf902_hrlhlhpdfx02() {
 }
 
 /// Groups and FOR of Pro*COBOL: each form which run refuses (Programmer's Guide 10.2, 4-16, 4-17, 7-3, 7-13; USQ137) check
-/// tells for run, compile and java, at its line; the graph has the items of a group in VALUES, those of its indicators and the host
-/// variable of FOR as read. PHV-401 of design/cases/procobol-host-variables.tsv.
+/// tells for run, compile and java, at its line; the graph has a group in VALUES, its group of indicators, the table and the host
+/// variable of FOR as read, and what an item of the group got before reaches the statement (docs/ai/graph-export/README.md). PHV-401 of design/cases/procobol-host-variables.tsv.
 #[test]
 fn groups_and_for_of_pro_cobol_4_17_7_13_usq137() {
     let data = "       01 GRP.\n          05 GK PIC S9(4) COMP.\n          05 GV PIC X(3).\n       01 GRI.\n          05 GKI PIC S9(4) COMP.\n          05 GVI PIC S9(4) COMP.\n\
@@ -859,7 +859,7 @@ fn groups_and_for_of_pro_cobol_4_17_7_13_usq137() {
         ("DELETE FROM T RETURNING K, V INTO :GRP", "USQ137"),
     ];
     let statements: String = forms.iter().map(|(form, _)| format!("           EXEC SQL {form} END-EXEC.\n")).collect();
-    let good = "           EXEC SQL INSERT INTO T VALUES (:GRP:GRI) END-EXEC.\n           EXEC SQL FOR :N INSERT INTO T (K) VALUES (:TK) END-EXEC.\n           STOP RUN.\n";
+    let good = "           MOVE 1 TO GK.\n           EXEC SQL INSERT INTO T VALUES (:GRP:GRI) END-EXEC.\n           EXEC SQL FOR :N INSERT INTO T (K) VALUES (:TK) END-EXEC.\n           STOP RUN.\n";
     let first = program("", "R", data, "").lines().count() as u64 + 1;
     let dir = folder("groups", &[("R.cbl", program("", "R", data, &(statements + "           STOP RUN.\n"))), ("G.cbl", program("", "G", data, good))]);
     for asked in ["run", "compile", "java"] {
@@ -874,13 +874,20 @@ fn groups_and_for_of_pro_cobol_4_17_7_13_usq137() {
         let (all, code) = document(&dir, &[&["check", "--json", "--for", asked], &options[..], &["G.cbl"]].concat());
         assert!(code == Some(0) && refusals(&all).is_empty(), "{asked}: {all}");
     }
-    let done = cobaltite(&dir, &[&["analyze", "--compress", "none"], &options[..], &["-o", "out", "G.cbl"]].concat());
+    // analyze reads a project, which has the dialect and the SQL.
+    std::fs::remove_file(dir.join("R.cbl")).unwrap();
+    std::fs::write(dir.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"oracle\"\n").unwrap();
+    let done = cobaltite(&dir, &["analyze", "--compress", "none", "-o", "out"]);
     assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
     let graph = std::fs::read_to_string(dir.join("out/graph.ndjson")).unwrap();
     let edges: Vec<Value> = graph.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
-    for item in ["GRP.GK", "GRP.GV", "GRI.GKI", "GRI.GVI", "TBS.TK", "N"] {
+    for item in ["GRP", "GRI", "TBS.TK", "N"] {
         let read = edges.iter().any(|e| e["label"] == "USES" && e["end"]["id"].as_str().is_some_and(|id| id == format!("data:G/{item}")) && e["properties"]["access"] == "read");
         assert!(read, "{item}: {graph}");
     }
+    // MOVE -DEFINES_INTO-> Definitions -REACHES-> INSERT.
+    let into = edges.iter().filter(|e| e["label"] == "DEFINES_INTO" && e["start"]["id"] == "statement:G//#1");
+    let reaches = |d: &Value| edges.iter().any(|e| e["label"] == "REACHES" && e["start"]["id"] == d["end"]["id"] && e["end"]["id"] == "statement:G//#2");
+    assert!(into.into_iter().any(reaches), "{graph}");
     let _ = std::fs::remove_dir_all(&dir);
 }
