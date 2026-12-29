@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::unknown::{self, moved_by_function};
-use cobaltite_ir::{Condition, Operand, Operation, Place};
+use cobaltite_ir::{Condition, End, Operand, Operation, Place};
 use cobaltite_runtime::Kind;
 
 use crate::encoded::quoted_text;
@@ -118,7 +118,7 @@ impl Translator<'_> {
             // `CobolMarkup` the items which XML and JSON read. The screen and messages are not
             // translated.
             let places = unknown::places(o, Some(ir)).expect("the files of a statement are in its program");
-            let mut moved: Vec<&Place> = Vec::new();
+            let mut moved: Vec<&Place> = unknown::addressed(o).into_iter().collect();
             match o {
                 Operation::Move { from: Operand::Item(from), to } if to.iter().all(|t| unknown::moves_characters(from, t)) => moved.push(from),
                 Operation::Move { from: Operand::Item(from), to } if unknown::moved(o, ir).is_some() && self.carries_not_known(from, to) => moved.push(from),
@@ -286,13 +286,20 @@ impl Translator<'_> {
             return Ok(());
         }
         let mut places: Vec<&Place> = Vec::new();
+        let mut addressed: Vec<&Place> = Vec::new();
         for o in self.operations(s) {
             crate::data::operation_places(o, &mut places);
+            addressed.extend(unknown::addressed(o));
         }
         let ends = self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default();
         for e in ends {
             crate::data::end_places(e, &mut places);
+            if let End::Branch { condition, .. } = e {
+                crate::data::addressed(condition, &mut addressed);
+            }
         }
+        // ADDRESS OF an item looks at none of its bytes.
+        places.retain(|p| !addressed.iter().any(|a| std::ptr::eq(*a, *p)));
         let mut lines: Vec<String> = Vec::new();
         for p in places.into_iter().filter(|p| matches!(p.area, cobaltite_ir::Area::Parameter(_))) {
             // A place without an item of the program is not in its LINKAGE SECTION.

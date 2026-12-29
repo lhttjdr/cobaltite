@@ -88,7 +88,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 
 整体移动 SQLCA（`MOVE SQLCA TO SAVED`）或把它传给另一个程序（`CALL "ERR" USING SQLCA`）的程序会继续执行，即使某条语句之后其中有字段的值未知。只有在查看该字段的地方才停止。
 
-- 在 `run`、编译后的程序和 Java 中，该字段的字节都带有标记，副本和得到 SQLCA 的程序中也一样。查看它们会结束程序："S-ROWS is used, but what is in it is not known, as it comes from ..."。
+- 在 `run`、编译后的程序和 Java 中，该字段的字节都带有标记，副本和得到 SQLCA 的程序中也一样。查看它们会结束程序："S-ROWS is used, but what is in it is not known, as it comes from ..."。`SET P TO ADDRESS OF` 这样的项不算查看：旧版在那里结束。
 - 移动 SQLCA 或 ORACA 中的数字字段本身（`MOVE SQLERRD(5) TO WHERE-AT`）不算查看：程序在查看目标数据项的地方结束。`STRING`、`UNSTRING`、`INSPECT` 以及 `TRIM`、`UPPER-CASE`、`LOWER-CASE`、`REVERSE` 也把未知的字符原样传下去，只有在必须比较这样的字符，或要把它变成数字时才算查看。在 Java 中，程序就在这些语句和函数处结束。
 - 动态语句的文本中含有这样的字符时，编译后的程序在该语句处结束。`run` 和 Java 继续执行，该语句做了什么则是未知的。
 - COMPUTE 等算术语句存入的结果是已知的。发生 ON SIZE ERROR 时数据项保持原样：原来未知的，仍然未知。

@@ -4567,6 +4567,16 @@ final class Cobol {
         return null;
     }
 
+    /**
+     * The description of the input fills the parameter whose area is `area`: if the program takes its address, the area
+     * is where that is, and gets storage first.
+     */
+    static void stored(Area area) {
+        if (area.rootArea().all == null) {
+            area.pointTo(Addresses.give(new Area(new char[area.size]), 0, area.size));
+        }
+    }
+
     /** The program is called with only the first `bytes` of the parameter whose area is `area` (`parm`, a REDEFINES). */
     static void calledWith(Area area, int bytes) {
         Area root = area.rootArea();

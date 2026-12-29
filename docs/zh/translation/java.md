@@ -70,7 +70,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
   - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；
   - 只有带参数的第一个程序有这些检查，其他程序的翻译不变。
-  没有描述时，第一个程序没有任何参数：`main` 把这一点记入 `argumentsGiven`，运行在使用参数的语句或比较处以 `P is used, but the program was called without it` 结束（HRLHLHPDF620S001）。在翻译没有检查的地方，例如 `STRING`，`main` 在第一条语句之前以 `not supported in Java: P, which the program was called without, is used where Java does not find whether control gets to it` 拒绝运行。自行调用该程序的类的 Java 代码不受影响。测试：`crates/cobaltite-java/tests/refused_when_run.rs`。
+  没有描述时，第一个程序没有任何参数：`main` 把这一点记入 `argumentsGiven`，运行在使用参数的语句或比较处以 `P is used, but the program was called without it` 结束（HRLHLHPDF620S001）。这样的参数的 `ADDRESS OF` 是 `NULL`，因为它不使用参数的任何字节。在翻译没有检查的地方，例如 `STRING`，`main` 在第一条语句之前以 `not supported in Java: P, which the program was called without, is used where Java does not find whether control gets to it` 拒绝运行。自行调用该程序的类的 Java 代码不受影响。测试：`crates/cobaltite-java/tests/refused_when_run.rs`。
   测试：`cases.rs` 中的 `text_known_in_part`。
 - Java 目前继续拒绝 `plsql = "interpreter"`：数据库和描述中的应答（`"database"` 和 `"mock"`）在 Java 中同样执行 PL/SQL 块，而 PL/SQL 解释器是可选的，排在第二位。
 

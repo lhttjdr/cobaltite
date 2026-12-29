@@ -88,7 +88,7 @@ rows = [["SMITH"]]
 
 SQLCA 全体を転記するプログラム（`MOVE SQLCA TO SAVED`）や、ほかのプログラムに渡すプログラム（`CALL "ERR" USING SQLCA`）は、フィールドの値が不明になる文の後でも続行します。止まるのは、そのフィールドを参照するところです。
 
-- `run`、コンパイルしたプログラム、Java のどれでも、そのフィールドのバイトに印が付きます。コピーの中でも、SQLCA を受け取ったプログラムの中でも同じです。それを参照するとプログラムは終わります："S-ROWS is used, but what is in it is not known, as it comes from ..."。
+- `run`、コンパイルしたプログラム、Java のどれでも、そのフィールドのバイトに印が付きます。コピーの中でも、SQLCA を受け取ったプログラムの中でも同じです。それを参照するとプログラムは終わります："S-ROWS is used, but what is in it is not known, as it comes from ..."。そのような項目の `SET P TO ADDRESS OF` は参照になりません。古い版はそこで終わりました。
 - SQLCA や ORACA の数値フィールドそのものの転記（`MOVE SQLERRD(5) TO WHERE-AT`）は参照ではありません。プログラムは、転記先の項目を参照するところで終わります。`STRING`、`UNSTRING`、`INSPECT` と、`TRIM`、`UPPER-CASE`、`LOWER-CASE`、`REVERSE` も、不明な文字をそのまま移します。参照になるのは、その文字を比較するか、数値にしなければならないときだけです。Java では、プログラムはこれらの文と関数のところで終わります。
 - 動的な文のテキストにそのような文字があると、コンパイルしたプログラムはその文で終わります。`run` と Java は続行し、その文が何をしたかは不明になります。
 - COMPUTE などの算術文が格納した結果は分かっている値です。ON SIZE ERROR になると項目は元のままなので、不明だった項目は不明のままです。

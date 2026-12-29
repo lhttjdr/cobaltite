@@ -2107,6 +2107,7 @@ final class CobolSql {
             }
             Cobol.Area area = parameters[0].area;
             int room = Math.min(all.length, Cobol.sizeOf(area));
+            Cobol.stored(area);
             area.put(1, room, new String(all, 0, room));
             // The interpreter calls the program with these bytes only, and a place which goes beyond them ends the run
             // where it is used, read or written (`beyond_parameter`): `Cobol.reach` checks it before each statement.
@@ -2139,6 +2140,7 @@ final class CobolSql {
                 continue;
             }
             String why = "the parameter " + p.name + ", which the description of the input does not have";
+            Cobol.stored(p.area);
             fillUnknown(p.area, 0, Math.min(record.size, Cobol.sizeOf(p.area)), why);
             Cobol.calledWith(p.area, record.size);
         }
@@ -2190,6 +2192,7 @@ final class CobolSql {
         // The interpreter calls the program with the bytes of the record, which a REDEFINES after it can pass:
         // what goes beyond them is not there (`Cobol.reach`).
         byte[] bytes = new byte[Math.min(record.size, Cobol.sizeOf(p.area))];
+        Cobol.stored(p.area);
         Cobol.calledWith(p.area, record.size);
         if (given.value != null) {
             give(given.name, record.kind(), bytes, given.value, encoding);

@@ -340,11 +340,45 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
     }
 }
 
-fn address<'p>(a: &'p cobaltite_ir::Address, out: &mut Vec<&'p Place>) {
+pub(crate) fn address<'p>(a: &'p cobaltite_ir::Address, out: &mut Vec<&'p Place>) {
     match a {
         cobaltite_ir::Address::Of(p) | cobaltite_ir::Address::In(p) => place(p, out),
         cobaltite_ir::Address::Program(o) => operand(o, out),
         cobaltite_ir::Address::Null => {}
+    }
+}
+
+/// The places whose addresses a condition compares, which looks at none of their bytes.
+pub(crate) fn addressed<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
+    match c {
+        Condition::And(a, b) | Condition::Or(a, b) => [a, b].into_iter().for_each(|c| addressed(c, out)),
+        Condition::Not(c) => addressed(c, out),
+        Condition::Observed { inner, .. } => addressed(inner, out),
+        Condition::Addresses(a, _, b) => {
+            for a in [a, b] {
+                if let cobaltite_ir::Address::Of(p) = a {
+                    out.push(p);
+                }
+            }
+        }
+        Condition::Always(_)
+        | Condition::Numbers(..)
+        | Condition::Texts(..)
+        | Condition::MixedTexts(..)
+        | Condition::Same(..)
+        | Condition::Class(..)
+        | Condition::Characters(..)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::AreaKept
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Like(..)
+        | Condition::Omitted(_)
+        | Condition::Called
+        | Condition::InstanceOf { .. } => {}
     }
 }
 
