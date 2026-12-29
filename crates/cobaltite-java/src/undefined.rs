@@ -25,7 +25,7 @@ pub const NOT_OUTSIDE: &str = "the arguments, the command line and the values of
 impl Translator<'_> {
     /// Whether a file of the program can have undefined bytes.
     pub fn tracks_undefined(&self) -> bool {
-        undefined::has_tracked(self.ir)
+        undefined::has_tracked_items(self.ir)
     }
 
     /// The program whose storage the marks which it makes are in, as `Cobol.forget` forgets only
@@ -118,7 +118,8 @@ impl Translator<'_> {
 
     /// The `Cobol.Area` with the bytes of a place which can have undefined ones, if it can.
     pub fn watched_area(&mut self, p: &Place) -> Result<Option<String>> {
-        if !undefined::is_watched(self.ir, p) {
+        // JSON-STATUS is a field, read by `CobolMarkup.told` ([`Translator::path`]).
+        if !undefined::is_watched(self.ir, p) || undefined::is_json_status(p) {
             return Ok(None);
         }
         // The record area of a file, which a CALL uses (`undefined::call_uses`).

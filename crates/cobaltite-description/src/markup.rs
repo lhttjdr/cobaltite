@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_runtime::json::{quoted, Dialect, Json, JsonError};
-use cobaltite_runtime::markup::{Element, Flag, Generate, ParseJson, ParseXml, Parts, Role, Shape, Unsettled, XmlForm};
+use cobaltite_runtime::markup::{AtNull, Element, Flag, Generate, Indicating, ParseJson, ParseXml, Parts, Role, Shape, Unsettled, XmlForm, STATUS_AFTER_NULL};
 use cobaltite_runtime::statements::{not_a_number, why_not_read};
 use cobaltite_runtime::xml::{escaped, has_illegal, is_local_name, is_namespace, Event, EventKind, Stop, Xml};
 use cobaltite_runtime::{characters_of_national, class_test, compare, move_to, national, Arithmetic, Class, Collation, Decimal, Exact, Figurative, Kind, Repr, Source};
@@ -58,6 +58,8 @@ pub trait Executes {
     fn put_number(&mut self, i: &Item<Self>, n: i128) -> Done<()>;
     /// Writes a line to the error output.
     fn tell(&mut self, line: &str) -> Done<()>;
+    /// What the item has now is not told: the program ends with this text where it uses it, until something is put there.
+    fn leave_untold(&mut self, i: &Item<Self>, text: &str) -> Done<()>;
     /// What the statement ended with, for ON EXCEPTION.
     fn set_failed(&mut self, failed: bool);
 }
@@ -242,12 +244,13 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
                 }
             }
         }
-        if let Some(i) = &e.indicator {
+        // Each phrase for itself: null if one of them says so.
+        for i in &e.indicators {
             if has(&i.flag, self.machine.bytes(&i.place, numbers)?[0]) {
                 return Ok(Found::Node(Node::Null));
             }
         }
-        if let Some(f) = &e.null {
+        for f in &e.nulls {
             if self.is(e, numbers, f)? {
                 return Ok(Found::Node(Node::Null));
             }
@@ -647,6 +650,7 @@ trait Shared: Executes {
         let document = self.document(&p.text)?;
         // The reasons of JSON-STATUS, and then that of JSON-CODE.
         let mut reasons = Vec::new();
+        let mut is_untold = false;
         let code = match Json::parse(&document) {
             Err(JsonError::Invalid) => 100,
             Err(JsonError::Empty) => 101,
@@ -654,9 +658,10 @@ trait Shared: Executes {
             Err(JsonError::Rest) => 102,
             Err(JsonError::TooDeep) => return unsupported("JSON with so many objects and arrays in each other"),
             Ok(json) => {
-                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, encoding: p.encoding.as_deref(), path: Vec::new(), called: None, reasons: Vec::new(), unsettled: &p.unsettled };
+                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, encoding: p.encoding.as_deref(), path: Vec::new(), called: None, reasons: Vec::new(), indicating: p.indicating, is_untold: false, unsettled: &p.unsettled };
                 let done = filler.whole(&p.into, &json, &mut numbers);
                 status = filler.status;
+                is_untold = filler.is_untold;
                 if let Err(Wrong::Code(code)) = done {
                     filler.because(code, None);
                 }
@@ -682,6 +687,9 @@ trait Shared: Executes {
             }
         }
         self.put_number(&p.status, status)?;
+        if is_untold {
+            self.leave_untold(&p.status, &p.unsettled.refusal(at_null_code(p.micro_focus), STATUS_AFTER_NULL))?;
+        }
         self.put_number(&p.code, code)?;
         self.set_failed(code != 0);
         Ok(())
@@ -789,6 +797,11 @@ trait Shared: Executes {
 
 impl<E: Executes + ?Sized> Shared for E {}
 
+/// The point about JSON-STATUS after a null for an item with INDICATING.
+fn at_null_code(micro_focus: bool) -> &'static str {
+    if micro_focus { "UXJ032" } else { "UXJ033" }
+}
+
 fn suppresses<P: Parts>(e: &Element<P>) -> bool {
     e.is_suppressed || !e.unless.is_empty() || e.items.iter().flatten().any(suppresses)
 }
@@ -828,6 +841,9 @@ struct Filler<'m, 'u, E: Executes + ?Sized> {
     called: Option<String>,
     /// For WITH DETAIL.
     reasons: Vec<Reason>,
+    indicating: Indicating,
+    /// There was a null whose JSON-STATUS is not told ([`AtNull::AtUse`]).
+    is_untold: bool,
     /// The decisions at the points of behaviour no manual settles.
     unsettled: &'u Unsettled,
 }
@@ -906,6 +922,41 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
         Err(Wrong::Problem(Problem::Text(self.unsettled.refusal(code, format_args!("{text}, as it is not known what JSON PARSE does then")))))
     }
 
+    /// A point which each of the two vendors has: that of Micro Focus, or that of IBM.
+    fn refused(&self, codes: (&str, &str), place: impl std::fmt::Display) -> Filled {
+        let code = if self.micro_focus { codes.0 } else { codes.1 };
+        Err(Wrong::Problem(Problem::Text(self.unsettled.refusal(code, place))))
+    }
+
+    /// There is no value for the item, so no null was found for it, nor for those in it: their indicators say so.
+    fn not_found(&mut self, e: &Element<E::Parts>, numbers: &mut Vec<usize>) -> Filled {
+        if !has_indicator(e) {
+            return Ok(());
+        }
+        let Some(table) = &e.occurs else { return self.not_found_in(e, numbers) };
+        for i in 0..occurrences(self.machine, &e.name, table)? {
+            numbers.push(i);
+            let done = self.not_found_in(e, numbers);
+            numbers.pop();
+            done?;
+        }
+        Ok(())
+    }
+
+    /// The same for an occurrence.
+    fn not_found_in(&mut self, e: &Element<E::Parts>, numbers: &mut Vec<usize>) -> Filled {
+        self.indicate(e, false, numbers)?;
+        e.items.iter().flatten().try_for_each(|i| self.not_found(i, numbers))
+    }
+
+    fn indicate(&mut self, e: &Element<E::Parts>, is_null: bool, numbers: &[usize]) -> Filled {
+        for i in &e.indicators {
+            let value = if is_null { i.flag.yes[0].0 } else { i.flag.no.expect("it has both") };
+            self.machine.change(&i.place, numbers, |bytes| bytes[0] = value)?;
+        }
+        Ok(())
+    }
+
     fn whole(&mut self, shape: &Shape<E::Parts>, json: &Json, numbers: &mut Vec<usize>) -> Filled {
         let e = &shape.element;
         if shape.is_omitted {
@@ -917,18 +968,23 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             };
         }
         match json {
-            Json::Object(pairs) => self.object(std::slice::from_ref(e), pairs, numbers),
+            Json::Object(pairs) => self.object(std::slice::from_ref(e), &[], pairs, numbers),
             Json::Array(_) => self.of_ibm(108, "JSON text which is an array"),
             _ => self.unknown("JSON text which is neither an object nor an array"),
         }
     }
 
-    fn object(&mut self, items: &[Element<E::Parts>], pairs: &[(String, Json)], numbers: &mut Vec<usize>) -> Filled {
+    fn object(&mut self, items: &[Element<E::Parts>], indicator_names: &[String], pairs: &[(String, Json)], numbers: &mut Vec<usize>) -> Filled {
         let is_for = |e: &Element<E::Parts>, name: &str| if e.is_exact { e.name == name } else { e.name.eq_ignore_ascii_case(name) };
         let mut had: Vec<(usize, &Json)> = Vec::new();
         let mut suppressed = Vec::new();
         for (at, (name, value)) in pairs.iter().enumerate() {
             let Some(i) = items.iter().position(|e| is_for(e, name)) else {
+                // "Otherwise ignored by the parsing process, and should not be present in the JSON document" (rO5PKRtYxXpyRfrc_2cbqw
+                // of Visual COBOL 11.0): no page tells what a text with it does.
+                if !self.indicating.passes_names && indicator_names.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+                    return self.refused(("UXJ041", "UXJ042"), format_args!("{name} in the text, which is the name of an item which tells whether another one is null"));
+                }
                 self.counts(2, Some(name));
                 continue;
             };
@@ -962,9 +1018,8 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
         }
         for (i, e) in items.iter().enumerate().filter(|(_, e)| !is_all_suppressed(e)) {
             if !had.iter().any(|h| h.0 == i) {
-                if has_indicator(e) {
-                    return self.unknown(format_args!("no value for {}, for which there is INDICATING", e.name));
-                }
+                // "If no null value is found literal-3 is used" (rO5PKRtYxXpyRfrc_2cbqw).
+                self.not_found(e, numbers)?;
                 self.counts(1, Some(&e.name));
             }
         }
@@ -986,6 +1041,11 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
     /// The value of an item, with all of its occurrences.
     fn all(&mut self, e: &Element<E::Parts>, json: &Json, numbers: &mut Vec<usize>) -> Filled {
         let Some(table) = &e.occurs else { return self.one(e, json, numbers, false) };
+        if *json == Json::Null && e.ignores_null && e.indicators.is_empty() && e.nulls.is_empty() {
+            // IGNORING: the table stays as it is.
+            self.has_matches = true;
+            return self.not_found(e, numbers);
+        }
         let Json::Array(values) = json else {
             return self.unknown(format_args!("a value for the table {} which is not an array", e.name));
         };
@@ -1004,29 +1064,45 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             done?;
             self.path.pop();
         }
+        if values.len() < count && has_indicator(e) {
+            if !self.indicating.fills_missing {
+                return self.refused(("UXJ034", "UXJ035"), format_args!("an array for {} with fewer values than the table has occurrences, for which there is INDICATING", e.name));
+            }
+            for i in values.len()..count {
+                numbers.push(i);
+                let done = self.not_found_in(e, numbers);
+                numbers.pop();
+                done?;
+            }
+        }
         Ok(())
     }
 
     fn one(&mut self, e: &Element<E::Parts>, json: &Json, numbers: &mut Vec<usize>, in_table: bool) -> Filled {
         // That the item is there comes first.
         self.machine.length_of(&e.place, numbers)?;
-        if let Some(i) = &e.indicator {
-            let value = if *json == Json::Null { i.flag.yes[0].0 } else { i.flag.no.expect("it has both") };
-            self.machine.change(&i.place, numbers, |bytes| bytes[0] = value)?;
-        }
         if *json == Json::Null {
             self.has_matches = true;
-            if let Some(f) = &e.null {
+            if let Some(f) = e.nulls.first() {
+                // Before the indicators, one of which can be in it.
                 let kind = self.machine.kind(&e.place).clone();
                 self.machine.change(&e.place, numbers, |bytes| move_to(&kind, bytes, Source::Figurative(f)))??;
-            } else if e.indicator.is_none() && !e.ignores_null {
+            } else if !e.indicators.is_empty() && self.indicating.at_null != AtNull::Counted {
+                if self.indicating.at_null == AtNull::AtOnce {
+                    return self.refused(("UXJ032", "UXJ033"), format_args!("a null for {}, which has INDICATING, where JSON-STATUS or a message of WITH DETAIL depends on it", e.name));
+                }
+                self.is_untold |= self.indicating.at_null == AtNull::AtUse;
+            } else if !e.indicators.is_empty() || !e.ignores_null {
                 self.counts(if in_table { 64 } else { 32 }, None);
             }
-            return Ok(());
+            // Nothing was found for the items in it.
+            e.items.iter().flatten().try_for_each(|i| self.not_found(i, numbers))?;
+            return self.indicate(e, true, numbers);
         }
+        self.indicate(e, false, numbers)?;
         if let Some(items) = &e.items {
             let Json::Object(pairs) = json else { return Err(Wrong::Code(104)) };
-            return self.object(items, pairs, numbers);
+            return self.object(items, &e.indicator_names, pairs, numbers);
         }
         self.has_matches = true;
         match json {
@@ -1148,5 +1224,5 @@ fn is_all_suppressed<P: Parts>(e: &Element<P>) -> bool {
 }
 
 fn has_indicator<P: Parts>(e: &Element<P>) -> bool {
-    e.indicator.is_some() || e.items.iter().flatten().any(has_indicator)
+    !e.indicators.is_empty() || e.items.iter().flatten().any(has_indicator)
 }

@@ -98,6 +98,12 @@ impl<'m> Executes for Machine<'m> {
         Ok(())
     }
 
+    fn leave_untold(&mut self, i: &Place, text: &str) -> Result1<()> {
+        let range = self.range(i)?;
+        self.undefined.mark_untold(range, text);
+        Ok(())
+    }
+
     fn set_failed(&mut self, failed: bool) {
         self.outcome = if failed { Outcome::Failed } else { Outcome::Succeeded };
     }

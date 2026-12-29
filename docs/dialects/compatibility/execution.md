@@ -630,10 +630,10 @@ These are refused, as it is not known what the compiler does:
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
   writing until the disk is full.
 
-Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ031` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
+Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ042` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
 
 - The message names the code, the point and what was searched, after what the program does there.
-- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take; only `UXJ029` and `UXJ030` have one, at `unguaranteed`.
+- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take; only `UXJ029`, `UXJ030`, `UXJ032` to `UXJ035` and `UXJ039` to `UXJ042` have one, at `unguaranteed`.
 - Those met while the program runs are decided before it runs, so a compiled program refuses them with the same text.
 - Tests: `markup_points_are_refused_at_every_level` in `crates/cobaltite-interp/tests/unspecified_markup.rs`, and `markup-unspecified-mf` in `apps/cobaltite-cli/tests/compile`.
 
@@ -646,8 +646,11 @@ IBM, translated: how numbers and text are converted and trimmed, the names, the 
 `CONVERTING … BOOLEAN`, `OMITTED`, `COUNT` and `JSON-CODE` 1. So the implementation of IBM is used, with
 these differences:
 
-- The text is UTF-8, or UTF-16 for a national receiver; there is no `ENCODING`, `INDICATING`, `IGNORING` or
-  `CONVERTING … NULL`, which are errors. National items are [refused](national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+- The text is UTF-8, or UTF-16 for a national receiver; there is no `ENCODING`, which is an error. National items are [refused](national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+- `INDICATING`, `IGNORING`, `CONVERTING … NULL` and the subscript `ALL` of the group are those of Visual COBOL 11.0, level 24 (c5hUvFM3~REdTprn24lLIg, rO5PKRtYxXpyRfrc_2cbqw, ap9ZLBEBQgJvQ8RYDXbucA):
+  - The phrases do what they do for IBM 6.4. `IGNORING` of an item with any `CONVERTING` is an error, for IBM only with that from `NULL`.
+  - The indicator of `JSON PARSE` can be outside the group. It gets the value for "no null" also where the text has no name for its item.
+  - What no page tells is refused: `JSON-STATUS` after an indicated null, an array shorter than its table, `NAME` or `SUPPRESS` of the indicator and its name in the text (`UXJ032` to `UXJ035` and `UXJ039` to `UXJ042`, with a value at `unguaranteed`), phrases against each other (`UXJ036`, `UXJ037`) and `ALL` for a table with a name (`UXJ038`). [What changes for programs](../../using/json-null.md).
 - `JSON PARSE` gives `JSON-CODE` 105 for `true` or `false` without `CONVERTING` (IBM: 107), and `JSON-STATUS`
   2 for a name of an item which `SUPPRESS` leaves out (its Appendix E), as if there was no such item.
 - `JSON-CODE` has neither 102, 103, 107 and 108 nor `JSON-STATUS` 4. So these are refused when the program

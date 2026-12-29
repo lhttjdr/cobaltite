@@ -85,7 +85,6 @@ fn json_of_micro_focus() {
     // Not in the syntax of Micro Focus, or not told by its manuals.
     refused(data, "JSON GENERATE D FROM GRP ENCODING 1208", "JSON GENERATE of Micro Focus has no ENCODING");
     refused(data, "JSON PARSE D INTO GRP ENCODING 1208", "JSON PARSE of Micro Focus has no ENCODING");
-    refused(data, "JSON PARSE D INTO GRP CONVERTING Ac-No FROM JSON NULL USING SPACE", "is not in the statements for JSON of Micro Focus");
     refused("01 G.\n   05 F COMP-2.\n01 D PIC X(99).", "JSON GENERATE D FROM G", "F here, as it is floating point");
     // 3.0 and 4.0 have null where 5.0 on have "{}".
     let at_run = |data: &str, procedure: &str, expected: &str| {

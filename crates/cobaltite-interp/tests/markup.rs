@@ -37,6 +37,12 @@ mod micro_focus {
     include!("markup/micro_focus.rs");
 }
 
+mod json_null {
+    use super::{details, ran};
+
+    include!("markup/json_null.rs");
+}
+
 /// Rules which do not tell whose JSON and XML these are (`run.json-and-xml`) refuse each of the four statements.
 #[test]
 fn without_a_rule_for_json_and_xml() {

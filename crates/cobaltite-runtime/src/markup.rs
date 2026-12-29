@@ -23,8 +23,8 @@ pub trait Parts {
 /// The points of behaviour no manual settles (docs/unspecified-behaviour.md, area `UXJ`) which a
 /// statement can reach while it runs, each with the text of its refusal. They are decided when the
 /// statement is lowered, with the policy of the program, so that the interpreter and compiled
-/// programs refuse them with the same text. Only UXJ029 and UXJ030 have a value which a statement could take
-/// ([`ParseJson::encoding`], [`ParseJson::detail`]).
+/// programs refuse them with the same text. Those with a value which a statement can take are UXJ029, UXJ030 and those of
+/// INDICATING ([`ParseJson::encoding`], [`ParseJson::detail`], [`ParseJson::indicating`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Unsettled(pub Vec<(String, String)>);
 
@@ -84,6 +84,8 @@ pub struct ParseJson<P: Parts> {
     pub encoding: Option<String>,
     /// WITH DETAIL of Micro Focus.
     pub detail: Option<Detail>,
+    /// What the policy says about INDICATING.
+    pub indicating: Indicating,
     /// The points of behaviour no manual settles which it can reach while it runs.
     pub unsettled: Unsettled,
 }
@@ -96,6 +98,33 @@ pub struct Detail {
     /// The policy accepts the point UXJ030: the messages are written. Else a statement which has one to write is refused.
     pub is_written: bool,
 }
+
+/// JSON PARSE with INDICATING: what no page tells, as the policy has it.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Indicating {
+    /// The points UXJ032 and UXJ033.
+    pub at_null: AtNull,
+    /// UXJ034 and UXJ035 are accepted: an occurrence for which the array has no value is not null.
+    pub fills_missing: bool,
+    /// UXJ041 and UXJ042 are accepted: the name of an indicator in the text is a name without an item.
+    pub passes_names: bool,
+}
+
+/// What a null for an item with INDICATING, which stays as it is, does with JSON-STATUS.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AtNull {
+    /// No program of the source unit reads JSON-STATUS, so it does not matter.
+    Unread,
+    /// The statement goes on, and the program ends where it reads JSON-STATUS.
+    AtUse,
+    /// The program ends at the statement: another program reads JSON-STATUS, or there is WITH DETAIL.
+    AtOnce,
+    /// The point is accepted: 32, or 64 in a table, as for every item which is unmodified because of a null.
+    Counted,
+}
+
+/// The place of UXJ032 and UXJ033 where the program reads JSON-STATUS.
+pub const STATUS_AFTER_NULL: &str = "JSON-STATUS after a JSON PARSE with a null for an item which has INDICATING";
 
 /// The items of XML PARSE, and of its special registers.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -151,10 +180,12 @@ pub struct Element<P: Parts> {
     pub unless: Vec<Figurative>,
     /// CONVERTING with BOOLEAN. All other values are false, if there is none for that.
     pub boolean: Option<Flag>,
-    /// CONVERTING with NULL.
-    pub null: Option<Figurative>,
-    /// INDICATING: the item which tells whether it is null.
-    pub indicator: Option<Indicator<P>>,
+    /// CONVERTING with NULL: each value which is null for GENERATE, and the one which PARSE puts there.
+    pub nulls: Vec<Figurative>,
+    /// INDICATING: the items which tell whether it is null.
+    pub indicators: Vec<Indicator<P>>,
+    /// The names of the items directly in this group which are indicators, and so are no items of the text.
+    pub indicator_names: Vec<String>,
     /// IGNORING
     pub ignores_null: bool,
 }
@@ -168,7 +199,7 @@ pub enum Role {
 }
 
 /// The values of an item with one character.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flag {
     pub yes: Vec<(u8, u8)>,
     pub no: Option<u8>,

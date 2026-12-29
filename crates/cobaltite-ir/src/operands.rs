@@ -1068,7 +1068,7 @@ pub(crate) fn report_counter(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     }
 }
 
-fn is_all(subscript: &Rc<Tree>) -> bool {
+pub(crate) fn is_all(subscript: &Rc<Tree>) -> bool {
     upper(subscript) == "ALL"
 }
 

@@ -50,6 +50,8 @@ final class CobolMarkup {
         final boolean blankWhenZero;
         /** Where its first occurrence is, and how far apart those of each table around it are. */
         final int offset;
+        /** Which of the items outside the group it is, -1 for one in it. */
+        final int outside;
         final int[] strides;
         final int size;
 
@@ -62,6 +64,7 @@ final class CobolMarkup {
             digits = edited == null ? 0 : (int) CobolSql.integer(edited.get("digits"));
             scale = edited == null ? 0 : (int) CobolSql.integer(edited.get("scale"));
             blankWhenZero = edited != null && CobolSql.bool(edited.get("blank_when_zero"));
+            outside = o.get("outside") == null ? -1 : (int) CobolSql.integer(o.get("outside"));
             offset = (int) CobolSql.integer(o.get("offset"));
             strides = CobolSql.list(o.get("strides")).stream().mapToInt(s -> (int) CobolSql.integer(s)).toArray();
             size = (int) CobolSql.integer(o.get("size"));
@@ -214,6 +217,17 @@ final class CobolMarkup {
         }
     }
 
+    /** `Indicator`: an item which tells whether another one is null. */
+    private static final class Indicator {
+        final Item place;
+        final Flag flag;
+
+        Indicator(Map<String, Object> o) {
+            place = Item.of(o.get("place"));
+            flag = new Flag(o.get("flag"));
+        }
+    }
+
     /** How many occurrences a table has: always as many, or what the statement finds by a number. */
     private static final class Table {
         final BigDecimal count;
@@ -246,9 +260,11 @@ final class CobolMarkup {
         final boolean isSuppressed;
         final List<Figurative> unless;
         final Flag bool;
-        final Figurative nothing;
-        final Item indicator;
-        final Flag indicated;
+        /** `nulls` */
+        final List<Figurative> nothing;
+        final List<Indicator> indicators = new ArrayList<>();
+        /** `indicator_names`, in lower case. */
+        final List<String> indicatorNames = new ArrayList<>();
         final boolean ignoresNull;
 
         Element(Object json) {
@@ -266,10 +282,9 @@ final class CobolMarkup {
             isSuppressed = CobolSql.bool(o.get("is_suppressed"));
             unless = Figurative.all(o.get("unless"));
             bool = o.get("boolean") == null ? null : new Flag(o.get("boolean"));
-            nothing = o.get("null") == null ? null : new Figurative(o.get("null"));
-            Map<String, Object> by = o.get("indicator") == null ? null : CobolSql.object(o.get("indicator"));
-            indicator = by == null ? null : Item.of(by.get("place"));
-            indicated = by == null ? null : new Flag(by.get("flag"));
+            nothing = Figurative.all(o.get("nulls"));
+            CobolSql.list(o.get("indicators")).forEach(i -> indicators.add(new Indicator(CobolSql.object(i))));
+            CobolSql.list(o.get("indicator_names")).forEach(n -> indicatorNames.add(Filler.lower((String) n)));
             ignoresNull = CobolSql.bool(o.get("ignores_null"));
         }
 
@@ -289,7 +304,7 @@ final class CobolMarkup {
 
         /** `has_indicator` */
         boolean hasIndicator() {
-            return indicator != null || itemsOrNone().stream().anyMatch(Element::hasIndicator);
+            return !indicators.isEmpty() || itemsOrNone().stream().anyMatch(Element::hasIndicator);
         }
     }
 
@@ -382,6 +397,10 @@ final class CobolMarkup {
         /** `ParseJson::detail`: the line of the statement for WITH DETAIL, else 0, and whether its messages are written. */
         private final int detailLine;
         private final boolean isDetailWritten;
+        /** `ParseJson::indicating`: `AtNull`, and what else the policy accepts. */
+        private final String atNull;
+        private final boolean fillsMissing;
+        private final boolean passesNames;
         private final Unsettled unsettled;
 
         private Parse(Map<String, Object> o) {
@@ -394,6 +413,10 @@ final class CobolMarkup {
             encoding = (String) o.get("encoding");
             Map<String, Object> detail = o.get("detail") == null ? null : CobolSql.object(o.get("detail"));
             detailLine = detail == null ? 0 : ((Number) detail.get("line")).intValue();
+            Map<String, Object> indicating = CobolSql.object(o.get("indicating"));
+            atNull = (String) indicating.get("at_null");
+            fillsMissing = CobolSql.bool(indicating.get("fills_missing"));
+            passesNames = CobolSql.bool(indicating.get("passes_names"));
             isDetailWritten = detail != null && CobolSql.bool(detail.get("is_written"));
             unsettled = new Unsettled(o.get("unsettled"));
         }
@@ -692,11 +715,16 @@ final class CobolMarkup {
                     }
                 }
             }
-            if (e.indicator != null && e.indicated.has(bytes(e.indicator, numbers)[0])) {
-                return Found.of(new NullNode());
+            // Each phrase for itself: null if one of them says so.
+            for (Indicator i : e.indicators) {
+                if (i.flag.has(bytes(i.place, numbers)[0])) {
+                    return Found.of(new NullNode());
+                }
             }
-            if (e.nothing != null && is(e, numbers, e.nothing)) {
-                return Found.of(new NullNode());
+            for (Figurative f : e.nothing) {
+                if (is(e, numbers, f)) {
+                    return Found.of(new NullNode());
+                }
             }
             if (e.bool != null) {
                 return Found.of(new BooleanNode(e.bool.has(bytes(e.place, numbers)[0])));
@@ -1547,17 +1575,30 @@ final class CobolMarkup {
         return status;
     }
 
+    /** JSON-STATUS where no page tells what it has (`AtNull::AtUse`): no value of S9(9). */
+    private static final int UNTOLD = Integer.MIN_VALUE;
+    /** The refusal of the use of {@link #UNTOLD}. */
+    private static IllegalStateException untold;
+
+    /** JSON-STATUS as the program reads it. */
+    static int told(int status) {
+        if (status == UNTOLD) {
+            throw unsupported(untold.getMessage().substring("not supported: ".length()));
+        }
+        return status;
+    }
+
     /** JSON PARSE: gives JSON-CODE, and {@link #status} then JSON-STATUS. `counts` finds the numbers of occurrences. */
-    static int parse(Parse p, Cobol.Area text, Cobol.Area into, IntFunction<BigDecimal> counts) {
+    static int parse(Parse p, Cobol.Area text, Cobol.Area into, IntFunction<BigDecimal> counts, IntFunction<Cobol.Area> outside) {
         try {
-            return parsed(p, text, into, counts);
+            return parsed(p, text, into, counts, outside);
         } catch (CobolDescription.Fault fault) {
             // It does not know where it happened.
             throw wrong(fault.getMessage());
         }
     }
 
-    private static int parsed(Parse p, Cobol.Area text, Cobol.Area into, IntFunction<BigDecimal> counts) {
+    private static int parsed(Parse p, Cobol.Area text, Cobol.Area into, IntFunction<BigDecimal> counts, IntFunction<Cobol.Area> outside) {
         if (Cobol.Area.overlap(text, into)) {
             if (p.isMicroFocus && isInUnusedRoom(p.into, into, text, counts)) {
                 throw p.unsettled.refusal("UXJ031", unusedRoom(p.text.name, p.place.name));
@@ -1579,7 +1620,7 @@ final class CobolMarkup {
             detail(p, document, List.of(new Reason(e.code, "", List.of())), e.code, 0);
             return e.code;
         }
-        Filler filler = new Filler(p, into, counts);
+        Filler filler = new Filler(p, into, counts, outside);
         int code = 0;
         try {
             filler.whole(json);
@@ -1593,6 +1634,10 @@ final class CobolMarkup {
         }
         detail(p, document, filler.reasons, code, filler.status);
         status = filler.status;
+        if (filler.isUntold) {
+            untold = p.unsettled.refusal(p.isMicroFocus ? "UXJ032" : "UXJ033", "JSON-STATUS after a JSON PARSE with a null for an item which has INDICATING");
+            status = UNTOLD;
+        }
         return code;
     }
 
@@ -1650,7 +1695,10 @@ final class CobolMarkup {
         private final Parse p;
         private final Cobol.Area root;
         private final IntFunction<BigDecimal> counts;
+        private final IntFunction<Cobol.Area> outside;
         private final List<Integer> numbers = new ArrayList<>();
+        /** `Filler::is_untold` */
+        private boolean isUntold;
         /** JSON-STATUS */
         private int status;
         /** At least one item has a value. */
@@ -1662,7 +1710,8 @@ final class CobolMarkup {
         /** For WITH DETAIL. */
         private final List<Reason> reasons = new ArrayList<>();
 
-        Filler(Parse p, Cobol.Area root, IntFunction<BigDecimal> counts) {
+        Filler(Parse p, Cobol.Area root, IntFunction<BigDecimal> counts, IntFunction<Cobol.Area> outside) {
+            this.outside = outside;
             this.p = p;
             this.root = root;
             this.counts = counts;
@@ -1692,6 +1741,41 @@ final class CobolMarkup {
             return p.isMicroFocus ? unknown(what + ", for which the manuals of Micro Focus have no code") : new NotFilled(code);
         }
 
+        /** `Filler::refused`: a point which each of the two vendors has. */
+        private IllegalStateException refused(String microFocus, String ibm, String place) {
+            return p.unsettled.refusal(p.isMicroFocus ? microFocus : ibm, place);
+        }
+
+        /** `Filler::not_found`: there is no value for the item, so the indicators for it and for those in it say so. */
+        private void notFound(Element e) {
+            if (!e.hasIndicator()) {
+                return;
+            }
+            if (e.occurs == null) {
+                notFoundIn(e);
+                return;
+            }
+            int count = occurrences(e.name, e.occurs, counts);
+            for (int i = 0; i < count; i++) {
+                numbers.add(i);
+                notFoundIn(e);
+                numbers.remove(numbers.size() - 1);
+            }
+        }
+
+        /** The same for an occurrence. */
+        private void notFoundIn(Element e) {
+            indicate(e, false);
+            e.itemsOrNone().forEach(this::notFound);
+        }
+
+        private void indicate(Element e, boolean isNull) {
+            for (Indicator i : e.indicators) {
+                Cobol.Area area = i.place.outside < 0 ? root : outside.apply(i.place.outside);
+                put(i.place.in(area, numbers), new byte[] {i.flag.value(isNull)});
+            }
+        }
+
         void whole(Object json) {
             Element e = p.into;
             boolean isTable = e.occurs != null;
@@ -1712,7 +1796,7 @@ final class CobolMarkup {
             if (!(json instanceof Pairs pairs)) {
                 throw unknown("JSON text which is neither an object nor an array");
             }
-            object(List.of(e), pairs.all);
+            object(List.of(e), List.of(), pairs.all);
         }
 
         private static String lower(String text) {
@@ -1735,12 +1819,15 @@ final class CobolMarkup {
             return -1;
         }
 
-        private void object(List<Element> items, List<Pair> pairs) {
+        private void object(List<Element> items, List<String> indicatorNames, List<Pair> pairs) {
             Object[] had = new Object[items.size()];
             boolean[] suppressed = new boolean[items.size()];
             for (int at = 0; at < pairs.size(); at++) {
                 Pair pair = pairs.get(at);
                 int i = itemFor(items, pair.name);
+                if (i < 0 && !p.passesNames && indicatorNames.contains(lower(pair.name))) {
+                    throw refused("UXJ041", "UXJ042", pair.name + " in the text, which is the name of an item which tells whether another one is null");
+                }
                 if (i < 0) {
                     counts(2, pair.name);
                 } else if (items.get(i).isSuppressed && p.isMicroFocus) {
@@ -1773,9 +1860,8 @@ final class CobolMarkup {
                 if (had[i] != null || e.isAllSuppressed()) {
                     continue;
                 }
-                if (e.hasIndicator()) {
-                    throw unknown("no value for " + e.name + ", for which there is INDICATING");
-                }
+                // "If no null value is found literal-3 is used".
+                notFound(e);
                 counts(1, e.name);
             }
             // Its example only has a name for the item which is suppressed.
@@ -1790,6 +1876,12 @@ final class CobolMarkup {
         private void all(Element e, Object json) {
             if (e.occurs == null) {
                 one(e, json, false);
+                return;
+            }
+            if (json == NULL && e.ignoresNull && e.indicators.isEmpty() && e.nothing.isEmpty()) {
+                // IGNORING: the table stays as it is.
+                hasMatches = true;
+                notFound(e);
                 return;
             }
             if (!(json instanceof Values values)) {
@@ -1809,27 +1901,44 @@ final class CobolMarkup {
                 path.remove(path.size() - 1);
                 numbers.remove(numbers.size() - 1);
             }
+            if (values.all.size() < count && e.hasIndicator()) {
+                if (!p.fillsMissing) {
+                    throw refused("UXJ034", "UXJ035", "an array for " + e.name + " with fewer values than the table has occurrences, for which there is INDICATING");
+                }
+                for (int i = values.all.size(); i < count; i++) {
+                    numbers.add(i);
+                    notFoundIn(e);
+                    numbers.remove(numbers.size() - 1);
+                }
+            }
         }
 
         private void one(Element e, Object json, boolean isInTable) {
             Cobol.Area area = e.place.in(root, numbers);
-            if (e.indicator != null) {
-                put(e.indicator.in(root, numbers), new byte[] {e.indicated.value(json == NULL)});
-            }
             if (json == NULL) {
                 hasMatches = true;
-                if (e.nothing != null) {
-                    move(e.place, area, e.nothing);
-                } else if (e.indicator == null && !e.ignoresNull) {
+                if (!e.nothing.isEmpty()) {
+                    // Before the indicators, one of which can be in it.
+                    move(e.place, area, e.nothing.get(0));
+                } else if (!e.indicators.isEmpty() && !p.atNull.equals("Counted")) {
+                    if (p.atNull.equals("AtOnce")) {
+                        throw refused("UXJ032", "UXJ033", "a null for " + e.name + ", which has INDICATING, where JSON-STATUS or a message of WITH DETAIL depends on it");
+                    }
+                    isUntold |= p.atNull.equals("AtUse");
+                } else if (!e.indicators.isEmpty() || !e.ignoresNull) {
                     counts(isInTable ? 64 : 32, null);
                 }
+                // Nothing was found for the items in it.
+                e.itemsOrNone().forEach(this::notFound);
+                indicate(e, true);
                 return;
             }
+            indicate(e, false);
             if (e.items != null) {
                 if (!(json instanceof Pairs pairs)) {
                     throw new NotFilled(104);
                 }
-                object(e.items, pairs.all);
+                object(e.items, e.indicatorNames, pairs.all);
                 return;
             }
             hasMatches = true;

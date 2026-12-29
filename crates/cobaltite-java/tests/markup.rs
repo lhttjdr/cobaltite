@@ -186,6 +186,13 @@ mod micro_focus {
     include!("../../cobaltite-interp/tests/markup/micro_focus.rs");
 }
 
+/// null in the JSON of Micro Focus and IBM.
+mod json_null {
+    use super::{details, ran};
+
+    include!("../../cobaltite-interp/tests/markup/json_null.rs");
+}
+
 /// JSON PARSE of Micro Focus of the euro at UXJ029=unguaranteed (rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0: the text is
 /// UTF-8) with a source which is not in UTF-8: the run ends at the statement, as the Java runtime does not have that yet.
 #[test]

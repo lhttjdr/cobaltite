@@ -68,8 +68,11 @@ const INDEX: &str = "01 G.\n   05 A PIC X VALUE 'a'.\n   05 X USAGE INDEX.\n01 D
 const UNUSED: &str = "01 N PIC 9 VALUE 1.\n01 G.\n   05 T PIC X(20) OCCURS 1 TO 4 DEPENDING ON N.\n   05 K PIC X.\n01 R REDEFINES G.\n   05 PIC X(20).\n   05 D PIC X(60).";
 /// The code of the point which has a value for `unguaranteed`, and a case of it.
 const ENCODING: &str = "UXJ029";
-/// The other one: `json_parse_with_detail_xfdxowniyb4srcayz71jpw_fubtlnz_pzgpw_x_v7aq5g` of micro_focus.rs has its cases.
+/// Another one: `json_parse_with_detail_xfdxowniyb4srcayz71jpw_fubtlnz_pzgpw_x_v7aq5g` of micro_focus.rs has its cases.
 const DETAIL: &str = "UXJ030";
+/// Those of INDICATING, each for Micro Focus and for IBM: json_null.rs has their cases.
+const INDICATING: [&str; 8] = ["UXJ032", "UXJ033", "UXJ034", "UXJ035", "UXJ039", "UXJ040", "UXJ041", "UXJ042"];
+const FLAG: &str = "01 G.\n   05 A PIC X.\n   05 N PIC X.\n01 T.\n   05 E PIC X OCCURS 2.\n01 D PIC X(99).";
 
 /// rO5PKRtYxXpyRfrc_2cbqw, Te7r39ko5rMv~XQbY~dwAg: the text is UTF-8, and no page tells the code page of the item.
 fn encoding_case() -> Case {
@@ -142,6 +145,11 @@ fn cases() -> Vec<Case> {
         case("UXJ028", MF, GRP, "M. MOVE '<p:a/>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. EXIT.", "for which the manuals of Micro Focus have no code"),
         // HRLHLHPDF40F of Enterprise Developer 2.1: two rules for the length of the group.
         case("UXJ031", MF, UNUSED, "JSON GENERATE D FROM G", "D in the room of G for occurrences which its table does not have now"),
+        // rO5PKRtYxXpyRfrc_2cbqw; JSON PARSE of the Language Reference of Enterprise COBOL 6.4 (more cases in json_null.rs).
+        case("UXJ036", MF, FLAG, "JSON PARSE D INTO G CONVERTING A NULL SPACE\n    ALSO A NULL ZERO", "CONVERTING A from NULL with two values"),
+        case("UXJ037", IBM, FLAG, "JSON PARSE D INTO G CONVERTING A NULL SPACE\n    ALSO A NULL ZERO", "CONVERTING A from NULL with two values"),
+        // c5hUvFM3~REdTprn24lLIg, ap9ZLBEBQgJvQ8RYDXbucA: ALL only for an array without a name.
+        case("UXJ038", MF, FLAG, "JSON GENERATE D FROM E(ALL)", "E(ALL) without NAME OF E IS OMITTED"),
     ]
 }
 
@@ -194,14 +202,14 @@ fn characters_of_json_parse_uxj029_ro5pkrtyxxpyrfrc_2cbqw() {
     assert_eq!(outcome(c.dialect, &short, &policy("UXJ029=unguaranteed")), "after\n256\n");
 }
 
-/// The cases are those of the registry: one for each point of the area, and none of the area but UXJ029 and UXJ030 offers a
-/// level but `refuse`, as none has a value which the statements could take.
+/// The cases are those of the registry: one for each point of the area, and only UXJ029, UXJ030 and those of INDICATING
+/// offer a level but `refuse`, as the others have no value which the statements could take.
 #[test]
 fn markup_cases_cover_the_area() {
     let area: BTreeSet<&str> = registry().points().filter(|p| p.code.starts_with("UXJ")).map(|p| p.code.as_str()).collect();
     let cased: BTreeSet<&str> = cases().iter().map(|c| c.code).collect();
-    assert_eq!(area, cased.into_iter().chain([ENCODING, DETAIL]).collect());
-    for p in registry().points().filter(|p| p.code.starts_with("UXJ") && ![ENCODING, DETAIL].contains(&p.code.as_str())) {
+    assert_eq!(area, cased.into_iter().chain([ENCODING, DETAIL]).chain(INDICATING).collect());
+    for p in registry().points().filter(|p| p.code.starts_with("UXJ") && ![ENCODING, DETAIL].contains(&p.code.as_str()) && !INDICATING.contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         assert_eq!(registry().decide(&p.code, &Policy::all(Level::Unguaranteed)), registry().decide(&p.code, &policy(&format!("{}=unguaranteed", p.code))));
     }

@@ -343,6 +343,23 @@ fn how_statements_use_names() {
     );
 }
 
+/// INDICATING and CONVERTING read their items in JSON GENERATE (c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0), and give them a
+/// value in JSON PARSE, also an item outside the group; IGNORING is no use of its item (rO5PKRtYxXpyRfrc_2cbqw).
+#[test]
+fn items_of_json_null_c5huvfm3_redtprn24lllig_ro5pkrtyxxpyrfrc_2cbqw() {
+    const GROUP: &str = "01 G.\n 02 A PIC X.\n 02 B PIC X.\n 02 N PIC X.\n  88 N-NULL VALUE 'Y' FALSE 'N'.\n01 M PIC X.\n  88 M-NULL VALUE 'Y' FALSE 'N'.\n01 D PIC X(9) VALUE SPACE.";
+    let accesses = |statement: &str| {
+        let m = analyzed(GROUP, statement, Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let name = |u: &Use| format!("{} {:?}", p.items[u.item].name.as_deref().unwrap_or("FILLER"), u.access);
+        p.uses.iter().filter(|u| !u.implicit && u.step.is_some()).map(name).collect::<Vec<_>>()
+    };
+    assert_eq!(accesses("JSON GENERATE D FROM G INDICATING A IS JSON NULL USING 'Y' IN N."), ["D Write", "G Read", "A Read", "N Read"]);
+    assert_eq!(accesses("JSON GENERATE D FROM G INDICATING A NULL N-NULL CONVERTING B NULL SPACE."), ["D Write", "G Read", "A Read", "N Read", "B Read"]);
+    assert_eq!(accesses("JSON PARSE D INTO G INDICATING A NULL 'Y' AND 'N' IN M ALSO B NULL N-NULL."), ["D Read", "G Write", "A Write", "M Write", "B Write", "N Write"]);
+    assert_eq!(accesses("JSON PARSE D INTO G IGNORING NULL FOR A CONVERTING B NULL SPACE."), ["D Read", "G Write", "B Write"]);
+}
+
 /// Pro*COBOL: the name of a descriptor without a colon is a host variable, and the SQL statement
 /// reads and writes the items of its group (Pro*COBOL Programmer's Guide 10.2, 10-12 to 10-14;
 /// Sample Program 12).

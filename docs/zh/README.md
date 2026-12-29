@@ -30,6 +30,7 @@
 - [带 `RECORD VARYING` 的 `READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
 - [未使用的值](using/unused-values.md)：`check` 和 `lint` 对它们的提示为什么与旧版不同。
 - [JSON 和 XML 中带 `#` 的数据名](using/json-names.md)：Micro Focus 程序读写的名字为什么与以前不同，以及如何保留 `#`。
+- [JSON 中的 null](using/json-null.md)：Micro Focus 和 IBM 的 `JSON GENERATE` 和 `JSON PARSE` 如何处理 `null`，以及 IBM 程序为什么现在停在读取 `JSON-STATUS` 的地方。
 - [JSON 和 XML 中表的元素个数](using/json-tables.md)：Micro Focus 程序为什么现在停在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE`，以及应写什么。
 - [自己的规则文件](using/rule-files.md)：如何添加 Cobaltite 不知道的发行版、随发行版而不同的规则和指令，以及规则来自哪里。
 - [覆盖哪些文件](using/written-files.md)：`-o` 会覆盖哪些文件，以及命令拒绝写入时怎么办。

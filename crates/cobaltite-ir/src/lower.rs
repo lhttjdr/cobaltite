@@ -165,6 +165,8 @@ pub(crate) struct Lowerer<'a> {
     pub lin_col: Option<(Place, Place)>,
     /// Those of XML and JSON, in the outermost program.
     pub registers: crate::markup::Registers,
+    /// Which programs of the source unit read JSON-STATUS, known in the outermost one.
+    pub(crate) status_readers: crate::markup::StatusReaders,
     pub asks_exceptions: std::cell::Cell<bool>,
     /// The arithmetic statement being lowered rounds all its receivers, see
     /// `rounds_after_floating` of the settings.
@@ -504,6 +506,7 @@ fn program<'a>(
         sort_return: None,
         lin_col: None,
         registers: Vec::new(),
+        status_readers: Default::default(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
         floats_by_statement: Cell::new(false),

@@ -196,6 +196,12 @@ impl Executes for MarkupRun<'_> {
         writeln!(self.ctx_mut().errors, "{line}").map_err(Problem::Output)
     }
 
+    fn leave_untold(&mut self, i: &u32, text: &str) -> Result<(), Problem> {
+        let (ptr, len) = self.located(*i, PLACE, &[]);
+        self.ctx_mut().undefined.mark_untold(ptr, len, text);
+        Ok(())
+    }
+
     fn set_failed(&mut self, failed: bool) {
         self.ctx_mut().outcome = if failed { Outcome::Failed } else { Outcome::Succeeded };
     }

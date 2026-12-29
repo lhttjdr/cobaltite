@@ -442,10 +442,10 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
   - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)，以及[对这些 copybook 的查找](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again)。
 - 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、`COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
 
-依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ031`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
+依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ042`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
 
 - 消息在程序在该处做的事之后，写出代码、点和查过的内容。
-- `[unspecified]` 和 `--unspecified` 的任何级别都不接受它们，因为这些语句没有可取的值；只有 `UXJ029` 和 `UXJ030` 在 `unguaranteed` 级别有值。
+- `[unspecified]` 和 `--unspecified` 的任何级别都不接受它们，因为这些语句没有可取的值；只有 `UXJ029`、`UXJ030`、`UXJ032` 至 `UXJ035` 和 `UXJ039` 至 `UXJ042` 在 `unguaranteed` 级别有值。
 - 运行时才遇到的点在运行前就已决定，所以编译后的程序以同样的文本拒绝。
 - 测试：`crates/cobaltite-interp/tests/unspecified_markup.rs` 中的 `markup_points_are_refused_at_every_level`，以及 `apps/cobaltite-cli/tests/compile` 中的 `markup-unspecified-mf`。
 
@@ -453,9 +453,14 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
 
 Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3.0 起）和 `JSON PARSE`（GUID-B0078DBA，5.0 起）的页面及其附录、代码（GUID-199F7690、GUID-77942915）和特殊寄存器（HRLHLHCLANU020，`JSON-CODE` 和 `JSON-STATUS` 为 `S9(9) BINARY`）是 IBM 的翻译：数字和文本如何转换和修剪、名字、转义、`NAME`、`SUPPRESS`、`CONVERTING … BOOLEAN`、`OMITTED`、`COUNT` 以及 `JSON-CODE` 1。因此使用 IBM 的实现，有以下不同：
 
-- 文本为 UTF-8，国家字符接收项则为 UTF-16；没有 `ENCODING`、`INDICATING`、`IGNORING` 和 `CONVERTING … NULL`，它们是错误。国家字符数据项[被拒绝](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)。
+- 文本为 UTF-8，国家字符接收项则为 UTF-16；没有 `ENCODING`，写它是错误。国家字符数据项[被拒绝](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)。
+- `INDICATING`、`IGNORING`、`CONVERTING … NULL` 和组项的下标 `ALL` 按 Visual COBOL 11.0（级别 24）执行（c5hUvFM3~REdTprn24lLIg、rO5PKRtYxXpyRfrc_2cbqw、ap9ZLBEBQgJvQ8RYDXbucA）：
+  - 这些短语的作用与 IBM 6.4 相同。带任何 `CONVERTING` 的数据项不能再有 `IGNORING`；在 IBM 中只有从 `NULL` 转换时才不能。
+  - `JSON PARSE` 的指示项可以在组项之外。文本中没有其数据项的名字时，它也得到“不是 null”的值。
+  - 没有页面说明的内容被拒绝：被指示的 null 之后的 `JSON-STATUS`、比表短的数组、对指示项的 `NAME` 或 `SUPPRESS`，以及文本中出现指示项的名字（`UXJ032` 至 `UXJ035` 和 `UXJ039` 至 `UXJ042`，在 `unguaranteed` 有值）；相互矛盾的短语（`UXJ036`、`UXJ037`）；以及对有名字的表使用 `ALL`（`UXJ038`）。[对程序的影响](../../using/json-null.md)。
 - 对没有 `CONVERTING` 的 `true` 或 `false`，`JSON PARSE` 给出 `JSON-CODE` 105（IBM：107）；对 `SUPPRESS` 排除的数据项的名字给出 `JSON-STATUS` 2（其附录 E），如同没有该数据项。
 - `JSON-CODE` 没有 102、103、107 和 108，也没有 `JSON-STATUS` 4。因此程序运行时拒绝：JSON 值之后还有文本、一个对象中出现两次同一名字、以及为数组的 JSON 文本。对非数字数据项的 JSON 数字（IBM 将其作为整数移动），以及其名字不在文本中的数据项的 `SUPPRESS`（唯一的例子是有名字的）也会被拒绝。
+- 数据名开头的 `#` 在 JSON 中不属于名字（Visual COBOL 11.0 的 AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg），只去掉一个，`XML GENERATE` 也是如此（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` 给出的名字保留它。更早的版本没有提到，这里按同一规则。[对程序的影响](../../using/json-names.md)。
 - 对没有元素的表，`JSON GENERATE` 写 `[]`（Visual COBOL 11.0 的 c5hUvFM3~REdTprn24lLIg 一般规则 8；Enterprise Developer 12.0 教程的输出 cpb1742952288102）。JSON GENERATE 的附录 B（GUID-6466D4E3）对只含有这种表的组项给出 `null`；这一点不起决定作用，因为教程把这种组项写成 `"children":{"child":[]}`。
 - 带 `OCCURS DEPENDING ON` 的表后面的数据项：
   - 使用默认的 `NOODOSLIDE` 时，`JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 接受含有这种数据项的组项。表只有实际存在的元素，后面的数据项仍在全部元素的空间之后（Enterprise Developer 2.1 的 HRLHLHPDF40F）。使用 `ODOSLIDE` 时它们紧接在元素之后；Java 尚不支持。
@@ -464,7 +469,6 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
   - 接收项、`COUNT` 的数据项或文本位于表当前没有的元素的空间内时，运行结束，因为没有页面说明这部分空间是否属于组项（`UXJ031`）。
 - `JSON PARSE` 在程序运行时拒绝把 ASCII 以外的字符放入字母数字数据项，因为没有页面说明它们在那里的代码页（`UXJ029`）；`--unspecified UXJ029=unguaranteed` 按源程序的编码放入。
 - `JSON GENERATE` 在程序运行时拒绝：什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
-- 数据名开头的 `#` 在 JSON 中不属于名字（Visual COBOL 11.0 的 AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg），只去掉一个，`XML GENERATE` 也是如此（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` 给出的名字保留它。更早的版本没有提到，这里按同一规则。[对程序的影响](../../using/json-names.md)。
 - `JSON PARSE WITH DETAIL` 在没有消息要写时，与不写该短语时一样执行（ap9ZLBEBQgJvQ8RYDXbucA）。
   - `JSON-CODE` 或 `JSON-STATUS` 的每个原因是一条消息，而没有页面说明消息写到哪里、按什么顺序、偏移量怎样计数（`UXJ030`）：这时运行在该语句处结束。
   - `--unspecified UXJ030=unguaranteed` 把代码表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）中的句子写到错误输出，并给出警告。

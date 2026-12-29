@@ -648,6 +648,17 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UXJ029` | `unspecified.markup.json-parse-characters-mf` | unknown | MF | refuse, unguaranteed |
 | `UXJ030` | `unspecified.markup.json-parse-detail-mf` | unknown | MF | refuse, unguaranteed |
 | `UXJ031` | `unspecified.markup.unused-occurrences-mf` | unknown | MF | refuse |
+| `UXJ032` | `unspecified.markup.json-status-after-null-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ033` | `unspecified.markup.json-status-after-null-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UXJ034` | `unspecified.markup.json-short-array-and-indicating-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ035` | `unspecified.markup.json-short-array-and-indicating-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UXJ036` | `unspecified.markup.json-parse-null-phrases-against-each-other-mf` | unknown | MF | refuse |
+| `UXJ037` | `unspecified.markup.json-parse-null-phrases-against-each-other-ibm` | unknown | IBM | refuse |
+| `UXJ038` | `unspecified.markup.subscript-all-with-name-mf` | unknown | MF | refuse |
+| `UXJ039` | `unspecified.markup.json-name-of-indicator-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ040` | `unspecified.markup.json-name-of-indicator-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UXJ041` | `unspecified.markup.json-indicator-in-text-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ042` | `unspecified.markup.json-indicator-in-text-ibm` | unknown | IBM | refuse, unguaranteed |
 
 - `UCA001`, `UCA002` (GC): the omitted-argument condition (`IS OMITTED`) of a parameter which got no storage in a way the OpenCOBOL 1.1 Programmers Guide (6.1.4.2.2, note 6, p. 6-6) does not name; the GnuCOBOL Manual 3.2 has no such condition.
   - `UCA001`: a formal parameter which is omitted itself, passed on whole `BY REFERENCE` in a `CALL`. Refused by default where the `CALL` passes it; `measured` passes it on as omitted, as cobc 3.2 does, with a warning. Micro Focus passes it on as omitted by its page (HRLHLHPDF60L, general rule 1c).
@@ -880,9 +891,15 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `USR001`: Micro Focus settles only `SOURCEFORMAT"TERMINAL"`, whose lines end at a CR or a new-line (GUID-69AC447D); there it is no point (the format itself is refused as not read, HRCDRHCDIR63). For the other formats `unguaranteed` reads as that page does, a CR, an LF and CR LF each ending a line, with a warning naming the page.
   - `USR002`: `unguaranteed` reads as GnuCOBOL 3.2 does (measured): each LF ends a line, with a CR before it or not, and a lone CR none. For GC that reading is the rule.
   - Tests: `mixed_endings_are_refused_by_default_usr001_usr002`, `mixed_endings_unguaranteed_usr002`, `every_command_decides_the_line_endings_usr001_usr002`, `a_project_decides_each_file_with_its_dialect_usr001_usr002`, `micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`, `terminal_format_ends_lines_at_a_cr_guid_69ac447d` and `gnucobol_reads_mixed_endings_as_measured` (apps/cobaltite-cli/tests/line_endings.rs).
-- `UXJ001` to `UXJ031`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take, but two. `UXJ029`: characters other than ASCII which `JSON PARSE` of Micro Focus puts into an alphanumeric item, of which no page tells the code page. `unguaranteed` puts them in the encoding of the source, with a warning; Java does so only for UTF-8 yet. `UXJ030`: the messages of `JSON PARSE WITH DETAIL` of Micro Focus, of which no page tells where they go; `unguaranteed` writes the sentences of the tables of codes to the error output, with a warning. The warning of `UXJ029` comes for each `JSON PARSE` of the program, also where the text has only ASCII, as the text is known only at run time.
+- `UXJ001` to `UXJ042`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take, but `UXJ029`, `UXJ030` and those of `INDICATING`. `UXJ029`: characters other than ASCII which `JSON PARSE` of Micro Focus puts into an alphanumeric item, of which no page tells the code page. `unguaranteed` puts them in the encoding of the source, with a warning; Java does so only for UTF-8 yet. `UXJ030`: the messages of `JSON PARSE WITH DETAIL` of Micro Focus, of which no page tells where they go; `unguaranteed` writes the sentences of the tables of codes to the error output, with a warning. The warning of `UXJ029` comes for each `JSON PARSE` of the program, also where the text has only ASCII, as the text is known only at run time.
   - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
   - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java does the same for `JSON GENERATE`, `JSON PARSE` and `XML GENERATE`; the translation refuses `XML PARSE`.
+  - `UXJ032` to `UXJ042`: the phrases for null of `JSON GENERATE` and `JSON PARSE`, for Micro Focus and IBM ([guide](using/json-null.md), [search](evidence/micro-focus.md#mf-json-null)). With `unguaranteed`, with a warning:
+    - `UXJ032`, `UXJ033`: `JSON-STATUS` after a null for an item with `INDICATING` is 32, in a table 64. By default the program ends where it reads the register; where another program of the source reads it, or with `WITH DETAIL`, at the statement.
+    - `UXJ034`, `UXJ035`: in an array shorter than its table, the indicators of the other occurrences say "no null".
+    - `UXJ039`, `UXJ040`: `NAME` and `SUPPRESS` of the indicator have no effect.
+    - `UXJ041`, `UXJ042`: the name of the indicator in the text is one without an item, `JSON-STATUS` 2.
+    - No level accepts `UXJ036` and `UXJ037`, phrases of `JSON PARSE` against each other, and `UXJ038`, the subscript `ALL` for a table with a name.
   - `UXJ007` and `UXJ026` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files.
 
 ## Points of EXEC SQL
@@ -1425,7 +1442,7 @@ The three must do the same at every level.
 | `UCB` | 15 | 15 unknown | none |
 | `UDI` | 76 | 5 undefined, 71 unknown | none |
 | `USC` | 47 | 47 unknown | 14 GnuCOBOL |
-| `UXJ` | 29 | 29 unknown | none |
+| `UXJ` | 40 | 40 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
 | `USQ` | 106 | 4 undefined, 102 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |

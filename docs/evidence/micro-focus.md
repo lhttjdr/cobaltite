@@ -2074,3 +2074,15 @@ With `NOODOSLIDE` a group keeps the room for all occurrences of a table with `DE
 - HRLHLHPDF40F of Enterprise Developer 2.1 for the group as a whole: with `NOODOSLIDE` it is "considered as always having the maximum number of occurrences".
 - The general rules of the same page for the operation: of a sending group "only that part of the table area that is specified by the value of the data item referenced by data-name-1 at the start of the operation is used".
 - The statements (c5hUvFM3~REdTprn24lLIg and rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0, HRLHLHPDFC0G of Enterprise Developer 2.1): the items must not overlap, without a word on such tables.
+
+<a id="mf-json-null"></a>
+## Micro Focus and IBM: INDICATING and the other phrases for null in JSON
+
+The pages settle the values of the indicator, and not what the statement does around it. Conclusion: the points UXJ032 to UXJ042 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points). A name which is missing in the text is settled: both vendors know two cases only, a null which was found and one which was not.
+
+- JSON GENERATE and JSON PARSE (c5hUvFM3~REdTprn24lLIg, rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0; bo4qNheOXKz7ZQdSPlaI1g, 5REaL_eZtlBY1RU2381z3w, xml1742952180317 and ynb1765360148376 of 12.0): the default is that a null sets `JSON-STATUS` to 32; `IGNORING ALL` does not count for the items of `INDICATING` and `CONVERTING`. Nothing on `JSON-STATUS` with `INDICATING`, on short arrays with indicators, on phrases which contradict each other, nor on `ALL` for a table with a name. "The JSON document should not contain" the name of an indicator.
+- The examples (JdHdBvKlJsXwZL1TP2SDCw, 2MMdzBA9ZEfmKR0qZPvdww of 11.0; nqVuEKIi8iZSS8FeVJIMEA, fyd7IHEiSY4mxejhHDXdiQ, mxy1742953060002, gkp1742953059914 of 12.0): none shows `JSON-STATUS`, names an indicator in `NAME` or `SUPPRESS`, or has a table.
+- The parsing of arrays (Te7r39ko5rMv~XQbY~dwAg of 11.0): the occurrences without a value are not modified. The codes (XFDxownIyb4srCaYz71Jpw): 32 is an item "unmodified because of value null".
+- `ALL` (ap9ZLBEBQgJvQ8RYDXbucA of 11.0): only together with `NAME ... OMITTED`.
+- IBM Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 374-391, and 6.5, p. 409-428; the chapters on null of the Programming Guides, 6.4 p. 614-615 and 621, 6.5 p. 690 and 697: the same rules in the same words. Arrays: 6.4 Programming Guide, p. 612, and Language Reference 6.5, p. 428, "the additional table elements are not modified". The text "shall not contain" the name of an indicator. The messages of 6.5 have none on these phrases.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of IBM and Micro Focus above, older editions of them and a thread on code pages of `JSON PARSE`. Bing gave nothing on the subject, and DuckDuckGo no results.

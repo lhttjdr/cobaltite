@@ -16,6 +16,8 @@ enum Cause {
     Accept,
     /// [MF] HOSTFD: nothing has filled them since the file of this name was opened (HRCDRHCDIR8S).
     Opened(String),
+    /// JSON PARSE left JSON-STATUS with a value which no page tells: the refusal of its use.
+    Untold(String),
 }
 
 /// Ranges of addresses, each with what left it undefined.
@@ -48,6 +50,14 @@ impl Marks {
         }
     }
 
+    /// JSON-STATUS after JSON PARSE, whose value no page tells: its use ends the program with `text`.
+    pub fn mark_untold(&mut self, range: Range<usize>, text: &str) {
+        if !range.is_empty() {
+            self.defines(range.clone());
+            self.marks.push((range, Cause::Untold(text.to_string())));
+        }
+    }
+
     /// [MF] HOSTFD: the file of `file` was opened: nothing has filled its record area since.
     pub fn opened(&mut self, range: Range<usize>, file: &str) {
         if !range.is_empty() {
@@ -58,14 +68,15 @@ impl Marks {
 
     /// The marks of READ and ACCEPT ... FROM ENVIRONMENT there are forgotten: what a statement which
     /// is not followed can change does not tell which of its bytes it changed. The marks of HOSTFD,
-    /// which nothing has filled since OPEN, stay: they say what the statement did not fill.
+    /// which nothing has filled since OPEN, stay: they say what the statement did not fill. So does that of JSON-STATUS, which
+    /// only JSON PARSE changes.
     pub fn forget_reads(&mut self, range: Range<usize>) {
         if self.marks.is_empty() {
             return;
         }
         let mut rest = Vec::new();
         for (r, cause) in std::mem::take(&mut self.marks) {
-            if matches!(cause, Cause::Opened(_)) || r.end <= range.start || range.end <= r.start {
+            if matches!(cause, Cause::Opened(_) | Cause::Untold(_)) || r.end <= range.start || range.end <= r.start {
                 rest.push((r, cause));
                 continue;
             }
@@ -144,6 +155,7 @@ impl Marks {
             match cause {
                 Cause::Read(file) => return Err(text(name, file)),
                 Cause::Accept => return Err(accepted_text(name)),
+                Cause::Untold(text) => return Err(text.clone()),
                 Cause::Opened(file) => {
                     if let Err(r) = registry().decide("UFI040", policy).noted() {
                         return Err(r.with(&opened_text(name, file)));
@@ -212,5 +224,18 @@ mod tests {
         let mut wide = Marks::default();
         wide.carry(&taken, 400..408, false);
         assert_eq!((400..408).map(|i| at(&wide, i)).collect::<Vec<_>>(), [false, false, false, true, true, true, false, false]);
+    }
+    /// JSON-STATUS whose value no page tells (UXJ032, rO5PKRtYxXpyRfrc_2cbqw): its use gives the text of the refusal, also after
+    /// a statement which is not followed, until something is put there.
+    #[test]
+    fn untold_until_it_gets_a_value_uxj032() {
+        let mut m = Marks::default();
+        m.mark(0..8, "F");
+        m.mark_untold(4..8, "why");
+        m.forget_reads(0..100);
+        assert_eq!(m.check(4..8, "JSON-STATUS", &Policy::default()), Err("why".into()));
+        assert_eq!(m.check(0..4, "X", &Policy::default()), Ok(()));
+        m.defines(4..8);
+        assert_eq!(m.check(4..8, "JSON-STATUS", &Policy::default()), Ok(()));
     }
 }
