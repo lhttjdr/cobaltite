@@ -2,7 +2,7 @@
 id: T0999
 title: Graph - the warnings which check gives about reading the source are missing in manifest.json
 short: 图：清单里缺少读取源码的警告
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0999-graph-warnings
 branch: t0999-graph-warnings
 depends: [T0996]
 claims: [crates/cobaltite-graph/src/lib.rs (Unit, Warning), crates/cobaltite-backend/src/{lib,parser,session}.rs, crates/cobaltite-parser/src/parser.rs (Message), apps/cobaltite-cli/src/{analyze,main}.rs, apps/cobaltite-cli/tests/graph_warnings.rs, docs/ai/graph-export/units.md, docs/ai/graph-export (format 22), apps/cobaltite-cli/tests/graph.rs (format), design/graph-and-dataflow.md, design/cases/graph-and-dataflow.tsv]
-progress: 85
+progress: 90
 batch: 294
 ---
 

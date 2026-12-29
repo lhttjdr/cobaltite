@@ -2,7 +2,7 @@
 id: T0942
 title: Java gives other values than run: national items, COMPUTE and DIVIDE, INIT-BY-TYPE, record too short, rest of the record area
 short: Java 结果不同
-state: planned
+state: running
 priority: high
 size: L
 estimate_h: 8

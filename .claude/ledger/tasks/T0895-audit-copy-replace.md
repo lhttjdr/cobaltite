@@ -2,7 +2,7 @@
 id: T0895
 title: Audit of finished work - COPY, REPLACE, conditional compilation, source formats
 short: 补查：COPY、REPLACE
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0895-audit-copy-replace
@@ -12,7 +12,7 @@ claims: [design/cases/copy-replace.tsv]
 size: M
 estimate_h: 2
 actual_min: 0
-progress: 80
+progress: 85
 updated: 2026-12-29
 ---
 

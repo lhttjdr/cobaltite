@@ -1,0 +1,28 @@
+---
+id: T1066
+title: Conditional compilation - silent wrong results
+short: 条件编译：无提示的错误结果
+state: running
+priority: high
+size: S
+estimate_h: 5
+owner: grammar-engineer
+worktree:
+branch:
+depends: [T0895, T0996]
+claims: [crates/cobaltite-cobol (conditional compilation, constants)]
+progress: 0
+batch: 294
+---
+
+## Brief
+
+From the audit T0895 (tasks/T0895-*.md, defects by severity; its case table in the worktree koopa-rs-t0895-audit-copy-replace). $IF ignores CONSTANT(n), level 78 and <directive> SET; a condition not understood keeps all branches; >>DEFINE V AS 10 * 2 stays text; digits in quotes are compared as numbers; a missing $END drops the rest of the source. What is not understood must stop with a message, never keep all branches.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others

@@ -2,7 +2,7 @@
 id: T0996
 title: A line with only x"00" in column 1 makes the reader panic
 short: 读取含空字节的行时崩溃
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0996-on-293
 branch: t0996-null-line
 depends: []
 claims: [crates/cobaltite-core/src/data.rs, crates/cobaltite-cobol/src/sources/source_characters.rs, crates/cobaltite-cobol/src/sources/tokens.rs, tests of both]
-progress: 85
+progress: 90
 batch: 294
 ---
 
