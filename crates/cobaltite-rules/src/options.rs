@@ -32,11 +32,11 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
-pub(crate) use reading::{APOSTROPHES, CALL_CONVENTION_1024_CAME_WITH_2_1, CALL_CONVENTION_NOT_DONE, CALL_CONVENTION_NUMBER, CALL_CONVENTION_RESERVED, PASSES_OVER, Reader, Setting, by_process, by_set, closing, definition_of_micro_focus, has_blank_value, is_for_clauses_after, is_for_file, parts, preprocessor, refused, settings, source_format, unsettled, unsettled_why, written_parameter};
+pub(crate) use reading::{APOSTROPHES, CALL_CONVENTION_1024_CAME_WITH_2_1, CALL_CONVENTION_NOT_DONE, CALL_CONVENTION_NUMBER, CALL_CONVENTION_RESERVED, PASSES_OVER, Reader, Setting, by_process, by_set, closing, definition_of_micro_focus, has_blank_value, in_parentheses_together, is_for_clauses_after, is_for_file, parts, preprocessor, refused, settings, source_format, unsettled, unsettled_why, written_parameter};
 #[allow(unused_imports)]
 pub(crate) use settings::{CicsEcm, Effect, Family};
 
@@ -461,17 +461,21 @@ mod tests {
     #[test]
     fn micro_focus_options() {
         let set = |text: &str| set(Dialect::MicroFocus, text);
-        // MFSYNC aligns COMP-X items with SYNC by their size, which is not supported.
-        let plain = Rules::of(Dialect::MicroFocus).storage.sync.comp_x.clone();
-        assert!(plain.is_some());
-        for text in ["MFSYNC", "MFSYNC\"8\"", "SYNC\"2\""] {
-            let s = set(text);
-            assert!(s.rules.storage.sync.comp_x.is_none() && !s.rules.known.contains_key("storage.sync.comp-x"), "{text}");
+        // MFSYNC aligns COMP, COMP-5 and COMP-X items with SYNC by their size, up to its value; without one it is "4", and
+        // NOMFSYNC is the default (HRCDRHCDIR83). NOIBMCOMP, the default too, does not change it.
+        for (text, most) in [("", 0), ("MFSYNC", 4), ("MFSYNC\"8\"", 8), ("SYNC\"2\"", 2), ("MFSYNC\"4\" NOMFSYNC", 0), ("MFSYNC\"2\" NOIBMCOMP", 2)] {
+            assert_eq!(set(text).synchronizes_up_to, most, "{text}");
         }
-        assert_eq!(set("MFSYNC\"4\" NOMFSYNC").rules.storage.sync.comp_x, plain);
-        // So are COMP and COMP-5 (HRCDRHCDIR83), which NOIBMCOMP gives back.
-        assert!(set("MFSYNC").rules.storage.sync.binary.is_none());
-        assert_eq!(set("MFSYNC NOIBMCOMP").rules.storage.sync.binary, Rules::of(Dialect::MicroFocus).storage.sync.binary);
+        // COMP-6 (HRCDRHCDIR21): "2" is the default; "1" is binary, as COMP.
+        let comp_6 = |text: &str| set(text).rules.storage.usage("COMPUTATIONAL-6").cloned();
+        for (text, size) in [
+            ("", Some(crate::UsageSize::PackedBySign)),
+            ("COMP-6\"3\" COMP-6\"2\"", Some(crate::UsageSize::PackedBySign)),
+            ("COMP-6\"3\"", Some(crate::UsageSize::TwoDigitsPerByte)),
+            ("COMP-6\"1\"", Some(crate::UsageSize::AsComp)),
+        ] {
+            assert_eq!(comp_6(text), size, "{text}");
+        }
         // ACUSYNC pads groups as ACUCOBOL-GT does, which GUID-363C40C7 does not tell in full.
         assert!(set("ACUSYNC").rules.storage.sync.groups_unchanged.is_none());
         assert_eq!(Rules::of(Dialect::MicroFocus).storage.sync.groups_unchanged, Some(true));
@@ -537,6 +541,7 @@ mod tests {
         let on = set("NOINITPTR NOFASTINIT INITPTR FASTINIT");
         assert!(on.initializes_pointers() && on.fast_init);
         // What is after CONSTANT is its name and value, not options.
+        assert_eq!(set("CONSTANT(MS(1)) NOTRUNC").rules.run.cuts_binaries, Some(false));
         assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" NOTRUNC").rules.run.cuts_binaries, Some(false));
         // Nothing changes; most are Initial, only before the first line of COBOL code (HRCDRHCDIR0X), as DIALECT"MF" is
         // (HRCDRHCDIR2P), see `micro_focus_dialects` and `micro_focus_late_initial_directives_t0217`.
@@ -675,14 +680,16 @@ mod tests {
         assert!(refused("NOTRUNC.")[0].contains("ends with a period"));
         assert_eq!(refusals(Dialect::Ibm, Line::Process("NOTRUNC /ARITH(EXTEND)".into()), Place::BeforeAll), ["not understood as options: /ARITH(EXTEND)"]);
         assert!(refused("CONSTANT SIGN 5 NOTRUNC")[0].ends_with("as the value has to be in parentheses or quotes"));
-        for good in ["CONSTANT A (5)", "CONSTANT A \"x y\"", "CONSTANT A(0)", "DEFINE X (TRUE)", "DEFINE X (false)", "DEFINE X (-3)", "DEFINE X \"a\""] {
+        for good in ["CONSTANT A (5)", "CONSTANT A \"x y\"", "CONSTANT A(0)", "CONSTANT EXP_DATE (2024)", "CONSTANT(A \"B\")", "/CONSTANT(EXP_DATE (2024))", "DEFINE X (TRUE)", "DEFINE X (false)", "DEFINE X (-3)", "DEFINE X \"a\""] {
             assert_eq!(refused(good), [""; 0], "{good}");
         }
         for (wrong, why) in [
             ("CONSTANT A 5", "the value has to be in parentheses or quotes"),
             ("CONSTANT A (1.5)", "0 or a positive integer"),
             ("CONSTANT A (-1)", "0 or a positive integer"),
-            ("CONSTANT(A \"B\")", "the name in the parentheses"),
+            ("CONSTANT(A 5)", "the value has to be in parentheses or quotes"),
+            ("CONSTANT(A(5) B(6))", "the name in the parentheses"),
+            ("DEFINE(A \"B\")", "the name in the parentheses"),
             ("DEFINE X (1.5)", "an integer, TRUE or FALSE"),
             ("DEFINE", "without a name"),
         ] {
@@ -1157,9 +1164,10 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].contains(why), "{line}: {all:?}");
         }
-        // IGNOREEXEC, which the parser does, only before a program (see `Dialect::drop_ignored_exec`).
+        // IGNOREEXEC, which the parser does for the statements after it, anywhere ("$SET: 任意", GUID-BD48A3B0; see
+        // `Dialect::drop_ignored_exec`).
         assert!(with(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into())).ignores_exec);
-        assert!(refusals(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into()), Place::InProgram)[0].contains("which is not before the first program"));
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into()), Place::InProgram), [""; 0]);
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOIGNOREEXEC".into()), Place::InProgram), [""; 0]);
         // ALPHA-LIT-CONT, which the parser and the semantics do, and BINLIT, anywhere.
         for line in ["ALPHA-LIT-CONT\"CR\"", "ALPHA-LIT-CONT\"margin\"", "BINLIT\"BOOLEAN\"", "BINLIT(NUMERIC)"] {
@@ -2248,7 +2256,7 @@ mod tests {
         let ans85 = set("DIALECT\"ANS85\"");
         assert!(ans85.zero_length_false && ans85.comma_in_subscripts && ans85.no_mf && ans85.folds_call_names && !ans85.fast_init);
         assert_eq!(ans85.call_names_cut, Some(8));
-        assert_eq!(ans85.rules.run.missing_for_update, Some(MissingForUpdate::ErrorForInputOutput));
+        assert_eq!(ans85.rules.run.missing_for_update, Some(MissingForUpdate::Error));
         // DIALECT"MF" sets the defaults again (HRCDRHCDIR2P), but its page has neither
         // NOTRUNCCALLNAME nor NODPCINSUBSCRIPT.
         let back = set("DIALECT\"ANS85\" DIALECT\"MF\"");
@@ -2587,18 +2595,14 @@ mod tests {
         for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms] {
             assert_eq!(refusals(Dialect::MicroFocus, Line::Set("FILETYPE\"21\"".into()), place), [""; 0], "{place:?}");
         }
-        // As IDXFORMAT: the settings of a program are those before it here, so FILETYPE"21" in one is refused.
-        let in_program = refusals(Dialect::MicroFocus, Line::Set("FILETYPE\"21\"".into()), Place::InProgram);
-        assert_eq!(in_program, ["not supported: the option FILETYPE\"21\", which is not before a program"]);
-        // FILETYPE"0" in a program changed nothing before FILETYPE set IDXFORMAT with it, and programs with it run, so it
-        // still changes nothing there.
+        // "$SET: 任意": for the SELECT clauses after it, as IDXFORMAT (`is_for_clauses_after`).
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
-        assert_eq!(s.apply(&Line::Set("FILETYPE\"0\"".into()), Place::InProgram), [""; 0]);
-        assert_eq!((s.file_type, s.index_format), (0, None));
+        assert_eq!(s.apply(&Line::Set("FILETYPE\"21\"".into()), Place::InProgram), [""; 0]);
+        assert_eq!((s.file_type, s.index_format), (21, Some(21)));
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
         assert_eq!(s.apply(&Line::Set("IDXFORMAT\"21\"".into()), Place::BeforeAll), [""; 0]);
         assert_eq!(s.apply(&Line::Set("FILETYPE\"0\"".into()), Place::InProgram), [""; 0]);
-        assert_eq!((s.file_type, s.index_format), (0, Some(21)));
+        assert_eq!((s.file_type, s.index_format), (0, Some(0)));
         let at = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set("FILETYPE\"21\"".into()), Place::BeforeAll);
         for syntax in ["MF:SX-2.0", "MF:SX-4.0-SP2", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.2-U1", "MF:LEVEL-17"] {
             assert_eq!(at(syntax), [format!("not supported: the option FILETYPE\"21\", {}", why("filetype-21-came-with-2.2-u2"))], "{syntax}");
@@ -3145,12 +3149,12 @@ mod tests {
             assert_eq!(of_dialect(&acu), (none.0, none.1, Some(true), none.3), "{syntax}");
             assert_eq!(acu.apply(&Line::Set("DIALECT\"MF\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
             assert_eq!(of_dialect(&acu), none, "{syntax}");
-            // IBMCOMP and NOIBMCOMP given afterwards are those of any other program (HRCDRHCDIR3M, HRLHLHPDF40Q), and how
-            // MFSYNC goes with the even bytes no page tells (HRCDRHCDIR83).
+            // IBMCOMP and NOIBMCOMP given afterwards are those of any other program (HRCDRHCDIR3M, HRLHLHPDF40Q). MFSYNC
+            // leaves the even bytes; what both do to an item is refused by its layout, as no page tells it (HRCDRHCDIR83).
             for (after, expected) in [
                 ("IBMCOMP", (Some(crate::GivenBytes::NextWord), Some(crate::Boundaries::ByUsage))),
                 ("NOIBMCOMP", (Some(crate::GivenBytes::Exact), Some(crate::Boundaries::ByUsage))),
-                ("MFSYNC", (Some(crate::GivenBytes::Exact), None)),
+                ("MFSYNC", (Some(crate::GivenBytes::Exact), Some(crate::Boundaries::Even))),
             ] {
                 let mut s = s.clone();
                 assert_eq!(s.apply(&Line::Set(after.into()), Place::BeforeAll), [""; 0], "{syntax} {after}");
@@ -3187,7 +3191,10 @@ mod tests {
         let late = |text: &str, place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
         assert_eq!(late("NOTRUNC", Place::BetweenPrograms), ["not supported: the option NOTRUNC, which is not before the first line of COBOL code (HRCDRHCDIR73: \"$SET: 最初の行\", Initial, HRCDRHCDIR0X)"]);
         assert_eq!(late("APOST", Place::BetweenPrograms), [""; 0]);
-        assert_eq!(late("APOST", Place::InProgram), ["not supported: the option APOST, which is not before a program"]);
+        // "$SET: 任意" (HRCDRHCDIR19, 5E, 8R, 7G, 1D, 35, 3N): for what comes after them.
+        for text in ["APOST", "FP-ROUNDING\"VSC2\"", "ZEROLENGTHFALSE", "ASSIGN\"EXTERNAL\"", "FDCLEAR", "IDXFORMAT\"3\""] {
+            assert_eq!(late(text, Place::InProgram), [""; 0], "{text}");
+        }
         let late = refusals(Dialect::Ibm, Line::Process("DEFINE(A)".into()), Place::BetweenPrograms);
         assert_eq!(late, ["not supported: the option DEFINE(A), which is not before the first program"]);
         // For the ASSIGN clauses after it.
@@ -3333,7 +3340,7 @@ mod tests {
         assert!(set("SPZERO").spaces_zero && !set("SPZERO NOSPZERO").spaces_zero && !set("NOSPZERO").spaces_zero);
         assert!(!Settings::new(Rules::of(Dialect::MicroFocus)).spaces_zero);
         for place in [Place::InProgram, Place::BetweenPrograms] {
-            // OLDNEXTSENTENCE as well (HRCDRHCDIR4Q), see `Program::old_next_sentences` of cobaltite-semantics.
+            // OLDNEXTSENTENCE as well (HRCDRHCDIR4Q), see `Program::settings_at` of cobaltite-semantics.
             for line in ["SPZERO", "NOSPZERO", "SPZERO NOSPZERO", "OLDNEXTSENTENCE", "NOOLDNEXTSENTENCE", "OLD-NEXT-SENTENCE"] {
                 assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.into()), place), [""; 0], "{line} {place:?}");
             }
@@ -3409,6 +3416,24 @@ mod tests {
         assert_eq!(mf("INITIAL"), ["not supported: the option INITIAL"]);
         // HRCDRHCDIR6Q: SSRANGE"3" lets a reference modification have the length 0 at run time, as SSRANGE(ZLEN).
         assert!(set(Dialect::MicroFocus, "SSRANGE\"3\"").allows_empty_parts);
+        // HRCDRHCDIR1H, HRCDRHCDIR1I, HRCDRHCDIR8E, HRCDRHCDIR6Q: BOUND and BOUNDOPT are the defaults; CHECK and SSRANGE set BOUND.
+        for (given, bounds, digits) in [
+            ("ADV", true, true),
+            ("NOBOUND", false, true),
+            ("NOBOUND NOBOUNDOPT", false, false),
+            ("NOBOUND BOUND", true, true),
+            ("NOBOUNDOPT BOUNDOPT", true, true),
+            ("NOCHECK", false, true),
+            ("NOCHECK CHECK", true, true),
+            ("NOBOUND SSRANGE", true, true),
+            ("NOBOUND SSRANGE\"3\"", true, true),
+            ("NOBOUND NOSSRANGE", false, true),
+            ("DIALECT\"ENTCOBOL\"", false, true),
+            ("DIALECT\"ENTCOBOL\" BOUND", true, true),
+        ] {
+            let s = set(Dialect::MicroFocus, given);
+            assert_eq!((s.checks_bounds, s.cuts_subscripts), (bounds, digits), "{given}");
+        }
         for other in ["SSRANGE", "SSRANGE\"1\"", "SSRANGE\"2\"", "NOSSRANGE", "SSRANGE\"3\" SSRANGE\"2\"", "SSRANGE\"3\" NOSSRANGE"] {
             assert!(!set(Dialect::MicroFocus, other).allows_empty_parts, "{other}");
         }
@@ -3520,11 +3545,33 @@ mod tests {
         assert!(plain.preserves_case && !set(Dialect::MicroFocus, "NOPRESERVECASE").preserves_case);
         assert!(set(Dialect::MicroFocus, "NOPRESERVECASE PRESERVECASE").preserves_case);
         assert_eq!(mf("NOPRESERVECASE", Place::BetweenPrograms), [""; 0]);
-        // HRCDRHCDIR47: LITVAL-SIZE in a program, which its page allows ("$SET: 任意"), is refused with the page, as the
-        // settings of a program are those before it here; between programs it is taken (T0204 review).
-        let late = "which is not before a program: its page lets it be in any $SET, but the settings of a program are those before it here (HRCDRHCDIR47)";
-        assert_eq!(mf("LITVAL-SIZE\"2\"", Place::InProgram), [format!("not supported: the option LITVAL-SIZE\"2\", {late}")]);
+        // HRCDRHCDIR47: LITVAL-SIZE also in a program ("$SET: 任意").
+        assert_eq!(mf("LITVAL-SIZE\"2\"", Place::InProgram), [""; 0]);
         assert_eq!(mf("LITVAL-SIZE\"2\"", Place::BetweenPrograms), [""; 0]);
+    }
+
+    /// Directives whose pages of Visual COBOL 11.0 have "$SET: 任意" or "どこでも可": within a program they count for what is compiled after
+    /// them (HHBUCHCOMP08 of Enterprise Developer 2.3), which the cases MDR-465 to MDR-504 run, or are refused with the page.
+    #[test]
+    fn micro_focus_directives_anywhere_hrcdrhcdir0x_hhbuchcomp08() {
+        let mf = |text: &str, place: Place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        for text in [
+            "EXITPROGRAM\"GOBACK\"", "RESTRICT-GOTO", "DECLARE\"1\"", "NOBWZSTAR", "NOIOCONV", "NOQUAL", "NOQUALPROC", "RETRYLOCK", "OLDBLANKLINE", "OLDNEXTSENTENCE", "AREACHECK", "RDW",
+            "DBCSSOSI", "HOST-NUMCOMPARE", "HOST-NUMMOVE", "NOPRESERVECASE", "INTDATE\"LILIAN\"", "LITVAL-SIZE\"2\"", "PROTOTYPE\"STRICT\"", "SWITCH-TYPE\"2\"", "NOKEYCHECK",
+        ] {
+            for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                assert_eq!(mf(text, place), [""; 0], "{text} {place:?}");
+            }
+        }
+        for (text, page) in [
+            ("NOCASE", "HRCDRHCDIR1R"), ("CASE", "HRCDRHCDIR1R"), ("FLAG\"ANS85\"", "HRCDRHCDIR39"), ("FLAGAS\"S\"", "HRCDRHCDIR3A"), ("SAA", "HRCDRHCDIR97"), ("P64", "HRCDRHCDIR92"),
+            ("OOCTRL\"+W\"", "HRCDRHCDIR4U"),
+        ] {
+            let late = mf(text, Place::InProgram);
+            let is_told = late.iter().any(|l| l.ends_with(&format!("which is not before a program: its page lets it be in any $SET ({page}), but only one before a program is done here")));
+            // One of CASE and NOCASE is the default.
+            assert!(is_told || text.ends_with("CASE") && late.is_empty(), "{text}: {late:?}");
+        }
     }
 
     /// The run-time directives of Micro Focus of T0216, each taken with what its page defines, and refused where it
@@ -3582,8 +3629,8 @@ mod tests {
             assert_eq!(mf(text, Place::BetweenPrograms), [""; 0], "{text}");
         }
         assert_eq!(set(Dialect::MicroFocus, "IDXFORMAT\"3\" IDXFORMAT\"0\"").index_format, Some(0));
-        // In a program it is refused where it changes a setting, as the settings of a program are those before it here.
-        assert_eq!(mf("IDXFORMAT\"3\"", Place::InProgram), ["not supported: the option IDXFORMAT\"3\", which is not before a program"]);
+        // In a program it is for the SELECT clauses after it.
+        assert_eq!(mf("IDXFORMAT\"3\"", Place::InProgram), [""; 0]);
         // HRCDRHCDIR6V: SWITCH-TYPE"2", the switches of ISO 2002, shared by the run unit; "$SET: 任意".
         assert!(plain.own_switches && !plain.iso_switches);
         let iso = set(Dialect::MicroFocus, "SWITCH-TYPE\"2\"");

@@ -1142,7 +1142,7 @@ impl Lowerer<'_> {
             arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
         }
         // [MF] The precompiler writes a CALL without a call convention, which gets that of DEFAULTCALLS (HRCDRHCDIR2M).
-        let convention = Convention { returning_is_first: self.has_returning_first(None)?, end: None };
+        let convention = Convention { returning_is_first: self.has_returning_first(None, call)?, end: None };
         Ok(End::Call { program, arguments, returning: None, convention, then, otherwise: None })
     }
 
@@ -3028,7 +3028,7 @@ impl Lowerer<'_> {
             let kind = if f.binary { Kind::Number(Number { repr, ..Number::counter(digits) }) } else { Kind::Text };
             let subscripts = match f.times {
                 1 => Vec::new(),
-                n => vec![Subscript { value: Expression::Number(Decimal::new(1, 0)), max: n as u64, stride: f.size }],
+                n => vec![Subscript { value: Expression::Number(Decimal::new(1, 0)), max: n as u64, stride: f.size, within: None }],
             };
             parts.push(Place { name: f.name.into(), area: Area::Own, address: at, size: f.size, kind: Rc::new(kind), subscripts, cut: None, slides: None, part: None, item: None });
             spans.push((f, at, f.size * f.times));
@@ -3050,7 +3050,7 @@ impl Lowerer<'_> {
         let first = self.rules.first_value;
         let mut bytes = vec![first.byte(charset::local).unwrap_or(0); size];
         let by_type = first == FirstValue::Initialized || p.settings.init_by_type;
-        if by_type && !(first == FirstValue::LowValues && !self.rules.separate_signs_are_zero) {
+        if by_type {
             for (f, at, n) in spans.iter().filter(|(f, _, _)| f.value.is_none() && !f.redefines) {
                 let fill = if f.binary { 0 } else { charset::local(b' ') };
                 bytes[at - start..at - start + n].fill(fill);
@@ -3568,7 +3568,7 @@ pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
         let mut p = place(&name, address, size, kind);
         let times = if name == "SQLERRD" { 6 } else { 1 };
         if times > 1 {
-            p.subscripts = vec![Subscript { value: Expression::Number(Decimal::new(1, 0)), max: times as u64, stride: size }];
+            p.subscripts = vec![Subscript { value: Expression::Number(Decimal::new(1, 0)), max: times as u64, stride: size, within: None }];
         }
         out.push(p);
         address += size * times;

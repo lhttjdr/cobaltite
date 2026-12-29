@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::{Definition, ItemId, Target};
+use cobaltite_semantics::{Definition, ItemId, ProgramId, Target};
 use cobaltite_runtime::{Number, Repr};
 
 use crate::lower::Lowerer;
@@ -48,6 +48,7 @@ impl Lowerer<'_> {
                 self.fits(from, file, &n)?;
                 let merges = is_merge.then(|| keys.clone());
                 self.add(Operation::SortUsing { file, from, merges }, &n);
+                self.after_use(file, from, s);
             }
         }
         self.sort_procedure(s, "input")?;
@@ -58,12 +59,29 @@ impl Lowerer<'_> {
                 self.check_index_format(to, &n)?;
                 self.fits(file, to, &n)?;
                 self.add(Operation::SortGiving { file, to }, &n);
+                self.after_use(file, to, s);
             }
         }
         self.sort_procedure(s, "output")?;
         self.add(Operation::SortEnd { file }, s);
         self.end(End::Jump(after), s, after);
         Ok(())
+    }
+
+    /// After USING and GIVING of the file `used`: performs its USE procedure if that is needed. 16 in SORT-RETURN then ends the SORT
+    /// (HRLHLHCLANU020). Without that the program ends there: see [`cobaltite_runtime::sorting::after_use_text`].
+    fn after_use(&mut self, file: FileId, used: FileId, s: &Tree) {
+        if !self.rules.sort_performs_use() {
+            return;
+        }
+        let Some(then) = self.declare(used, s) else { return };
+        let next = self.block();
+        self.end(End::Jump(next), s, then);
+        self.back_at(s);
+        self.can_stop(file, s);
+        let name = self.files[used].as_ref().map(|f| f.name.clone()).unwrap_or_default();
+        self.add(Operation::Fail(cobaltite_runtime::sorting::after_use_text(&name)), s);
+        self.end(End::Jump(next), s, next);
     }
 
     /// After RELEASE and RETURN, with which 16 in SORT-RETURN ends the SORT.
@@ -92,7 +110,11 @@ impl Lowerer<'_> {
             return error(&node, format!("{} is not a table", upper(&node)));
         };
         let Some((up, owner)) = self.around(program) else { return unsupported(&node) };
-        let (table, stride) = owner.whole_table(id, &name.node, self.subscripts(&name.subscripts)?)?;
+        let mut subscripts = self.subscripts(&name.subscripts)?;
+        if subscripts.is_empty() && self.program.settings.rules.sort_table_by_indexes == Some(true) {
+            subscripts = self.indexes_around(program, owner, id, &node)?;
+        }
+        let (table, stride) = owner.whole_table(id, &name.node, subscripts)?;
         let table = self.seen(table, up);
         let mut keys = Vec::new();
         // Those in the description of the table, if there are none here.
@@ -106,6 +128,7 @@ impl Lowerer<'_> {
             let names = p.children_named("qualifiedDataName");
             if names.is_empty() {
                 let kind = Rc::new(owner.kind_of(id)?);
+                self.floating_key(&kind, &p)?;
                 keys.push(SortKey { name: table.name.clone(), place: 0..stride, kind, descends, collation: None });
             }
             for n in names.iter() {
@@ -127,6 +150,22 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// [MF] The occurrences of the tables around the one which SORT names without subscripts: "an index-name must be associated with each data
+    /// item containing an OCCURS clause to which the data item referenced by data-name-2 is subordinate", and the first index of each tells
+    /// which (HRLHLHPDFC04).
+    fn indexes_around(&self, program: ProgramId, owner: &Lowerer, id: ItemId, node: &Rc<Tree>) -> Result<Vec<Expression>> {
+        let mut all = owner.tables(id)?;
+        all.pop();
+        let index = |(table, ..): (ItemId, usize, u64)| {
+            let Some(first) = owner.program.indexes.iter().position(|x| x.item == table) else {
+                let around = owner.program.items[table].name.as_deref().unwrap_or("FILLER").to_uppercase();
+                return error(node, format!("{around}, a table in which {} is, has no index, which SORT needs without a subscript", upper(node)));
+            };
+            Ok(Expression::Item(self.index_of(program, first, node)?))
+        };
+        all.into_iter().map(index).collect()
+    }
+
     /// Whether an item is the group `around` or in it.
     pub fn is_below(&self, id: ItemId, around: ItemId) -> bool {
         std::iter::successors(Some(id), |&i| self.program.items[i].parent).any(|i| i == around)
@@ -146,19 +185,25 @@ impl Lowerer<'_> {
         let (layout, whole) = (self.layout(id, name)?, self.layout(table, name)?);
         let start = (layout.offset - whole.offset) as usize;
         let kind = Rc::new(self.kind_of(id)?);
-        if matches!(&*kind, Kind::Floating(_)) {
-            return floating_key(name);
-        }
+        self.floating_key(&kind, name)?;
         check_key(&kind, name)?;
         Ok(SortKey { name: upper(name), place: start..start + layout.size as usize, kind, descends, collation: None })
+    }
+
+    /// [MF] A key which is COMP-1 or COMP-2: "KEY data items can be floating-point items ... If the KEY data item is internal
+    /// floating-point, the records are sorted in numeric order of key values", for all formats of SORT and for MERGE
+    /// (HRLHLHPDFC04, HRLHLHPDFA01). So it is not the point UAR001 of a comparison. Not for the others.
+    fn floating_key(&self, kind: &Kind, name: &Tree) -> Result<()> {
+        if !matches!(kind, Kind::Floating(_)) || self.rules.precision == Precision::Forty {
+            return Ok(());
+        }
+        error(name, format!("not supported: the key {}, which is in floating point", upper(name)))
     }
 
     fn sort_keys(&self, file: FileId, node: &Rc<Tree>, keys: &mut Vec<SortKey>) -> Result<()> {
         for n in node.children_named("qualifiedDataName") {
             let key = self.place(&n)?;
-            if matches!(&*key.kind, Kind::Floating(_)) {
-                return floating_key(&n);
-            }
+            self.floating_key(&key.kind, &n)?;
             check_key(&key.kind, &n)?;
             let Some(f) = &self.files[file] else { continue };
             let Some(place) = self.within(&key, &f.record).filter(|p| p.end <= f.smallest) else {
@@ -232,10 +277,6 @@ impl Lowerer<'_> {
         self.got_record(file, into, s)?;
         self.either(s, "atEnd", "notAtEnd", context)
     }
-}
-
-fn floating_key<T>(name: &Tree) -> Result<T> {
-    error(name, format!("not supported: the key {}, which is in floating point", upper(name)))
 }
 
 /// Those which the manual does not permit. A key of class DBCS of Micro Focus is compared as in a relation

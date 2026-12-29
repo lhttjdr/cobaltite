@@ -128,7 +128,7 @@ impl Lowerer<'_> {
     /// Whether a local keeps what it has from one PERFORM to the next, so that no frame keeps it: an item of
     /// DECLARE with DECLARE"1" (GUID-7A717371), which is in the LOCAL-STORAGE SECTION.
     fn is_kept(&self, l: &sem::BlockLocal) -> bool {
-        self.program.settings.declare_in_local_storage && matches!(l.role, LocalRole::Declared { .. })
+        matches!(&l.role, LocalRole::Declared { statement, .. } if self.program.settings_at(statement).declare_in_local_storage)
     }
 
     /// The one of [`Program::frames`] for these procedures.
@@ -477,7 +477,7 @@ impl Lowerer<'_> {
             self.add(Operation::Move { from: Operand::Item(from), to: vec![copy.clone()] }, node);
             return Ok(Pass::Point(to, copy));
         }
-        Ok(Pass::Point(to, place))
+        Ok(Pass::Point(to, self.passed_whole(place)))
     }
 
     /// PERFORM with arguments, or with RETURNING (GUID-FF194F09). The section says how each
@@ -543,7 +543,7 @@ impl Lowerer<'_> {
         let declared: Vec<&sem::BlockLocal> =
             program.locals.iter().filter(|l| matches!(&l.role, LocalRole::Declared { statement, .. } if Rc::ptr_eq(statement, s))).collect();
         let names = s.children_named("dataName");
-        if program.settings.declare_in_local_storage && (0..program.procedures.len()).any(|i| program.is_parameterized(i)) {
+        if program.settings_at(s).declare_in_local_storage && (0..program.procedures.len()).any(|i| program.is_parameterized(i)) {
             return error(s, "not supported: DECLARE\"1\" in a program with parameterized sections, as GUID-7A717371 says");
         }
         if declared.len() != names.len() {

@@ -323,7 +323,7 @@ impl Translator<'_> {
             // STOP with a literal goes on after the operator.
             "stopStatement" if self.pauses(s) => Flow::default(),
             "stopStatement" | "gobackStatement" => stops,
-            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves() => stops,
+            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves(s) => stops,
             "exitStatement" if upper(s) == "EXIT METHOD" => stops,
             "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
                 Flow { returns: true, ..stops }
@@ -374,14 +374,14 @@ impl Translator<'_> {
                 Some(b) => Flow { stops: false, ..self.flow(unit, &statements(&b)) },
                 None => Flow::default(),
             },
+            // Whatever holds statements: AT END, ON SIZE ERROR, each WHEN of SEARCH and so on. By name one would be forgotten,
+            // and with it a jump out of the statements before the first paragraph.
             _ => {
-                let phrases = [
-                    "onSizeError", "notOnSizeError", "onOverflow", "notOnOverflow", "atEnd", "notAtEnd", "invalidKey",
-                    "notInvalidKey", "notOnException",
-                ];
-                // What to do without a program is only needed if its name is in an item.
-                let more = (self.is_call_by_item(s) || crate::markup::is_one(s)).then_some("onException");
-                let all = phrases.into_iter().chain(more).map(of).reduce(Flow::or).unwrap_or_default();
+                // What to do without a program is left out where the program is always there.
+                let is_needed = |phrase: &Rc<Tree>| !(s.is_node_named("callStatement") && phrase.is_node_named("onException")) || self.can_miss_program(s);
+                let own = s.children_named("nestedStatements");
+                let bodies = own.into_iter().chain(s.children().into_iter().filter(is_needed).filter_map(|p| p.child_named("nestedStatements")));
+                let all = bodies.map(|b| self.flow(unit, &statements(&b))).reduce(Flow::or).unwrap_or_default();
                 Flow { stops: false, ..all }
             }
         }
@@ -667,6 +667,11 @@ impl Translator<'_> {
             out.push(String::new());
             out.push("    /** [MF] UAR013, for the digits of a binary item beyond its picture, moved to characters or compared with them. */".into());
             out.push(format!("    static final String[] {} = {{{}}};", crate::texts::POINT_BEYOND_PICTURE, self.decided_point("UAR013")));
+        }
+        if out.iter().any(|l| l.contains(crate::texts::POINT_BELOW_FIRST_COUNT)) {
+            out.push(String::new());
+            out.push("    /** URR060, for a number of occurrences below the first number of OCCURS DEPENDING ON. */".into());
+            out.push(format!("    static final String[] {} = {{{}}};", crate::texts::POINT_BELOW_FIRST_COUNT, self.decided_point("URR060")));
         }
         out.extend(crate::files::handler_method(self.world, self.id));
         if self.is_called() {

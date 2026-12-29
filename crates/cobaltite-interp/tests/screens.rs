@@ -152,6 +152,21 @@ fn what_is_shown() {
     assert!(out.contains("not supported: DISPLAY of the control character 7 on the screen"), "{out}");
 }
 
+/// "$SET: 任意" (HRCDRHCDIR4O of Visual COBOL 11.0): OLDBLANKLINE within a program counts for the statements and screen items after it
+/// (HHBUCHCOMP08 of Enterprise Developer 2.3).
+#[test]
+fn old_blank_line_within_a_program_hrcdrhcdir4o() {
+    let line = "DISPLAY 'ABCDE' AT 0101 'FGHIJ' AT 0201 'KLMNO' AT 0301 'X' AT 0202 WITH BLANK LINE";
+    let shown = |statements: &str| {
+        let out = typed(&source("", "", statements), "[]");
+        out.rsplit("--- screen ").next().unwrap().to_string()
+    };
+    let (old, new) = (end("2,3", "ABCDE\nFX\nKLMNO\n"), end("2,3", "ABCDE\n X\nKLMNO\n"));
+    assert_eq!(shown(&format!("{line}.\n$SET OLDBLANKLINE\n")), new);
+    assert_eq!(shown(&format!("CONTINUE.\n$SET OLDBLANKLINE\n {line}.")), old);
+    assert_eq!(shown(&format!("CONTINUE.\n$SET OLDBLANKLINE\n CONTINUE.\n$SET NOOLDBLANKLINE\n {line}.")), new);
+}
+
 #[test]
 fn typing() {
     let data = "01 X PIC X(4) VALUE 'ABCD'.\n01 N PIC 9(5) VALUE 0.\n01 E PIC ZZZ99.99 VALUE ZERO.\n01 G.\n 05 A PIC X(2) VALUE SPACE.\n 05 FILLER PIC X.\n 05 B PIC 99 VALUE 0.\n\

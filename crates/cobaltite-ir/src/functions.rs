@@ -640,7 +640,7 @@ impl Lowerer<'_> {
             let call = NumberCall { function, text, numbers: Vec::new(), texts: Vec::new(), form };
             let call = Expression::Function(Box::new(call));
             let is_day = matches!(function, NumberFunction::IntegerOfFormatted(_));
-            return Ok(Value::Expression(if is_day { self.day(call, Operator::Add) } else { call }));
+            return Ok(Value::Expression(if is_day { self.day(call, Operator::Add, node) } else { call }));
         }
         if let "HIGHEST-ALGEBRAIC" | "LOWEST-ALGEBRAIC" = name.as_str() {
             count(1)?;
@@ -841,7 +841,7 @@ impl Lowerer<'_> {
             "COMBINED-DATETIME" if forms.first().is_some_and(|f| f.decimals > 0) => {
                 return error(node, "COMBINED-DATETIME needs an integer for the date");
             }
-            "COMBINED-DATETIME" if self.rules.has_lilian_dates => {
+            "COMBINED-DATETIME" if self.has_lilian_dates(node) => {
                 return error(node, "not supported: COMBINED-DATETIME with INTDATE(LILIAN)");
             }
             "COMBINED-DATETIME" => {
@@ -884,20 +884,25 @@ impl Lowerer<'_> {
             }
         }
         let takes_day = matches!(function, NumberFunction::DateOfInteger | NumberFunction::DayOfInteger);
-        if let (true, true, [Given::One(day)]) = (self.rules.has_lilian_dates, takes_day, &mut numbers[..]) {
-            *day = self.day(std::mem::replace(day, Expression::Number(Decimal::ZERO)), Operator::Subtract);
+        if let (true, true, [Given::One(day)]) = (self.has_lilian_dates(node), takes_day, &mut numbers[..]) {
+            *day = self.day(std::mem::replace(day, Expression::Number(Decimal::ZERO)), Operator::Subtract, node);
         }
         let call = Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }));
         Ok(Value::Expression(match function {
-            NumberFunction::IntegerOfDate | NumberFunction::IntegerOfDay => self.day(call, Operator::Add),
+            NumberFunction::IntegerOfDate | NumberFunction::IntegerOfDay => self.day(call, Operator::Add, node),
             _ => call,
         }))
     }
 
+    /// INTDATE(LILIAN) for the statement of this function: "$SET: 任意" of Micro Focus (HRCDRHCDIR3S).
+    fn has_lilian_dates(&self, node: &Tree) -> bool {
+        self.program.settings_at(node).rules.run.has_lilian_dates.unwrap_or(self.rules.has_lilian_dates)
+    }
+
     /// The other number for the same day: day 1 of INTDATE(LILIAN) is 15 October 1582, that of
     /// INTDATE(ANSI) 1 January 1601.
-    fn day(&self, day: Expression, operator: Operator) -> Expression {
-        if !self.rules.has_lilian_dates {
+    fn day(&self, day: Expression, operator: Operator, node: &Tree) -> Expression {
+        if !self.has_lilian_dates(node) {
             return day;
         }
         let mut day = binary(operator, day, Expression::Number(Decimal::new(6653, 0)));
@@ -1052,7 +1057,7 @@ impl Lowerer<'_> {
         let zero = || Expression::Number(Decimal::ZERO);
         let mut arguments = arguments.iter();
         let mut next = || arguments.next().expect("is there");
-        let day = if has_date { self.day(self.integer(next(), name)?, Operator::Subtract) } else { zero() };
+        let day = if has_date { self.day(self.integer(next(), name)?, Operator::Subtract, node) } else { zero() };
         let seconds = if has_time { self.number_of(self.value(next())?, first)? } else { zero() };
         let offset = arguments.next().map_or_else(|| Ok(zero()), |a| self.integer(a, name))?;
         self.text_call(node, TextFunction::Formatted(format), Vec::new(), vec![day, seconds, offset])

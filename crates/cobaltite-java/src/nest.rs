@@ -6,13 +6,15 @@
 //! program uses it.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
-use cobaltite_ir::{Advance, Area, Condition, End, Expression, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Advance, Area, Condition, Cut, End, Expression, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_rules::options::Settings;
 use cobaltite_semantics as sem;
 use cobaltite_semantics::{DataItem, Definition, Outcome};
 
@@ -56,19 +58,24 @@ pub(crate) struct Program {
     pub initializes_pointers: bool,
     /// How many bytes an index has: 2 with OLDINDEX of Micro Focus, see `index` in cobaltite-ir.
     pub index_bytes: Option<u64>,
-    /// [MF] HOST-NUMMOVE (HRCDRHCDIR8U): a MOVE of a numeric item of USAGE DISPLAY stops the program when its
-    /// characters are not a valid number, see `Translator::host_num_move_guard`.
-    pub host_num_move: bool,
-    /// [MF] EXITPROGRAM"GOBACK" (GUID-4C982429): EXIT PROGRAM is GOBACK also in the program which runs first.
-    pub exit_program_goes_back: bool,
-    /// [MF] The NEXT SENTENCE which do what CONTINUE does, as in `sem::Program`.
-    pub old_next_sentences: Rc<HashSet<usize>>,
+    /// [MF] INIT-BY-TYPE (GUID-FC6FFD2F): the indexes of the tables of the WORKING-STORAGE SECTION start with 1.
+    pub init_by_type: bool,
+    /// The settings of the program, and those which hold from a directive in it on, see [`Program::settings_at`].
+    pub settings: Arc<Settings>,
+    pub turned: Rc<HashMap<usize, Arc<Settings>>>,
     /// How the dialect stores its items, for the usages whose storage it names, such as COMP-6.
     pub rules: std::sync::Arc<sem::Rules>,
     /// The parameters, RETURNING items and DECLARE items of blocks, with their items as in `items`.
     /// [MF] OOCTRL(+W): the WORKING-STORAGE of a method is its Local-Storage Section (cyadir).
     pub has_local_working_storage: bool,
     pub locals: Vec<sem::BlockLocal>,
+}
+
+impl Program {
+    /// [MF] The settings with which a statement is compiled, as `Program::settings_at` of cobaltite-semantics.
+    pub fn settings_at(&self, node: &Tree) -> &Settings {
+        sem::settings_around(&self.settings, &self.turned, node)
+    }
 }
 
 #[derive(Clone)]
@@ -225,9 +232,9 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 wraps_binaries: own.rules.wraps_binaries,
                 initializes_pointers: p.settings.initializes_pointers(),
                 index_bytes: p.settings.rules.storage.index,
-                host_num_move: p.settings.host_num_move,
-                exit_program_goes_back: p.settings.exit_program_goes_back,
-                old_next_sentences: p.old_next_sentences.clone(),
+                init_by_type: p.settings.init_by_type,
+                settings: p.settings.clone(),
+                turned: p.turned.clone(),
                 rules: p.settings.rules.clone(),
                 has_local_working_storage: p.settings.working_storage_of_objects() == Some(true),
                 locals: p.locals.iter().map(|l| sem::BlockLocal { item: l.item + start.items, ..l.clone() }).collect(),
@@ -353,6 +360,7 @@ fn operation(o: &mut Operation, f: Change) {
             place(remainder, f);
         }
         Operation::Switch { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException => {}
+        Operation::CheckOccurrences { cut, .. } => counts(cut, f),
         Operation::Pause { text } => operand(text, f),
         Operation::Print { lines, text, .. } => {
             expression(lines, f);
@@ -495,6 +503,12 @@ fn place(p: &mut Place, f: Change) {
     p.subscripts.iter_mut().for_each(|s| expression(&mut s.value, f));
     p.cut.iter_mut().for_each(|c| expression(&mut c.count, f));
     p.part.iter_mut().for_each(|p| part(p, f));
+}
+
+/// The items with the numbers of occurrences.
+fn counts(c: &mut Cut, f: Change) {
+    expression(&mut c.count, f);
+    c.within.iter_mut().for_each(|c| counts(c, f));
 }
 
 fn part(p: &mut Part, f: Change) {

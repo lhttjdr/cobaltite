@@ -137,12 +137,12 @@ pub fn followed_numbers(program: &Program, global: &[bool]) -> Vec<FileId> {
         if !can_lock || f.outer.is_some() || global.get(id) != Some(&false) || !reads(id) {
             return false;
         }
-        let e = extent(number);
+        let e = number.extent();
         let apart = |r: &Range<usize>| r.end <= e.start || e.end <= r.start;
         let is_plain = number.area == Area::Own && number.subscripts.is_empty() && number.cut.is_none() && number.slides.is_none() && number.part.is_none() && number.item.is_some();
         is_plain
             && program.global_storage.iter().chain(&program.local).chain(program.frames.iter().flatten()).all(apart)
-            && program.returning.iter().chain(program.by_value.iter().flatten()).chain(program.files.iter().map(|f| &f.record)).all(|p| p.area != Area::Own || apart(&extent(p)))
+            && program.returning.iter().chain(program.by_value.iter().flatten()).chain(program.files.iter().map(|f| &f.record)).all(|p| p.area != Area::Own || apart(&p.extent()))
     };
     let mut out: Vec<FileId> = (program.files.iter().enumerate()).filter(|(id, f)| is_followed(*id, f)).map(|(id, _)| id).collect();
     if out.is_empty() {
@@ -183,10 +183,10 @@ pub fn follows_number(program: &Program, file: FileId, keeps_addresses: bool) ->
 }
 
 /// Whether a program can keep where an argument is after it came back: it takes or sets the address of a LINKAGE item
-/// ([`Program::addresses_linkage`]), or [MF] has STICKY-LINKAGE"2", with which a parameter that a call does not pass is
+/// ([`Program::addresses_linkage`]), or [MF] keeps links with STICKY-LINKAGE ([`Program::keeps_links`]), so that a parameter which a call does not pass is
 /// the argument of the call before (HRCDRHCDIR6S).
 pub fn keeps_addresses(program: &Program) -> bool {
-    program.addresses_linkage || program.keeps_all_links()
+    program.addresses_linkage || program.keeps_links().is_some()
 }
 
 /// The RELATIVE KEYs of [`Program::followed_numbers`].
@@ -206,7 +206,7 @@ fn passed_by_reference(end: &End) -> impl Iterator<Item = &Place> {
 /// Whether a program which gets `argument` BY REFERENCE can reach the item `number`: it is in it, or after it in the
 /// same record ([`crate::Argument::end`]).
 fn reaches(program: &Program, argument: &Place, number: &Place) -> bool {
-    let (a, n) = (extent(argument), extent(number));
+    let (a, n) = (argument.extent(), number.extent());
     let same_record = || program.records.iter().any(|r| r.contains(&a.start) && r.contains(&n.start));
     argument.area == Area::Own && a.start < n.end && (n.start < a.end || same_record())
 }
@@ -227,8 +227,8 @@ pub fn number_uses<'a>(program: &'a Program, operation: &'a Operation) -> Vec<&'
 
 /// Whether a place has bytes of a RELATIVE KEY of [`Program::followed_numbers`].
 pub fn is_number(program: &Program, p: &Place) -> bool {
-    let e = extent(p);
-    p.area == Area::Own && numbers(program).any(|n| extent(n).start < e.end && e.start < extent(n).end)
+    let e = p.extent();
+    p.area == Area::Own && numbers(program).any(|n| n.extent().start < e.end && e.start < n.extent().end)
 }
 
 /// Whether some file of the program [`tracks`] or [`holds_marks`], it has items of [`accepted`], or the RELATIVE KEY of
@@ -279,6 +279,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Divide { .. }
             | Operation::Display { .. }
             | Operation::Fill { .. }
+            | Operation::CheckOccurrences { .. }
             | Operation::Open { .. }
             | Operation::Close { .. }
             | Operation::Read { .. }
@@ -353,6 +354,7 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
         }
         Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
         Operation::Fill { to, .. } => inside(to, &mut out),
+        Operation::CheckOccurrences { cut: c, .. } => cut(c, &mut out),
         // It puts nothing into storage and writes the record, which the MOVE of FROM before it
         // filled: RELEASE ... FROM is "MOVE identifier-1 TO record-name-1" and then the RELEASE
         // ("RELEASE statement", FROM phrase, p. 430 of the Language Reference of 6.4).
@@ -439,10 +441,10 @@ pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     for &(p, _) in &c.arguments {
         place(p, &mut out);
     }
-    let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
+    let overlap = |a: &Place, b: &Place| a.area == b.area && a.extent().start < b.extent().end && b.extent().start < a.extent().end;
     for r in program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record) {
         let passed = c.arguments.iter().any(|&(a, by_reference)| by_reference && overlap(a, r));
-        let global = matches!(end, End::Call { .. }) && program.global_storage.iter().any(|g| g.start < extent(r).end && extent(r).start < g.end);
+        let global = matches!(end, End::Call { .. }) && program.global_storage.iter().any(|g| g.start < r.extent().end && r.extent().start < g.end);
         if passed || global {
             out.push(r);
         }
@@ -464,7 +466,7 @@ pub fn refused_calls(programs: &[Program]) -> Vec<(usize, Position, String)> {
     if !programs.iter().any(|p| p.addresses_linkage) {
         return out;
     }
-    let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
+    let overlap = |a: &Place, b: &Place| a.area == b.area && a.extent().start < b.extent().end && b.extent().start < a.extent().end;
     for (i, program) in programs.iter().enumerate() {
         let records: Vec<&Place> = program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record).collect();
         for b in &program.blocks {
@@ -633,7 +635,7 @@ fn moved_bytes(from: &Place, to: &[Place]) -> Option<usize> {
 /// uses: not into LINKAGE, EXTERNAL or GLOBAL items ([`Program::global_storage`]); a MOVE to those
 /// uses its sending item. So does one of a RELATIVE KEY of [`Program::followed_numbers`], or of a group with it.
 pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
-    let own = |t: &Place| t.area == Area::Own && !program.global_storage.iter().any(|r| r.start < extent(t).end && extent(t).start < r.end);
+    let own = |t: &Place| t.area == Area::Own && !program.global_storage.iter().any(|r| r.start < t.extent().end && t.extent().start < r.end);
     program.carries_undefined && !is_number(program, from) && *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText) && own(t))
 }
 
@@ -746,7 +748,7 @@ pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<
         // The check of a reference after RETURNING, which changes nothing.
         Operation::SetObject { returned: true, .. } => Vec::new(),
         Operation::SetObject { to, .. } | Operation::SetClass { to, .. } => vec![to],
-        Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
+        Operation::Pause { .. } | Operation::CheckOccurrences { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
         // EXEC SQL: what it puts into storage the interpreter, compiled programs and Java put through
         // `bytes_mut` of their SQL storage (`Memory`), which forgets the marks of those bytes there, and
         // only of those; a host variable which gets nothing, as one for a NULL or after NOT FOUND, keeps
@@ -777,7 +779,7 @@ pub fn forgetting_uses<'a>(program: &Program, operation: &'a Operation) -> Vec<&
     match operation {
         Operation::Unstring { into, .. } => {
             let mut out = crate::unknown::places(operation, None).unwrap_or_default();
-            let is_whole = |p: &Place| p.part.is_none() && p.subscripts.is_empty() && p.area == Area::Own && numbers(program).any(|n| extent(n) == extent(p));
+            let is_whole = |p: &Place| p.part.is_none() && p.subscripts.is_empty() && p.area == Area::Own && numbers(program).any(|n| n.extent() == p.extent());
             let filled: Vec<&Place> = into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_whole(p)).collect();
             out.retain(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p)));
             out
@@ -886,7 +888,7 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
         return Vec::new();
     }
     let mut out: Vec<(Area, Range<usize>)> = program.files.iter().filter(|f| tracks(&program.rules, f) || holds_marks(f)).map(|f| (Area::Own, f.record.address..f.record.address + f.record.size)).collect();
-    out.extend(accepted(program).chain(numbers(program)).chain(untold(program)).map(|a| (a.area, extent(a))));
+    out.extend(accepted(program).chain(numbers(program)).chain(untold(program)).map(|a| (a.area, a.extent())));
     let moves: Vec<(&Place, &[Place])> = (program.blocks.iter().flat_map(|b| &b.operations))
         .filter_map(|(o, _)| match o {
             Operation::Move { from: Operand::Item(from), to } if carries(program, from, to) => Some((from, to.as_slice())),
@@ -900,7 +902,7 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
             if !done[i] && overlaps(&out, from) {
                 done[i] = true;
                 grew = true;
-                out.extend(to.iter().map(|t| (t.area, extent(t))));
+                out.extend(to.iter().map(|t| (t.area, t.extent())));
             }
         }
         if !grew {
@@ -909,14 +911,8 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
     }
 }
 
-/// The bytes which a place can have: with all occurrences of the tables it is in.
-fn extent(p: &Place) -> Range<usize> {
-    let tables: usize = p.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
-    p.address..p.address + p.size.max(1) + tables
-}
-
 fn overlaps(watched: &[(Area, Range<usize>)], p: &Place) -> bool {
-    let e = extent(p);
+    let e = p.extent();
     watched.iter().any(|(a, r)| *a == p.area && r.start < e.end && e.start < r.end)
 }
 

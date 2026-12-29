@@ -49,6 +49,10 @@ program-names = "any-case"
 inspect = "by-position"
 # (VI-125)
 search-varying = "by-one"
+# The value "must fall within the range of integer-1 through integer-2" (VI-27, general rule 3).
+occurs-count = "in-range"
+# DEPENDING is forbidden in the description of the item and of those in it (VI-91, syntax rule 4).
+initialize-depending = "forbidden"
 # It goes on until the item is full. How numbers are converted is left open (VI-71).
 accept = "characters"
 screens = "none"
@@ -127,6 +131,12 @@ devices = []
 call-conventions = []
 alphabets = ["NATIVE", "STANDARD-1", "STANDARD-2"]
 
+[types]
+# X3.23-1985 has no arithmetic expression as a subscript: what is done is that of the later standards, as cobc 3.2 does it, with any numbers.
+computed-subscripts = "truncated"
+# (XI-16)
+sort-places = "restricted"
+
 [calls]
 # NULL is no figurative constant of COBOL 85, which has ZERO, SPACE, HIGH-VALUE, LOW-VALUE,
 # QUOTE and ALL literal (IV-10).
@@ -136,6 +146,7 @@ null-arguments = "refused"
 storage = "open"
 names = "open"
 types = "open"
+"types.sort-places" = "manual"
 calls = "open"
 "calls.null-arguments" = "manual"
 move = "open"
@@ -167,6 +178,8 @@ run = "open"
 "run.program-names" = "manual"
 "run.inspect" = "manual"
 "run.search-varying" = "manual"
+"run.occurs-count" = "manual"
+"run.initialize-depending" = "manual"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"

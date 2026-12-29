@@ -329,7 +329,7 @@ PROCEDURE DIVISION.
 }
 
 /// [MF] sjz1742952238557 and the RM/COBOL Language Reference 12: a data-name in CRT STATUS, CURSOR, RELATIVE KEY, FILE
-/// STATUS, PADDING CHARACTER, LINAGE, RECORD ... DEPENDING ON, OCCURS ... DEPENDING ON and VALUE OF LABEL, which is not
+/// STATUS, PADDING CHARACTER, LINAGE, RECORD ... DEPENDING ON, OCCURS ... DEPENDING ON and VALUE OF LABEL or FILE-ID, which is not
 /// qualified and not defined in the Data Division, is assumed in the Working-Storage Section, with DIALECT"RM" and with an
 /// E-level message (the remark `NAM002`), and the same for RM/COBOL itself.
 #[test]
@@ -391,6 +391,15 @@ PROCEDURE DIVISION.
         ("FOOT-LINE", 4),
         ("REC-DEP", 4),
         ("LABEL-NAME", 256),
+    ]);
+    // GUID-DE0AF376: that of FILE-ID too, which HRLHLHPDF40S wants declared without DIALECT"RM".
+    check(&files.replace("VALUE OF LABEL IS LABEL-NAME", "VALUE OF FILE-ID IS FILE-NAME").replace("FILE STATUS IS FSTAT", ""), &[
+        ("PAD-CHAR", 1),
+        ("REL-KEY", 4),
+        ("LIN-COUNT", 4),
+        ("FOOT-LINE", 4),
+        ("REC-DEP", 4),
+        ("FILE-NAME", 256),
     ]);
     let occurs = "\
 IDENTIFICATION DIVISION.

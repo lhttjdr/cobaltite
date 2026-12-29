@@ -196,6 +196,9 @@
 | `check.calls.routine` | コンパイラのライブラリのルーチンの、そのページが認めない呼び出し |
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |
 | `check.files.xml-phrase` | Micro Focus の XML ファイルの READ や WRITE の AT END や INVALID KEY |
+| `check.files.file-id` | Micro Focus の VALUE OF FILE-ID が ASSIGN の名前に優先するファイル（[影響を受けるプログラム](file-id.md)） |
+| `check.sort.place` | 宣言部分、または SORT や MERGE の手続きの中でのファイルの SORT または MERGE |
+| `check.sort.repeated` | MERGE が 2 回指定するファイル |
 | `check.objects.invoked` | INVOKED の verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれもない、または複数ある（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | 外部クラスのメソッドでも呼び出しプロトタイプでもない単位の PROCEDURE DIVISION 見出しにある INVOKED（HRLHLHOOXT08） |
 | `check.objects.inherited-data` | クラスが WITH DATA で得るデータで、もう一方のクラスのソースが見つからない、複数ある、読めない、同じソースである、または逆にデータを受け取るため不明なもの、または継承できないもの（15.2.1、HRLHLHOOXT02） |

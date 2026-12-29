@@ -58,6 +58,8 @@ move-decimal-literals = false
 move-spaces-to-edited = false
 numbers-for-edited = false
 string-computational = false
+# The statements MERGE and SORT, pp. 396 and 453 of the Language Reference of 6.4.
+sort-places = "restricted"
 
 [calls]
 # From "CALL statement": a literal passed BY CONTENT cannot be numeric.
@@ -110,6 +112,7 @@ pointer = { index = false }
 "types.move-spaces-to-edited" = "manual"
 "types.numbers-for-edited" = "manual"
 "types.string-computational" = "manual"
+"types.sort-places" = "manual"
 calls = "manual"
 move = "manual"
 compare = "manual"

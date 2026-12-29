@@ -794,7 +794,8 @@ fn directives_of_cob(text: &str) -> Vec<String> {
 
 /// `assign=external flag=ans85` as `assign(external) flag(ans85)`: an `=` right after a name, outside quotes and
 /// parentheses, and the parameter after it up to the next space (6.5.1 of cycomp, Server Express 4.0 SP2, where
-/// "cob は等号 … を、かっこを使用する形式 … にマップします"). `ADDSYN "low" == "lowlight"` stays as it is.
+/// "cob は等号 … を、かっこを使用する形式 … にマップします"). The `==` between spaces of `ADDSYN "low" == "lowlight"` is the one `=` of
+/// the syntax of ADDSYN, as only the example of the command line has two (HRCDRHCDIR13).
 fn equals_as_parentheses(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let is_name = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_');
@@ -811,6 +812,7 @@ fn equals_as_parentheses(text: &str) -> String {
                 open = true;
                 continue;
             }
+            (None, '=') if depth == 0 && i > 1 && chars[i - 1] == '=' && chars[i - 2].is_whitespace() && chars.get(i + 1).is_some_and(|n| n.is_whitespace()) => continue,
             (None, _) if c.is_whitespace() && open && depth == 0 => {
                 out.push(')');
                 open = false;
@@ -1043,20 +1045,20 @@ mod tests {
     /// and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0); `-C` joined to its text is in no manual.
     #[test]
     fn options_of_cob() {
-        assert_eq!(directives_of_cob("cob -C 'addsyn \"low\" == \"lowlight\"' a.cbl"), ["addsyn \"low\" == \"lowlight\""]);
+        assert_eq!(directives_of_cob("cob -C 'addsyn \"low\" == \"lowlight\"' a.cbl"), ["addsyn \"low\" = \"lowlight\""]);
         assert_eq!(directives_of_cob("-C 'NOMF' -x -C \"ANS85\"\n-C OSVS -C 'USE\"mine\"'"), ["NOMF", "ANS85", "OSVS", "USE\"mine\""]);
         assert_eq!(directives_of_cob("-C"), Vec::<String>::new());
         assert_eq!(directives_of_cob("-CNOMF x -c 'OSVS'"), Vec::<String>::new());
     }
 
     /// `-C assign=external` of `cob`: the parameter after `=` becomes one in parentheses, as `cob` maps it (6.5.1 of
-    /// cycomp, Server Express 4.0 SP2, with its two examples); `==` of ADDSYN and `=` inside quotes stay. `$SET` and the
+    /// cycomp, Server Express 4.0 SP2, with its two examples); `=` inside quotes stays, and `==` of ADDSYN is `=` (HRCDRHCDIR13). `$SET` and the
     /// files of directives do not take `=` (HHBUCHCOMP08): there it is not understood as an option (`options.rs`).
     #[test]
     fn equals_in_options_of_cob_cycomp() {
         assert_eq!(directives_of_cob("cob -C assign=external -C flag=ans85 pi.cbl"), ["assign(external)", "flag(ans85)"]);
         assert_eq!(directives_of_cob("cob -C \"assign=external flag=ans85\" pi.cbl"), ["assign(external) flag(ans85)"]);
-        assert_eq!(directives_of_cob("-C 'addsyn \"low\" == \"lowlight\"' -C 'CONSTANT A \"x=y\"' -C NOOOCTRL=+W"), ["addsyn \"low\" == \"lowlight\"", "CONSTANT A \"x=y\"", "NOOOCTRL(+W)"]);
+        assert_eq!(directives_of_cob("-C 'addsyn \"low\" == \"lowlight\"' -C 'CONSTANT A \"x=y\"' -C NOOOCTRL=+W"), ["addsyn \"low\" = \"lowlight\"", "CONSTANT A \"x=y\"", "NOOOCTRL(+W)"]);
         let f = Folder::new("equals", &[]);
         let d = Directives::gather_with(&f.0, None, Some(Platform::Unix), Some("-C sourcetabstop=4"), &lines(&["MF\"18\""])).unwrap();
         assert_eq!(d.outside, ["sourcetabstop(4)", "MF\"18\""]);

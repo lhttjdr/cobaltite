@@ -1,0 +1,121 @@
+# 程序因指令而给出不同结果时（Micro Focus）
+
+哪些程序受影响、原来和现在的结果，以及应该怎么做。
+
+本文是英文版 [`docs/using/directive-results.md`](../../using/directive-results.md) 的翻译，以英文版为准。
+
+相关：[每个指令的作用](../dialects/compatibility/option-effects.md) · [指令被拒绝时](directives.md) · [超出表的下标](table-bounds.md) · [全部文档](../README.md)
+
+**这些程序现在遵循指令的页面；与旧版 Cobaltite 比较结果之前，请先查找它们。**
+
+| 程序 | 原来 | 现在 |
+| --- | --- | --- |
+| [`BY REFERENCE` 传递的 `RETURN-CODE`](#return-code-作为参数) | 字节按机器的顺序 | 最高字节在前，与 `COMP` 相同 |
+| [`INIT-BY-TYPE` 与 `DEFAULTBYTE"0"`](#init-by-type-与-defaultbyte0) | 没有作用：所有项都是 `X"00"` | 按类型为空格、零或 1 |
+| [`STICKY-LINKAGE"1"` 下的 `ENTRY`](#sticky-linkage1-下的-entry) | 运行在该参数处停止 | 上一次调用的参数仍然有效 |
+
+## RETURN-CODE 作为参数
+
+**`RETURN-CODE` 是 `COMP`，所以以参数得到它的程序需要 `COMP`，而不是 `COMP-5`**（HRCDRHCDIR5S、GUID-A34A0AD2）。受影响的是带有 `CALL ... USING RETURN-CODE` 且对方程序使用 `COMP-5` 的程序；在那里值 1 成为 16777216：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           MOVE 1 TO RETURN-CODE
+           CALL "SHOW" USING RETURN-CODE
+           MOVE 0 TO RETURN-CODE
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 CODE-IN PIC S9(9) COMP-5.
+       PROCEDURE DIVISION USING CODE-IN.
+           DISPLAY CODE-IN
+           EXIT PROGRAM.
+       END PROGRAM SHOW.
+```
+
+```
++0016777216
+```
+
+- **办法：**把参数描述为 `PIC S9(9) COMP`，或设定 `RTNCODE-TYPE"COMP5"`，这时 `RETURN-CODE` 是 `COMP-5`。两种办法都显示 1。
+- 使用 `COMP` 的参数原来是错的，现在是对的：无需改动。
+- 使用 `RTNCODE-SIZE"2"` 和 `RTNCODE-TYPE"COMP5"` 时，参数是 `PIC S9(4) COMP-5`；原来按 `COMP` 读取。
+- 不受影响：`CALL` 之后的 `RETURN-CODE`、运行的状态，以及 `CALL ... GIVING`。
+
+## INIT-BY-TYPE 与 DEFAULTBYTE"0"
+
+**无论 `DEFAULTBYTE` 是什么，`INIT-BY-TYPE` 都有效**（GUID-FC6FFD2F）。受影响的是使用 `INIT-BY-TYPE` 和 `DEFAULTBYTE"0"` 的程序（`CHARSET"EBCDIC"` 和 `MS` 也设定后者），以及使用 `INIT-BY-TYPE` 和 `INDEXED BY` 的 Java 程序：
+
+```cobol
+      $SET CHARSET"ASCII" DEFAULTBYTE"0" INIT-BY-TYPE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER-NAME PIC X(5).
+       01 COUNTER PIC 9(3).
+       PROCEDURE DIVISION.
+           IF CUSTOMER-NAME = SPACES
+               DISPLAY "NO NAME"
+           ELSE
+               DISPLAY "A NAME"
+           END-IF
+           ADD 1 TO COUNTER
+           DISPLAY COUNTER
+           STOP RUN.
+```
+
+```
+NO NAME
+001
+```
+
+- 原来程序显示 `A NAME`，并在 `ADD` 处停止或出错，因为 `COUNTER` 是 `X"000000"`。
+- 在 Java 中，表的索引现在从 1 开始，与 `run` 和编译后的程序相同。
+- 需要 `X"00"` 时的**办法**：去掉 `INIT-BY-TYPE`，或给这些项写上 `VALUE LOW-VALUES`。
+
+## STICKY-LINKAGE"1" 下的 ENTRY
+
+**调用没有 `USING` 的 `ENTRY` 时，程序的参数保持链接**（HRCDRHCDIR6S）。只有被调用的入口点的参数重新链接。原来运行在 `ENT` 中的 `LINK-1` 处停止：
+
+```cobol
+      $SET STICKY-LINKAGE"1"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PARAM PIC X VALUE "a".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING PARAM
+           CALL "ENT"
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUB.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LINK-1 PIC X.
+       PROCEDURE DIVISION USING LINK-1.
+           DISPLAY "SUB " LINK-1
+           EXIT PROGRAM.
+       ENTRY "ENT".
+           DISPLAY "ENT " LINK-1
+           EXIT PROGRAM.
+       END PROGRAM SUB.
+```
+
+```
+SUB a
+ENT a
+```
+
+- 无需改动。不带参数调用 `SUB` 时，`LINK-1` 与原来一样失去链接。
+- 如果上一次调用以 `BY CONTENT` 传递参数，`run` 在调用 `ENTRY` 时停止；编译后的程序和 Java 在运行之前就拒绝该程序。请以 `BY REFERENCE` 传递。
+- 副本有可能到达该程序时，编译后的程序和 Java 也会拒绝它：中间的程序把以 `BY CONTENT` 得到的内容继续传递，或者传递副本（`BY CONTENT` 或文字）的 `CALL` 把程序名放在数据项中。请把程序名写成文字。只有其他程序得到的副本没有影响。

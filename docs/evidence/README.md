@@ -1677,6 +1677,16 @@ The pages tell how a pipe is named and opened, and the status 9/042 of a write t
   - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
   - docs.rocketsoftware.com: BKFHFHNAMES015 of Enterprise Developer 8.0: 404.
 
+## Micro Focus: `VALUE OF FILE-ID` beside `ASSIGN TO PRINTER` without a name
+
+No page tells which of the two names the file. The clause is refused there; beside a name in `ASSIGN`, and beside `DISK` alone, the pages name the file of `FILE-ID`.
+
+- HRLHLHPDF40S (Enterprise Developer 2.1 to 11.0; gJroH63ppU7bbgresYsPxw of Visual COBOL 12.0): the clause overrides an external file reference, a data-name or a literal. `PRINTER` is none of them.
+- HRLHLHPDF209: only `DISK` alone takes its name from `VALUE OF FILE-ID`; `PRINTER` alone is the printer.
+- COBCH1658 (GUID-2AE60433 of 2.2): "overriding the external-file-reference already specified in an ASSIGN clause".
+- fhname of Object COBOL 4.1, the assignment by a literal: `VALUE OF FILE-ID` only with `DISK`.
+- The restrictions for programs of RM/COBOL (GUID-DE0AF376 of Visual COBOL 8.0 and 11.0) tell only of the undeclared data-name in `FILE-ID`, which is defined implicitly. So it is with `DIALECT"RM"`, and for RM/COBOL itself (Language Reference 12, p. 107: `PIC X(256)`). Without `DIALECT"RM"` HRLHLHPDF40S counts, where it "must be defined": such a name is refused.
+
 <a id="mf-assign-qualified-external"></a>
 
 ## Micro Focus: a qualified name in ASSIGN with ASSIGN"EXTERNAL"
@@ -2169,6 +2179,47 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - **No answer, so not searched:** Google (429), DuckDuckGo (8 queries, no results shown; probably blocked), SourceForge (403), grep.app and Reddit (human check), narkive (503), microfocus.com (444, Access Denied), supportline (no answer), jrecord pages (403).
 - GitHub, 10 repository searches: no reader of RM files seen; not all hits were looked at. gchiesa/php-mfcobol is GPL-2, not opened.
 - Not looked at: Experts-Exchange; manuals of Relativity, Open File Manager, Parkway, Easysoft, Data Junction, FlexGen, Veryant (one common web query, no hit).
+
+<a id="ibm-initialize-depending"></a>
+
+## IBM: INITIALIZE of a group with OCCURS DEPENDING ON
+
+**Question:** may `INITIALIZE` name a group which contains a table with DEPENDING, and how many occurrences does it set where the count is outside the group?
+
+**Answer:** it may not. The statement is refused for such a group, and executed for an occurrence of the table.
+
+| Manual | What it says |
+| --- | --- |
+| Enterprise COBOL 4.1 to 6.5, INITIALIZE statement (6.4 p. 351, 6.5 p. 360) | Identifier-1 or an item in it may have the DEPENDING phrase, but the statement cannot be used for "a variably-located item or a variable-length item" |
+| The same, Glossary (6.4 p. 843, 6.5 p. 864) | A variable-length item is "a group item that contains a table described with the DEPENDING phrase of the OCCURS clause" |
+| Enterprise COBOL 6.4 Programming Guide, p. 74 | INITIALIZE cannot assign values to a variable-length table |
+| Enterprise COBOL 6.4 and 6.5 Language Reference, OCCURS clause (p. 205, p. 210) | With the count outside the group, only the part of the table which the count gives is used. The rule is for the statements which may name the group |
+| Enterprise COBOL 3.1 and 3.4, COBOL for OS/390 & VM 2.2, COBOL for VSE/ESA 1.1 | Only items behind such a table are excluded. No rule file is for these releases |
+
+<a id="occurs-count"></a>
+
+## The number of occurrences outside the two numbers of OCCURS
+
+**Question:** what happens where a table has `OCCURS 2 TO 5 DEPENDING ON N` and N is 0, 1 or 6, by dialect and release, and does a directive change it?
+
+**Answer:** the manuals allow only the numbers from integer-1 to integer-2, and only RM/COBOL and Hitachi name an error. IBM calls the behavior undefined. The run is ended with any other; a number from 0 to below integer-1 is the point `URR060` for Micro Focus, IBM and COBOL 85. Micro Focus also takes 0 where integer-1 is 1, as its own example does.
+
+| Dialect | Place | What it says |
+| --- | --- | --- |
+| Micro Focus | HRLHLHPDF40F, general rule 4b, up to Visual COBOL 11.0; `bydc4iedN5~W13byVI1Hnw` of 12.0; `lhpdf40f` of Server Express; `lrpdf4` of Object COBOL 4.1, Net Express 3.0 and 3.1; `language-reference-35.htm` of COBOL for UNIX 5.0 | The value must fall within the range of integer-1 through integer-2; no consequence is named |
+| Micro Focus | `abk1742952287635`, `cpb1742952288102` (tutorial on JSON, Enterprise Developer 12.0) | The example sets 0 for a table which `occurs 1 to 5` |
+| Micro Focus | HRCDRHCDIR1H (BOUND), HRCDRHCDIR1I (BOUNDOPT), HRCDRHCDIR6Q (SSRANGE), HRCDRHCDIR4N (ODOSLIDE) | Subscripts, indexes, reference modification, and what is behind the table; nothing on the number of occurrences |
+| IBM | Enterprise COBOL 6.4 Language Reference, p. 205; 6.5, p. 210; also 3.1 to 6.1, COBOL for OS/390, VSE and Linux on x86 | The value must be within the range; "The behavior is undefined if the value of the object is outside of the range" |
+| IBM | Enterprise COBOL 6.4 Programming Guide, SSRANGE (p. 411) | A group of variable length is checked against its maximum length only |
+| IBM | Enterprise COBOL 6.4 Language Reference, p. 206; 6.5, p. 210 | CALL and INVOKE BY REFERENCE, READ and RETURN INTO, WRITE, REWRITE and RELEASE FROM, STRING and UNSTRING INTO use the maximum length; for CALL BY REFERENCE of a group with nothing behind it the object "does not need to be set". An item in the table needs it within the range too |
+| Micro Focus | HRLHLHPDF804 (CALL); HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLHPDFB03 (WRITE, REWRITE, RELEASE) | BY REFERENCE gives the called program the same storage area; FROM is a MOVE to the record, and for WRITE and REWRITE what the record area had before has "no effect" |
+| RM/COBOL 12 | Language Reference pp. 121, 390 (RELEASE), 395 (REWRITE) and 438 (WRITE) | A group which receives has its maximum length, also with the number in it; FROM is a MOVE to the record |
+| GnuCOBOL 3.2 | measured: `WRITE`, `REWRITE` and `RELEASE R FROM "5ABCDE"`, where the number is in the record and was 2 | `default`, `mf`, `rm`, `acu`, `cobol85` and `cobol2014` move all of it; `ibm`, `mvs` and `-fodoslide` move `5AB`, and the rest of the record area stays |
+| COBOL 85 | X3.23-1985, VI-27 | The value must fall within the range |
+| RM/COBOL 12 | Language Reference p. 121; User's Guide, error 102 | The value must fall within the range; a reference to the group with another value is an error |
+| NetCOBOL | B1WD-3304-05EN and B1WD-3477-04EN, pp. 164 and 165 | The value must be within the range; integer-1 is 0 if it is left out |
+| Hitachi COBOL2002 | 3021-3-602-50, 21.8 | EC-BOUND-ODO, a fatal exception, for a value outside the range |
+| GnuCOBOL 3.2 | measured with `PROBE68` and eight values of `-std` | Not checked: 1 of `2 TO 5` moves one character, 0 none, and 6 reads behind the table. With `-debug` the run ends |
 
 ## ACUCOBOL-GT: H"nn" after GIVING
 

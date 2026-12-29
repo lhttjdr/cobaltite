@@ -475,7 +475,7 @@ fn varying() {
             let start = 1 + r.below(max);
             let part = r.one(&["(@:1)", "(@:)", "(1:N)", "(N:)", "(N:1)"]).replace('@', &start.to_string());
             s += &match r.below(13) {
-                7 => format!("INITIALIZE {group}"),
+                7 => format!("IF N NOT < {start} INITIALIZE E({start})"),
                 8 => format!("MOVE {} TO {group}", r.one(&["ALL 'x'", "ALL 'xyz'", "ALL '1'"])),
                 9 => format!("IF N NOT < {start} MOVE {} TO H{part}", r.one(&["SPACES", "X", "'pqr'", "ALL 'm'", "ALL 'mn'"])),
                 10 => format!("IF N NOT < {start} MOVE {group}{part} TO X DISPLAY X {group}{part} '|' MOVE SPACES TO X"),

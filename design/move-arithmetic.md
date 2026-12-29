@@ -102,7 +102,7 @@ Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCD
 
 ## Known limits
 
-- An arithmetic expression as a subscript other than a name + or - a number is refused, so also one with a bitwise operator.
+- A bitwise operator in a subscript is read as the name of one more subscript, so `E(I B-OR 1)` is refused.
 - External floating-point pictures (`+9.9(3)E+99`) are not there yet: programs with them are refused. So are items of more than 8 bytes as operands of bitwise operators, and these operators with ARITHMETIC"OSVS".
 - The rows with the state `defect` in the table are known to differ from the page.
 - Rows with the state `unsettled` rest on no page. Where such a program is accepted, the three ways agree with each other, which is no evidence.

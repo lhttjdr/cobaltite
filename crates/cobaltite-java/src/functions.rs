@@ -558,7 +558,7 @@ impl Translator<'_> {
         let mut count = 1u128;
         for (k, t) in every.tables.iter().enumerate().rev() {
             let n = self.integer(&t.count)?;
-            let range = format!("java.util.stream.IntStream.range(0, Functions.occurrences({}, {}, \"{}\"))", n.code, t.max, every.place.name);
+            let range = format!("java.util.stream.IntStream.range(0, Functions.occurrences({}, {}, {}, {}, \"{}\"))", n.code, t.least, t.max, crate::texts::point_of_count(t.is_point, t.least), every.place.name);
             code = match k + 1 == every.tables.len() {
                 true => format!("{range}.mapToObj({} -> {code})", at[k]),
                 false => format!("{range}.boxed().flatMap({} -> {code})", at[k]),

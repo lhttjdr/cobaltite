@@ -2121,7 +2121,7 @@ fn comp_and_iso_switches_are_not_supported() {
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0216-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    let cases: [(&str, &[&str], &str); 3] = [
+    let cases: [(&str, &[&str], &str); 4] = [
         (
             "COMP",
             &["IDENTIFICATION DIVISION.", "PROGRAM-ID. CP.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 B PIC 99 COMP.",
@@ -2143,7 +2143,17 @@ fn comp_and_iso_switches_are_not_supported() {
               "PROCEDURE DIVISION.", "    CALL \"SL2\" USING BY CONTENT PARAM", "    CALL \"SL2\"", "    STOP RUN.", "END PROGRAM SL1.",
               "IDENTIFICATION DIVISION.", "PROGRAM-ID. SL2.", "DATA DIVISION.", "LINKAGE SECTION.", "01 LINK-1 PIC X.",
               "PROCEDURE DIVISION USING LINK-1.", "    DISPLAY LINK-1", "    EXIT PROGRAM.", "END PROGRAM SL2."],
-            "not supported when compiling: SL2 with STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals)",
+            "not supported when compiling: SL2 with STICKY-LINKAGE\"2\" which is called with copies (BY CONTENT or of literals)",
+        ),
+        // STICKY-LINKAGE"1" (HRCDRHCDIR6S): the same with an ENTRY, which leaves the link of the parameter of the header.
+        (
+            "STICKY-LINKAGE\"1\"",
+            &["IDENTIFICATION DIVISION.", "PROGRAM-ID. SL3.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 PARAM PIC X VALUE \"a\".",
+              "PROCEDURE DIVISION.", "    CALL \"SL4\" USING BY CONTENT PARAM", "    CALL \"ENT\"", "    STOP RUN.", "END PROGRAM SL3.",
+              "IDENTIFICATION DIVISION.", "PROGRAM-ID. SL4.", "DATA DIVISION.", "LINKAGE SECTION.", "01 LINK-1 PIC X.",
+              "PROCEDURE DIVISION USING LINK-1.", "    DISPLAY LINK-1", "    EXIT PROGRAM.", "    ENTRY \"ENT\"", "    DISPLAY LINK-1",
+              "    EXIT PROGRAM.", "END PROGRAM SL4."],
+            "not supported when compiling: SL4 with STICKY-LINKAGE\"1\" which is called with copies (BY CONTENT or of literals)",
         ),
     ];
     for (i, (set, lines, expected)) in cases.iter().enumerate() {
@@ -2156,6 +2166,41 @@ fn comp_and_iso_switches_are_not_supported() {
         let errors = String::from_utf8_lossy(&o.stderr);
         assert!(errors.contains(expected), "{set}: {errors}");
         assert!(!program.exists());
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// An item in a table of tables is no host table of SQL, which has one subscript: `run`, `compile` and `java` refuse it before
+/// anything runs, however many subscripts it has.
+#[test]
+fn a_table_of_tables_is_no_host_table() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("host-table-of-tables-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (host, told) in [
+        ("O", "O needs 2 subscripts, not 1"),
+        ("O(1)", "O needs 2 subscripts, not 1"),
+        ("O(1, 1)", "O needs 2 subscripts, not 1"),
+        ("R", "not supported: :R, as it has groups in it, or a table in a table"),
+        ("T", "not supported: :T, as it has groups in it, or a table in a table"),
+    ] {
+        let source = work.join("a.cbl");
+        let lines = [
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. A.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 T.", " 02 R OCCURS 2.", "  03 O PIC X OCCURS 3.", "PROCEDURE DIVISION.", "    DISPLAY \"BEFORE\"",
+            &format!("    EXEC SQL INSERT INTO TT VALUES (:{host}) END-EXEC"), "    STOP RUN.",
+        ];
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let refuses = |command: &str, more: &[&str]| {
+            let o = cobaltite().arg(command).args(["--dialect", "MF", "--sql", "oracle"]).args(more).arg("a.cbl").current_dir(&work).output().unwrap();
+            assert!(!o.status.success() && !String::from_utf8_lossy(&o.stdout).contains("BEFORE"), "{command} {host}: {}", shown(&o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(told), "{command} {host}: {}", shown(&o));
+        };
+        refuses("run", &[]);
+        refuses("java", &["-o", "java"]);
+        if let Ok(options) = native::options() {
+            let options: Vec<&str> = options.iter().map(String::as_str).chain(["-o", "program"]).collect();
+            refuses("compile", &options);
+        }
     }
     fs::remove_dir_all(&work).unwrap();
 }

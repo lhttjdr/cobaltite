@@ -465,7 +465,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ²⁰ `$SET P64` または `--directives P64` で：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` を設定します。レベル 20 以降は UNIX でのみなので（HRCDRHCDIR5S）、規則に `platform = "unix"` があればプログラムは実行され、Windows または `platform` がなければレイアウトのみです。レベル 16 から 19 ではどのプラットフォームでも、レベル 15 以下ではレイアウトのみです。64 ビットの UNIX でのデフォルトは `P64` です（[証拠](../../../evidence/micro-focus.md#mf-p64-default)）。未対応：`directives = ['P64']` と `platform = "unix"` を両方設定しないかぎり、Cobaltite はそこでも 4 バイトで計算します（[設定方法](option-effects.md)）。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
 
-²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC`、`ACUSYNC`）は不確かで、オフセットを持ちません。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
+²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC` で 1、2、4、8 バイト以外の項目、`ACUSYNC`）は不確かで、オフセットを持ちません。`MFSYNC` は 2、4、8 バイトの `COMP`、`COMP-X`、`COMP-5` を、その値まで、大きさに整列します（HRCDRHCDIR83）。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
 ²² そのような項目は不確かなものとして報告され、オフセットを持ちません。
 
@@ -868,7 +868,7 @@ Micro Focus では次のものも含みます：
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL と Micro Focus について `READ PREVIOUS` と `UNLOCK` |
-| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ [書けない場所](../../using/sort-files.md) |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | レコードと異なる長さの `RECORD CONTAINS` | ✔ `cobaltite run` と同じ：レコード領域は句の長さになり、すべてのレコードがその長さのとき、短いレコードの `WRITE` は領域の残りもファイルに書きます。`SORT` ファイルは除き、これがあると拒否します（IBM：SC27-8713-03、186-187 ページ；Micro Focus：HRLHLHPDF40J、HRCDRHCDIR5H） |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものも。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |
@@ -887,7 +887,7 @@ Micro Focus では次のものも含みます：
 | 添字 `ALL` | ✔ `SUM`、`MAX`、`MIN`、`RANGE`、`ORD-MAX`、`ORD-MIN`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE`、`STANDARD-DEVIATION` の中で。GnuCOBOL では `PRESENT-VALUE` の中でも、IBM では浮動小数点でも、計算される引数を伴う場合も |
 | 数値を返す関数の `DISPLAY` | ◐ GnuCOBOL について、添字 `ALL` を伴うものも；`RANDOM` の `MEDIAN` は不可 |
 | その他の組込み関数 | ✘ |
-| 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
+| 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 表意定数との比較、反復の回数が集団項目の外にある場合の `STRING INTO` と `ACCEPT`、集団項目の一部での `CALL` は未対応 |
 | `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ 出現の数とともに動く場合。✔ 動かない項目（`NOODOSLIDE` の Micro Focus）と、`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` でのその集団項目 |
 | `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数（`COMP-1` と `COMP-2` も。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点）、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。Oracle JDBC ドライバによる Pro*COBOL の `[database]`（ojdbc11、23.26.4.0.0 と Oracle Database Free 23.26.4 でテスト）。ドライバが OCI と違うことをするところは拒否（[java.md](../../translation/java.md#jdbc-によるデータベース)）。DATE、RAW、BINARY_FLOAT、BINARY_DOUBLE は、カーソル変数のものも、データベースが作るテキストとして受け取り、`run` と同じ。RAW と LONG RAW は、EXEC SQL VAR RAW、VARRAW、LONG RAW、LONG VARRAW のホスト変数にはそのバイトとして入り、これも `run` と同じ。NLS_LANG と同じ文字セットのデータベースでは、ホスト変数のバイトはそのまま送り（oracle.sql.CHAR として）、CHAR データのテキストもそのまま受け取ります（`getBytes` で、[根拠](../../evidence/sql.md#jdbc-bytes)）。これは AL32UTF8 のデータベースでのことで、ドライバがバイトを変換する JA16SJIS のデータベースでは、テキストを文字として送り（ただし文字ではバイトが保たれないホスト変数のテキストは、SQL 文では RAW として UTL_RAW.CAST_TO_VARCHAR2 に入れて送る。ブロック（そのホスト表を除く）、CALL、2000 バイト超では拒否し、orai18n.jar がなければ 2 つ目の接続も拒否、ORA-17056）、問い合わせの CHAR と VARCHAR2 の列は格納されたバイトとしてサーバーから受け取り（UTL_RAW.CAST_TO_RAW。そこでは結合の FOR UPDATE と WITH の関数は拒否します）、RETURNING のテキストとブロックがホスト変数やホスト表に返す値もそのバイトとして受け取り（DUMP、UTL_RAW.CAST_TO_RAW）、LONG の列とカーソル変数は DBMS_SQL で受け取り、`run` と異なる結果になるものを拒否します。32767 バイトを超える LONG、スクロール可能なカーソルの LONG や CHAR、VARCHAR2、LONG、NUMBER 以外の型の列と並ぶ LONG、そのような列と並ぶカーソル変数の CHAR データ、ブロックが全体として使うホスト表、テキストを持つ CALL はドライバが文字としてしか返さず、サーバーが末尾の JA16SJIS の第 1 バイトを落とすので拒否します（GUID-B53EF51C）。CLOB と文のテキストのコードは、バイトが変わってしまう場合は拒否します。未対応：`crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げるもの（MOVE を通した、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および OpenESQL の GEN-SQLCA が加える、プログラムの項目ではない SQLCA）。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](../../translation/java.md#exec-sql)） |
 

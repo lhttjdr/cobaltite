@@ -811,7 +811,8 @@ impl Gen<'_> {
 
     /// The occurrence which a subscript stands for, from 0, as an `i64`, if it can be in the
     /// code: as `cbl_occurrence` finds it, with its message if it is not within the table.
-    pub(super) fn inline_occurrence(&mut self, e: &Expression, max: u64, name: u32) -> Option<String> {
+    /// With `outside`, a number which is not from 1 to `max` is noted there, see `Gen::stays_within`, and does not end the run.
+    pub(super) fn inline_occurrence(&mut self, e: &Expression, max: u64, name: u32, outside: Option<&str>) -> Option<String> {
         if !self.may_inline() {
             return None;
         }
@@ -830,6 +831,23 @@ impl Gen<'_> {
         self.line(format!("{lo} = trunc i128 {v} to i64"));
         self.line(format!("{shifted} = ashr i128 {v}, 64"));
         self.line(format!("{hi} = trunc i128 {shifted} to i64"));
+        if let Some(outside) = outside {
+            let slot = self.alloca("i64");
+            let after = self.label();
+            let n = self.call("i64", "cbl_beside_table", &format!("ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, ptr {outside}"));
+            self.line(format!("store i64 {n}, ptr {slot}"));
+            self.line(format!("br label %{after}"));
+            self.start(&good);
+            let (narrow, n) = (self.value(), self.value());
+            self.line(format!("{narrow} = trunc i128 {v} to i64"));
+            self.line(format!("{n} = sub i64 {narrow}, 1"));
+            self.line(format!("store i64 {n}, ptr {slot}"));
+            self.line(format!("br label %{after}"));
+            self.start(&after);
+            let n = self.value();
+            self.line(format!("{n} = load i64, ptr {slot}"));
+            return Some(n);
+        }
         self.line(format!("call void @cbl_bad_occurrence(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i32 {name})"));
         self.line("unreachable");
         self.start(&good);

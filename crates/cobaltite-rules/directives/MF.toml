@@ -499,12 +499,12 @@ set = "first-line"
 
 [[BOUND.form]]
 any = true
-nothing = true
+setting = { "checks_bounds" = true }
 
 [[BOUND.form]]
 no = true
 any = true
-nothing = true
+setting = { "checks_bounds" = false }
 
 [BOUNDOPT]
 page = "HRCDRHCDIR1I"
@@ -512,12 +512,12 @@ set = "first-line"
 
 [[BOUNDOPT.form]]
 any = true
-nothing = true
+setting = { "cuts_subscripts" = true }
 
 [[BOUNDOPT.form]]
 no = true
 any = true
-nothing = true
+setting = { "cuts_subscripts" = false }
 
 [BROWSE]
 since."LEVEL-13" = { has = false }
@@ -683,14 +683,15 @@ rules = { "storage.charset" = "ebcdic", "run.data-without-value" = "low-values" 
 page = "HRCDRHCDIR8E"
 set = "first-line"
 
+# "CHECK を指定するとすぐに BOUND ... が設定されます。NOCHECK を指定するとすぐに NOBOUND ... が設定されます"; the others change nothing here.
 [[CHECK.form]]
 any = true
-nothing = true
+setting = { "checks_bounds" = true }
 
 [[CHECK.form]]
 no = true
 any = true
-nothing = true
+setting = { "checks_bounds" = false }
 
 [CHECKDIV]
 page = "HRCDRHCDIR1U"
@@ -1016,11 +1017,16 @@ value = "3"
 point = "UDI074"
 why = "comp-6-3-untold"
 since."VC-2.2-U2" = { has = true }
-nothing = true
+rules = { "storage.usage.COMP-6" = "two-digits-per-byte" }
 
 [[COMP-6.form]]
-value = ["1", "2"]
-nothing = true
+value = "2"
+rules = { "storage.usage.COMP-6" = "packed-by-sign" }
+
+# Binary, as the chapter on RM/COBOL of the Language Reference has it: "converted to COBOL COMP format" (HRLHLHDRMF01U909 of Enterprise Developer 2.1).
+[[COMP-6.form]]
+value = "1"
+rules = { "storage.usage.COMP-6" = "as-comp" }
 
 [COMS85]
 since."VC-5.0" = { has = false }
@@ -1250,6 +1256,8 @@ plain = true
 nothing = true
 
 [DECLARE]
+page = "GUID-7A717371"
+set = "any"
 has = false
 since."VC-5.0" = { has = true }
 
@@ -1373,6 +1381,8 @@ since."level 11" = { has = true }
 code = "dialect"
 
 [DISPLAY]
+page = "GUID-4A9B6F3D"
+set = "any"
 has = false
 since."VC-2.1" = { has = true }
 
@@ -1627,6 +1637,8 @@ plain = true
 nothing = true
 
 [EXIT-PROGRAM]
+page = "GUID-4C982429"
+set = "any"
 has = false
 since."VC-2.1" = { has = true }
 
@@ -2134,6 +2146,8 @@ any = true
 nothing = true
 
 [IGNOREEXEC]
+page = "GUID-BD48A3B0"
+set = "any"
 has = false
 since."VC-2.1" = { has = true }
 
@@ -3421,17 +3435,26 @@ has = false
 since."VC-2.1" = { has = true }
 
 [[MFSYNC.form]]
-value = ["2", "4", "8"]
-code = "mfsync"
+value = "2"
+setting = { "synchronizes_up_to" = 2 }
 
 [[MFSYNC.form]]
+value = "4"
+setting = { "synchronizes_up_to" = 4 }
+
+[[MFSYNC.form]]
+value = "8"
+setting = { "synchronizes_up_to" = 8 }
+
+# As MFSYNC"4" (HRCDRHCDIR83).
+[[MFSYNC.form]]
 no-value = true
-code = "mfsync"
+setting = { "synchronizes_up_to" = 4 }
 
 [[MFSYNC.form]]
 no = true
 plain = true
-rules = { "storage.sync.comp-x" = 1 }
+setting = { "synchronizes_up_to" = 0 }
 
 [MODEL]
 since."LEVEL-13" = { has = false }
@@ -3676,7 +3699,7 @@ rules = { "run.files.missing-for-update" = "created" }
 [[OPTIONAL-FILE.form]]
 no = true
 plain = true
-rules = { "run.files.missing-for-update" = "error-for-i-o" }
+rules = { "run.files.missing-for-update" = "error" }
 
 [OPTSIZE]
 since."LEVEL-13" = { has = false }
@@ -4184,6 +4207,8 @@ any = true
 nothing = true
 
 [RESTRICTGOTO]
+page = "GUID-52D8FC04"
+set = "any"
 has = false
 since."VC-2.1" = { has = true }
 
@@ -4712,22 +4737,22 @@ value = "3"
 has = false
 why = "ssrange-3-came-with-3.0"
 since."VC-3.0" = { has = true }
-setting = { "allows_empty_parts" = true }
+setting = { "ssrange" = "empty-parts" }
 
 [[SSRANGE.form]]
 value = "2"
 point = "UDI073"
 why = "ssrange-2-untold"
 since."VC-3.0" = { has = true }
-setting = { "allows_empty_parts" = false }
+setting = { "ssrange" = "no-empty-parts" }
 
 [[SSRANGE.form]]
 value = "1"
-setting = { "allows_empty_parts" = false }
+setting = { "ssrange" = "no-empty-parts" }
 
 [[SSRANGE.form]]
 no-value = true
-setting = { "allows_empty_parts" = false }
+setting = { "ssrange" = "no-empty-parts" }
 
 [[SSRANGE.form]]
 no = true
@@ -5107,6 +5132,8 @@ plain = true
 setting = { "zero_length_false" = false }
 
 [DEFAULTCALLS]
+page = "HRCDRHCDIR2M"
+set = "any"
 
 [[DEFAULTCALLS.form]]
 plain = true
@@ -5145,17 +5172,26 @@ nothing = true
 [SYNC]
 
 [[SYNC.form]]
-value = ["2", "4", "8"]
-code = "mfsync"
+value = "2"
+setting = { "synchronizes_up_to" = 2 }
 
 [[SYNC.form]]
+value = "4"
+setting = { "synchronizes_up_to" = 4 }
+
+[[SYNC.form]]
+value = "8"
+setting = { "synchronizes_up_to" = 8 }
+
+# As MFSYNC"4" (HRCDRHCDIR83).
+[[SYNC.form]]
 no-value = true
-code = "mfsync"
+setting = { "synchronizes_up_to" = 4 }
 
 [[SYNC.form]]
 no = true
 plain = true
-rules = { "storage.sync.comp-x" = 1 }
+setting = { "synchronizes_up_to" = 0 }
 
 [NSYMBOL]
 
@@ -5168,6 +5204,8 @@ value = "NATIONAL"
 setting = { "n_is_dbcs" = false }
 
 [FDCLEAR]
+page = "HRCDRHCDIR35"
+set = "any"
 
 [[FDCLEAR.form]]
 plain = true
@@ -5193,6 +5231,8 @@ plain = true
 setting = { "clears_after_write" = false }
 
 [RETRYLOCK]
+page = "HRCDRHCDIR5P"
+set = "any"
 
 [[RETRYLOCK.form]]
 plain = true
@@ -5230,6 +5270,8 @@ any = true
 nothing = true
 
 [HOSTNUMMOVE]
+page = "HRCDRHCDIR8U"
+set = "any"
 
 [[HOSTNUMMOVE.form]]
 value = ["1", "2"]
@@ -5245,6 +5287,8 @@ plain = true
 setting = { "host_num_move" = false }
 
 [HOSTNUMCOMPARE]
+page = "HRCDRHCDIR8T"
+set = "any"
 
 [[HOSTNUMCOMPARE.form]]
 value = ["1", "2"]
@@ -5260,6 +5304,8 @@ plain = true
 setting = { "host_num_compare" = false }
 
 [AREACHECK]
+page = "HRCDRHCDIR8F"
+set = "any"
 
 [[AREACHECK.form]]
 plain = true
@@ -5282,6 +5328,8 @@ plain = true
 nothing = true
 
 [RDW]
+page = "HRCDRHCDIR95"
+set = "any"
 
 [[RDW.form]]
 plain = true
@@ -5338,6 +5386,8 @@ plain = true
 setting = { "next_sentence_continues" = false }
 
 [OLDBLANKLINE]
+page = "HRCDRHCDIR4O"
+set = "any"
 
 [[OLDBLANKLINE.form]]
 plain = true
@@ -5598,6 +5648,8 @@ unsettled = "UDI039"
 unsettled-why = "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"
 
 [BWZSTAR]
+page = "HRCDRHCDIR1L"
+set = "any"
 
 [[BWZSTAR.form]]
 no-value = true
@@ -5609,6 +5661,8 @@ no-value = true
 setting = { "flags.bwz_star" = false }
 
 [IOCONV]
+page = "HRCDRHCDIR3U"
+set = "any"
 
 [[IOCONV.form]]
 no-value = true
@@ -5620,6 +5674,8 @@ no-value = true
 setting = { "flags.io_conv" = false }
 
 [QUAL]
+page = "HRCDRHCDIR5B"
+set = "any"
 
 [[QUAL.form]]
 no-value = true
@@ -5631,6 +5687,8 @@ no-value = true
 setting = { "flags.qual" = false }
 
 [QUALPROC]
+page = "HRCDRHCDIR5C"
+set = "any"
 
 [[QUALPROC.form]]
 no-value = true
@@ -5653,6 +5711,8 @@ no-value = true
 setting = { "flags.rewrite_ls" = false }
 
 [DBCSSOSI]
+page = "HRCDRHCDIR8M"
+set = "any"
 
 [[DBCSSOSI.form]]
 any = true
@@ -5664,6 +5724,8 @@ any = true
 nothing = true
 
 [P64]
+page = "HRCDRHCDIR92"
+set = "any"
 
 [[P64.form]]
 no = true
@@ -5681,6 +5743,8 @@ other-than = []
 code = "syspunch"
 
 [OOCTRL]
+page = "HRCDRHCDIR4U"
+set = "any"
 
 [[OOCTRL.form]]
 any = true

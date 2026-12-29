@@ -256,7 +256,7 @@ impl<'a> Translator<'a> {
         let written = self.area_of(item, p)?;
         let Some(last) = p.subscripts.last() else { return Ok(written) };
         let mut first = p.clone();
-        let one = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: last.max, stride: last.stride };
+        let one = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: last.max, stride: last.stride, within: None };
         *first.subscripts.last_mut().expect("it has one") = one;
         let first = self.area_of(item, &first)?;
         let name = quoted(p.name.as_bytes());

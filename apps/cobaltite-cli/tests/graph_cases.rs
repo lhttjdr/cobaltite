@@ -369,6 +369,41 @@ fn use_procedures_of_sort_and_merge_hrlhlhpdfc04() {
     assert_eq!([from("INPUT", sort), from("OUTPUT", sort), from("F3", sort), from("F1", sort)], [0, 1, 1, 0]);
 }
 
+/// NOBOUND and NOBOUNDOPT: a subscript which is not a literal can lead to another item of the record (HRCDRHCDIR1H, HRCDRHCDIR1I). The
+/// statement has `unknown`, and `check` does not say that an item of that record is never used; it does for another record, and with BOUND.
+#[test]
+fn subscripts_outside_their_table_hrcdrhcdir1i() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-subscripts-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let source = |set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n 05 E PIC 9 OCCURS 3.\n 05 Z PIC 9.\n01 Q PIC 9.\n\
+             01 I PIC 9 VALUE 4.\nPROCEDURE DIVISION.\nMOVE 1 TO E(I).\nMOVE 2 TO E(I + 1).\nMOVE 3 TO E OF G (I * 1).\nMOVE 4 TO E(2).\nMOVE 5 TO Q.\n\
+             DISPLAY Z.\nSTOP RUN.\n"
+        )
+    };
+    let told = |set: &str| {
+        std::fs::write(root.join("src/ma.cbl"), source(set)).unwrap();
+        let graph = graph_of(&root, "subscripts");
+        let marked: BTreeSet<String> = graph
+            .iter()
+            .filter(|v| v["labels"][0] == "Statement" && v["properties"]["unknown"] == serde_json::json!(["subscript"]))
+            .map(|v| v["properties"]["text"].as_str().unwrap().to_string())
+            .collect();
+        let checked = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--format", "FREE", "--dialect", "MF"]).arg(root.join("src/ma.cbl")).output().unwrap();
+        let text = String::from_utf8_lossy(&checked.stdout).to_string() + &String::from_utf8_lossy(&checked.stderr);
+        (marked, ["E is given a value, but it is never used", "Q is given a value, but it is never used"].map(|t| text.contains(t)))
+    };
+    let all: BTreeSet<String> = ["MOVE 1 TO E(I)", "MOVE 2 TO E(I + 1)", "MOVE 3 TO E OF G (I * 1)"].map(String::from).into();
+    assert_eq!(told("$SET NOBOUND NOBOUNDOPT\n"), (all, [false, true]));
+    for set in ["", "$SET NOBOUND\n"] {
+        assert_eq!(told(set), (BTreeSet::new(), [true, true]), "{set}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// `CALL`: BY REFERENCE is passed both ways, BY CONTENT and BY VALUE one way (HRLHLHPDF804); OMITTED and a literal have a place
 /// but no edge, and an argument beyond the parameters has none. ENTRY has parameters of its own (HRLHLHPDF902).
 #[test]

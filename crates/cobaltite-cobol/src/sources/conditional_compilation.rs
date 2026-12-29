@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::data::{Data, NodeName};
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{constant_of_directive, Tree};
 
 /// A compilation variable: defined without a value, or with one.
 type Value = Option<String>;
@@ -247,9 +247,13 @@ impl ConditionalCompilation {
         }
     }
 
-    /// `$SET CONSTANT NAME(value)`, and `$SET DEFINE NAME(value)` of Micro Focus, whose value is
+    /// `$SET CONSTANT NAME(value)`, which `$IF` asks for as it does for a level 78 (HRLHLHCOMP0N: "constant-name-1 はレベル 78
+    /// の記述項または CONSTANT コンパイラ指令で定義する"), and `$SET DEFINE NAME(value)` of Micro Focus, whose value is
     /// a parameter: an integer, TRUE or FALSE in parentheses, or characters in quotes (GUID-57C303C9).
     fn define_constants(&mut self, node: &Rc<Tree>) {
+        for (name, value) in node.children_named("constant").iter().filter_map(constant_of_directive) {
+            self.define(name.all_text().trim(), Some(unquoted(&value)));
+        }
         let settings: Vec<String> = node.children_named("setting").iter().map(|s| s.all_text()).collect();
         for pair in settings.windows(2) {
             let keyword = pair[0].trim().trim_start_matches('/').to_uppercase();

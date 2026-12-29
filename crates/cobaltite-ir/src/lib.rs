@@ -68,7 +68,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
-pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, misplaced, not_of_size, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
+pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, is_register_code, misplaced, not_of_size, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
@@ -375,15 +375,11 @@ impl Program {
         Ok(name.trim_matches([' ', '\0']).to_string())
     }
 
-    /// [MF] Whether it has STICKY-LINKAGE"2", with which a parameter which a call does not pass keeps the link of the
-    /// call before (HRCDRHCDIR6S).
-    pub fn keeps_all_links(&self) -> bool {
-        self.based.iter().any(|b| b.kept)
-    }
-
-    /// Whether a CALL of it passes a copy, BY CONTENT or of a literal, which is gone after the call.
-    pub fn passes_copies(&self) -> bool {
-        self.blocks.iter().any(|b| matches!(&b.end, End::Call { arguments, .. } if arguments.iter().any(|a| a.is_copy)))
+    /// [MF] The value of STICKY-LINKAGE with which a parameter which a call does not pass can keep the link of the call
+    /// before (HRCDRHCDIR6S): "2", or "1" if the program has an ENTRY statement.
+    pub fn keeps_links(&self) -> Option<&'static str> {
+        let has = |f: fn(&Based) -> bool| self.based.iter().any(f);
+        has(|b| b.kept).then_some("2").or(has(|b| b.kept_at_entry).then_some("1"))
     }
 
     /// The name of parameter `n`, which can be the one of RETURNING, see [`Program::returning_storage`].
@@ -451,6 +447,9 @@ pub struct File {
     /// Gets the length of a record which was read, for INTO. Only if the rest of
     /// the area is not cleared or undefined, see [`Rules::rest_of_area`].
     pub length_read: Option<Place>,
+    /// [MF] RDW (HRCDRHCDIR95): the first two of the four bytes before the record area, which get the length of a record which
+    /// was read and four more, for a sequential file with records of varying length.
+    pub record_word: Option<Place>,
     pub status: Option<Place>,
     pub linage: Option<Linage>,
     /// REPORT: only reports are written to it, by [`Operation::Print`].
@@ -612,6 +611,9 @@ pub enum Operation {
     FreeRecordLocks,
     /// SET LAST EXCEPTION TO OFF.
     ForgetException,
+    /// Ends the run if the number of occurrences of the table `name` is none which it can have. For statements which need
+    /// it for something else than the length of a place: SEARCH, and INITIALIZE of all occurrences.
+    CheckOccurrences { cut: Cut, name: String },
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
     /// SET for an object reference, to the object of another one or to none. With a class the
@@ -894,8 +896,11 @@ pub struct Every {
 
 #[derive(Clone, Debug)]
 pub struct Table {
-    /// The number of occurrences, from `min` to `max`.
+    /// The number of occurrences, from `least`, which is not 0, to `max`.
     pub count: Expression,
+    pub least: u64,
+    /// Whether a count below `least` is the point URR060.
+    pub is_point: bool,
     /// The fewest which JSON and XML take. The subscript ALL does not look at it.
     pub min: u64,
     pub max: u64,
@@ -1091,6 +1096,18 @@ impl Place {
     }
 }
 
+impl Place {
+    /// The bytes which it can have: with all occurrences of the tables it is in, and what its subscripts reach besides them.
+    pub fn extent(&self) -> std::ops::Range<usize> {
+        let tables: usize = self.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
+        let all = self.address..self.address + self.size.max(1) + tables;
+        match self.subscripts.first().and_then(|s| s.within) {
+            Some(w) => all.start.min(w.from)..all.end.max(w.to),
+            None => all,
+        }
+    }
+}
+
 /// A piece of memory.
 #[derive(Clone, Debug)]
 pub struct Place {
@@ -1113,6 +1130,9 @@ pub struct Place {
     pub item: Option<cobaltite_semantics::ItemId>,
 }
 
+/// [MF] The bytes which RDW has before the record area of a file (HRCDRHCDIR95).
+pub const RECORD_WORD: usize = 4;
+
 /// How much nearer and shorter a place is than with all occurrences of the
 /// tables with an OCCURS DEPENDING ON.
 #[derive(Clone, Debug)]
@@ -1127,13 +1147,17 @@ pub struct Slides {
 }
 
 /// What a table leaves out of a group: all occurrences after `count`, which is
-/// from 0 to `max`, and what is left out `within` each of the others.
+/// from `least` to `max`, and what is left out `within` each of the others.
 #[derive(Clone, Debug)]
 pub struct Cut {
     pub count: Expression,
     pub max: u64,
-    /// As OCCURS says, which is not looked at when the length is found.
+    /// As OCCURS says, for the shortest length there can be.
     pub min: u64,
+    /// The least count, with which the program goes on: see `run.occurs-count`.
+    pub least: u64,
+    /// Whether a count below `least` is the point URR060.
+    pub is_point: bool,
     pub stride: usize,
     /// The count is in the group itself.
     pub is_inside: bool,
@@ -1158,6 +1182,9 @@ pub struct Subscript {
     pub max: u64,
     /// Bytes from one occurrence to the next.
     pub stride: usize,
+    /// For Micro Focus: where the place may be with a number which is not from 1 to `max`. It is the same for all subscripts of a
+    /// place, which has no `slides` then. `None`: each number has to be from 1 to `max`.
+    pub within: Option<cobaltite_runtime::statements::Within>,
 }
 
 #[derive(Clone, Debug)]

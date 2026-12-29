@@ -1264,7 +1264,7 @@ impl<'a> Lowerer<'a> {
                 Part::Word(w) if w == "RETURNING" || w == "GIVING" => (using, is_returning) = (false, true),
                 Part::Node(n) if is_returning && n.is_node_named("identifier") => {
                     // [MF] INVOKE names no call convention, so it has that of DEFAULTCALLS, if it has one.
-                    if self.has_returning_first(None)? {
+                    if self.has_returning_first(None, s)? {
                         return self.no_returning_first(&n, "INVOKE with RETURNING");
                     }
                     let place = self.any_place(&n)?;

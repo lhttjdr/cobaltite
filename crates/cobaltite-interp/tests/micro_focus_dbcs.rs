@@ -572,6 +572,17 @@ fn sort_by_dbcs_keys() {
     assert_eq!(shown(&source("", environment, data, procedure), SJIS), expected);
 }
 
+/// "$SET: 任意" (HRCDRHCDIR8M of Visual COBOL 11.0): DBCSSOSI within a program counts for the literals after it (HHBUCHCOMP08 of
+/// Enterprise Developer 2.3).
+#[test]
+fn dbcssosi_within_a_program_hrcdrhcdir8m() {
+    let source = |statements: &str| source("", "", "01 G PIC G(2) USAGE DISPLAY-1.", statements).replace("       $SET", "      $SET");
+    let win = Some(Platform::Windows);
+    let result = lowered(&source("    MOVE G\"日\" TO G\n$SET DBCSSOSI\n    DISPLAY \"A\""), win, Some(SJIS));
+    assert!(result.is_ok(), "{:?}", result.err());
+    refused(&source("    DISPLAY \"A\"\n$SET DBCSSOSI\n    MOVE G\"日\" TO G"), win, Some(SJIS), "with DBCSSOSI, whose shift-out and shift-in characters are not taken here (HRCDRHCDIR8M)");
+}
+
 /// Where the directive or the code page is not known, and what the manuals do not tell.
 #[test]
 fn refusals() {

@@ -1504,6 +1504,16 @@ fn run_time_directives_t0216() {
     let by_content = caller.replace("USING PARAM", "USING BY CONTENT PARAM");
     let errors = errors_of(&[by_content, called.to_string()]);
     assert!(errors.iter().any(|e| e == cobaltite_java::KEPT_COPY), "{errors:?}");
+    // The same with STICKY-LINKAGE"1" and an ENTRY, which leaves the link of the parameter of the header.
+    let caller = caller.replace("LINKAGE\"2\"", "LINKAGE\"1\"").replace("CALL 'SL2'\n", "CALL 'ENT'\n");
+    let called = called.replace("LINKAGE\"2\"", "LINKAGE\"1\"") + "ENTRY 'ENT'\nDISPLAY 'ENT ' LINK-1\nEXIT PROGRAM.\n";
+    let errors = errors_of(&[caller.replace("USING PARAM", "USING BY CONTENT PARAM"), called.clone()]);
+    assert!(errors.iter().any(|e| e == cobaltite_java::KEPT_COPY_AT_ENTRY), "{errors:?}");
+    // A copy which only another program gets is no reason to refuse it.
+    let other_copy = caller.replace("STOP RUN", "CALL 'SL3' USING BY CONTENT PARAM\nSTOP RUN");
+    let shows = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SL3.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\n\
+                 PROCEDURE DIVISION USING P.\nDISPLAY 'SL3 ' P\nEXIT PROGRAM.\n";
+    check_groups_by("mf-sticky-linkage-1", &[vec![other_copy, called, shows.to_string()]], &[], Dialect::MicroFocus);
     let expected = format!("not supported in Java: {}", cobaltite_java::ISO_SWITCHES);
     let errors = errors_of(&[set.to_string(), other.to_string()]);
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
