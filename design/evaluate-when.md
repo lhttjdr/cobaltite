@@ -48,7 +48,7 @@ impl Statement {
 }
 /// What the page wants, and the page.
 fn wanted(statement: Statement, role: Role, rules: &Rules) -> (When, &'static str);
-/// What an operation is sent, and what it changes.
+/// What an operation is sent, and what it changes, with what the user functions in it can change.
 fn operands(operation: &Operation) -> (Vec<&Place>, Vec<&Place>);
 
 /// What a look asks of a place.
@@ -58,12 +58,14 @@ pub enum Look {
     /// What is in it: is it known, is it defined.
     Bytes,
 }
-/// When that is known.
+/// The earliest moment at which that is known, in the order of time.
 pub enum Known {
     /// Before the statement.
     Before,
     /// After the hidden items are filled, before the first receiver.
     Filled,
+    /// After the user functions of the sender are evaluated, before the first receiver.
+    Evaluated,
     /// Just before this receiver of this operation is stored.
     Turn { operation: usize, receiver: usize },
 }
@@ -108,37 +110,52 @@ An operation is right by itself. **A result is wrong where one statement becomes
 ## 5. Steps
 
 1. `lower_statement` notes which statement it is, by `Statement::of`. A statement inside another one has a note of its own.
-2. Before the first operation: does an operand whose answer is `Once` depend on a place which an operation before its own changes? `held.rs` answers by the addresses, as for STRING. Two items of LINKAGE count as dependent where they could be one. Only then it is held.
+2. Before the first operation: does an operand whose answer is `Once` depend on a place which an operation before its own changes? `held.rs` answers by the addresses, as for STRING. Two items of LINKAGE count as dependent where they could be one. A user function which the operation evaluates changes what it can reach: its arguments BY REFERENCE, and EXTERNAL and shared items; everything where that is not known. Only then it is held.
 3. If it does, what section 3 says goes into hidden items, before the first operation.
 4. If a receiver goes through a number of its own (COMP-5 with TRUNC"ACU", RETURN-CODE of an untold size) and what is in one receiver tells where another one is, there is one operation for each receiver, in the order of the statement. Otherwise these come after the others, as one group. Receivers of characters stay together in one operation in any other case, also where one of them is in the sender (WHN-129, 144).
 5. Checks of shared storage stand behind what is held, as `check_after_held` does.
-6. **The check of the finished list.** `add`, through which every operation goes, notes the operation. At the end of the statement each operation is compared with what those before it changed, by the same question as in step 2. If one is sent such a place, or finds a place by it, and `wanted` says `Once`, that is an internal error with the name of the operand and the page, and the program is refused. It shows a gap in steps 2 to 4 instead of a wrong result.
+6. **The check of the finished list.** `add`, through which every operation goes, notes the operation. At the end of the statement each operation is compared with what those before it changed, by the same question as in step 2, user functions included. If one is sent such a place, or finds a place by it, and `wanted` says `Once`, that is an internal error with the name of the operand and the page, and the program is refused. It shows a gap in steps 2 to 4 instead of a wrong result.
    - Hidden items are left out: they are no operands of the statement.
    - `Shares` changes nothing, and so does not need `add`.
    - `Late` and `Unasked` are passed over.
+   - An implied MOVE (INTO, FROM, SOURCE, the arguments of a section) has one receiver, so no later operation finds its sender again. A second receiver there is an internal error (WHN-148).
 
 **No cost without a dependency.** A statement with no operand that depends on an earlier receiver keeps its operations, their number and their grouping (WHN-123).
 
 ## 6. When Java looks at a place
 
-`run` looks at a place when an operation uses it: is the parameter given, does it reach too far, is the subscript right, is what is in it known and defined. Java writes these looks into the program. **They stop where `run` stops, and not before: `known` says when each is taken.** `given_before`, `reach_before`, `unbounded_before`, `undefined_before` and `unknown_before` ask it, and none of them decides that itself.
+`run` looks at a place when an operation uses it: is the parameter given, does it reach too far, is the subscript right, is what is in it known and defined. Java writes these looks into the program. **They stop where `run` stops, and not before.** Two rules decide that, and each has its place:
+
+| Question | Who answers |
+| --- | --- |
+| What is the earliest moment at which the place, or what is in it, is known? | `known`, for `given_before`, `reach_before`, `unbounded_before`, `undefined_before` and `unknown_before` |
+| Does control come to the operand at all, and where is it evaluated? | the rule of [calls.md](calls.md). **It can make a look later than `known` says, never earlier** |
+
+So `Before` does not say that a look has to be before the statement. These rows of [cases/calls.tsv](cases/calls.tsv) stay true: CALLS-1100 and 1110 (a divisor of 0), CALLS-1106 (AND, OR, STRING, UNSTRING), CALLS-1111 (a receiver whose subscript the statement changes, also in ADD) and CALLS-1112 (the sender first).
+
+What `known` answers:
 
 | The place | `Look::Place` | `Look::Bytes` |
 | --- | --- | --- |
-| Nothing it depends on is changed by an earlier operation or receiver, and it has no hidden item | `Before` | `Before` |
+| Nothing it depends on is changed before it is used, and it has no hidden item | `Before` | `Before` |
 | Its subscript, position or length is held | `Filled` | `Filled` |
 | Its bytes are held: the original place | `Before` | `Before`: the copy is taken from it |
+| A user function in the sender can change what tells where it is, or is itself in its subscript, position or length | `Evaluated` | `Evaluated` |
+| A user function in the sender can change its bytes alone | `Before` | `Evaluated` |
 | A receiver, or a sender with the answer `Late`, whose subscript, position or length an earlier receiver changes | its `Turn` | its `Turn` |
 | A sender with the answer `Late` whose bytes alone an earlier receiver changes | `Before` | its `Turn` |
-| An operand of a statement with the answer `Unasked` | `Before`, as now | `Before`, as now |
+| An operand of a statement with the answer `Unasked` | `Before`: only the rule of [calls.md](calls.md) says when | the same |
 
+- **Of several lines the latest moment counts**, in the order `Before`, `Filled`, `Evaluated`, `Turn`.
+- **No look comes before that of an operand which `run` uses earlier.** The order is the sender, then the receivers as the operations store them. If the sender is `Filled`, a receiver which would be `Before` is `Filled` too, and its look stands behind that of the sender (WHN-169). A receiver behind one with a `Turn` is looked at in its own turn (WHN-170). At the same moment the looks stand in that order.
+- **A user function counts as a change** of what it can reach, as in step 2 of section 5. In `MOVE F(I) TO T(I)` the place of T(I) is known after F (WHN-168). A look never calls a function: it uses the value which the operation got.
 - `known` reads the finished operations: a hidden item is filled by the first of them, and what each changes comes from `operands`. So it cannot say something else than what the lowerer did.
 - **At a turn the order is that of `run`:** given, reach, subscript, and then known and defined. A program without its parameter stops for the parameter, not for a subscript in it (WHN-161).
 - A look at `Filled` is after the variables of the hidden items have their values. The look at the subscript itself, which fills them, stays `Before`.
 - A held sender is looked at once, when it is copied: a MOVE which holds has a receiver that uses it. So no mark of undefined or unknown bytes has to go with the copy, and what a receiver gets is defined and known (WHN-155, 156, 158).
 - `run` needs no `known`: it holds by the same operations, and looks where it uses.
 
-Rows WHN-150 to 162. The variables, lambdas and conditions of a look at a turn are those of [calls.md](calls.md).
+Rows WHN-150 to 162 and 168 to 170. The variables, lambdas and conditions of a look at a turn are those of [calls.md](calls.md).
 
 ## 7. check, lint and the graph
 
@@ -181,7 +198,7 @@ ISO 1985 and GC run WHN-100, as WHN-143.
 **Programs whose result changes, and who tells it.** A page `docs/using/move-subscripts.md` (en, zh, ja) has the old and the new result, with an example which a test runs, and a line in `docs/using/other-results.md`; the commit has `Changed-results:` lines.
 
 - Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF).
-- Runs now, was refused or stopped: WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 155, 156, 158; in Java also 150, 151, 153, 162, NUM-529 and NUM-580.
+- Runs now, was refused or stopped: WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158; in Java also 150, 151, 153, 162, NUM-529 and NUM-580. Java stops with another message, that of `run`: WHN-170.
 - **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). In Java also WHN-152, where `run` stops already. The guide names both.
 
 A program without a dependent operand keeps its operations as they are. The list of results of run ([three-ways.md](three-ways.md)) shows it.
@@ -190,4 +207,4 @@ A program without a dependent operand keeps its operations as they are. The list
 
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
 - Whether an operand depends on what is changed is asked of the addresses, with the limits of [string-subscripts.md](string-subscripts.md#known-limits).
-- The time of a user function with side effects in a receiver is not settled here: MUF-132.
+- A user function which is sent is evaluated before the subscript of a receiver (WHN-168, MUF-132). One in the subscript of a receiver is evaluated at the turn of that receiver; what it changes there for later receivers has no rows, as user functions are refused.
