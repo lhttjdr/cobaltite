@@ -536,6 +536,11 @@ Fujitsu 和 Hitachi 没有这样的规则。
 
 依赖这些的程序会被拒绝。USAGE `DISPLAY` 的正数末尾有 `+`，这是从分离符号推断的，并按此执行。
 
+`COMP-1` 和 `COMP-2` 的 `MOVE`，以及表达式只有一个这种项的 `COMPUTE`，已有定论，并且可以执行（[证据](../evidence/micro-focus.md#mf-move-floating)、[指南](../using/floating-moves.md)）：
+
+- 到定点数据项时，截断精确的二进制值，不舍入：8.7 在 `PIC 9V9` 中得到 8.6。带 `ROUNDED` 的 `COMPUTE` 得到 8.7。
+- 到 `COMP-1` 或 `COMP-2` 项时，存入最近的二进制数，因此 1.1 取回仍是 1.1。
+
 查过的手册：
 
 - Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的日文 Language Reference；
@@ -584,7 +589,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 不带参数的 `TRUNC` 设定 `size-error-binary = "cut"`：`COMP`、`BINARY` 和 `COMP-4` 按十进制截断到图形，`PIC 99 COMP` 的 13 + 150 得 63（HRCDRHCDIR73；e_tGrNvvqQi1SuyfwFUsHw）。默认的 `TRUNC"ANSI"` 下结果不可预测（HRCDRHCDIR73）。
   - 有 `ON SIZE ERROR` 时，由 `NOTRUNC` 二进制项的 PICTURE 决定，而不是由其字节决定："Regardless of the setting of any directive, an arithmetic statement gives the size error condition if the result has more decimal digits than specified in the PICTURE"（HRLHLHCLANU939）。`PIC 99 COMP` 的 13 + 150 是溢出，保留 13。只有 `NOT ON SIZE ERROR` 时该项得到 163，并跳过该短语。
   - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE-3.0`、`MF:NE-3.1` 和 `MF:NE-4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
-  - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z）。
+  - 没有页面给出装不下其数的浮点目标的值：没有 `ON SIZE ERROR` 时，程序在那里停止。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z）。
   - `HOSTARITHMETIC` 无论其 `$SET` 在哪里都对整个程序有效：这里对整个源文件有效，以最后一个为准。
   - `not-on-size-error-alone = "no-phrase"`：该页是 “ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g），并且 “any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”（X~izEPBZ_fizqEGvwTzZCw）。所以只有 `NOT ON SIZE ERROR` 时目标与没有短语时相同，长度错误跳过该短语。Java 也这样做，只有 DIVIDE、ALL 下标、`**` 和十六进制浮点除外，这些被拒绝。
   - 例外是 `COMP-5` 或 `COMP-X` 目标：“When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 的 lhclan s043）。只有 `NOT ON SIZE ERROR` 时，它在长度错误时保持原值，是否长度错误由 9 的个数决定；解释器、本机代码和 Java 都一样。查找记录见 [evidence.md](../evidence/README.md#not-on-size-error-alone)。

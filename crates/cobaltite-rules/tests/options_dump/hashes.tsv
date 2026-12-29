@@ -905,6 +905,9 @@ mf	(none) rules.known.run.length-digits.value	5b8ca5eb19dd4b7c	-	-
 mf	(none) rules.known.run.max-digits.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.max-digits.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.max-digits.value	c4248bd2c85206cc	-	-
+mf	(none) rules.known.run.moved-floats.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.moved-floats.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.moved-floats.value	1fa99a514ab3e984	-	-
 mf	(none) rules.known.run.not-on-size-error-alone.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.not-on-size-error-alone.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.not-on-size-error-alone.value	28550aad16e3f52c	-	-
@@ -1288,6 +1291,7 @@ mf	(none) rules.run.reports	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.rest_of_area	df0576ee7531a04e	-	-
 mf	(none) rules.run.return_code	33cae08ca24193f2	-	-
 mf	(none) rules.run.returns_after_end	7fe82d2660d282c8	-	-
+mf	(none) rules.run.rounds_moved_floats	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.same_area	1b6113b0cdbba9c4	-	-
 mf	(none) rules.run.screens	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.separate_signs_are_zero	7fe82d2660d282c8	-	-
@@ -5945,6 +5949,9 @@ ibm	(none) rules.known.run.length-digits.value	82ff6ba6c4010f95	-	-
 ibm	(none) rules.known.run.max-digits.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.max-digits.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.max-digits.value	d6d8430ca7ed13ed	-	-
+ibm	(none) rules.known.run.moved-floats.evidence	059a345bb11e4c75	-	-
+ibm	(none) rules.known.run.moved-floats.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.moved-floats.value	17863c7761ca900d	-	-
 ibm	(none) rules.known.run.not-on-size-error-alone.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.not-on-size-error-alone.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.not-on-size-error-alone.value	c23e89fa95c9b2b5	-	-
@@ -6286,6 +6293,7 @@ ibm	(none) rules.run.reports	bdab92be5ea91535	-	-
 ibm	(none) rules.run.rest_of_area	a87d5591ed7da58d	-	-
 ibm	(none) rules.run.return_code	dd2e391a7cc7629d	-	-
 ibm	(none) rules.run.returns_after_end	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.rounds_moved_floats	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.same_area	71eb7e6e6468b715	-	-
 ibm	(none) rules.run.screens	63ac4cd9719d7a6d	-	-
 ibm	(none) rules.run.separate_signs_are_zero	c6abd1d5ee5a6e75	-	-
@@ -8746,6 +8754,9 @@ gc	(none) rules.known.run.length-digits.value	1ad847d31c4f40f1	-	-
 gc	(none) rules.known.run.max-digits.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.max-digits.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.max-digits.value	fb03640769983282	-	-
+gc	(none) rules.known.run.moved-floats.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.moved-floats.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.moved-floats.value	45914e42e56bc29f	-	-
 gc	(none) rules.known.run.not-on-size-error-alone.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.not-on-size-error-alone.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.not-on-size-error-alone.value	f2f809ec2499db7c	-	-
@@ -9111,6 +9122,7 @@ gc	(none) rules.run.reports	e2fd15258594951b	-	-
 gc	(none) rules.run.rest_of_area	4f5115df938ceaac	-	-
 gc	(none) rules.run.return_code	d2a382c52c3e434d	-	-
 gc	(none) rules.run.returns_after_end	1c838d37962d7bc8	-	-
+gc	(none) rules.run.rounds_moved_floats	9697c4fe52570ad1	-	-
 gc	(none) rules.run.same_area	9927b5eb1adf432e	-	-
 gc	(none) rules.run.screens	e2fd15258594951b	-	-
 gc	(none) rules.run.separate_signs_are_zero	1c838d37962d7bc8	-	-
@@ -10442,6 +10454,9 @@ iso	(none) rules.known.run.length-digits.value	4a4d6e291c98afb1	-	-
 iso	(none) rules.known.run.max-digits.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.max-digits.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.max-digits.value	63a0933dee600e05	-	-
+iso	(none) rules.known.run.moved-floats.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.moved-floats.file	9ba8210ec4f562f1	-	-
+iso	(none) rules.known.run.moved-floats.value	a03d462a89872455	-	-
 iso	(none) rules.known.run.not-on-size-error-alone.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.not-on-size-error-alone.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.not-on-size-error-alone.value	03b6f42fcbe50625	-	-
@@ -10807,6 +10822,7 @@ iso	(none) rules.run.reports	50933b9361d4588d	-	-
 iso	(none) rules.run.rest_of_area	bbf20f59fd99cb45	-	-
 iso	(none) rules.run.return_code	0ab10ed21f04c7f5	-	-
 iso	(none) rules.run.returns_after_end	b2ca184bc4398399	-	-
+iso	(none) rules.run.rounds_moved_floats	b2ca184bc4398399	-	-
 iso	(none) rules.run.same_area	df8ac2cbebd15aa1	-	-
 iso	(none) rules.run.screens	24c921276df37751	-	-
 iso	(none) rules.run.separate_signs_are_zero	0072fde69a35dad5	-	-

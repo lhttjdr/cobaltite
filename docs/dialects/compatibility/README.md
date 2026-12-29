@@ -1069,8 +1069,9 @@ For Micro Focus these are also:
   is the storage of its argument, also when the section uses that by its own name or gets the same record twice.
 - Recursive programs are translated as well.
 - `COMP-1` and `COMP-2` of Micro Focus are
-  translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups. Computing and
-  comparing with them is refused by both by default (point `UAR001`); with `--unspecified UAR001=unguaranteed` both compute
+  translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups. A `MOVE` to a fixed-point item cuts the exact binary value, and
+  one to `COMP-1` or `COMP-2` stores the nearest number ([floating-moves.md](../../using/floating-moves.md)). `COMPUTE` of one such item alone
+  runs. Other computing and comparing with them is refused by both by default (point `UAR001`); with `--unspecified UAR001=unguaranteed` both compute
   them in the register of 40 digits and round a floating-point receiver to the nearest number (`floating_items_unguaranteed_uar001_hrlhlpdf603s005`
   of `crates/cobaltite-java/tests/micro_focus.rs`). Not yet: `java` gives no warning for the point, as it translates all sources in
   one call which does not give back what the lowering accepted (the same for `UDI007`); `run` and `compile` give it.

@@ -1,0 +1,253 @@
+=== MFL-001 COMP-1 and COMP-2 with 12.5 and -12.5, which are exact: to a number, 2.5 where the item has one digit, edited, and to PIC 9 (HRLHLHCLANU036 HRLHLHPDFA02)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+01 n pic 99v9.
+01 s pic s99v9 sign leading separate.
+01 m pic 9v9.
+01 e pic -99.9.
+01 z pic zz9.
+procedure division.
+move 12.5 to a b
+move a to n display n move b to n display n
+move a to m display m
+move a to e z display "[" e "][" z "]"
+move -12.5 to a b
+move a to s display s move b to s display s
+move b to e display "[" e "]"
+--- out
+125
+125
+25
+[ 12.5][ 12]
+-125
+-125
+[-12.5]
+
+=== MFL-002 COMP-1 and COMP-2 with 8.68 to one decimal: cut, not rounded; to USAGE COMP-3, COMP, COMP-5 and SIGN SEPARATE too (HRLHLHCLANU036 HRLHLHPDFA02)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+01 m pic 9v9.
+01 p pic s9(3)v9 comp-3.
+01 c pic s9(3)v9 comp.
+01 d pic s9(3)v9 comp-5.
+01 s pic s9(3)v9 sign trailing separate.
+procedure division.
+move 8.68 to a b
+move a to m display m move b to m display m
+move a to p c d s
+if p = 8.6 display "p" end-if
+if c = 8.6 display "c" end-if
+if d = 8.6 display "d" end-if
+display s
+move -8.68 to a move a to m display m
+--- out
+86
+86
+p
+c
+d
+0086+
+86
+
+=== MFL-003 COMP-1 with 8.7, which is 8.69999980926513671875: the MOVE cuts the exact binary value (HRLHLHCLANU036 HRLHLHPDFA02 HRLHLHCLANU941)
+--- run right compiled right java right
+01 a comp-1.
+01 m pic 9v9.
+01 l pic 9v9(9).
+01 s pic s9v99 sign leading separate.
+01 e pic -9.9.
+procedure division.
+move 8.7 to a
+move a to m display m
+move a to l display l
+move a to e display "[" e "]"
+move -8.7 to a
+move a to s display s
+move a to m display m
+--- out
+86
+8699999809
+[ 8.6]
+-869
+86
+
+=== MFL-004 COMP-2 with 8.7, which is 8.699999999999999289...: the MOVE cuts the exact binary value, not its 15 or 16 accurate digits (HRLHLHCLANU036 HRLHLHPDFA02 HRLHLHCLANU941)
+--- run right compiled right java right
+01 b comp-2.
+01 m pic 9v9.
+01 l pic 9v9(17).
+01 e pic -9.99.
+procedure division.
+move 8.7 to b
+move b to m display m
+move b to l display l
+move b to e display "[" e "]"
+--- out
+86
+869999999999999928
+[ 8.69]
+
+=== MFL-006 COMP-1 and COMP-2 with 1.1, a little above in binary: the nearest number is stored, not the next one below (HRLHLHCLANU941 HRLHLHCLANU036 HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-move-floating)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+01 v comp-2 value 1.1.
+01 g.
+   02 i comp-2 value 1.1.
+01 d pic 9v9 value 1.1.
+01 m pic 9v9.
+01 n pic 9v99.
+procedure division.
+move 1.1 to a b
+move a to m n display m " " n
+move b to m n display m " " n
+display a display b
+move v to m display m
+move 0 to b move d to b move b to m display m
+move 0 to i initialize g replacing numeric data by 1.1 move i to m display m
+--- out
+11 110
+11 110
+ .11000000E 01
+ .110000000000000009E 01
+11
+11
+11
+
+=== MFL-007 COMP-1 and COMP-2 with 19.99 to two decimals and to one (HRLHLHCLANU036 HRLHLHPDFA02)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+01 n pic 99v99.
+01 m pic 99v9.
+procedure division.
+move 19.99 to a b
+move a to n m display n " " m
+move b to n m display n " " m
+--- out
+1998 199
+1998 199
+
+=== MFL-008 Integers in COMP-1 and COMP-2: 7, 1234567, 0, 16777216 and 1234567890123456 come back as they are (HRLHLHCLANU036 HRLHLHPDFA02)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+01 n pic 9(8).
+01 l pic 9(16).
+01 c pic 9(4) comp-5.
+01 p pic 9(4) comp-3.
+procedure division.
+move 7 to a b
+move a to n c p display n if c = 7 and p = 7 display "same" end-if
+move b to n c p display n if c = 7 and p = 7 display "same" end-if
+move 1234567 to a b move a to n display n move b to n display n
+move 0 to a b move a to n display n move b to n display n
+move 16777216 to a move a to n display n
+move 1234567890123456 to b move b to l display l
+--- out
+00000007
+same
+00000007
+same
+01234567
+01234567
+00000000
+00000000
+16777216
+1234567890123456
+
+=== MFL-010 COMP-2 with 2.9999999999999996 to PIC 9 (HRLHLHCLANU036 HRLHLHPDFA02)
+--- run right compiled right java right
+01 b comp-2.
+01 n pic 9.
+procedure division.
+move 2.9999999999999996 to b
+move b to n display n
+--- out
+2
+
+=== MFL-016 MOVE of one COMP-1 to several items, each cut for itself (HRLHLHPDFA02 HRLHLHCLANU036)
+--- run right compiled right java right
+01 a comp-1.
+01 n pic 9.
+01 m pic 9v9.
+01 e pic 9.99.
+procedure division.
+move 8.7 to a
+move a to n m e
+display n " " m " " e
+--- out
+8 86 8.69
+
+=== MFL-017 MOVE CORRESPONDING, INITIALIZE REPLACING, READ INTO and WRITE FROM do the same (HRLHLHPDFA02 HRLHLHPDF90B HRLHLHPDFB02 HRLHLHPDFC0D)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "FLOATS.DAT" organization sequential.
+    select h assign to "NUMBERS.DAT" organization sequential.
+data division.
+file section.
+fd f.
+01 r comp-1.
+fd h.
+01 q pic 9v9.
+working-storage section.
+01 a comp-1.
+01 m pic 9v9.
+01 g1.
+   02 x comp-1.
+01 g2.
+   02 x pic 9v99.
+01 t.
+   02 k pic 9v9.
+   02 l pic 99v99.
+procedure division.
+move 8.7 to a x of g1
+move corresponding g1 to g2 display x of g2
+initialize t replacing numeric data by a display k " " l
+open output f move 8.7 to r write r close f
+open input f read f into m end-read display m close f
+open output h write q from a close h
+open input h read h end-read display q close h
+goback.
+--- out
+869
+86 0869
+86
+86
+
+=== MFL-018 A group MOVE and a MOVE between items of one usage keep the bytes; COMP-1 to COMP-2 and back is exact (HRLHLHPDFA02 HRLHLHCLANU941)
+--- run right compiled right java right
+01 g1.
+   02 a comp-1 value 8.7.
+   02 b comp-2 value 8.7.
+01 g2.
+   02 c comp-1.
+   02 d comp-2.
+procedure division.
+move g1 to g2 if g1 = g2 display "group" end-if
+move 0 to c d move a to c move b to d if g1 = g2 display "items" end-if
+display c display d
+move 0 to c move a to d move d to c display d display c
+--- out
+group
+items
+ .86999998E 01
+ .869999999999999929E 01
+ .869999980926513672E 01
+ .86999998E 01
+
+=== MFL-019 COMP-1 with 8.7 moved to COMP-2 and on to PIC 9V9 (HRLHLHPDFA02 HRLHLHCLANU036)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+01 m pic 9v9.
+procedure division.
+move 8.7 to a move a to b move b to m display m
+--- out
+86

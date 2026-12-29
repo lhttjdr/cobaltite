@@ -86,6 +86,9 @@ pub(crate) fn driver(world: &crate::calls::World, uses_files: bool) -> crate::Cl
     if rule == cobaltite_runtime::InvalidZoned::Error163 {
         lines.push("        Cobol.stopsWith163 = true;".into());
     }
+    if program.rules.rounds_moved_floats {
+        lines.push("        Cobol.nearestFloats = true;".into());
+    }
     // CALL "SQLROWIDGET": only then does the JDBC driver ask for the ROWIDs of INSERT and UPDATE.
     let uses_rowid = program.blocks.iter().any(|b| {
         matches!(&b.end, cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), .. }

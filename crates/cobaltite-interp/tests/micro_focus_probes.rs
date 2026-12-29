@@ -205,6 +205,7 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE64", "run.files.into-with-varying", Shown("RULE run.files.into-with-varying group\n"), "RECORD VARYING: HRLHLHPDFB04; X3.23-1985 VII-45"),
     ("PROBE65", "run.abbreviated-not", Shown("RULE run.abbreviated-not before-simple-operators\n"), "HRLHLHPDF60Q"),
     ("PROBE66", "run.set-condition", Shown("RULE run.set-condition as-value\n"), "HRLHLHPDFC03, HRLHLHPDF40R"),
+    ("PROBE67", "run.moved-floats", Shown("RULE run.moved-floats nearest\n"), "the powers of 2 \"that comes closest to the required value\": prwrit 1.4.4 of Object COBOL 4.1, 1.3.4 of Server Express 2.0"),
 ];
 
 /// The rules which no probe is for, with the test which pins each, its file from `tests/` on, and its page.

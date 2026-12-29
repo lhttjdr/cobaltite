@@ -39,6 +39,8 @@ invalid-zoned = "error"
 zoned-moves = "by-value"
 length-digits = 9
 floating-point = "hexadecimal"
+# No page tells whether the digits which do not fit are rounded.
+moved-floats = "nearest"
 # With DISPSIGN(COMPAT), the default.
 display-numbers = "as-stored"
 display-comp-5 = "as-described"
@@ -159,6 +161,7 @@ tables = "native"
 "run.files.longer-in-indd-outdd" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
+"run.moved-floats" = "assumed"
 "run.display-numbers" = "manual"
 "run.display-comp-5" = "manual"
 "run.whole-groups" = "manual"

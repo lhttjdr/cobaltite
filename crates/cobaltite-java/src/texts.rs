@@ -504,7 +504,8 @@ impl Translator<'_> {
             };
             let code = match has_hexadecimal_floats(&self.ir.rules) {
                 true => self.moved_hexadecimal(&value, to)?,
-                false => self.floating(&value, to, false)?,
+                // [MF] The nearest number, as `move_to` of cobaltite-runtime.
+                false => self.floating(&value, to, self.ir.rules.rounds_moved_floats)?,
             };
             return Ok(assigned(&target, &code));
         }

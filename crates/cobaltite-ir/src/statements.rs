@@ -1521,7 +1521,7 @@ impl Lowerer<'_> {
             return Ok(());
         }
         // [MF] "In a floating-point arithmetic operation, the ROUNDED phrase is treated as documentary; the result of a
-        // floating-point operation is always rounded" (HRLHLHDPF60R): as every such receiver, which only point UAR001 reaches.
+        // floating-point operation is always rounded" (HRLHLHDPF60R): as every such receiver.
         if is_floating(&target.place) && self.rules.precision == cobaltite_rules::Precision::Forty {
             target.rounded = true;
             return Ok(());
@@ -1543,7 +1543,7 @@ impl Lowerer<'_> {
                     if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
-                    if !(self.floats_by_statement.get() && is_floating(&place)) {
+                    if !((self.floats_by_statement.get() || self.copies_float.get()) && is_floating(&place)) {
                         crate::operands::can_compute_with(&self.rules, self, &place, &n)?;
                     }
                     out.push(Target { place, rounded: false });
@@ -1800,12 +1800,43 @@ impl Lowerer<'_> {
         self.on_size_error(s, context)
     }
 
+    /// [MF] The COMP-1 or COMP-2 item which is all of the expression of a COMPUTE, also in parentheses or with a sign. Its exact
+    /// binary value is stored, cut without ROUNDED: 2.3 in a COMP-2 is shown as 2.29, and as 2.30 with ROUNDED ("Avoiding Data
+    /// Inaccuracies" in prwrit, docs/evidence/micro-focus.md#mf-move-floating). So it is not the point UAR001, which is about
+    /// what such an item gives to an operation.
+    fn float_alone(&self, expression: &Rc<Tree>) -> Result<Option<Expression>> {
+        let (mut node, mut negative) = (expression.clone(), false);
+        loop {
+            let below = nodes(&node);
+            node = match (node.name().unwrap_or_default(), below.as_slice()) {
+                ("arithmeticExpression" | "nested" | "expression" | "term" | "factor", [one]) => one.clone(),
+                ("base", [sign, atom]) if matches!(sign.name(), Some("neg" | "pos")) => {
+                    negative ^= sign.is_node_named("neg");
+                    atom.clone()
+                }
+                ("identifier", _) => break,
+                _ => return Ok(None),
+            };
+        }
+        let value = self.value(&node)?;
+        if self.floating_of_micro_focus(&value).is_none() {
+            return Ok(None);
+        }
+        let item = as_number(value, &node)?;
+        Ok(Some(if negative { Expression::Negate(Box::new(item)) } else { item }))
+    }
+
     fn compute(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         // `**` by an integral literal comes as products, which have n - 2 operations more than the source.
         self.power_products.set(0);
-        let value = self.raw(&part(s, "arithmeticExpression")?)?;
+        let expression = part(s, "arithmeticExpression")?;
+        let float = self.float_alone(&expression)?;
+        self.copies_float.set(float.is_some());
+        let targets = self.targets(s);
+        self.copies_float.set(false);
+        let value = float.map_or_else(|| self.raw(&expression), Ok)?;
         self.computed_products.set(Some(self.power_products.get()));
-        let done = self.arithmetic(s, value, self.targets(s)?, Update::Replace, context);
+        let done = self.arithmetic(s, value, targets?, Update::Replace, context);
         self.computed_products.set(None);
         done
     }
@@ -1829,7 +1860,8 @@ impl Lowerer<'_> {
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
         // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point, and but "ISO2002" and
         // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
-        // A COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`); a
+        // A COMP-1 or COMP-2 item is only reached where it is alone (`float_alone`) or the policy accepts UAR001
+        // (`operands::can_compute_with`); a
         // floating-point receiver is rounded in any case, below.
         let settings = &self.program.settings;
         if (settings.rounds_after_floating && has_floating(&value))

@@ -178,6 +178,8 @@ pub(crate) struct Lowerer<'a> {
     /// An arithmetic statement with ARITH(EXTEND) is being lowered: its operands and receivers can be COMP-1 or
     /// COMP-2 items, which `Lowerer::extended_floats` checks for the whole statement.
     pub floats_by_statement: Cell<bool>,
+    /// [MF] Whether the receivers get a COMP-1 or COMP-2 item as it is (`float_alone` of statements.rs).
+    pub copies_float: Cell<bool>,
     /// In DIVIDE with CHECKDIV"ACOS", where the divisor is known not to be zero, see `Lowerer::divide`.
     pub divides_by_not_zero: Cell<bool>,
     /// How many operations more than the source the multiplications into which `**` by integral literals was
@@ -516,6 +518,7 @@ fn program<'a>(
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
         floats_by_statement: Cell::new(false),
+        copies_float: Cell::new(false),
         divides_by_not_zero: Cell::new(false),
         power_products: Cell::new(0),
         computed_products: Cell::new(None),
@@ -1925,7 +1928,7 @@ impl<'a> Lowerer<'a> {
                 Operand::Text(t) if t.len() > bytes.len() => return error(&clause, "the VALUE is longer than the item"),
                 _ => {}
             }
-            if move_to(&kind, &mut bytes, source_of(&literal)).is_err() {
+            if cobaltite_runtime::with_nearest_floats(self.rules.rounds_moved_floats, || move_to(&kind, &mut bytes, source_of(&literal))).is_err() {
                 return unsupported(&clause);
             }
         }

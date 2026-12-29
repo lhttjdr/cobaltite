@@ -5711,7 +5711,7 @@ const UAR001_DATA: &str = "01 F COMP-2 VALUE 0.1.\n01 G COMP-1 VALUE 1.5.\n01 D 
 #[test]
 fn floating_items_refused_by_default_uar001_hrlhlpdf603s005() {
     let place = "not supported: computing with G, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 \
-                 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in arithmetic and comparisons";
+                 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons";
     let accepts = "--unspecified UAR001=<level> accepts it with unguaranteed)";
     for procedure in ["    DISPLAY 'NOT HERE'. COMPUTE N = G * 3.", "    DISPLAY 'NOT HERE'. IF G > 1 DISPLAY 'X' END-IF.", "    DISPLAY 'NOT HERE'. ADD 1 TO G."] {
         for levels in [&[][..], &["refuse"][..], &["UAR001=measured"][..]] {
@@ -5728,14 +5728,15 @@ fn floating_items_refused_by_default_uar001_hrlhlpdf603s005() {
 /// enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as "the
 /// result of a floating-point operation is always rounded" (HRLHLHDPF60R), also without ROUNDED; DISPLAY as with -.9(8)E-99 and -.9(18)E-99 (HRLHLHPDF402). Fixed-point receivers are cut
 /// without ROUNDED (NOFP-ROUNDING, HRCDRHCDIR8R). The program gets one warning with the code. Not IEEE arithmetic: 0.1 in
-/// a COMP-2 (0.09999999999999999167...) times 3 is 0.2999999999999999750... in the register, and its nearest double
-/// 0.29999999999999998889... (0.299999999999999989 in 18 digits), where IEEE multiplication gives 0.30000000000000004.
+/// a COMP-2 (0.10000000000000000555...) times 3 is 0.3000000000000000166533453693773481063544 in the register, a little below
+/// the middle between two doubles, and its nearest is 0.29999999999999998889... (0.299999999999999989 in 18 digits), where
+/// IEEE multiplication gives 0.30000000000000004.
 #[test]
 fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
-    let procedure = "    COMPUTE N = G * 3 + 0.25 DISPLAY N.\n    IF G > 1.4 DISPLAY 'GT' END-IF.\n    IF F < 0.1 DISPLAY 'LT'.\n    \
+    let procedure = "    COMPUTE N = G * 3 + 0.25 DISPLAY N.\n    IF G > 1.4 DISPLAY 'GT' END-IF.\n    IF F > 0.1 DISPLAY 'ABOVE'.\n    \
                      ADD 1 TO G DISPLAY G.\n    COMPUTE D = F * 3 DISPLAY D.\n    COMPUTE D = 1 / 4 DISPLAY D.\n    \
                      COMPUTE I = G * 3 DISPLAY I.\n    EVALUATE G WHEN 2.5 DISPLAY 'TWO AND A HALF' END-EVALUATE.";
-    let expected = "0047500\nGT\nLT\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n";
+    let expected = "0047500\nGT\nABOVE\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n";
     for levels in [&["unguaranteed"][..], &["UAR001=unguaranteed"][..], &["UAR=unguaranteed"][..]] {
         let programs = lowered_under(levels, "", UAR001_DATA, procedure).unwrap();
         let notices: Vec<&str> = programs[0].unspecified_notices.iter().filter(|n| n.code == "UAR001").map(|n| n.text.as_str()).collect();

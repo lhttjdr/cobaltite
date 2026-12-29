@@ -444,8 +444,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - With `FP-ROUNDING"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` or `"VSC2"` all receivers of an arithmetic
   statement are rounded if a sending item is in floating point, and, but with `"OSVS"`, also if a receiver is
   (HRCDRHCDIR8R); `NOFP-ROUNDING`, the default, and `FP-ROUNDING"ISO2002"` round only with `ROUNDED`. Computing with
-  `COMP-1` and `COMP-2` is refused for Micro Focus by default (point `UAR001`); where `unguaranteed` accepts it, such a
-  sending item rounds the receivers too, and a floating-point receiver is rounded in any case (HRLHLHDPF60R). Such a
+  `COMP-1` and `COMP-2` is refused for Micro Focus by default (point `UAR001`), but for a `COMPUTE` of one such item alone.
+  Such a sending item rounds the receivers too, and a floating-point receiver is rounded in any case (HRLHLHDPF60R). Such a
   receiver also rounds the fixed-point ones, but with `"OSVS"`: `COMPUTE N F = 7.7 + 1` with `F COMP-1` gives `N` 9 with
   `"VSC2"` and 8 with `"OSVS"` or without the option, the other example of the page. With a
   floating-point literal and these values

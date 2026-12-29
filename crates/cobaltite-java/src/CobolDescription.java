@@ -2867,13 +2867,13 @@ final class CobolDescription {
 
     /**
      * `move_to(kind, target, Source::Literal(n, 1))`: `Floating::put`, which rounds towards zero for COMP-1 and COMP-2, and
-     * gives the nearest number for the hexadecimal floating point of IBM.
+     * gives the nearest number for the hexadecimal floating point of IBM; the nearest one for Micro Focus too.
      */
     static byte[] floatingBytes(String floating, BigDecimal n) {
         try {
             String text = switch (floating) {
-                case "Short" -> Cobol.comp1(Cobol.toFloat(n));
-                case "Long" -> Cobol.comp2(Cobol.toDouble(n));
+                case "Short" -> Cobol.comp1(Cobol.nearestFloats ? Cobol.nearestFloat(n) : Cobol.toFloat(n));
+                case "Long" -> Cobol.comp2(Cobol.nearestFloats ? Cobol.nearestDouble(n) : Cobol.toDouble(n));
                 case "HexadecimalShort" -> HexFloat.shortOf(n).comp1();
                 case "HexadecimalLong" -> HexFloat.of(n).comp2();
                 default -> throw new IllegalStateException("it is floating point");

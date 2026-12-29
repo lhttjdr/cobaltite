@@ -1087,7 +1087,7 @@ The default of `DBCS` is unclear in 2.1 to 4.0, at levels 8 to 10, on Windows at
 
 No page tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of `ARITHMETIC"MF"`, nor how a result is stored back into one. This is the registered point `UAR001` ([unspecified-behaviour.md](../unspecified-behaviour.md)): refused by default; `unguaranteed` takes the register the page gives, with the exact binary value of the item, and rounds a floating-point receiver to the nearest number.
 
-One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there. No page shows more than one operand.
+One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there, and a `COMPUTE` of one such item alone is not the point. No page shows more than one operand.
 
 - **What the pages tell:**
   - HRLHLPDF603S005 (Intermediate Results, ED 2.1; the same text in HRLHLPDF603 of ED 2.3 Update 2): with `ARITHMETIC"MF"` each intermediate result is in "an internal floating-point register of 40 decimal digits"; "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree". Among the limits of the OSVS and VSC2 options it says that if an expression "contains any floating-point operands or any operation which causes it to be evaluated in floating point", all truncation of intermediate results ceases.
@@ -2033,7 +2033,11 @@ The results are worked out from the rules below; no page shows a `MOVE` with its
   - [`FP-ROUNDING`](#mf-fp-rounding) speaks of calculations only, and the page of `MOVE` does not name it among its directives.
 - **The digits:**
   - HRLHLHCLANU941 (all versions): "COMP-1 items are accurate to 7 decimal digits and COMP-2 items to 16 decimal digits"; "Any operations using floating-point items should take the limits of accuracy into account, and should disregard decimal places beyond the limits of accuracy". The example above shows that the run-time system does not.
-  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2; a value which is not exact is "slightly above or slightly below the true value".
+  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2.
+- **Storing into COMP-1 and COMP-2: the nearest binary number.** "Inaccuracies in Floating Point" (prwrit 1.4.4 of Object COBOL 4.1, 1.3.4 of Server Express 2.0):
+  - "a fractional decimal number is represented by adding together the combination of values from the sequence 1/2, 1/4, 1/8, 1/16, 1/32, and so on, that comes closest to the required value"; integers in the same way, with 1, 2, 4, 8, 16, and so on.
+  - Values which are not exact are an approximation, "which might be slightly above or slightly below the true value". So 1.1 in a COMP-2 is 1.100000000000000088…, and not the number below it.
+  - The text is on how numbers are represented, and names no statement: it is taken for `MOVE`, `VALUE` and `INITIALIZE` alike.
 - **DISPLAY** (HRLHLHPDF80D, all versions): COMP-1 as if with the picture `-.9(8)E-99`, COMP-2 `-.9(18)E-99` (`-.9(17)E-99` in HP MPE/iX 5.0). Whether the last digit is cut or rounded is not told; it matters for a COMP-2 with 8.7, whose digits go on after the 18th.
 - **Rounding which is told for other uses**, not for `MOVE`:
   - a floating-point subscript is "rounded to the nearest integer" (HRLHLHCLANU045F002), and so is an integer argument of a function (HRLHLHCLANU045F004);

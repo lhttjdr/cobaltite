@@ -93,6 +93,12 @@ impl Floating {
         Ok(())
     }
 
+    /// What a MOVE gives it: with `run.moved-floats` = nearest the nearest binary number, which can be above the decimal one, and
+    /// else as [`Floating::put`] (`with_nearest_floats` of number.rs).
+    pub fn put_moved(self, bytes: &mut [u8], number: &Exact) -> Result<(), Fault> {
+        if crate::number::has_nearest_floats() { self.put_nearest(bytes, number) } else { self.put(bytes, number) }
+    }
+
     /// As Micro Focus has it: like `PIC -.9(8)E-99` and `PIC -.9(18)E-99`.
     pub(crate) fn display_with_exponent(self, bytes: &[u8]) -> Result<String, Fault> {
         let digits = if matches!(self, Floating::Short | Floating::HexadecimalShort) { 8 } else { 18 };

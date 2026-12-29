@@ -506,7 +506,7 @@ impl Lowerer<'_> {
             if kind.is_national() {
                 self.check_characters(&value, &item.node)?;
             }
-            match move_to(&kind, &mut bytes, source_of(&value)) {
+            match cobaltite_runtime::with_nearest_floats(self.rules.rounds_moved_floats, || move_to(&kind, &mut bytes, source_of(&value))) {
                 Ok(()) => {}
                 Err(Fault::DbcsSpace) => return error(&item.node, format!("INITIALIZE: {}", Fault::DbcsSpace)),
                 Err(_) => return error(&item.node, "the value which it gets from INITIALIZE is not a number"),

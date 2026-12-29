@@ -697,6 +697,11 @@ What is still not known for Micro Focus, after all the manuals here were searche
 Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at
 the end is concluded from the separate sign, and so done.
 
+`MOVE` of `COMP-1` and `COMP-2`, and `COMPUTE` of one such item alone, are settled and run ([evidence](../evidence/micro-focus.md#mf-move-floating), [guide](../using/floating-moves.md)):
+
+- To a fixed-point item it cuts the exact binary value and does not round: 8.7 gives 8.6 in `PIC 9V9`. `COMPUTE` with `ROUNDED` gives 8.7.
+- To a `COMP-1` or `COMP-2` item it stores the nearest binary number, so 1.1 comes back as 1.1.
+
 The manuals searched:
 
 - the Japanese Language References of Visual COBOL and Enterprise Developer 3.0 to 11.0;
@@ -795,8 +800,8 @@ Thirteen rules have values which are only for Micro Focus:
     `--dialect MF:NE-3.0`, `MF:NE-3.1` and `MF:NE-4.0` keep the bytes of `NOTRUNC` binary items (`size-error-bytes =
     "notrunc-cut"`). The page names `NOTRUNC` `COMP` only, and no page of those versions covers `COMP-5` or `COMP-X`
     beyond their bytes, so those stay refused there.
-  - No page gives the value of a floating-point target whose number does not fit; computing with `COMP-1` and
-    `COMP-2` is refused for Micro Focus before that.
+  - No page gives the value of a floating-point target whose number does not fit: the program stops there without
+    `ON SIZE ERROR`.
     With the `COMP` directive, whose overflow is "defined (but nonstandard)" but not described, a number
     which does not fit a binary item is refused when it is stored, before these rules (HRCDRHCDIR1Z).
   - `HOSTARITHMETIC` counts for the whole program wherever its `$SET` is: here for the whole source, the last one
