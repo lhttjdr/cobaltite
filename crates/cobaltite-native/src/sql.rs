@@ -179,9 +179,20 @@ impl Memory for Storage<'_> {
         Ok(unsafe { bytes_mut(ptr, length as u64) })
     }
 
+    fn follows_not_known(&self) -> bool {
+        self.meta.follows_not_known
+    }
+
+    fn mark_not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
+        let (ptr, size) = self.find(p)?;
+        // SAFETY: see `cbl_sql`.
+        unsafe { (*self.ctx).undefined.not_known(ptr as usize..ptr as usize + size, why) };
+        Ok(())
+    }
+
     fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
-        // A compiled program keeps no mark of what is not known, so that it could not tell the
-        // program which looks at the place.
+        // Host variables: the code follows only what `cobaltite_ir::unknown::can_arise` tells, and could not tell the program
+        // which looks at one.
         Err(Wrong::Text(format!("not supported in a compiled program: {} would not be known, as it comes from {why}", self.name(p))))
     }
 
@@ -288,10 +299,8 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
     let outcome = [SqlOutcome::NotFound, SqlOutcome::Error, SqlOutcome::Warning][outcome as usize];
     match ctx.described.as_ref().map(|d| d.sql.ended_if_known(outcome)) {
         Some(Ok(ended)) => ended,
-        // No compiled program reaches this: how a statement ended is not known only where an answer is known in part, which
-        // a compiled program refuses, and after GET DIAGNOSTICS of OpenESQL where the statement before it met a condition,
-        // which needs a connection through ODBC, for which this crate has no driver.
-        Some(Err(why)) => ctx.fail(&format!("internal error: {why}")),
+        // WHENEVER SQLWARNING after a block which gave a longer text than its host variable holds.
+        Some(Err(why)) => ctx.fail(&why),
         None => false,
     }
 }

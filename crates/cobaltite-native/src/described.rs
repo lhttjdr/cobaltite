@@ -506,6 +506,7 @@ pub unsafe extern "C" fn cbl_described_call(
             ctx.fail(&given::cannot_set(&name, item_name));
         }
         let kind = ctx.kind(kind).clone();
+        ctx.undefined.knows(range.start as *const u8, range.len() as u64);
         // SAFETY: it is within an argument BY REFERENCE.
         let target = bytes_mut(range.start as *mut u8, range.len() as u64);
         if let Err(w) = given::give_in(&item_name.text, &kind, target, value, ctx.meta.source_encoding.as_deref()) {
@@ -529,6 +530,7 @@ pub unsafe extern "C" fn cbl_described_given(ctx: &mut Ctx, to: *mut u8, len: u6
     let kind = ctx.kind(kind).clone();
     // SAFETY: the item of the program which calls.
     let target = bytes_mut(to, len);
+    ctx.undefined.knows(to, len);
     if let Err(w) = given::give_in(&ctx.meta.texts[name as usize], &kind, target, &value, ctx.meta.source_encoding.as_deref()) {
         ctx.fail(&text_of(w));
     }

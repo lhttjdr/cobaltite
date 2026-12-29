@@ -1,9 +1,11 @@
 //! Bytes of record areas which READ left undefined, by the rules of `cobaltite_ir::undefined`.
-//! Only programs with a file which can have them call the runtime for that.
+//! Only programs with a file which can have them call the runtime for that. And bytes which are not known
+//! after a statement of SQL, by those of `cobaltite_ir::unknown`, in a run where they can arise.
 
 use std::collections::HashSet;
 
 use cobaltite_ir::undefined::{self, At};
+use cobaltite_ir::unknown;
 use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Position, Program, Reading};
 
 use super::Gen;
@@ -20,6 +22,13 @@ declare void @cbl_read_marks(ptr)
 declare void @cbl_read_refused(ptr, i32)
 declare void @cbl_carry_take(ptr, ptr, i64, i32)
 declare void @cbl_carry_put(ptr, ptr, i64, i1)
+declare zeroext i1 @cbl_some_not_known(ptr)
+declare void @cbl_known(ptr, ptr, i64, i32)
+declare void @cbl_knows(ptr, ptr, i64)
+declare void @cbl_not_known_take(ptr, ptr, i64)
+declare void @cbl_not_known_take_result(ptr, i32)
+declare void @cbl_not_known_argument(ptr, ptr, i64, i32)
+declare void @cbl_not_known_put(ptr, ptr, i64, i1)
 ";
 
 /// The statements before which a program forgets the marks, if a file of it can have them.
@@ -126,7 +135,7 @@ impl Gen<'_> {
             }
             Operation::Read { file, .. } => {
                 let p = &self.programs[self.program];
-                if undefined::tracks(&p.rules, &p.files[*file]) {
+                if undefined::tracks(&p.rules, &p.files[*file]) || undefined::rest_in_doubt(&p.files[*file]) {
                     self.line("call void @cbl_read_marks(ptr %ctx)");
                 }
             }
@@ -211,6 +220,7 @@ impl Gen<'_> {
             }
         };
         self.check_hostfd(reached);
+        self.check_known(&undefined::condition_uses(c));
         if self.program_tracks() {
             self.check_used(&undefined::condition_uses(c));
         }
@@ -218,6 +228,48 @@ impl Gen<'_> {
 }
 
 impl Gen<'_> {
+    /// Before an operation: what it uses has to be known.
+    pub(super) fn check_known_in(&mut self, operation: &Operation) {
+        if self.follows_not_known {
+            let programs = self.programs;
+            self.check_known(&unknown::checked(operation, &programs[self.program]));
+        }
+    }
+
+    /// The same before the end of a block.
+    pub(super) fn check_known_at_end(&mut self, end: &End) {
+        if self.follows_not_known {
+            let programs = self.programs;
+            self.check_known(&unknown::checked_at_end(end, &programs[self.program]));
+        }
+    }
+
+    /// These places have to be known. They are only found if something is not known, as in the interpreter: a subscript
+    /// which is not valid is told by the operation itself.
+    pub(super) fn check_known(&mut self, places: &[&Place]) {
+        if !self.follows_not_known || places.is_empty() {
+            return;
+        }
+        let some = self.call("i1", "cbl_some_not_known", "ptr %ctx");
+        let (look, on) = (self.label(), self.label());
+        self.line(format!("br i1 {some}, label %{look}, label %{on}"));
+        self.start(&look);
+        for p in places {
+            let a = self.place(p);
+            let name = self.text(&p.name);
+            self.line(format!("call void @cbl_known(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+        }
+        self.line(format!("br label %{on}"));
+        self.start(&on);
+    }
+
+    /// What is put at `ptr`, `len` long, is known.
+    pub(super) fn knows(&mut self, ptr: &str, len: &str) {
+        if self.follows_not_known {
+            self.line(format!("call void @cbl_knows(ptr %ctx, ptr {ptr}, i64 {len})"));
+        }
+    }
+
     /// Whether a MOVE from `from` [carries](undefined::carries) marks of undefined bytes to `to`:
     /// then the runtime takes those of the bytes at `ptr`, which `len` long, before the move.
     pub(super) fn carry_take(&mut self, from: &Operand, to: &[Place], ptr: &str, len: &str) -> bool {

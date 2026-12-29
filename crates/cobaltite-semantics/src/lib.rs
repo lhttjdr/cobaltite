@@ -137,6 +137,8 @@ pub type ItemId = usize;
 /// programs.
 #[derive(Debug, Default)]
 pub struct Model {
+    /// The whole source. A node only knows its parent while that is kept, so that the programs before one in the source are found from it.
+    pub tree: Option<Rc<Tree>>,
     pub programs: Vec<Program>,
     /// What the preprocessor of HiRDB adds to each of them.
     pub sqlca: AddedSqlca,
@@ -976,7 +978,7 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
 
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     class_body::to_class_object_paragraphs(tree);
-    let mut model = Model::default();
+    let mut model = Model { tree: Some(tree.clone()), ..Model::default() };
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;

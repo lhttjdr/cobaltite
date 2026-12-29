@@ -1173,10 +1173,10 @@ environment = { COBFSTATCONV = false }
 <a id="record-areas-of-files-while-open-micro-focus"></a>
 ## 文件打开期间的记录区（Micro Focus）
 
-使用 `HOSTFD` 时，文件的记录区只在文件打开期间存在（HRCDRHCDIR8S）；EXTERNAL 文件、SORT 文件和 `SAME RECORD AREA` 的文件不受影响。在 `OPEN` 之前或 `CLOSE` 之后使用记录区会以退出码 3 结束运行，消息是 `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`；使用自 `OPEN` 以来没有任何内容填入的字节会以消息 `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` 结束运行：没有页面说明 COBRT203 或 COBRT114 一定会出现，也没有说明 `OPEN` 之后记录区里有什么。有两种继续的方法：
+使用 `HOSTFD` 时，文件的记录区只在文件打开期间存在（HRCDRHCDIR8S）；EXTERNAL 文件、SORT 文件和 `SAME RECORD AREA` 的文件不受影响。在 `OPEN` 之前或 `CLOSE` 之后使用记录区会以退出码 3 结束运行，消息是 `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`；使用自 `OPEN` 以来没有任何内容填入的字节会以消息 `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` 结束运行：没有页面说明 COBRT203 或 COBRT114 一定会出现，也没有说明 `OPEN` 之后记录区里有什么。`READ` 得到的记录比记录区短时，使用记录之后的内容会以消息 `not supported: FB is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02)` 结束运行，因为 `READ` 的说明称其未定义；`READ INTO` 只移动读到的记录。有两种继续的方法：
 
 - 编译程序时不使用该指令：在源代码第一行写 `$SET NOHOSTFD`。
-- 不修改程序：加上 `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed`。这时两个点都会被接受并给出警告，记录区按没有 `HOSTFD` 一样使用。
+- 不修改程序：加上 `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed`。这时这些点都会被接受并给出警告，记录区按没有 `HOSTFD` 一样使用。
 
 ```cobol
            MOVE 'XYZ' TO FR
@@ -1184,6 +1184,8 @@ environment = { COBFSTATCONV = false }
            DISPLAY '[' FB ']'
            CLOSE F
 ```
+
+默认没有 `HOSTFD`，这时 `READ` 得到的记录比记录区短，记录之后的内容就是空格，也没有消息提示。`READ` 的说明在这种情况下同样称这些字节未定义（Enterprise Developer 2.1 的 HRLHLHPDFB02），所以程序不应依赖这些空格。
 
 规则见 [HOSTFD 指令](../../dialects/compatibility/option-effects.md#hostfd)。
 

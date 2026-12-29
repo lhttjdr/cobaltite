@@ -380,7 +380,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
         above, which changes how many digits numbers can have, is refused: give it with `--directives`. A lower one and
         `NOINTLEVEL` are taken with the warning `PRT003` (tests `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` and
         `intlevel_in_set_hrcdrhcdir3t`).
-      - From level 18 on every value is ignored, and there are 38 digits.
+      - From level 18 on every value is ignored, and there are 38 digits. Up to 2.3 Update 2 the page still does not let it be
+        in `$SET`, so each value there is taken with `PRT003` (tests `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` and `intlevel_in_set_hrcdrhcdir3t`).
     - Tests: `micro_focus_run_time_directives` in `crates/cobaltite-rules/src/options.rs`, and the tests of
       `RTNCODE-SIZE"8"` below.
   - `COBOL370`
@@ -968,17 +969,18 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     cobaltite-java, `file_status_conversion_without_main_hrcdrhcdir1w` in cobaltite-java, `converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v` in two_runs.rs,
     and the compile tests `cobfstatconv-mf`, `cobfstatconv-variable-mf`, `cobfstatconv-described-mf`, `cobfstatconv-set-mf` and `extfh-convertstatus-mf`.
 - <a id="hostfd"></a>`HOSTFD` of Micro Focus (HRCDRHCDIR8S) is taken. The record area of a file is then there only while the file is
-  open, not for EXTERNAL and SORT files nor for files of SAME RECORD AREA. What no page settles is a point each, refused by default;
+  open, not for EXTERNAL and SORT files nor for files of SAME RECORD AREA. What no page settles, or calls undefined, is a point each, refused by default;
   `unguaranteed` uses the area as without `HOSTFD` ([what to do](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)):
 
   | Point | What no page settles | What is done |
   | --- | --- | --- |
   | `UFI039` | an item of the record area used while the file is not open: access before `OPEN` or after `CLOSE` "may" give COBRT203 or COBRT114 (HRERRHRERR2B, 4D), which name a record area which is not there only among their possible causes | refused at the statement; `unguaranteed` uses the area. `READ`, `WRITE` and the like of a closed file keep their status 47, 48 or 49 |
   | `UFI040` | bytes of the record area used which nothing has filled since a successful `OPEN`: no page tells what the area holds after `OPEN` | refused at the statement; `unguaranteed` uses the bytes as they are. `INITIALIZE` leaves `FILLER` undefined |
+  | `UFI041` | bytes of the record area used which are after the record that `READ` gave, where that is shorter: `READ` calls them undefined (HRLHLHPDFB02 of Enterprise Developer 2.1) | refused at the statement; `unguaranteed` has spaces there |
 
-  - Statements which reach the area in ways which are not followed are refused before anything runs, unless both points are `unguaranteed`: `ADDRESS OF` an item there, `UNSTRING` into one, `CALL` of one BY REFERENCE, statements for the screen, EXEC CICS, EXEC DLI, INVOKE and XML or JSON with one, a GLOBAL file of a program around this one used in a program inside it, items which the SELECT and FD clauses name in it (FILE STATUS, the RELATIVE KEY, RECORD DEPENDING ON, LINAGE, the item which ASSIGN names), and host variables of DECLARE CURSOR.
-  - `measured` refuses both points, as no source may be measured for Micro Focus.
-  - Tests: `record_areas_while_open_hrcdrhcdir8s` in options.rs, `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` in cobaltite-interp and cobaltite-java, and the compile tests `hostfd-ufi039-mf`, `hostfd-ufi040-mf`, `hostfd-unguaranteed-mf` and `hostfd-status-mf`.
+  - Statements which reach the area in ways which are not followed are refused before anything runs, unless the three points are `unguaranteed`: `ADDRESS OF` an item there, `UNSTRING` into one, `CALL` of one BY REFERENCE, statements for the screen, EXEC CICS, EXEC DLI, INVOKE and XML or JSON with one, a GLOBAL file of a program around this one used in a program inside it, items which the SELECT and FD clauses name in it (FILE STATUS, the RELATIVE KEY, RECORD DEPENDING ON, LINAGE, the item which ASSIGN names), and host variables of DECLARE CURSOR.
+  - `measured` refuses these points, as no source may be measured for Micro Focus.
+  - Tests: `record_areas_while_open_hrcdrhcdir8s` in options.rs, `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s`, `rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` in cobaltite-interp and cobaltite-java, and the compile tests `hostfd-ufi039-mf`, `hostfd-ufi040-mf`, `hostfd-ufi041-mf`, `hostfd-ufi041-unguaranteed-mf`, `hostfd-unguaranteed-mf` and `hostfd-status-mf`.
 - `INDD` and `OUTDD` of Micro Focus (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1)
   make `ACCEPT` and `DISPLAY` read and write a file. [`ACCEPT` reads it](#accept-from-the-file-of-indd). [`DISPLAY` writes it](#display-to-the-file-of-outdd), as lines of text; records of `R`
   are refused (`UDI030`), as no version lays them out.

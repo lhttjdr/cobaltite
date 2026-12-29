@@ -1,0 +1,1 @@
+the block was executed: what it committed stays in the database, and its other changes are rolled back

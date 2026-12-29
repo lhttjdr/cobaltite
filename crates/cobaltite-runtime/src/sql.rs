@@ -779,8 +779,8 @@ pub struct SqlArea<P> {
     /// SQLERRM, SQLERRML or SQLERRMC.
     pub uses_message: bool,
     /// The program moves all of the SQLCA at once, passes it to another program or gets it from one, or looks at all of it
-    /// in another way, as DISPLAY SQLCA. What a statement leaves unknown in it is then marked so; a compiled
-    /// program, which has no marks, ends only for the second.
+    /// in another way, as DISPLAY SQLCA. What a statement leaves unknown in it is then marked so, also in a
+    /// compiled program (`cobaltite_ir::unknown::can_arise`).
     #[serde(default)]
     pub passes_sqlca: bool,
     #[serde(default)]

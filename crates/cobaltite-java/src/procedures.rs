@@ -116,6 +116,17 @@ impl Translator<'_> {
                 Err(e) => self.fail(e),
             }
         }
+        // WHENEVER ... DO PERFORM performs after a SQL statement, without a PERFORM statement: a block of its own, where that
+        // of GO TO is the first one of a paragraph (`exec_sql`; Pro*COBOL Programmer's Guide 10.2, 8-12).
+        let ir = self.ir;
+        for b in &ir.blocks {
+            let cobaltite_ir::End::Branch { condition: cobaltite_ir::Condition::Sql(_), yes, .. } = &b.end else { continue };
+            if let cobaltite_ir::End::Perform { last, .. } = &ir.blocks[*yes].end {
+                if !ir.procedure_starts.contains(yes) && *last < self.program.procedures.len() {
+                    self.performed.insert(self.span(*last));
+                }
+            }
+        }
         // Parameterized sections are performed also as functions, without a PERFORM statement.
         for i in (0..self.program.procedures.len()).filter(|&i| self.program.procedures[i].is_parameterized) {
             self.performed.insert(self.span(i));

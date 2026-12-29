@@ -1,0 +1,63 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST270.
+      * PST270: the example of ARRAYLEN ... EXECUTE, which gives
+      * INTTAB for two parameters IN (Programmer's Guide 10.2, 6-13,
+      * 6-14). Expected: the procedure has the elements, and the host
+      * table keeps them.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 DYNSTMT PIC X(80) VARYING.
+       01 II PIC S9(4) COMP VALUE 2.
+       01 INTTAB PIC S9(9) COMP OCCURS 3 TIMES.
+       01 DIM PIC S9(9) COMP VALUE 3.
+       01 N PIC S9(9) COMP.
+           EXEC SQL ARRAYLEN INTTAB (DIM) EXECUTE END-EXEC.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS270'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS270 (K NUMBER, V NUMBER)
+             END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'CREATE OR REPLACE PACKAGE CBL_PS270K AS '
+             || 'TYPE TAB IS TABLE OF NUMBER(5) '
+             || 'INDEX BY BINARY_INTEGER; '
+             || 'PROCEDURE PROC1 (PARM1 TAB, PARM2 NUMBER, '
+             || 'PARM3 TAB); END;'; EXECUTE IMMEDIATE
+             'CREATE OR REPLACE PACKAGE BODY CBL_PS270K AS '
+             || 'PROCEDURE PROC1 (PARM1 TAB, PARM2 NUMBER, '
+             || 'PARM3 TAB) IS BEGIN INSERT INTO CBL_PS270 '
+             || 'VALUES (PARM1(PARM2), PARM3(3)); END; END;';
+             END; END-EXEC.
+           MOVE 1 TO INTTAB(1).
+           MOVE 2 TO INTTAB(2).
+           MOVE 3 TO INTTAB(3).
+           MOVE "BEGIN CBL_PS270K.PROC1 (:v1, :v2, :v3); end;"
+             TO DYNSTMT-ARR.
+           MOVE 44 TO DYNSTMT-LEN.
+           EXEC SQL PREPARE S1 FROM :DYNSTMT END-EXEC.
+           EXEC SQL EXECUTE S1 USING :INTTAB, :II, :INTTAB END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "block" E1.
+           EXEC SQL SELECT K * 10 + V INTO :N FROM CBL_PS270 END-EXEC.
+           MOVE N TO E1.
+           DISPLAY "in" E1.
+           MOVE INTTAB (1) TO E1.
+           DISPLAY "first" E1.
+           MOVE INTTAB (3) TO E1.
+           DISPLAY "third" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP PACKAGE CBL_PS270K'; END; END-EXEC.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS270 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

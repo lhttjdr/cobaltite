@@ -56,8 +56,11 @@ SQLERRD(3) は答えでもデータベースでも同じです：
 - `OPEN` の後は 0（"zeroed after an OPEN statement"、Programmer's Guide 10.2、8-9；23、8-9）。
 - PL/SQL ブロックの後は 1（"set to 1, not the actual number of rows fetched"、10.2、8-9；23、8-11、複数行を取り出すブロックについての記述）。
 - `CONNECT`、`COMMIT`、`ROLLBACK`、`SAVEPOINT`、`PREPARE`、`CLOSE` の後は 0。これは解読であり、マニュアルには書かれていません。これらは行を処理せず、SQLERRD(3) は "the number of rows processed by the most recently executed SQL statement" だからです（調べたもの：Pro\*COBOL 8.0.5、9.2、10.2、12.2、23、Pro\*C/C++ 11.2、Precompilers 1.8）。
-
-既知の差異：失敗した文の後は "undefined"（8-9）、データ定義文の後はマニュアルに記述がなく、どちらも値はそのままです。
+- データ定義文、`LOCK TABLE`、`SET TRANSACTION`、`GRANT` などの後は、同じ解読で 0。
+- ホスト表を使う `INSERT`、`UPDATE`、`DELETE`、`FETCH`、`SELECT INTO` のエラーの後は、エラーの行より前の行数。`FETCH` と `SELECT INTO` はその行をホスト表に入れます（10.2、7-6、8-9）。
+- そのほかの失敗した文の後は "undefined"（10.2、8-9；23、8-9）なので、値は不明です：`USQ118`。そのとき参照するプログラムは終わります（[エラーの後の SQLERRD(3)](../../using/input/sql.md#エラーの後の-sqlerrd3)）。
+- `CREATE TABLE ... AS SELECT` の後は、処理した行数（10.1 と 11.1 の README、bug 414298）：応答の `row-count` です。データベースにつないだときは不明です。
+- `CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT`、`EXPLAIN PLAN` の後は、どの行を数えるかをガイドが述べていません：`USQ119`。プログラムは同じように終わります。
 
 Pro\*COBOL の残りの作業は作業台帳にあり、ここにはありません。
 

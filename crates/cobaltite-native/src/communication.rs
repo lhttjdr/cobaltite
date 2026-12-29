@@ -94,6 +94,13 @@ impl Ctx {
         }
     }
 
+    /// The area of a CD which a statement reads has to be known.
+    fn known_cd(&mut self, area: *const u8, size: usize, name: &str) {
+        if let Err(text) = self.undefined.check_known(area, size, name) {
+            self.fail(&text);
+        }
+    }
+
     fn ask(&mut self, request: Request) -> Answer {
         let needs_time = self.mcs.as_ref().expect("was there at the start").sees().needs_time();
         let now = match needs_time {
@@ -142,6 +149,7 @@ pub unsafe extern "C" fn cbl_receive(ctx: *mut Ctx, program: u32, cd: u32, area:
     let ctx = &mut *ctx;
     let (direction, name, encoding) = ctx.cd_of(program, cd);
     let at = Cd { name: &name, encoding: encoding.as_deref() };
+    ctx.known_cd(area, direction.size(), &name);
     let area = bytes_mut(area, direction.size() as u64);
     let key = (program as usize, cd as usize);
     let request = ctx.cds.terminals.receive(key, at, direction, area, length as usize, segment, waits);
@@ -151,6 +159,7 @@ pub unsafe extern "C" fn cbl_receive(ctx: *mut Ctx, program: u32, cd: u32, area:
     let (got, text) = ctx.named(received);
     ctx.outcome = if got { Outcome::Succeeded } else { Outcome::Failed };
     if let Some(text) = text {
+        ctx.undefined.knows(into, text.len() as u64);
         bytes_mut(into, text.len() as u64).copy_from_slice(&text);
     }
 }
@@ -159,6 +168,7 @@ pub unsafe extern "C" fn cbl_receive(ctx: *mut Ctx, program: u32, cd: u32, area:
 pub unsafe extern "C" fn cbl_message_count(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8) {
     let ctx = &mut *ctx;
     let (direction, name, encoding) = ctx.cd_of(program, cd);
+    ctx.known_cd(area, direction.size(), &name);
     let area = bytes_mut(area, direction.size() as u64);
     let request = Terminals::count(Cd { name: &name, encoding: encoding.as_deref() }, area);
     let request = ctx.named(request);
@@ -202,6 +212,7 @@ pub unsafe extern "C" fn cbl_send(
     let ctx = &mut *ctx;
     let (direction, name, encoding) = ctx.cd_of(program, cd);
     let at = Cd { name: &name, encoding: encoding.as_deref() };
+    ctx.known_cd(area, direction.size(), &name);
     let area = bytes_mut(area, direction.size() as u64);
     let end = match end {
         END_NOTHING => End::Nothing,
@@ -231,6 +242,7 @@ pub unsafe extern "C" fn cbl_purge(ctx: *mut Ctx, program: u32, cd: u32, area: *
     let ctx = &mut *ctx;
     let (direction, name, encoding) = ctx.cd_of(program, cd);
     let at = Cd { name: &name, encoding: encoding.as_deref() };
+    ctx.known_cd(area, direction.size(), &name);
     let area = bytes_mut(area, direction.size() as u64);
     let key = (program as usize, cd as usize);
     let request = ctx.cds.terminals.purge(key, at, direction, area);
@@ -247,6 +259,7 @@ pub unsafe extern "C" fn cbl_switch_paths(ctx: *mut Ctx, program: u32, cd: u32, 
     let ctx = &mut *ctx;
     let (direction, name, encoding) = ctx.cd_of(program, cd);
     let at = Cd { name: &name, encoding: encoding.as_deref() };
+    ctx.known_cd(area, direction.size(), &name);
     let area = bytes_mut(area, direction.size() as u64);
     let key = ctx.given.pop().expect("the key");
     let key = ctx.decoded_name(&key, |_| "the KEY of ENABLE or DISABLE".to_string());

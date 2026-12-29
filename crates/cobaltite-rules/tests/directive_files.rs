@@ -113,8 +113,8 @@ fn places_in_a_source_hrcdrhcdir1a_hrcdrhcdir2j_hrcdrhcdir3t_hrcdrhcdir3z_hrcdrh
     assert_eq!(at("ARITHMETIC", never), [from_to("LEVEL-1", "LEVEL-15"), from_to("VC-2.2", "VC-2.2-U1")].concat());
     assert_eq!(at("ARITHMETIC", |p| p == InSource::FirstLine(None)), [from_to("VC-2.1", "VC-2.1"), from_to("VC-2.2-U2", "VC-12.0")].concat());
     for name in ["INTLEVEL", "NOINTLEVEL"] {
-        assert_eq!(at(name, never), from_to("NE-3.0", "VC-2.2-U1"), "{name}");
-        assert_eq!(at(name, |p| p == InSource::BeforeProgram), [from_to("LEVEL-1", "OC-4.1"), from_to("VC-2.2-U2", "VC-12.0")].concat(), "{name}");
+        assert_eq!(at(name, never), from_to("NE-3.0", "VC-2.3-U2"), "{name}");
+        assert_eq!(at(name, |p| p == InSource::BeforeProgram), [from_to("LEVEL-1", "OC-4.1"), from_to("VC-3.0", "VC-12.0")].concat(), "{name}");
     }
     for name in ["DBSPACE", "NODBSPACE"] {
         assert_eq!(at(name, |p| p == InSource::Anywhere), from_to("LEVEL-1", "VC-2.3"), "{name}");

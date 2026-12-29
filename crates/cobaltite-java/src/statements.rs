@@ -344,7 +344,7 @@ impl<'a> Translator<'a> {
                 }
                 self.move_to_all(from, to)?;
                 if let Some(taken) = taken {
-                    self.give_not_known(&taken, to)?;
+                    self.give_not_known(&taken, from, to)?;
                 }
             }
             Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
@@ -370,7 +370,53 @@ impl<'a> Translator<'a> {
             Operation::SetClass { to, class } => self.set_class(to, class)?,
             Operation::Sql(q) => self.sql(q)?,
             Operation::Outside(what) => self.outside(what)?,
-            _ => return unsupported(s),
+            // Of statements which have a translation of their own, or none.
+            Operation::Count(..)
+            | Operation::Compute { .. }
+            | Operation::Divide { .. }
+            | Operation::Accept { .. }
+            | Operation::Display { .. }
+            | Operation::Pause { .. }
+            | Operation::Unlock { .. }
+            | Operation::FreeRecordLocks
+            | Operation::ForgetException
+            | Operation::Fill { .. }
+            | Operation::String { .. }
+            | Operation::Unstring { .. }
+            | Operation::Tally { .. }
+            | Operation::Replace { .. }
+            | Operation::Convert { .. }
+            | Operation::Alter { .. }
+            | Operation::Open { .. }
+            | Operation::Close { .. }
+            | Operation::Read { .. }
+            | Operation::Write { .. }
+            | Operation::Print { .. }
+            | Operation::PrintPage { .. }
+            | Operation::Fail(..)
+            | Operation::SaveFrame(..)
+            | Operation::RestoreFrame(..)
+            | Operation::Rewrite { .. }
+            | Operation::Delete { .. }
+            | Operation::Start { .. }
+            | Operation::SortBegin { .. }
+            | Operation::SortUsing { .. }
+            | Operation::SortRecords { .. }
+            | Operation::SortGiving { .. }
+            | Operation::SortEnd { .. }
+            | Operation::SortTable { .. }
+            | Operation::Release { .. }
+            | Operation::Return { .. }
+            | Operation::Cancel { .. }
+            | Operation::Receive { .. }
+            | Operation::Send { .. }
+            | Operation::Purge { .. }
+            | Operation::SwitchPaths { .. }
+            | Operation::MessageCount { .. }
+            | Operation::DisplayOnScreen(..)
+            | Operation::AcceptOnScreen(..)
+            | Operation::CallForScreen(..)
+            | Operation::Markup(..) => return unsupported(s),
         }
         Ok(())
     }

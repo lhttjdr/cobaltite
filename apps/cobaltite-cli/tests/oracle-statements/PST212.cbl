@@ -1,0 +1,42 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST212.
+      * PST212: the example of docs/using/input/databases.md: a cursor
+      * closed before it is opened at another connection. Expected: 0 at
+      * both (Programmer's Guide 10.2, 3-6).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 DBN PIC X(10).
+       01 N PIC S9(4) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL DECLARE DB1 DATABASE END-EXEC.
+           EXEC SQL AT DB1 CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL DECLARE DB2 DATABASE END-EXEC.
+           EXEC SQL AT DB2 CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           MOVE "DB1" TO DBN.
+           EXEC SQL AT :DBN DECLARE C1 CURSOR FOR SELECT 1 FROM DUAL
+             END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "open" E1.
+           EXEC SQL CLOSE C1 END-EXEC.
+           MOVE "DB2" TO DBN.
+           EXEC SQL OPEN C1 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "open" E1.
+           EXEC SQL CLOSE C1 END-EXEC.
+           EXEC SQL AT DB1 ROLLBACK WORK RELEASE END-EXEC.
+           EXEC SQL AT DB2 ROLLBACK WORK RELEASE END-EXEC.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

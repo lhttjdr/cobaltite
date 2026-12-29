@@ -188,7 +188,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
   - 点 `USQ089`（値なし。[マニュアルが決めていない動作](../../unspecified-behaviour.md)）：表への `FETCH` が行を取得したが、表の要素より少ないもの。ページは「取得できる行がこれ以上ない場合」を 100 としていますが、この場合の SQLCODE を示すページはありません。`OPEN` の行からはどのレベルでも、表が何かを受け取る前に拒否します。その文自身の答えには `sqlcode` が要ります。
 - 単独で宣言した `MFSQLMESSAGETEXT`（`PIC X(n)`）は、SQLCODE が 0 でないとき答えの `message` 全体を受け取ります。`SQLERRMC` の 70 バイトを超える部分もです。SQLCODE が 0 ならそのままです（BKDBDBESQLS015）。
 - `SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度です。記述はそれを与えないため、それを見るプログラムは拒否されます。SQLCA を再定義する項目など、その記憶域の別の名前で見る場合も同じです。SQLCA 全体を転記するプログラムや渡すプログラムは拒否されませんが、警告が出ます。そのときの二つの値はプログラム自身が入れたもので、エラーの番号と重大度ではありません（[SQLCA 全体](sql.md#sqlca-全体)）。
-- -19701 など OpenESQL 自身のエラーには SQLSTATE がありません（hqm1742952528237）。SQLSTATE を参照するプログラムはそこで止まりますが、SQLCA 全体を転記するか渡すだけのプログラムは止まりません。
+- -19701 など OpenESQL 自身のエラーには SQLSTATE がありません（hqm1742952528237）。プログラムは、その後で SQLSTATE を参照するところで終わります。SQLCA のコピーの中で参照しても同じです（[SQLCA 全体](sql.md#sqlca-全体)）。`TESTSQLSTATE` では文のところで拒否します。
 - `sqlwarn` は `SQLWARN2` から `SQLWARN4` を設定できます。5 は拒否します。OpenESQL の SQLCA では `SQLWARN5` は予約されています（iaf1742952518103）。
 
 まだ拒否するものは [compatibility.md](../../dialects/compatibility/README.md#プリコンパイラ) にあります。
@@ -269,7 +269,7 @@ OpenESQL がデータベースを決める方法：
 - `RETURNING :out` はドライバーが返す接続文字列を受け取ります。
 - OS 認証（ユーザーが `/` 1 つでパスワードが空白か省略、またはユーザーがまったくない）は「Oracle、DB2、または SQL Server を使用している場合」にだけ書かれています。`kind = "postgresql"` か `"mysql"` では拒否します。
 - このとき `[database]` の `connect` は既定のデータ ソースです。データ ソースのない `CONNECT` に使います。`INIT` のデータ ソースは `DB` です。
-- `INIT` の接続に失敗すると SQLCODE -1、"Autoconnect failure" になり（hqm1742952528237、HRDBRHESQL17）、プログラムは「check SQLCODE immediately on startup」が必要です。次の文は -19701 です。これらのページは -1 の SQLSTATE を示さないので、SQLSTATE を読むプログラムはそこで拒否します。テスト `init_through_odbc_hqm1742952528237`。
+- `INIT` の接続に失敗すると SQLCODE -1、"Autoconnect failure" になり（hqm1742952528237、HRDBRHESQL17）、プログラムは「check SQLCODE immediately on startup」が必要です。次の文は -19701 です。これらのページは -1 の SQLSTATE を示さないので、プログラムは SQLSTATE を参照するところで終わります。テスト `init_through_odbc_hqm1742952528237`。
 - OpenESQL 自身のエラー（12.0 のメッセージの hqm1742952528237）：-19701 と -19702 は存在しない接続、-19703 は接続を確立できなかったこと、-19707 は名前の重複です。
 
 SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
@@ -340,8 +340,8 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - ページが定めていないところは、前の文が満たした条件についてのそのあとの `WHENEVER` も含めて点 `USQ092` で（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）、どのレベルでも拒否します。
   - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。
   - `RESET` はその接続のカーソルを閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。
-  - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムは拒否します。
-  - ページは -19701 と -19702 にそれぞれ 2 つのテキストを示し、どちらがいつ来るかは書いていません。その後で `SQLERRM` を読むプログラムは点 `USQ059` で、デフォルトでは拒否します。`unguaranteed` では、接続のない文は "NULL connection name"、接続のない `RESET` と `DISCONNECT` は "Attempt to close non-existent connection" を得ます。テスト `texts_of_minus_19701_and_19702_through_odbc_usq059`。
+  - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、プログラムはその後で SQLSTATE を参照するところで終わります。`TESTSQLSTATE` では文そのものを拒否します。
+  - ページは -19701 と -19702 にそれぞれ 2 つのテキストを示し、どちらがいつ来るかは書いていません。その後で `SQLERRM` を参照するプログラムは点 `USQ059` で、デフォルトでは参照するところで終わります。`unguaranteed` では、接続のない文は "NULL connection name"、接続のない `RESET` と `DISCONNECT` は "Attempt to close non-existent connection" を得ます。テスト `texts_of_minus_19701_and_19702_through_odbc_usq059`。
     - どの版も 2 つのテキストを "or" で並べています：Visual COBOL 12.0（hqm1742952528237）、3.0、5.0〜10.0、Enterprise Developer 7.0〜10.0、Server Express 2.0〜5.1（[証拠](../../evidence/sql.md)）。
   - COMMIT も ROLLBACK も終えていない変更のある接続の `RESET` は点 `USQ058` です：`CONNECT`（bcj1764777205979）も `DISCONNECT`（iij1742952484981）も、変更がコミットされるかロールバックされるかを書いていません。デフォルトではどの接続を切る前にも拒否し、`unguaranteed` では変更をロールバックして警告を出します。何を変更とみなすかは下の `COMMIT` にあります。テスト `connect_reset_with_changes_through_odbc_usq058`。
   - 形式 1 か 2 のデータ ソースは DSN で、`=` を含むときは接続文字列です。`名前.パスワード` か `名前/パスワード` と書いたユーザーから、接続文字列のキーワード `UID`（名前）と `PWD`（パスワード）を作ります。
@@ -457,14 +457,14 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - そこでの点。値がないので、どのレベルでも拒否します（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）：
     - `USQ081`：標識変数のあるそのようなテキスト（標識変数が何を得るかをページが述べていないため）。
     - `USQ082`：ASCII でないテキスト（収まらない文字をどう切るかをページが述べていないため）。
-    - `USQ083`：`SQLERRMC` を読むプログラム（`01004` のメッセージはドライバーのもので、ここではドライバーに尋ねないため）。
+    - `USQ083`：プログラムは `SQLERRMC` を参照するところで終わります（`01004` のメッセージはドライバーのもので、ここではドライバーに尋ねないため）。
     - `USQ084`：ほかの警告と重なる切り詰め（2 行の `SELECT INTO` の `21000` など）。
   - バイナリ列は `SQL_C_BINARY` で受け取り、`SQL TYPE BINARY(n)` に、`PICXBINARY` があれば `PIC X(n)` に、そのまま入れます。ホスト変数が小さければ切り詰めて `SQLWARN1`、+1、`01004` とし、大きければ残りを `X"00"` で埋めます（GUID-54084BF1）。`PICXBINARY` がないときの `PIC X` のホスト変数は点 `USQ033` です（GUID-4C913416）。標識変数のある切り詰めは点 `USQ081` です。どちらでもないホスト変数へのバイナリ列は拒否します。テスト `binary_columns_through_odbc_guid_54084bf1`。
   - `COMP-1` か `COMP-2` のホスト変数に入る浮動小数点の列は `SQL_C_DOUBLE` で受け取り、そのまま入れます。`COMP-1` には最も近い値です。`COMP-1` の最大値を超えるものは点 `USQ088` で、どのレベルでも拒否します。ホスト変数は「代入される値と互換性がなければならない」（HRDBRHESQL0T）とあり、そうでないとき何が起きるかを述べるページはありません。
   - ほかのホスト変数には、浮動小数点の列もほかの数値と同じくドライバーのテキストで入ります。`REAL` 0.1 を `PIC V9(9)` に入れると .1 です。テスト `floating_point_through_odbc_uie1742952528511`。
 - ホスト変数を使う動的 SQL：`PREPARE` はテキストの SQLPrepare、`EXECUTE` は `USING` のホスト変数をパラメーター マーカーの位置に置き、`EXECUTE IMMEDIATE` はパラメーターのないテキストを実行し、準備済みの問い合わせのカーソルは `USING` のホスト変数で開きます（Visual COBOL 12.0 の PREPARE jmt1742952515913、EXECUTE xhp1742952515067、EXECUTE IMMEDIATE ezh1742952515167、OPEN xth1742952515813）。テスト `dynamic_sql_through_odbc_jmt1742952515913`。
   - テキストはそのままドライバーに渡るので、エラーが `PREPARE` で来るか `EXECUTE` で来るかはドライバーが決めます。`SQLERRD(3)` とトランザクションの終わりはプログラムに書いた文と同じです。そこと同じく、問い合わせと書いたとおりに送る文だけを実行し、ほかはドライバーの前で拒否します。
-  - `EXECUTE IMMEDIATE` の結果セットは破棄します："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。行のない結果セットは行を返さないので 0 です。+1 の SQLSTATE をページは示さず、行が来るかは文が動いたあとでしかわからないので、SQLSTATE を読む、または `TESTSQLSTATE` でそれに従うプログラムは、結果セットを返す文をドライバーが実行する前に拒否します（そのために `EXECUTE IMMEDIATE` はまずテキストを準備します）。
+  - `EXECUTE IMMEDIATE` の結果セットは破棄します："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。行のない結果セットは行を返さないので 0 です。+1 の SQLSTATE をページは示さず、行が来るかは文が動いたあとでしかわからないので、プログラムは +1 の後で SQLSTATE を参照するところで終わります。`TESTSQLSTATE` では文そのものが SQLSTATE に従うので、結果セットを返す文をドライバーが実行する前に拒否します（そのために `EXECUTE IMMEDIATE` はまずテキストを準備します）。
   - 空のテキストは -19957 "Statement text not found or empty"（hqm1742952528237）です。
   - その接続を `CONNECT RESET` したあと、文はもう準備済みではなく、その `EXECUTE` は拒否します。
   - 結果セットを返す文の `EXECUTE` は点 `USQ063` です：ページはできないと言うだけです。既定ではドライバーが実行する前に拒否し、`unguaranteed` では `EXECUTE IMMEDIATE` と同じく結果セットを破棄します。テスト `execute_of_a_query_through_odbc_usq063`。

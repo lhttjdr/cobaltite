@@ -1973,9 +1973,10 @@ mod tests {
         }
     }
 
-    /// "$SET: No" of INTLEVEL (cyadir of Server Express 1.0 to 5.1, HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1), at
+    /// "$SET: No" of INTLEVEL (cyadir of Server Express 1.0 to 5.1, HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.3 Update 2), at
     /// each level from 11 to 17: a value of 4 or above, which gives numbers of more digits, is refused; a lower one and
-    /// NOINTLEVEL are taken with a warning, and outside the source without one. From 2.2 Update 2 on every value is ignored.
+    /// NOINTLEVEL are taken with a warning, and outside the source without one. From 2.2 Update 2 to 2.3 Update 2, whose
+    /// page has every value but "7" ignored, all of them are taken with a warning. The page of 3.0 has no "$SET".
     #[test]
     fn micro_focus_intlevel_not_in_set_hrcdrhcdir3t() {
         let run = |syntax: &str, text: &str, place: Place| {
@@ -2000,8 +2001,16 @@ mod tests {
                 assert_eq!(run(syntax, text, Place::Outside), (none(), none(), None), "{syntax} {text}");
             }
         }
-        for text in ["INTLEVEL\"2\"", "INTLEVEL\"4\"", "NOINTLEVEL"] {
-            assert_eq!(run("MF:VC-2.2-U2", text, Place::BeforeAll), (none(), none(), Some(16)), "{text}");
+        let page = "its page does not let it be in $SET, and has every value but \"7\" ignored (HRCDRHCDIR3T of Enterprise Developer 2.2 Update 2 to 2.3 Update 2 and of Visual COBOL 2.3 Update 2)";
+        for text in ["INTLEVEL\"2\"", "INTLEVEL\"4\"", "INTLEVEL\"7\"", "INT-LEVEL\"4\"", "NOINTLEVEL"] {
+            for syntax in ["MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
+                for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                    let warning = format!("the directive {text} in the source is taken here, but {page}");
+                    assert_eq!(run(syntax, text, place), (none(), vec![warning], Some(16)), "{syntax} {text} {place:?}");
+                }
+                assert_eq!(run(syntax, text, Place::Outside), (none(), none(), Some(16)), "{syntax} {text}");
+            }
+            assert_eq!(run("MF:VC-3.0", text, Place::BeforeAll), (none(), none(), Some(16)), "{text}");
         }
     }
 

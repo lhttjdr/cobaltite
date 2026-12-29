@@ -71,7 +71,7 @@ pub trait Memory {
         Ok((self.bytes(p)?, Vec::new()))
     }
     /// What is in the place is not known any more, for this reason: after a statement whose
-    /// text [`Memory::text_bytes`] did not give all of, and in the ORACA.
+    /// text [`Memory::text_bytes`] did not give all of, and in a host variable.
     fn not_known(&mut self, _p: &Self::Place, _why: &str) -> Result<(), Wrong> {
         Ok(())
     }
@@ -79,10 +79,13 @@ pub trait Memory {
     /// rest of it: the rest of the data of a VARRAW after the bytes it got (the point USQ078). A
     /// compiled program, which keeps no such marks, refuses it there.
     fn not_known_part(&mut self, p: &Self::Place, offset: usize, length: usize, why: &str) -> Result<(), Wrong>;
-    /// Whether [`Memory::not_known`] keeps what is not known apart from the rest, so that using
-    /// it ends the program. Only the interpreter does.
-    fn marks_unknown(&self) -> bool {
-        false
+    /// Whether [`Memory::mark_not_known`] can be used: in the interpreter, and in a compiled run whose code follows
+    /// what it marks (`cobaltite_ir::unknown::can_arise`).
+    fn follows_not_known(&self) -> bool;
+    /// What is in the place is not known any more, and using it ends the program: fields of the SQLCA and the ORACA, and
+    /// the host variables which a block of PL/SQL leaves undefined.
+    fn mark_not_known(&mut self, p: &Self::Place, why: &str) -> Result<(), Wrong> {
+        self.not_known(p, why)
     }
     /// The value of an item of hexadecimal floating point.
     fn hexadecimal(&self, p: &Self::Place) -> Result<Decimal, Wrong>;
@@ -194,6 +197,11 @@ pub struct Session<P = ()> {
     /// which COMMIT or ROLLBACK ... RELEASE of that database freed, until PREPARE again (`Executing::frees`).
     prepared_at: HashMap<(usize, String), Option<String>>,
     freed: std::collections::HashSet<(usize, String)>,
+    /// Pro*COBOL: the statements whose last PREPARE ended with an error, so that nothing is parsed for them
+    /// (`Executing::not_parsed`), and those whose PREPARE executed a data definition statement
+    /// (`Executing::defines_at_prepare`), with what followed, until PREPARE again.
+    unparsed: std::collections::HashSet<(usize, String)>,
+    defined: HashMap<(usize, String), Defined>,
     /// The cursors which are open, in the same way.
     open: HashMap<(usize, String), Open>,
     /// Pro*COBOL: the cursors which CLOSE closed and which were not opened again, with the database of AT of each (`None`
@@ -290,11 +298,22 @@ pub struct Session<P = ()> {
     connection: Option<Option<String>>,
 }
 
+/// What followed the PREPARE which executed a data definition statement (`Executing::not_parsed`).
+#[derive(Clone, Copy, Default)]
+struct Defined {
+    /// An EXECUTE, or an OPEN of a cursor for it.
+    executed: bool,
+    /// COMMIT or ROLLBACK at the connection of the PREPARE.
+    ended: bool,
+}
+
 /// What a runtime context of Pro*COBOL has of a [`Session`].
 struct Contexted<P> {
     prepared: HashMap<(usize, String), (String, Codes, Option<String>)>,
     prepared_at: HashMap<(usize, String), Option<String>>,
     freed: std::collections::HashSet<(usize, String)>,
+    unparsed: std::collections::HashSet<(usize, String)>,
+    defined: HashMap<(usize, String), Defined>,
     open: HashMap<(usize, String), Open>,
     closed: HashMap<(usize, String), Option<String>>,
     descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
@@ -302,7 +321,7 @@ struct Contexted<P> {
 
 impl<P> Default for Contexted<P> {
     fn default() -> Contexted<P> {
-        Contexted { prepared: HashMap::new(), prepared_at: HashMap::new(), freed: Default::default(), open: HashMap::new(), closed: HashMap::new(), descriptors: HashMap::new() }
+        Contexted { prepared: HashMap::new(), prepared_at: HashMap::new(), freed: Default::default(), unparsed: Default::default(), defined: Default::default(), open: HashMap::new(), closed: HashMap::new(), descriptors: HashMap::new() }
     }
 }
 
@@ -312,6 +331,8 @@ impl<P> Default for Session<P> {
             prepared: HashMap::new(),
             prepared_at: HashMap::new(),
             freed: Default::default(),
+            unparsed: Default::default(),
+            defined: Default::default(),
             open: HashMap::new(),
             closed: HashMap::new(),
             descriptors: HashMap::new(),
@@ -441,9 +462,23 @@ impl<P> Session<P> {
         std::mem::swap(&mut self.prepared, &mut other.prepared);
         std::mem::swap(&mut self.prepared_at, &mut other.prepared_at);
         std::mem::swap(&mut self.freed, &mut other.freed);
+        std::mem::swap(&mut self.unparsed, &mut other.unparsed);
+        std::mem::swap(&mut self.defined, &mut other.defined);
         std::mem::swap(&mut self.open, &mut other.open);
         std::mem::swap(&mut self.closed, &mut other.closed);
         std::mem::swap(&mut self.descriptors, &mut other.descriptors);
+    }
+
+    /// After COMMIT or ROLLBACK at `database`: the data definition statements which PREPARE executed there. With MODE=ANSI a
+    /// statement has to be prepared again after it (Pro*COBOL Programmer's Guide 10.2, 9-10).
+    fn definitions_ended(&mut self, database: &Option<String>) {
+        for (key, d) in &mut self.defined {
+            let there = match (self.prepared_at.get(key).and_then(|at| at.as_deref()), database.as_deref()) {
+                (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+                (a, b) => a == b,
+            };
+            d.ended |= there;
+        }
     }
 
     /// After a unit of work, which ended by this: the cursors which may be closed then. With
@@ -594,6 +629,8 @@ pub fn unused<'a>(description: &'a Description, given: &'a [usize]) -> impl Iter
 struct Open {
     /// Of the prepared statement, if it is for one.
     text: Option<String>,
+    /// The name of that statement.
+    statement: Option<String>,
     rows: Rc<[Vec<Cell>]>,
     /// Where it can be. There is more than one if the documents do not agree.
     at: Vec<At>,
@@ -622,6 +659,11 @@ struct Open {
     /// descriptor asked to give RAW columns as bytes (`ansi_raws` of to_database.rs): the same, with
     /// the items of a RAW type.
     nationals: Option<(Vec<bool>, Vec<bool>)>,
+    /// Pro*COBOL: its statement is no query, which OPEN executed (`Executing::executed_by_open`).
+    executed: bool,
+    /// Pro*COBOL: its statement was prepared again after the OPEN, so its rows are not those of the cursor any more
+    /// (`Executing::prepared_again`, `Executing::not_closed`).
+    stale: bool,
 }
 
 /// The rows which a cursor is on, from 1 on. Both are 0 before the first row, and one
@@ -744,6 +786,36 @@ fn is_plsql_block(text: &str) -> bool {
         Some("EXECUTE") => matches!(words.get(1).map(String::as_str), Some("BEGIN" | "DECLARE")),
         _ => false,
     }
+}
+
+/// Whether PREPARE of a text executes it: a data definition statement without place-holders. "SQL data definition
+/// statements such as CREATE are executed when they are PREPAREd" (Programmer's Guide to the Oracle Precompilers 1.8, ch. 10;
+/// Pro*COBOL Precompiler Programmer's Guide 8.0.3, ch. 11), "executed once the PREPARE is completed" (Pro*COBOL Programmer's
+/// Guide 10.2, 9-4). ALTER SESSION and ALTER SYSTEM are none (SQL Language Reference 19, chapter 10): EXECUTE executes them.
+fn defines_at_prepare(text: &str) -> bool {
+    let w = words(text);
+    let is = |i: usize, of: &[&str]| w.get(i).is_some_and(|w| of.contains(&w.as_str()));
+    is(0, &DEFINITIONS) && !(is(0, &["ALTER"]) && is(1, &["SESSION", "SYSTEM"])) && database::bound_dynamic(text).is_ok_and(|(_, names)| names.is_empty())
+}
+
+/// Whether a statement which ends well processes rows of which the guides of Pro*COBOL do not say whether SQLERRD(3)
+/// counts them (USQ119): CALL of a stored subprogram, CREATE of a materialized view AS a query, EXPLAIN PLAN.
+fn processes_rows_not_told(text: &str) -> bool {
+    matches!(words(text).first().map(String::as_str), Some("CALL" | "EXPLAIN")) || creates_as_query(text, "MATERIALIZED")
+}
+
+/// Whether a text is CREATE TABLE ... AS a query, whose rows SQLERRD(3) counts (see `Executing::oracle_count`).
+fn creates_table_as_query(text: &str) -> bool {
+    creates_as_query(text, "TABLE")
+}
+
+/// CREATE of this kind of object, by the first word of the text which names a kind, AS a query.
+fn creates_as_query(text: &str, kind: &str) -> bool {
+    let w = words(text);
+    let object = w.iter().find(|w| matches!(w.as_str(), "TABLE" | "MATERIALIZED" | "VIEW" | "PROCEDURE" | "FUNCTION" | "PACKAGE" | "TRIGGER" | "TYPE" | "INDEX"));
+    w.first().is_some_and(|w| w == "CREATE")
+        && object.is_some_and(|o| o == kind)
+        && w.windows(2).any(|p| p[0] == "AS" && matches!(p[1].as_str(), "SELECT" | "WITH" | "("))
 }
 
 /// Whether a text is CREATE or DROP of a stored PROCEDURE, FUNCTION or PACKAGE, which the
@@ -1402,6 +1474,13 @@ impl<M: Memory> Executing<'_, '_, M> {
     }
 }
 
+/// What SQLERRD(3) of Pro*COBOL has after a statement (`Executing::oracle_count`).
+enum Rows {
+    Set(i128),
+    /// Not known, with why: the program ends where it looks at it.
+    Unknown(String),
+}
+
 /// What SQLERRD(5) has after a statement (`Executing::parse_offset`).
 enum Offset {
     Set(u32),
@@ -1613,6 +1692,18 @@ const CLOSED_AGAIN: &str = "SQL-02114: Invalid SQL Cursor usage: trying to CLOSE
 /// The text of SQL-02117 in Oracle Database Error Messages 19 (154-3) and 21 (158-3), of an OPEN of an open cursor with
 /// MODE=ANSI, ANSI14 or ANSI13 (`Executing::opened_again`).
 const OPENED_AGAIN: &str = "SQL-02117: Invalid SQL Cursor usage: trying to OPEN an OPENed cursor";
+
+/// The text of SQL-02122 in Oracle Database Error Messages 10.2 (58-3) and 19 (154-3) (`Executing::opened_elsewhere`).
+const OPEN_ELSEWHERE: &str = "SQL-02122: Invalid OPEN or PREPARE for this database connection";
+
+/// The text of ORA-01003 in Oracle Database Error Messages 19 (72-14) (`Executing::not_parsed`).
+const NOT_PARSED: &str = "ORA-01003: no statement parsed";
+
+/// Why a FETCH or CURRENT OF (`what`) of a cursor is refused whose statement was prepared again after its OPEN
+/// (`Open::stale`).
+fn stale_cursor(statement: &str, cursor: &str, what: &str) -> String {
+    format!("not supported: {statement}, as the statement of the cursor {cursor} was prepared again after the cursor was opened: the program has to open the cursor again (Pro*COBOL Programmer's Guide 10.2, C-6), and no page says what {what} before that gives")
+}
 
 /// Whether `by`, which ended a cursor of Pro*COBOL (`Open::ended_by`), closed it as the options of the precompiler have
 /// it: COMMIT, ROLLBACK and a data definition statement, which commits (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12,
@@ -2444,9 +2535,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
             // A database through ODBC prepares the text itself (`from_odbc`).
             SqlAction::Prepare { .. } if s.describes.is_some() || self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => other = dynamic.clone(),
+            // PREPARE of Pro*COBOL parses the text at the database, or executes a data definition statement.
+            SqlAction::Prepare { .. } => other = dynamic.as_ref().filter(|t| self.parses_at_prepare(s, t)).cloned(),
             // Without a connection through ODBC they are -19701, whether the statement is prepared or not
             // (`from_odbc`): PREPARE before CONNECT was that too, and prepared nothing.
-            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } if self.unconnected(name) => {}
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } if self.unconnected(name) || self.is_unparsed(s, name) => {}
             SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
             SqlAction::Open { .. } => {
                 // The host variable of FOR is not one of USING.
@@ -2455,7 +2548,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => &s.uses[..],
                 };
                 match &self.cursor().query {
-                    Query::Prepared(name) if self.unconnected(name) => {}
+                    Query::Prepared(name) if self.unconnected(name) || self.is_unparsed(s, name) => {}
                     Query::Prepared(name) => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
                     Query::Text { text, uses } if own.is_empty() => {
                         // Of a stored procedure of OpenESQL, what only comes back is not read: through ODBC the result and the
@@ -2514,6 +2607,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         if !words(&s.text).first().is_some_and(|w| w == "CONNECT") {
             if let Some(result) = self.logged_off(s, session_at)? {
+                self.prepare_failed(s);
                 return self.ended_here(s, result);
             }
         }
@@ -2521,6 +2615,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(result) = self.not_closed(s)? {
             return self.ended_here(s, result);
         }
+        // OPEN of a statement which is no query executes it, as EXECUTE does.
+        let executed = self.executed_by_open(s, other.as_deref());
+        let (s, opens) = match &executed {
+            Some(e) => (e, true),
+            None => (s, false),
+        };
+        if let Some(result) = self.not_parsed(s)? {
+            if opens && result.ending.code >= 0 {
+                self.opened_by_execution();
+            }
+            return self.ended_here(s, result);
+        }
+        if let Some(result) = self.no_descriptor(s)? {
+            if opens || matches!(s.action, SqlAction::Open { .. }) {
+                self.open_failed();
+            }
+            return self.ended_here(s, result);
+        }
+        // What the database does not parse at PREPARE needs a connection too (3-1).
+        if s.oracle.is_some() && matches!(s.action, SqlAction::Prepare { .. }) && other.is_none() {
+            if let Some(ending) = self.not_connected()? {
+                self.session.last_message = ending.message.clone();
+                self.session.last_message_chars = None;
+                self.prepare_failed(s);
+                return self.ended_here(s, Result2 { ending, ..Result2::default() });
+            }
+        }
+        // Whether this PREPARE executes a data definition statement.
+        let defines = matches!(s.action, SqlAction::Prepare { .. }) && s.oracle.is_some() && other.as_deref().is_some_and(defines_at_prepare);
         // The values of a descriptor of ANSI dynamic SQL, for the bind variables of the statement.
         let for_rows = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
             Some(n) => Some(self.sql_number(n)?),
@@ -2541,12 +2664,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             values = self.oracle_values(d, other.as_deref().unwrap_or_default(), used)?;
         } else if s.oracle.is_some() && is_dynamic && !inputs.is_empty() && s.uses.is_empty() {
-            return wrong(format!("not supported: {}, as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text)));
+            let place = format!("not supported: {}, as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text));
+            return wrong(refused_at(decide("USQ123", s), place));
         }
-        // The manual does not say which descriptor the host variables of RETURNING belong to.
-        if let (Some(_), true) = (&s.into_ansi, is_dynamic) {
-            let place = format!("not supported: {}, as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)", short(&s.text));
-            return wrong(refused_at(decide("USQ027", s), place));
+        if s.oracle.is_some() && is_dynamic {
+            self.returning_into(s, other.as_deref().unwrap_or_default(), for_rows)?;
+            // "Each place-holder ... must correspond to a host variable in the USING clause" (9-11), also where the answers tell what the
+            // statement gives. Of a text known in part it is not known (`Executing::not_known`).
+            // With a descriptor or an SQLDA, whose items are counted before, a host variable is only that of FOR.
+            let by_descriptor = s.using_ansi.is_some() || s.using_oracle.is_some();
+            if let Some(text) = other.as_deref().filter(|t| !by_descriptor && !s.uses.is_empty() && !t.contains(PART)) {
+                if let Ok((_, names)) = database::bound_dynamic(text) {
+                    if names.len() != s.uses.len() {
+                        let hosts: Vec<&str> = s.uses.iter().map(|h| h.name.as_str()).collect();
+                        return wrong(refused_at(decide("USQ123", s), to_database::not_one_for_one(text, &names, &hosts, &short(&s.text))));
+                    }
+                }
+            }
         }
         let executes = match &s.action {
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => other.clone(),
@@ -2572,6 +2706,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_some() {
             let w = match &s.action {
                 SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => words(other.as_deref().unwrap_or_default()),
+                _ if defines => words(other.as_deref().unwrap_or_default()),
                 _ => words(&s.text),
             };
             let commits = w.first().is_some_and(|f| f == "COMMIT" && !w.iter().any(|x| x == "FORCE")) || definition(&w).is_some();
@@ -2696,7 +2831,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.describe(d, columns)?;
         }
         if let (Some((d, is_input)), true) = (&s.describes_ansi, code >= 0) {
-            self.ansi_describe(s, d, *is_input, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
+            if let Some(error) = self.ansi_describe(s, d, *is_input, other.as_deref().unwrap_or_default(), result.columns.as_deref())? {
+                result = self.ansi_error(error);
+            }
         }
         if let (Some((d, is_bind)), true) = (&s.describes_oracle, code >= 0) {
             self.oracle_describe(s, d, *is_bind, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
@@ -2712,9 +2849,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // sets a flag.
         let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
         self.session.outcome = outcome(description, s, &result.ending, warned)?;
-        if let SqlAction::Prepare { name, .. } = &s.action {
+        if let (SqlAction::Prepare { .. }, Some(_), true) = (&s.action, s.oracle, code < 0) {
+            self.prepare_failed(s);
+        } else if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
             self.session.freed.remove(&key);
+            self.session.unparsed.remove(&key);
+            self.session.defined.remove(&key);
+            if defines {
+                self.session.defined.insert(key.clone(), Defined::default());
+            }
+            if s.oracle.is_some() {
+                self.prepared_again(name);
+            }
             match dynamic {
                 Some(text) if code >= 0 => {
                     self.session.prepared_at.insert(key.clone(), self.at.as_ref().map(|(_, name)| name.clone()));
@@ -2736,7 +2883,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_some() && !lob::cannot_lock(what) {
             self.lock_may_be_held();
         }
-        let definition = definition(what).filter(|_| s.oracle.is_some());
+        let definition = match defines {
+            true => definition(&words(other.as_deref().unwrap_or_default())),
+            false => definition(what),
+        }
+        .filter(|_| s.oracle.is_some());
         let ended_by = match () {
             _ if definition.is_some() => definition,
             _ if code < 0 => None,
@@ -2747,6 +2898,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(by) = ended_by {
             let database = self.at.as_ref().map(|(_, name)| name.clone());
             self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, s.open_esql, Some(&database));
+            if by == "COMMIT" || by == "ROLLBACK" {
+                self.session.definitions_ended(&database);
+            }
             self.transaction_ended(database, by == "ROLLBACK");
         }
         if let Some(o) = s.open_esql {
@@ -2790,11 +2944,69 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.session_changed(database, lob::SessionChange::Maybe);
             }
         }
+        if opens && code >= 0 {
+            self.opened_by_execution();
+        }
+        if s.oracle.is_some() && code < 0 && (opens || matches!(s.action, SqlAction::Open { .. })) {
+            self.open_failed();
+        }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
             seen.ending = Some(ending);
         }
         Ok(())
+    }
+
+    /// Pro*COBOL: OPEN of a cursor of a prepared statement which is no query, as the EXECUTE of that statement: "With
+    /// non-queries, OPENing the cursor executes the dynamic SQL statement" (Pro*COBOL Programmer's Guide 10.2, 11-22), with
+    /// the host variables or the descriptor of USING (11-25). SQLERRD(3) is the rows processed (8-9), which Sample Programs
+    /// 10 and 12 show after it. `None` for a query, whose rows OPEN identifies.
+    fn executed_by_open(&self, s: &Sql<M::Place>, other: Option<&str>) -> Option<Sql<M::Place>> {
+        if s.oracle.is_none() || !matches!(s.action, SqlAction::Open { .. }) {
+            return None;
+        }
+        let Query::Prepared(name) = &self.cursor().query else { return None };
+        // Without a text the PREPARE failed (`Executing::not_parsed`), whatever its text was. Of a text known only in part
+        // OPEN tells that (`Executing::not_known`): it may be a query.
+        let is_query = |w: &String| w == "SELECT" || w == "WITH" || w == "(";
+        if words(other?).first().is_none_or(is_query) || other?.contains(PART) {
+            return None;
+        }
+        Some(Sql { action: SqlAction::ExecutePrepared { name: name.clone() }, at: self.cursor().at.clone(), ..s.clone() })
+    }
+
+    /// The cursor is open after `Executing::executed_by_open`: CLOSE closes it, and it has no rows for a FETCH
+    /// (`Executing::not_closed`).
+    fn opened_by_execution(&mut self) {
+        let key = self.cursor_key();
+        // Of a query which it was open for, with MODE=ORACLE (Table 6-4).
+        if let Some(db) = self.session.database.as_mut() {
+            let _ = db.close(&to_database::cursor_name(self.context, &key));
+        }
+        let statement = match &self.cursor().query {
+            Query::Prepared(name) => Some(name.clone()),
+            Query::Text { .. } => None,
+        };
+        let (holds, database) = (self.cursor().holds, self.at.as_ref().map(|(_, name)| name.clone()));
+        let open = Open {
+            text: None,
+            statement,
+            rows: Rc::new([]),
+            at: vec![At::row(0)],
+            size: 1,
+            fetched: 0,
+            holds,
+            for_update: false,
+            ended_by: None,
+            unsettled: false,
+            database,
+            result_sets: Default::default(),
+            nationals: None,
+            executed: true,
+            stale: false,
+        };
+        self.session.closed.remove(&key);
+        self.session.open.insert(key, open);
     }
 
     /// OpenESQL: what SET OPTION of dates and times sets when it ends well (`date_options`), or `None` for another statement.
@@ -3045,11 +3257,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.opened_again(s, o.mode);
         }
         let is_fetch = matches!(s.action, SqlAction::Fetch { .. });
+        // CURRENT OF is the row which the last FETCH got, of the statement before (`Executing::prepared_again`).
+        if let Some((_, _, name)) = Some(&s.text).filter(|_| matches!(s.action, SqlAction::Execute)).and_then(|t| to_database::current_of(t)) {
+            let source = self.program.source;
+            if self.session.open.iter().any(|(k, o)| k.0 == source && to_database::is_cursor(&k.1, &name) && o.ended_by.is_none() && o.stale) {
+                return wrong(stale_cursor(&short(&s.text), &name, "CURRENT OF"));
+            }
+        }
         if !is_fetch && !matches!(s.action, SqlAction::Close { .. }) {
             return Ok(None);
         }
         let key = self.cursor_key();
         let ended = match self.session.open.get(&key) {
+            Some(Open { ended_by: None, executed: true, .. }) if is_fetch => {
+                return wrong(format!(
+                    "not supported: {}, as OPEN executed the statement of the cursor {}, which is no query (Pro*COBOL Programmer's Guide 10.2, 11-22): FETCH returns the rows of a query (11-27), and no page says what it gives here",
+                    short(&s.text),
+                    key.1
+                ));
+            }
+            Some(Open { ended_by, stale: true, .. }) if is_fetch && ended_by.is_none_or(|by| by != RELEASED && !closed_by_options(by)) => {
+                return wrong(stale_cursor(&short(&s.text), &key.1, "a FETCH"));
+            }
             Some(Open { ended_by: None, .. }) => return Ok(None),
             Some(Open { ended_by: Some(RELEASED), .. }) => return Ok(None),
             Some(Open { for_update: true, .. }) if is_fetch => return Ok(None),
@@ -3145,6 +3374,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// Pro*COBOL: OPEN of a cursor which is open in the runtime context.
+    /// - At another connection than the one where it is open, with MODE=ORACLE, it is SQL-02122 (`Executing::opened_elsewhere`).
     /// - With MODE=ORACLE it opens it again, "to avoid re-parsing" (Pro*COBOL Programmer's Guide 10.2, 14-22; 5-11, C-5),
     ///   and "open an already OPENed cursor" is "no error" (Programmer's Guide to the Oracle Precompilers 1.8, Table 6-4):
     ///   `None`, the statement goes on.
@@ -3160,11 +3390,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// guesses, unless a COMMIT or ROLLBACK after it closed it as the options have it (`Session::closes_cursors`). A cursor
     /// which RELEASE freed is `Executing::not_freed`'s.
     fn opened_again(&mut self, s: &Sql<M::Place>, mode: Mode) -> Done<Option<Result2>> {
-        if matches!(mode, Mode::Oracle) {
-            return Ok(None);
-        }
         let key = self.cursor_key();
+        let elsewhere = self.session.open.get(&key).is_some_and(|o| self.is_elsewhere(o));
+        if matches!(mode, Mode::Oracle) {
+            return if elsewhere { self.opened_elsewhere(s, &key) } else { Ok(None) };
+        }
         match self.session.open.get(&key) {
+            Some(Open { ended_by: None, .. }) if elsewhere => wrong(format!(
+                "not supported: {}, as the cursor {} is open at another connection: with MODE=ANSI, ANSI14 and ANSI13 both SQL-02117, of an OPEN of an open cursor, and SQL-02122, of an OPEN at another connection, are for it (Database Error Messages 19, 154-3), and no page says which it is",
+                short(&s.text),
+                key.1
+            )),
             Some(Open { ended_by: None, .. }) => {
                 let ending = Ending { code: -2117, state: Some("24000".into()), message: Some(OPENED_AGAIN.into()), ..Ending::default() };
                 self.session.last_message = Some(OPENED_AGAIN.into());
@@ -3177,6 +3413,175 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 key.1
             )),
             _ => Ok(None),
+        }
+    }
+
+    /// Whether a cursor is at another connection than that of AT of the statement. The names of AT are the same in
+    /// any case of their letters.
+    fn is_elsewhere(&self, open: &Open) -> bool {
+        match (&open.database, self.at.as_ref().map(|(_, name)| name)) {
+            (None, None) => false,
+            (Some(a), Some(b)) => !a.eq_ignore_ascii_case(b),
+            _ => true,
+        }
+    }
+
+    /// Pro*COBOL: OPEN of the cursor `key`, which was opened at another connection, or PREPARE of its statement there. It is
+    /// SQL-02122 "Invalid OPEN or PREPARE for this database connection", whose cause is "An attempt was made to execute an
+    /// OPEN or a PREPARE statement using a cursor that is currently open for another database connection" (Database Error
+    /// Messages 10.2, 58-3; 19, 154-3), SQLSTATE 82117 (Pro*COBOL Programmer's Guide 10.2, Table 8-4 on 8-27). Nothing goes to
+    /// the answers or the database, and the cursor and the statement stay as they were. `None` where the cursor is closed. One
+    /// which may be closed (REQUEST BEGIN or END, or the point USQ080) is refused, as both would be guesses.
+    fn opened_elsewhere(&mut self, s: &Sql<M::Place>, key: &(usize, String)) -> Done<Option<Result2>> {
+        match self.session.open.get(key) {
+            Some(Open { ended_by: None, .. }) => {
+                let ending = Ending { code: -2122, state: Some("82117".into()), message: Some(OPEN_ELSEWHERE.into()), ..Ending::default() };
+                self.session.last_message = Some(OPEN_ELSEWHERE.into());
+                self.session.last_message_chars = None;
+                Ok(Some(Result2 { ending, ..Result2::default() }))
+            }
+            Some(Open { ended_by: Some(by), unsettled, .. }) if *by != RELEASED && (*unsettled || !closed_by_options(by)) => wrong(format!(
+                "not supported: {}, as {by} may have closed the cursor {}, which was opened at another connection: while it is open this is SQL-02122 (Database Error Messages 19, 154-3), but whether it still is no page says",
+                short(&s.text),
+                key.1
+            )),
+            _ => Ok(None),
+        }
+    }
+
+    /// Whether PREPARE of `text` with Pro*COBOL goes to the database, which parses it: "PREPARE parses the SQL statement"
+    /// (Pro*COBOL Programmer's Guide 10.2, 9-14, E-55). It does with `connect`, but not for what the database does not
+    /// execute either, the blocks of PL/SQL and the stored subprograms of `plsql = "mock"` and `"interpreter"`, whose
+    /// errors come at EXECUTE, nor for a text known only in part.
+    fn parses_at_prepare(&self, s: &Sql<M::Place>, text: &str) -> bool {
+        let Some(d) = self.description.database.as_ref().filter(|d| s.oracle.is_some() && d.connect.is_some()) else { return false };
+        let own = match d.plsql {
+            crate::Plsql::Database => false,
+            crate::Plsql::Mock => is_plsql_block(text) || is_stored_ddl(text),
+            crate::Plsql::Interpreter => is_plsql_block(text) || is_stored_ddl(text) || words(text).first().is_some_and(|w| w == "CALL"),
+        };
+        !own && !text.contains(PART)
+    }
+
+    /// Whether the last PREPARE of the statement `name` of Pro*COBOL ended with an error.
+    fn is_unparsed(&self, s: &Sql<M::Place>, name: &str) -> bool {
+        s.oracle.is_some() && self.session.unparsed.contains(&(self.program.source, name.to_string()))
+    }
+
+    /// Pro*COBOL: what a PREPARE before the statement, or an open cursor for the statement of a PREPARE, already settles, so
+    /// that nothing goes to the answers or the database.
+    /// - EXECUTE, DESCRIBE and OPEN of a statement whose PREPARE ended with an error: ORA-01003 "no statement parsed", "a
+    ///   host language program call referenced a cursor with no associated parsed SQL statement", of DESCRIBE, BIND and
+    ///   EXECUTE among others (Database Error Messages 19, 72-14), SQLSTATE 24000 (Pro*COBOL Programmer's Guide 10.2,
+    ///   Table 8-4). Without a connection it is ORA-01012, as of any other statement.
+    /// - EXECUTE of a data definition statement, which PREPARE executed (`defines_at_prepare`), at the connection of that
+    ///   PREPARE: 0, and nothing is executed, the first time (DBMS_SQL of the PL/SQL Packages Reference 19 has PARSE and then
+    ///   EXECUTE of one, "run by the parse call"). Whether another EXECUTE runs it again is the point USQ122, and so is the
+    ///   first one after a COMMIT or ROLLBACK with MODE=ANSI, which then needs another PREPARE (9-10). At another
+    ///   connection, which AT with a host variable can name by then (3-6), nothing has executed it, and no page says what
+    ///   EXECUTE gives there: refused, never 0 with nothing done.
+    /// - PREPARE of the statement of a cursor which is open at another connection (`Executing::opened_elsewhere`).
+    fn not_parsed(&mut self, s: &Sql<M::Place>) -> Done<Option<Result2>> {
+        if s.oracle.is_none() {
+            return Ok(None);
+        }
+        let name = match &s.action {
+            SqlAction::Prepare { name, .. } => {
+                let of = |k: &(usize, String), o: &Open| k.0 == self.program.source && o.statement.as_ref() == Some(name) && self.is_elsewhere(o);
+                let mut keys: Vec<_> = self.session.open.iter().filter(|(k, o)| of(k, o)).map(|(k, _)| k.clone()).collect();
+                keys.sort();
+                for key in keys {
+                    if let Some(result) = self.opened_elsewhere(s, &key)? {
+                        return Ok(Some(result));
+                    }
+                }
+                return Ok(None);
+            }
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => name,
+            SqlAction::Open { .. } => match &self.cursor().query {
+                Query::Prepared(name) => name,
+                Query::Text { .. } => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        let key = (self.program.source, name.clone());
+        if self.session.unparsed.contains(&key) {
+            let ending = match self.not_connected()? {
+                Some(ending) => ending,
+                None => Ending { code: -1003, state: Some(database::state_of_ora(1003).into()), message: Some(NOT_PARSED.into()), ..Ending::default() },
+            };
+            self.session.last_message = ending.message.clone();
+            self.session.last_message_chars = None;
+            if matches!(s.action, SqlAction::Open { .. }) {
+                self.open_failed();
+            }
+            return Ok(Some(Result2 { ending, ..Result2::default() }));
+        }
+        let at = self.at.as_ref().map(|(_, name)| name.as_str());
+        let is_here = match (self.session.prepared_at.get(&key).and_then(|at| at.as_deref()), at) {
+            (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+            (a, b) => a == b,
+        };
+        if !matches!(s.action, SqlAction::ExecutePrepared { .. }) {
+            return Ok(None);
+        }
+        match self.session.defined.get(&key) {
+            None => return Ok(None),
+            Some(_) if !is_here => {
+                return wrong(format!(
+                    "not supported: {}, as PREPARE executed the data definition statement {} (Pro*COBOL Programmer's Guide 10.2, 9-4) at another connection: AT names this one now (3-6), where nothing executed it, and no page says what this gives; prepare it at this connection to execute it here",
+                    short(&s.text),
+                    key.1
+                ));
+            }
+            Some(d) if !d.executed && !(d.ended && s.oracle.is_some_and(|o| matches!(o.mode, Mode::Ansi | Mode::Ansi14))) => {}
+            Some(d) => {
+                let why = match d.executed {
+                    true => "an EXECUTE or OPEN of it followed already: no page says whether another one executes it again",
+                    false => "a COMMIT or ROLLBACK followed, after which MODE=ANSI needs another PREPARE (9-10): no page says whether EXECUTE without it executes the statement again",
+                };
+                let place = format!(
+                    "not supported: {}, as PREPARE executed the data definition statement {} (Pro*COBOL Programmer's Guide 10.2, 9-4) and {why}; prepare it again, or use EXECUTE IMMEDIATE, to execute it again",
+                    short(&s.text),
+                    key.1
+                );
+                match self.decide("USQ122") {
+                    Ok(Decision::Accept { value, notice }) if value == "nothing" => cobaltite_rules::unspecified::note(&notice),
+                    decision => return wrong(refused_at(decision, place)),
+                }
+            }
+        }
+        self.session.defined.entry(key).or_default().executed = true;
+        Ok(Some(Result2::default()))
+    }
+
+    /// Pro*COBOL: what the session knows of the statement of a PREPARE which ended with an error: nothing is parsed
+    /// (`Executing::not_parsed`), also where an earlier PREPARE of it was good. Of another statement nothing.
+    fn prepare_failed(&mut self, s: &Sql<M::Place>) {
+        let (SqlAction::Prepare { name, .. }, Some(_)) = (&s.action, s.oracle) else { return };
+        let key = (self.program.source, name.clone());
+        self.session.freed.remove(&key);
+        self.session.defined.remove(&key);
+        self.session.prepared_at.remove(&key);
+        self.session.prepared.remove(&key);
+        self.session.unparsed.insert(key);
+        self.prepared_again(name);
+    }
+
+    /// Pro*COBOL: after an OPEN which ended with an error, where the cursor was open before: it gave no rows, and those of the
+    /// OPEN before it are not its, so the cursor is one whose OPEN failed, as where it was not open before (USQ077).
+    fn open_failed(&mut self) {
+        let key = self.cursor_key();
+        self.session.open.remove(&key);
+        self.session.current_rows.remove(&key);
+    }
+
+    /// Pro*COBOL: the open cursors for the statement `name`, which a PREPARE replaced: "re-prepare the SQL statement and re-open
+    /// the cursor if the SQL statement changes" (Pro*COBOL Programmer's Guide 10.2, C-6).
+    fn prepared_again(&mut self, name: &str) {
+        let source = self.program.source;
+        for (_, open) in self.session.open.iter_mut().filter(|(k, o)| k.0 == source && o.statement.as_deref() == Some(name)) {
+            open.stale = true;
         }
     }
 
@@ -3197,7 +3602,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // (8-20), from the cursor cache of SQLLIB, which is not here.
         if ends_transaction {
             let why = "the statistics of the cursor cache in the ORACA, which COMMIT and ROLLBACK set from what SQLLIB did (Pro*COBOL Programmer's Guide 10.2, 8-20)";
-            self.oraca_not_known(&area.statistics.iter().collect::<Vec<_>>(), program.uses.oraca_statistics, why)?;
+            self.area_not_known(&area.statistics.iter().collect::<Vec<_>>(), program.uses.oraca_statistics, why)?;
         }
         // "Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the
         // ORACA" (8-20).
@@ -3221,10 +3626,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let reads = program.uses.oraca_text;
         // How it ended is not known, so neither is whether the text is saved, nor what it is.
         if let Some(why) = self.session.unknown.clone() {
-            return self.oraca_not_known(&places, reads, &format!("the ORACA after {why}"));
+            return self.area_not_known(&places, reads, &format!("the ORACA after {why}"));
         }
         if let (Some(why), Some(2), false) = (self.session.cut_by_block.clone(), flag, saved) {
-            return self.oraca_not_known(&places, reads, &format!("the ORACA after {why}"));
+            return self.area_not_known(&places, reads, &format!("the ORACA after {why}"));
         }
         if !saved {
             return Ok(());
@@ -3241,7 +3646,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let (Some(_), true) = (self.parsed.as_ref(), parses) else {
             let why = format!("the ORACA after {}, as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)", short(&s.text));
             let why = refused_at(decide("USQ028", s), why);
-            return self.oraca_not_known(&places, reads, &why);
+            return self.area_not_known(&places, reads, &why);
         };
         let Some(last) = self.session.last_statement.clone() else { unreachable!("a statement which Oracle parsed is the last one") };
         let Some((file, line)) = s.source.clone() else { unreachable!("a statement with ORACA=YES has its source") };
@@ -3260,10 +3665,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 give_text_bytes(&name, &kind, self.m.bytes_mut(&area.text.1)?, &bytes, &last.text)?;
                 match statement_bytes_in(self.description, &last, usize::MAX, "ORASTXTL of the ORACA counts") {
                     Ok(all) => self.set_place(&area.text.0, &Value::Number(Decimal::new(all.len() as i128, 0)))?,
-                    Err(why) => self.oraca_not_known(&[&area.text.0], reads, &why)?,
+                    Err(why) => self.area_not_known(&[&area.text.0], reads, &why)?,
                 }
             }
-            Err(why) => self.oraca_not_known(&[&area.text.0, &area.text.1], reads, &why)?,
+            Err(why) => self.area_not_known(&[&area.text.0, &area.text.1], reads, &why)?,
         }
         // ORASFNML "the length of the filename stored in ORASFNMC", of which "At most, the first
         // 70 characters are stored" (19, 8.4.5.9, 8-23, in the PIC X(70) of Figure 8-3, 8-20):
@@ -3283,7 +3688,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 self.set_place(&area.file.0, &Value::Number(Decimal::new(bytes.len() as i128, 0)))?;
             }
-            Err(why) => self.oraca_not_known(&[&area.file.0, &area.file.1], reads, &why)?,
+            Err(why) => self.area_not_known(&[&area.file.0, &area.file.1], reads, &why)?,
         }
         // ORASLNR "the line at (or near) which the current SQL statement can be found" (10.2,
         // 8-20).
@@ -3291,28 +3696,30 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// A field of the SQLCA whose contents are not known after the statement, as `why` says, for a program which looks at
-    /// it (`looks`) or uses the SQLCA as a whole. One which only moves or passes that goes on, also compiled, where nothing
-    /// is marked; run and Java end where something looks at the field, in the copy or in the program which got it. Another
-    /// program can leave the field as it is: a mark ends other statements which can use any storage too.
+    /// it (`looks`), at the SQLCA as a whole, or moves or passes that: the program ends where it looks at the field, also in a
+    /// copy or in a program which got it. Where none of the programs does so, the field stays as it is: a mark ends other
+    /// statements which can use any storage too.
     fn sqlca_not_known(&mut self, p: &M::Place, looks: bool, why: &str) -> Done<()> {
         let uses = self.program.uses;
         match looks || uses.whole || uses.passes {
-            true => self.oraca_not_known(&[p], looks || uses.whole, why),
+            true => self.area_not_known(&[p], true, why),
             false => Ok(()),
         }
     }
 
-    /// Places of the ORACA whose contents are not known. A compiled program cannot keep them
-    /// apart, so it ends if it looks at them.
-    fn oraca_not_known(&mut self, places: &[&M::Place], reads: bool, why: &str) -> Done<()> {
-        if !self.m.marks_unknown() {
-            return match reads {
-                true => wrong(format!("not supported in a compiled program which looks at them: {why}")),
+    /// Fields of the SQLCA or the ORACA whose contents are not known: they are marked, and the program ends where it looks at
+    /// one. The code of a compiled program follows marks only if a program of the run can look at such a field
+    /// (`cobaltite_ir::unknown::can_arise`); then `looks` is not set either, and nothing has to be marked.
+    fn area_not_known(&mut self, places: &[&M::Place], looks: bool, why: &str) -> Done<()> {
+        if !self.m.follows_not_known() {
+            return match looks {
+                // No program reaches this: `can_arise` asks the same uses of the areas as the callers.
+                true => wrong(format!("internal error: the code of the program does not look for what is not known: {why}")),
                 false => Ok(()),
             };
         }
         for p in places {
-            self.m.not_known(p, why)?;
+            self.m.mark_not_known(p, why)?;
         }
         Ok(())
     }
@@ -3504,6 +3911,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ => None,
         };
         if let Ok(a) = &answer {
+            // "Processing stops at the row that caused the error" (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-8): the rows before it.
+            let has_tables = s.oracle.is_some() && s.into.iter().any(|h| h.occurs.is_some()) && !matches!(s.action, SqlAction::Open { .. });
+            if a.line != 0 && a.ending.code < 0 && a.rows.is_some() && !has_tables {
+                let text = short(&s.text);
+                return wrong(format!("the answer in line {} of the description of the input has rows and an error, which only SELECT INTO and FETCH of Pro*COBOL into host tables have, the rows before the error (Programmer's Guide 10.2, 7-6, 8-8): {text}", a.line));
+            }
             if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && closes_call.is_none() {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has `sets`, which is only for CALL: {text}", a.line));
@@ -3535,9 +3948,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-16).
                 let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
+                let statement = match &c.query {
+                    Query::Prepared(name) => Some(name.clone()),
+                    Query::Text { .. } => None,
+                };
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
                 let result_sets = a.result_sets.iter().cloned().collect();
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, unsettled: false, database, result_sets, nationals: None };
+                let open = Open { text, statement, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, unsettled: false, database, result_sets, nationals: None, executed: false, stale: false };
                 self.session.closed.remove(&key);
                 self.session.open.insert(key, open);
                 only(&a.ending)
@@ -3596,9 +4013,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                         }
                     }
+                    // An error at a row of host tables: the rows before it count (7-6), those of the database or of an
+                    // answer which has them and no `row-count`.
+                    let stopped = result.ending.code < 0 && s.oracle.is_some() && n.is_some() && !scrolls && has_rows_before(a);
                     // OpenESQL keeps the count of `several_rows`, "the number of rows actually fetched" by this
                     // FETCH (FETCH, HRDBRHESQL0I of Visual COBOL 11.0).
-                    if (n.is_some() || s.oracle.is_some()) && s.open_esql.is_none() && (!s.into.is_empty() || s.into_ansi.is_some() || s.into_oracle.is_some()) && !is_rowset && result.ending.code >= 0 {
+                    if (n.is_some() || s.oracle.is_some()) && s.open_esql.is_none() && (!s.into.is_empty() || s.into_ansi.is_some() || s.into_oracle.is_some()) && !is_rowset && (result.ending.code >= 0 || stopped) {
                         // That of Oracle and HiRDB is for all which were fetched so far; with
                         // Pro*COBOL also without tables (Pro*COBOL Programmer's Guide 10.2, 8-6).
                         let open = self.session.open.get_mut(&key);
@@ -3614,8 +4034,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             o.fetched
                         });
                         result.count = Some(all);
-                        if at.is_some() {
-                            // It is where the cursor is, not SQLERRD(3).
+                        if at.is_some() || stopped {
+                            // It is where the cursor is, or the rows of this FETCH alone, not SQLERRD(3).
                             result.ending.rows = None;
                         }
                     }
@@ -3837,10 +4257,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // The documents do not have it.
                     return lacks(a, "sqlcode", "there are less rows than in the tables");
                 }
-                several_rows(s, a, n, description)
+                let mut result = several_rows(s, a, n, description)?;
+                // The rows of an answer before its error (7-6).
+                if s.oracle.is_some() && result.ending.code < 0 && has_rows_before(a) {
+                    result.ending.rows = i32::try_from(result.rows.len()).ok();
+                }
+                Ok(result)
             }
             // Pro*COBOL tells the rows of SELECT INTO in SQLERRD(3) (8-6).
-            _ if !s.into.is_empty() => single_row(s, answer?, description).map(|r| {
+            // The row of RETURNING goes into the INTO descriptor of EXECUTE and OPEN (10-17, 10-18).
+            _ if !s.into.is_empty() || s.into_ansi.is_some() => single_row(s, answer?, description).map(|r| {
                 let count = (s.oracle.is_some() && r.ending.code >= 0).then_some(r.rows.len());
                 Result2 { count: r.count.or(count), ..r }
             }),
@@ -5550,23 +5976,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// 7-4, 7-7), and SQLERRMC has the text of ORA-01405 of the release, see [`fetched_null`].
     /// SQLERRD(3) is not known then: after a statement which failed it is undefined, but for an
     /// operation on host tables, where it is the number of rows processed successfully (8-9),
-    /// which the manual does not tell of the row with the NULL. A program which only moves or passes the
-    /// SQLCA as a whole goes on, with SQLERRD(3) not known, and the text if it is not.
+    /// which the manual does not tell of the row with the NULL. The program ends where it looks at it
+    /// ([`Executing::sqlca_not_known`]), and so for the text where that is not known.
     fn null_without_indicator(&self, s: &Sql<M::Place>) -> Done<Result2> {
-        let uses = self.program.uses;
         let (start, end) = ("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses", short(&s.text));
         let why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
         let rows = refused_at(self.decide("USQ032"), format!("{start} {why}: {end}"));
-        if uses.count {
-            return wrong(rows);
-        }
         let (message, message_not_known) = match fetched_null(s.oracle.unwrap_or_default().release) {
             Ok(text) => (Some(text.to_string()), None),
             Err(why) => {
                 let why = refused_at(self.decide("USQ017"), format!("{start} SQLERRM, whose text {why}: {end}"));
-                if uses.message {
-                    return wrong(why);
-                }
                 (None, Some(why))
             }
         };
@@ -5953,7 +6372,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_some() {
             given.extend(Self::elements_before(s, &elements, |at| to_database::only_given(&s.text, &s.uses[at].name)));
         }
-        self.give_back(s, &given)
+        let all = self.give_back(s, &given)?;
+        self.undefined_by_block(s, a)?;
+        Ok(all)
     }
 
     /// The elements of host tables which come back NULL with those which an answer of a block of PL/SQL sets
@@ -6012,10 +6433,38 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             given.push((h.clone(), value.clone()));
         }
-        // The bind variables of the block, each once, are the host variables of USING in their order (9-22).
-        let names = database::bound(text).map(|(_, n)| n).unwrap_or_default();
+        // The bind variables of the block, one for each appearance, are the host variables of USING in their order (9-22).
+        let names = database::bound_dynamic(text).map(|(_, n)| n).unwrap_or_default();
         given.extend(Self::elements_before(s, &elements, |at| names.get(at).is_some_and(|n| to_database::only_given(text, n))));
-        self.give_back(s, &given)
+        let all = self.give_back(s, &given)?;
+        self.undefined_by_block(s, a)?;
+        Ok(all)
+    }
+
+    /// The host variables whose value the pages call undefined after a block of the interpreter of PL/SQL ([`Answer::undefined`], UPL002)
+    /// are not known: a program ends where it looks at one.
+    fn undefined_by_block(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<()> {
+        for h in s.uses.iter().filter(|h| a.undefined.contains(&h.name)) {
+            let what = format!("what the block of PL/SQL left in {}, as {}", h.name, cobaltite_plsql::UNDEFINED_INTO);
+            let why = refused_at(self.decide("UPL002"), what);
+            if !self.m.follows_not_known() {
+                return wrong(format!("not supported in a compiled program: {why}"));
+            }
+            let all = match h.occurs {
+                Some(n) => (1..=n).map(|i| h.occurrence(i)).collect(),
+                None => vec![h.clone()],
+            };
+            for h in &all {
+                match &h.value {
+                    HostValue::Item(p) => self.m.mark_not_known(p, &why)?,
+                    HostValue::Varying { length, text } => {
+                        self.m.mark_not_known(length, &why)?;
+                        self.m.mark_not_known(text, &why)?;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Puts what a CALL or a block of PL/SQL gives back into its host variables, and 0 into their
@@ -6132,20 +6581,110 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// CONNECT, COMMIT, ROLLBACK, SAVEPOINT, PREPARE and CLOSE: a reading which the manuals do not
     /// tell (Pro*COBOL 8.0.5, 9.2, 10.2, 12.2 and 23, Pro*C/C++ 11.2, Precompilers 1.8 were
     /// checked): they process no rows, and SQLERRD(3) has "the number of rows processed by the most
-    /// recently executed SQL statement" (10.2, 8-9), so 0. After a statement which failed it is
-    /// "undefined" (8-9), and after a definition statement the manuals do not tell it: it stays.
-    fn oracle_count(&self, result: &Result2, s: &Sql<M::Place>) -> Option<i128> {
-        if s.oracle.is_none() || result.ending.code < 0 || result.count.is_some() || result.ending.rows.is_some() {
-            return None;
+    /// recently executed SQL statement" (10.2, 8-9), so 0; a definition statement, LOCK TABLE and SET
+    /// TRANSACTION likewise. Two points of behaviour no manual settles, whose level says what it has:
+    /// - after a statement which failed it is "undefined, with one exception. If the error occurred
+    ///   during a table operation, processing stops at the row that caused the error, so SQLERRD(3)
+    ///   gives the number of rows processed successfully" (8-9): USQ118. The rows of a table operation
+    ///   come with its error; an answer has to have them, in `row-count` or as `rows`. A block is none,
+    ///   nor is a statement with host tables of which the database has no row, as FETCH of a closed cursor;
+    /// - after CALL, CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN, which process rows of
+    ///   which the guides do not say whether they count: USQ119.
+    /// PREPARE of a data definition statement, which the database executes then (9-4), has what that statement has, and
+    /// its EXECUTE, which executes nothing, 0.
+    /// After CREATE TABLE ... AS SELECT it has the rows processed: that they were "not updated in
+    /// sqlca.sqlerrd" for such a text in a host variable is a defect corrected in 8.1.5 (bug 414298,
+    /// README of Pro*COBOL 10.1 and 11.1); that a static statement does the same is a reading. `row-count` of
+    /// an answer gives them; the library of the database does not.
+    fn oracle_count(&self, result: &Result2, s: &Sql<M::Place>) -> Done<Option<Rows>> {
+        if s.oracle.is_none() || result.count.is_some() {
+            return Ok(None);
         }
         let first = |t: &str| words(t).into_iter().next().unwrap_or_default();
-        let executes = self.seen.as_ref().and_then(|seen| seen.executes.as_deref()).map(first);
-        match &s.action {
-            SqlAction::Open { .. } | SqlAction::Prepare { .. } | SqlAction::Close { .. } => Some(0),
-            SqlAction::Call if is_plsql_block(&s.text) => Some(1),
-            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } if executes.as_deref().is_some_and(|w| w == "BEGIN" || w == "DECLARE") => Some(1),
-            SqlAction::Execute if ["CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT"].contains(&first(&s.text).as_str()) => Some(0),
+        // PREPARE executes a data definition statement at the database (9-4): its rows are those of that statement.
+        let executes = match (&s.action, &self.seen) {
+            (SqlAction::Prepare { .. }, Some(seen)) => seen.dynamic.as_deref().filter(|t| self.parses_at_prepare(s, t) && defines_at_prepare(t)),
+            (_, seen) => seen.as_ref().and_then(|seen| seen.executes.as_deref()),
+        };
+        let text = short(&s.text);
+        if result.ending.code >= 0 && matches!(s.action, SqlAction::Call | SqlAction::Execute | SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. }) {
+            let executed = if matches!(s.action, SqlAction::Call | SqlAction::Execute) { Some(s.text.as_str()) } else { executes };
+            if executed.is_some_and(creates_table_as_query) {
+                return Ok(Some(match result.ending.rows {
+                    Some(n) => Rows::Set(n as i128),
+                    None => {
+                        let from = match result.ending.from_database {
+                            true => "the library of the database, which does not tell",
+                            false => "the description of the input, which has no `row-count`,",
+                        };
+                        Rows::Unknown(format!("{from} the rows which a CREATE TABLE ... AS SELECT processed (README of Pro*COBOL 10.1 and 11.1, bug 414298), for {text}"))
+                    }
+                }));
+            }
+        }
+        if result.ending.rows.is_some() {
+            return Ok(result.ending.rows.filter(|_| result.ending.code < 0).map(|n| Rows::Set(n as i128)));
+        }
+        // What a prepared statement or EXECUTE IMMEDIATE executes, not `EXECUTE S USING ...`.
+        let is_block = is_plsql_block(match &s.action {
+            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => executes.unwrap_or(&s.text),
+            _ => &s.text,
+        });
+        if result.ending.code < 0 {
+            let has_tables = s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
+            if has_tables && !is_block && !result.ending.from_database {
+                return Ok(Some(Rows::Unknown(format!("the description of the input, which has no `row-count`, the rows before that of the error (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-9), for {text}"))));
+            }
+            let place = format!(
+                "not supported: the program looks at SQLERRD(3) after {text}, which failed with SQLCODE {}, after which the guide calls it \
+                 undefined (Pro*COBOL Programmer's Guide 10.2, 8-9)",
+                result.ending.code
+            );
+            return self.rows_at(self.decide("USQ118"), &place).map(Some);
+        }
+        let executed = match &s.action {
+            SqlAction::Open { .. } | SqlAction::Close { .. } => return Ok(Some(Rows::Set(0))),
+            SqlAction::Prepare { .. } => match executes {
+                Some(t) => t,
+                None => return Ok(Some(Rows::Set(0))),
+            },
+            // PREPARE executed it, so this executes nothing (`Executing::not_parsed`).
+            SqlAction::ExecutePrepared { name } if executes.is_none() && self.session.defined.contains_key(&(self.program.source, name.clone())) => return Ok(Some(Rows::Set(0))),
+            SqlAction::Call if is_block => return Ok(Some(Rows::Set(1))),
+            SqlAction::Call | SqlAction::Execute => &s.text,
+            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => match executes {
+                Some(t) if matches!(first(t).as_str(), "BEGIN" | "DECLARE") => return Ok(Some(Rows::Set(1))),
+                Some(t) => t,
+                None => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        if processes_rows_not_told(executed) {
+            let place = format!(
+                "not supported: the program looks at SQLERRD(3) after {text}, of which the guide does not say which rows count as \
+                 processed (Pro*COBOL Programmer's Guide 10.2, 8-9)"
+            );
+            return self.rows_at(self.decide("USQ119"), &place).map(Some);
+        }
+        Ok(match first(executed).as_str() {
+            "CONNECT" | "COMMIT" | "ROLLBACK" | "SAVEPOINT" | "CREATE" | "ALTER" | "DROP" | "TRUNCATE" | "GRANT" | "REVOKE" | "COMMENT" | "RENAME"
+            | "ANALYZE" | "AUDIT" | "NOAUDIT" | "ASSOCIATE" | "DISASSOCIATE" | "FLASHBACK" | "PURGE" | "LOCK" | "SET" => Some(Rows::Set(0)),
             _ => None,
+        })
+    }
+
+    /// SQLERRD(3) at a point whose accepted value is 0. The warning is counted only where the program looks at SQLERRD(3),
+    /// or uses the SQLCA as a whole.
+    fn rows_at(&self, decision: Result<Decision<'static>, String>, place: &str) -> Done<Rows> {
+        let uses = self.program.uses;
+        match decision {
+            Err(defect) => wrong(format!("{place} ({defect})")),
+            Ok(Decision::Refuse(r)) => Ok(Rows::Unknown(r.with(place))),
+            Ok(_) if !uses.count && !uses.passes && !uses.whole => Ok(Rows::Set(0)),
+            Ok(d) => Ok(match d.noted() {
+                Ok(_) => Rows::Set(0),
+                Err(r) => Rows::Unknown(r.with(place)),
+            }),
         }
     }
 
@@ -6270,17 +6809,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
             match state {
                 Some(state) => self.set_place(p, &Value::Text(state.to_string()))?,
-                None if uses.state => {
+                // Of an error which the page of OpenESQL gives no SQLSTATE for the description cannot tell it.
+                None if uses.state && !(ending.from_database && s.open_esql.is_some()) => {
                     let text = format!("the program uses SQLSTATE, so the description of the input needs `sqlstate` with the SQLCODE {} for {}", ending.code, short(&s.text));
                     return wrong(text);
                 }
                 None => {
                     let text = short(&s.text);
                     let why = match ending.from_database {
-                        true => format!("SQLSTATE after {text}, which ended with SQLCODE {}, for which the pages of OpenESQL give no SQLSTATE", ending.code),
+                        true => format!("SQLSTATE after {text}, which ended with SQLCODE {}, for which the pages of OpenESQL give no SQLSTATE (hqm1742952528237, ezh1742952515167 of Visual COBOL 12.0)", ending.code),
                         false => format!("the description of the input, which has no `sqlstate` with the SQLCODE {} for {text}", ending.code),
                     };
-                    self.sqlca_not_known(p, false, &why)?;
+                    self.sqlca_not_known(p, uses.state, &why)?;
+                    // The program's own with GEN-SQLCA, which has the same value.
+                    if let Some(own) = &area.own_state {
+                        self.sqlca_not_known(own, uses.state, &why)?;
+                    }
                     state_is_known = false;
                 }
             }
@@ -6292,7 +6836,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(p) = &area.own_code {
             self.set_place(p, &Value::Number(Decimal::new(ending.code as i128, 0)))?;
         }
-        // One which is not known stays as it is: a program which names it was refused above.
+        // One which is not known was marked so above.
         if let (Some(from), Some(to), true) = (&area.state, &area.own_state, state_is_known) {
             let bytes = self.m.bytes(from)?.to_vec();
             let into = self.m.bytes_mut(to)?;
@@ -6302,7 +6846,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             into.copy_from_slice(&bytes);
         }
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
-        let oracle_count = self.oracle_count(result, s);
+        let oracle_count = self.oracle_count(result, s)?;
         if let (Some(p), Some(why)) = (&area.count, &ending.rows_not_known) {
             self.sqlca_not_known(p, uses.count, why)?;
         } else if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
@@ -6312,8 +6856,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         } else if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
             self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
-        } else if let (Some(p), Some(n)) = (&area.count, oracle_count) {
-            self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
+        } else if let (Some(p), Some(rows)) = (&area.count, oracle_count) {
+            match rows {
+                Rows::Set(n) => self.set_place(p, &Value::Number(Decimal::new(n, 0)))?,
+                Rows::Unknown(why) => self.sqlca_not_known(p, uses.count, &why)?,
+            }
         } else if let Some(p) = area.count.as_ref().filter(|_| changes_rows && !matches!(s.action, SqlAction::Open { .. })) {
             let count = ending.rows.or((ending.code < 0 || is_not_found).then_some(0));
             match count {
@@ -6430,6 +6977,16 @@ fn no_place_for_rows<T, P>(line: u32, s: &Sql<P>) -> Done<T> {
 
 fn lacks<T>(a: &Answer, what: &str, when: &str) -> Done<T> {
     wrong(format!("the answer in line {} of the description of the input needs `{what}`, as {when}", a.line))
+}
+
+/// Whether the rows of an answer with an error for host tables are those before the row of the error (Pro*COBOL Programmer's
+/// Guide 10.2, 7-6), and SQLERRD(3) counts them: always with the database, with the description where it has no `row-count`,
+/// which is SQLERRD(3) itself.
+fn has_rows_before(a: &Answer) -> bool {
+    match a.line {
+        0 => a.ending.rows.is_some(),
+        _ => a.rows.is_some() && a.ending.rows.is_none(),
+    }
 }
 
 /// For a statement which has INTO with tables, for `n` rows.
@@ -6667,7 +7224,18 @@ struct AnsiArea<P> {
     /// COUNT.
     count: i64,
     items: Vec<AnsiEntry<P>>,
+    /// After a DESCRIBE which ended with SQL-02149: no page says what it left in the descriptor.
+    unsure: bool,
 }
+
+/// The errors of SQLLIB for the statements of descriptors, with their texts (Database Error Messages 10.2, 58-6, 58-7; 19,
+/// 154-7). Table 8-4 (Pro*COBOL Programmer's Guide 10.2, 8-23) has no SQLSTATE for them.
+const NOT_ALLOCATED: (i32, &str) = (-2145, "SQL-02145: Invalid dynamic descriptor");
+const ALLOCATED: (i32, &str) = (-2146, "SQL-02146: Attempt to allocate an existing descriptor");
+const VALUE_RANGE: (i32, &str) = (-2147, "SQL-02147: ANSI Dynamic occurrence value out of range");
+const COUNT_RANGE: (i32, &str) = (-2148, "SQL-02148: ANSI Dynamic count value out of range");
+const TOO_FEW_ITEMS: (i32, &str) = (-2149, "SQL-02149: ANSI Dynamic insufficient item descriptor areas");
+const NO_LENGTH: (i32, &str) = (-2150, "SQL-02150: Encountered zero length in ANSI dynamic SET statement");
 
 struct AnsiEntry<P> {
     kind: Option<i32>,
@@ -6819,6 +7387,13 @@ fn ansi_place<P: Occurrence>(h: &Host<P>, at: u64) -> P {
 
 fn ansi_number(n: i64) -> Value {
     Value::Number(Decimal::new(n as i128, 0))
+}
+
+/// The next use of a descriptor after SQL-02149.
+fn after_too_few(statement: &str, name: &str) -> String {
+    format!(
+        "not supported: {statement}, as the last DESCRIBE into the descriptor {name} ended with SQL-02149 (Database Error Messages 19, 154-7), and no page says what is in it then: deallocate it and allocate it WITH MAX of more items"
+    )
 }
 
 fn ansi_not_set(what: &str) -> Wrong {
@@ -7048,39 +7623,126 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.sql_number(&SqlNumber::Host(h.clone()))
     }
 
+    /// The end of a statement with one of the errors of descriptors.
+    fn ansi_error(&mut self, (code, text): (i32, &str)) -> Result2 {
+        self.session.last_message = Some(text.into());
+        self.session.last_message_chars = None;
+        Result2 { ending: Ending { code, message: Some(text.into()), ..Ending::default() }, ..Result2::default() }
+    }
+
+    /// `Some` when a descriptor which the statement names, in USING, INTO or DESCRIBE, is not allocated: "An attempt to access an
+    /// unallocated or invalid descriptor was encountered" (SQL-02145, Database Error Messages 19, 154-7), before the database is asked.
+    fn no_descriptor(&mut self, s: &Sql<M::Place>) -> Done<Option<Result2>> {
+        let is_describe = s.describes_ansi.is_some();
+        for d in s.using_ansi.iter().chain(&s.into_ansi).chain(s.describes_ansi.iter().map(|(d, _)| d)) {
+            let key = self.ansi_key(d)?;
+            match self.session.descriptors.get(&key) {
+                Some(area) if area.unsure && !is_describe => return wrong(after_too_few(&short(&s.text), &key.1)),
+                Some(_) => {}
+                None => return Ok(Some(self.ansi_error(NOT_ALLOCATED))),
+            }
+        }
+        Ok(None)
+    }
+
+    /// EXECUTE, and OPEN which executes, of a prepared statement: "The INTO clause implements the RETURNING clause for INSERT, UPDATE
+    /// and DELETE" (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), so the items of the INTO descriptor are the host variables of
+    /// RETURNING, one for one. "DML returning clauses require the REF form of SET DESCRIPTOR" (10-14).
+    fn returning_into(&self, s: &Sql<M::Place>, text: &str, rows: Option<i64>) -> Done<()> {
+        // What it is is not known of a text known in part (`Executing::not_known`).
+        if text.contains(PART) {
+            return Ok(());
+        }
+        let changes = words(text).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
+        let outputs = if changes { binds(text).1 } else { Vec::new() };
+        let what = short(&s.text);
+        let Some(d) = &s.into_ansi else {
+            if outputs.is_empty() {
+                return Ok(());
+            }
+            return wrong(format!(
+                "not supported: {what}, as its statement has RETURNING ... INTO, whose host variables only the INTO descriptor of ANSI dynamic SQL gets (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), and no page says what USING does with them: {}",
+                short(text)
+            ));
+        };
+        if outputs.is_empty() {
+            return wrong(format!(
+                "not supported: {what}, as INTO DESCRIPTOR is for the host variables of RETURNING of INSERT, UPDATE and DELETE (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18), and the statement has none: {}",
+                short(text)
+            ));
+        }
+        if rows.is_some() {
+            return wrong(format!("not supported yet: {what}, as RETURNING into a descriptor is done for one row only, without FOR"));
+        }
+        let key = self.ansi_key(d)?;
+        let Some(area) = self.session.descriptors.get(&key) else { return wrong(format!("the descriptor {} is not allocated", key.1)) };
+        if outputs.len() as i64 != area.count {
+            let place = format!("not supported: {} has {} host variables in RETURNING, but the descriptor {} has COUNT {}: the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(text), outputs.len(), key.1, area.count);
+            return wrong(refused_at(self.decide("USQ041"), place));
+        }
+        for (i, entry) in area.items.iter().enumerate() {
+            match &entry.data {
+                Some(AnsiData::Ref(h)) if h.handle.is_some() => {
+                    return wrong(format!("not supported yet: {what}, as VALUE {} of the descriptor {} has REF DATA of {}, which is no host variable of characters or a number", i + 1, key.1, h.name));
+                }
+                Some(AnsiData::Ref(_)) => {}
+                _ => {
+                    return wrong(format!(
+                        "not supported: {what}, as VALUE {} of the descriptor {} has no REF DATA, which RETURNING requires (Pro*COBOL Programmer's Guide 10.2, 10-14): no page says what it gives without it",
+                        i + 1,
+                        key.1
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// ALLOCATE, DEALLOCATE, SET and GET DESCRIPTOR.
     fn ansi_statement(&mut self, s: &Sql<M::Place>) -> Done<Result2> {
         let ok = Result2::default();
         match &s.action {
             SqlAction::AllocateDescriptor { name, most, array } => {
                 let key = self.ansi_key(name)?;
+                // "A runtime error is generated if the descriptor has been previously allocated, but not deallocated" (10-10).
                 if self.session.descriptors.contains_key(&key) {
-                    return wrong(format!("not supported: ALLOCATE DESCRIPTOR of {}, which is allocated already: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-10)", key.1));
+                    return Ok(self.ansi_error(ALLOCATED));
                 }
                 let array = array.as_ref().map(|a| self.sql_number(a)).transpose()?;
                 if array.is_some_and(|a| a < 1) {
                     return wrong(format!("not supported: ALLOCATE DESCRIPTOR {} with FOR {array:?}, which has to be at least 1", key.1));
                 }
-                self.session.descriptors.insert(key, AnsiArea { most: *most, array, count: 0, items: Vec::new() });
+                self.session.descriptors.insert(key, AnsiArea { most: *most, array, count: 0, items: Vec::new(), unsure: false });
                 Ok(ok)
             }
             SqlAction::DeallocateDescriptor { name } => {
                 let key = self.ansi_key(name)?;
-                if self.session.descriptors.remove(&key).is_none() {
-                    return wrong(format!("not supported: DEALLOCATE DESCRIPTOR of {}, which is not allocated: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1));
+                // "A runtime error results when a descriptor with the same name and scope has not been allocated, or has already
+                // been allocated and deallocated" (10-11).
+                match self.session.descriptors.remove(&key) {
+                    None => Ok(self.ansi_error(NOT_ALLOCATED)),
+                    Some(_) => Ok(ok),
                 }
-                Ok(ok)
             }
             SqlAction::SetDescriptor { name, set } => {
                 let key = self.ansi_key(name)?;
+                match self.session.descriptors.get(&key) {
+                    None => return Ok(self.ansi_error(NOT_ALLOCATED)),
+                    Some(area) if area.unsure => return wrong(after_too_few(&short(&s.text), &key.1)),
+                    Some(_) => {}
+                }
                 let mut area = self.ansi_area(&key)?;
                 let r = self.ansi_set(s.oracle.unwrap_or_default(), &key, &mut area, set, name.is_little);
                 self.session.descriptors.insert(key, area);
-                r?;
-                Ok(ok)
+                Ok(r?.map_or(ok, |error| self.ansi_error(error)))
             }
             SqlAction::GetDescriptor { name, get } => {
                 let key = self.ansi_key(name)?;
+                match self.session.descriptors.get(&key) {
+                    None => return Ok(self.ansi_error(NOT_ALLOCATED)),
+                    Some(area) if area.unsure => return wrong(after_too_few(&short(&s.text), &key.1)),
+                    Some(_) => {}
+                }
                 let area = self.ansi_area(&key)?;
                 let r = self.ansi_get(s, &key, &area, get, name.is_little);
                 self.session.descriptors.insert(key, area);
@@ -7090,7 +7752,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// What SET DESCRIPTOR sets.
     /// The host variable, with places which stay after this statement: see [`Memory::lasting`].
     fn lasting_host(&self, h: &Host<M::Place>) -> Done<Host<M::Place>> {
         let lasting = |p: &M::Place| self.m.lasting(p, h.occurs);
@@ -7102,20 +7763,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(Host { value, indicator, ..h.clone() })
     }
 
-    fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>, is_little: bool) -> Done<()> {
+    /// What SET DESCRIPTOR sets. `Some` with the error it ends with, and then it sets nothing.
+    fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>, is_little: bool) -> Done<Option<(i32, &'static str)>> {
         match set {
             AnsiSet::Count(number) => {
                 let n = self.sql_number(number)?;
-                if n < 0 || n > area.most {
-                    return wrong(format!("not supported: SET DESCRIPTOR {} COUNT = {n}, as it must be from 0 to the {} of WITH MAX (Pro*COBOL Programmer's Guide 10.2, 10-10)", key.1, area.most));
+                // "The count in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor allocation"
+                // (Database Error Messages 19, 154-7).
+                if n < 1 || n > area.most {
+                    return Ok(Some(COUNT_RANGE));
                 }
                 area.count = n;
                 area.items.resize_with(n as usize, AnsiEntry::default);
             }
             AnsiSet::Value { number, array, items } => {
                 let n = self.sql_number(number)?;
-                if n < 1 || n > area.count {
-                    let place = format!("not supported: SET DESCRIPTOR {} VALUE {n}, as the manual does not tell what happens when it is not from 1 to COUNT {} (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1, area.count);
+                // "The value clause in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor
+                // allocation" (Database Error Messages 19, 154-7).
+                if n < 1 || n > area.most {
+                    return Ok(Some(VALUE_RANGE));
+                }
+                if n > area.count {
+                    let place = format!("not supported: SET DESCRIPTOR {} VALUE {n}, as the manual does not tell what happens when it is above COUNT {} (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1, area.count);
                     return wrong(refused_at(self.decide("USQ037"), place));
                 }
                 let array = array.as_ref().map(|a| self.sql_number(a)).transpose()?;
@@ -7124,6 +7793,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.ansi_array(area, a, &what)?;
                 }
                 let count = array.unwrap_or(1) as u64;
+                // "An invalid length of zero was encountered in an ANSI dynamic statement" (Database Error Messages 19, 154-7).
+                for (_, _, host) in items.iter().filter(|(i, ..)| *i == AnsiItem::Length) {
+                    if self.ansi_host_number(host)? == 0 {
+                        return Ok(Some(NO_LENGTH));
+                    }
+                }
                 let entry = &mut area.items[(n - 1) as usize];
                 for (item, is_ref, host) in items {
                     // DATA, INDICATOR and RETURNED_LENGTH are kept for later statements.
@@ -7165,7 +7840,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
         }
-        Ok(())
+        Ok(None)
     }
 
     /// What GET DESCRIPTOR gets, and how the statement ends.
@@ -7179,8 +7854,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             AnsiGet::Value { number, array, items } => {
                 let n = self.sql_number(number)?;
+                // "item_number must be greater than 0" (10-11): SQL-02147.
                 if n < 1 {
-                    return wrong(format!("not supported: GET DESCRIPTOR {} VALUE {n}, as the manual says that the number must be greater than 0, but not what happens if it is not (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1));
+                    return Ok(self.ansi_error(VALUE_RANGE));
+                }
+                // One above WITH MAX is SQL-02147 too, "in a dynamic GET or SET statement ... greater than MAX" (Database Error Messages 19,
+                // 154-7), and "no data found", as it is above COUNT (10-11): no page says which of them GET gives.
+                if n > area.most {
+                    let place = format!(
+                        "not supported: GET DESCRIPTOR {} VALUE {n}, above its WITH MAX {}: that is SQL-02147 by the Database Error Messages 19, 154-7, and \"no data found\" by the Pro*COBOL Programmer's Guide 10.2, 10-11, as it is above COUNT too, and no page says which",
+                        key.1, area.most
+                    );
+                    match self.decide("USQ124") {
+                        Ok(Decision::Accept { value: "no-data-found", notice }) => cobaltite_rules::unspecified::note(&notice),
+                        decision => return wrong(refused_at(decision, place)),
+                    }
                 }
                 // "If item_number is greater than COUNT, the 'no data found' condition is returned" (10-11).
                 if n > area.count {
@@ -7706,8 +8394,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 for (j, (entry, cell)) in area.items.iter_mut().zip(row).enumerate() {
                     let (code, length) = kinds[j];
-                    if matches!(cell, Cell::Null) && entry.indicator.is_none() {
-                        // As for a host variable without an indicator.
+                    if matches!((cell, &entry.data), (Cell::Null, Some(AnsiData::Ref(_)))) && entry.indicator.is_none() {
+                        // REF DATA is the host variable itself (10-6): as for one without an indicator. Any other item
+                        // keeps the NULL, and only GET of its DATA without INDICATOR is the error (10-12, 10-13).
                         if !o.unsafe_null {
                             return Ok(false);
                         }
@@ -7829,10 +8518,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What DESCRIBE INPUT | OUTPUT puts into a descriptor (Pro*COBOL Programmer's Guide 10.2,
     /// 10-15, 10-16).
-    fn ansi_describe(&mut self, s: &Sql<M::Place>, d: &AnsiDescriptor<M::Place>, is_input: bool, text: &str, columns: Option<&[Column]>) -> Done<()> {
+    /// `Some` with the error it ends with.
+    fn ansi_describe(&mut self, s: &Sql<M::Place>, d: &AnsiDescriptor<M::Place>, is_input: bool, text: &str, columns: Option<&[Column]>) -> Done<Option<(i32, &'static str)>> {
         let key = self.ansi_key(d)?;
         let mut area = self.ansi_area(&key)?;
-        let r = (|| -> Done<()> {
+        let r = (|| -> Done<Option<(i32, &'static str)>> {
             let items: Vec<AnsiEntry<M::Place>> = if is_input {
                 // "Only COUNT and NAME are implemented for bind variables in this version" (10-16).
                 let (names, outputs, strange) = binds(text);
@@ -7885,11 +8575,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 items
             };
             if items.len() as i64 > area.most {
-                return wrong(format!("not supported: {} items for the descriptor {}, which has WITH MAX {} (Pro*COBOL Programmer's Guide 10.2, 10-10)", items.len(), key.1, area.most));
+                // SQL-02149 is of "more output items (or columns) than were allocated in the descriptor" (Database Error Messages 19,
+                // 154-7); of the bind variables of DESCRIBE INPUT no page says it.
+                if is_input {
+                    return wrong(format!("not supported: {} items for the descriptor {}, which has WITH MAX {} (Pro*COBOL Programmer's Guide 10.2, 10-10)", items.len(), key.1, area.most));
+                }
+                area.unsure = true;
+                return Ok(Some(TOO_FEW_ITEMS));
             }
             area.count = items.len() as i64;
             area.items = items;
-            Ok(())
+            area.unsure = false;
+            Ok(None)
         })();
         self.session.descriptors.insert(key, area);
         r

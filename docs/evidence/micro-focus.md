@@ -1528,8 +1528,8 @@ COBOL and Visual COBOL 2.3, with its updates, have `COMP`, `COMP-5` and `COMP-X`
 | Server Express 1.0 to 2.2 SP1 (cyadir) | default 2; 4, from 2.0 on also 5 (set by P64); "$SET: No" |
 | Server Express 4.0 SP2, 5.0 and 5.1 (cyadir, Japanese) | default 2; 4 or 5 (set by P64); not in `$SET`; the new syntax needs `INTLEVEL"4"` "or above"; `ARITHMETIC"TRUNC20"` needs 2, so that items of more than 18 digits cannot be used |
 | 2.1, 2.2, 2.2 Update 1 | default 2; 4 is support of numbers with many digits, beyond PIC 9(18); 5 (set by P64) and 6 are reserved; not in `$SET` |
-| 2.2 Update 2, 2.3, 2.3 Update 1 and 2 | default 7; only 7 can be set, any other value is ignored |
-| 3.0 and later | not for users; no values |
+| 2.2 Update 2, 2.3, 2.3 Update 1 and 2 | default 7; only 7 can be set, any other value is ignored; not in `$SET` |
+| 3.0 and later | not for users; no values, no `$SET` |
 
 - HRLHLHPDF40G: 38 digits for Micro Focus in 2.1 to 11.0; up to 3.0 INTLEVEL decides the maximum.
 - HRLHLHPDF40Q, X(n) of `COMP-5` and `COMP-X`:
@@ -1621,6 +1621,19 @@ Searched without result:
 
 - All HTML pages of `reference/micro-focus` for a full disk, in English and Japanese. No page of the copies here of COBOL 3.2 and 4.0.5, Personal COBOL 1.1, Net Express 4.0 to 5.1 and Server Express 2.2 SP1 and 5.0 to 6.0 names 9/007. The PDFs were not searched.
 - The web in English and Japanese: Google, DuckDuckGo and Yahoo! JAPAN gave the pages above; Bing asked for a captcha once and answered two other queries with the same pages. An article of the Micro Focus support site has the title "Job is failing with error code: 9/007" with "Disk space exhausted"; it was not opened. Pages of others which give 34 for a full disk are on IBM or on COBOL in general.
+
+<a id="mf-rest-of-area"></a>
+## Micro Focus: the record area after a shorter record
+
+`READ` calls the rest undefined: "The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement."
+
+- The sentence is in READ of Enterprise Developer 2.1 in English (HRLHLHPDFB02) and of Visual COBOL 2.3 Update 2 in Japanese (HRLHLHPDFB03, rule 3).
+- With `HOSTFD` its use is the point [UFI041](../unspecified-behaviour.md#registered-points). Without `HOSTFD` the rest is spaces (`run.files.rest-of-area`, evidence `open`).
+- What the area holds there is told by no page:
+  - READ of Net Express 6.0 (lhpdfb02, microfocus.com) has the same sentence; its RECORD clause (lhpdf40i) says nothing on it.
+  - fhorgs of Server Express tells spaces only for line sequential files.
+  - No example of the vendor with RECORD VARYING is in `reference/micro-focus`.
+  - The web, in English, Japanese and Chinese, with a browser (Brave and Yahoo! JAPAN answered; Google asked for a captcha, DuckDuckGo and Mojeek refused, Bing gave other subjects): the sample programs of simotime (cblv8001) and an article of zenn.dev (2520a84d392c8e) on records of variable length say nothing on the rest for Micro Focus, and pages of IBM call it undefined. Stack Overflow 27428872 and tek-tips 460816 and 691941 could not be read.
 
 <a id="mf-entcobol-directives"></a>
 ## Micro Focus: COBFSTATCONV, HOSTFD, INDD and OUTDD in the mainframe dialects

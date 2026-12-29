@@ -1827,10 +1827,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// An error of OpenESQL itself, whose page gives no SQLSTATE (SQLCODE Values,
-    /// hqm1742952528237). A program which only moves or passes the SQLCA as a whole goes on, with SQLSTATE,
-    /// and SQLERRMC where the page gives two texts, not known.
+    /// hqm1742952528237). The program goes on with SQLSTATE, and SQLERRMC where the page gives two texts, not known, and ends
+    /// where it looks at one. With TESTSQLSTATE the statement itself goes by SQLSTATE, and ends the program.
     pub(super) fn own_code(&self, s: &Sql<M::Place>, code: i32, message: &str) -> Done<Answer> {
-        if self.program.uses.state {
+        if s.open_esql.is_some_and(|o| o.test_sqlstate) {
             return wrong(format!("not supported: SQLSTATE after SQLCODE {code}, \"{message}\", for which the page gives no SQLSTATE (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text)));
         }
         // The page gives two texts for each of -19701 and -19702, and not which one comes when
@@ -1845,7 +1845,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let place = format!("not supported: SQLERRMC after SQLCODE {code}, for which the page gives two texts, {texts}, and not which one comes when (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text));
             match self.decide("USQ059") {
                 Ok(Decision::Accept { notice, .. }) => cobaltite_rules::unspecified::note(&notice),
-                decision if uses.message => return wrong(refused_at(decision, place)),
                 decision => message_not_known = Some(refused_at(decision, place)),
             }
         }
@@ -1907,13 +1906,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(())
     }
 
-    /// A program which reads SQLSTATE, or goes by it (TESTSQLSTATE), is refused before the driver
+    /// A program which goes by SQLSTATE (TESTSQLSTATE) is refused before the driver
     /// executes a dynamic statement which returns a result set (`columns`): its rows are discarded
     /// with SQLCODE +1 when there are any (EXECUTE IMMEDIATE, ezh1742952515167 of Visual COBOL
-    /// 12.0), and the page gives no SQLSTATE for that; whether there are any is only known after. One which
-    /// only moves or passes the SQLCA as a whole goes on, and SQLSTATE is not known there after such a +1.
+    /// 12.0), and the page gives no SQLSTATE for that; whether there are any is only known after. Any other
+    /// goes on, and SQLSTATE is not known after such a +1: it ends where it looks at it.
     fn rows_allowed(&self, s: &Sql<M::Place>, columns: usize) -> Done<()> {
-        if columns > 0 && (self.program.uses.state || s.open_esql.is_some_and(|o| o.test_sqlstate)) {
+        if columns > 0 && s.open_esql.is_some_and(|o| o.test_sqlstate) {
             return wrong(format!(
                 "not supported: SQLSTATE after a dynamic statement which returns a result set, whose rows are discarded with SQLCODE +1 when there are any, for which the page gives no SQLSTATE (ezh1742952515167 of Visual COBOL 12.0): {}",
                 short(&s.text)
@@ -1986,8 +1985,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The answer of EXECUTE IMMEDIATE and EXECUTE: as that of the same statement written in the
     /// program, but a result set which gave a row is discarded with SQLCODE +1 (EXECUTE IMMEDIATE,
-    /// ezh1742952515167 of Visual COBOL 12.0), for which the page gives no SQLSTATE, so that a
-    /// program which reads SQLSTATE or goes by it (TESTSQLSTATE) is refused before (`rows_allowed`). A result set of no
+    /// ezh1742952515167 of Visual COBOL 12.0), for which the page gives no SQLSTATE: it is not known then, and a
+    /// program which goes by it (TESTSQLSTATE) is refused before (`rows_allowed`). A result set of no
     /// row returns no rows, so that the statement is 0.
     fn dynamic_done(&mut self, s: &Sql<M::Place>, dynamic: &str, executed: odbc::Odbced<(Called, bool)>) -> Done<Answer> {
         let w = words(dynamic);
@@ -1998,7 +1997,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.after_written(&w, executed.as_ref().map(|(c, _)| (c.no_data, c.rows)));
         }
         match executed {
-            // A program which reads SQLSTATE was refused before (`rows_allowed`). The warnings of
+            // A program which goes by SQLSTATE was refused before (`rows_allowed`). The warnings of
             // the call are as for another statement; the code is +1 either way.
             Ok((c, true)) => {
                 let mut answer = self.called(s, Ok(c), None)?;
@@ -2208,8 +2207,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// SQLSTATE 01004, "String data, right truncated" (The SQLCA Data Structure, iaf1742952518103 of
     /// Visual COBOL 12.0; SQLSTATE 値, HRDBRHESQL16 of 11.0; SQLCODE +1 for class 01, fne1742952527671).
     /// The points USQ084, another warning or SQLCODE of the statement besides, as no page says which
-    /// one then comes, and USQ083, a program which reads SQLERRMC, whose message for 01004 is that
-    /// of the driver, which here was not asked.
+    /// one then comes, and USQ083, SQLERRMC, whose message for 01004 is that of the driver, which here
+    /// was not asked: it is not known, and a program which looks at it ends there.
     fn with_cut(&self, s: &Sql<M::Place>, answer: &mut Answer) -> Done<()> {
         let text = short(&s.text);
         if answer.ending.code != 0 || !answer.ending.warnings.is_empty() {
@@ -2226,11 +2225,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let place = format!(
                 "not supported: SQLERRMC after a value cut to fit its host variable, SQLSTATE 01004, whose message is that of the driver (fne1742952527671 of Visual COBOL 12.0), which here does not cut it and gives none, and no page gives a message of OpenESQL for it: {text}"
             );
-            let why = refused_at(self.decide("USQ083"), place);
-            if uses.message {
-                return wrong(why);
-            }
-            message_not_known = Some(why);
+            message_not_known = Some(refused_at(self.decide("USQ083"), place));
         }
         answer.ending = Ending { code: 1, state: Some("01004".into()), warnings: vec![1], message_not_known, ..answer.ending.clone() };
         Ok(())
