@@ -313,8 +313,17 @@ class Results(unittest.TestCase):
         self.assertIn("did not come to its end", p.results([], [])[0][0])
         self.assertIn("only a part", p.results([self.end.replace("9 s", "9 s, not a whole run")], [])[0][0])
 
-    def test_the_commits_and_the_list_in_a_repository(self):
-        head = "# a comment\n"
+    def test_old_branches_are_forgiven_untold_changes_only(self):
+        lines, commits = [self.line("crates/a/tests/a.rs::one#01")], [("1" * 40, "x", True)]
+        wrong, known = p.results([*lines, self.end], commits, True)
+        self.assertEqual(wrong, [])
+        self.assertEqual(known[0], "crates/a/tests/a.rs::one#01 (MF): output changed: 0 aa - - -> 0 bb - -")
+        self.assertIn("did not come to its end", p.results(lines, commits, True)[0][0])
+        self.assertIn("only a part", p.results([self.end.replace("9 s", "9 s, not a whole run")], commits, True)[0][0])
+        self.assertIn("the reason is missing", p.results([self.end], [("1" * 40, "Changed-results: MF", True)], True)[0][0])
+
+    def in_a_repository(self, test):
+        """`test` gets commit(message, text, path), which gives the hash; the list has two programs in `main`."""
         with tempfile.TemporaryDirectory() as folder:
             before = os.getcwd()
             os.chdir(folder)
@@ -328,40 +337,95 @@ class Results(unittest.TestCase):
                     p.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", message)
                     return p.git("rev-parse", "HEAD").strip()
 
-                def told(base):
-                    change = p.Change(base)
-                    return [(m.split("\n")[0], own) for _, m, own in p.commits_since(p.list_commit(change.head), change.head, change.base)], p.list_checks(change)
-
                 p.git("init", "-q", "-b", "main")
-                root = commit("before the list")
-                p.git("checkout", "-qb", "old")
-                commit("an old branch", "x", "crates/a/src/a.rs")
-                p.git("checkout", "-q", "main")
-                made = commit("the first list", head + "01\t0 aa - -\n02\t0 aa - -\n")
-                self.assertEqual(told(root), ([], []), "the first list replaces none")
-                on_main = commit("on main")
-                # A branch from before the list counts after its merge.
-                p.git("-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-ff", "-m", "merged", "old")
-                self.assertEqual(p.list_commit("HEAD"), made)
-                self.assertEqual(sorted(told(on_main)[0]), [("an old branch", True), ("merged", True), ("on main", False)])
-                base = p.git("rev-parse", "HEAD").strip()
-                # A line written by hand makes no list.
-                commit("by hand", head + "01\tvaries - - - a pipe\n02\t0 aa - -\n")
-                self.assertEqual(p.list_commit("HEAD"), made)
-                self.assertEqual(told(base)[1], [])
-                # A list of the branch does, and is refused, also with a line by hand after it.
-                own = commit("a list of its own", head + "01\tvaries - - - a pipe\n02\t0 bb - -\n")
-                commit("by hand again", head + "01\tvaries - - - a pipe\n02\t0 bb - -\n03\tvaries - - - a pipe\n")
-                self.assertEqual(p.list_commit("HEAD"), own)
-                self.assertEqual(len(told(base)[1]), 1)
-                self.assertIn(own[:9], told(base)[1][0])
-                for text in ("01\tvaries - - -\n02\t0 bb - -\n", "02\t0 bb - -\n"):
-                    self.assertTrue(p.replaces_list("01\t0 aa - -\n02\t0 bb - -\n", text), text)
-                # That of a batch is taken, and what was told before it is not counted any more.
-                commit("the batch\n\nResults-of-batch: 7", head + "01\t0 cc - -\n")
-                self.assertEqual(told(base), ([], []))
+                test(commit)
             finally:
                 os.chdir(before)
+
+    LIST = "# a comment\n01\t0 aa - -\n02\t0 aa - -\n"
+    BY_HAND = "# a comment\n01\tvaries - - - a pipe\n02\t0 aa - -\n"
+    ANEW = "# a comment\n01\t0 cc - -\n"
+
+    def test_the_commits_since_the_list(self):
+        def test(commit):
+            commit("before the list")
+            p.git("checkout", "-qb", "old")
+            commit("an old branch", "x", "crates/a/src/a.rs")
+            p.git("checkout", "-q", "main")
+            made = commit("the first list", self.LIST)
+            on_main = commit("on main")
+            # A branch from before the list counts after its merge.
+            p.git("-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-ff", "-m", "merged", "old")
+            self.assertEqual(p.list_commit("HEAD", on_main), made)
+            since = [(m.split("\n")[0], own) for _, m, own in p.commits_since(made, "HEAD", on_main)]
+            self.assertEqual(sorted(since), [("an old branch", True), ("merged", True), ("on main", False)])
+        self.in_a_repository(test)
+
+    def test_a_line_by_hand_is_told_and_shown(self):
+        def test(commit):
+            made = commit("the first list", self.LIST)
+            # Neither the subject, nor another key, nor a line without a reason tells it.
+            commit("01 varies\n\nChanged-results: 02: a pipe\nChanged-results: 01:", self.BY_HAND)
+            self.assertEqual(p.list_commit("HEAD", made), made)
+            wrong, known = p.list_checks(p.Change(made))
+            self.assertEqual((len(wrong), known), (1, []))
+            self.assertIn("01 is not compared any more, as a line by hand says that it varies: a pipe. Tell it", wrong[0])
+            sha = commit("told\n\nChanged-results: 01: a pipe")
+            wrong, known = p.list_checks(p.Change(made))
+            self.assertEqual(wrong, [])
+            self.assertEqual(len(known), 1)
+            self.assertIn(f"varies: a pipe (told by {sha[:9]})", known[0])
+            # One of the base is no concern of the branch, nor does the base tell a line of the branch.
+            self.assertEqual(p.list_checks(p.Change(sha)), ([], []))
+            commit("another", self.BY_HAND.replace("02\t0 aa - -", "02\tvaries - - - a clock"))
+            self.assertEqual(len(p.list_checks(p.Change(sha))[0]), 1)
+        self.in_a_repository(test)
+
+    def test_only_a_batch_makes_the_list(self):
+        for text in ("01\tvaries - - -\n02\t0 bb - -\n", "02\t0 bb - -\n"):
+            self.assertTrue(p.replaces_list("01\t0 aa - -\n02\t0 bb - -\n", text), text)
+
+        def test(commit):
+            base = commit("the first list", self.LIST)
+
+            def judged(message, *more):
+                p.git("checkout", "-q", "--detach", base)
+                sha = commit(message, self.ANEW)
+                for text in more:
+                    commit("more", text)
+                return sha, p.list_checks(p.Change(base)), p.list_checks(p.Change(base), True)
+
+            sha, alone, batch = judged("x\n\nResults-of-batch: 7")
+            self.assertEqual((len(alone[0]), alone[1], batch[0]), (1, [], []))
+            self.assertIn(sha[:9], alone[0][0])
+            self.assertIn(f"{sha[:9]} makes this list anew, as that of a batch: x", batch[1][0])
+            # Also with a line by hand after it, which is judged by itself.
+            self.assertEqual(len(judged("x", self.ANEW + "03\tvaries - - - a pipe\n")[2][0]), 2)
+            for message in ("x", "x\n\nno Results-of-batch: here", "x\n\nResults-of-batch:"):
+                self.assertEqual(len(judged(message)[2][0]), 1, message)
+            # A commit which changes more than the list is none of a batch.
+            p.git("checkout", "-q", "--detach", base)
+            os.makedirs("crates/a/src")
+            with open("crates/a/src/a.rs", "w", encoding="utf-8") as f:
+                f.write("x")
+            commit("x\n\nResults-of-batch: 7", self.ANEW)
+            self.assertEqual(len(p.list_checks(p.Change(base), True)[0]), 1)
+        self.in_a_repository(test)
+
+    def test_a_list_taken_back_hides_nothing(self):
+        def test(commit):
+            base = commit("the first list", self.LIST)
+            commit("a change\n\nChanged-results: a.rs::one: why")
+            commit("a list of its own", self.ANEW)
+            self.assertEqual(len(p.list_checks(p.Change(base))[0]), 1)
+            p.git("checkout", base, "--", p.RESULTS)
+            commit("taken back")
+            self.assertEqual(p.list_checks(p.Change(base)), ([], []))
+            for more in (None, self.BY_HAND):
+                commit("Changed-results: 01: a pipe", more)
+                since = p.commits_since(p.list_commit("HEAD", base), "HEAD", base)
+                self.assertEqual(p.results([self.line("crates/a/tests/a.rs::one#01"), self.end], since)[0], [])
+        self.in_a_repository(test)
 
     def test_what_a_program_does_depends_on_code(self):
         for path in ("crates/a/src/a.rs", "crates/a/kg/Cobol.kg", "crates/a/directives/MF.toml", "apps/a/build.rs", "Cargo.lock"):

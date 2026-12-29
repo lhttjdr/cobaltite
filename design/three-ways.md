@@ -79,7 +79,10 @@ The test itself does not, as a change can be meant. `tools/dev/precheck.py resul
 - unless each change is told by a commit since the one which made the list, in a line `Changed-results: <name>, …: <why, or the page of the guide>`. A name is whole: a dialect with all its versions (`MF`) or one version, a file, or a test, with or without the folders before it.
 - for a line without a reason in a commit of the branch. One of an earlier commit cannot be corrected any more, and counts.
 - when the test did not come to its end, or ran a part.
-- when a commit of the branch makes the list anew, as it would tell nobody then. `precheck.py text` fails for it too. Lines `varies` are no new list, and a commit with the line `Results-of-batch: <batch>` is that of a batch.
+- when a commit of the branch makes the list anew, as it would tell nobody then. Only with the option `--batch` is the commit of a batch taken: it changes nothing but the list and has the line `Results-of-batch: <batch>`. It is always shown. A branch takes a list back with `git checkout <base> -- <list>`; what it told before still counts.
+- for a line `varies` added since the base, unless a commit of the branch tells it: `Changed-results: <key of the line>: <why>`. It is always shown, as the program is not compared any more.
+
+`precheck.py text` fails for the last two as well, without a run.
 
 What is told is shown with its commit. Below a dialect, and below a name which only a commit before the branch told, stand the programs: they can have changed again.
 
@@ -92,7 +95,16 @@ COBALTITE_RUN_RESULTS=1 cargo test --locked -p cobaltite-cli --test three_ways r
 python3 tools/dev/precheck.py results main < results.log
 ```
 
-The full test has run the first command already; what it wrote for `three_ways` serves the second one, which needs no cargo. What it names is a defect of the merge, or is told in a further commit. When it passes and the full test is green, the new list, `target/tmp/run-results.tsv` of that test, is committed:
+The full test has run the first command already; what it wrote for `three_ways` serves the second one, which needs no cargo. What it names is a defect of the merge, or is told in a further commit.
+
+Branches from before this check have no lines `Changed-results:`, so what they meant comes out as untold. For a batch with such branches:
+
+1. `precheck.py results main --old-branches` only shows the untold changes. It still fails for a run without its end or of a part, a line without a reason, and a list or a line `varies` which a branch made.
+2. Read what it shows program by program, and give each change to the task which made it. One which belongs to none is a defect of the merge.
+3. Tell them in one commit, by file or test and with the reason. A dialect alone (`MF`) would cover also what nobody looked at.
+4. Run `precheck.py results main` without the option. It has to pass before the list is replaced.
+
+If code is corrected after the full test, `results_of_run` runs again and is judged again, and the list comes from that run. When it passes and the full test is green, the new list, `target/tmp/run-results.tsv` of that test, is committed; `--batch` is given to a check of the tree from then on:
 
 ```
 cp <target>/tmp/run-results.tsv apps/cobaltite-cli/tests/three_ways/results.tsv

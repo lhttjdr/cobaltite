@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# precheck.sh [--no-tests] [<base>]
+# precheck.sh [--no-tests] [--batch] [<base>]
 #
 # What a review would return and a machine can find, before a commit goes to review. It looks at the
 # commits since <base> (default main; for a branch cut from a batch, the commit it was cut from), and
@@ -20,15 +20,23 @@
 #            apps/cobaltite-cli/tests/three_ways/results.tsv, or which does not run any more, has to be told in a commit message since
 #            that list was made, in one line, with whole names:
 #              Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
-#            Only the full test of a batch makes that list (design/three-ways.md, section 5). Programs with EXEC SQL, CICS or DL/I are
+#            Only the full test of a batch makes that list; with --batch its commit is taken, and shown (design/three-ways.md, section 5). Programs with EXEC SQL, CICS or DL/I are
 #            not in it: what a change does to them is not seen here, and their own tests have to run.
 #   tests    the changed test files, and the unit tests of the changed crates; --no-tests leaves them out
 #
 # The block at its end goes into the report: the commit, the state of each step and the counts of the tests. Behind it
-# stands what to look at again, which is no failure: the rows of design/cases whose diagram changed.
+# stands what to look at again, which is no failure: the rows of design/cases whose diagram changed, and the programs which
+# a line by hand takes out of the comparison.
 set -uo pipefail
 tests=1
-if [ "${1:-}" = --no-tests ]; then tests=0; shift; fi
+batch=()
+while :; do
+  case "${1:-}" in
+    --no-tests) tests=0; shift ;;
+    --batch) batch=(--batch); shift ;;
+    *) break ;;
+  esac
+done
 case "${1:-}" in -*) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0" >&2; exit 2 ;; esac
 base=${1:-main}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -108,7 +116,7 @@ results() {
   env -u COBALTITE_THREE_WAYS COBALTITE_RUN_RESULTS=1 "${cargo[@]}" test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture >"$out/results.log" 2>&1
   local code=$?
   if [ $code != 0 ] || ! grep '^run results: [^t]' "$out/results.log" >>"$out/counts"; then tail -n 30 "$out/results.log"; return 1; fi
-  python3 "$here/precheck.py" results "$base" <"$out/results.log" >"$out/changed"
+  python3 "$here/precheck.py" results "$base" "${batch[@]}" <"$out/results.log" >"$out/changed"
   code=$?
   # Those told, with the programs below a name which does not say which.
   awk '/^run gives another result, as told/ { t = 1; print; next } t && /^  / { print; next } { t = 0 }' "$out/changed" >>"$out/counts"
@@ -117,7 +125,7 @@ results() {
 }
 
 step commit committed
-step text python3 "$here/precheck.py" text "$base"
+step text python3 "$here/precheck.py" text "$base" "${batch[@]}"
 # The machine from which the pool is used does not compile: only the steps without cargo run there.
 if [ -e "$HOME/.cobaltite/ec2/pool.sh" ]; then
   echo "precheck: this machine does not compile; for check, clippy, rules and tests: tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh" >&2
@@ -130,7 +138,7 @@ elif step check check; then
   if [ $tests = 1 ]; then step tests changed_tests; fi
 fi
 # The notes are made before the block, which must not say ok without them.
-if ! python3 "$here/precheck.py" notes "$base" >"$out/again" 2>"$out/notes"; then
+if ! python3 "$here/precheck.py" notes "$base" "${batch[@]}" >"$out/again" 2>"$out/notes"; then
   failed+=(notes); report+=("notes FAILED")
   tail -n 20 "$out/notes"
 fi

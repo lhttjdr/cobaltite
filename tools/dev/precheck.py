@@ -1,4 +1,6 @@
-"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates <base>
+"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates <base> [--batch] [--old-branches]
+
+--batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown.
 
 Everything is told of the difference between HEAD and its merge base with <base>, so what
 was there before is never reported. The tests are in precheck_test.py.
@@ -492,10 +494,10 @@ def form_changes(change):
 # ---- all of the text ----
 
 
-def text_checks(change):
+def text_checks(change, is_batch=False):
     out = languages(change)
     out += form_checks(change)
-    out += list_checks(change)
+    out += list_checks(change, is_batch)[0]
     for path in change.files:
         if path.startswith("docs/") and path.endswith(".md"):
             out += docs_text(path, change.old(path), change.new(path), change.added.get(path, set()))
@@ -597,21 +599,52 @@ def replaces_list(before, after):
     return bool(before.keys() - after.keys()) or any(before.get(k) != r and not re.match(r"varies - - - \S", r) for k, r in after.items())
 
 
-def list_commit(head):
-    """The commit which made the list of `head`; lines written by hand make none."""
+def list_commit(head, base=None):
+    """The commit which made the list of `head`; lines written by hand make none. If a branch since `base` made one and took it
+    back, the list is that of the base, and what the branch told before still counts."""
+    if base and not replaces_list(show(base, RESULTS), show(head, RESULTS)):
+        head = base
     commits = git("log", "--format=%H", head, "--", RESULTS).split()
     return next((c for c in commits if replaces_list(show(f"{c}^", RESULTS), show(c, RESULTS))), None)
 
 
-def list_checks(change):
-    """A branch with a list of its own would tell nobody what it changed."""
-    if not change.old(RESULTS) or change.old(RESULTS) == change.new(RESULTS):
-        return []
-    sha = list_commit(change.head)
-    if sha is None or sha not in git("rev-list", f"{change.base}..{change.head}").split() or OF_BATCH in git("log", "-1", "--format=%B", sha):
-        return []
-    return [f"{RESULTS}: {sha[:9]} makes this list anew, which only the full test of a batch does (its commit has a line `{OF_BATCH} <batch>`);"
-            f" take it back: git checkout {change.base[:9]} -- {RESULTS}"]
+def is_of_batch(sha):
+    """Whether a commit says in a line of its own that it is that of a batch, and changes nothing but the list."""
+    message = git("log", "-1", "--format=%B", sha)
+    return (any(re.fullmatch(rf"{OF_BATCH} \S.*", line.rstrip()) for line in message.splitlines())
+            and git("diff", "--name-only", f"{sha}^", sha).split() == [RESULTS])
+
+
+def list_checks(change, is_batch=False):
+    """What to correct and what to show of the list: a branch with one of its own would tell nobody what it changed, and a program which
+    varies is not compared any more. `is_batch`: whether the caller expects the commit of a batch."""
+    old, new = change.old(RESULTS), change.new(RESULTS)
+    if not old or old == new:
+        return [], []
+    wrong, known = [], []
+    own = git("rev-list", f"{change.base}..{change.head}").split()
+    told = {}
+    for sha in own:
+        for name, has_reason in told_results(git("log", "-1", "--format=%B", sha)):
+            if has_reason:
+                told.setdefault(name, sha[:9])
+    before = results_of(old)
+    for key, result in results_of(new).items():
+        if not (m := re.match(r"varies - - - (\S.*)", result)) or before.get(key) == result:
+            continue
+        line = f"{RESULTS}: {key} is not compared any more, as a line by hand says that it varies: {m[1]}"
+        if key in told:
+            known.append(f"{line} (told by {told[key]})")
+        else:
+            wrong.append(f"{line}. Tell it in a commit message in one line: {TOLD} {key}: <why>")
+    sha = list_commit(change.head, change.base)
+    if sha in own:
+        if is_batch and is_of_batch(sha):
+            known.append(f"{RESULTS}: {sha[:9]} makes this list anew, as that of a batch: {git('log', '-1', '--format=%s', sha).strip()}")
+        else:
+            wrong.append(f"{RESULTS}: {sha[:9]} makes this list anew, which only the full test of a batch does (a commit of this file alone, with a line"
+                         f" `{OF_BATCH} <batch>`, checked with --batch); take it back: git checkout {change.base[:9]} -- {RESULTS}")
+    return wrong, known
 
 
 def commits_since(listed, head, base):
@@ -640,8 +673,9 @@ def is_named(name, program, dialect):
     return dialect == name or dialect.startswith(name + ":") or any(w == name or w.endswith("/" + name) for w in whole)
 
 
-def results(lines, commits):
-    """What to correct and what to tell, of what the test results_of_run wrote. `commits`: as commits_since gives them."""
+def results(lines, commits, old_branches=False):
+    """What to correct and what to tell, of what the test results_of_run wrote. `commits`: as commits_since gives them. `old_branches`: a
+    change which no commit tells is only shown, as branches from before this check do not tell theirs; all else fails as ever."""
     lines = [line.rstrip("\n") for line in lines]
     wrong = []
     # Without its last line nothing was compared, which is not the same as no change.
@@ -668,14 +702,15 @@ def results(lines, commits):
             told.setdefault(by, Counter())[f"{program.split('#')[0]} ({dialect})"] += 1
         else:
             untold.setdefault((program.split("#")[0], dialect), []).append((program, parts, old, new))
+    known = []
+    to = known if old_branches else wrong
     for (place, dialect), all_of in sorted(untold.items()):
         program, parts, old, new = all_of[0]
         more = f" and {len(all_of) - 1} more of it" if len(all_of) > 1 else ""
-        wrong.append(f"{program} ({dialect}){more}: {parts} changed: {old} -> {new}")
+        to.append(f"{program} ({dialect}){more}: {parts} changed: {old} -> {new}")
     if untold:
-        wrong.append(f"run gives another result for {sum(map(len, untold.values()))} programs. If it is meant, tell in the guide who is affected, and in a"
+        to.append(f"run gives another result for {sum(map(len, untold.values()))} programs. If it is meant, tell in the guide who is affected, and in a"
                      f" commit message in one line: {TOLD} <dialect, file or file::test>, ...: <why, or the page of the guide>")
-    known = []
     for (name, sha, is_own), places in told.items():
         known.append(f"run gives another result, as told: {places.total()} programs of {name} ({sha}{'' if is_own else ', before this branch'})")
         # A dialect says nothing of which programs; nor does a name which an earlier commit told say that this change is the same.
@@ -708,19 +743,25 @@ def crates(change, tracked):
 
 
 def main():
-    what, base = sys.argv[1:3]
+    what, base, *options = sys.argv[1:]
+    if set(options) - {"--batch", "--old-branches"}:
+        sys.exit(__doc__)
+    is_batch = "--batch" in options
     change = Change(base)
     if what == "text":
-        found = text_checks(change)
+        found = text_checks(change, is_batch)
     elif what == "notes":
-        print(*notes(change), sep="\n")
+        print(*notes(change), *list_checks(change, is_batch)[1], sep="\n")
         return
     elif what == "code":
         print("\n".join(p for p in git("diff", "--name-only", change.base, change.head).splitlines() if is_code(p)))
         return
     elif what == "results":
-        found, known = results(sys.stdin, commits_since(list_commit(change.head), change.head, change.base))
-        found += list_checks(change)
+        found, known = results(sys.stdin, commits_since(list_commit(change.head, change.base), change.head, change.base),
+                               "--old-branches" in options)
+        wrong, shown = list_checks(change, is_batch)
+        found += wrong
+        known += shown
         print(*known, sep="\n", end="\n" if known else "")
     elif what == "clippy":
         found = clippy(sys.stdin, change.added, change.new)
