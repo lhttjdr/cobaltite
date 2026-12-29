@@ -17,7 +17,7 @@ Related: [behaviour no manual settles](../unspecified-behaviour.md) · [`INITIAL
 | `GC` and the other standards of GnuCOBOL | allowed | allowed | cobc 3.2, measured without `-debug` |
 
 - The value counts where a statement needs the length of the group, or uses the table as a whole: `MOVE`, `DISPLAY`, a comparison, `STRING`, `UNSTRING` and `INSPECT` of it, `FUNCTION LENGTH`, `INITIALIZE`, `CALL BY CONTENT`, `WRITE`, `REWRITE` and `RELEASE` without `FROM`, `SEARCH`, `SORT` of the table, and the subscript `ALL`.
-- `JSON GENERATE`, `JSON PARSE`, `XML GENERATE` and `XML PARSE` check the length of their group in the same way. A table in the group which is not at its end is not yet checked against the first number of `OCCURS`, only against the second.
+- `JSON GENERATE`, `JSON PARSE`, `XML GENERATE` and `XML PARSE` check the length of their group in the same way. For `MF` the first three check each table which they use, also one which is not at the end of the group ([JSON and XML](json-tables.md)).
 - These need no valid number before them:
   - `CALL BY REFERENCE` with the group: the program which is called gets the whole storage, and can set the number (HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, p. 206). For `IBM` only if nothing follows the group in its record. For `MF` this also holds with `ODOSLIDE` and items behind the group; but an argument which itself is behind the table, with `ODOSLIDE`, needs a valid number, as its place follows from it.
   - `ADDRESS OF` the group.

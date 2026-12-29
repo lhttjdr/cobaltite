@@ -607,7 +607,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 十六进制字面量的 `CALL` | 没有程序 | 它所指的程序或例程 |
 | 每个对象或每次调用各有一份的数据项上的 `STATIC`（Micro Focus） | 不说明 | `unknown` 中有 `static` |
 
-格式 22 的读取程序不认识 `unknown` 的这些值：语句的 `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`，以及 `DataItem` 的 `static`。不看它们，不可知的边就像不存在的边。
+格式 22 的读取程序不认识 `unknown` 的这些值：语句的 `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript`，以及 `DataItem` 的 `static`。不看它们，不可知的边就像不存在的边。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)

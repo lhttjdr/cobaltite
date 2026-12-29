@@ -959,7 +959,7 @@ What the analysis cannot know is said so, never guessed.
 | `CALL` of a hexadecimal literal | no program | the program or routine it names |
 | `STATIC` on an item of which each object or call has a copy (Micro Focus) | nothing told | `static` in `unknown` |
 
-A reader of format 22 does not know these values of `unknown`: `abend`, `abend-program`, `handle-condition`, `handle-label`, `inherited-data`, `member`, `option` and `pointer` of a statement, and `static` of a `DataItem`. If it does not look at them, an edge which is not known looks like one that is not there.
+A reader of format 22 does not know these values of `unknown`: `abend`, `abend-program`, `handle-condition`, `handle-label`, `inherited-data`, `member`, `option`, `pointer` and `subscript` of a statement, and `static` of a `DataItem`. If it does not look at them, an edge which is not known looks like one that is not there.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

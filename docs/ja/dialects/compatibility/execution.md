@@ -468,7 +468,8 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
 - `OCCURS DEPENDING ON` のある表の後の項目：
   - 省略値の `NOODOSLIDE` では、`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` はそのような項目のある集団項目を受け付けます。表は実際にある出現だけになり、後の項目はすべての出現の領域の後にあるままです（Enterprise Developer 2.1 の HRLHLHPDF40F）。`ODOSLIDE` では出現のすぐ後にあります。Java はこれにまだ対応していません。
   - 出現の数は `OCCURS` の integer-1 から integer-2 まででなければなりません（同じページの一般規則 4b）。`1 TO` では、チュートリアルのとおり 0 でもかまいません（abk1742952287635）。それ以外の数では、実行がその文で終わります。[プログラムへの影響](../../using/json-tables.md)。
-  - `ODOSLIDE` がなければ、`DEPENDING ON` のある表を中に持つ表は拒否します（GUID-C0AA0079）。`MOVE` などほかの文での集団項目全体も、HRLHLHPDF40F にその長さの規則が二つあるため拒否します。
+  - `ODOSLIDE` がなければ、`DEPENDING ON` のある表を中に持つ表は拒否します（GUID-C0AA0079）。
+  - `MOVE` などほかの文では、`NOODOSLIDE` で表の後に項目がある集団項目はすべての反復を持ちます（[影響を受けるプログラム](../../using/occurs-count.md)）。
   - 受け取り項目、`COUNT` の項目、テキストのどれかが、表に今はない出現の領域にあると、実行が終わります。その領域が集団項目の一部かどうかを述べるページがないためです（`UXJ031`）。
 - `JSON PARSE` はプログラムの実行時に、英数字項目への ASCII 以外の文字を拒否します。そこでのコードページを述べるページがないためです（`UXJ029`）。`--unspecified UXJ029=unguaranteed` はソースのエンコーディングで入れます。
 - `JSON GENERATE` はプログラムの実行時に次を拒否します：何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。

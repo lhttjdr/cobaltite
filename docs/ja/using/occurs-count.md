@@ -17,7 +17,7 @@
 | `GC` と GnuCOBOL のほかの標準 | 使える | 使える | cobc 3.2、`-debug` なしで実測 |
 
 - 値を見るのは、文が集団項目の長さを必要とするとき、または表を全体として使うときです：`MOVE`、`DISPLAY`、比較、それを送り出す `STRING` と `UNSTRING`、`INSPECT`、`FUNCTION LENGTH`、`INITIALIZE`、`CALL BY CONTENT`、`FROM` のない `WRITE`、`REWRITE`、`RELEASE`、`SEARCH`、表の `SORT`、添字 `ALL`。
-- `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` は、その集団項目の長さを同じように調べます。集団項目の終わりにない表は、`OCCURS` の最初の数ではまだ調べず、2 番目の数だけで調べます。
+- `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` は、その集団項目の長さを同じように調べます。`MF` では、初めの 3 つの文は使うどの表も調べ、集団項目の終わりにない表も調べます（[JSON と XML](json-tables.md)）。
 - 次のものは、その前に正しい回数を必要としません：
   - 集団項目の `CALL BY REFERENCE`。呼ばれるプログラムは記憶域の全体を受け取り、回数を設定できます（HRLHLHPDF804、Enterprise COBOL 6.4 Language Reference、p. 206）。`IBM` では、レコードの中で集団項目の後に何もない場合だけです。`MF` では、`ODOSLIDE` を指定して集団項目の後に項目がある場合も同じです。ただし `ODOSLIDE` では、表の後ろにある引数そのものには正しい回数が必要です。その位置が回数で決まるからです。
   - 集団項目の `ADDRESS OF`。

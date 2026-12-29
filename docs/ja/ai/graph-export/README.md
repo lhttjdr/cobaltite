@@ -607,7 +607,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | 16 進リテラルの `CALL` | プログラムがない | それが指すプログラムまたはルーチン |
 | オブジェクトや呼び出しごとにコピーがある項目の `STATIC`（Micro Focus） | 何も示さない | `unknown` に `static` |
 
-形式 22 を読むプログラムは、`unknown` の次の値を知らない：文の `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer` と、`DataItem` の `static`。見なければ、分からない辺が、ない辺と同じに見える。
+形式 22 を読むプログラムは、`unknown` の次の値を知らない：文の `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript` と、`DataItem` の `static`。見なければ、分からない辺が、ない辺と同じに見える。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)
