@@ -37,7 +37,7 @@ Lines are those of the commit which this page was written on. "Needs" is what th
 | `shared.rs` 288 `bytes`, 334 `meet`, 339 `can_share`, 349 `can_share_bits`, 367 `is_elsewhere` | the pairs of URR061 | possibly | the base of the new module |
 | `shared.rs` 372 `is_certain` | Java: no question at run time | certainly | right |
 | `shared.rs` 380 `keep_possible` | which pairs are asked at run time | certainly not | drops an own item against a parameter unless it is GLOBAL, EXTERNAL or its address is taken here (SHS-001 to 005) |
-| `shared.rs` 407 `check_shared`, `pairs` | which operands are compared, and when | | INSPECT TALLYING within one phrase (SHS-014 to 016); no SET (SHS-019); finds operands which control does not come to (SHS-058 to 065) |
+| `shared.rs` 407 `check_shared`, `pairs` | which operands are compared, and when | | INSPECT TALLYING within one phrase (SHS-014 to 016); no SET (SHS-019); stops for operands which are not there and which control does not come to (SHS-058 to 061, 065, 093) |
 | `held.rs` 19 `overlap`, 26 `can_share`, 31 `moves_with` | hold an operand | possibly | right |
 | `held.rs` 176 `shares` | refuse a statement | certainly | takes two parameters for two items, and two other addresses for one (SHS-014, 017) |
 | `statements.rs` 3398 `overlaps` | ACCEPT FROM ENVIRONMENT: what stays undefined | certainly not, else by bytes at run time | the whole table for one element (SHS-037) |
@@ -158,24 +158,34 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 
 ### When a pair is asked
 
-**An operand which control does not come to is no operand of that execution.** It is not looked for, so it cannot stop the run with "has no address", a wrong subscript or a missing argument, and it is in no pair. This is the rule of CALLS-1106 for a STRING without a pair, and it holds with one.
+**At the start of the statement every pair is asked whose two places can be found. A pair with a place which cannot be found waits for its turn, and such a place is reported only there.**
 
-`Operation::Shares` finds both places of each pair at the start of the statement today. So the moment of a pair follows from its later operand, with `Late` (`first`: the turn at which the first place is found, `second`: the turn at which the pair is asked):
+- A place cannot be found when its item of LINKAGE has no address, its argument was left out, or a subscript or a part is out of range.
+- The pages speak of the operands of the statement and do not except those which control does not come to: "If identifier-1 or identifier-2 occupies the same storage area as identifier-3 or identifier-4, undefined results will occur" (Enterprise COBOL 6.4, PDF p. 487). So two operands which are found and share a byte stop the run, also when the statement would not have come to one of them (SHS-062, 063).
+- An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093).
 
-| Statement | Asked at the start | Asked at a turn |
-| --- | --- | --- |
-| MOVE, INITIALIZE, WRITE, REWRITE and RELEASE with FROM | all, but for a receiver which an earlier one numbers, as now | |
-| INSPECT | all: every operand is read before anything is compared | |
-| ADD, SUBTRACT, MULTIPLY, DIVIDE, COMPUTE without ON SIZE ERROR | as MOVE: a size error ends the run | |
-| The same with ON SIZE ERROR | none | turn n is receiver n; `first: Some(n)`, `second: n`. A value with a size error has no turns (SHS-061) |
-| STRING | POINTER with INTO | turn n is item n: the item and its delimiter with INTO and with POINTER; `first: Some(n)`, `second: n`. After an overflow, or with a POINTER outside INTO, no turn comes (SHS-058, 059, 062, 065) |
-| UNSTRING | the sender and the delimiters with POINTER | turn n is receiver n with its DELIMITER IN and COUNT IN: each with the sender, the delimiters, POINTER and TALLYING. The sender and the delimiters with TALLYING, and POINTER with TALLYING, are of turn 0 (SHS-060, 063) |
-| READ and RETURN with INTO | an item of the program's own | an item of LINKAGE: right before the move of the record, which there is not at the end of the file (SHS-064) |
-| SET | none | right before its own operation, see section 8 |
+`Operation::Shares` finds both places of each pair at the start today, and stops where one is not there. What changes:
 
-- An operand of a value whose place an earlier receiver changes has to be found before that receiver: `first: None`, as now. It is then found also where ON SIZE ERROR keeps control from it (section 13).
-- Nothing which a program shows, writes or gives back tells whether STRING, UNSTRING or READ stopped at the start or at a turn, as the run ends there. The guide says now that a statement stops before it changes anything, with two exceptions; it gets these.
-- `string` and `unstring` of the interpreter, and `string` and `unstring` of `emit.rs`, call their `shares_late` at the start of each turn. Java writes the test at the start of each item in `string_by_items`, which it takes already for operands that can touch INTO, and in the branch of each receiver of UNSTRING.
+- **`Operation::Shares` never reports a place.** It asks what it can find. Of the rest it keeps the pairs which have a turn, and the use of the operand reports the place, with the text of today.
+- `Pair` gets `turn: Option<usize>`, where the pair is asked if it was not at the start:
+
+  | Statement | Turn of a pair which waits |
+  | --- | --- |
+  | STRING | item n, for the item and its delimiter with INTO and with POINTER. After an overflow, or with a POINTER outside INTO, no turn comes |
+  | UNSTRING | receiver n, for it, its DELIMITER IN and COUNT IN with the sender, the delimiters, POINTER and TALLYING |
+  | READ and RETURN with INTO | right before the move of the record, which there is not at the end of the file |
+  | Arithmetic | receiver n; REMAINDER is the second one. A size error of the value has no turns |
+  | All others, and the operands of a value | none: each is used before anything changes, so its own use reports it |
+
+- At its turn the operand is looked for once more. If it is still not there, the use of it right behind reports it.
+- `Late` stays as it is, for a receiver whose place an earlier one changes. Its `first` can be missing: then the pair is dropped, as the value could not be computed either. So `COMPUTE I OWN = 1 / Z + LE(I)` with a size error goes on, with I = 0 (SHS-092, 093).
+- **The three engines:** the search for a place gets a second form, which answers "not there" where the first one stops the run.
+  - The interpreter has it with `range`, whose error is dropped there.
+  - `place_with` of `emit.rs` gets the label to which its checks go instead of the stop; a flag for each waiting pair says whether it was asked.
+  - Java writes the same checks as a condition before the pair, and a `boolean` for each waiting pair.
+  - A place which is always there (own storage, constant subscripts) needs neither, and its code stays as it is.
+- `string`, `unstring`, `compute` and `divide` call `shares_late` at the start of each turn. They take the waiting pairs before their first early return, so that none is left for the next statement.
+- The run ends where a pair is found, so nobody sees whether STRING had already moved something. The guide says that a statement stops before it changes anything, with two exceptions; an operand which is found only at its turn is the third.
 
 ## 5. LINKAGE items and addresses
 
@@ -208,13 +218,16 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 
 - **Which pairs are asked belongs to the statement, not to this module.**
 - **INSPECT TALLYING, Micro Focus and IBM:** every pattern and every text after BEFORE or AFTER with every counter of the statement, also of another phrase. The page speaks of identifier-1, -3 and -4 in the storage of identifier-2, for the statement and "even if they are defined by the same data description entry" (HRLHLHPDF90C). `check` has it so already (SHS-016). Two counters are no pair.
-- **INSPECT TALLYING, GnuCOBOL: one phrase after the other, each with what is in storage then.** That is what cobc 3.2 does in all forms which were measured ([cobc-3.2.txt](probes/shared-storage/cobc-3.2.txt)), so none is refused:
+- **INSPECT TALLYING, GnuCOBOL: one phrase after the other, each with what is in storage then.** That is what cobc 3.2 does in all forms which were measured ([cobc-3.2.txt](probes/shared-storage/cobc-3.2.txt)), but for a phrase behind LEADING, which is refused:
   1. Where the item is, and how long, is found once at the start (SHS-077). `add_tally` of `held.rs` holds it where a counter changes it.
   2. For each phrase the item is read again, and then its pattern and its texts after BEFORE and AFTER, with their subscripts, lengths and functions (SHS-072, 074, 075).
-  3. It looks in the characters which no phrase before has counted. These stay counted, whatever is there now (SHS-073).
+  3. ALL and CHARACTERS look in the characters which no phrase before has counted, whatever is there now (SHS-073, 095). LEADING goes on over a counted character where its pattern stands, and ends at anything else; TRAILING does the same from the end (SHS-094). Today LEADING ends at a counted character. The change is in `inspect_by_phrase`, so it holds without shared storage too, and slice 2 narrows the limit on LEADING in [inspect](inspect.md).
   4. The counter gets its number at the end of the phrase, and only then the next phrase begins (SHS-076). Each `ALL "a" "b"` is two phrases.
   - `Inspecting` gets two steps for this: `read_again(text)`, and `search_next()`, which searches the last phrase alone and keeps `taken`; `inspect_by_phrase` becomes a loop over the same step. The interpreter, `cbl_inspect_again` and `cbl_inspect_next` of compiled programs, and a class in `Cobol.java` use them. Java takes them where a counter can touch what a later phrase reads, and else writes what it writes now.
-  - It needs no question about shared storage at run time, as each phrase reads what is there. So it is right for two parameters too (SHS-014).
+  - **A phrase behind LEADING is refused where it reads what an earlier counter changes: not yet.** cobc 3.2 does not keep what LEADING has counted in one way. Mostly the last character of it can be counted again (`lead2.cbl`: 5 where 4 are left). In other statements everything counted before can be (`lea3.cbl`). It can also change the counts of a later INSPECT of the same run. LEADING as the last phrase has none of this.
+    - `add_tally` refuses it before the run on `Always` (SHS-096): "INSPECT TALLYING with a phrase after LEADING which reads C1, a counter of an earlier phrase". On `Maybe`, `Operation::Shares` asks when the statement is come to, with the same text (SHS-097).
+    - What is measured: 10,000 statements of two or three phrases with ALL, CHARACTERS, TRAILING and LEADING as the last one, on texts of six characters, each in a process of its own. All of them follow step 3.
+  - But for that it needs no question about shared storage at run time, as each phrase reads what is there. So it is right for two parameters too (SHS-014).
   - With REPLACING behind it the two are done one after the other, as now (SHS-078).
 - **SET, Micro Focus and IBM:** the sender with each receiver. IBM: "When the sending and receiving fields in a SET statement share part of their storage (that is, the operands overlap), the result of the execution of that SET statement is undefined" (Language Reference of Enterprise COBOL 6.4, PDF p. 468); Micro Focus speaks of any statement (HRLHLHDPF60RU031).
 
@@ -245,6 +258,7 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 | Operands which share a byte, Micro Focus and IBM | at the start of the statement, or at the turn of the operand ("When a pair is asked", section 4) | URR061 |
 | GnuCOBOL: a zoned number to characters of the same bytes | before the run only on `Always`; else at run time | none; not yet (SHS-040, 041) |
 | GnuCOBOL: INSPECT TALLYING whose pattern or text depends on an earlier counter | refused by `held.rs` until slice 2, then done | none |
+| GnuCOBOL: the same behind a phrase with LEADING | before the run on `Always`; else at run time | none; not yet (SHS-096, 097) |
 | The address of the EIB in a pointer which another record has too | before the run | none (SHS-054) |
 
 The message names both operands by their own names. The record of READ INTO has the name of the record, not of the item of INTO (SHS-022).
@@ -256,19 +270,19 @@ Each cell has the rows which hold it. SHS rows are in the table of this page, th
 | Relation | URR061 at run time | Held, or GC's order | `check` | Remarks and lint | Graph | Java's areas | Undefined contents |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Parts of one item | NUM-421 to 423, 431 to 433 | NUM-444, 445 | whole items only | one item, no question | DFL-072, 557 | CALLS-220, 579 | UKC-047, 054 |
-| REDEFINES, a group and its items | NUM-420, 434, 574; SHS-080 to 082 | SHS-017, 040, 072 to 078 | SHS-016, 024, 084 | SHS-029, 030 | DFL-065 | SHS-027 | SHS-038 |
+| REDEFINES, a group and its items | NUM-420, 434, 574; SHS-080 to 082 | SHS-017, 040, 072 to 078, 094 to 096 | SHS-016, 024, 084 | SHS-029, 030 | DFL-065 | SHS-027 | SHS-038 |
 | RENAMES | SHS-046 | as a group | SHS-046 | as a group | as a group | as a group | as a group |
 | Subscripts and parts known only at run time | NUM-441, 442 | SHS-044, 045 | never certain, not told | possibly, so not told | DFL-556, 557 | CALLS-579 | SHS-037, 038, 039 |
 | Records of one FD | SHS-050, 051; FILES-520, 521 | as REDEFINES | SHS-024 | SHS-030 | as SAME RECORD AREA | CALLS-1042, 1043 | SHS-052, 054 |
 | SAME RECORD AREA | SHS-028, 050; FILES-523 | as REDEFINES | SHS-025, 026, 028 | SHS-030 | DFL-016 | SHS-027; CALLS-405 | SHS-052 |
 | SAME AREA | SHS-034, 035 | as REDEFINES | SHS-034 | as SAME RECORD AREA, with slice 4 | SHS-033 | SHS-031, 032, 036 | as SAME RECORD AREA |
 | GLOBAL, EXTERNAL and a parameter | SHS-010, 011, 013, 021 to 023 | as two parameters | only the run knows | possibly, so not told | DFL-402, 015, 261 | SHS-021 | as two parameters |
-| Two parameters | SHS-015, 047, 048, 079; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
+| Two parameters | SHS-015, 047, 048, 079; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049, 097 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
 | An own item which is given away | SHS-001, 002, 008, 066 to 070, 091 | SHS-006 | only the run knows | the CALL is a use | SHS-056 | SHS-001 | SHS-052 |
 | An address, SET ADDRESS OF | SHS-003 to 005, 012; CALLS-580 to 596 | SHS-006 | only the run knows | ADDRESS OF is a use | SHS-055; DFL-362 to 370 | CALLS-497 | SHS-053 |
 | Storage of another call, a copy | SHS-007, 009 | never the same | never the same | never the same | DFL-491 | CALLS-138 | never the same |
 
-Beside this stand partly overlapping pointers (SHS-019), bits (NUM-581, 582), operands which control does not come to (SHS-058 to 065), and the point accepted (SHS-086 to 090). "Same start" has CALLS-1040 to 1046.
+Beside this stand partly overlapping pointers (SHS-019), bits (NUM-581, 582), operands which control does not come to (SHS-058 to 065, 092, 093), and the point accepted (SHS-086 to 090). "Same start" has CALLS-1040 to 1046.
 
 ## 11. The other designs which ask
 
@@ -284,8 +298,8 @@ Each can be coded and tested alone. Wrong results come first.
 
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
-| 1 | `given.rs` for all dialects, `given_storage`, `keep_possible`; the turns of STRING, UNSTRING, arithmetic and INTO | SHS-001 to 013, 055, 056, 058 to 071, 086, 087, 091 | programs which ran to the end stop with URR061; some which stopped run |
-| 2 | Pairs of INSPECT TALLYING over all phrases; GnuCOBOL's INSPECT phrase by phrase; SET, with `check` | SHS-014 to 020, 072 to 085, 088 to 090 | the same for MF and IBM; GnuCOBOL shows what cobc shows |
+| 1 | `given.rs` for all dialects, `given_storage`, `keep_possible`; places which are not there, and the turns of STRING, UNSTRING, arithmetic and INTO | SHS-001 to 013, 055, 056, 058 to 071, 086, 087, 091 to 093 | programs which ran to the end stop with URR061; some which stopped run |
+| 2 | Pairs of INSPECT TALLYING over all phrases; GnuCOBOL's INSPECT phrase by phrase; SET, with `check` | SHS-014 to 020, 072 to 085, 088 to 090, 094 to 097 | the same for MF and IBM; GnuCOBOL shows what cobc shows, or refuses |
 | 3 | A place without an item has its storage in Java; the name of the record in READ INTO | SHS-021 to 023 | Java stops as `run` does; the text for MF |
 | 4 | Level 0, with SAME AREA: `count_items`, `room`, `overlaps.rs`, the graph; DFL-279 | SHS-024 to 026, 028, 031 to 036 | `check` and graph only |
 | 5 | ACCEPT FROM ENVIRONMENT, and the pointer to the EIB, by level 1 | SHS-037 to 039, 054 | a program which was stopped runs; one more refusal for CICS |
@@ -298,15 +312,15 @@ Each can be coded and tested alone. Wrong results come first.
 - Slice 2 also changes what says today that GnuCOBOL's INSPECT is refused or that SET is not checked:
   - [string-subscripts](string-subscripts.md): the row of INSPECT TALLYING under "Refusals", the limit on two parameters (which then holds for STRING alone), and the rows SSC-026 and INS-006;
   - `docs/using/string-subscripts.md`, in the three languages: the row of `INSPECT TALLYING` for `GC`, and "Two parameters are taken for two items";
-  - `apps/cobaltite-cli/tests/string_subscripts.rs`: `storage_at_an_address_is_refused_as_cobc_3_2_finds_it_once`, and the test of INSPECT TALLYING whose programs `pattern` and `before` are refused for `GC`. They then show what cobc shows, measured anew;
+  - `apps/cobaltite-cli/tests/string_subscripts.rs`: `storage_at_an_address_is_refused_as_cobc_3_2_finds_it_once`, and the test of INSPECT TALLYING whose programs `pattern` and `before` are refused for `GC`. They then show what cobc shows, measured anew. None of them has LEADING;
   - `docs/unspecified-behaviour.md`, in the three languages: URR061 names SET among what is not checked yet, and so does [move-arithmetic](move-arithmetic.md). ACCEPT, JSON and XML stay there.
-- Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, INSPECT with a counter and a pattern in one storage, and SET between two pointers of which one redefines the other. It also gets the turns of STRING and UNSTRING, and the order of INSPECT with the point accepted.
+- Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, INSPECT with a counter and a pattern in one storage, and SET between two pointers of which one redefines the other. It also gets the operand which is found only at its turn, and the order of INSPECT with the point accepted.
 
 ## 13. Known limits
 
-- An operand of a value which stands behind a size error, and whose place an earlier receiver of the same statement changes, is still looked for at the start, though control does not come to it.
+- GnuCOBOL without shared storage: a phrase of INSPECT TALLYING behind LEADING can count otherwise than cobc 3.2 (`lead2.cbl`, `lea3.cbl`). This page changes only what LEADING itself counts.
 - A receiver of `SET` whose subscript the statement changes by a pointer which shares storage with that number is asked at its turn, and has no row.
-- `check` tells an overlap with an operand which control may not come to, as `uncertain` (SHS-062).
+- `check` tells an overlap with an operand which may not be there when the statement comes to it, as `uncertain`.
 - The table has no row for compiled programs which was run: they take the pairs from the same IR, and ask with `cbl_shares`. Each slice runs its rows in the three ways.
 - URR061 is asked for the operands of one statement. Two receivers which share storage and only get something are not told (NUM-426, 427).
 - `check` compares whole items. Parts with literals could be compared by level 0; not yet, as the run tells them.

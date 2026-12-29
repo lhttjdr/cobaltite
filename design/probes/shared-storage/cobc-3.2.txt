@@ -36,3 +36,13 @@ cobc adc: [CDEFGHGH]
 cobc sar: [ABCDEFGH]
 [CDEFGH78]
 libcob: warning: implicit CLOSE of F3 ('F3')
+cobc lead: 2213144124
+cobc lead2: 12131441205
+cobc lea1: 222320
+cobc tra1: 322220
+cobc tra2: 322220
+cobc chr1: 222330
+cobc chr2: 222321
+cobc lea3: 144
+cobc lpa: 1213144120
+2213144122
