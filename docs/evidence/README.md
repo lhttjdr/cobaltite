@@ -2109,3 +2109,14 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - **No answer, so not searched:** Google (429), DuckDuckGo (8 queries, no results shown; probably blocked), SourceForge (403), grep.app and Reddit (human check), narkive (503), microfocus.com (444, Access Denied), supportline (no answer), jrecord pages (403).
 - GitHub, 10 repository searches: no reader of RM files seen; not all hits were looked at. gchiesa/php-mfcobol is GPL-2, not opened.
 - Not looked at: Experts-Exchange; manuals of Relativity, Open File Manager, Parkway, Easysoft, Data Junction, FlexGen, Veryant (one common web query, no hit).
+
+## Micro Focus: which forms may follow the name of a class or SELF and `::`
+
+Question: beside `type-specifier::member-name` (GUID-CF8F85BD), which page has a subscript, a reference modifier, a literal or a condition-name (level 88) there?
+
+Searched: every page and sample with `::` in all folders of `reference/micro-focus`, in English and Japanese. The web was not searched.
+
+- Subscript in parentheses, `C::T(2)`: yes. GUID-CF8F85BD (subscript-expression): counted from 1, only for items defined with OCCURS in the COBOL program, not for the elements of an array which a member access gives. A table of level 02 to 49 in a STATIC group is defined with OCCURS and gives no array object. Samples of the form with a group: `n1::array1(1)` (SxqxYvQ3NfNo9YB4zwNvCw of Visual COBOL 10.0), `grp1::x1(1,1)` (MINrWe_o30Xc_kMAiR6GUg).
+- Reference modifier in parentheses, `C::S(2:3)`: no. After `::` it is shown for a group and a pointer (`n1::array1(2)(2:5)`, `p1::buff1(3:2)`, SxqxYvQ3NfNo9YB4zwNvCw); after a member GUID-CF8F85BD has only `[offset:length]`, counted from 0. Refused.
+- Literal: `self::"gpa"` (GUID-C5989ABA). After the name of a class a literal is only shown for a method (HRLHLHCLANU045F009), and after an object reference for a property (8m4wJvsnzx4lF9Lvirx8zg of Visual COBOL 11.0). `C::"N"` for an item is refused.
+- Condition-name: only with the name of its item, `ACCOUNT-STATUS::ACCOUNT-ACTIVE` (rlRppUBKNCDXgMM6GkykxA of Visual COBOL 11.0, OwYk6qVkCsqGtjdp2nZbLA of 12.0). After a class or SELF refused.

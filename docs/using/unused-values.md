@@ -14,9 +14,11 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | Pro\*COBOL: a block of PL/SQL which only gives a host variable a value, as `:A := 1` | nothing | `DAT001` if the value is never used |
 | Pro\*COBOL: a host variable of `EXECUTE ... USING`, if the prepared text can give it a value: a block of PL/SQL, `CALL`, `RETURNING`, or a text which is not a literal in the file | `DAT003` if nothing else gave it a value | nothing |
 | Micro Focus: the item after `RETURNING` of `INVOKE` | `DAT001` if nothing else used it | nothing: the method gets the item, with its value |
+| Micro Focus: an argument in the parentheses after a method, `OB::M(A)` | `DAT003` if A never got a value | nothing, as for `INVOKE OB "M" USING A`: the method can give it a value. With `BY VALUE`, `BY CONTENT` or in an expression as before |
 | Micro Focus: `T(1)::E(2)`, with subscripts | the table T was taken as used in the same way, and after `COMPUTE` nothing was said about E | as for `E(1 2)`: `DAT001` and `DAT003` for E and for the other items of T |
 | Micro Focus: the statements after `GETTER` and `SETTER` of a property | nothing | `DAT001` and `DAT003`, as in a method |
 | Micro Focus: `SELF::N` | `lint` said `DAT010` (never referenced) for N if nothing else named it | nothing: N is referenced |
+| Micro Focus: `C::N` in the class C ([its STATIC item](methods.md#an-item-named-by-its-class)) | `lint` said `DAT010` for N if nothing else named it | nothing: N is referenced |
 | RM/COBOL: the item after `GIVING` of `CALL` | `DAT001` if nothing else used it | nothing: the program gets the item, with its value |
 
 - An argument of a stored procedure, as `:A` in `CALL P(:A)`, can be read and written: it has no remark.

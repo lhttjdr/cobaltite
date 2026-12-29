@@ -813,6 +813,79 @@ fn micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06() {
     assert_eq!(outcome_in(&[&free_fixture("oo-method-modifiers-mf")], Dialect::MicroFocus), expected);
 }
 
+/// [MF] `C::N` and `N OF C` in a method of the class C are its STATIC item (HRLHLHCPRO01U992), of which there is one for all
+/// invocations, or its constant of level 78, "always implicitly static" (GUID-AD6B1202): `type-specifier::member-name`
+/// (GUID-CF8F85BD). The item of the method with the same name is another one. With TYPE or as a literal it is refused before
+/// anything runs.
+#[test]
+fn micro_focus_static_item_by_its_class_guid_cf8f85bd() {
+    let source = free_fixture("oo-static-item-mf");
+    let expected = "local 9, of the class 1\nwith OF 2\nlevel 78 5\nlocal 9, of the class 2\nwith OF 3\nlevel 78 5\n";
+    assert_eq!(outcome_in(&[&source], Dialect::MicroFocus), expected);
+    for form in ["TYPE BANK::N", "BANK::\"N\""] {
+        let changed = source.replace("MOVE BANK::N TO K", &format!("MOVE {form} TO K"));
+        assert_ne!(changed, source);
+        refused(&[&changed], Dialect::MicroFocus, &format!("not supported: {form}"));
+    }
+    // C has to be in the CLASS-CONTROL paragraph also in the class itself.
+    let undeclared = source.replace("     BANK IS CLASS \"bank\"\n", "");
+    assert_ne!(undeclared, source);
+    refused(&[&undeclared], Dialect::MicroFocus, "BANK is not a class in the CLASS-CONTROL paragraph");
+    let table = source.replace("78 M VALUE 5.", "01 G STATIC.\n03 T PIC 9 OCCURS 3 VALUE 7.\n78 M VALUE 5.").replace("MOVE BANK::N TO K", "MOVE BANK::T(2) TO K");
+    let expected = "local 9, of the class 7\nwith OF 2\nlevel 78 5\nlocal 9, of the class 7\nwith OF 3\nlevel 78 5\n";
+    assert_eq!(outcome_in(&[&table], Dialect::MicroFocus), expected);
+    // Forms which no page has after the name of a class (docs/evidence/README.md): GUID-CF8F85BD has `[offset:length]` alone, and a
+    // condition-name after `::` is only shown with the name of its item (OwYk6qVkCsqGtjdp2nZbLA of Visual COBOL 12.0).
+    let condition = source.replace("01 N PIC 9 VALUE 1 STATIC.", "01 N PIC 9 VALUE 1 STATIC.\n88 C1 VALUE 1.");
+    assert_ne!(condition, source);
+    for (from, told) in [
+        ("MOVE BANK::N(1:1) TO K", "not supported: a reference modifier after N with SELF or the name of a class"),
+        ("MOVE N OF BANK (1:1) TO K", "not supported: a reference modifier after N with SELF or the name of a class"),
+        ("IF BANK::C1 DISPLAY 1 END-IF", "not supported: the condition-name C1 after SELF or the name of a class"),
+        ("IF C1 OF BANK DISPLAY 1 END-IF", "not supported: the condition-name C1 after SELF or the name of a class"),
+        ("SET BANK::C1 TO TRUE", "not supported: the condition-name C1 after SELF or the name of a class"),
+    ] {
+        refused(&[&condition.replace("MOVE BANK::N TO K", from)], Dialect::MicroFocus, told);
+    }
+    // The same without the name of the class.
+    let plain = condition.replace("MOVE BANK::N TO K", "MOVE 0 TO K IF C1 MOVE 1 TO K END-IF");
+    assert_eq!(outcome_in(&[&plain], Dialect::MicroFocus), "local 9, of the class 1\nwith OF 2\nlevel 78 5\nlocal 9, of the class 0\nwith OF 3\nlevel 78 5\n");
+}
+
+/// [MF] `C::N` where the class has a method N in its CLASS-OBJECT paragraph (HRLHLHPDFX06) is not its STATIC item N, also in a
+/// method of the OBJECT paragraph; which of the two it is is not guessed. The data of the CLASS-OBJECT paragraph, of which a
+/// class which inherits has its own, is not named by the class either: without its name it is that of the class which got the message.
+#[test]
+fn micro_focus_static_item_which_is_not_the_one_of_the_class_guid_cf8f85bd() {
+    let mf = Dialect::MicroFocus;
+    let source = |storage: &str, class_data: &str, class_method: &str, value: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAINP.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    BANK IS CLASS \"bank\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    DISPLAY \"begin\"\n\
+             \x20   INVOKE BANK \"new\" RETURNING A\n    INVOKE A \"show\"\n    INVOKE BANK \"rate\"\n    STOP RUN.\nEND PROGRAM MAINP.\n\
+             CLASS-ID. BANK INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    BANK IS CLASS \"bank\"\n    Base IS CLASS \"base\".\n\
+             {storage}CLASS-OBJECT.\n{class_data}METHOD-ID. \"rate\".\nLOCAL-STORAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION.\n    {class_method}\n\
+             \x20   DISPLAY \"rate \" K\n    EXIT METHOD.\nEND METHOD \"rate\".\nEND CLASS-OBJECT.\nOBJECT.\nMETHOD-ID. \"show\".\nLOCAL-STORAGE SECTION.\n\
+             01 K PIC 9.\nPROCEDURE DIVISION.\n    MOVE {value} TO K\n    DISPLAY \"show \" K\n    EXIT METHOD.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS BANK.\n"
+        )
+    };
+    let storage = "WORKING-STORAGE SECTION.\n01 RATE PIC 9 VALUE 3 STATIC.\n01 N PIC 9 VALUE 4 STATIC.\n";
+    let six = "MOVE 6 TO K";
+    assert_eq!(outcome_in(&[&source(storage, "", six, "BANK::N")], mf), "begin\nshow 4\nrate 6\n");
+    assert_eq!(outcome_in(&[&source(storage, "", six, "RATE")], mf), "begin\nshow 3\nrate 6\n");
+    refused(&[&source(storage, "", six, "BANK::RATE")], mf, "not supported: RATE here");
+    refused(&[&source(storage, "", six, "RATE OF BANK")], mf, "not supported: RATE here");
+    let class_data = "OBJECT-STORAGE SECTION.\n01 C PIC 9 VALUE 7.\n";
+    assert_eq!(outcome_in(&[&source("", class_data, "MOVE C TO K", "1")], mf), "begin\nshow 1\nrate 7\n");
+    for form in ["BANK::C", "C OF BANK"] {
+        refused(&[&source("", class_data, &format!("MOVE {form} TO K"), "1")], mf, "not supported: C by the name of its class");
+    }
+    // STATIC in the OBJECT paragraph.
+    let of_object = source("", "", six, "BANK::O").replace("OBJECT.\nMETHOD-ID.", "OBJECT.\nOBJECT-STORAGE SECTION.\n01 O PIC 9 VALUE 7 STATIC.\nMETHOD-ID.");
+    assert!(of_object.contains("01 O PIC 9"));
+    refused(&[&of_object], mf, "not supported: O by the name of its class");
+}
+
 /// [MF] ABSTRACT methods, with an empty PROCEDURE DIVISION or none, which classes between and below override, in any case of
 /// the name; SYNC; GET PROPERTY and SET PROPERTY, whose methods are named "GET" and "SET" and the name of the property in upper
 /// case (general rule 1); and methods whose own names are "static", SYNC and GET, which are no phrases (HRLHLHPDFX06).
@@ -989,8 +1062,10 @@ fn example_of_the_user_guide_on_methods_hrlhlhpdfx06() {
     let english = examples(include_str!("../../../docs/using/methods.md"));
     assert_eq!(english, examples(include_str!("../../../docs/zh/using/methods.md")));
     assert_eq!(english, examples(include_str!("../../../docs/ja/using/methods.md")));
-    let [before, after] = english.as_slice() else { panic!("{english:?}") };
+    let [before, after, of_class] = english.as_slice() else { panic!("{english:?}") };
     let client = mf_client(MF_DATA, "INVOKE Account \"rate\" RETURNING M\nDISPLAY M");
+    // A STATIC item and a constant named by the class (HRLHLHCLANU911, GUID-CF8F85BD).
+    assert_eq!(outcome_in(&[&client, of_class], Dialect::MicroFocus), "0035\n");
     refused(&[&client, before], Dialect::MicroFocus, "not supported: STATIC of a method in the OBJECT paragraph");
     assert_eq!(outcome_in(&[&client, after], Dialect::MicroFocus), "0003\n");
 }

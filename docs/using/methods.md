@@ -91,3 +91,46 @@ END METHOD "rate".
 END CLASS-OBJECT.
 END CLASS Account.
 ```
+
+## An item named by its class
+
+In a method of the class `C`, `C::N` and `N OF C` are the `STATIC` item `N` of `C`, or its constant of level 78 (HRLHLHCLANU911, GUID-CF8F85BD). An item of the method with the same name is another one.
+
+| | Older versions | Now |
+| --- | --- | --- |
+| `run`, `compile`, `java` | refused: `not supported: N here` | runs, if `C` is in `CLASS-CONTROL`; else `C is not a class in the CLASS-CONTROL paragraph` |
+| `check`, if `C` is not in `CLASS-CONTROL` | `N OF C is not defined` | nothing |
+| `check`, if `N` has no `STATIC` | `N OF C is not defined`, only without `C` in `CLASS-CONTROL` | the same, but nothing in a class with `INHERITS`, which can have inherited it: write `N` or `SELF::N` |
+
+**What to do:**
+
+- Name `C` in the `CLASS-CONTROL` paragraph of the class itself, as in the example: `check` does not ask for it, but `run`, `compile` and `java` do.
+- Write a condition-name (level 88) and an item with a reference modifier, `N(2:3)`, without `C::`: no page has these forms after the name of a class, and they are refused.
+- Write `C::N` for `TYPE C::N` and `C::"N"`, which are not executed yet.
+- Where the class has a method or property `N` too, `C::N` is that one, and is refused: write `N` for the item.
+- Write `N` for an item of the `CLASS-OBJECT` or `OBJECT` paragraph. `C::N` is refused for it, as a class which inherits, or each object, has its own.
+
+This class gives 35 (3 of the class, not 9 of the method):
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 3 STATIC.
+78 M VALUE 5.
+CLASS-OBJECT.
+METHOD-ID. "rate".
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 9.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION RETURNING L.
+    COMPUTE L = Account::N * 10 + Account::M
+    EXIT METHOD.
+END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```

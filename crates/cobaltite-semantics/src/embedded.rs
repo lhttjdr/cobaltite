@@ -90,7 +90,7 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, open_esql: bool, within: &mut Vec<Strin
                 // Pro*COBOL: `SET DESCRIPTOR ... REF INDICATOR = :I` stores the address of the
                 // host variable in the descriptor, which later statements read or write through
                 // it (Pro*COBOL Programmer's Guide 10.2, 10-7).
-                let is_ref = name == "setDescriptorItem" && c.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("REF"));
+                let is_ref = name == "setDescriptorItem" && c.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("REF"));
                 let label = match direction(node, &c, within, open_esql) {
                     Some(way) => way,
                     None if is_ref => "setDescriptorRef",

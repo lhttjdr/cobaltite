@@ -346,7 +346,7 @@ impl Resolver<'_> {
                     continue;
                 }
                 "managedExpression" if self.high_low(&c, place) => continue,
-                "managedExpression" if self.member_of_self(&c, place) => continue,
+                "managedExpression" if self.member_of_own(&c, place) => continue,
                 // [MF] DATA AT pointer, name AT pointer, pointer AS typedef :: name, pointer :: DATA.
                 "pointerDereference" => {
                     self.pointer_dereference(&c, place);
@@ -770,12 +770,23 @@ impl Resolver<'_> {
 
     /// [MF] `SELF::N` is the item N of the object, also where the method has an item N of its own
     /// (`set self::"gpa" to gpa`, GUID-C5989ABA of Enterprise Developer 11.0), and `SELF::G::X` is X in
-    /// its group G. Not so for the name of a method or property of the object, and nothing is said about a
-    /// name which is none of these: it can be a member of a class this one inherits from.
-    fn member_of_self(&mut self, node: &Rc<Tree>, place: Place) -> bool {
+    /// its group G. `TYPE C::N` and `C::"N"` are the STATIC item N of the class C the statement is in
+    /// ([`Self::class_around`]). Not so for the name of a method or property of the object, and nothing is
+    /// said about a name which is none of these: it can be a member of a class this one inherits from.
+    fn member_of_own(&mut self, node: &Rc<Tree>, place: Place) -> bool {
         let parts: Vec<Rc<Tree>> = node.children().into_iter().filter(|c| c.is_node()).collect();
         let Some((base, members)) = parts.split_first() else { return false };
-        if !base.is_node_named("identifier_format6") || !matches!(name_of(base).as_str(), "SELF" | "SELFCLASS") {
+        let words = name_of(base);
+        let is_special = base.is_node_named("identifier_format6");
+        let is_self = is_special && words == "SELF";
+        let of_class = match base.name() {
+            Some("type") => Some(words.strip_prefix("TYPE").filter(|n| n.starts_with(char::is_whitespace)).unwrap_or(&words).trim()),
+            Some("identifier_format2") => Some(words.trim()),
+            _ => None,
+        };
+        // SELFCLASS is the class of the object, whose items are not those of the object.
+        let class = if is_special && words == "SELFCLASS" { self.innermost_class() } else { of_class.and_then(|name| self.class_around(name)) };
+        if !is_self && class.is_none() {
             return false;
         }
         // Up to the first which is certainly a method: with `()`, or with arguments of types.
@@ -784,14 +795,13 @@ impl Resolver<'_> {
             members.iter().filter(|m| m.is_node_named("memberAccess")).take_while(|m| !is_method(m)).filter_map(|m| m.child_named("memberName")).collect();
         let texts: Vec<String> = names.iter().map(|n| name_of(n).trim_matches(['"', '\'']).to_string()).collect();
         let Some(first) = texts.first() else { return false };
-        let programs = &self.model.programs;
-        let is_member = |id: ProgramId| ["methodDefinition", "propertyDefinition", "iteratorDefinition"].iter().any(|n| programs[id].node.is_node_named(n));
-        let around: Vec<ProgramId> = std::iter::successors(Some(self.id), |&id| programs[id].parent).collect();
-        let has_statements = |(id, p): (ProgramId, &Program)| is_member(id) && p.parent.is_some_and(|up| around.contains(&up)) && p.name.trim().eq_ignore_ascii_case(first);
-        if programs.iter().enumerate().any(has_statements) {
+        if self.has_statements(first, class) {
             return false;
         }
-        let of_object = |t: &Target| !is_member(t.program) && matches!(t.definition, Definition::Item(_));
+        let programs = &self.model.programs;
+        let of_object = |t: &Target| {
+            if is_self { !self.is_of_member(t.program) && matches!(t.definition, Definition::Item(_)) } else { self.is_static(t) }
+        };
         let found = self.candidates_where(first, &[], &of_object);
         let (name, node, qualifiers, found) = if found.is_empty() {
             if !crate::inherited::lacks_data(&self.program().node) {
@@ -822,6 +832,73 @@ impl Resolver<'_> {
         self.references.push(Reference { name, qualifiers, node, outcome });
         members.iter().for_each(|m| self.walk(m, place));
         true
+    }
+
+    /// Whether a program is a method, a property or an iterator of a class.
+    fn is_of_member(&self, id: ProgramId) -> bool {
+        ["methodDefinition", "propertyDefinition", "iteratorDefinition"].iter().any(|n| self.model.programs[id].node.is_node_named(n))
+    }
+
+    /// Whether a method or property has the name: one of the class, in it or in its CLASS-OBJECT or FACTORY paragraph, also
+    /// where this is in its OBJECT paragraph; without a class, one of the object this is in.
+    fn has_statements(&self, name: &str, class: Option<ProgramId>) -> bool {
+        let programs = &self.model.programs;
+        let around: Vec<ProgramId> = std::iter::successors(Some(self.id), |&id| programs[id].parent).collect();
+        let is_one_of = |id: ProgramId, kinds: &[&str]| kinds.iter().any(|n| programs[id].node.is_node_named(n));
+        let of_class = ["factoryDefinition", "classObjectDefinition"];
+        let is_class_method = around.iter().any(|&id| is_one_of(id, &of_class) && !crate::class_body::is_of_class_body(&programs[id].node));
+        let is_home = |up: ProgramId| match class {
+            Some(class) => up == class || programs[up].parent == Some(class) && is_one_of(up, &of_class),
+            // From a property, which is in the class itself, also the methods of the paragraph beside it.
+            None => {
+                let is_beside = programs[up].parent.is_some_and(|c| around.contains(&c));
+                around.contains(&up) || is_beside && (crate::class_body::is_of_class_body(&programs[up].node) || !is_class_method && is_one_of(up, &["instanceDefinition"]))
+            }
+        };
+        let is_it = |(id, p): (ProgramId, &Program)| self.is_of_member(id) && p.parent.is_some_and(is_home) && is_member_called(p, name);
+        programs.iter().enumerate().any(is_it)
+    }
+
+    fn is_class(&self, id: ProgramId) -> bool {
+        ["classDefinition", "valueTypeDefinition"].iter().any(|n| self.model.programs[id].node.has_child(n))
+    }
+
+    /// The class this is in.
+    fn innermost_class(&self) -> Option<ProgramId> {
+        std::iter::successors(Some(self.id), |&id| self.model.programs[id].parent).find(|&id| self.is_class(id))
+    }
+
+    /// [MF] The class around this program which has the name, which can be named in it also if it is
+    /// not in the REPOSITORY or CLASS-CONTROL paragraph (HRLHLHCLANU911); not where an item has the name.
+    fn class_around(&self, name: &str) -> Option<ProgramId> {
+        let programs = &self.model.programs;
+        let is_class = |t: &Target| matches!(t.definition, Definition::Other(i) if programs[t.program].others[i].kind == "class");
+        let is_it = |&id: &ProgramId| self.is_class(id) && programs[id].name.trim() == name;
+        let class = std::iter::successors(Some(self.id), |&id| programs[id].parent).find(is_it);
+        class.filter(|_| self.rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus) && self.candidates(name, &[]).iter().all(is_class))
+    }
+
+    /// [MF] Whether there is one of it for the class: an item with STATIC (HRLHLHCPRO01U992), or of the
+    /// part of the class before its objects, and a constant of level 78, "always implicitly static"
+    /// (GUID-AD6B1202 of Enterprise Developer 11.0).
+    fn is_static(&self, t: &Target) -> bool {
+        let p = &self.model.programs[t.program];
+        if self.is_of_member(t.program) || !p.is_object {
+            return false;
+        }
+        let Some(item) = self.item_of(*t) else { return matches!(t.definition, Definition::Constant(i) if !p.constants[i].by_directive) };
+        let says_static = p.items[p.record_of(item)].node.child_tokens().iter().any(|w| w.text().eq_ignore_ascii_case("STATIC"));
+        says_static || ["factoryDefinition", "classObjectDefinition"].iter().any(|n| p.node.is_node_named(n))
+    }
+
+    /// [MF] What `C::N` and `N OF C` stand for, with the name C of the class this is in: a member of it which
+    /// is static, `type-specifier::member-name` of GUID-CF8F85BD of Enterprise Developer 11.0.
+    fn static_of_class(&self, name: &str, wanted: &[String]) -> Vec<Target> {
+        let Some((class, groups)) = wanted.split_last() else { return Vec::new() };
+        match self.class_around(class) {
+            Some(class) if !self.has_statements(name, Some(class)) => self.candidates_where(name, groups, &|t| self.is_static(t)),
+            _ => Vec::new(),
+        }
     }
 
     /// The subscripts given up to each name of [`Self::high_low`] are at most as many as the
@@ -983,6 +1060,9 @@ impl Resolver<'_> {
         self.written = Some((node.clone(), qualifiers.to_vec()));
         let (mut found, clash) = if is_function { (Vec::new(), false) } else { self.host_candidates(&name, &wanted) };
         self.written = None;
+        if found.is_empty() {
+            found = self.static_of_class(&name, &wanted);
+        }
         if let (true, Some(table)) = (found.len() > 1, key_of) {
             let own: Vec<Target> = found.iter().copied().filter(|t| self.is_in_table(*t, table)).collect();
             if own.len() == 1 {
@@ -1027,6 +1107,8 @@ impl Resolver<'_> {
             || (wanted.is_empty() && matches!(name.as_str(), "LIN" | "COL") && self.program().settings.ms)
             // Micro Focus: NIL, which the Checker inserts ("OO Programming with Object COBOL", 11.7).
             || (wanted.is_empty() && name == "NIL" && self.rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus))
+            // The class itself, as in `INVOKE C "new"`.
+            || (wanted.is_empty() && found.is_empty() && self.class_around(&name).is_some())
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         // Micro Focus: the type itself is not a data item. A name of the type in its own
         // description stands for the copy where the type is used (HRLHLHPDF40Q), see `count_of`.
@@ -1055,7 +1137,7 @@ impl Resolver<'_> {
                 }
                 Outcome::BuiltIn
             }
-            [] if self.is_property(&wanted) => {
+            [] if self.is_property(&name, &wanted) => {
                 self.alone(qualifiers);
                 Outcome::BuiltIn
             }
@@ -1139,8 +1221,8 @@ impl Resolver<'_> {
         false
     }
 
-    /// `PROPERTY OF OBJECT`
-    fn is_property(&self, qualifiers: &[String]) -> bool {
+    /// `PROPERTY OF OBJECT`, and `PROPERTY OF CLASS`.
+    fn is_property(&self, name: &str, qualifiers: &[String]) -> bool {
         let [object] = qualifiers else { return false };
         if object == "SELF" || object == "SUPER" {
             return true;
@@ -1150,8 +1232,17 @@ impl Resolver<'_> {
                 self.model.programs[*program].items[*i].usage == Usage::ObjectReference
             }
             [Target { program, definition: Definition::Other(i) }] => self.model.programs[*program].others[*i].kind == "class",
-            _ => false,
+            // The class this is in.
+            _ => self.class_around(object).is_some_and(|class| self.may_have(class, name)),
         }
+    }
+
+    /// Whether a name can be that of a member of a class this is in, which has statements or is inherited.
+    fn may_have(&self, class: ProgramId, name: &str) -> bool {
+        let programs = &self.model.programs;
+        let is_in_class = |id: ProgramId| std::iter::successors(programs[id].parent, |&up| programs[up].parent).any(|up| up == class);
+        let is_it = |(id, p): (ProgramId, &Program)| self.is_of_member(id) && is_in_class(id) && is_member_called(p, name);
+        programs.iter().enumerate().any(is_it) || crate::syntax::first_below(&programs[class].node, "classIdParagraph").is_some_and(|h| crate::syntax::says(&h, "INHERITS"))
     }
 
     /// Qualifiers which can be told although what they qualify cannot.

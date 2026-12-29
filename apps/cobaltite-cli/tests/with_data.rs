@@ -7,6 +7,8 @@ use std::process::Command;
 
 use serde_json::{json, Value};
 
+mod native;
+
 fn folder(name: &str, files: &[(&str, String)]) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("with-data-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -508,5 +510,38 @@ fn messages_have_the_whole_names_hrlhlhooxt02() {
     let (told, code) = check(&dir, &[&MF[..], &["par.cbl", "chi.cbl"]].concat());
     let text = "DFL504 inherits WITH DATA from RESTRICTED, whose data is private, as it has no DATA IS PROTECTED or DATA IS RESTRICTED (HRLHLHOOXT02)";
     assert_eq!((of_with_data(&told), code), (vec![("error", "chi.cbl", 1, text)], Some(1)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The example of docs/using/with-data.md (HRLHLHOOXT02), as the guide says in each language: `run` and the compiled program
+/// display the value of ACC2, and `java` refuses the class, as it does not know the data WITH DATA of a class in another source.
+#[test]
+fn example_of_the_user_guide_compiled_and_in_java_hrlhlhooxt02() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/with-data.md")).unwrap().replace("\r\n", "\n"));
+    let examples = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>());
+    assert!(examples[0].len() == 3 && examples.iter().all(|e| *e == examples[0]));
+    let client = "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    SAV3 IS CLASS \"sav\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+                  INVOKE SAV3 \"new\" RETURNING A\nINVOKE A \"show\"\n    STOP RUN.\n";
+    let [one, two, sav] = [0, 1, 2].map(|i| examples[0][i].clone());
+    let dir = folder("guide", &[("bank.cbl", client.to_string()), ("one.cbl", one), ("two.cbl", two), ("sav.cbl", sav)]);
+    let files = ["--format", "FREE", "bank.cbl", "one.cbl", "two.cbl", "sav.cbl"];
+    let (code, out, errors) = cobaltite(&dir, &[&["run"], &MF[..], &files].concat());
+    assert_eq!((code, out.trim_end()), (Some(0), "2"), "{errors}");
+    match native::options() {
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+        Ok(options) => {
+            let options: Vec<&str> = options.iter().map(String::as_str).collect();
+            let (code, out, errors) = cobaltite(&dir, &[&["compile"], &MF[..], &files, &options[..], &["-o", "program"]].concat());
+            assert_eq!(code, Some(0), "{out}{errors}");
+            let ran = Command::new(dir.join("program")).current_dir(&dir).output().unwrap();
+            assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).trim_end()), (Some(0), "2"), "{}", String::from_utf8_lossy(&ran.stderr));
+        }
+    }
+    let (code, out, errors) = cobaltite(&dir, &[&["java"], &MF[..], &files, &["-o", "java"]].concat());
+    let told = "N is not defined";
+    assert!(code != Some(0) && format!("{out}{errors}").contains(&format!("sav.cbl:10:13: {told}")), "{code:?} {out}{errors}");
+    assert!(pages.iter().all(|p| p.contains(&format!("`{told}`"))));
     let _ = std::fs::remove_dir_all(&dir);
 }

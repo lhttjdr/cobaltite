@@ -341,12 +341,17 @@ impl<'a> Finder<'a> {
     /// use in the called program is looked at ([`Use::argument`]):
     /// - an argument of INVOKE BY REFERENCE, "both a sending and receiving operand" (HRLHLHPDF90D);
     /// - [MF] the item after RETURNING or GIVING of INVOKE, which the item of the header has the storage of (HRLHLHDPF602);
+    /// - [MF] an argument in the parentheses after a method, `OB::M(X)`, which is that of the same INVOKE
+    ///   (HRLHLHCLANU045F009): see [`Self::is_method_argument`];
     /// - the item after GIVING of CALL with the rule `run.by-value = "giving-by-reference"`, as in RM/COBOL: "functionally the same as any
     ///   of the USING arguments" (Language Reference 12, p. 283).
     fn is_passed(&self, node: &Rc<Tree>) -> bool {
         let settings = &self.model.programs[self.id].settings;
         let path = path(node);
         let [statement, top, ..] = &path[..] else { return false };
+        if let Some(i) = path.iter().rposition(|n| n.is_node_named("managedArguments") || n.is_node_named("index")) {
+            return self.is_method_argument(node, &path, i);
+        }
         if statement.is_node_named("invokeStatement") {
             return match access(node) {
                 Access::Any => !path.iter().any(|n| n.is_node_named("addressOf") || n.is_node_named("pointedAt")) && invoke_phrase(statement, top).is_some(),
@@ -355,6 +360,32 @@ impl<'a> Finder<'a> {
             };
         }
         settings.rules.run.by_value == Some(cobaltite_rules::ByValue::GivingByReference) && statement.is_node_named("callStatement") && top.is_node_named("giving") && access(node) == Access::Write
+    }
+
+    /// [MF] Whether a name in the parentheses at `path[at]` is an item given to a method which can give it a value: the
+    /// method says how it takes it, and the invocation need not (`invoke type MyUtils::CheckByReference(a)`, GUID-6B8BB4BF
+    /// of Enterprise Developer 11.0). Not BY VALUE, BY CONTENT or in an expression, and not the subscript of an item.
+    fn is_method_argument(&self, node: &Rc<Tree>, path: &[Rc<Tree>], at: usize) -> bool {
+        let Some(argument) = path.get(at + 1).filter(|a| a.is_node_named("managedArgument")) else { return false };
+        let is_value = argument.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("VALUE") || t.text().eq_ignore_ascii_case("CONTENT"));
+        let inside = |n: &Rc<Tree>| VALUES.iter().any(|v| n.is_node_named(v)) || ["addressOf", "pointedAt"].iter().any(|v| n.is_node_named(v));
+        let is_base = path.iter().rev().nth(1).is_some_and(|n| n.is_node_named("qualifier")) || member_after(node).is_some();
+        if is_value || is_base || measures(node) || path[at + 2..].iter().any(inside) {
+            return false;
+        }
+        let is_item = |n: &Rc<Tree>| {
+            let outcome = self.references.get(&Rc::as_ptr(n));
+            outcome.is_some_and(|o| matches!(o, Outcome::Ambiguous(_)) || matches!(o, Outcome::Resolved(t) if matches!(t.definition, Definition::Item(_) | Definition::Condition(_))))
+        };
+        // `T(I)`, `SELF::T(I)` and `SELF::G(I)::X`: the name before the parentheses or one after them is an item.
+        let owner = &path[at - 1];
+        let is_member = owner.is_node_named("memberAccess");
+        let (expression, own) = if is_member { (path.get(at.wrapping_sub(2)), owner) } else { (Some(owner), &path[at]) };
+        let before = owner.children().into_iter().take_while(|c| !Rc::ptr_eq(c, &path[at])).filter(|c| c.is_node()).last();
+        let named = before.and_then(|b| if is_member { Some(b) } else { first_below(&b, "dataName") });
+        let after = expression.map(|e| e.children()).unwrap_or_default().into_iter().skip_while(|c| !Rc::ptr_eq(c, own)).skip(1);
+        let after = after.filter_map(|c| if c.is_node_named("memberAccess") { c.child_named("memberName") } else { None });
+        !named.into_iter().chain(after).any(|n| is_item(&n))
     }
 
     fn reference(&mut self, node: &Rc<Tree>, outcome: &Outcome, place: Place) {
@@ -851,7 +882,8 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
     if names.iter().rev().nth(1) == Some(&"qualifier") || member_after(node).is_some() {
         return Read;
     }
-    // [MF] So are the subscripts and the arguments after it, but for those BY REFERENCE or OUTPUT.
+    // [MF] So are the subscripts after it. Whether the parentheses have subscripts or arguments, which can be given a value,
+    // depends on what the name before them is: `Finder::is_method_argument`.
     if let Some(i) = names.iter().rposition(|n| matches!(*n, "managedArguments" | "index")) {
         let after = &names[i + 1..];
         let words = path.get(i + 1).filter(|a| a.is_node_named("managedArgument")).map(|a| a.child_tokens()).unwrap_or_default();

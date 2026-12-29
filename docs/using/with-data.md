@@ -14,6 +14,10 @@ Related: [when a phrase of METHOD-ID is refused](methods.md) · [the JSON of `ch
 
 **What to do:** nothing in the source. If a class with `WITH DATA` has a digit in its name or in that of its parent, compare the results of its programs with those of the older version: those of the older one may be wrong.
 
+**`java` refuses such a class:** it does not know the data of a class in another source, and tells `N is not defined` for an item `N` of it. Use `run` or `compile`.
+
+**`check` of CICS programs:** a name such as `EIBCALEN2` is no longer taken for `EIBCALEN`. So a program which uses `DFHCOMMAREA` and only looks at such a name now gets `SUB uses DFHCOMMAREA, but gets no COMMAREA`, at an `EXEC CICS LINK` to it (`SUB`) without `COMMAREA`.
+
 ## Example
 
 `INVOKE A "show"` of an object of `SAV3` displays `2`. Older versions displayed `1`, the value of `ACC1`.

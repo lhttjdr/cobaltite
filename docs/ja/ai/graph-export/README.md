@@ -365,7 +365,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - 1 つの EXTERNAL レコードの 2 つの記述は、バイトで比べる。
   - ファイルの間はたどらない：EXTERNAL の項目のレコード、または EXTERNAL のファイルのレコードは、その `DataItem` の `unknown` に `external` を持つ。メソッドの中でも同じである。別のファイルのプログラムがそれを読み書きできる。
   - そのような項目を、自分の名前でもそれを使うプログラム（またはそのようなプログラムを呼ぶプログラム）に参照で渡す CALL は、`unknown` に `alias` を持つ：一方の名前による読み書きは、もう一方の名前については示さない。
-  - 同じ記憶域を 2 か所で参照渡しする CALL や INVOKE も `alias` を持つ（`USING A A`、集団とその中の項目など、HRLHLHPDF804）：呼ばれるプログラムは、一方のパラメーターで書いたものをもう一方で読む。IBM MQ の呼び出しは除く。
+  - 同じ記憶域を 2 か所で参照渡しする CALL や INVOKE も `alias` を持つ（`USING A A`、集団とその中の項目など、HRLHLHPDF804）：呼ばれるプログラムは、一方のパラメーターで書いたものをもう一方で読むことがある。呼ばれるプログラムが読むだけのときも示す。リテラルから重ならないとわかる部分（`T(1) T(2)`、`A(1:4) A(5:4)`）と IBM MQ の呼び出しは除く。メソッドの後の括弧の中の引数（`OB::M(A A)`）は INVOKE の引数と同じである。
 - 形式 12 からは、読み取りに届く書き込みはその集合である `Definitions` 頂点を通る：`書き込み -DEFINES_INTO-> Definitions -REACHES-> 読み取り`。同じ項目を同じ書き込みが届く読み取りはこの頂点を共有するので、グラフは書き込みと読み取りの組ごとの辺の代わりに、各集合を一度だけ持つ。
   - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が得られ、違うのは後の形式が正した三つ組だけである（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](speed.md#圧縮と速度)の生成プログラムでもテストした）。
   - `item` は頂点にある：読まれる項目である。読み取りは、読む項目のうち書き込みが届くものごとに、その項目の集合から `REACHES` を 1 本持つ。形式 11 は 1 つの書き込みが 1 つの読み取りに複数の項目で届くとき `REACHES[<項目の ID>]` を書いたが、形式 12 では項目ごとに集合がある。
@@ -548,8 +548,9 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `file`：入出力文、SORT、MERGE、GENERATE、TERMINATE が、宣言のないファイル、レコード、レポート（その COPY 原文がないときなど）、または複数のファイルが持つレコード名を書いている。その `READS`、`WRITES`、`declarative` の辺と、そのファイルの項目の `USES` は欠ける
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）
-  - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL、または同じ記憶域を 2 か所で渡す CALL か INVOKE。一方の名前で書き、もう一方の名前で読むことは `REACHES` にない（[データフロー](#データフロー)）
+  - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL、または同じ記憶域を 2 か所で渡す CALL か INVOKE。一方の名前で書き、もう一方の名前で読むことがあり、それは `REACHES` にない（[データフロー](#データフロー)）
   - `inherited-data`：WITH DATA のあるクラスで、そのデータがわからない（もう一方のクラスのソースがプロジェクトにないときなど）ため、そのデータにあるかもしれない名前。その文には、この名前の `USES` と `REACHES` がない
+  - `member`：`TYPE C::` または `C::`（Micro Focus）の後のクラスのメンバー名で、そのような STATIC の項目、定数、メソッド、プロパティが見つからないもの。別のところにあるクラスの項目かもしれず、その文にはこの名前の `USES` がない
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
   作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
@@ -586,9 +587,12 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | `T(1)::E(2)`、`SET OB::P TO 5` | T にも E と同じ `USES`、OB は書き込み | E だけ、OB は読み取り |
 | JSON_TABLE の、名前に数字がある列 | 別の表の列への `READS` | ない |
 | 同じ記憶域を 2 か所で渡すこと（`USING A A` など） | 何も示さない | `unknown` に `alias` |
+| メソッドの後の括弧の中の引数、`OB::M(A)` など（Micro Focus） | `read` | `update`。BY VALUE、BY CONTENT、式は除く |
+| `C::N`、`N OF C`、`TYPE C::N`：クラス C の中でその `STATIC` の項目を指すもの（Micro Focus） | `USES` なし | N の `USES` と `REACHES`。N が見つからないときは `unknown` に `member` |
+| `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id にその名前が入る |
 | 項目にアドレスを与える EXEC CICS（`GETMAIN SET(ADDRESS OF LK)` など） | 何も示さない | `unknown` に `address` |
 
-形式 21 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある：見なければ、分からない辺が、ない辺と同じに見える。
+形式 21 や 22 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある（`external`、`next-call`、`address` は 22 から、`member`、`alias`、`inherited-data` は 23 から）：見なければ、分からない辺が、ない辺と同じに見える。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

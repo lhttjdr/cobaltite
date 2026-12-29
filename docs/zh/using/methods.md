@@ -93,3 +93,46 @@ END METHOD "rate".
 END CLASS-OBJECT.
 END CLASS Account.
 ```
+
+## 用类名指明的数据项
+
+在类 `C` 的方法中，`C::N` 和 `N OF C` 是 `C` 的 `STATIC` 项 `N`，或其 78 层常量（HRLHLHCLANU911、GUID-CF8F85BD）。方法中同名的项是另一个项。
+
+| | 旧版 | 现在 |
+| --- | --- | --- |
+| `run`、`compile`、`java` | 拒绝：`not supported: N here` | `C` 在 `CLASS-CONTROL` 中时可以运行；否则 `C is not a class in the CLASS-CONTROL paragraph` |
+| `check`，`C` 不在 `CLASS-CONTROL` 中 | `N OF C is not defined` | 没有提示 |
+| `check`，`N` 没有 `STATIC` | `N OF C is not defined`，只在 `C` 不在 `CLASS-CONTROL` 中时 | 相同；带 `INHERITS` 的类可能继承了它，所以没有提示：请写 `N` 或 `SELF::N` |
+
+**怎么办：**
+
+- 在类自己的 `CLASS-CONTROL` 段中写上 `C`，如下例。`check` 不要求这样做，但 `run`、`compile` 和 `java` 要求。
+- 条件名（88 层）和带引用修饰的项 `N(2:3)` 请不要加 `C::`：没有手册页面在类名之后使用这些写法，所以会被拒绝。
+- `TYPE C::N` 和 `C::"N"` 还不能执行：请写 `C::N`。
+- 类中另有名为 `N` 的方法或属性时，`C::N` 指的是它，会被拒绝：要用数据项请写 `N`。
+- `CLASS-OBJECT` 或 `OBJECT` 段中的项请写 `N`。对它写 `C::N` 会被拒绝，因为继承的类或每个对象都各有一份。
+
+下面的类给出 35（用类的 3，不用方法的 9）：
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 3 STATIC.
+78 M VALUE 5.
+CLASS-OBJECT.
+METHOD-ID. "rate".
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 9.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION RETURNING L.
+    COMPUTE L = Account::N * 10 + Account::M
+    EXIT METHOD.
+END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```

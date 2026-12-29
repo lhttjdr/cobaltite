@@ -11,7 +11,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::{parameters, Local};
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{Model, Outcome, Program, Section};
+use cobaltite_semantics::{Definition, Model, Outcome, Program, Section};
 
 use crate::control::{Cfg, Node};
 
@@ -136,6 +136,56 @@ fn leaves_file(model: &Model, calls: &[Vec<Local>]) -> Vec<HashSet<StepId>> {
         out
     };
     model.programs.iter().zip(calls).map(of).collect()
+}
+
+/// The statements of a program with a name after `::`, or before OF, of a class which is named by its name (`TYPE C::N`, `C::N`,
+/// GUID-CF8F85BD), if that is neither an item found nor a method or property of the file: `member`. It may be a STATIC item, whose
+/// use is not in the graph.
+pub(crate) fn members_unknown(model: &Model, q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let p = &model.programs[q];
+    let around: HashSet<&str> = std::iter::successors(Some(q), |&up| model.programs[up].parent).filter(|&up| ["classDefinition", "valueTypeDefinition"].iter().any(|n| model.programs[up].node.has_child(n))).map(|up| model.programs[up].name.trim()).collect();
+    let is_class = |r: &&cobaltite_semantics::Reference| match &r.outcome {
+        Outcome::Resolved(t) => matches!(t.definition, Definition::Other(i) if model.programs[t.program].others[i].kind == "class"),
+        _ => false,
+    };
+    let classes: HashSet<*const Tree> = p.references.iter().filter(is_class).map(|r| Rc::as_ptr(&r.node)).collect();
+    let items: HashSet<*const Tree> = p.references.iter().filter(|r| matches!(&r.outcome, Outcome::Resolved(t) if matches!(t.definition, Definition::Item(_)))).map(|r| Rc::as_ptr(&r.node)).collect();
+    // The class the statement is in can be named without a paragraph which has it (HRLHLHCLANU911).
+    let names_class = |n: &Rc<Tree>| classes.contains(&Rc::as_ptr(n)) || !items.contains(&Rc::as_ptr(n)) && around.contains(crate::source_words(n).concat().to_uppercase().as_str());
+    // With whether it is after `::`: only there a method without parentheses is taken as invoked ([`Members::invokes`]).
+    let of_class = |node: &Rc<Tree>| match node.name().unwrap_or_default() {
+        "managedExpression" => {
+            let is_class = node.has_child("type") || node.child_named("identifier_format2").and_then(|b| crate::sql::below(&b, "dataName")).is_some_and(|n| names_class(&n));
+            node.children_named("memberAccess").last().filter(|m| is_class && !m.has_child("managedArguments"))?.child_named("memberName").map(|n| (n, true))
+        }
+        "qualifiedDataName" => {
+            let is_class = node.child_named("qualifier").is_some_and(|q| q.children_named("dataName").iter().any(names_class));
+            let by_word = node.children_named("qualifier").iter().any(|q| q.child_tokens().iter().any(|w| ["OF", "IN"].iter().any(|o| w.text().eq_ignore_ascii_case(o))));
+            node.child_named("dataName").filter(|_| is_class).map(|n| (n, !by_word))
+        }
+        _ => None,
+    };
+    let mut found: Vec<(&Rc<Tree>, (Rc<Tree>, bool))> = Vec::new();
+    for s in &p.flow.steps {
+        let StepKind::Statement(t) = &s.kind else { continue };
+        let mut todo = vec![t.clone()];
+        while let Some(node) = todo.pop() {
+            found.extend(of_class(&node).map(|name| (t, name)));
+            // The statements in this one are steps of their own.
+            todo.extend(node.children().into_iter().filter(|c| c.is_node() && !c.is_node_named("statement")));
+        }
+    }
+    if found.is_empty() {
+        return HashMap::new();
+    }
+    let members = Members::new(model);
+    let is_method = |name: &str| model.programs.iter().any(|m| m.node.is_node_named("methodDefinition") && cobaltite_semantics::is_member_called(m, name));
+    let is_told = |(name, may_invoke): &(Rc<Tree>, bool)| {
+        let text = crate::source_words(name).concat().to_uppercase();
+        let text = text.trim_matches(['"', '\'']);
+        !members.data.contains(&Rc::as_ptr(name)) && !members.properties.contains(text) && !(*may_invoke && is_method(text))
+    };
+    found.into_iter().filter(|(_, name)| is_told(name)).map(|(t, _)| (Rc::as_ptr(t), vec!["member"])).collect()
 }
 
 /// What the names after `::` in a file stand for.

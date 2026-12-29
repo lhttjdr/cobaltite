@@ -17,7 +17,8 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::{external_name, Local};
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Use};
+use cobaltite_semantics::picture::Category;
+use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Usage, Use};
 
 use crate::again::Again;
 use crate::control::Cfg;
@@ -105,7 +106,8 @@ impl Shared {
 }
 
 /// The CALLs and INVOKEs of a program which pass one storage by reference at two places, `USING A A`: `alias`. What is written
-/// there by one parameter is read by the other (HRLHLHPDF804), and only the caller knows it.
+/// there by one parameter is read by the other (HRLHLHPDF804), and only the caller knows it. So do the parentheses after a
+/// method, `OB::M(A A)`, also in another statement (HRLHLHCLANU045F009). Not for parts which literals say to be apart, `T(1) T(2)`.
 pub(crate) fn twice(model: &Model, (shared, addresses): (&Shared, &crate::address::Addresses), calls: &[Vec<Local>], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
     let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
     let mut passed: BTreeMap<StepId, Vec<(usize, &Use)>> = BTreeMap::new();
@@ -119,22 +121,102 @@ pub(crate) fn twice(model: &Model, (shared, addresses): (&Shared, &crate::addres
     let mut out = HashMap::new();
     for (step, all) in passed {
         let StepKind::Statement(t) = &model.programs[q].flow.steps[step].kind else { continue };
-        if !t.has_child("callStatement") && !t.has_child("invokeStatement") || calls[q].iter().any(|c| c.step == step && is_mq(c)) {
+        if calls[q].iter().any(|c| c.step == step && is_mq(c)) {
             continue;
         }
-        let shares = |(k, a): (usize, &(usize, &Use))| all[k + 1..].iter().any(|b| !Rc::ptr_eq(&a.1.node, &b.1.node) && addresses.may_share(model, (a.0, a.1.item), (b.0, b.1.item)));
+        // What one invocation gets: that of the statement, or that of the parentheses the item is in.
+        let is_call = t.has_child("callStatement") || t.has_child("invokeStatement");
+        let all: Vec<(usize, &Use, Option<Rc<Tree>>)> = all.into_iter().map(|(owner, u)| (owner, u, parentheses(&u.node))).filter(|(_, _, by)| is_call || by.is_some()).collect();
+        let is_one = |a: &Option<Rc<Tree>>, b: &Option<Rc<Tree>>| match (a, b) {
+            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        let shares = |(k, (owner, u, by)): (usize, &(usize, &Use, Option<Rc<Tree>>))| {
+            all[k + 1..].iter().any(|(other, v, of)| {
+                is_one(by, of) && !Rc::ptr_eq(&u.node, &v.node) && !(owner == other && are_apart(&model.programs[*owner], u, v)) && addresses.may_share(model, (*owner, u.item), (*other, v.item))
+            })
+        };
         // The data of an object which a method of it gets as a parameter and also uses by its name.
-        let is_used = |&(owner, u): &(usize, &Use)| {
+        let is_used = |(owner, u, by): &(usize, &Use, Option<Rc<Tree>>)| {
+            let owner = *owner;
             let root = storage_root(&model.programs[owner], u.item);
-            let gets = |m: usize| is_method_of(model, m, owner) && message(t).is_none_or(|name| cobaltite_semantics::is_member_called(&model.programs[m], &name));
+            let name = by.as_ref().map_or_else(|| message(t), member_before);
+            let gets = |m: usize| is_method_of(model, m, owner) && name.as_ref().is_none_or(|name| cobaltite_semantics::is_member_called(&model.programs[m], name));
             let uses = |x: &Use| x.step.is_some() && x.access != Access::Length && storage_root(&model.programs[owner], x.item) == root && gets(x.program);
-            t.has_child("invokeStatement") && model.programs[owner].is_object && shared.has(owner, root) && model.programs[owner].uses.iter().any(uses)
+            (by.is_some() || t.has_child("invokeStatement")) && model.programs[owner].is_object && shared.has(owner, root) && model.programs[owner].uses.iter().any(uses)
         };
         if all.iter().enumerate().any(shares) || all.iter().any(is_used) {
             out.insert(Rc::as_ptr(t), vec!["alias"]);
         }
     }
     out
+}
+
+/// [MF] The parentheses after a method which a name is in, `OB::M(A)`, if it is not in a subscript there.
+fn parentheses(name: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let mut at = name.parent()?;
+    while !at.is_node_named("statement") {
+        if at.is_node_named("managedArguments") {
+            return Some(at);
+        }
+        at = at.parent()?;
+    }
+    None
+}
+
+/// The name before the parentheses of [`parentheses`], if it is that of a member.
+fn member_before(parentheses: &Rc<Tree>) -> Option<String> {
+    let member = parentheses.parent().filter(|p| p.is_node_named("memberAccess"))?.child_named("memberName")?;
+    Some(member.all_text().trim().trim_matches(['"', '\'']).to_string())
+}
+
+/// Whether two uses in one program are of parts of one record which have no byte in common, as literals say: the elements
+/// `T(1)` and `T(2)`, the parts `A(1:4)` and `A(5:4)`.
+fn are_apart(p: &Program, a: &Use, b: &Use) -> bool {
+    match (part(p, a), part(p, b)) {
+        (Some(x), Some(y)) => storage_root(p, a.item) == storage_root(p, b.item) && (x.1 <= y.0 || y.1 <= x.0),
+        _ => false,
+    }
+}
+
+/// The first byte of what a use names and the one after its last, in its record, if literals say which: with a subscript for
+/// each OCCURS, and with the part by a reference modifier.
+fn part(p: &Program, u: &Use) -> Option<(u64, u64)> {
+    let number = |n: &Rc<Tree>| n.all_text().trim().parse::<u64>().ok().filter(|&k| k > 0);
+    let mut name = u.node.clone();
+    while !name.is_node_named("identifier_format2") {
+        name = name.parent().filter(|n| !n.is_node_named("statement") && !n.is_node_named("managedExpression"))?;
+    }
+    let own = p.items[u.item].layout.filter(|l| !l.moves && l.bits.is_none())?;
+    let mut tables: Vec<usize> = std::iter::successors(Some(u.item), |&i| p.items[i].parent).filter(|&i| p.items[i].occurs.is_some()).collect();
+    tables.reverse();
+    let subscripts: Vec<u64> = name.child_named("qualifiedDataName")?.children_named("subscript").iter().map(number).collect::<Option<_>>()?;
+    if subscripts.len() != tables.len() {
+        return None;
+    }
+    let mut from = own.offset;
+    for (&table, &k) in tables.iter().zip(&subscripts) {
+        let entry = p.items[table].layout?;
+        // Without a check of its range a subscript past the table names something after it.
+        if k > entry.occurrences {
+            return None;
+        }
+        from = (k - 1).checked_mul(entry.size)?.checked_add(from)?;
+    }
+    let to = from.checked_add(own.size)?;
+    let Some(modifier) = name.child_named("referenceModifier") else { return Some((from, to)) };
+    // Only there a character is a byte.
+    let item = &p.items[u.item];
+    if item.usage != Usage::Display || !item.picture.as_ref().is_none_or(|x| matches!(x.category, Category::Alphabetic | Category::Alphanumeric)) {
+        return None;
+    }
+    let numbers = modifier.children_named("arithmeticExpression");
+    let first = from.checked_add(number(numbers.first()?)? - 1)?;
+    match numbers.get(1) {
+        Some(length) => Some((first, first.checked_add(number(length)?)?)),
+        None => Some((first, to)).filter(|_| first < to),
+    }
 }
 
 /// Whether a program is a method of a class or an object, or in one.

@@ -558,7 +558,9 @@ How the edges are made:
   - A CALL which passes such an item by reference to a program which also uses it by its own name, or calls one that does, has
     `alias` in `unknown`: what is done by one of the two names is not told of the other.
   - So has a CALL or INVOKE which passes one storage by reference at two places, as `USING A A` or a group and an item in it
-    (HRLHLHPDF804): what the called program writes by one parameter it reads by the other. Not a call of IBM MQ.
+    (HRLHLHPDF804): what the called program writes by one parameter can be read by the other. It is told too if the called program only
+    reads them. Not for parts which literals say to be apart, `T(1) T(2)` and `A(1:4) A(5:4)`, and not a call of IBM MQ. The
+    arguments in the parentheses after a method, `OB::M(A A)`, are those of an INVOKE.
 - Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
   `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
   share the vertex, so the graph holds each set once instead of an edge for every write and read.
@@ -871,10 +873,12 @@ What the analysis cannot know is said so, never guessed.
   - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
     REFERENCE, or an EXEC CICS which gives it one: which item is written and read by its name after that is not told ([Data flow](#data-flow));
   - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name, or a CALL or INVOKE
-    which passes one storage at two places: `REACHES` does not
-    have what is written by one name and read by the other ([Data flow](#data-flow));
+    which passes one storage at two places: something can be written by one name and read by the other, which `REACHES` does not
+    have ([Data flow](#data-flow));
   - `inherited-data`: a name in a class with WITH DATA whose data is not known, as when the source of the other class is not
     in the project: the name may be in that data, and the statement has no `USES` and `REACHES` for it;
+  - `member`: a name of a class after `TYPE C::` or `C::` (Micro Focus) which is no STATIC item, constant, method or property that
+    is found: it may be an item of a class elsewhere, and the statement has no `USES` for it;
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
   The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
@@ -919,9 +923,12 @@ What the analysis cannot know is said so, never guessed.
 | `T(1)::E(2)`, `SET OB::P TO 5` | `USES` of T as of E; OB written | only E; OB read |
 | a column of JSON_TABLE with a digit in its name | `READS` of a column of another table | none |
 | one storage passed at two places, as `USING A A` | nothing told | `alias` in `unknown` |
+| an argument in the parentheses after a method, `OB::M(A)` (Micro Focus) | `read` | `update`, unless BY VALUE, BY CONTENT or an expression |
+| `C::N`, `N OF C`, `TYPE C::N`: a `STATIC` item of the class C, in it (Micro Focus) | no `USES` | `USES` and `REACHES` of N; `member` in `unknown` where N is not found |
+| a `VALUETYPE-ID` (Micro Focus) | `program:PROGRAM` | the id has its name |
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
 
-The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 may not look at: without it an edge which is not known looks like one that is not there.
+The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias` and `inherited-data` with 23: without it an edge which is not known looks like one that is not there.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

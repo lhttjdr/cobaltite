@@ -1076,6 +1076,12 @@ fn abstract_methods_and_properties_hrlhlhpdfx06() {
     check("oo-method-abstract", fixture("oo-method-abstract-mf"));
 }
 
+/// A STATIC item and a constant of level 78 named by their class in its methods (GUID-CF8F85BD, HRLHLHCPRO01U992, GUID-AD6B1202).
+#[test]
+fn static_item_by_its_class_guid_cf8f85bd() {
+    check("oo-static-item", fixture("oo-static-item-mf"));
+}
+
 /// The point UDT058, a method with the name of a PRIVATE one of the superclass (HRLHLHPDFX06): not translated by default, and
 /// with `unguaranteed` as the interpreter executes it.
 #[test]

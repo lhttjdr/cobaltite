@@ -14,6 +14,10 @@
 
 **应做什么：** 源程序不用改。如果带 `WITH DATA` 的类或其父类的名字中有数字，请把相关程序的结果与旧版的结果对比：旧版的结果可能是错的。
 
+**`java` 拒绝这样的类：** 它不知道另一个源文件中的类的数据，对其中的项 `N` 给出 `N is not defined`。请使用 `run` 或 `compile`。
+
+**CICS 程序的 `check`：** `EIBCALEN2` 这样的名字不再当作 `EIBCALEN`。因此，使用 `DFHCOMMAREA` 而只查看这种名字的程序（`SUB`），在不带 `COMMAREA` 的 `EXEC CICS LINK` 处现在会得到 `SUB uses DFHCOMMAREA, but gets no COMMAREA`。
+
 ## 示例
 
 对 `SAV3` 的对象执行 `INVOKE A "show"`，显示 `2`。旧版显示 `1`，即 `ACC1` 的值。

@@ -1691,7 +1691,7 @@ fn units_plain_and_gzip_graph() {
 /// nor those of indexers and iterators their parameters (format 19); and format 19, without the items which a class gets of
 /// another one by WITH DATA (HRLHLHOOXT02, format 20); format 20, without PASSES for the item of RETURNING (HRLHLHDPF602,
 /// format 21); format 21, whose programs and items did not tell `next-call` and `external` (HRLHLHPDF804, HRLHLHPDF409, format 22);
-/// and format 22, whose host variables of `EXECUTE ... USING :A` were only read (format 23).
+/// and format 22, whose arguments of `OB::M(A)` were only read, and which did not tell `alias` for `USING A A` (HRLHLHCLANU045F009, HRLHLHPDF804, format 23).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -3641,4 +3641,21 @@ fn ids_of_passes_are_unique_hrlhlhdpf602() {
         assert_eq!(passes, expected, "{sources:?}");
         let _ = std::fs::remove_dir_all(&root);
     }
+}
+
+/// [MF] The id of a value type has the name of its VALUETYPE-ID (GUID-C5989ABA of Enterprise Developer 11.0), so that two of a file
+/// are two programs.
+#[test]
+fn value_types_have_their_names_guid_c5989aba() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-value-types-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let value_type = |name: &str| format!("VALUETYPE-ID. {name}.\nWORKING-STORAGE SECTION.\n01 M PIC 9 STATIC.\nMETHOD-ID. SHOW STATIC.\nPROCEDURE DIVISION.\n    DISPLAY M.\nEND METHOD.\nEND VALUETYPE.\n");
+    std::fs::write(root.join("v.cbl"), value_type("VA") + &value_type("VB")).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(manifest["units"]["v.cbl"]["programs"], serde_json::json!(["program:VA", "program:VA/SHOW()", "program:VB", "program:VB/SHOW()"]), "{manifest}");
 }

@@ -14,6 +14,10 @@
 
 **すること：** ソースは変更不要です。`WITH DATA` のあるクラスか、その親クラスの名前に数字がある場合は、そのプログラムの結果を古い版の結果と比べてください。古い版の結果が誤っている可能性があります。
 
+**`java` はこのようなクラスを拒否します：** 別のソースにあるクラスのデータを知らないので、その項目 `N` について `N is not defined` と言います。`run` か `compile` を使ってください。
+
+**CICS プログラムの `check`：** `EIBCALEN2` のような名前を `EIBCALEN` とみなさなくなりました。そのため、`DFHCOMMAREA` を使い、このような名前だけを調べるプログラム（`SUB`）は、`COMMAREA` のない `EXEC CICS LINK` のところで `SUB uses DFHCOMMAREA, but gets no COMMAREA` と報告されます。
+
 ## 例
 
 `SAV3` のオブジェクトへの `INVOKE A "show"` は `2` を表示します。古い版は `ACC1` の値である `1` を表示しました。

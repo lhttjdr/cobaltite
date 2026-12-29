@@ -135,7 +135,7 @@ fn program(
     let precompiler = Precompiler { open_esql: precompiler.open_esql || settings.open_esql.is_some(), ..precompiler };
     let rules = &settings.rules.clone();
     let name = part(unit, "identificationDivision")
-        .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))
+        .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")).or_else(|| first_below(&d, "valuetypeName")))
         .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
         .unwrap_or_default();
     let contained = ["classDefinition", "valueTypeDefinition", "interfaceDefinition"];
@@ -325,7 +325,7 @@ impl Program {
     fn record_areas(&mut self, unit: &Rc<Tree>) {
         let mut areas: Vec<usize> = (0..self.files.len()).collect();
         for clause in part(unit, "environmentDivision").iter().flat_map(|d| all_below(d, "sameAreaClause")) {
-            if !clause.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("RECORD")) {
+            if !clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("RECORD")) {
                 continue;
             }
             let names = clause.children_named("fileName");

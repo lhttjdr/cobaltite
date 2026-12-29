@@ -14,9 +14,11 @@
 | Pro\*COBOL：ホスト変数に値を与えるだけの PL/SQL ブロック（`:A := 1` など） | 指摘なし | その値が使われなければ `DAT001` |
 | Pro\*COBOL：`EXECUTE ... USING` のホスト変数で、準備したテキストが値を与えうるもの：PL/SQL ブロック、`CALL`、`RETURNING`、またはファイルの中でリテラルでないテキスト | ほかで値を得なければ `DAT003` | 指摘なし |
 | Micro Focus：`INVOKE` の `RETURNING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：メソッドが項目をその値とともに受け取る |
+| Micro Focus：メソッドの後の括弧の中の引数 `OB::M(A)` | A が値を得ることがなければ `DAT003` | `INVOKE OB "M" USING A` と同じく指摘なし：メソッドが値を与えることがある。`BY VALUE`、`BY CONTENT`、式の中は以前と同じ |
 | Micro Focus：添字付きの `T(1)::E(2)` | 表 T も同じように使われたものとし、`COMPUTE` の後の E には指摘なし | `E(1 2)` と同じ：E と T のほかの項目に `DAT001`、`DAT003` |
 | Micro Focus：プロパティの `GETTER` と `SETTER` の後の文 | 指摘なし | メソッドと同じく `DAT001`、`DAT003` |
 | Micro Focus：`SELF::N` | ほかで N を名指さなければ `lint` が `DAT010`（参照されない） | 指摘なし：N は参照されている |
+| Micro Focus：クラス C の中の `C::N`（[その STATIC の項目](methods.md#クラスの名前で指す項目)） | ほかで N を名指さなければ `lint` が `DAT010` | 指摘なし：N は参照されている |
 | RM/COBOL：`CALL` の `GIVING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：プログラムが項目をその値とともに受け取る |
 
 - ストアドプロシージャの引数（`CALL P(:A)` の `:A` など）は読まれることも書かれることもあるので、指摘はありません。

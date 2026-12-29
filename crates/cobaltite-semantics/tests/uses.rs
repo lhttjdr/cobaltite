@@ -367,6 +367,54 @@ fn descriptor_ref_of_pro_cobol() {
     assert_eq!(found, &[] as &[&str]);
 }
 
+/// The word REF counts only before the name of the item: `:REF1` without it is read, as the page says of SET DESCRIPTOR
+/// (Pro*COBOL Programmer's Guide 10.2, 10-7 and 10-14).
+#[test]
+fn descriptor_item_of_a_host_variable_named_ref() {
+    for (item, expected) in [("DATA = :REF1", &["REF1 is used, but never given a value"][..]), ("REF DATA = :REF1", &[])] {
+        let m = analyzed("01 REF1 PIC 9.", &format!("EXEC SQL SET DESCRIPTOR 'out' VALUE 1 {item} END-EXEC. STOP RUN."), Options { pro_cobol: true, ..Options::default() });
+        let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+        assert_eq!(found, expected, "{item}");
+    }
+}
+
+/// [MF] Only SAME RECORD AREA makes the records of its files share their storage (HRLHLHPDF20A), not a file whose name begins
+/// with RECORD.
+#[test]
+fn same_area_of_a_file_named_record1_hrlhlhpdf20a() {
+    for (clause, is_shared) in [("SAME AREA FOR RECORD1 F2", false), ("SAME RECORD AREA FOR RECORD1 F2", true)] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT RECORD1 ASSIGN TO 'A'.\nSELECT F2 ASSIGN TO 'B'.\nI-O-CONTROL.\n{clause}.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD RECORD1.\n01 R1 PIC X.\nFD F2.\n01 R2 PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let item = |name: &str| p.items.iter().position(|i| i.name.as_deref() == Some(name)).unwrap();
+        assert_eq!(share_storage(p, item("R1"), item("R2")), is_shared, "{clause}");
+    }
+}
+
+/// [MF] An argument in the parentheses after a method is that of the same INVOKE (HRLHLHCLANU045F009), and the invocation does
+/// not say whether the method gives it a value (`invoke type MyUtils::CheckByReference(a)`, GUID-6B8BB4BF): so it is neither
+/// unused nor never given one, unless it is BY VALUE, BY CONTENT or in an expression.
+#[test]
+fn arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf() {
+    let of = |statement: &str| {
+        let m = analyzed("01 O OBJECT REFERENCE.\n01 A PIC 9.", &format!("INVOKE O \"new\" RETURNING O. {statement} STOP RUN."), Options::of(Dialect::MicroFocus));
+        m.programs[0].issues.iter().filter(|i| i.text.starts_with("A ")).map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    for statement in ["INVOKE O::M(A).", "MOVE 1 TO A. INVOKE O::M(A).", "INVOKE O::M(A). DISPLAY A.", "DISPLAY O::M(A).", "INVOKE O::M(BY REFERENCE A)."] {
+        assert_eq!(of(statement), Vec::<String>::new(), "{statement}");
+    }
+    for statement in ["INVOKE O::M(BY VALUE A).", "INVOKE O::M(BY CONTENT A).", "INVOKE O::M(A + 1).", "DISPLAY O::M(A * 2)."] {
+        assert_eq!(of(statement), [NEVER], "{statement}");
+    }
+}
+
 /// A program of Micro Focus which calls another one with an item R after RETURNING, and what is before it in the source, its
 /// SPECIAL-NAMES, its header and its statements.
 fn returning(before: &str, names: &str, header: &str, statements: &str, rules: Dialect) -> Model {
