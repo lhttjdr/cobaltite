@@ -2,7 +2,7 @@
 id: T0970
 title: OpenESQL - SQL TYPE IS CHAR, CHAR-VARYING, LONG-VARCHAR, DATE, TIME, TIMESTAMP and the -RECORD forms are refused
 short: OpenESQL 的 SQL TYPE 各形式
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4

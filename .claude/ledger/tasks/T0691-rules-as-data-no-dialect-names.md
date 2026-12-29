@@ -10,7 +10,7 @@ estimate_h: 2.1
 actual_min: 26
 worktree: /home/demo/Workspaces/koopa-rs-t0691-dialect-questions
 branch: t0691-dialect-questions
-progress: 80
+progress: 85 (all written; nothing compiled)
 depends: [T0688, T0853]
 ---
 
@@ -58,6 +58,8 @@ Decisions: the values follow the syntax and its release, not storage or executio
 | 27 | trim | sides; ACU characters | ir functions.rs 617, 620 |
 | 28 | condition-names-as-operands | refused; GC gnucobol | ir conditions.rs 268, 346 |
 | 29 | operands-in-parentheses | numeric; MF point (UDT042); GC any | ir conditions.rs 655 |
+| 29a | json-and-xml-of-micro-focus | false; MF true | is MF: ir markup.rs, lower.rs 2706 |
+| 6a | c-and-o-literals | false; MF true | is MF: ir operands.rs 739, 749 (batch 294) |
 | 30 | string-receivers | none; MF point (UDT043); ISO:1985 display, since 2002 display-or-national; IBM, GC display-or-national | ir strings.rs 579, 888 |
 
 Not keys, but moved to the rules, where a table is data:
@@ -78,11 +80,12 @@ Cases of the files:
 | F3 | rules of IBM with the syntax MF:VC-8.0, MF:VC-9.0, ISO:1985 | values of the syntax | dialect_rules.rs `rules_of_the_dialect_follow_the_syntax_and_not_the_rule_files` |
 | F4 | the options dump before and after | unchanged | options::dump |
 
-Left out, and why: the 21 questions of markup.rs with lower.rs 2557 and description/markup.rs, as batch 294 makes half of them a rule already (`json-and-xml`): step 10 follows when it is on main. `is_exact` outside arithmetic: T0376, which waits for T0375. The names which cli, project and the detection compare are what the user typed (design, section 3).
+Left out, and why: `is_exact` outside arithmetic: T0376, which waits for T0375. The names which cli, project and the detection compare are what the user typed (design, section 3).
 
 ## Time
 
 - 2026-12-29 11:33 → 2026-12-29 11:59 runtime-engineer (with the corrections of T1069 in between)
+- 2026-12-29 12:03 → 2026-12-29 12:05 runtime-engineer
 
 ## Log
 
@@ -97,5 +100,7 @@ Left out, and why: the 21 questions of markup.rs with lower.rs 2557 and descript
   4. `cargo test --locked --no-fail-fast -p cobaltite-grammars -p cobaltite-parser -p cobaltite-semantics -p cobaltite-ir -p cobaltite-interp -p cobaltite-runtime -p cobaltite-java -p cobaltite-project -p cobaltite-backend`
   5. `cargo test --locked --no-fail-fast -p cobaltite-cli --test rules --test user_rules --test three_ways --test file_cases --test compile`
   6. on the development machine after the commit: `tools/dev/precheck.sh`
+
+- 2026-12-29 12:05 runtime-engineer: moved onto b294-fix-rest (183f1c474) as one commit, 641c4a686, whose message says that it is not compiled; not to be batched before the commands above are green. Step 10 is in it: `json-and-xml-of-micro-focus` for all questions of markup.rs and the XML-N registers of lower.rs (batch 294 had not made any of them a rule); `is_gnucobol` of description/markup.rs only gave the rule `run.json-and-xml` and is now `markup_is_gnucobol`. New with batch 294: `c-and-o-literals` (C"..." and O"..." of Micro Focus), and `file_name_mapping()` in `mapping_of_micro_focus`. Conflicts were solved with the code of batch 294 and only the question exchanged. To apply again: `git rebase --onto <new tip> <commit>^`; dialect_questions.tsv is written by command 2. Also run now: `-p cobaltite-description -p cobaltite-native`, `--test table_cases` of cobaltite-cli.
 
 ## Result

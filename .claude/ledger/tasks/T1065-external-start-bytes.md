@@ -27,6 +27,7 @@ CALLS-623 to 625: object references and pointers of an EXTERNAL record; EXTINDEX
 
 ## Log
 
+- 2026-12-29 12:03 review of the joined tree answered: CALLS-649 (null byte in a WORKING-STORAGE EXTERNAL record), FILES-871 (null byte in both records of an FD: settled by HRLHLHPDF40K and compatibility-guide-32), CALLS-652 (Java checks the arguments in their order). Not compiled.
 - 2026-12-29 11:20 Review 1 answered: object references of EXTERNAL records are null in the three ways (`External::nulls`, `ExternalStart` in cobaltite-native, format 41 of the compiled programs; `Cobol.external(…, nulls...)`), kept rather than refused; guide says it for pointers; java.md and national-dbcs.md corrected; `but X"202020"` back; design/calls.md says that the first program decides. Patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-v2.patch (whole, on 01b71fc74; replaces T1065-T1080.patch and T1099-on-T1065-T1080.patch).
 
 - 2026-12-29 11:05 The search changed the task: for Micro Focus it is no point. DEFAULTBYTE sets "each otherwise undefined byte of the Working-Storage Section" (xjs1742953131426 of VC 12.0), normally "all data items" (wal1742951264133), and EXTERNAL data are as at first when the run unit is activated (HRLHLHCPRO01U961). So bytes 0 were a wrong value; it is the byte of DEFAULTBYTE, 32 by default. `External::first` in cobaltite-ir, used by run, compiled programs and Java. Not compiled, no test run. Patch ~/.cobaltite/patches/batch295/T1065-T1080.patch, on 01b71fc74.
@@ -47,7 +48,7 @@ Waits for a machine: check, cobaltite-java, cobaltite-interp, call_cases, file_c
 
 ## Notes for others
 
-- To do with the corrections of the review of the joined tree, not before: CALLS-619 is also a row of T1058; mine becomes CALLS-650 (row and every place that names it).
+- Rows moved: CALLS-619 is CALLS-648, CALLS-620 to 625 are CALLS-653 to 658 (T1058, T1103 have the old ones; 650 and 651 are T1045's), LIT-031 is LIT-036 (T1068).
 
 - IBM: what such a record starts with is undefined (6.4 PG p. 608); bytes 0 without a word stays, CALLS-600. A point for it needs marks of undefined bytes over programs and addresses, more than an S.
 - Found, not changed: the record area of a file of the program starts with bytes 0, while HRLHLHCPRO01U052 gives "internal data items in the File Section" the byte of DEFAULTBYTE (`cleared` in cobaltite-ir/src/lower.rs leaves files out). A wrong value by that page; needs a task.

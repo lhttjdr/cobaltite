@@ -2,7 +2,7 @@
 id: T0972
 title: OpenESQL - forms which the examples show and we refuse: FOR READ ONLY of a prepared cursor, INCLUDE sqlca in lower case, CALL f INTO
 short: OpenESQL 示例写法被拒绝
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3

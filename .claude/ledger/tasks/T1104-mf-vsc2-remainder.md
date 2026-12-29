@@ -2,7 +2,7 @@
 id: T1104
 title: MF: DIVIDE REMAINDER with P under ARITHMETIC VSC2 is accepted without a word
 short: VSC2 remainder not told
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1

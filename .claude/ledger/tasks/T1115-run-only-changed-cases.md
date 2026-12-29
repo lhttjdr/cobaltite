@@ -21,8 +21,10 @@ User, 2026-12-29: adding one case must not run all the others. Today only arithm
 Wanted: 1. COBALTITE_CASES=<ids> in every table test, by one shared helper. 2. COBALTITE_CASES=changed: the cases whose text or row differs from the merge base (list given by the script on the devbox, as the pool has no git). 3. the same for three_ways: only the programs of tests which changed, and a file or test name. 4. A selection that matches nothing fails; a selected run says 'n of m cases' so that it is never taken for a whole run; the batch's full test refuses a selection. 5. tools/dev/pool-run.sh or a small script prints the test commands for a diff: which tables and tests a changed source file needs. 6. .claude/rules/testing.md and design/README.md say how.
 
 ## Log
+- 2026-12-29 12:05 ec2-runner: no source changed (its role excludes that). In ~/.cobaltite/patches/batch295/t1115/: `harness.md` (each place and the helper for points 1 to 4), `prove.sh` (run list for the machine), `tests_for.py` (draft for point 5, not finished).
 
 ## Time
+- 2026-12-29 12:02 → 12:05 ec2-runner, 3 min (preparation only)
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T1069
 title: MF - OCCURS UNBOUNDED
 short: OCCURS UNBOUNDED
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4

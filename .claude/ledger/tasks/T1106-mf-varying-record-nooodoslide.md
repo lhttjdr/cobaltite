@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: []
 claims: []
-progress: 0
+progress: 20
 batch: 295
 ---
 
@@ -21,6 +21,7 @@ HRLHLHPDF40I: length by the number of occurrences at the output statement; HRLHL
 
 ## Log
 
+- 2026-12-29 12:03 pages read: HRLHLHPDF40I, HRLHLHPDF40F; the search goes on.
 ## Time
 
 ## Result

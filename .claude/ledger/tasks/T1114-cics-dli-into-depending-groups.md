@@ -2,13 +2,13 @@
 id: T1114
 title: CICS and DL/I: INTO a group with OCCURS DEPENDING ON uses today's length of the group
 short: CICS/DL/I 读入变长组的长度
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1114-into-odo-length
+branch: t1114-into-odo-length
 depends: [T1069]
 claims: []
 progress: 0
@@ -22,6 +22,8 @@ Found by T1069. The length used for INTO (EXEC CICS, DL/I) of an ordinary group 
 ## Log
 
 ## Time
+
+- 2026-12-29 12:04 → (open) runtime-engineer
 
 ## Result
 

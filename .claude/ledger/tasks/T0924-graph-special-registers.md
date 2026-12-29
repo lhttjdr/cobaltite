@@ -2,7 +2,7 @@
 id: T0924
 title: Graph - special registers, CD items and parameters nowhere told
 short: 图：特殊寄存器等缺失
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0924-graph-registers
@@ -77,3 +77,46 @@ Read only: nothing compiled, no test run. The commit message itself says it need
 - Pages checked: RETURN-CODE, SORT-RETURN, LINAGE-COUNTER, TALLY (IBM), the XML and JSON registers, most EIB fields, LOB OPEN and READ, CONTEXT, ORACA, FREE, window handles. Not checked: the CD rows (DFL-624 to 629), LINK (614), LOB DESCRIBE (617).
 
 **Proposed line for cases.md:** "A register or area shared by several programs: rows where only the inner program names it, where none in the middle does, and where a statement changes the old value instead of replacing it."
+
+## Review 2 (RETURN)
+
+T0924 case table (DFL-640 to 704), second look: **RETURN, short.** The first review's points are answered, except part of point 9 (see 6). RETURN-CODE has moved to the T1059 file, and its two marks answer my point 2. By reading, plus the older binary on some of the programs; `graph_cases` was not run.
+
+**Wrong expected results**
+1. **DFL-647, 691.** `reach M1.1:XML-CODE<P1.4` (P1.5 in 691) must also have M1.1. The parser sets XML-CODE for each event. If the procedure leaves it alone, that value comes back to M1.1 over the `loop` edge, which DFL-422 and 424 already have.
+2. **DFL-661, 700: `ir:ORAHCHF` is wrong.** Guide 8-19: it "must be set before the CONNECT command is issued", and later changes "are ignored". So CONNECT reads it, DELETE and COMMIT do not. Add a CONNECT row, correct the design line.
+3. **DFL-672 is no valid program.** The identifier after WITH must be a one-character integer (SEND, Syntax Rule 2); A is `PIC 9(4)`. Use `PIC 9`.
+4. **CD rows are in `gc`, but their only source is a Micro Focus manual**, which is no evidence for GnuCOBOL. The older binary reads all six with `mf` too: move them.
+
+**CD (667 to 672), LINK, LOB DESCRIBE, ORACA**
+- 667 to 670 are right by General Rules 6 and 9 to 15, 18, 20, 23.
+- 671: ENABLE OUTPUT is right. For PURGE, Rule 18 does not name it, and the PURGE text says only "the destinations specified in the CD". Reading OCNT is inferred: say so.
+- LINK (657) is right (p. 391). LOB DESCRIBE (660) is right (13-18).
+- COMMIT: right, 8-20 says its text is not saved, so 661 and 699 with DELETE and 700 with COMMIT are sound. The page says "such as CONNECT, FETCH, and COMMIT", so ROLLBACK, OPEN and CLOSE are not settled: decide, and tell it.
+
+**Today's output against the 158 `defect` lines.** I ran the CD programs, 647, 681 to 684. Today's graph lacks these uses, or has `a:X` for the password, which the page settles as read. I found no line where today's output is right, apart from ORAHCHF in 2. The other defect lines I compared with pages only in part.
+
+**Missing rows**
+5. **ORASTXT, the field people read, has no `reach` line.** The save depends on ORASTXTF (0 never, 1 and 2 only on error or warning), so the write is a "may": after two DELETEs, `DISPLAY ORASTXTC` has both. After DELETE and COMMIT it has the DELETE. Also ROLLBACK, which sets the cache numbers too (8-20), and a program without ORACA=YES, where nothing is read or set (the default is NO).
+6. **DFL-664**: the way back is still missing: `ir:R iw:N` and `reach M1.1:R<S1.1`, as in 663. **DFL-694**: `reach S1.1:I<M1.2`, so that the copy is not lost.
+7. **CD FOR I-O** (Rules 25 to 36): RECEIVE, SEND, PURGE, ENABLE and DISABLE I-O TERMINAL read SYMBOLIC TERMINAL. Neither a row nor the design table has it.
+8. **Other CD forms:**
+   - FOR INITIAL INPUT: the queue fields are set before the first statement (Rule 7).
+   - The data-names by position, without clauses (Rule 3).
+   - RECEIVE with NO DATA: X may stay as it was. A shorter message leaves the rest of X (RECEIVE, Rules 3, 5, 8b), so an earlier write still reaches.
+   - OERR is updated only when a destination is unknown (Rule 23), so an earlier write reaches there too.
+   - SEND ... ADVANCING with an item, which is read.
+9. **CONTEXT USE** counts for the whole source file "without regard to standard COBOL scope rules" (12-6): a row with USE in the first program and a statement in the second one of the file.
+10. **EIBREQID**: POST without REQID sets it too (p. 421); START ATTACH has a rule of its own (p. 682). The design names START only.
+11. **LOB DESCRIBE** with two attributes and an indicator: `hv_ind` is OUT (13-18).
+
+**Notes, not holding**
+- DFL-703: that EIBRSRCE keeps the file name after SYNCPOINT is inferred. Table 19 (p. 904) does not list SYNCPOINT and does not say what happens then.
+- DFL-701: the page for EIBRECV set by RECEIVE is 888 (under EIBCOMPL); p. 901 does not name the setter.
+- DFL-658 has CONTEXT USE as a read in the flow, while 697 calls it a directive. Say in the design why it has a use at all.
+- DFL-650 names WHEN-COMPILED in its title, but the program does not use it.
+- Seen in passing, not of this table: with DFL-681 and 683 in one project, `CALL 'INN'` in 681 also gets a CALLS edge to the INN contained in DFL683. Worth a check on today's main.
+
+**Not checked again:** window handles, descriptors (675 to 680), ALLOCATE and FREE, the JSON pages. For 666 I saw only the syntax page: FEEDBACKLEN is an expression there, so read.
+
+**Proposed line for cases.md:** "A statement that sets a field only under a condition (a flag, an error, no data): the earlier write must still reach the read after it."

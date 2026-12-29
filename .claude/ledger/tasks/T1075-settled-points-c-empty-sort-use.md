@@ -2,7 +2,7 @@
 id: T1075
 title: Micro Focus: two points settled by the web search - c"" is one space (UDT063), SORT goes on after a USE procedure (UFI043)
 short: MF：两处已查明的行为
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -21,10 +21,11 @@ Evidence: docs/evidence/micro-focus.md#mf-web-search-of-points (1cd72680a). UDT0
 
 ## Cases
 
-LIT-011, LIT-029, LIT-031 to 035, NUM-282 (part 1); FILES-683, 684, 686, 687, 741 to 744 (part 2).
+LIT-011, LIT-029, LIT-031 to 035, NUM-282 (part 1); FILES-683, 684, 686, 687, 860 to 870, 872 (part 2).
 
 ## Log
 
+- 2026-12-29 12:03 review of part 2 answered: rows FILES-860 to 870 and 872 (741 to 744 and 796 were taken). Not compiled.
 
 - 2026-12-29 11:41 part 1 ("" and c"") written and joined; part 2 (SORT) written on T0921 b4ca09afb, as UFI043 is only there. Nothing compiled.
 
@@ -37,7 +38,7 @@ LIT-011, LIT-029, LIT-031 to 035, NUM-282 (part 1); FILES-683, 684, 686, 687, 74
 
 
 - Part 1: "" and c"" are one space, remark DAT014, UDT063 retired; in /home/demo/Workspaces/koopa-rs-t1065-joined (branch t1065-t1078-t1075-joined on batch294 569d9b11d, uncommitted; patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-T1078-T1075a-joined.patch). Alone: T1075-part1.patch. In batch294 MOVE "" to a number moves zero (NUM-282).
-- Part 2: T1075-part2-on-T0921.patch: SORT goes on after OPEN or CLOSE; 16 in SORT-RETURN ends it; READ, WRITE and MERGE stay UFI043. T0921's Unspecified.java has no rows for UFI043 and UFI044: write it anew with COBALTITE_WRITE_UNSPECIFIED=1.
+- Part 2: T1075-part2-on-T0921.patch: SORT goes on after OPEN or CLOSE; 16 in SORT-RETURN ends it at the next RELEASE or RETURN, also one the SORT does itself; none left is the new point UFI060; SORT-RETURN is 0 after a file left out (FILES-867, guide); native VERSION 47; READ, WRITE and MERGE stay UFI043. T0921's Unspecified.java has no rows for UFI043, UFI044 and UFI060: write it anew with COBALTITE_WRITE_UNSPECIFIED=1.
 
 ## Notes for others
 

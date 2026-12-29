@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A statement that sets a field only under a condition (a flag, an error, no data): the earlier write must still reach the read after it
 - A new refusal of something that runs on main: which level lets the user keep it? If the pages tell what the call does, record that as unguaranteed
 - A literal treated specially: also the constant (level 78) and the item that hold it
 - 'Could not be measured' names the program tried and what it did; the program of the row itself is run
