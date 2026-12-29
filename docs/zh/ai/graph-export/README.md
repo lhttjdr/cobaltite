@@ -362,7 +362,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - ACCEPT 写 TO 和 USING 的项（HRLHLHPDF50T），也可能不改变它们。有指令 ACCEPTREFRESH 时先读 USING 的项（HRCDRHCDIR10）；
   - 两者都读其他子句的项，如 LINE 和 COLUMN。
 - CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。
-- 特殊寄存器 RETURN-CODE 是带 `special_register: true` 而没有位置的 `DataItem`，即最外层程序的 `data:PROG/RETURN-CODE`，条件是该程序或其中的程序点名了这个寄存器。没有点名的程序没有它。
+- 特殊寄存器 RETURN-CODE 是带 `special_register: true` 而没有位置的 `DataItem`，即最外层程序的 `data:PROG/RETURN-CODE`，条件是该程序或其中的程序点名了这个寄存器；对 Micro Focus 则是每个点名它的程序各有一个。没有点名的程序没有它。
   - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时不写；RM/COBOL 的 GIVING 除外，它只是多一个实参（Language Reference 12，pp. 21、283）。
   - CALL 带 ON EXCEPTION 或 ON OVERFLOW，或被调程序未知时，之前的值也是可能的来源。以 OMITTED 作为反馈代码调用 Language Environment 服务（`CALL "CEEDAYS" USING ... OMITTED`）之后也是如此（Enterprise COBOL 6.4 Programming Guide，p. 790）。
   - 在 IBM 的程序中，执行 EXEC SQL 之后 RETURN-CODE “might not be valid”（同一手册，p. 509）：该语句写它，之前的值也是可能的来源，`unknown` 中有 `return-code`。
@@ -370,7 +370,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 没有自带值的 GOBACK、EXIT PROGRAM 和 STOP RUN 隐式地读它。
   - 可能设置它的 CALL 在每个程序中都带 `sets_return_code: true`，没有点名该寄存器的程序也是如此。没有它的 CALL 不改变该寄存器。
   - `Program` 可能把该寄存器的值交给调用者或运行环境，而图中没有语句读它时，带 `hands_on_return_code: true`：它没有点名该寄存器却有这样的 CALL 或 EXEC SQL，或者它不经 GOBACK、EXIT PROGRAM 或 STOP RUN 就到达末尾。这样就能沿 `CALLS` 从设置值的程序追到读取它的程序。
-  - Micro Focus 没有页面说明内含程序是否使用外层程序的寄存器。图把它当作同一个寄存器；内含程序点名它或有这样的 CALL 时，该项的 `unknown` 中有 `register`。
+  - 对 Micro Focus，内含程序有自己的寄存器 `data:PROG/INNER/RETURN-CODE`（HRLHLHCLANU020）：它留在那里的值通过 CALL 到达外层程序。
+  - Micro Focus 没有页面说明一个类的各方法是否使用同一个寄存器。图把它当作类的寄存器；方法点名它或有这样的 CALL 时，该项的 `unknown` 中有 `register`。
 - 其他特殊寄存器在被程序点名时也是这样的 `DataItem`。语句对它们的使用是隐含的：
   - SORT-RETURN：文件的 SORT 和 MERGE 写它，RELEASE 和 RETURN 读它；IBM 的 SORT 还读 SORT-CONTROL 等寄存器；
   - TALLY 由 EXAMINE 写；XML-CODE 和事件的寄存器由 XML PARSE 写；JSON-CODE 和 JSON-STATUS 由 JSON GENERATE 和 JSON PARSE 写；

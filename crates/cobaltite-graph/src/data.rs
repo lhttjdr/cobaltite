@@ -171,7 +171,7 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
     for (i, item) in p.items.iter().enumerate() {
         // A special register: no text describes it, so it has no place, level, section or offset.
         let register = p.registers.iter().find(|r| r.item == i).map(|r| (r.name.as_str(), r.is_untold));
-        if let Some((name, is_untold)) = register.or((p.return_code.item == Some(i)).then_some(("RETURN-CODE", false))) {
+        if let Some((name, is_untold)) = register.or((p.return_code.item == Some(i)).then_some(("RETURN-CODE", p.return_code.is_shared_untold))) {
             let mut props = places.unit();
             props.insert("name".into(), json!(name));
             props.insert("special_register".into(), json!(true));

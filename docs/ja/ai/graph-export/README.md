@@ -362,7 +362,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - ACCEPT は TO と USING の項目に書くが（HRLHLHPDF50T）、変えないこともある。指令 ACCEPTREFRESH があれば、先に USING の項目を読む（HRCDRHCDIR10）。
   - どちらも、LINE や COLUMN などほかの句の項目を読む。
 - CRT STATUS の項目は、画面からの ACCEPT が書く（HRLHLHPDF205）。Micro Focus のプログラムでは、画面の ACCEPT、位置、FROM CRT、WITH、MODE IS BLOCK、例外の句のいずれかを持つ ACCEPT、そして CONSOLE IS CRT があるときはほかの形式 1 の ACCEPT である（HRLHLHPDF801）。
-- 特殊レジスタ RETURN-CODE は、`special_register: true` を持ち位置のない `DataItem` で、いちばん外側のプログラムの `data:PROG/RETURN-CODE` である。そのプログラムか、その中のプログラムがこのレジスタを名指すときだけある。
+- 特殊レジスタ RETURN-CODE は、`special_register: true` を持ち位置のない `DataItem` で、いちばん外側のプログラムの `data:PROG/RETURN-CODE` である。そのプログラムか、その中のプログラムがこのレジスタを名指すときだけある。Micro Focus では、名指すプログラムごとに 1 つある。
   - CALL は暗黙にこれを書き、それまでの書き込みを終わらせる。プログラムは、呼び出したプログラムが自分のレジスタに残した値を受け取る（HRLHLHPDF804）。RETURNING か GIVING があるときは書かない。ただし RM/COBOL の GIVING は実引数が 1 つ増えるだけである（Language Reference 12、pp. 21、283）。
   - ON EXCEPTION か ON OVERFLOW を持つ CALL と、呼び出すプログラムが分からない CALL の後では、それまでの値も出所になりうる。フィードバックコードに OMITTED を指定した Language Environment のサービス（`CALL "CEEDAYS" USING ... OMITTED`）の後も同じである（Enterprise COBOL 6.4 Programming Guide、p. 790）。
   - IBM のプログラムで EXEC SQL を実行した後の RETURN-CODE は「might not be valid」である（同じ手引き、p. 509）。この文はそれを書き、それまでの値も出所になりえ、`unknown` に `return-code` がある。
@@ -370,7 +370,8 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - 自分の値を持たない GOBACK、EXIT PROGRAM、STOP RUN は、暗黙にこれを読む。
   - これを設定しうる CALL は、レジスタを名指さないプログラムでも `sets_return_code: true` を持つ。これを持たない CALL はレジスタを変えない。
   - `Program` は、レジスタの値を呼び出し元や実行環境に渡しうるのに、グラフのどの文もそれを読まないとき、`hands_on_return_code: true` を持つ：レジスタを名指さずにそのような CALL か EXEC SQL を持つか、GOBACK、EXIT PROGRAM、STOP RUN なしに終わりに達する場合である。これで、値を設定するプログラムから読むプログラムまで `CALLS` に沿ってたどれる。
-  - 内側のプログラムが外側のプログラムのレジスタを使うかどうかを述べる Micro Focus のページはない。グラフは 1 つのレジスタとみなし、内側のプログラムがそれを名指すか、そのような CALL を持つとき、項目は `unknown` に `register` を持つ。
+  - Micro Focus では、内側のプログラムは自分のレジスタ `data:PROG/INNER/RETURN-CODE` を持つ（HRLHLHCLANU020）。そこに残した値は CALL によって外側のプログラムに届く。
+  - クラスのメソッドが 1 つのレジスタを使うかどうかを述べる Micro Focus のページはない。グラフはクラスのレジスタとみなし、メソッドがそれを名指すか、そのような CALL を持つとき、項目は `unknown` に `register` を持つ。
 - ほかの特殊レジスタも、プログラムが名指すときは同じ形の `DataItem` になる。文による使用は暗黙である。
   - SORT-RETURN：ファイルの SORT と MERGE が書き、RELEASE と RETURN が読む。IBM の SORT は SORT-CONTROL などのレジスタも読む
   - TALLY は EXAMINE が、XML-CODE とイベントのレジスタは XML PARSE が、JSON-CODE と JSON-STATUS は JSON GENERATE と JSON PARSE が書く

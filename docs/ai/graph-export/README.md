@@ -554,7 +554,7 @@ How the edges are made:
 - The item of CRT STATUS is written by an ACCEPT from the screen (HRLHLHPDF205). In Micro Focus programs that is one of a screen, one with
   a position, FROM CRT, WITH, MODE IS BLOCK or an exception phrase, and any other of format 1 with CONSOLE IS CRT (HRLHLHPDF801).
 - The special register RETURN-CODE is a `DataItem` with `special_register: true` and no place, `data:PROG/RETURN-CODE`, of the outermost
-  program, if that or a program in it names the register. A program which does not has none of it.
+  program, if that or a program in it names the register, and for Micro Focus of each program which names it. A program which does not has none of it.
   - A CALL writes it, implicitly, and ends what was there: the program gets what the called one leaves in its own (HRLHLHPDF804). With
     RETURNING or GIVING it does not, but for GIVING of RM/COBOL, which is one more argument (Language Reference 12, pp. 21, 283).
   - After a CALL with ON EXCEPTION or ON OVERFLOW, and one whose program is not known, the earlier value is a possible source too. So it
@@ -570,8 +570,10 @@ How the edges are made:
   - A `Program` has `hands_on_return_code: true` where it can give its caller, or the run, a value of the register and no statement of
     the graph reads it: it does not name the register and has such a CALL or EXEC SQL, or it comes to its end without GOBACK, EXIT PROGRAM or
     STOP RUN. So a value can be followed over `CALLS` from the program which sets it to the one which reads it.
-  - No page of Micro Focus tells whether a contained program has the register of the program around it. The graph takes it as one
-    register, and the item has `register` in `unknown` where a contained program names it or has such a CALL.
+  - For Micro Focus a contained program has a register of its own, `data:PROG/INNER/RETURN-CODE` (HRLHLHCLANU020): what it leaves there
+    comes to the program around it by the CALL.
+  - No page of Micro Focus tells whether the methods of a class have one register. The graph takes it as that of the class, and the item
+    has `register` in `unknown` where a method names it or has such a CALL.
 - Other special registers are such a `DataItem` too, where a program names them. What a statement does with one is implicit:
   - SORT-RETURN: written by SORT and MERGE of files, read by RELEASE and RETURN; for IBM, SORT reads SORT-CONTROL and the others for it;
   - TALLY: written by EXAMINE; XML-CODE and the registers of an event by XML PARSE; JSON-CODE and JSON-STATUS by JSON GENERATE and JSON PARSE;

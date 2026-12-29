@@ -6,7 +6,8 @@
 //!   NetCOBOL V11.1, 2.3.12; 3021-3-602-50 of Hitachi, 17.1; cobc 3.2, measured.
 //! - With RETURNING or GIVING it does not, but for RM/COBOL, where GIVING has one more argument (p. 283).
 //! - The programs in a program have the register of that one: IBM (Enterprise COBOL 6.4 Language Reference, p. 24), and measured with
-//!   cobc 3.2. For Micro Focus each program has its own, which is zero when "that program is first entered" (HRLHLHCLANU020).
+//!   cobc 3.2. For Micro Focus each program has its own, which is zero when "that program is first entered" (HRLHLHCLANU020); the
+//!   methods of a class are taken as having that of the class, and it is told that no page says so.
 //! - After EXEC SQL "the content of the RETURN-CODE special register might not be valid" (Enterprise COBOL 6.4 Programming Guide, p. 509).
 //! - GOBACK, EXIT PROGRAM and STOP RUN without a value of their own read it.
 //!
@@ -36,6 +37,9 @@ pub struct ReturnCode {
     pub untold: Vec<Rc<Tree>>,
     /// Each CALL which can set the register of its program, named there or not.
     pub calls: Vec<Rc<Tree>>,
+    /// [MF] The register is that of the methods of the class too, which no page tells: it is taken so, as there would be an edge
+    /// missing otherwise.
+    pub is_shared_untold: bool,
     /// For a program which has the register: it can give its caller, or the run, a value of the register which a CALL or a statement
     /// put there, and no statement of the graph reads that.
     pub handed_on: bool,
@@ -74,6 +78,8 @@ pub fn add_return_code(model: &mut Model) {
     let owners: Vec<ProgramId> = (0..model.programs.len())
         .map(|id| std::iter::successors(Some(id), |&i| model.programs[i].parent.filter(|_| !has_own(i))).last().expect("it has itself"))
         .collect();
+    // The programs in one of Micro Focus do not see its register, the methods of a class do.
+    let is_alone: Vec<bool> = (0..model.programs.len()).map(has_own).collect();
     let owner_of = |id: ProgramId| owners[id];
     let named: HashSet<ProgramId> = (0..model.programs.len()).filter(|&id| names(&model.programs[id]).next().is_some()).map(owner_of).collect();
     let of_sql: Vec<Vec<Rc<Tree>>> = model.programs.iter().map(sql_of).collect();
@@ -87,6 +93,7 @@ pub fn add_return_code(model: &mut Model) {
     // which ends the program or the run takes it.
     let mut gets: HashSet<ProgramId> = HashSet::new();
     let mut ends: HashSet<ProgramId> = HashSet::new();
+    let mut shared_untold: HashSet<ProgramId> = HashSet::new();
     for id in 0..model.programs.len() {
         let owner = owner_of(id);
         let item = model.programs[owner].items.len();
@@ -102,6 +109,11 @@ pub fn add_return_code(model: &mut Model) {
         let is_end = |kind: &Rc<Tree>| ends_with_it(kind, gives_item) && (id == owner || kind.is_node_named("stopStatement"));
         if p.flow.steps.iter().any(|s| matches!(&s.kind, StepKind::Statement(n) if n.children().iter().any(|c| c.is_node() && is_end(c)))) {
             ends.insert(owner);
+        }
+        // A contained program has its own, so this is a part of a class.
+        let is_micro_focus = p.settings.rules.run.surroundings == Some(Surroundings::MicroFocus);
+        if is_micro_focus && id != owner && (names(p).next().is_some() || !of_calls[id].is_empty()) {
+            shared_untold.insert(owner);
         }
         if named.contains(&owner) {
             let uses = uses_of(model, id, item, &of_calls[id], &of_sql[id]);
@@ -130,9 +142,8 @@ pub fn add_return_code(model: &mut Model) {
     for (owner, uses) in found {
         let p = &mut model.programs[owner];
         p.return_code.item = Some(p.items.len());
-        // The programs in it do not see that of Micro Focus.
-        let global = p.settings.rules.run.surroundings != Some(Surroundings::MicroFocus);
-        p.items.push(DataItem { global, ..register(&p.node, "RETURN-CODE") });
+        p.return_code.is_shared_untold = shared_untold.contains(&owner);
+        p.items.push(DataItem { global: !is_alone[owner], ..register(&p.node, "RETURN-CODE") });
         p.uses.extend(uses);
     }
 }

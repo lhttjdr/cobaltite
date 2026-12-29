@@ -1625,6 +1625,8 @@ ok	DFL799	told A=linkage-memory
 ok	DFL799	told B=linkage-memory
 ok	DFL799	told D=
 ok	DFL820	reach 3:X<2
+ok	DFL821	reach show().1:RETURN-CODE<leave().1
+ok	DFL821	told RETURN-CODE=register
 ok	DFL800	unknown M1.2:linkage-memory T1.1:linkage-memory
 ok	DFL800	told A=linkage-memory
 ok	DFL800	told D=linkage-memory
