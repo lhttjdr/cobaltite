@@ -70,8 +70,20 @@ pub fn translated_into(o: &Options, unit_test: bool, starts: bool, sink: &mut Si
     if code != 0 {
         return Err((ExitCode::from(code), false));
     }
-    let sources = sources.into_iter().zip(&files).enumerate().map(|(k, (s, file))| Analysed::new(s, file, unit_test && k == 0)).collect();
-    translated_from(o, unit_test, starts, &files, sources, sink)
+    // As `run` does, before a source is analysed: its names can be those of the data which its classes get.
+    let (mut trees, mut analysed) = (Vec::new(), Vec::new());
+    for (k, (source, file)) in sources.into_iter().zip(&files).enumerate() {
+        if crate::run::has_data_of_classes(&trees, &source.tree, file, sink) {
+            trees.push(source.tree.clone());
+            analysed.push(Analysed::new(source, file, unit_test && k == 0));
+        } else {
+            code = 1;
+        }
+    }
+    if code != 0 {
+        return Err((ExitCode::from(code), false));
+    }
+    translated_from(o, unit_test, starts, &files, analysed, sink)
 }
 
 /// The points no manual settles which the policy accepted while the lines of a file were read, as a tab in a line of

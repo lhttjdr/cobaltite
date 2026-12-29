@@ -514,7 +514,7 @@ fn messages_have_the_whole_names_hrlhlhooxt02() {
 }
 
 /// The example of docs/using/with-data.md (HRLHLHOOXT02), as the guide says in each language: `run` and the compiled program
-/// display the value of ACC2, and `java` refuses the class, as it does not know the data WITH DATA of a class in another source.
+/// and the Java program display the value of ACC2.
 #[test]
 fn example_of_the_user_guide_compiled_and_in_java_hrlhlhooxt02() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
@@ -539,9 +539,100 @@ fn example_of_the_user_guide_compiled_and_in_java_hrlhlhooxt02() {
             assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).trim_end()), (Some(0), "2"), "{}", String::from_utf8_lossy(&ran.stderr));
         }
     }
-    let (code, out, errors) = cobaltite(&dir, &[&["java"], &MF[..], &files, &["-o", "java"]].concat());
-    let told = "N is not defined";
-    assert!(code != Some(0) && format!("{out}{errors}").contains(&format!("sav.cbl:10:13: {told}")), "{code:?} {out}{errors}");
-    assert!(pages.iter().all(|p| p.contains(&format!("`{told}`"))));
+    assert_eq!(in_java(&dir, &files, "Bank"), (Some(0), "2".to_string()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The exit code and the output of the Java program made from the files, whose first class is `class`.
+fn in_java(dir: &Path, files: &[&str], class: &str) -> (Option<i32>, String) {
+    let (code, out, errors) = cobaltite(dir, &[&["java"], &MF[..], files, &["-o", "java"]].concat());
+    assert_eq!(code, Some(0), "{out}{errors}");
+    let made: Vec<PathBuf> = std::fs::read_dir(dir.join("java")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(made).current_dir(dir).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let ran = Command::new("java").args(["-XX:-UsePerfData", "-cp", "java", class]).current_dir(dir).output().unwrap();
+    assert!(ran.stderr.is_empty(), "{}", String::from_utf8_lossy(&ran.stderr));
+    (ran.status.code(), String::from_utf8_lossy(&ran.stdout).trim_end().to_string())
+}
+
+/// The commands which need the class before the one that gets its data say the same where they do not have it, or cannot use it
+/// (HRLHLHOOXT02), also as `check --for` tells it. `java` with a name that is in no class says so, as `run` does.
+#[test]
+fn run_and_java_say_the_same_of_with_data_hrlhlhooxt02() {
+    let private = class("Account", "INHERITS FROM Base", "Item PIC X(5)", "Item");
+    let cases = [
+        ("later", savings("Item"), account(), ["Savings.cbl", "Account.cbl"], "Savings.cbl: not supported: WITH DATA of SAVINGS with ACCOUNT, whose source does not come before it"),
+        ("closed", savings("Item"), private, ["Account.cbl", "Savings.cbl"], "Savings.cbl: SAVINGS inherits WITH DATA from ACCOUNT, whose data is private"),
+        ("name", savings("Itme"), account(), ["Account.cbl", "Savings.cbl"], "Savings.cbl:13:20: ITME is not defined"),
+    ];
+    for (name, savings, account, files, text) in cases {
+        let dir = folder(&format!("same-{name}"), &[("Account.cbl", account), ("Savings.cbl", savings)]);
+        for command in ["run", "java"] {
+            let (code, out, errors) = cobaltite(&dir, &[&[command], &MF[..], &files].concat());
+            assert!(code == Some(1) && out.is_empty() && errors.contains(text), "{command} {name}: {code:?} {out}{errors}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    // `check --for java` alone, which reads the files on threads, and with `run`, one after the other.
+    let dir = folder("for", &[("Account.cbl", account()), ("Savings.cbl", savings("Item"))]);
+    for asked in ["java", "run,java"] {
+        let (told, code) = check(&dir, &[&MF[..], &["--for", asked, "Account.cbl", "Savings.cbl"]].concat());
+        assert_eq!((told, code), (vec![], Some(0)), "{asked}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The data of the other class of which Java makes no field that both classes see: refused, and `run` shows its value
+/// (HRLHLHOOXT02).
+#[test]
+fn java_refuses_a_group_with_data_hrlhlhooxt02() {
+    let entries = ["Item. 05 Part PIC X(5) VALUE \"start\"", "Two PIC X(5) VALUE \"start\". 01 Item REDEFINES Two PIC X(5)"];
+    for (n, entry) in entries.into_iter().enumerate() {
+        let account = class("Account", "DATA IS PROTECTED INHERITS FROM Base", entry, "Item");
+        let main = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. Bank.", "OBJECT SECTION.", "CLASS-CONTROL.", "    Savings IS CLASS \"savings\".", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 A OBJECT REFERENCE.",
+            "PROCEDURE DIVISION.", "    INVOKE Savings \"new\" RETURNING A", "    INVOKE A \"show\"", "    STOP RUN."];
+        let main = main.iter().map(|l| format!("       {l}\n")).collect();
+        let dir = folder(&format!("group-{n}"), &[("bank.cbl", main), ("Account.cbl", account), ("Savings.cbl", savings("Item"))]);
+        let files = ["bank.cbl", "Account.cbl", "Savings.cbl"];
+        let (code, out, errors) = cobaltite(&dir, &[&["run"], &MF[..], &files].concat());
+        assert_eq!((code, out.trim_end()), (Some(0), "start"), "{errors}");
+        let (code, out, errors) = cobaltite(&dir, &[&["java"], &MF[..], &files].concat());
+        assert!(code == Some(1) && out.is_empty() && errors.contains("not supported in Java: ITEM, a group, table or redefinition which a class inherits WITH DATA"), "{code:?} {out}{errors}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// PROPERTY-VALUE is the value which GETTER gives and SETTER gets, of a property (GUID-DC9A6B61, whose example this is) and of an
+/// indexer (GUID-3148BD21): `check` and `lint` do not say that it is not defined. Elsewhere it is no name, unless an item has it:
+/// only managed COBOL reserves the word (HRLHLHARES01U005).
+#[test]
+fn property_value_in_an_accessor_guid_dc9a6b61() {
+    let class = "class-id MyClass.\nworking-storage section.\n01 volume binary-long private.\n01 arr binary-long occurs 3.\n\
+                 property-id Volume2 binary-long.\n  getter.\n    set property-value to volume\n  setter.\n    if property-value < 0\n\
+                 set volume to 0\n    else\n      set volume to property-value\n    end-if\nend property.\n\
+                 indexer-id binary-long.\nprocedure division using by value i as binary-long.\ngetter.\n    set property-value to arr(1)\n\
+                 setter.\n    set arr(1) to property-value\nend indexer.\n\
+                 method-id Other.\nprocedure division.\n    display volume\nend method.\nend class.\n";
+    let own = "PROGRAM-ID. OWNPV.\nWORKING-STORAGE SECTION.\n01 PROPERTY-VALUE PIC 9.\nPROCEDURE DIVISION.\n    MOVE 1 TO PROPERTY-VALUE\n    DISPLAY PROPERTY-VALUE\n    STOP RUN.\n";
+    let dir = folder("property", &[("class.cbl", class.to_string()), ("method.cbl", class.replace("display volume", "display property-value")), ("own.cbl", own.to_string())]);
+    let undefined = |command: &str, file: &str| -> Vec<(Value, i64)> {
+        let (_, out, errors) = cobaltite(&dir, &[&[command, "--json"], &MF[..], &["--format", "FREE", file]].concat());
+        let document: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}{errors}"));
+        let told = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.names.undefined");
+        told.map(|d| (d["text"].clone(), d["position"]["line"].as_i64().unwrap())).collect()
+    };
+    for command in ["check", "lint"] {
+        assert_eq!(undefined(command, "class.cbl"), [], "{command}");
+    }
+    assert_eq!(undefined("check", "method.cbl"), [(json!("PROPERTY-VALUE is not defined"), 24)]);
+    let own = ["--format", "FREE", "own.cbl"];
+    let (code, out, errors) = cobaltite(&dir, &[&["run"], &MF[..], &own].concat());
+    assert_eq!((code, out.trim_end()), (Some(0), "1"), "{errors}");
+    assert_eq!(in_java(&dir, &own, "Ownpv"), (Some(0), "1".to_string()));
+    // Managed COBOL itself does not run yet: refused, and nothing is executed.
+    for command in ["run", "java"] {
+        let (code, out, errors) = cobaltite(&dir, &[&[command], &MF[..], &["--format", "FREE", "class.cbl"]].concat());
+        assert!(code == Some(1) && out.is_empty() && errors.contains("not supported: VOLUME2 is not a program"), "{command}: {code:?} {out}{errors}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -245,7 +245,7 @@ impl<'a> Readers<'a> {
             if one.needs_earlier {
                 return one;
             }
-            // Lowering changes the tree of a class (inherited::inherit_data), which java does not.
+            // Lowering changes the tree of a class (inherited::inherit_data), and java changes its own.
             if translates && read.is_ok() && !tree.is_some_and(inherited::has_classes) && !names_target(file, &inputs) {
                 read_already = Some((read.clone(), said.values().to_vec(), noticed.clone()));
             }
@@ -265,7 +265,11 @@ impl<'a> Readers<'a> {
                 None => (self.java.read(file, &mut said), take_reached()),
             };
             crate::java::noticed_while_read(noticed.iter().map(|(n, _)| n), file, &mut said);
-            let made = read.map(|source| source.map(|s| Analysed::new(s, file, false)));
+            one.needs_earlier = matches!(&read, Ok(Some(s)) if inherited::needs_earlier(&s.tree));
+            if one.needs_earlier {
+                return one;
+            }
+            let made = read.map(|source| source.filter(|s| crate::run::has_data_of_classes(&[], &s.tree, file, &mut said)).map(|s| Analysed::new(s, file, false)));
             one.analysed = Some(Of { said: said.values().to_vec(), made });
         }
         one.encoding = thread_source_encoding();

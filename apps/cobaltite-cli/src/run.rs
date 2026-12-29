@@ -342,6 +342,16 @@ impl Each {
     }
 }
 
+/// [MF OO COBOL] Copies into the classes WITH DATA of a source the data of the class each names, from the sources before it, which
+/// `before` has. `false` where that is not possible, which is told.
+pub fn has_data_of_classes(before: &[Rc<Tree>], tree: &Rc<Tree>, file: &Path, sink: &mut Sink) -> bool {
+    let done = cobaltite_semantics::inherited::inherit_data(before, tree);
+    if let Err(e) = &done {
+        sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, e, |p| p.file(file));
+    }
+    done.is_ok()
+}
+
 /// Lowers each of the files, which `read` reads, telling `sink` what is refused. With `has_suite` the first program of the first one
 /// is a test suite.
 pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
@@ -354,9 +364,7 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
             code = 1;
             continue;
         };
-        // [MF OO COBOL] WITH DATA copies the data of a class of a source before it.
-        if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
-            sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, &e.to_string(), |p| p.file(file));
+        if !has_data_of_classes(&trees, &tree, file, sink) {
             tell_reached(file, sink);
             code = 1;
             continue;
