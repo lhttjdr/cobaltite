@@ -74,7 +74,9 @@ pub fn texts_parsed() -> usize {
 /// error messages.
 pub fn parse_grammar(grammars: &Grammars, source_name: &str, text: &str) -> Result<loader::GrammarDef, loader::LoadError> {
     PARSED.set(PARSED.get() + 1);
-    let tree = parse_tokens(grammars, tokens(source_name, text)).map_err(|e| loader::LoadError {
+    // The first line end decides for all of a text (`sources::line_endings`), and a file which was edited on two systems can
+    // have both.
+    let tree = parse_tokens(grammars, tokens(source_name, &text.replace("\r\n", "\n"))).map_err(|e| loader::LoadError {
         source: source_name.to_string(),
         line: 0,
         rule: None,
