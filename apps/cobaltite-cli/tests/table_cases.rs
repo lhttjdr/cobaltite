@@ -6,7 +6,7 @@
 //! has the status (`stops`: any but that of a program which ended well), the dialect, and for `run`, compiled programs, Java,
 //! `check` and the graph one of these:
 //! - `yes`;
-//! - `no`: refused there as not yet; for `check`, that it does not tell what the others refuse;
+//! - `no`: refused there as not yet; for `check --for run`, that the run stops without having shown anything, which only the run tells;
 //! - `wrong`: a known defect, `defect` in the table. It is executed too, and the test fails when it is right, so that who
 //!   corrects it writes `yes`.
 //!
@@ -191,8 +191,9 @@ fn table_cases() {
             made
         };
         tell("java", &case.java, if case.java == "no" { !is_made } else { fits(case, &ran) }, &ran);
-        // A program which runs has no error in `check`, and the graph has nothing unknown for it.
-        let checked = cobaltite("check", case, &run).output().unwrap();
+        // A program which runs has no error in `check`, which with `--for run` tells all that `run` refuses before it executes anything
+        // (docs/using/json.md); and the graph has nothing unknown for it.
+        let checked = cobaltite("check", case, &run).args(["--json", "--for", "run"]).output().unwrap();
         let tells = checked.status.success() == case.is_accepted();
         tell("check", &case.check, if case.check == "no" { !tells } else { tells }, &checked);
         let graph = here.join("graph");

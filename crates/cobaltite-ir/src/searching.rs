@@ -81,7 +81,7 @@ impl Lowerer<'_> {
         Ok(Table { program, id, node, index, highest, checked })
     }
 
-    fn index_of(&self, program: ProgramId, index: usize, node: &Tree) -> Result<Place> {
+    pub(crate) fn index_of(&self, program: ProgramId, index: usize, node: &Tree) -> Result<Place> {
         let place = self.place_in(Some(Target { program, definition: Definition::Index(index) }), node, Vec::new())?;
         let (_, owner) = self.around(program).expect("the table was found there");
         Ok(Place { name: owner.program.indexes[index].name.to_uppercase(), ..place })

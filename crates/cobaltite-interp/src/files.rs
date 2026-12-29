@@ -19,9 +19,9 @@ use crate::{Machine, Outcome, Problem, Result1};
 /// A file of a program which was called, or of several if it is EXTERNAL.
 pub(crate) struct Connector<'a> {
     /// The first program which has it, and how it is described there.
-    program: usize,
-    file: &'a File,
-    connection: Connection<Option<Sort>>,
+    pub(crate) program: usize,
+    pub(crate) file: &'a File,
+    pub(crate) connection: Connection<Option<Sort>>,
     /// Some program writes it with ADVANCING.
     is_print: bool,
     /// Where it was opened last, and how; it can be closed since.
@@ -119,13 +119,13 @@ impl<'a> Machine<'a> {
     }
 
     /// Of the program which a file is in.
-    fn home(&mut self, id: FileId) -> &mut Connector<'a> {
+    pub(crate) fn home(&mut self, id: FileId) -> &mut Connector<'a> {
         let i = self.home_at(id);
         &mut self.files[i]
     }
 
     /// Where [`Machine::home`] is among the connectors.
-    fn home_at(&self, id: FileId) -> usize {
+    pub(crate) fn home_at(&self, id: FileId) -> usize {
         let (up, id) = self.programs[self.current.program].files[id].outer.unwrap_or((0, id));
         let program = self.outer(up);
         self.loaded[program].as_ref().expect("it and those around it were called").files[id]

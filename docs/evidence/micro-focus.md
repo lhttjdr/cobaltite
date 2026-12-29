@@ -2048,10 +2048,11 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 
 **Question 1:** HRLHLHPDF40F says that under NOODOSLIDE, the default, all groups with the table always count as having the maximum number of occurrences. Does that hold for a group whose last item is the table?
 
-**Answer:** no. It holds for groups with an item behind the table. The length of the others follows the count.
+**Answer:** only where something follows the table in its record: another item, or an occurrence of a table around it. Then it holds for every group with the table, also for one which ends with it. In a record which ends with the table the length follows the count.
 
+- **All of them:** "all group items containing the table are considered as always having the maximum number of occurrences" makes no difference between the group which the item is in and one before it.
 - **Where the sentence stands:** in every edition in the syntax rule on items which follow the table, as its exception, with their unchanged place as the purpose. In Net Express 3.0 and 3.1 (`lrpdf4.htm`) the places of the entries behind the table vary "unless the NOODOSLIDE Compiler directive is set. In this case, the containing record is considered as always containing the maximum number".
-- **The rules it would undo:** the general rules on the length of the group as a sender and a receiver, with the count outside and inside it, stand without an exception in the same editions, Net Express 3.0 to Visual COBOL 12.0.
+- **The rules it would undo for a record which ends with the table:** the general rules on the length of the group as a sender and a receiver, with the count outside and inside it, stand without an exception in the same editions, Net Express 3.0 to Visual COBOL 12.0.
 - **Other pages which use the count, without naming the directive:** HRLHLHPDF70O (FUNCTION LENGTH), HRLHLHCLANU020 (LENGTH OF), HRLHLHPDF40I (the length of a record at output).
 - **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table.
 - **Programs of Micro Focus with the default:**

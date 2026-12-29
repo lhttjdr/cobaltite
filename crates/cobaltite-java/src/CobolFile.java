@@ -1610,6 +1610,28 @@ class CobolFile {
         return this;
     }
 
+    /** What {@link #declaring} said for what is done next. */
+    final Declarative[] declaratives() {
+        return declaratives;
+    }
+
+    /** Whether a declarative is needed after what was done last. */
+    final boolean isDeclared() {
+        return declared != null;
+    }
+
+    /** Closes the file after an error in SORT. The status and the declarative of the error stay. */
+    final void leaveSort() {
+        String error = status;
+        Declarative needed = declared;
+        boolean had = hasStatus;
+        hasStatus = true;
+        close();
+        hasStatus = had;
+        status = error;
+        declared = needed;
+    }
+
     /** Performs the declarative which is needed after what was done last, if one is. Gives whether one was. */
     final boolean declare() {
         Declarative needed = declared;

@@ -46,10 +46,12 @@ pub mod picture;
 pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
+mod sort_places;
 pub mod sqlca;
 pub mod storage;
 pub mod water;
 mod syntax;
+mod table_elements;
 mod texts;
 mod types;
 mod uses;
@@ -895,6 +897,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.oracle = options.oracle;
     model.source_bytes = options.source_bytes.clone();
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
+    table_elements::to_elements(&model);
     skipped_clauses(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
     let mut areas_comp5 = Vec::new();
@@ -917,6 +920,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {
         flow::analyze(p, whenevers.as_ref());
+        sort_places::check(p);
     }
     if let Some(all) = &whenevers {
         pro_cobol::check_whenever_targets(&mut model, all);

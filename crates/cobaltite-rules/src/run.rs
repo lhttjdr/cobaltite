@@ -204,6 +204,11 @@ impl RunRules {
         self.rest_of_area == RestOfArea::Kept
     }
 
+    /// Whether SORT and MERGE perform the USE procedure for a file of USING or GIVING, as they get its status and do not leave it out.
+    pub fn sort_performs_use(&self) -> bool {
+        self.sort_sets_status && !self.sorts_without_files
+    }
+
     pub fn takes_longest_record(&self) -> bool {
         self.record_lengths == RecordLengths::OrLonger
     }

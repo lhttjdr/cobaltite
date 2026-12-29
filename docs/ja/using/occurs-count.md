@@ -86,6 +86,37 @@
 
 `FROM` で回数を受け取るレコードも同じです。ファイルのレコードが `01 line-out.`、`03 used pic 9.`、`03 amount pic 9 occurs 2 to 5 depending on used.` であれば、`used` がそれまで何であっても、`write line-out from "3123"` は `3123` を書きます。
 
+## Micro Focus：後に何かが続く集団項目
+
+**既定の `NOODOSLIDE` では、レコードの中で表の後に項目が続くと、その表を持つどの集団項目も常にすべての反復を持ちます。表で終わる集団項目も同じです。** HRLHLHPDF40F は「その表を含むすべての集団項目」と述べています。以前の版の Cobaltite は、この例の集団項目に回数どおりの長さを与えていました：
+
+```cobol
+       identification division.
+       program-id. shows.
+       data division.
+       working-storage section.
+       01 used          pic 9 value 5.
+       01 all-items.
+          03 amounts.
+             05 amount  pic 9 occurs 1 to 5 depending on used.
+          03 last-one   pic x value "Z".
+       procedure division.
+           move "12345" to amounts.
+           move 2 to used.
+           display "amounts " amounts.
+           goback.
+```
+
+| 方言 | 以前の版の Cobaltite | 現在 |
+| --- | --- | --- |
+| `MF` | `amounts 12` | `amounts 12345` |
+| `$SET ODOSLIDE` のある `MF`、および `IBM` | `amounts 12` | 同じ |
+
+- 影響を受けるもの：このような集団項目を全体として使う `MF` のプログラム。`MOVE`、`DISPLAY`、比較、`LENGTH OF` などです。この項目への `MOVE` は、すべての反復を埋めるようになります。
+- 影響を受けないもの：表で終わるレコード、`amount(1)` のような一つの反復、別の項目が再定義しているだけの集団項目。
+- 回数までの反復だけを使うには、その文字を書きます：`display amounts(1:used)`。
+- 別の可変長の表の中にある可変長の表には `ODOSLIDE` が要ります（GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6）。それがないと、外側の表の一つの反復は拒否されるようになります：`an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE`。指令を設定してください。
+
 ## 対処
 
 - プログラムをそのまま実行するには、`URR060` の点を受け入れます。回数をそのまま使い、警告を出します。コンパイラーが同じ動作をすることは、どのマニュアルも保証していません。一つの設定で、Micro Focus、IBM、COBOL 85 のすべてのプログラムに効きます：

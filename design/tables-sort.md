@@ -4,7 +4,7 @@
 
 Subscripts and indexes, tables of variable length, SET of indexes, SEARCH and SEARCH ALL, and SORT and MERGE of files and tables with their procedures and collating sequences, for Micro Focus. What the statements read and write in the data flow is in [dataflow.md](dataflow.md).
 
-Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps/cobaltite-cli/tests/table_cases.txt`: the case `table-012` there is the row TABLE-012. What is a known defect in one of the ways has `wrong` for it, and the test fails when it is right.
+Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps/cobaltite-cli/tests/table_cases.txt`: the case `table-012` there is the row TABLE-012. What is a known defect in one of the ways has `wrong` for it, and the test fails when it is right. The column `check` is `check --for run`, which tells what `run` refuses; `no` is a run which stops before it shows anything (TABLE-136, 232, 234).
 
 ## Parts
 
@@ -17,6 +17,8 @@ Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps
 | `crates/cobaltite-ir/src/sorting.rs` | The keys and phrases of SORT and MERGE, RELEASE, RETURN | run, compiled, Java |
 | `crates/cobaltite-runtime/src/sorting.rs` | The order of records (`order`, `in_order`), the records of a SORT which is under way (`Work`) | run, compiled |
 | `crates/cobaltite-interp/src/sorting.rs` | The steps of SORT and MERGE | run |
+| `crates/cobaltite-semantics/src/table_elements.rs` | Makes `E(I * J)`, which the grammar takes for a function, the element it is | all |
+| `crates/cobaltite-semantics/src/sort_places.rs` | Where SORT and MERGE of files cannot be, and a file twice in MERGE | check and all which run |
 | `crates/cobaltite-java/src/searching.rs`, `sorting.rs`, `CobolSort.java` | The same in Java | Java |
 | `crates/cobaltite-java/src/procedures.rs` | `flow_of`: whether the statements before the first paragraph can go elsewhere, out of any phrase of a statement | Java |
 
@@ -24,13 +26,15 @@ Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps
 
 - An index has the occurrence number. SET between tables with elements of other sizes keeps that number.
 - The count of OCCURS DEPENDING ON is read when a statement begins. For a group with the count outside it, sender and receiver have the length by the count; with the count inside it, the receiver has the greatest length (HRLHLHPDF40F). A group with an item behind the table always has all occurrences, unless ODOSLIDE is set.
-- The records of a SORT are in memory. Records with equal keys stay in the order in which they came.
+- The records of a SORT are in memory, each with its length. Records with equal keys stay in the order in which they came.
 
 ## Steps
 
 1. SORT of files: the records of USING are read, or the INPUT PROCEDURE gives them with RELEASE. They are put in order. GIVING writes them, or the OUTPUT PROCEDURE takes them with RETURN.
 2. SORT-RETURN 16, set in a procedure, ends the SORT at the next RELEASE or RETURN; the statement behind SORT follows.
-3. SORT of a table orders the occurrences up to the count, by the KEY phrase or else by that of OCCURS.
+   - An error in a file of USING or GIVING performs its USE procedure, by file or by mode (TABLE-125, 235 to 237, 369 to 371). 16 in SORT-RETURN after it ends the SORT at once (TABLE-240, 373, 374).
+   - With RECORD VARYING DEPENDING ON in the SD, RELEASE takes the length of the record from the item, and RETURN sets it (TABLE-148, 363 to 367). USING and GIVING do not use the item (TABLE-146).
+3. SORT of a table orders the occurrences up to the count, by the KEY phrase or else by that of OCCURS. A table in others is named without subscripts, and the first index of each around it tells the occurrence (TABLE-099, 391, 392).
 4. SEARCH begins at the index. An index above the number of occurrences ends it at once, with AT END. SEARCH ALL does not look at the index.
 
 ## Decisions
@@ -38,7 +42,16 @@ Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps
 - **The subscript of a sender is evaluated once, that of a receiver just before each store** (HRLHLHPDFA02), so `MOVE E(I) TO I E(I)` uses two values of `I`.
 - **A subscript, reference modifier or number of another kind where the page asks for a table name or an integer item is refused before the run**, as SEARCH, SET.
 
-- **Under NOODOSLIDE, the default, only a group with an item behind the table always counts as having the maximum number of occurrences** (TABLE-047, and 339 with a count below the least one). A group whose last item is the table has the length by the count (TABLE-035, 036, 038 to 041, 050 to 052).
+- **A subscript can be an arithmetic expression, whose steps keep their decimals and whose result is cut to an integer** (HRLHLHCLANU045F002; TABLE-013, 014, 186, 385, 386, 389). cobc 3.2 gives the same, but takes no item with decimals (TABLE-387). A negative step is "unpredictable" by the page, and is computed as any other.
+- **SORT and MERGE of files are refused in the declaratives and in an INPUT or OUTPUT PROCEDURE, and MERGE with a file twice** (HRLHLHPDFC04, HRLHLHPDFA01; TABLE-233, 241 to 243, 376 to 379, 381, 382). The Language References of IBM and RM/COBOL and X3.23-1985 have the same rules; for GnuCOBOL nothing is refused.
+  - Known before the run is what is written in the range of the procedure. What it performs is looked at when that SORT begins: another work file of the same program is in use then (`nested_text`; TABLE-375). A SORT in a program which it calls is not looked at.
+  - A procedure which a GO TO or GOBACK left has not come to its end, so the SORT of another file stops the run then too (TABLE-394 to 396), and runs where the GOBACK is after the SORT (TABLE-397).
+- **A key of COMP-1 or COMP-2 sorts and merges by its value** (HRLHLHPDFC04, HRLHLHPDFA01: "the records are sorted in numeric order of key values"; TABLE-101, 390, 393). A comparison of such items is the point UAR001, a key is not.
+- **A closed file has the mode of SORT afterwards where closed files have a mode** (GnuCOBOL, measured; TABLE-413).
+- **After a USE procedure without 16 in SORT-RETURN the run ends** (TABLE-372). The pages only tell how GIVING goes on after a record beyond the boundaries of the file: with the next file.
+- **OCCURS DEPENDING ON in another one needs ODOSLIDE** (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6; TABLE-260, and 403 for one occurrence).
+
+- **Under NOODOSLIDE, the default, every group with the table counts as having the maximum number of occurrences where something follows the table in its record** (TABLE-047, and 339 with a count below the least one): an item behind the group too (TABLE-398, 399), and the next occurrence of a table around it (TABLE-400). An item which only redefines the group is not behind it (TABLE-401). In a record which ends with the table the length follows the count (TABLE-035, 036, 038 to 041, 050 to 052). With ODOSLIDE it always does (TABLE-402).
   - HRLHLHPDF40F says of NOODOSLIDE that all groups with the table have the maximum, "and therefore the position of the data items following the table is not changed". The sentence is the exception to the syntax rule on items behind the table, and gives their fixed place as its purpose. The general rules on the length of a sender and a receiver have no such exception.
   - Read for every group, these general rules would hold only with ODOSLIDE. Programs of Micro Focus which run with the default rely on them: the class library of Personal COBOL 1.1, and the example of `UNSTRING` of a command line in the user guide of COBOL for UNIX.
   - The places are in [micro-focus.md](../docs/evidence/micro-focus.md#mf-noodoslide-initialize).
@@ -60,12 +73,12 @@ Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps
 
 ## Refusals
 
-- Before the run: INITIALIZE of an item with OCCURS DEPENDING ON where the version or dialect forbids it (`run.initialize-depending`) and under ODOSLIDE, a subscript at the table of SEARCH, a key in floating point, a comparison of COMP-1 or COMP-2 (UAR001), the directive BS2000, arrays of managed COBOL (`OCCURS ANY`, more than one length; TABLE-217 to 221).
-- While it runs: a subscript outside the table, an open file after USING, a record of MERGE which is out of order, a count outside the limits of OCCURS.
+- Before the run: INITIALIZE of an item with OCCURS DEPENDING ON where the version or dialect forbids it (`run.initialize-depending`) and under ODOSLIDE, a subscript at the table of SEARCH, a comparison of COMP-1 or COMP-2 (UAR001), the directive BS2000, arrays of managed COBOL (`OCCURS ANY`, more than one length; TABLE-217 to 221), a subscript computed in floating point or with an exponent which is no literal (TABLE-383, 384), or an expression as a subscript for IBM and RM (TABLE-388), RECORD VARYING DEPENDING ON in an SD for GnuCOBOL (TABLE-368).
+- While it runs: a subscript outside the table, an open file after USING, a record of MERGE which is out of order, RELEASE with a length which the records cannot have (TABLE-365, 366), a count outside the limits of OCCURS.
 
 ## Known limits
 
-INITIALIZE with VALUE, DEFAULT or WITH FILLER (TABLE-263 to 265), of a group with a table with DEPENDING in another one (TABLE-260), and of a group with an item behind such a table (TABLE-261) is refused: not yet.
+INITIALIZE with VALUE, DEFAULT or WITH FILLER of a group with OCCURS DEPENDING ON (TABLE-263 to 265) is refused: not yet.
 
 INITIALIZE of an item behind a table of variable length is refused under ODOSLIDE for every version, although no page of 7.0 and later forbids it: not yet.
 

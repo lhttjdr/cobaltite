@@ -425,8 +425,9 @@ impl Lowerer<'_> {
                     if let (true, Some(&n)) = (adapts || varies, numbers.first().filter(|_| says_varying || numbers.len() > 1)) {
                         smallest = smallest.min(n);
                     }
-                    let varying = c.child_named("recordIsVaryingClause").and_then(|v| v.child_named("fileName"));
+                    let varying = c.child_named("recordIsVaryingClause").and_then(|v| v.child_named("fileName").or(v.child_named("qualifiedDataName")));
                     if let Some(on) = varying {
+                        let on = if on.is_node_named("qualifiedDataName") { self.name(&on)?.node } else { on };
                         length = Some(self.number_of_bytes(&on)?);
                     }
                 }
@@ -488,7 +489,7 @@ impl Lowerer<'_> {
         let index_format = self.program.settings.index_format.filter(|_| is_indexed);
         let edition = cobaltite_runtime::configuration::Edition::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
         let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format, is_opened: false, edition });
-        if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
+        if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some() && self.rules.sorts_whole_area) {
             return unsupported(select);
         }
         let external = self.external_name(id);

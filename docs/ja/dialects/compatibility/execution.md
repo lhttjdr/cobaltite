@@ -12,7 +12,7 @@
 - `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 - `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
-IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
+IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も、そのファイルの `USE` 手続きがなければ同様です（GnuCOBOL を除く。[sort-files.md](../../using/sort-files.md) を参照）。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
 
 `--input` を付けると、入力はそれを記述したファイルから来ます。[input.md](../../using/input/README.md) を参照してください。そこに書かれていないものはエラーです。`--input` がない場合、与えられたソースにないプログラムの `CALL` も、`ON EXCEPTION` がない限りエラーです。
 
@@ -1176,7 +1176,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | 順ファイルと `LINE SEQUENTIAL` ファイル、長さの異なるレコード、`FILE STATUS` | ✔ Micro Focus では、そのマニュアルが記述するヘッダ付きで。ただしファイルの作成時刻は除く。短いレコードはヘッダ込みで 8 バイトを占める（こちらの解釈による）。ディスクがいっぱいのとき、各 `WRITE` が 00 でも `CLOSE` は失敗することがある：[知らせ方](#a-full-disk-and-sequential-files) |
 | 副キーを持つ索引ファイル | ✔ 順ファイルとして保持する；他の製品のものは読めない |
 | 相対ファイル | ✔ GnuCOBOL と同じ形で保持する |
-| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ `RECORD VARYING DEPENDING ON` のある `SD` も使える（HRLHLHPDF40I。GnuCOBOL を除く）。GnuCOBOL を除き、宣言部分や `SORT`、`MERGE` の手続きの中には書けず、`MERGE` に同じファイルを 2 回書くこともできない（[影響を受けるプログラム](../../using/sort-files.md)） |
 | 表の `SORT` | ✔ |
 | `SORT-RETURN` | ✔ IBM では、何が起こるかマニュアルが示していない場合に 16 が入っているときは不可 |
 | プログラム、`SORT`、`MERGE` の `COLLATING SEQUENCE` | ✔ `EBCDIC` は不可、索引ファイルについても不可 |
@@ -1217,7 +1217,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ 値は `OCCURS` の最初の数から 2 番目の数まで。Micro Focus は `1 TO` で 0 も、GnuCOBOL は 0 からのどの値も使える。それ以外の値では実行が終わる。0 以上の小さい値は受け入れられる（`URR060`）（[影響を受けるプログラム](../../using/occurs-count.md)）。`LINKAGE SECTION` の外の表で、その個数がその表を持つ集団項目であるものは、どの文も使わなくても実行前に拒否します：`A is not an integer`（HRLHLHPDF40F） |
-| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
+| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。`NOODOSLIDE` の Micro Focus では、レコードの中で表の後に何かが続くと、その表を持つどの集団項目もすべての反復を持ち（HRLHLHPDF40F、[影響を受けるプログラム](../../using/occurs-count.md)）、別の可変長の表の中にある可変長の表には `ODOSLIDE` が要る。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |
 | `EXTERNAL` データ | ✔ IBM では `VALUE` 付きは不可 |
 | `EXTERNAL` ファイル | ✔ すべてのプログラムが同じように記述し（[パスの共有のしかた](#1-つのパスで開いた-2-つの-micro-focus-ファイル)は違っていてもかまいません）、その名前、キー、長さを持つ項目も `EXTERNAL` である場合 |

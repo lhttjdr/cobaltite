@@ -492,8 +492,12 @@ impl<S> Connection<S> {
         self.open_at(name, path, mode, locking, false)
     }
 
-    /// The same for a file of USING or GIVING, whose mode no declarative needs.
+    /// The same for a file of USING or GIVING. [`Connection::mode`] is for the USE procedures for a mode as long as SORT has the file; it
+    /// puts back what was there.
     pub fn open_for_sort(&mut self, name: &str, path: &Path, mode: OpenMode) -> Result<Status, String> {
+        if !self.opened.is_open() {
+            self.mode = Some(mode);
+        }
         self.open_at(name, path, mode, None, true)
     }
 
@@ -618,6 +622,14 @@ impl<S> Connection<S> {
             (Opened::Sequential(f), device) if !self.is_locked => f.open_device(device, mode),
             _ => *b"38",
         })
+    }
+
+    /// After USING or GIVING of SORT, which opened and closed the file: a closed one has the mode of SORT where it has any
+    /// (GnuCOBOL, measured with cobc 3.2), and one which was open already, which is an error, its own, `before`.
+    pub fn sorted(&mut self, before: Option<OpenMode>, closed_files_have_modes: bool) {
+        if self.opened.is_open() || !closed_files_have_modes {
+            self.mode = before;
+        }
     }
 
     /// After the status of OPEN or CLOSE was told.

@@ -807,7 +807,7 @@ Micro Focus では次のものも含みます：
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL と Micro Focus について `READ PREVIOUS` と `UNLOCK` |
-| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ [書けない場所](../../using/sort-files.md) |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | レコードと異なる長さの `RECORD CONTAINS` | ✔ `cobaltite run` と同じ：レコード領域は句の長さになり、すべてのレコードがその長さのとき、短いレコードの `WRITE` は領域の残りもファイルに書きます。`SORT` ファイルは除き、これがあると拒否します（IBM：SC27-8713-03、186-187 ページ；Micro Focus：HRLHLHPDF40J、HRCDRHCDIR5H） |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものも。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |

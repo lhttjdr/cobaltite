@@ -86,6 +86,37 @@
 
 通过 `FROM` 得到次数的记录也是如此。如果文件的记录是 `01 line-out.`、`03 used pic 9.` 和 `03 amount pic 9 occurs 2 to 5 depending on used.`，那么无论 `used` 之前是什么，`write line-out from "3123"` 都写出 `3123`。
 
+## Micro Focus：其后还有内容的组项
+
+**在默认的 `NOODOSLIDE` 下，只要记录中表之后还有数据项，含有该表的每个组项就始终具有所有出现，以该表结尾的组项也是如此。** HRLHLHPDF40F 说的是“所有含有该表的组项”。旧版 Cobaltite 让此例中的组项按次数取长度：
+
+```cobol
+       identification division.
+       program-id. shows.
+       data division.
+       working-storage section.
+       01 used          pic 9 value 5.
+       01 all-items.
+          03 amounts.
+             05 amount  pic 9 occurs 1 to 5 depending on used.
+          03 last-one   pic x value "Z".
+       procedure division.
+           move "12345" to amounts.
+           move 2 to used.
+           display "amounts " amounts.
+           goback.
+```
+
+| 方言 | 旧版 Cobaltite | 现在 |
+| --- | --- | --- |
+| `MF` | `amounts 12` | `amounts 12345` |
+| 带 `$SET ODOSLIDE` 的 `MF`，以及 `IBM` | `amounts 12` | 相同 |
+
+- 受影响的程序：把这种组项作为整体使用的 `MF` 程序，例如在 `MOVE`、`DISPLAY`、比较或 `LENGTH OF` 中。对它的 `MOVE` 现在会填满所有出现。
+- 不受影响：以该表结尾的记录、`amount(1)` 这样的单个出现，以及只被另一项重定义的组项。
+- 只要使用到次数为止的出现，就写出它们的字符：`display amounts(1:used)`。
+- 位于另一个可变长表中的可变长表需要 `ODOSLIDE`（GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6）。没有它时，外层表的一个出现现在被拒绝：`an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE`。请设置该指令。
+
 ## 怎么办
 
 - 要让程序不加修改地运行，请接受 `URR060` 这一点。此时按原值使用次数并给出警告；没有手册保证编译器也这样做。一项设置就适用于 Micro Focus、IBM 和 COBOL 85 的所有程序：

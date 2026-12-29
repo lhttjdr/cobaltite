@@ -29,7 +29,8 @@
 - [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
 - [使われない値](using/unused-values.md)：`check` と `lint` の指摘が古い版と違う理由。
 - [`OCCURS DEPENDING ON` のある集団項目の `INITIALIZE`](using/initialize-depending.md)：どの方言が拒否するか、ほかの方言がいくつの反復を設定するか、書き方や設定。
-- [`OCCURS DEPENDING ON` のある表でプログラムが止まる場合](using/occurs-count.md)：各方言がどの回数を許すか、書き方や設定。
+- [`OCCURS DEPENDING ON` のある表でプログラムが止まる場合](using/occurs-count.md)：各方言がどの回数を許すか、表を持つ集団項目の長さ、書き方や設定。
+- [ファイルの `SORT` や `MERGE` でプログラムが止まる場合](using/sort-files.md)：どこに書けないか、`USING` や `GIVING` のファイルのエラーで何が起きるか、書き方。
 - [Java に変換したプログラムの `GO TO`](using/java-go-to.md)：古い版の Java コードが終わっていた所で、変換したプログラムが先へ進む理由。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
 - [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。

@@ -86,6 +86,37 @@ A program which is called can set the number, so this runs in every dialect and 
 
 The same holds for a record which gets its number by `FROM`. With `01 line-out.`, `03 used pic 9.` and `03 amount pic 9 occurs 2 to 5 depending on used.` as the record of a file, `write line-out from "3123"` writes `3123`, whatever `used` was before.
 
+## A group with something behind it, for Micro Focus
+
+**With `NOODOSLIDE`, the default, every group with the table has all of its occurrences as soon as an item follows the table in the record, also a group which itself ends with the table.** HRLHLHPDF40F says it of "all group items containing the table". Older versions of Cobaltite gave the group in this example the length of the number:
+
+```cobol
+       identification division.
+       program-id. shows.
+       data division.
+       working-storage section.
+       01 used          pic 9 value 5.
+       01 all-items.
+          03 amounts.
+             05 amount  pic 9 occurs 1 to 5 depending on used.
+          03 last-one   pic x value "Z".
+       procedure division.
+           move "12345" to amounts.
+           move 2 to used.
+           display "amounts " amounts.
+           goback.
+```
+
+| Dialect | Older versions of Cobaltite | Now |
+| --- | --- | --- |
+| `MF` | `amounts 12` | `amounts 12345` |
+| `MF` with `$SET ODOSLIDE`, and `IBM` | `amounts 12` | the same |
+
+- Who is affected: `MF` programs which use such a group as a whole, as in `MOVE`, `DISPLAY`, a comparison or `LENGTH OF`. A `MOVE` to it now fills all occurrences.
+- Not affected: a record which ends with the table, one occurrence as `amount(1)`, and a group which another item only redefines.
+- To use only the occurrences up to the number, write their characters: `display amounts(1:used)`.
+- A table with `DEPENDING ON` in another one needs `ODOSLIDE` (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6). Without it an occurrence of the outer table is refused now: `an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE`. Set the directive.
+
 ## What to do
 
 - To run the programs as they are, accept the point `URR060`. The number is then used as it is, a warning tells it, and no manual guarantees that the compiler does the same. One setting is enough for all programs, of Micro Focus, IBM and COBOL 85:

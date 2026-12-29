@@ -121,6 +121,12 @@ devices = []
 call-conventions = []
 alphabets = ["NATIVE", "STANDARD-1", "STANDARD-2"]
 
+[types]
+# X3.23-1985 has no arithmetic expression as a subscript: what is done is that of the later standards, as cobc 3.2 does it, with any numbers.
+computed-subscripts = "truncated"
+# (XI-16)
+sort-places = "restricted"
+
 [calls]
 # NULL is no figurative constant of COBOL 85, which has ZERO, SPACE, HIGH-VALUE, LOW-VALUE,
 # QUOTE and ALL literal (IV-10).
@@ -130,6 +136,7 @@ null-arguments = "refused"
 storage = "open"
 names = "open"
 types = "open"
+"types.sort-places" = "manual"
 calls = "open"
 "calls.null-arguments" = "manual"
 move = "open"

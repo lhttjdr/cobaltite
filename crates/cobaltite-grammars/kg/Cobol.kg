@@ -3794,7 +3794,8 @@ def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2
     | %only(MF IBM FUJITSU RM HITACHI ACU) TO integer [CHARACTERS]
     | CHARACTERS                               # [IBM] the same page: FROM, TO and CHARACTERS are each optional; [MF] HRLHLHPDF301IMG draws it too
     ]
-    [DEPENDING [ON] fileName]
+    # The item can be qualified: [MF] HRLHLHPDF40I, HRLHLHPDF304IMG.
+    [DEPENDING [ON] ( fileName (%not (IN | OF)) | qualifiedDataName )]
 end
 
 

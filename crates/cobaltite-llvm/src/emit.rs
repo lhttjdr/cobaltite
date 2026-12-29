@@ -76,8 +76,8 @@ declare void @cbl_sort_records(ptr, i32, i32)
 declare void @cbl_sort_giving(ptr, i32, i32, ptr, ptr)
 declare void @cbl_sort_end(ptr, i32, ptr)
 declare void @cbl_sort_table(ptr, ptr, i64, i64, i32)
-declare void @cbl_release(ptr, i32, ptr, i64)
-declare void @cbl_return_record(ptr, i32, ptr, i64)
+declare void @cbl_release(ptr, i32, ptr, ptr, i64)
+declare void @cbl_return_record(ptr, i32, ptr, ptr, i64)
 declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr)
 declare void @cbl_close(ptr, i32, ptr, i32)
 declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32)
@@ -2217,14 +2217,16 @@ impl<'a> Gen<'a> {
                 let Some(f) = self.file_index(*file) else { return };
                 let program = self.program;
                 let place = if self.programs[program].rules.sorts_whole_area { &self.programs[program].files[*file].record } else { record };
+                let Some(areas) = self.areas_with_length(*file) else { return };
                 let a = self.place(place);
-                self.line(format!("call void @cbl_release(ptr %ctx, i32 {f}, ptr {}, i64 {})", a.ptr, a.len));
+                self.line(format!("call void @cbl_release(ptr %ctx, i32 {f}, ptr {areas}, ptr {}, i64 {})", a.ptr, a.len));
             }
             Operation::Return { file } => {
                 let Some(f) = self.file_index(*file) else { return };
                 let program = self.program;
+                let Some(areas) = self.areas_with_length(*file) else { return };
                 let a = self.place(&self.programs[program].files[*file].record);
-                self.line(format!("call void @cbl_return_record(ptr %ctx, i32 {f}, ptr {}, i64 {})", a.ptr, a.len));
+                self.line(format!("call void @cbl_return_record(ptr %ctx, i32 {f}, ptr {areas}, ptr {}, i64 {})", a.ptr, a.len));
             }
             Operation::Print { file, lines, text } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
@@ -2769,6 +2771,14 @@ impl<'a> Gen<'a> {
             Search::First => 3,
         };
         self.line(format!("call void @cbl_inspect_phrase(ptr %ctx, i32 {search})"));
+    }
+
+    /// Those of a work file of SORT with RECORD VARYING DEPENDING ON, or null for one without it. `None`: it is refused.
+    fn areas_with_length(&mut self, file: FileId) -> Option<String> {
+        match self.programs[self.program].files[file].length {
+            Some(_) => self.file_areas(file).map(|(_, areas)| areas),
+            None => Some("null".into()),
+        }
     }
 
     /// The index of a file and the areas which the runtime gets with each operation.

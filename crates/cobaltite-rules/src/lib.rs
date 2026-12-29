@@ -113,6 +113,13 @@ pub struct Rules {
     /// STOP RUN takes an integer literal or an integer item of USAGE DISPLAY, which it stores in RETURN-CODE. RM and
     /// RM"ANSI" of Micro Focus, which take an integer item of any usage, are in [`Settings`](crate::options::Settings).
     pub stop_run_number: Option<bool>,
+    /// What a subscript which is an arithmetic expression can have in it.
+    pub computed_subscripts: Option<ComputedSubscripts>,
+    /// SORT of a table which is in another one and has no subscripts sorts the occurrence which the indexes of the tables around it
+    /// have. Otherwise the subscripts have to be written.
+    pub sort_table_by_indexes: Option<bool>,
+    /// SORT and MERGE of files cannot be in the declaratives nor in a procedure of a SORT or MERGE, and MERGE names a file once.
+    pub restricts_sort_places: Option<bool>,
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
@@ -461,6 +468,17 @@ pub enum ImplicitItems {
     Assumed,
     /// [MF] DIALECT"RM" assumes the same with a message (sjz1742952238557); ASSIGN has the rules of Micro Focus.
     AssumedWithMessage,
+}
+
+/// What a subscript which is an arithmetic expression can have in it (`types.computed-subscripts`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ComputedSubscripts {
+    /// There are none, or it is not told what they do: only `+` and `-` with an integer literal.
+    None,
+    /// Any numbers; the final result is truncated.
+    Truncated,
+    /// Only integers; the final result is truncated.
+    OfIntegers,
 }
 
 /// What CALL does with the figurative constant NULL as an argument

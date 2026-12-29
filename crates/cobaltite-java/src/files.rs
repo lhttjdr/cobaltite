@@ -936,6 +936,7 @@ impl Translator<'_> {
                     let code = if n.kind == Type::Big { format!("{}.longValue()", n.primary()) } else { n.code };
                     let (size, largest) = (record.size, description.record.size);
                     match o {
+                        Operation::Release { .. } => format!("withLength({code})."),
                         _ if !self.ir.rules.cuts_lengths => format!("withLength({code})."),
                         // Only WRITE cuts any length, and in a sequential file
                         // REWRITE needs that of the record.

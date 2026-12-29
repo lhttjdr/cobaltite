@@ -555,6 +555,12 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"forbidden"`：拒绝，对表的单个出现也是如此（更早的 Micro Focus，lrpdf9；X3.23-1985，VI-91）。
   - `"forbidden-for-groups"`：对含有这种表的组项拒绝，对单个出现则允许（Enterprise COBOL 6.4 Language Reference，第 351 页）。
   - `"all"`：所有可能的出现；使用 `ODOSLIDE` 时拒绝（Micro Focus 7.0 及以后，HRLHLHPDF90B；[哪些程序受影响](../using/initialize-depending.md)）。
+- `types.computed-subscripts`：作为下标的算术表达式里可以有什么。结果被截断。
+  - `"truncated"`：任何数（Micro Focus，HRLHLHCLANU045F002；`ISO:1985`）。
+  - `"of-integers"`：只能是整数，所以带小数的项被拒绝（GnuCOBOL，实测）。
+  - `"none"`：拒绝这样的下标（IBM、RM/COBOL、Fujitsu、Hitachi）。
+- `types.sort-table-by-indexes = true`：对另一个表里的表执行不带下标的 `SORT` 时，由外面每个表的第一个索引决定排序哪一次出现（Micro Focus，HRLHLHPDFC04）。否则必须写出下标。
+- `types.sort-places = "restricted"`：在声明部分以及 `SORT` 或 `MERGE` 的过程中拒绝文件的 `SORT` 和 `MERGE`，也拒绝在一个 `MERGE` 中把同一文件写两次（Micro Focus，HRLHLHPDFC04 和 HRLHLHPDFA01；Enterprise COBOL 6.4 Language Reference，第 396 和 453 页；RM/COBOL，LRM 第 410 页；X3.23-1985，XI-16）。`"any"`：不拒绝（其他方言）。
 - `files.into-with-varying`：`FD` 或 `SD` 有 `RECORD VARYING` 时，`READ` 和 `RETURN` 的 `INTO` 如何传送记录。
   - `"group"`：按组项传送，不作转换（标准，X3.23-1985 VII-45；IBM，Enterprise COBOL 4.2 和 6.5）。
   - `"group-except-lines"`：同上，但行顺序文件按 `MOVE` 的规则传送，因为该子句对它不起作用（Micro Focus，HRLHLHPDFB04、HRLHLHPDF40I）。

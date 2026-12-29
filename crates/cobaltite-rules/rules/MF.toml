@@ -104,6 +104,14 @@ micro-focus = true
 constant-logic = "bits"
 # From 11.0 on, see `since`.
 constant-powers-and-bits = false
+# "If arithmetic-expression-1 is specified, and the final result of the arithmetic expression is not an integer, the final result is
+# truncated. Intermediate results are not truncated" (HRLHLHCLANU045F002; the format is GUID-651DDF89).
+computed-subscripts = "truncated"
+# SORT of a table: "an index-name must be associated with each data item containing an OCCURS clause to which the data item referenced
+# by data-name-2 is subordinate" (HRLHLHPDFC04).
+sort-table-by-indexes = true
+# Not in the declaratives, nor in a procedure of a SORT or MERGE (HRLHLHPDFC04, HRLHLHPDFA01).
+sort-places = "restricted"
 
 [calls]
 # HRLHLHPDF804 of Visual COBOL 6.0 to 11.0: a numeric literal which is passed BY REFERENCE or
@@ -145,6 +153,9 @@ constant-powers-and-bits = true
 "types.constant-logic" = "manual"
 "types.constant-powers-and-bits" = "manual"
 "types.micro-focus" = "manual"
+"types.computed-subscripts" = "manual"
+"types.sort-table-by-indexes" = "manual"
+"types.sort-places" = "manual"
 "storage.binary.given-bytes" = "manual"
 "storage.embedded-sign" = "manual"
 "storage.default-sign" = "manual"

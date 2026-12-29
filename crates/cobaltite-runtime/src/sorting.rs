@@ -7,6 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use crate::connection::Opened;
+use crate::exact::Arithmetic;
 use crate::files::Status;
 use crate::{compare, statements, Collation, Kind, Source};
 
@@ -39,6 +40,11 @@ pub fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result<Ordering, String> {
             Kind::Number(n) => {
                 let value = |bytes| n.get(bytes).map_err(|f| statements::why_not_read(f, &k.name, bytes));
                 value(x)?.compare(value(y)?)
+            }
+            // By the exact values (HRLHLHPDFC04 of Micro Focus).
+            Kind::Floating(f) => {
+                let value = |bytes| f.get(bytes).map_err(|f| statements::why_not_read(f, &k.name, bytes));
+                value(x)?.order(&value(y)?)
             }
             k if k.is_national() => compare(Source::National(x), Source::National(y), None).map_err(|f| f.to_string())?,
             // By the bytes, whatever the collating sequence (HRLHLHDBCS0ZU902 of Micro Focus).
@@ -116,14 +122,33 @@ pub fn sorted_again_text(name: &str) -> String {
     format!("{name} is sorted again before that came to its end")
 }
 
+/// SORT or MERGE of the file `name` while that of `other` is executed: "The range of the output procedure must not cause the execution of any
+/// MERGE, RELEASE, or SORT statement", which PERFORM does not change (HRLHLHPDFA01, HRLHLHPDFC04 of Micro Focus).
+pub fn nested_text(name: &str, other: &str) -> String {
+    format!("the SORT or MERGE of {name} is executed in a procedure of that of {other}, where there can be none")
+}
+
 /// What the manual of IBM does not tell.
 pub fn stopped_text(when: &str) -> String {
     format!("it is not known what SORT does with 16 in SORT-RETURN {when}")
 }
 
+/// Why the program ends when the USE procedure for the file `name` came to its end. With 16 in SORT-RETURN that ends the SORT
+/// (HRLHLHCLANU020). Else the pages of Micro Focus (HRLHLHPDFC04, HRLHLHPDFA01) only tell how it goes on after a record of GIVING which is
+/// beyond the boundaries of the file: with the next file.
+pub fn after_use_text(name: &str) -> String {
+    format!("not supported: SORT and MERGE after the USE procedure for {name} came to its end, unless that puts 16 in SORT-RETURN")
+}
+
 /// A file of USING or GIVING which failed; there is no phrase for errors.
 pub fn failed_text(what: &str, name: &str, status: Status) -> String {
     format!("{what} {name} for SORT failed with the status {}", crate::files::status_text(status))
+}
+
+/// RELEASE of a file with RECORD VARYING DEPENDING ON whose item has no length which the records can have: the statement is not successful
+/// (HRLHLHPDF40I of Micro Focus), and there is no phrase for that.
+pub fn no_length_text(name: &str) -> String {
+    format!("RELEASE for {name} failed, as the item of RECORD VARYING DEPENDING ON has no length which its records can have")
 }
 
 /// RELEASE, or a record of USING: adds a record to the work file.

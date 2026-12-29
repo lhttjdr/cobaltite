@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{AfterTable, InitializeDepending};
+use cobaltite_rules::{AfterTable, ComputedSubscripts, InitializeDepending};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
 use cobaltite_semantics::{Definition, ProgramId, Target};
 
@@ -423,6 +423,7 @@ impl Lowerer<'_> {
             _ => return unsupported(node),
         };
         match parts.as_slice() {
+            [Part::Node(n)] if n.is_node_named("arithmeticExpression") => self.computed_subscript(n),
             [Part::Node(n)] => self.raw(n),
             [Part::Node(a), Part::Word(w), Part::Node(b)] => {
                 let operator = match w.as_str() {
@@ -436,6 +437,42 @@ impl Lowerer<'_> {
             }
             _ => unsupported(node),
         }
+    }
+
+    /// A subscript which is an arithmetic expression: "If arithmetic-expression-1 is specified, and the final result of
+    /// the arithmetic expression is not an integer, the final result is truncated. Intermediate results are not
+    /// truncated" ([MF] HRLHLHCLANU045F002; the format is GUID-651DDF89). cobc 3.2 gives the same elements (measured:
+    /// `E(I / 2)` and `E(I / 2 * 2)` with 7 in I are E(3) and E(7)), but takes no item with decimals in one.
+    fn computed_subscript(&self, node: &Rc<Tree>) -> Result<Expression> {
+        let rule = self.program.settings.rules.computed_subscripts;
+        if matches!(rule, None | Some(ComputedSubscripts::None)) {
+            return error(node, format!("not supported: the arithmetic expression {} as a subscript in this dialect", text_of(node)));
+        }
+        let mut e = self.raw(node)?;
+        // `E OF T(I)`, and what is in parentheses, are no computation.
+        if !computes(&e, &[Operator::Add, Operator::Subtract, Operator::Multiply, Operator::Divide, Operator::Power]) && decimals(&e) == 0 {
+            return Ok(e);
+        }
+        self.computed_argument(&e, node)?;
+        if has_floating(&e) {
+            return error(node, "not supported: a subscript which is computed in floating point, as it is not told whether it is rounded, \
+                                as a floating-point item is, or truncated, as the result of an expression is (HRLHLHCLANU045F002)");
+        }
+        multiply_powers(&mut e);
+        if computes(&e, &[Operator::Power]) {
+            return error(node, "not supported: an exponent which is not an integer literal from 1 to 100, in a subscript");
+        }
+        if let (true, Some(item)) = (rule == Some(ComputedSubscripts::OfIntegers), item_with_decimals(&e)) {
+            return error(node, format!("{} is not an integer, so it cannot be in a subscript", item.name));
+        }
+        let form = self.shaped(&mut e, 0, node)?;
+        self.host_arithmetic(&e, node)?;
+        if form.decimals == 0 && !computes(&e, &[Operator::Divide]) {
+            return Ok(e);
+        }
+        let form = Form { decimals: 0, ..form };
+        let call = NumberCall { function: NumberFunction::IntegerPart, text: None, numbers: vec![Given::One(e)], texts: Vec::new(), form };
+        Ok(Expression::Function(Box::new(call)))
     }
 
     // -- literals ------------------------------------------------------------
@@ -1213,6 +1250,25 @@ pub(crate) fn computes(e: &Expression, operators: &[Operator]) -> bool {
     }
 }
 
+/// Makes a product of each power whose exponent is an integer literal from 1 to [`MAX_EXPONENT`]: the same number.
+fn multiply_powers(e: &mut Expression) {
+    match e {
+        Expression::Negate(e) => multiply_powers(e),
+        Expression::Binary { operator, left, right, .. } => {
+            multiply_powers(left);
+            multiply_powers(right);
+            let times = match &**right {
+                Expression::Number(n) if *operator == Operator::Power => n.to_integer().filter(|n| (1..=MAX_EXPONENT).contains(n)),
+                _ => None,
+            };
+            if let Some(times) = times {
+                *e = (1..times).fold((**left).clone(), |out, _| binary(Operator::Multiply, out, (**left).clone()));
+            }
+        }
+        _ => {}
+    }
+}
+
 pub(crate) fn is_floating(place: &Place) -> bool {
     matches!(&*place.kind, Kind::Floating(_))
 }
@@ -1235,6 +1291,16 @@ pub(crate) fn has_floating_item(e: &Expression) -> bool {
         Expression::Float(_) | Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
         Expression::Negate(e) => has_floating_item(e),
         Expression::Binary { left, right, .. } => has_floating_item(left) || has_floating_item(right),
+    }
+}
+
+/// The first item with decimals which is computed with.
+fn item_with_decimals(e: &Expression) -> Option<&Place> {
+    match e {
+        Expression::Item(p) => Some(p).filter(|p| form_of(p).decimals > 0),
+        Expression::Negate(e) => item_with_decimals(e),
+        Expression::Binary { left, right, .. } => item_with_decimals(left).or_else(|| item_with_decimals(right)),
+        _ => None,
     }
 }
 

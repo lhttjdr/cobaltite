@@ -727,6 +727,12 @@ Twelve rules have values which are only for Micro Focus:
   - `"forbidden"`: refused, for an occurrence of the table too (Micro Focus before that, lrpdf9; X3.23-1985, VI-91).
   - `"forbidden-for-groups"`: refused for a group with such a table in it, but not for an occurrence (Enterprise COBOL 6.4 Language Reference, p. 351).
   - `"all"`: all there can be; with `ODOSLIDE` it is refused (Micro Focus from 7.0 on, HRLHLHPDF90B; [who is affected](../using/initialize-depending.md)).
+- `types.computed-subscripts`: what a subscript which is an arithmetic expression can have in it. The result is truncated.
+  - `"truncated"`: any numbers (Micro Focus, HRLHLHCLANU045F002; `ISO:1985`).
+  - `"of-integers"`: only integers, so an item with decimals is refused (GnuCOBOL, measured).
+  - `"none"`: such a subscript is refused (IBM, RM/COBOL, Fujitsu, Hitachi).
+- `types.sort-table-by-indexes = true`: `SORT` of a table in another one, without subscripts, sorts the occurrence which the first index of each table around it has (Micro Focus, HRLHLHPDFC04). Otherwise the subscripts have to be written.
+- `types.sort-places = "restricted"`: `SORT` and `MERGE` of files are refused in the declaratives and in a procedure of a `SORT` or `MERGE`, and a file named twice in a `MERGE` (Micro Focus, HRLHLHPDFC04 and HRLHLHPDFA01; Enterprise COBOL 6.4 Language Reference, pp. 396 and 453; RM/COBOL, LRM p. 410; X3.23-1985, XI-16). `"any"`: they are not (the other dialects).
 - `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
   - `"group"`: as a group is moved, without conversion (the standard, X3.23-1985 VII-45; IBM, Enterprise COBOL 4.2 and 6.5).
   - `"group-except-lines"`: the same, but by the rules of `MOVE` for line sequential files, where the clause has no effect

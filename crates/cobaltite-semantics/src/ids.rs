@@ -136,6 +136,8 @@ ids! {
 
     // Files.
     FILES_XML_PHRASE = "check.files.xml-phrase", "AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus";
+    SORT_PLACE = "check.sort.place", "SORT or MERGE of a file in the declaratives or in a procedure of a SORT or MERGE";
+    SORT_REPEATED = "check.sort.repeated", "a file which MERGE names twice";
 
     // Objects.
     OBJECTS_INVOKED = "check.objects.invoked", "a verb-signature of INVOKED without one of <OBJECT>, <SELF> and <THIS>, or with more than one";

@@ -291,7 +291,7 @@ fn file_uses<'a>(operation: &'a Operation, f: &'a File, program: &'a Program, ou
             assigned(to, out);
             to.length.iter().for_each(|p| place(p, out));
         }
-        Operation::Release { record, .. } => [record, &f.record].into_iter().for_each(|p| place(p, out)),
+        Operation::Release { record, .. } => f.length.iter().chain([record, &f.record]).for_each(|p| place(p, out)),
         _ => unreachable!("only the statements for files"),
     }
     Some(())

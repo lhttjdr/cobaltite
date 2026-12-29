@@ -1290,18 +1290,22 @@ fn sorting() {
          MOVE 1 TO WK MOVE 'a' TO WV RELEASE WR MOVE -2 TO WK MOVE 'b' TO WV RELEASE WR MOVE 1 TO WK MOVE 'c' TO WV RELEASE WR\n\
          RELEASE WR FROM '0d'.\nOUTP SECTION.\nMOVE 'N' TO E PERFORM UNTIL E = 'Y' RETURN W INTO C AT END MOVE 'Y' TO E\n\
          NOT AT END DISPLAY WV C(2:1) END-RETURN END-PERFORM.\n";
+    // P is the file of Q under another name, as MERGE cannot name one twice, and O another one.
+    let keyed = KEYED
+        .replace("SELECT Q ASSIGN TO '@/q'.", "SELECT Q ASSIGN TO '@/q'. SELECT P ASSIGN TO '@/q'. SELECT O ASSIGN TO '@/o'.")
+        .replace("01 QR PIC X(4).", "01 QR PIC X(4). FD P. 01 PR PIC X(4). FD O. 01 PO PIC X(4).");
     let text = format!(
-        "{KEYED} SORT W ON ASCENDING KEY WK INPUT PROCEDURE INP OUTPUT PROCEDURE IS OUTP\n\
+        "{keyed} SORT W ON ASCENDING KEY WK INPUT PROCEDURE INP OUTPUT PROCEDURE IS OUTP\n\
          SORT W DESCENDING WK WV INPUT PROCEDURE IS INP GIVING Q\n\
          SORT W ASCENDING WV USING Q OUTPUT PROCEDURE OUTP\n\
-         MERGE W DESCENDING WK USING Q Q OUTPUT PROCEDURE OUTP {procedures} DONE SECTION. STOP RUN."
+         MERGE W DESCENDING WK USING Q P OUTPUT PROCEDURE OUTP {procedures} DONE SECTION. STOP RUN."
     );
     let expected = "b  b\nd  d\na  a\nc  c\na  a\nb  b\nc  c\nd  d\nc  c\na  a\nc  c\na  a\nd  d\nd  d\nb  b\nb  b\n";
     check_files("sort", &text, expected, &[("q", b"1c  1a  0d  rb  ")]);
     let fails = |name: &str, statements: &str, expected: &str| {
-        check_files(name, &format!("{KEYED} {statements} {procedures} DONE SECTION. STOP RUN."), expected, &[]);
+        check_files(name, &format!("{keyed} {statements} {procedures} DONE SECTION. STOP RUN."), expected, &[]);
     };
-    fails("sort-order", "SORT W DESCENDING WK INPUT PROCEDURE INP GIVING Q MERGE W ASCENDING WK USING Q Q GIVING Q.",
+    fails("sort-order", "SORT W DESCENDING WK INPUT PROCEDURE INP GIVING Q MERGE W ASCENDING WK USING Q P GIVING O.",
         "28:79: the records of Q are not in the order of the keys of MERGE");
     fails("sort-none", "SORT W ASCENDING WK USING Q GIVING Q.", "28:28: opening Q");
     fails("sort-return", "RETURN W AT END STOP RUN.",

@@ -133,6 +133,7 @@ mf	(none) rules.assign_devices	243c6db54e99325c	-	-
 mf	(none) rules.assign_to_items	b2f32228ac65b3f8	-	-
 mf	(none) rules.comparisons	ceb163d92bf9cc3c	-	-
 mf	(none) rules.compute_addresses	7fe82d2660d282c8	-	-
+mf	(none) rules.computed_subscripts	81bb76a0a6c51ed4	-	-
 mf	(none) rules.constant_logic	ee609f0d95bbcaec	-	-
 mf	(none) rules.constant_powers_and_bits	074df4a5dd7c7316	-	-
 mf	(none) rules.hp_octal_literals	af02599116823642	-	-
@@ -1107,6 +1108,9 @@ mf	(none) rules.known.storage.usage.UNSIGNED-SHORT.value	a67bd79006514840	-	-
 mf	(none) rules.known.types.compute-addresses.evidence	af02599116823642	-	-
 mf	(none) rules.known.types.compute-addresses.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.compute-addresses.value	67c4a22e8d5df554	-	-
+mf	(none) rules.known.types.computed-subscripts.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.types.computed-subscripts.file	951cf3c32ef45944	-	-
+mf	(none) rules.known.types.computed-subscripts.value	f00c67923f6b233c	-	-
 mf	(none) rules.known.types.constant-logic.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.constant-logic.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.constant-logic.value	03f0787cb0aa1e86	-	-
@@ -1116,6 +1120,12 @@ mf	(none) rules.known.types.constant-powers-and-bits.value	cf4a9db6c6e6191e	-	-
 mf	(none) rules.known.types.micro-focus.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.micro-focus.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.micro-focus.value	1e9437fdbf576cda	-	-
+mf	(none) rules.known.types.sort-places.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.types.sort-places.file	951cf3c32ef45944	-	-
+mf	(none) rules.known.types.sort-places.value	d367505a99ef51ec	-	-
+mf	(none) rules.known.types.sort-table-by-indexes.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.types.sort-table-by-indexes.file	951cf3c32ef45944	-	-
+mf	(none) rules.known.types.sort-table-by-indexes.value	1e9437fdbf576cda	-	-
 mf	(none) rules.known.types.stop-run-number.evidence	af02599116823642	-	-
 mf	(none) rules.known.types.stop-run-number.file	00a5895568b7e53c	-	-
 mf	(none) rules.known.types.stop-run-number.value	67c4a22e8d5df554	-	-
@@ -1137,6 +1147,7 @@ mf	(none) rules.provided.intrinsics	fc6ebb30f0b547ae	-	-
 mf	(none) rules.provided.registers	fc6ebb30f0b547ae	-	-
 mf	(none) rules.rename_records	af02599116823642	-	-
 mf	(none) rules.reserved_words	af02599116823642	-	-
+mf	(none) rules.restricts_sort_places	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.accepts_numbers	7fe82d2660d282c8	-	-
 mf	(none) rules.run.advancing_names	307f7214beb2717c	-	-
 mf	(none) rules.run.assigns_to_items	b2f32228ac65b3f8	-	-
@@ -1213,6 +1224,7 @@ mf	(none) rules.run.variable_contents	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.wraps_binaries	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.writes_without_line	7fe82d2660d282c8	-	-
 mf	(none) rules.run.zoned_moves	8ad34fd4618df60c	-	-
+mf	(none) rules.sort_table_by_indexes	b2f32228ac65b3f8	-	-
 mf	(none) rules.stop_run_number	7fe82d2660d282c8	-	-
 mf	(none) rules.storage.address	842b295893f857f0	-	-
 mf	(none) rules.storage.after_variable_table	e550c6bee3f0ecb4	-	-
@@ -4907,6 +4919,7 @@ ibm	(none) rules.assign_devices	63ac4cd9719d7a6d	-	-
 ibm	(none) rules.assign_to_items	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.comparisons	4651e1bb089fef3d	-	-
 ibm	(none) rules.compute_addresses	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.computed_subscripts	63ac4cd9719d7a6d	-	-
 ibm	(none) rules.constant_logic	9c4837a4e989bbb5	-	-
 ibm	(none) rules.constant_powers_and_bits	9c4837a4e989bbb5	-	-
 ibm	(none) rules.hp_octal_literals	9c4837a4e989bbb5	-	-
@@ -6085,6 +6098,9 @@ ibm	(none) rules.known.storage.usage.UNSIGNED-SHORT.value	1f8189eba718be75	-	-
 ibm	(none) rules.known.types.compute-addresses.evidence	9c4837a4e989bbb5	-	-
 ibm	(none) rules.known.types.compute-addresses.file	49a32a070e220bed	-	-
 ibm	(none) rules.known.types.compute-addresses.value	535ff73aa41408ad	-	-
+ibm	(none) rules.known.types.computed-subscripts.evidence	9c4837a4e989bbb5	-	-
+ibm	(none) rules.known.types.computed-subscripts.file	b08ad6ed8fc3190d	-	-
+ibm	(none) rules.known.types.computed-subscripts.value	e65668db3bab3fa5	-	-
 ibm	(none) rules.known.types.move-decimal-literals.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.types.move-decimal-literals.file	49a32a070e220bed	-	-
 ibm	(none) rules.known.types.move-decimal-literals.value	535ff73aa41408ad	-	-
@@ -6094,6 +6110,12 @@ ibm	(none) rules.known.types.move-spaces-to-edited.value	535ff73aa41408ad	-	-
 ibm	(none) rules.known.types.numbers-for-edited.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.types.numbers-for-edited.file	49a32a070e220bed	-	-
 ibm	(none) rules.known.types.numbers-for-edited.value	535ff73aa41408ad	-	-
+ibm	(none) rules.known.types.sort-places.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.types.sort-places.file	49a32a070e220bed	-	-
+ibm	(none) rules.known.types.sort-places.value	728d99be7e8a073d	-	-
+ibm	(none) rules.known.types.sort-table-by-indexes.evidence	9c4837a4e989bbb5	-	-
+ibm	(none) rules.known.types.sort-table-by-indexes.file	b08ad6ed8fc3190d	-	-
+ibm	(none) rules.known.types.sort-table-by-indexes.value	535ff73aa41408ad	-	-
 ibm	(none) rules.known.types.stop-run-number.evidence	9c4837a4e989bbb5	-	-
 ibm	(none) rules.known.types.stop-run-number.file	b08ad6ed8fc3190d	-	-
 ibm	(none) rules.known.types.stop-run-number.value	535ff73aa41408ad	-	-
@@ -6118,6 +6140,7 @@ ibm	(none) rules.provided.intrinsics	08d0a4351e220e95	-	-
 ibm	(none) rules.provided.registers	08d0a4351e220e95	-	-
 ibm	(none) rules.rename_records	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.reserved_words	9c4837a4e989bbb5	-	-
+ibm	(none) rules.restricts_sort_places	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.accepts_numbers	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.advancing_names	16b3237518d5dd5d	-	-
 ibm	(none) rules.run.assigns_to_items	c6abd1d5ee5a6e75	-	-
@@ -6194,6 +6217,7 @@ ibm	(none) rules.run.variable_contents	40313b476fe35e3d	-	-
 ibm	(none) rules.run.wraps_binaries	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.writes_without_line	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.zoned_moves	d021dd1135326e1d	-	-
+ibm	(none) rules.sort_table_by_indexes	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.stop_run_number	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.storage.address	3c5e751089d41e45	-	-
 ibm	(none) rules.storage.after_variable_table	5db167ef7538e365	-	-
@@ -7655,6 +7679,7 @@ gc	(none) rules.assign_devices	838ebca25ce7defa	-	-
 gc	(none) rules.assign_to_items	1c838d37962d7bc8	-	-
 gc	(none) rules.comparisons	172803cb2370389a	-	-
 gc	(none) rules.compute_addresses	9697c4fe52570ad1	-	-
+gc	(none) rules.computed_subscripts	f6ec96004ef5bc6e	-	-
 gc	(none) rules.constant_logic	e8d381370b22840f	-	-
 gc	(none) rules.constant_powers_and_bits	09c20305f21caadb	-	-
 gc	(none) rules.hp_octal_literals	9697c4fe52570ad1	-	-
@@ -8887,6 +8912,9 @@ gc	(none) rules.known.types.add-to-types.value	6fe830bef44cc814	-	-
 gc	(none) rules.known.types.compute-addresses.evidence	09c20305f21caadb	-	-
 gc	(none) rules.known.types.compute-addresses.file	ec1a0089c5d50eff	-	-
 gc	(none) rules.known.types.compute-addresses.value	6fe830bef44cc814	-	-
+gc	(none) rules.known.types.computed-subscripts.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.types.computed-subscripts.file	ec1a0089c5d50eff	-	-
+gc	(none) rules.known.types.computed-subscripts.value	ac56c903e36bc178	-	-
 gc	(none) rules.known.types.constant-logic.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.types.constant-logic.file	ec1a0089c5d50eff	-	-
 gc	(none) rules.known.types.constant-logic.value	6e9f20c7ff74ed02	-	-
@@ -8902,6 +8930,12 @@ gc	(none) rules.known.types.move-spaces-to-edited.value	6fe830bef44cc814	-	-
 gc	(none) rules.known.types.numbers-for-edited.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.types.numbers-for-edited.file	ec1a0089c5d50eff	-	-
 gc	(none) rules.known.types.numbers-for-edited.value	c4523b2b22ce1985	-	-
+gc	(none) rules.known.types.sort-places.evidence	09c20305f21caadb	-	-
+gc	(none) rules.known.types.sort-places.file	4ff5e5864db37650	-	-
+gc	(none) rules.known.types.sort-places.value	668e3934ba74a195	-	-
+gc	(none) rules.known.types.sort-table-by-indexes.evidence	09c20305f21caadb	-	-
+gc	(none) rules.known.types.sort-table-by-indexes.file	4ff5e5864db37650	-	-
+gc	(none) rules.known.types.sort-table-by-indexes.value	6fe830bef44cc814	-	-
 gc	(none) rules.known.types.stop-run-number.evidence	09c20305f21caadb	-	-
 gc	(none) rules.known.types.stop-run-number.file	4ff5e5864db37650	-	-
 gc	(none) rules.known.types.stop-run-number.value	6fe830bef44cc814	-	-
@@ -8926,6 +8960,7 @@ gc	(none) rules.provided.intrinsics	44dd8c76632e3ac5	-	-
 gc	(none) rules.provided.registers	47203e85b61bead3	-	-
 gc	(none) rules.rename_records	1c838d37962d7bc8	-	-
 gc	(none) rules.reserved_words	09c20305f21caadb	-	-
+gc	(none) rules.restricts_sort_places	9697c4fe52570ad1	-	-
 gc	(none) rules.run.accepts_numbers	1c838d37962d7bc8	-	-
 gc	(none) rules.run.advancing_names	362a8b0874541c6b	-	-
 gc	(none) rules.run.assigns_to_items	1c838d37962d7bc8	-	-
@@ -9002,6 +9037,7 @@ gc	(none) rules.run.variable_contents	737d6567db06b3a7	-	-
 gc	(none) rules.run.wraps_binaries	9697c4fe52570ad1	-	-
 gc	(none) rules.run.writes_without_line	1c838d37962d7bc8	-	-
 gc	(none) rules.run.zoned_moves	2136127ce3d3fb5d	-	-
+gc	(none) rules.sort_table_by_indexes	9697c4fe52570ad1	-	-
 gc	(none) rules.stop_run_number	9697c4fe52570ad1	-	-
 gc	(none) rules.storage.address	6a9bc02c25cde216	-	-
 gc	(none) rules.storage.after_variable_table	09c20305f21caadb	-	-
@@ -9334,6 +9370,7 @@ iso	(none) rules.assign_devices	24c921276df37751	-	-
 iso	(none) rules.assign_to_items	0072fde69a35dad5	-	-
 iso	(none) rules.comparisons	962b0dea14cb2b01	-	-
 iso	(none) rules.compute_addresses	b2ca184bc4398399	-	-
+iso	(none) rules.computed_subscripts	c15babc9fb0c9bd5	-	-
 iso	(none) rules.constant_logic	10ea64df20448f11	-	-
 iso	(none) rules.constant_powers_and_bits	70a8df3be9975209	-	-
 iso	(none) rules.hp_octal_literals	b2ca184bc4398399	-	-
@@ -10566,6 +10603,9 @@ iso	(none) rules.known.types.add-to-types.value	608d4deb9710f091	-	-
 iso	(none) rules.known.types.compute-addresses.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.types.compute-addresses.file	c719dfed25fbed49	-	-
 iso	(none) rules.known.types.compute-addresses.value	608d4deb9710f091	-	-
+iso	(none) rules.known.types.computed-subscripts.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.types.computed-subscripts.file	46ac724f2072994d	-	-
+iso	(none) rules.known.types.computed-subscripts.value	13b6991aedb79665	-	-
 iso	(none) rules.known.types.constant-logic.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.types.constant-logic.file	c719dfed25fbed49	-	-
 iso	(none) rules.known.types.constant-logic.value	b4032a6637a9b221	-	-
@@ -10581,6 +10621,12 @@ iso	(none) rules.known.types.move-spaces-to-edited.value	608d4deb9710f091	-	-
 iso	(none) rules.known.types.numbers-for-edited.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.types.numbers-for-edited.file	c719dfed25fbed49	-	-
 iso	(none) rules.known.types.numbers-for-edited.value	0cf4637a7d4ac8fd	-	-
+iso	(none) rules.known.types.sort-places.evidence	47a84aa10136c641	-	-
+iso	(none) rules.known.types.sort-places.file	46ac724f2072994d	-	-
+iso	(none) rules.known.types.sort-places.value	dbcb2b96638b2a2d	-	-
+iso	(none) rules.known.types.sort-table-by-indexes.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.types.sort-table-by-indexes.file	41c09e443d70a68d	-	-
+iso	(none) rules.known.types.sort-table-by-indexes.value	608d4deb9710f091	-	-
 iso	(none) rules.known.types.stop-run-number.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.types.stop-run-number.file	41c09e443d70a68d	-	-
 iso	(none) rules.known.types.stop-run-number.value	608d4deb9710f091	-	-
@@ -10605,6 +10651,7 @@ iso	(none) rules.provided.intrinsics	0d4dd9addf2f1475	-	-
 iso	(none) rules.provided.registers	0d4dd9addf2f1475	-	-
 iso	(none) rules.rename_records	b2ca184bc4398399	-	-
 iso	(none) rules.reserved_words	70a8df3be9975209	-	-
+iso	(none) rules.restricts_sort_places	0072fde69a35dad5	-	-
 iso	(none) rules.run.accepts_numbers	b2ca184bc4398399	-	-
 iso	(none) rules.run.advancing_names	e0444bf8177fcde9	-	-
 iso	(none) rules.run.assigns_to_items	0072fde69a35dad5	-	-
@@ -10681,6 +10728,7 @@ iso	(none) rules.run.variable_contents	5f3edb274a433ed9	-	-
 iso	(none) rules.run.wraps_binaries	b2ca184bc4398399	-	-
 iso	(none) rules.run.writes_without_line	b2ca184bc4398399	-	-
 iso	(none) rules.run.zoned_moves	936368a8db5949c1	-	-
+iso	(none) rules.sort_table_by_indexes	b2ca184bc4398399	-	-
 iso	(none) rules.stop_run_number	b2ca184bc4398399	-	-
 iso	(none) rules.storage.address	d6684fb89f70ccd5	-	-
 iso	(none) rules.storage.after_variable_table	70a8df3be9975209	-	-

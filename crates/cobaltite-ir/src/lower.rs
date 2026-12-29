@@ -2020,7 +2020,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// How the place and the length of an item follow from the numbers of occurrences:
-    /// the first of the two if it only has a table at its end.
+    /// the first of the two if it only has a table at its end, and with NOODOSLIDE of Micro Focus nothing in its record follows.
     pub fn slides(&self, id: ItemId, name: &Tree) -> Result<(Option<Cut>, Option<Slides>)> {
         let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
         let within = "an OCCURS DEPENDING ON is in another table";
@@ -2046,7 +2046,9 @@ impl<'a> Lowerer<'a> {
         }
         let is_even = strides.iter().all(Vec::is_empty);
         let record = self.program.record_of(id);
-        if before.is_empty() && is_even {
+        // [MF] "all group items containing the table", also one which ends with it: see below.
+        let is_whole = rule == Some(AfterTable::Stays) && self.has_more_behind(id);
+        if before.is_empty() && is_even && !is_whole {
             match &size[..] {
                 [] => return Ok((None, None)),
                 [one] if one.within.is_empty() && self.is_at_end(id) => return Ok((size.into_iter().next(), None)),
@@ -2060,8 +2062,16 @@ impl<'a> Lowerer<'a> {
         }
         let is_nested = |cuts: &[Cut]| cuts.iter().any(|c| !c.within.is_empty());
         match rule {
-            None | Some(AfterTable::Stays) if !is_even || is_nested(&size) => return no(within),
-            None | Some(AfterTable::Stays) => return no("there is something after an OCCURS DEPENDING ON"),
+            None if !is_even || is_nested(&size) => return no(within),
+            None => return no("there is something after an OCCURS DEPENDING ON"),
+            // [MF] "When you use nested OCCURS DEPENDING clauses you must set the ODOSLIDE Compiler directive".
+            Some(AfterTable::Stays) if size.iter().any(has_two_counts) || !size.is_empty() && self.is_in_variable_table(id)? => {
+                return no("an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6)");
+            }
+            // [MF] "If the NOODOSLIDE Compiler directive is set, all group items containing the table are considered as always
+            // having the maximum number of occurrences, irrespective of the value of data-name-1 and therefore the position of
+            // the data items following the table is not changed" (HRLHLHPDF40F). Occurrences of a table around it follow too.
+            Some(AfterTable::Stays) => return Ok((None, None)),
             // See the rule.
             Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
             Some(_) => {}
@@ -2076,6 +2086,21 @@ impl<'a> Lowerer<'a> {
             return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
         }
         Ok((None, Some(Slides { before, strides, size })))
+    }
+
+    /// Whether something is behind an item in its record: another item, or an occurrence of a table which it is in.
+    fn has_more_behind(&self, id: ItemId) -> bool {
+        let items = &self.program.items;
+        let is_placed = |&c: &ItemId| items[c].redefines.is_none() && items[c].renames.is_none();
+        std::iter::successors(Some(id), |&i| items[i].parent).any(|at| {
+            let around = items[at].parent.map_or(&[][..], |p| &items[p].children);
+            items[at].occurs.is_some() || around.iter().skip_while(|&&c| c != at).skip(1).any(is_placed)
+        })
+    }
+
+    /// Whether an item is an occurrence of a table with OCCURS DEPENDING ON, or in one.
+    fn is_in_variable_table(&self, id: ItemId) -> Result<bool> {
+        Ok(self.tables(id)?.iter().any(|(table, ..)| self.program.items[*table].occurs.is_some_and(|o| o.variable)))
     }
 
     /// Whether the one table with an OCCURS DEPENDING ON in a group is the last in it.
@@ -2894,4 +2919,15 @@ pub(crate) fn mapname_refusal(what: &str, name: &str, bytes: usize) -> String {
     format!(
         "not supported: {what} {name} with MAPNAME, a name of characters other than ASCII in {bytes} bytes: MAPNAME keeps its \"first eight characters\", and no page tells whether a character of more than one byte counts as one or as its bytes (HRCDRHCDIR8X of Visual COBOL 11.0, and cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0, were read)"
     )
+}
+
+/// Whether an OCCURS DEPENDING ON is within another one.
+fn has_two_counts(cut: &Cut) -> bool {
+    fn has_count(cut: &Cut) -> bool {
+        matches!(cut.count, Expression::Item(_)) || cut.within.iter().any(has_count)
+    }
+    match cut.count {
+        Expression::Item(_) => cut.within.iter().any(has_count),
+        _ => cut.within.iter().any(has_two_counts),
+    }
 }

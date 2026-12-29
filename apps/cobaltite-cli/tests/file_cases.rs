@@ -429,6 +429,105 @@ fn read_into_as_the_guide_tells() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/sort-files.md`: a SORT of a file in the OUTPUT PROCEDURE of another is refused in every way and by `check`, by the dialect, and
+/// runs where the page says to write it (HRLHLHPDFC04; Enterprise COBOL 6.4 Language Reference, p. 453; RM/COBOL 12 Language Reference, p. 410).
+#[test]
+fn sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04() {
+    let (pages, source) = guide("sort-files.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sort-files-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let message = "SORT and MERGE of a file cannot be in a procedure of a SORT or MERGE";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))));
+    let (second, first) = ("           sort s2 descending key r2 using a giving b.\n", "           sort s1 ascending");
+    assert!(source.contains(second) && source.contains(first));
+    let right = source.replace(second, "").replace(first, &format!("{second}{first}"));
+    for (name, dialect) in [("mf", "MF"), ("ibm", "IBM"), ("rm", "RM"), ("iso", "ISO:1985"), ("gc", "GC")] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{dialect}`"))), "{dialect}");
+        let here = work.join(name);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("shows.cbl"), &source).unwrap();
+        let is_refused = dialect != "GC";
+        for way in [&["check"][..], &["run"], &["compile", "-o", "program"], &["java", "-o", "."]].into_iter().filter(|_| is_refused) {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(["--dialect", dialect, "shows.cbl"]).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            let told = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert!(!o.status.success() && told.contains(message), "{dialect}: {way:?}: {}", shown(&o));
+        }
+        // The run of RM has no rules yet for a file which is not LINE SEQUENTIAL.
+        let runs = std::iter::once(&right).filter(|_| dialect != "RM").chain((!is_refused).then_some(&source));
+        for text in runs {
+            for (o, _) in in_the_ways(&here.join("p"), "shows.cbl", text, &["--dialect", dialect], &[]) {
+                assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "01\n03\n", "{dialect}: {}", shown(&o));
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The program block of a page of [`guide`] after the heading which starts with `## ` and one of `headings`, the `n`th one there.
+fn block_after(pages: &[String; 3], headings: [&str; 3], n: usize) -> String {
+    let found: Vec<&str> = pages.iter().zip(headings).map(|(p, h)| p.split_once(&format!("\n## {h}")).unwrap().1.split("```cobol\n").nth(n + 1).unwrap().split_once("```").unwrap().0).collect();
+    assert!(found.iter().all(|b| *b == found[0]));
+    found[0].to_string()
+}
+
+/// `docs/using/sort-files.md`: a procedure of SORT which a GO TO left is not at its end, so that the SORT of another file ends the run,
+/// and what the page says to write (HRLHLHPDFC04; Enterprise COBOL 6.4 Language Reference, p. 453).
+#[test]
+fn sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04() {
+    let (pages, source) = guide("sort-files.md", "cobol");
+    let headings = ["A procedure left by `GO TO`", "用 `GO TO` 或 `GOBACK` 离开的过程", "`GO TO` や `GOBACK` で抜けた手続き"];
+    let [left, right] = [0, 1].map(|n| block_after(&pages, headings, n));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sort-left-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let message = "the SORT or MERGE of S2 is executed in a procedure of that of S1, where there can be none";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))));
+    let (before, _) = source.split_once("       show-all section.\n").unwrap();
+    let first = "           sort s1 ascending key r1 using a output procedure show-all.\n";
+    let second = "           sort s2 descending key r2 using a giving b.\n";
+    assert!(before.contains(first) && left.contains(second));
+    let after = before.replace(first, &format!("{first}{second}           display \"sorted\".\n"));
+    for dialect in ["MF", "IBM"] {
+        for (o, _) in in_the_ways(&work.join("left"), "shows.cbl", &format!("{before}{left}"), &["--dialect", dialect], &[]) {
+            let shown_lines = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
+            assert!(!o.status.success() && shown_lines == "01\n03\n" && String::from_utf8_lossy(&o.stderr).contains(message), "{dialect}: {}", shown(&o));
+        }
+        for (o, _) in in_the_ways(&work.join("right"), "shows.cbl", &format!("{after}{right}"), &["--dialect", dialect], &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "01\n03\nsorted\n", "{dialect}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/occurs-count.md`: a group which ends with the table has all occurrences where an item follows it in the record, for Micro
+/// Focus with NOODOSLIDE (HRLHLHPDF40F, HRCDRHCDIR4N).
+#[test]
+fn groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f() {
+    let (pages, _) = guide("occurs-count.md", "cobol");
+    let source = block_after(&pages, ["A group with something behind it", "Micro Focus：其后还有内容的组项", "Micro Focus：後に何かが続く集団項目"], 0);
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("groups-behind-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let part = "display amounts(1:used)";
+    assert!(pages.iter().all(|p| ["`amounts 12`", "`amounts 12345`", &format!("`{part}`")].iter().all(|t| p.contains(t))));
+    let slides = format!("      $SET ODOSLIDE\n{source}");
+    let in_part = source.replace("display \"amounts \" amounts", part);
+    let alone = source.replace("          03 last-one   pic x value \"Z\".\n", "");
+    assert!(in_part != source && alone != source);
+    for (name, dialect, source, line) in [
+        ("mf", "MF", &source, "amounts 12345"),
+        ("part", "MF", &in_part, "12"),
+        ("alone", "MF", &alone, "amounts 12"),
+        ("slides", "MF", &slides, "amounts 12"),
+        ("ibm", "IBM", &source, "amounts 12"),
+    ] {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, &["--dialect", dialect], &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{name}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/initialize-depending.md`: INITIALIZE of a group with OCCURS DEPENDING ON by the dialect and its version, what is refused,
 /// and what it says to write (HRLHLHPDF90B; lrpdf9 of Net Express 3.1; Enterprise COBOL 6.4 Language Reference, p. 351; X3.23-1985 VI-91).
 #[test]

@@ -189,6 +189,44 @@ fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
     }
 }
 
+/// What a subscript which is an arithmetic expression can have (HRLHLHCLANU045F002; cobc 3.2 by measurement), SORT of a table in a table
+/// (HRLHLHPDFC04), and the places where SORT and MERGE of files cannot be (HRLHLHPDFC04, HRLHLHPDFA01; Enterprise COBOL 6.4 Language Reference,
+/// pp. 396 and 453; LRM p. 410 of RM/COBOL; X3.23-1985, XI-16).
+#[test]
+fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
+    use cobaltite_rules::ComputedSubscripts::{self, OfIntegers, Truncated};
+    let f = Folder::new("subscripts-and-sort");
+    let load = |key: &str, value: &str| {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[types]\n{key} = {value}\n"));
+        f.load(&["x.toml"])
+    };
+    for (value, expected) in [("'none'", Some(ComputedSubscripts::None)), ("'truncated'", Some(Truncated)), ("'of-integers'", Some(OfIntegers)), ("'unknown'", None)] {
+        assert_eq!(load("computed-subscripts", value).unwrap().computed_subscripts, expected, "{value}");
+    }
+    assert!(load("computed-subscripts", "true").unwrap_err().contains("\"none\", \"truncated\", \"of-integers\""));
+    for (value, expected) in [("true", Some(true)), ("false", Some(false)), ("'unknown'", None)] {
+        assert_eq!(load("sort-table-by-indexes", value).unwrap().sort_table_by_indexes, expected, "{value}");
+    }
+    for (value, expected) in [("'restricted'", Some(true)), ("'any'", Some(false)), ("'unknown'", None)] {
+        assert_eq!(load("sort-places", value).unwrap().restricts_sort_places, expected, "{value}");
+    }
+    assert!(load("sort-places", "true").unwrap_err().contains("\"any\", \"restricted\""));
+    for (name, _) in built_in() {
+        let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        if r.syntax.is_none() {
+            continue;
+        }
+        let expected = match name {
+            "MF" => (Truncated, true, true),
+            "GC" => (OfIntegers, false, false),
+            "ISO1985" => (Truncated, false, true),
+            "IBM" | "RM" => (ComputedSubscripts::None, false, true),
+            _ => (ComputedSubscripts::None, false, false),
+        };
+        assert_eq!((r.computed_subscripts, r.sort_table_by_indexes, r.restricts_sort_places), (Some(expected.0), Some(expected.1), Some(expected.2)), "{name}");
+    }
+}
+
 #[test]
 fn lists_of_names() {
     let f = Folder::new("names");

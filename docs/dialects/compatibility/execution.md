@@ -23,7 +23,8 @@ other dialects.
 Where IBM and GnuCOBOL differ is listed in
 [run.rs](../../../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
 of range end the program with an error for both, and so does a file of `USING` or
-`GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
+`GIVING` which cannot be read or written, unless a `USE` procedure for it is there
+(not for GnuCOBOL, see [sort-files.md](../../using/sort-files.md)). Only if it cannot be opened, GnuCOBOL
 leaves it out, and puts 16 in `SORT-RETURN`.
 
 With `--input` the input comes from a file which describes it, see [input.md](../../using/input/README.md). What
@@ -1731,7 +1732,7 @@ code) pin it.
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it. On a full disk `CLOSE` can fail after each `WRITE` had 00: [how it is told](#a-full-disk-and-sequential-files) |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
-| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ `SD` with `RECORD VARYING DEPENDING ON` too (HRLHLHPDF40I), except for GnuCOBOL. Not in the declaratives nor in a procedure of `SORT` or `MERGE`, and no file twice in `MERGE`, except for GnuCOBOL ([who is affected](../../using/sort-files.md)) |
 | `SORT` for tables | ✔ |
 | `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
 | `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
@@ -1772,7 +1773,7 @@ code) pin it.
 | `DYNAMIC LENGTH`, for `PIC X` and `PIC U` | ✘ refused in every dialect, with the page: the length of such an item varies at run time, from zero to its `LIMIT`, and so does that of a group which holds one (IBM: Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; Micro Focus: GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi: COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435; others: ISO/IEC 1989:2014, 13.18.19). They have no layout, and `check` reports `check.layout.length`. cobc 3.2 has no such clause (a syntax error with every `-std`). Test: `crates/cobaltite-interp/tests/dynamic_length.rs` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ with a value from the first number of `OCCURS` to the second; for Micro Focus also 0 for `1 TO`, for GnuCOBOL any from 0. Any other ends the run; a smaller one from 0 on can be accepted (`URR060`) ([who is affected](../../using/occurs-count.md)). A table outside of the `LINKAGE SECTION` whose number is a group which has that table is refused before the run, also if no statement uses it: `A is not an integer` (HRLHLHPDF40F) |
-| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
+| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. For Micro Focus with `NOODOSLIDE` each group with the table has all occurrences where something follows the table in the record (HRLHLHPDF40F, [who is affected](../../using/occurs-count.md)), and a table with `DEPENDING` in another one needs `ODOSLIDE`. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way (how they [share their path](#two-files-of-micro-focus-open-on-one-path) can differ), and the items with their names, keys and lengths are `EXTERNAL` as well |

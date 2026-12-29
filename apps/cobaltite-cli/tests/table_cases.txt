@@ -211,7 +211,7 @@ goback.
 --- out
 3124456789
 === table-013 sub-expr: a subscript which is an expression (HRLHLHCLANU045F002)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -227,7 +227,7 @@ goback.
 --- out
 654
 === table-014 sub-expr-cut: the result of an expression is truncated, its steps are not (HRLHLHCLANU045F002)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -769,7 +769,7 @@ goback.
 Z
 YAB
 === table-047 odo-after: NOODOSLIDE: the group with an item behind the table has all occurrences (HRCDRHCDIR4N, HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -889,7 +889,7 @@ goback.
 --- out
 12305
 === table-054 odo-initialize-slide: ODOSLIDE: INITIALIZE of a group with ODO is refused (HRLHLHPDF90B)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET ODOSLIDE
 identification division.
 program-id. M.
@@ -1246,7 +1246,7 @@ goback.
 --- out
 02
 === table-074 search-float: SEARCH of a table of COMP-2 (UAR001: how it compares is not settled), the default (HRLHLHPDFC01)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -1654,7 +1654,7 @@ goback.
 --- out
 3456
 === table-099 tsort-inner: SORT of an inner table: the outer index tells which (HRLHLHPDFC04)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -1691,8 +1691,8 @@ goback.
 -07-01 00 05.
  05 00-01-07.
 -07-01 00 05.
-=== table-101 tsort-float: a key of COMP-2 (HRLHLHPDFC04)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+=== table-101 tsort-float: a key of COMP-2 sorts by its value (HRLHLHPDFC04)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -1743,7 +1743,7 @@ goback.
 --- out
 DCBA
 === table-104 tsort-ebcdic: SEQUENCE EBCDIC: lower case, upper case, digits (HRLHLHPDF205)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
 identification division.
 program-id. M.
 environment division.
@@ -2518,7 +2518,7 @@ outp. perform 2 times return s at end continue end-return display "[" sr "]" end
 [1A   ]
 [2B   ]
 === table-125 fsort-missing: a missing file after USING gives its status and performs its USE procedure (HRLHLHPDFC04)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -3381,7 +3381,7 @@ outp. return s into g at end continue end-return display "[" g "]".
 --- out
 [7A ]
 === table-146 fsort-variable: records of varying length keep their length (HRLHLHPDFC04)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -3453,7 +3453,7 @@ outp. perform 3 times return s at end continue end-return display "[" sr "]" end
 [2PQR  ]
 [3ABCDE]
 === table-148 fsort-varying-sd: the count of RETURN of a SORT file with RECORD VARYING (HRLHLHPDF40I)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -4563,7 +4563,7 @@ close o display ".".
 --- out
 1B,1D,2C,3A,3E,.
 === table-179 sd-varying-depending: SD with RECORD VARYING DEPENDING (HRLHLHPDF40I)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -4733,7 +4733,7 @@ goback.
 --- out
 71
 === table-186 sub-item-item-qualified: a subscript which is a qualified item minus a qualified item (HRLHLHCLANU045F002)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -4798,7 +4798,7 @@ goback.
 3311211121211112
 2111
 === table-190 occ-unbounded: OCCURS UNBOUNDED in the LINKAGE SECTION, a parameter (HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
 identification division.
 program-id. M.
 data division.
@@ -4823,7 +4823,7 @@ end program S.
 C
 4
 === table-191 occ-unbounded-address: the same with SET ADDRESS OF (HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
 identification division.
 program-id. M.
 data division.
@@ -4870,7 +4870,7 @@ goback.
 --- out
 T
 === table-194 sd-varying-depending-qualified: SD with RECORD VARYING DEPENDING ON a qualified item (HRLHLHPDF40I)
---- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -5266,7 +5266,7 @@ goback.
 --- out
 37D26C25B15A
 === table-203 search-subscripted: SEARCH with a subscript at the table is refused (HRLHLHPDFC01)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5291,7 +5291,7 @@ goback.
 --- told
 SEARCH needs the name of a table alone, without subscripts
 === table-204 search-refmod: SEARCH with a reference modifier at the table is refused (HRLHLHPDFC01)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5316,7 +5316,7 @@ goback.
 --- told
 SEARCH needs the name of a table alone, without subscripts
 === table-205 search-varying-refmod: SEARCH VARYING a reference modifier is refused, as it is no integer item (HRLHLHPDFC01)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5341,7 +5341,7 @@ goback.
 --- told
 W is not an integer
 === table-206 all-subscripted: SEARCH ALL with a subscript at the table is refused (HRLHLHPDFC01)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5366,7 +5366,7 @@ goback.
 --- told
 SEARCH needs the name of a table alone, without subscripts
 === table-207 all-refmod: SEARCH ALL with a reference modifier at the table is refused (HRLHLHPDFC01)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5410,7 +5410,7 @@ goback.
 --- out
 C
 === table-209 set-refmod: SET with a reference modifier is refused, as it is no integer item (HRLHLHPDFC03)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5429,7 +5429,7 @@ goback.
 --- told
 W(1:2) is not a number
 === table-210 set-to-refmod: SET of a reference modifier is refused (HRLHLHPDFC03)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5467,7 +5467,7 @@ goback.
 --- told
 W(1:2) is not a number
 === table-212 cond-all: a condition name with the subscript ALL is refused (HRLHLHCLANU045F002)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5483,7 +5483,7 @@ goback.
 --- told
 the subscript ALL is only for arguments of functions
 === table-213 bs-sort: SORT of a table with BS2000: the directive is refused (HRLHLHDSNI01U962)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET DIALECT"BS2000" SOURCEFORMAT"FREE"
 identification division.
 program-id. M.
@@ -5507,7 +5507,7 @@ goback.
 --- told
 BS2000
 === table-214 bs-sort-desc: the same, DESCENDING, DUPLICATES and SEQUENCE, qualified names: the directive is refused (HRLHLHDSNI01U962)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET DIALECT"BS2000" SOURCEFORMAT"FREE"
 identification division.
 program-id. M.
@@ -5555,7 +5555,7 @@ goback.
 --- told
 BS2000
 === table-216 bs-sort-plain: the same without a key: the directive is refused (HRLHLHDSNI01U962)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET DIALECT"BS2000" SOURCEFORMAT"FREE"
 identification division.
 program-id. M.
@@ -5579,7 +5579,7 @@ goback.
 --- told
 BS2000
 === table-217 any-one: OCCURS ANY, an array of .NET is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5593,7 +5593,7 @@ goback.
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
 === table-218 any-two: OCCURS ANY ANY is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5607,7 +5607,7 @@ goback.
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
 === table-219 any-jagged: OCCURS ANY twice is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5621,7 +5621,7 @@ goback.
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
 === table-220 any-integer: OCCURS ANY OCCURS 3 is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5635,7 +5635,7 @@ goback.
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
 === table-221 occurs-integer-two: OCCURS 2 3, an array of .NET is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5663,7 +5663,7 @@ goback.
 --- out
 2123455
 === table-223 occ-count-in-qualified: OCCURS n COUNT IN a qualified item (qXl6i9qju6AuDKKfUST0Kw, GyHFf_dA_o7BdlHw5wlU5w)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -5710,7 +5710,7 @@ goback.
 --- out
 003456789
 === table-226 odo-initialize-slide-7: VC 7.0, ODOSLIDE: INITIALIZE of a group with ODO is refused (HRLHLHPDF90B)
---- status stops dialect MF:VC-7.0 run yes compiled yes java yes check no graph yes
+--- status stops dialect MF:VC-7.0 run yes compiled yes java yes check yes graph yes
 $SET ODOSLIDE
 identification division.
 program-id. M.
@@ -5728,7 +5728,7 @@ goback.
 --- told
 which has an OCCURS DEPENDING ON, with ODOSLIDE
 === table-227 odo-initialize-slide-6: VC 6.0, ODOSLIDE: INITIALIZE of a group with ODO is refused by default (HRLHLHPDF90B)
---- status stops dialect MF:VC-6.0 run yes compiled yes java yes check no graph yes
+--- status stops dialect MF:VC-6.0 run yes compiled yes java yes check yes graph yes
 $SET ODOSLIDE
 identification division.
 program-id. M.
@@ -5848,7 +5848,7 @@ merge s ascending k using a b giving o display "NOT HERE" stop run.
 --- told
 the records of A are not in the order of the keys of MERGE
 === table-233 merge-same: MERGE with one file name twice is refused (HRLHLHPDFA01)
---- status stops dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -5925,7 +5925,7 @@ open output o sort s ascending k using a giving o display "NOT HERE" stop run.
 --- told
 failed with the status 41
 === table-235 fsort-giving-use: a file after GIVING which cannot be opened performs its USE procedure (HRLHLHPDFC04)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -5968,7 +5968,7 @@ sort s ascending k using a giving o display "NOT HERE" stop run.
 --- out
 D
 === table-236 merge-giving-use: the same with MERGE (HRLHLHPDFA01)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -6010,7 +6010,7 @@ merge s ascending k using a b giving o display "NOT HERE" stop run.
 --- out
 D
 === table-237 merge-using-use: a missing file after USING of MERGE performs its USE procedure (HRLHLHPDFA01)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -6121,7 +6121,7 @@ outp. return s at end continue end-return display k move 16 to sort-return retur
 1
 Z
 === table-240 fsort-sr-16-use: SORT-RETURN 16 set in a USE procedure stops SORT (HRLHLHCLANU020)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -6160,7 +6160,7 @@ o1. return s at end continue end-return display "NOT HERE".
 D
 Z
 === table-241 fsort-in-declaratives: SORT of a file in the declaratives is refused (HRLHLHPDFC04)
---- status stops dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -6196,7 +6196,7 @@ m1. display "NOT HERE" stop run.
 --- out
 
 === table-242 fsort-in-input: SORT of a file in an INPUT PROCEDURE is refused (HRLHLHPDFC04)
---- status stops dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -6233,7 +6233,7 @@ inp. sort s2 ascending k2 using a giving b.
 --- out
 
 === table-243 fsort-in-output: SORT of a file in an OUTPUT PROCEDURE is refused (HRLHLHPDFC04)
---- status stops dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 environment division.
@@ -6392,7 +6392,7 @@ p1. display "P" close o stop run.
 --- out
 P
 === table-248 odo-initialize-elem-slide: ODOSLIDE: INITIALIZE of an occurrence with ODO is refused (HRLHLHPDF90B)
---- status stops dialect MF run yes compiled yes java yes check no graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET ODOSLIDE
 identification division.
 program-id. M.
@@ -6473,7 +6473,7 @@ p1. display "P" stop run.
 --- out
 P
 === table-252 odo-initialize-ne31: Net Express 3.1: INITIALIZE of a group with ODO is refused (lrpdf9)
---- status stops dialect MF:NE-3.1 run yes compiled yes java yes check no graph yes
+--- status stops dialect MF:NE-3.1 run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -6620,8 +6620,8 @@ move "123456" to r move 2 to n initialize t display r
 goback.
 --- out
 000000
-=== table-260 odo-initialize-nested: INITIALIZE of a group with ODO in ODO sets the greatest numbers of both (HRLHLHPDF90B)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+=== table-260 odo-initialize-nested: OCCURS DEPENDING ON in another one without ODOSLIDE is refused (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -6633,12 +6633,14 @@ working-storage section.
   05 b pic 9 occurs 1 to 3 depending on m.
 01 r redefines t pic x(6).
 procedure division.
-move "123456" to r move 1 to n move 2 to m initialize t display r
+display "NOT HERE" initialize t display r
 goback.
 --- out
-000000
+
+--- told
+an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE
 === table-261 odo-initialize-behind: INITIALIZE of a group with an item behind the table with ODO sets all (HRLHLHPDF90B)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -6670,7 +6672,7 @@ goback.
 --- out
 123 .
 === table-263 odo-initialize-value: INITIALIZE ALL TO VALUE of a group with ODO sets the greatest number (HRLHLHPDF90B)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
 identification division.
 program-id. M.
 data division.
@@ -6685,7 +6687,7 @@ goback.
 --- out
 555555555
 === table-264 odo-initialize-default: INITIALIZE THEN TO DEFAULT of a group with ODO sets the greatest number (HRLHLHPDF90B)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
 identification division.
 program-id. M.
 data division.
@@ -6700,7 +6702,7 @@ goback.
 --- out
 000000000
 === table-265 odo-initialize-with-filler: INITIALIZE WITH FILLER of a group with ODO sets FILLER of all occurrences (HRLHLHPDF90B)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
 identification division.
 program-id. M.
 data division.
@@ -8104,7 +8106,7 @@ goback.
 --- out
 1
 === table-339 count-below-followed: NOODOSLIDE: a group with an item behind the table has all occurrences, also with a count below the least number (HRCDRHCDIR4N, HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -8627,3 +8629,1632 @@ procedure division.
 open output v move all "." to vx move 2 to vn write vr from w close v open input v read v display vx close v stop run.
 --- out
 5AB...
+=== table-363 release-length: RELEASE gives a record the length which the item of RECORD VARYING has, RETURN tells it (HRLHLHPDF40I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s record varying from 1 to 6 depending on q.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x(5).
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+01 q pic 9.
+procedure division.
+sort s ascending k input procedure inp output procedure outp stop run.
+inp. move "3ABCDE" to sr move 3 to q release sr move "1VWXYZ" to sr move 5 to q release sr move "2" to k move 1 to q release sr.
+outp. perform 3 times return s at end continue end-return display q "[" sr "]" end-perform.
+--- out
+5[1VWXY ]
+1[2     ]
+3[3AB   ]
+=== table-364 release-from-length: the same with RELEASE FROM (HRLHLHPDF40I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s record varying from 1 to 6 depending on q.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x(5).
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+01 q pic 9.
+procedure division.
+sort s ascending k input procedure inp output procedure outp stop run.
+inp. move 2 to q release sr from "3ABCDE" move 6 to q release sr from "1VWXYZ".
+outp. perform 2 times return s at end continue end-return display q "[" sr "]" end-perform.
+--- out
+6[1VWXYZ]
+2[3A    ]
+=== table-365 release-length-wrong: RELEASE with an item of RECORD VARYING which is longer than the records stops the run (HRLHLHPDF40I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s record varying from 1 to 6 depending on q.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x(5).
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+01 q pic 9.
+procedure division.
+sort s ascending k input procedure inp output procedure outp stop run.
+inp. display "A" move 7 to q move "1A" to sr release sr display "NOT HERE".
+outp. display "NOT HERE".
+--- out
+A
+--- told
+has no length which its records can have
+=== table-366 release-length-short: the same with one which is shorter (HRLHLHPDF40I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s record varying from 1 to 6 depending on q.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x(5).
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+01 q pic 9.
+procedure division.
+sort s ascending k input procedure inp output procedure outp stop run.
+inp. display "A" move 0 to q move "1A" to sr release sr display "NOT HERE".
+outp. display "NOT HERE".
+--- out
+A
+--- told
+has no length which its records can have
+=== table-367 return-end-length: RETURN at the end leaves the item of RECORD VARYING as it is (HRLHLHPDF40I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s record varying from 1 to 6 depending on q.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x(5).
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+01 q pic 9.
+procedure division.
+sort s ascending k input procedure inp output procedure outp stop run.
+inp. move 2 to q release sr from "1A".
+outp. return s at end continue end-return move 4 to q return s at end display q end-return.
+--- out
+4
+=== table-368 fsort-varying-gc: GnuCOBOL: a SORT file with RECORD VARYING DEPENDING ON is refused (HRLHLHPDF40I)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s record varying from 1 to 6 depending on q.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x(5).
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+01 q pic 9.
+procedure division.
+display "NOT HERE" sort s ascending k input procedure inp output procedure outp stop run.
+inp. move 2 to q release sr from "1A".
+outp. return s at end continue end-return.
+--- out
+
+=== table-369 fsort-use-mode: a USE procedure for INPUT is performed for a missing file after USING (HRLHLHPDFC04)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR014=unguaranteed
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on input.
+d1. display "D" stop run.
+end declaratives.
+m section.
+m1. sort s ascending k using a giving o display "NOT HERE" stop run.
+--- out
+D
+=== table-370 fsort-giving-use-mode: one for OUTPUT for a file after GIVING; that for INPUT is not (HRLHLHPDFC04)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR014=unguaranteed
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "nodir/o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dci section. use after error procedure on input.
+d0. display "NOT HERE" stop run.
+dco section. use after error procedure on output.
+d1. display "D" stop run.
+end declaratives.
+m section.
+m1. open output a
+move "3A" to ar write ar
+move "1B" to ar write ar
+move "2C" to ar write ar
+move "1D" to ar write ar
+move "3E" to ar write ar
+close a
+sort s ascending k using a giving o display "NOT HERE" stop run.
+--- out
+D
+=== table-371 fsort-use-other-mode: a USE procedure for another mode is not performed, and the run stops (HRLHLHPDFC04)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes level URR014=unguaranteed
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on output.
+d1. display "D" stop run.
+end declaratives.
+m section.
+m1. display "A" sort s ascending k using a giving o display "NOT HERE" stop run.
+--- out
+A
+--- told
+failed with the status 35
+=== table-372 fsort-use-returns: a USE procedure which comes to its end without 16 in SORT-RETURN stops the run (HRLHLHPDFC04)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "nodir/o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on o.
+d1. display "D" move 1 to i.
+end declaratives.
+m section.
+m1. open output a
+move "3A" to ar write ar
+move "1B" to ar write ar
+move "2C" to ar write ar
+move "1D" to ar write ar
+move "3E" to ar write ar
+close a
+sort s ascending k using a giving o display "NOT HERE" stop run.
+--- out
+D
+--- told
+after the USE procedure for O came to its end
+=== table-373 merge-sr-16-use: SORT-RETURN 16 set in a USE procedure stops MERGE (HRLHLHPDFA01, HRLHLHCLANU020)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on b.
+d1. display "D" move 16 to sort-return.
+end declaratives.
+m section.
+m1. open output a
+move "1A" to ar write ar
+close a
+merge s ascending k using a b giving o display "Z" stop run.
+--- out
+D
+Z
+=== table-374 fsort-giving-sr-16-use: the same for a file after GIVING: the next file is not written (HRLHLHPDFC04, HRLHLHCLANU020)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "nodir/o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on o.
+d1. display "D" move 16 to sort-return.
+end declaratives.
+m section.
+m1. open output a
+move "3A" to ar write ar
+move "1B" to ar write ar
+move "2C" to ar write ar
+move "1D" to ar write ar
+move "3E" to ar write ar
+close a
+sort s ascending k using a giving o b display "Z" open input b display st stop run.
+--- out
+D
+Z
+35
+=== table-375 fsort-in-output-performed: SORT of another file which an OUTPUT PROCEDURE performs stops the run (HRLHLHPDFC04)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output a
+move "3A" to ar write ar
+move "1B" to ar write ar
+move "2C" to ar write ar
+move "1D" to ar write ar
+move "3E" to ar write ar
+close a
+sort s ascending k using a output procedure outp stop run.
+outp. display "A" perform x1.
+x1. sort s2 ascending k2 using a giving b display "NOT HERE".
+--- out
+A
+--- told
+the SORT or MERGE of S2 is executed in a procedure of that of S
+=== table-376 merge-in-output: MERGE in an OUTPUT PROCEDURE is refused (HRLHLHPDFC04, HRLHLHPDFA01)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+display "NOT HERE" sort s ascending k using a output procedure outp stop run.
+outp. merge s2 ascending k2 using a b giving o.
+--- out
+
+--- told
+SORT and MERGE of a file cannot be in a procedure of a SORT or MERGE
+=== table-377 fsort-in-merge-output: SORT of a file in the OUTPUT PROCEDURE of MERGE is refused (HRLHLHPDFA01)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+display "NOT HERE" merge s ascending k using a b output procedure outp stop run.
+outp. sort s2 ascending k2 using a giving o.
+--- out
+
+--- told
+SORT and MERGE of a file cannot be in a procedure of a SORT or MERGE
+=== table-378 merge-in-declaratives: MERGE in the declaratives is refused (HRLHLHPDFA01)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on o.
+d1. merge s ascending k using a b giving o.
+end declaratives.
+m section.
+m1. display "NOT HERE" stop run.
+--- out
+
+--- told
+SORT and MERGE of a file cannot be in the declaratives
+=== table-379 fsort-in-thru-section: SORT of a file in a paragraph of the last section of THRU is refused (HRLHLHPDFC04)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+m section.
+m1. display "NOT HERE" sort s ascending k input procedure i1 thru i2 giving o stop run.
+i1 section.
+p1. release sr from "1A".
+i2 section.
+p2. release sr from "2A".
+p3. sort s2 ascending k2 using a giving b.
+--- out
+
+--- told
+SORT and MERGE of a file cannot be in a procedure of a SORT or MERGE
+=== table-380 fsort-after-fsort: one SORT of a file after another, both outside of procedures (HRLHLHPDFC04)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output a
+move "3A" to ar write ar
+move "1B" to ar write ar
+move "2C" to ar write ar
+move "1D" to ar write ar
+move "3E" to ar write ar
+close a
+sort s ascending k duplicates using a output procedure outp sort s2 descending k2 duplicates using a giving o
+perform show-o.
+stop run.
+show-o.
+open input o move 0 to eof
+perform until eof = 1 read o at end move 1 to eof not at end display ot with no advancing display "," with no advancing end-read end-perform
+close o display ".".
+outp. return s at end continue end-return display sr.
+--- out
+1B
+3A,3E,2C,1B,1D,.
+=== table-381 merge-same-using: MERGE with one file name twice after USING is refused (HRLHLHPDFA01)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output a
+move "1A" to ar write ar
+close a
+merge s ascending k using a a giving o display "NOT HERE" stop run.
+--- out
+
+--- told
+MERGE names the file A twice
+=== table-382 merge-same-rm: RM/COBOL: MERGE with one file name twice is refused (p. 346)
+--- status stops dialect RM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output a
+move "1A" to ar write ar
+close a
+merge s ascending k using a a giving o display "NOT HERE" stop run.
+--- out
+
+--- told
+MERGE names the file A twice
+=== table-383 sub-expr-float: a subscript which is computed with a floating-point item is refused (HRLHLHCLANU045F002)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display "NOT HERE" display e(i * h)
+goback.
+--- out
+
+--- told
+not supported: computing with H
+=== table-384 sub-expr-power: a subscript with an exponent which is no literal is refused (HRLHLHCLANU045F002)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display "NOT HERE" display e(i ** j)
+goback.
+--- out
+
+--- told
+an exponent which is not an integer literal from 1 to 100, in a subscript
+=== table-385 sub-expr-power-literal: a subscript with an exponent which is a literal (HRLHLHCLANU045F002)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display e(i ** 3)
+goback.
+--- out
+2
+=== table-386 sub-expr-item-decimals: an item with decimals in a subscript which is an expression counts with them (HRLHLHCLANU045F002)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display e(i * d)
+goback.
+--- out
+5
+=== table-387 sub-expr-item-decimals-gc: GnuCOBOL: an item with decimals in a subscript is refused (HRLHLHCLANU045F002)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display "NOT HERE" display e(i * d)
+goback.
+--- out
+
+--- told
+is not an integer, so it cannot be in a subscript
+=== table-388 sub-expr-ibm: IBM: an arithmetic expression as a subscript is refused (HRLHLHCLANU045F002)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display "NOT HERE" display e(i * j)
+goback.
+--- out
+
+--- told
+as a subscript in this dialect
+=== table-389 sub-expr-receiving: a receiving item with a subscript which is an expression (HRLHLHCLANU045F002)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t move 0 to e((i + j) * 1) subtract 1 from e(j - i) display t
+goback.
+--- out
+887604321
+=== table-390 fsort-float: keys of COMP-2 and COMP-1 of a file sort by their values (HRLHLHPDFC04)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k comp-2.
+ 03 h comp-1.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+sort s descending k ascending h input procedure inp output procedure outp stop run.
+inp. move 2.5 to k move -1 to h move "A" to v release sr move -1.5 to k move "B" to v release sr move 2.5 to k move -3.5 to h move "C" to v release sr move 0.25 to k move "D" to v release sr.
+outp. perform 4 times return s at end continue end-return display v with no advancing end-perform display ".".
+--- out
+CADB.
+=== table-391 tsort-inner-no-index: SORT of an inner table whose outer table has no index is refused (HRLHLHPDFC04)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+procedure division.
+display "NOT HERE" sort b ascending key b
+goback.
+--- out
+
+--- told
+A, a table in which B is, has no index, which SORT needs without a subscript
+=== table-392 tsort-inner-three: SORT of a table in two others: the index of each tells which (HRLHLHPDFC04)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 02 c occurs 2 indexed by q.
+  03 a occurs 2 indexed by p p2.
+   05 b pic 9 occurs 2.
+procedure division.
+move "21435687" to t set q to 2 set p to 1 set p2 to 2 sort b descending key b set p to 2 sort b ascending key b display t
+goback.
+--- out
+21436578
+=== table-393 merge-float: a key of COMP-2 of MERGE merges by its value (HRLHLHPDFA01)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" file status st.
+select b assign to "b.dat" file status st.
+select o assign to "o.dat" file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k comp-2.
+ 03 v pic x.
+fd a.
+01 ar.
+ 03 ak comp-2.
+ 03 av pic x.
+fd b.
+01 br.
+ 03 bk comp-2.
+ 03 bv pic x.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output a move -2.5 to ak move "A" to av write ar move 10 to ak move "D" to av write ar close a
+open output b move -0.5 to bk move "B" to bv write br move 9 to bk move "C" to bv write br close b
+merge s ascending k using a b output procedure outp stop run.
+outp. perform 4 times return s at end continue end-return display v with no advancing end-perform display ".".
+--- out
+ABCD.
+=== table-394 fsort-left-by-go-to: an OUTPUT PROCEDURE left by GO TO, then SORT of another file: the first SORT is not at its end, so the run stops (HRLHLHPDFC04)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+m section.
+m1. open output a
+move "2A" to ar write ar
+move "1B" to ar write ar
+close a
+sort s ascending k using a output procedure outp display "NOT HERE" stop run.
+outp section.
+o1. return s at end go to m2 end-return display sr go to o1.
+n section.
+m2. display "A" sort s2 ascending k2 using a giving b display "NOT HERE" stop run.
+--- out
+1B
+2A
+A
+--- told
+the SORT or MERGE of S2 is executed in a procedure of that of S
+=== table-395 fsort-left-by-go-to-ibm: IBM: the same (p. 453)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+m section.
+m1. open output a
+move "2A" to ar write ar
+move "1B" to ar write ar
+close a
+sort s ascending k using a output procedure outp display "NOT HERE" stop run.
+outp section.
+o1. return s at end go to m2 end-return display sr go to o1.
+n section.
+m2. display "A" sort s2 ascending k2 using a giving b display "NOT HERE" stop run.
+--- out
+1B
+2A
+A
+--- told
+the SORT or MERGE of S2 is executed in a procedure of that of S
+=== table-396 fsort-left-by-goback: an OUTPUT PROCEDURE left by GOBACK, then SORT of another file in the next CALL: the run stops (HRLHLHPDFC04)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "SORTS" call "SORTS" goback.
+end program M.
+identification division.
+program-id. SORTS.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+01 calls pic 9 value 0.
+procedure division.
+m1. add 1 to calls display "CALL " calls if calls = 2 sort s2 ascending k2 using a giving b display "AFTER" goback end-if
+open output a
+move "2A" to ar write ar
+move "1B" to ar write ar
+close a
+sort s ascending k using a output procedure outp display "NOT HERE" goback.
+outp. return s at end continue end-return display sr goback.
+end program SORTS.
+--- out
+CALL 1
+1B
+CALL 2
+--- told
+the SORT or MERGE of S2 is executed in a procedure of that of S
+=== table-397 fsort-goback-after: GOBACK after the SORT, then SORT of another file in the next CALL (HRLHLHPDFC04)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "SORTS" call "SORTS" goback.
+end program M.
+identification division.
+program-id. SORTS.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+select s2 assign to "s2.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+sd s2.
+01 s2r.
+ 03 k2 pic 9.
+ 03 filler pic x.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+01 calls pic 9 value 0.
+procedure division.
+m1. add 1 to calls display "CALL " calls if calls = 2 sort s2 ascending k2 using a giving b display "AFTER" goback end-if
+open output a
+move "2A" to ar write ar
+move "1B" to ar write ar
+close a
+sort s ascending k using a output procedure outp  goback.
+outp. return s at end continue end-return display sr.
+end program SORTS.
+--- out
+CALL 1
+1B
+CALL 2
+AFTER
+=== table-398 odo-followed-outside: NOODOSLIDE: a group which ends with the table has all occurrences where an item of the record follows it (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 5.
+01 l pic 99.
+01 r.
+ 03 a.
+  05 t pic x occurs 1 to 5 depending on n.
+ 03 b pic x value "Z".
+procedure division.
+move "12345" to a move 2 to n move length of a to l display "[" a "]" l b
+goback.
+--- out
+[12345]05Z
+=== table-399 odo-followed-receiving: the same as the receiving item (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 5.
+01 l pic 99.
+01 r.
+ 03 a.
+  05 t pic x occurs 1 to 5 depending on n.
+ 03 b pic x value "Z".
+procedure division.
+move "12345" to a move 2 to n move "abcde" to a move 5 to n display a b
+goback.
+--- out
+abcdeZ
+=== table-400 odo-followed-occurrence: NOODOSLIDE: an occurrence which ends with the table has all of its occurrences (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 3.
+01 r.
+ 03 a occurs 2.
+  05 t pic x occurs 1 to 3 depending on n.
+procedure division.
+move "123456" to r move 2 to n display "[" a(1) "]" "[" a(2) "]"
+goback.
+--- out
+[123][456]
+=== table-401 odo-redefined-behind: only an item which redefines the group is behind it: the length follows the count (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 5.
+01 r.
+ 03 a.
+  05 t pic x occurs 1 to 5 depending on n.
+ 03 b redefines a pic x(5).
+procedure division.
+move "12345" to b move 2 to n display "[" a "]"
+goback.
+--- out
+[12]
+=== table-402 odo-slide-ends: ODOSLIDE: a group which ends with the table has the occurrences of the count, also where an item follows it (HRCDRHCDIR4N)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$SET ODOSLIDE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 5.
+01 l pic 99.
+01 r.
+ 03 a.
+  05 t pic x occurs 1 to 5 depending on n.
+ 03 b pic x value "Z".
+procedure division.
+move "12345" to a move 2 to n display "[" a "]"
+goback.
+--- out
+[12]
+=== table-403 odo-in-odo-element: an occurrence with a table with OCCURS DEPENDING ON in another one without ODOSLIDE is refused (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 2.
+01 m pic 9 value 3.
+01 t.
+ 03 e occurs 1 to 2 depending on n.
+  05 b pic 9 occurs 1 to 3 depending on m.
+procedure division.
+display "NOT HERE" display e(1)
+goback.
+--- out
+
+--- told
+an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE
+=== table-404 merge-same-ibm: IBM: MERGE with one file name twice is refused (p. 396)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output a
+move "1A" to ar write ar
+close a
+merge s ascending k using a a giving o display "NOT HERE" stop run.
+--- out
+
+--- told
+MERGE names the file A twice
+=== table-405 merge-same-iso: ISO:1985: MERGE with one file name twice is refused (XI-9)
+--- status stops dialect ISO:1985 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+open output a
+move "1A" to ar write ar
+close a
+merge s ascending k using a a giving o display "NOT HERE" stop run.
+--- out
+
+--- told
+MERGE names the file A twice
+=== table-406 fsort-in-declaratives-ibm: IBM: SORT of a file in the declaratives is refused (p. 453)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on o.
+d1. sort s ascending k using a giving b.
+end declaratives.
+m section.
+m1. display "NOT HERE" stop run.
+--- out
+
+--- told
+SORT and MERGE of a file cannot be in the declaratives
+=== table-407 fsort-in-declaratives-iso: ISO:1985: SORT of a file in the declaratives is refused (XI-16)
+--- status stops dialect ISO:1985 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on o.
+d1. sort s ascending k using a giving b.
+end declaratives.
+m section.
+m1. display "NOT HERE" stop run.
+--- out
+
+--- told
+SORT and MERGE of a file cannot be in the declaratives
+=== table-408 fsort-in-declaratives-rm: RM: SORT of a file in the declaratives is refused (p. 410)
+--- status stops dialect RM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on o.
+d1. sort s ascending k using a giving b.
+end declaratives.
+m section.
+m1. display "NOT HERE" stop run.
+--- out
+
+--- told
+SORT and MERGE of a file cannot be in the declaratives
+=== table-409 sub-expr-zero: a subscript which is an expression with the result 0 stops the run (HRLHLHCLANU045F002)
+--- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display "A" display e(i * j - 6)
+goback.
+--- out
+A
+--- told
+a subscript of E is 0
+=== table-410 sub-expr-above: the same with a result above the last occurrence (HRLHLHCLANU045F002)
+--- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display "A" display e(i * 5)
+goback.
+--- out
+A
+--- told
+a subscript of E is 10
+=== table-411 sub-expr-index: an index-name in a subscript which is an expression counts as its occurrence number (HRLHLHCLANU045F002)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9 indexed by ix.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t set ix to 3 display e(ix * 2)
+goback.
+--- out
+4
+=== table-412 sub-expr-gc: GnuCOBOL: an arithmetic expression as a subscript (HRLHLHCLANU045F002)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 9.
+01 i pic 9 value 2.
+01 j pic 9 value 3.
+01 h comp-2 value 2.
+01 d pic 9v9 value 2.5.
+procedure division.
+move "987654321" to t display e(i * j) e((i + j) / 2)
+goback.
+--- out
+48
+=== table-413 fsort-mode-after: GnuCOBOL: a READ of a closed file after SORT performs the USE procedure for the mode in which SORT opened it (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" organization line sequential file status st.
+select b assign to "b.dat" organization line sequential file status st.
+select o assign to "o.dat" organization line sequential file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+di section. use after error procedure on input.
+d0. display "I" stop run.
+dx section. use after error procedure on output.
+d1. display "NOT HERE" stop run.
+end declaratives.
+m section.
+m1. open output a
+move "3A" to ar write ar
+move "1B" to ar write ar
+move "2C" to ar write ar
+move "1D" to ar write ar
+move "3E" to ar write ar
+close a
+sort s ascending k using a giving o read a end-read display "NOT HERE EITHER" stop run.
+--- out
+I

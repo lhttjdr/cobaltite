@@ -555,6 +555,12 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `"forbidden"`：拒否します。表の一つの反復も同じです（それより前の Micro Focus は lrpdf9、X3.23-1985 は VI-91）。
   - `"forbidden-for-groups"`：このような表を含む集団項目は拒否しますが、一つの反復は拒否しません（Enterprise COBOL 6.4 Language Reference、p. 351）。
   - `"all"`：ありうるすべての反復。`ODOSLIDE` があると拒否します（Micro Focus の 7.0 以降、HRLHLHPDF90B。[影響を受けるプログラム](../using/initialize-depending.md)）。
+- `types.computed-subscripts`：算術式である添字に何を書けるか。結果は切り捨てられます。
+  - `"truncated"`：どの数でもよい（Micro Focus、HRLHLHCLANU045F002。`ISO:1985`）。
+  - `"of-integers"`：整数だけで、小数部のある項目は拒否します（GnuCOBOL、実測）。
+  - `"none"`：このような添字を拒否します（IBM、RM/COBOL、Fujitsu、Hitachi）。
+- `types.sort-table-by-indexes = true`：ほかの表の中の表を添字なしで `SORT` すると、外側の各表の最初の指標が示す反復を整列します（Micro Focus、HRLHLHPDFC04）。そうでなければ添字を書く必要があります。
+- `types.sort-places = "restricted"`：宣言部分と、`SORT` または `MERGE` の手続きの中で、ファイルの `SORT` と `MERGE` を拒否し、一つの `MERGE` に同じファイルを二度書くことも拒否します（Micro Focus、HRLHLHPDFC04 と HRLHLHPDFA01。Enterprise COBOL 6.4 Language Reference、396 ページと 453 ページ。RM/COBOL、LRM 410 ページ。X3.23-1985、XI-16）。`"any"`：拒否しません（ほかの方言）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
   - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
   - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。
