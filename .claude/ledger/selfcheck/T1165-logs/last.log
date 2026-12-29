@@ -1,0 +1,14 @@
+pool-run: took i-0572c386aee9afbd6 (1 other runs there)
+test selection::selection_of_cases ... ok
+test every_row_has_its_program ... ok
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... ok
+test source_cases ... ok
+test the_guide_of_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 ... ok
+test old_copy_compiled_and_in_java_hrcdrhcdir90 ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.86s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+=== comments count as words
+test source_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.12s
+pool-run: sccache: Compile requests 22 Cache hits 18 Cache misses 0 Non-cacheable calls 4 

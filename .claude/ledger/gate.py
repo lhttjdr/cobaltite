@@ -58,6 +58,7 @@ KINDS = {
     'claim': 'each sentence about what the code or a program does: file:line or log',
     'when': 'the conditions of each rule: dialects, versions, directives, Pro*COBOL, platform, and what holds without them',
     'told': 'every guide page, compatibility row, case row and message that tells the state before the change (search the statement and "not yet", "once" in docs/using and design/cases), each corrected or still true; or "none: no behaviour changed"',
+    'control': 'each condition of a new or changed rule, dropped alone: the test that turns red, and the program just outside of the condition; or "none: no rule changed"',
     'question': 'a question of cases.md that applies, and the row that answers it',
 }
 PROVED = {'reader', 'valid', 'claim'}
@@ -69,7 +70,10 @@ def proof(task, gate, returns):
     if not P: return [f'{points} is missing: the reviewer writes the points of the review BEFORE the work begins (lines "P1 ..."); ask the PM']
     f = f'selfcheck/{task}-{gate}.tsv'
     if not os.path.exists(f): return [f'{f} is missing (kinds: {", ".join(KINDS)}; see task-work, "Self-check with proof")']
-    rows = [l.rstrip('\n').split('\t') for l in open(f, encoding='utf8') if l.strip() and l[0] != '#']; bad = []
+    lines = open(f, encoding='utf8').readlines()
+    also = f'selfcheck/{task}-code.tsv'        # a design changed while it was coded: the proof of the code counts for it too
+    if gate == 'design' and os.path.exists(also): lines += open(also, encoding='utf8').readlines()
+    rows = [l.rstrip('\n').split('\t') for l in lines if l.strip() and l[0] != '#']; bad = []
     for r in rows:
         if len(r) < 3 or not r[1].strip() or not r[2].strip(): bad.append('no evidence: ' + ' '.join(r)[:80]); continue
         if r[0] in PROVED:

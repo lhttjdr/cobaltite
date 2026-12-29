@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3.5
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-c-t1137-initialize
 branch: t1137-initialize-code
 depends: [T1126]
 claims: []
-progress: 95
-actual_min: 135
+progress: 100
+actual_min: 171
 batch: 298
 ---
 
@@ -34,6 +34,9 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 - 2026-12-30 01:05 internal-designer: review 2 answered; rows WHN-259 to 262, 63 in all. The looks of Java with GnuCOBOL are T1118 (its review 5, point 2); section 12 links to calls.md for it.
 - 2026-12-30 05:01 engineer: merged t1137-initialize (aac9d113d); code, rows, guide in en, zh, ja written; all rows right with run, compiled and Java where these have the form (83 programs). Compared with 260b00775 on 683 programs (`~/.cobaltite/scratch-moved/T1137/code/trial1.log`). Found by the self-check: USE FOR DEBUGGING of ISO 1985 compared the text of a held subscript; corrected with a test in debugging.rs. progress 85 % = code and rows done; comparison of results_of_run with the base, precheck and commit open.
 - 2026-12-30 05:29 engineer: committed eebb2aed8 and 342aa0ad6; precheck ok but for `results`, whose 4 programs are those of 260b00775. progress 95 % = code and unit test done, not reviewed.
+- 2026-12-30 05:48 engineer: reviews answered, 18cb70ea2 on the merge of cd678f834 (61eeecde7). Debugging section by HRLHLHDEBU0A and XV-8; also for `INITIALIZE C(K) K` and a group with its subscript in it, wrong on main too. Rows 263 to 269 (264 and 268: memory of CBL_ALLOC_MEM, case 43 of it/B298.md). GnuCOBOL measured: `~/.cobaltite/scratch-moved/T1137/code/cobc/results.txt`. precheck against cd678f834: all ok.
+- 2026-12-30 06:14 engineer: 47770e949, the two points of the design review. No WHN id was left: 266 took the form of 267 (group), 263 that with two subscripts, and WHN-267 is now the defect row (ALL REFERENCES OF an item of which nothing is set). evaluate_when 14/14, design_cases 5/5, docs_contents 3/3.
+- 2026-12-30 06:18 engineer: 0400cf0ff, unit test review: WHN-269 (third statement) in all three ways, WHN-248 with lint and executed; columns of all rows 200 to 269 compared with what their tests run: no other gap. Log: round5.log.
 
 ## Time
 
@@ -42,6 +45,8 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 - 2026-12-30 00:47 → 2026-12-30 00:52 internal-designer (design, after review 1)
 - 2026-12-30 00:59 → 2026-12-30 01:05 internal-designer (design, after review 2)
 - 2026-12-30 04:15 → 2026-12-30 05:29 engineer (code of slices 1 and 2) (74 min)
+- 2026-12-30 05:33 → 2026-12-30 05:48 engineer (after the reviews of code and design) (15 min)
+- 2026-12-30 05:49 → 2026-12-30 06:10 engineer (kind `control` of the self-check) (21 min)
 
 ## Result
 
@@ -49,16 +54,17 @@ Loop 0: [studies/T1137.md](../studies/T1137.md). Once for IBM, ISO 1985/2002 and
 
 Design: branch t1137-initialize, 3481bf3fb Merge t1126-evaluate-when into t1137-initialize; 42fdc229f Design: INITIALIZE finds its subscripts once, for one and several items and the item after BY. Not reviewed.
 
-Code: branch t1137-initialize-code, aac9d113d (merge of the design), eebb2aed8, 342aa0ad6. Self-check: selfcheck/T1137-code.tsv; logs and scripts: `~/.cobaltite/scratch-moved/T1137/code/`.
+Code: branch t1137-initialize-code, aac9d113d (merge of the design), eebb2aed8, 342aa0ad6, 61eeecde7 (merge of cd678f834), 18cb70ea2, 47770e949, 0400cf0ff. Self-check: selfcheck/T1137-code.tsv; logs and scripts: `~/.cobaltite/scratch-moved/T1137/code/`.
 
 - `crates/cobaltite-ir/src/initialize.rs` (new): the steps and what is held for them. `held.rs`: `Found`, `NowHeld`. `when.rs`: the answer and the check of the finished list. Java: `held.rs`, `looks.rs`, `statements.rs` (`initialize_replacing`, `elementary_of_one`).
 - Tests: `evaluate_when` 13 of 13 (86 programs of the rows 200 to 262, WHN-242 waits); IR 21 of 21; debugging 12 of 12; the related suites of interp, cli, java and rules green. `three_ways` is red for one line of differences.tsv whose program the base has changed (`gnucobol.rs::zoned_moves_to_characters#c2654949`).
 - Changed in the design after its pass, to be read again: rows 207, 223, 236, 244 to 246 have further programs (points P3, P5, P8 to P10); rows 217, 218, 256 and 257 run in Java; the known limit on the looks of Java with GnuCOBOL is gone, as T1118 is in the tree; the text of the steps names the types.
-- Not in the design: the sections of USE FOR DEBUGGING find a held subscript again (`place_found` in `debugging.rs`), else ISO 1985 and MF told another item.
+- After the reviews: section 12 of the design has a part "USE FOR DEBUGGING" and rows 263 to 269, to be read by the design reviewer. All ids to WHN-269 are used.
 
 ## Notes for others
 
 - PM, base 260b00775: 4 programs have another result and no `Changed-results:` line (`gnucobol.rs::corresponding#cac2f001`, `options.rs::blank_when_zero_of_no_number_hrlhlhpdf404`, 3 programs), and the line of differences.tsv above. Both belong to batch 297.
+- PM, not yet: USE FOR DEBUGGING with other statements which change their own subscript, as `MOVE T(I) TO I`, gets the item of the new subscript with MF and ISO 1985 (execution.md says so); by XV-8, rule 14, it is that of the reference. And ALL REFERENCES OF an item of which an INITIALIZE sets nothing.
 - PM, found, also on the base: Java with GnuCOBOL, INITIALIZE REPLACING NUMERIC BY an item PIC S9(3) with the characters 1A2 (row cat-sign in trial1.log): `run` shows A2A2, Java 1212, with no message.
 
 - PM: row-ids.md needs WHN 200 to 262 for T1137.

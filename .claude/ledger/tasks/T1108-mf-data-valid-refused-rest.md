@@ -2,16 +2,16 @@
 id: T1108
 title: MF: the rest of the valid data descriptions and program structure forms which are refused
 short: 数据描述：合法写法被拒（其余）
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1108-address-of-program
-branch: t1108-address-of-program
+worktree: /home/demo/Workspaces/koopa-rs-c-t1108-address-of-program
+branch: t1108-address-of-program-code
 depends: [T1062, T1049, T0997]
 claims: []
-progress: 20
+progress: 25
 actual_min: 41
 batch: 298
 ---
@@ -21,6 +21,7 @@ batch: 298
 The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN with CHAINING, EXEC of a text-name, user functions, ANY LENGTH, external floating-point, four pointer usages without a known size, STR-059, 060, 095, DAT-284, and 11 rows which fail only compiled or in Java.
 
 ## Log
+- 2026-12-30 07:05 runtime-engineer: code begun on a8967c4bf (T0997); design branch merged.
 - 2026-12-30 PM: point 4: an item whose name is not found gives NULL and a warning at that place, once per name, in run, compiled and Java. Point 1: the letters follow T0997 (its point), coded after it.
 - 2026-12-30 PM: the cut without arguments of CALL/INVOKE and GIVING is confirmed; the two existing defects are T1160. Code on the tree with T0886 and T1118; golden full as the grammar changes.
 - 2026-12-29 PM: the check passed cause A with corrections (studies/T1108.md, "Checked"); cause C is T1152. This task is A alone.
@@ -36,6 +37,7 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 
 ## Time
 
+- 2026-12-30 07:05 → (open) runtime-engineer (code)
 - 2026-12-29 23:36 → 2026-12-29 23:42 task-investigator (study) (6 min)
 - 2026-12-29 23:44 → 2026-12-29 23:52 feasibility-checker (study check, start from the first scratch file) (9 min)
 - 2026-12-29 23:59 → 2026-12-30 00:15 internal-designer (16 min)

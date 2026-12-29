@@ -2,18 +2,19 @@
 id: T1132
 title: Graph - data flow causes which tests/flow/known.tsv still lists
 short: 数据流图：清单里剩下的缺失
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
-actual_min: 128
+actual_min: 211
 owner: runtime-engineer
 worktree: ../koopa-rs-c-t1132-uses
 branch: t1132-uses-code
 depends: [T0880, T1017, T0886]
 claims: []
-progress: 75
+progress: 100
 batch: 298
+commits: [dbc994650, ff40a3be0, 95cdf1a81, c64277255, a10841bf5, bfd0c720e]
 ---
 
 ## Brief
@@ -46,6 +47,16 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 - 2026-12-30 05:12 runtime-engineer: answers of the design read (~/.cobaltite/patches/T1132/design-answers.md); into the design pages and rows first, then the code.
 
+- 2026-12-30 05:42 runtime-engineer: answers of the design coded, FLT-045 to 053, DFL-890 to 892; ff40a3be0, main merged 95cdf1a81; NIST full green, precheck ok, 0 results of run changed. To the code review.
+
+- 2026-12-30 06:21 runtime-engineer: six points of the reviews and a control for each condition, c64277255; precheck ok, NIST full green.
+
+- 2026-12-30 06:22 pm: cause of the rounds: the product code is right since 05:45; every return since then is about the rules by which the comparison excuses a difference, each made finer than the last. After this round a further weakness of the comparison alone is a task of its own and a known limit here, not another round.
+
+- 2026-12-30 06:37 runtime-engineer: the points of both reviews of c64277255, a10841bf5: `cds` in the record, `named_by` passes the item or is the last, the recorder names what a CALL passes first and asks the programs between for a GLOBAL name; FLT-065 to 069; precheck ok, NIST full green.
+
+- 2026-12-30 06:39 runtime-engineer: the last line of the code review, bfd0c720e: Memory::passes asks for the recorder first; flow_trace 48/48.
+
 ## Time
 
 - 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)
@@ -53,7 +64,9 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 - 2026-12-30 00:09 → 2026-12-30 00:49 internal-designer (design; with a pause by the usage limit)
 - 2026-12-30 00:54 → 2026-12-30 01:05 internal-designer (design, round 2)
 - 2026-12-30 04:15 → 2026-12-30 05:07 runtime-engineer (code; 52 min, with waits for the points and the pool)
-- 2026-12-30 05:10 → (open) runtime-engineer (code, answers of the design)
+- 2026-12-30 05:10 → 2026-12-30 05:42 runtime-engineer (code, answers of the design; 32 min)
+- 2026-12-30 05:45 → 2026-12-30 06:21 runtime-engineer (code, return of the reviews of 95cdf1a81; 36 min)
+- 2026-12-30 06:22 → 2026-12-30 06:37 runtime-engineer (code, points of the reviews of c64277255; 15 min)
 
 ## Design
 
@@ -99,13 +112,11 @@ flow_trace, reads, graph cases, check_for, and `nist` (report and CD programs, w
 
 ## Result
 
-State: in the worktree, not committed (a full NIST run is red); also as a patch on dbc994650: ~/.cobaltite/patches/T1132/t1132-uses-code-on-dbc994650.patch. Self-check: selfcheck/T1132-code.tsv. Logs: ~/.cobaltite/scratch-moved/T1132/.
+Commits: dbc994650 (design merged), ff40a3be0 (code, tests, rows, guide), 95cdf1a81 (main d7647f1db merged; ODC-035). Self-check: selfcheck/T1132-code.tsv and T1132-design.tsv, both whole.
 
-### Questions to the design (no rule was widened)
+The three questions are answered (~/.cobaltite/patches/T1132/design-answers.md) and in the code: `use-global`, `use-reporting`, a line of its own for DB105A, and a number for each execution of a report statement. known.tsv has 25 lines: 15 went, 2 are new, and the line `reports` has four programs more.
 
-1. IC233A 388 to 314, 316, 341, 389 and IC234A 348 to 349: the write below the CALL is in a USE GLOBAL procedure of the outer program, performed for the READ of the contained one (511 to 211). The graph tells `use-global` at that READ, "no REACHES goes through it" (graph-export README), but "Told" of flow-trace.md does not have the word. Proposal: told, if a statement on `writer_path` or `reader_path` has `use-global` and the next one below is in a program around its own. `use-reporting` is the same for GENERATE and TERMINATE (seen in a trial, in no program of the tests).
-2. DB105A, pairs of the index-name STACK-INDEX, `no-path`: the cause `debugging`. Pairs of index-names are compared only now, and line 3 of known.tsv has the kind `working-storage` alone. Proposal: `working-storage|index` there; same cause, same programs.
-3. One GENERATE or TERMINATE which prints at two entries: the pair from it to itself (`by` on both sides, `no-path`). By the decision "What a statement reads of what it wrote itself is no edge" it is none, but the record does not tell the execution of `by`. In no program of the tests; seen with LINE-COUNTER in a trial. Proposal: the recorder leaves it out, by the execution of the statement in `by`.
+Row ids taken without a range, free in all branches: FLT-044 to 064, DFL-890 to 892. To be entered in row-ids.md.
 
 ### Where the code or a row is not as the design had it (for its review)
 
@@ -115,16 +126,26 @@ State: in the worktree, not committed (a full NIST run is red); also as a patch 
 - FLT-022 of this task is FLT-044: T1138 has FLT-022 on main. Range in row-ids.md to be entered.
 - tests/flow/controls has programs for one test each, outside of the comparison of all programs.
 
-### Tests
+### Return of the reviews of 95cdf1a81: c64277255
 
-- flow_trace 31/31; graph 89 (2 ignored: ArcadeDB), graph_cases 28, reads 9, check_for 35, cobaltite-semantics, design_cases, manual_pages, docs_contents: green. three_ways for the programs of the change: green. cargo check of the workspace: no warnings.
-- The other commands of tests-for.py: green, before the last small edits.
-- NIST: the sample is green, the full size is red with the findings of 1 and 2 in all three dialects.
-- Not run: precheck (needs a commit).
+- The six points are done: rows FLT-048, 050 and 054 to 056, the guide has a table by the version.
+- Each condition dropped alone: 34 of 69 had no test at first. Redundant ones are gone, the others have FLT-057 to 064. conditions.log in scratch-moved/T1132.
+- For the design to look at, both shown by a program:
+  - `named_by` is the innermost statement which names the item, not the uppermost: `CALL "DEEP" GIVING E(G)` names G as a subscript only, and with the uppermost a correct graph was a finding (giving-nested, passed-beside).
+  - `external` asks for a description of another program; an item EXTERNAL and GLOBAL used by its GLOBAL name is a case of `inside` (external-global).
+- Tests: flow_trace 46, graph_cases 28, reads 9, NIST at full size green (384, 395, 395 programs); precheck of c64277255 against d7647f1db ok, 0 results of run changed.
+
+### Tests (95cdf1a81)
+
+- precheck against d7647f1db: commit, text, check, clippy, rules, results, tests ok; 0 of 45734 results of run changed.
+- Merged tree before its commit: 615 passed, 0 failed: graph_cases, flow_trace, reads, check_for, graph, three_ways whole, cobaltite-semantics, recording, design_cases, manual_pages, docs_contents, and NIST at full size in IBM, GC and ISO1985 (384, 395, 395 programs).
+- The other commands of tests-for.py: green on the tree of ff40a3be0, without main.
+- Not run: ArcadeDB (2 ignored), Oracle, the whole workspace.
 
 ## Notes for others
 
-- three_ways, whole: `differences.tsv: the program is in no test any more: gnucobol.rs::zoned_moves_to_characters#c2654949`. This task does not touch it; 260b00775 (T1126) changed that test. Not tried on the base alone.
+- Valid Micro Focus code which the grammar refuses: `GENERATE D1 OF R1`, incomplete parse at OF. "Data-name-1 ... can be qualified by a report-name" (HRLHLHRWRI17, ED 2.1 en); `generateStatement` in Cobol.kg takes a name alone. `run` also takes no RD with GLOBAL.
+
 - unlisted.tsv has no lines for SEND, PURGE and ENABLE of a CD (`storage`), only for RECEIVE: seen when such a program is compared.
 - With two reports of which the source names the LINE-COUNTER of one, the comparison takes both for one register, by the name.
 - The new edges of batch 296 in docs/using: T1123, by the decision of 2026-12-29.
@@ -158,3 +179,4 @@ Control rows: each rule has one in which the real loss is still a finding. `inde
 Also checked: the CD sizes add up (87, 33, 10 + 13n). A control in a PAGE FOOTING at TERMINATE is USES in the graph (tried), so leaving that entry out of `control` is right. The T1017 join is now one rule, with its text in the task file.
 PM decision, no finding: it changes the table row "any other statement", the bullets on `Any`, and DFL-857 and 885 to 887.
 Not opened: the Pro*COBOL pages newly cited (5-13, 10-11, 13-4, 13-6, 13-19, 13-24). Next round: only point 1 and the text of the PM decision.
+- 2026-12-30 06:41 pm: corrected: three_ways of this task was the default sample (414 of 41248 programs), not whole.
