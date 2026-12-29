@@ -30,7 +30,7 @@
 - [`WITH DATA`](using/with-data.md)：Micro Focus 中名字带数字的类，结果为什么与旧版不同，或者为什么现在可以执行。
 - [move](using/move.md)：GnuCOBOL 中对多个项的 `MOVE` 为什么与旧版的值不同，以及该怎么做。
 - [类的 `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus 中初始化类的语句为什么现在可以执行，以及哪些方法不能再使用类的 `LOCAL-STORAGE`。
-- [numbers](using/numbers.md)：Micro Focus 的程序在数字的 `MOVE` 或比较处停止、在运行之前被拒绝或得到零时，应该修改或设置什么。
+- [numbers](using/numbers.md)：Micro Focus 的程序在数字的 `MOVE` 或比较处停止、在运行之前被拒绝或得到零时，应该修改或设置什么；对所有方言，还有未使用的半字节不为零的 `COMP-3` 或 `COMP-6` 项，以及被拒绝的 `BLANK WHEN ZERO`。
 - [overlapping-operands](using/overlapping-operands.md)：一条语句读取并改变同一存储时，应该修改或设置什么（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus 的 `COMP-1` 或 `COMP-2` 项的 `MOVE` 为什么把 8.7 变成 8.6，以及应该怎样写。
 - [literals](using/literals.md)：Micro Focus 的程序因数据项 `O` 紧挨着字面量而停止时，应该修改什么。
@@ -39,7 +39,7 @@
 - [`EXHIBIT`](using/exhibit.md)：Micro Focus 的 `EXHIBIT NAMED` 或 `EXHIBIT CHANGED` 被拒绝或使运行停止时，应该写什么或设置什么。
 - [有时限的 `ACCEPT`](using/screens.md)：Micro Focus 屏幕上的 `TIME-OUT AFTER`，如何设置其单位，以及何时会停止运行。
 - [other results](using/other-results.md)：哪些程序计算、写出或显示的内容与早期 Cobaltite 不同，以及应该怎么做。
-- [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么。
+- [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么，以及 `NATIVE"EBCDIC"` 按什么顺序比较和排序。
 - [指令与结果](using/directive-results.md)：Micro Focus 的哪些程序因指令而得到与旧版 Cobaltite 不同的结果，以及应该怎么做。
 - [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
 - [版本的名字](using/versions.md)：设置中 Micro Focus 各版本的写法，附新旧名字对照表。
@@ -48,7 +48,7 @@
 - [编译后的程序](using/compiled.md)：用 `cobaltite compile` 生成的程序为什么停止或显示的内容与旧版不同，以及怎么办。
 - [改变自己下标的 `STRING`、`UNSTRING` 和 `INSPECT`](using/string-subscripts.md)：结果为什么与旧版不同，以及应该怎么写。
 - [带 `RECORD VARYING` 的 `READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
-- [Micro Focus 的文件](using/files.md)：`OPEN OUTPUT` 遇到文件夹时给出什么状态，`WRITE ADVANCING` 被拒绝时应写什么，以及 `SORT`、`MERGE` 和再次 `OPEN` 执行哪个 `USE` 过程。
+- [Micro Focus 的文件](using/files.md)：`OPEN OUTPUT` 遇到文件夹时给出什么状态，`WRITE ADVANCING` 被拒绝时应写什么，`SORT`、`MERGE` 和再次 `OPEN` 执行哪个 `USE` 过程，相对记录 0 和带 `NOT OPTIONAL` 的 `OPEN EXTEND` 的状态，以及哪些文件语句会使运行结束。
 - [Micro Focus 的 `RECORD DELIMITER`](using/record-delimiter.md)：程序为什么因 `UFI053` 停止，以及应写什么或设置什么。
 - [Micro Focus 副键中被抑制的值](using/sparse-keys.md)：`SUPPRESS` 做什么，以及程序为什么因 `UFI057` 或 `UFI058` 停止。
 - [面向 RM/COBOL 的 Micro Focus 程序的文件](using/rm-files.md)：`FILETYPE"21"` 下的状态、`INTEROP=RM`、`CODE-SET` 和 `CLOSE WITH NO REWIND`。

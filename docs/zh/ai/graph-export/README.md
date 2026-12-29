@@ -327,7 +327,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - Micro Focus 指针解引用（`P1::X`、`X AT P1`、`DATA AT P1`）中的指针是 `read`，写它所指的存储时也是（la9sNSuv1cVrJ577_SFSKA）；
   - `length`：只用到项的长度，如 `LENGTH OF X` 和 `FUNCTION LENGTH(X)`（HRLHLHPDF70O）；带 DYNAMIC LENGTH 的项在此为 `read`；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键、屏幕的各项）带 `implicit: true`；
-  - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`；用同一个名字既读又写一个表的语句，如 `MOVE T1(I) TO T1(J)`，只有一条 `update`。
+  - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`；用同一个名字既读又写一个表的语句，如 `MOVE T1(I) TO T1(J)`，只有一条 `update`；
+  - 要找出谁读写某一项，需查看该项以及它上面各组项的 `USES` 边（沿 `HAS_PART` 向上）：组项的 MOVE 或 `VALUES (:GRP)` 只有一条边，指向组项本身。
 - 文件各子句点名的项，是该文件各语句的隐含使用：
 
   | 子句 | `read` | `write` |

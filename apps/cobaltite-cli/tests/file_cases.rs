@@ -1734,6 +1734,22 @@ fn record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrl
         assert_eq!(left.get("log.dat").map(Vec::as_slice), Some(b"aaaa".as_slice()));
     }
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/file_cases.txt")).unwrap().replace("\r\n", "\n");
+    // The messages which no level accepts (HRLHLHPDFC05, HRLHLHPDFA07, HRLHLHPDF80C): the rows have UFI065, UFI066 and UFI069.
+    for (row, what) in [("FILES-930", "START of the file"), ("FILES-908", "READ of the file"), ("FILES-919", "DELETE FILE of the file")] {
+        let case = table.split("\n=== ").find(|c| c.starts_with(row)).unwrap();
+        let source = case.split_once("--- source\n").unwrap().1.split_once("--- out\n").unwrap().0;
+        fs::write(work.join("a.cbl"), format!("      $set sourceformat\"free\"\n{source}")).unwrap();
+        if row == "FILES-908" {
+            fs::write(work.join("f.dat"), "aaaabb").unwrap();
+        }
+        let refused = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(args).arg("a.cbl").current_dir(&work).output().unwrap();
+        for page in &pages {
+            let line = page.lines().find(|l| l.starts_with(&format!("| `not supported: {what}"))).unwrap();
+            let message = line.split('`').nth(1).unwrap();
+            assert!(!refused.status.success() && String::from_utf8_lossy(&refused.stderr).contains(message), "{row}: {message}: {}", shown(&refused));
+        }
+        let _ = fs::remove_file(work.join("f.dat"));
+    }
     for (row, code) in [("FILES-028", "UFI064"), ("FILES-127", "UFI067")] {
         let case = table.split("\n=== ").find(|c| c.starts_with(row)).unwrap();
         let source = case.split_once("--- source\n").unwrap().1.split_once("--- out\n").unwrap().0;

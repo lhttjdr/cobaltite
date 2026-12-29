@@ -536,7 +536,7 @@ What runs:
 - The indicator of a group is a group, of which there can be fewer items than in the group, the first ones, or an elementary indicator table (G 4-20). That of a group with tables is a group of indicator tables (G 7-4). That of a table of groups is a table of groups, or one elementary indicator table (G 7-15, 7-16), which is the point [`USQ139`](../../unspecified-behaviour.md#points-of-exec-sql) at a row where it matters for which column it is. A shorter elementary indicator table for an elementary host table is refused.
 - `:V :I` is `:V:I`, with a blank or a new line between them (G 2-5, 4-19).
 - `FOR` above the smallest table processes as many elements as that table has (G E-24, E-35, E-42, E-65; for `EXECUTE` inferred from E-30). With single items the statement is executed once, whatever the number above 0 is (G E-30, E-34, E-41).
-- `FOR` of 0 executes nothing (G 8.0.5, 10-12). What the SQLCA has then is the point `USQ138`: the program ends where it looks at it.
+- `FOR` of 0 executes nothing (G 8.0.5, 10-12). What the SQLCA has then is the point `USQ138`: the program ends where it looks at it. `OPEN` with `FOR` of 0 is refused at the statement, and so is a number below 0 from release 8.1 on (7-13): execute the statement only if the number is above 0.
 - A literal, `FOR 25 INSERT`, runs from release 8.1 on, with the finding [`lint.sql.for-literal`](../lint.md): 7-13 calls it illegal, and the syntax of each statement has it (E-23, E-30, E-34, E-40). In release 8.0 it is refused (8.0.5, 10-12).
 
 These forms ran before with the answers of a description, some with a database too, and are refused now, before the program runs. The message names the page.

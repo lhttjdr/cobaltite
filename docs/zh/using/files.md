@@ -1,6 +1,6 @@
 # Micro Focus 的文件：文件夹、`WRITE ADVANCING` 和 `USE`
 
-使用 Micro Focus 方言的程序，`OPEN OUTPUT` 得到的状态与旧版 Cobaltite 不同时，或 `WRITE ADVANCING` 被拒绝时，应修改什么。
+使用 Micro Focus 方言的程序，`OPEN OUTPUT` 得到的状态与旧版 Cobaltite 不同时，或 `WRITE ADVANCING` 被拒绝时，应修改什么；还包括[相对文件的记录 0](#write-相对文件的记录-0-得到-9129)、[带 `NOT OPTIONAL` 的 `OPEN EXTEND`](#open-extend-会创建带-not-optional-的文件) 和[使运行结束的文件语句](#使运行结束的文件语句)。
 
 相关：[磁盘已满](input/README.md#磁盘已满micro-focus) · [兼容性](../dialects/compatibility/execution.md#open-output-and-folders) · [全部文档](../README.md)
 
@@ -292,3 +292,11 @@ dialect = "mf"
 [unspecified]
 rules = { UFI067 = "unguaranteed" }
 ```
+
+**`START WITH SIZE`、`OPEN INPUT REVERSED` 和 `DELETE FILE` 可以运行，但有三种情况没有页面说明。** 运行在那里以 `UFI065`、`UFI066` 或 `UFI069` 结束，`--unspecified` 的任何级别都不接受它们。旧版本拒绝所有使用这些写法的程序。
+
+| 消息 | 处理办法 |
+| --- | --- |
+| `not supported: START of the file F WITH SIZE 3, where the key has 2 bytes` | 长度取 1 到键的长度 |
+| `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | 读取文件时不用 `REVERSED`，或改正文件，使它以完整的记录结尾 |
+| `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | 先在另一个 `SELECT` 或另一次运行中 `CLOSE` 该文件 |

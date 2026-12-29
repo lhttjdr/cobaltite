@@ -2,6 +2,8 @@
 
 What to change or set when a program stops because the value of a binary item has more digits than its picture, when it is refused for [an index in a MOVE](#move-of-an-index), or when [a text literal](#a-text-literal-moved-to-a-number) or [an edited item](#a-numeric-edited-item-moved-to-a-number) gives zero as a number; which other numbers of Micro Focus stop a program, and which [show a minus sign with zero](#zero-with-a-minus-sign).
 
+Two sections are for other dialects too: [an unused half byte which is not zero](#an-unused-half-byte-which-is-not-zero) in a `COMP-3` or `COMP-6` item, and [`BLANK WHEN ZERO` with a sign or a `USAGE`](#blank-when-zero-with-a-sign-or-a-usage).
+
 Related: [semantic rules](../execution/semantic-rules.md) · [behaviour no manual settles](../unspecified-behaviour.md) · [all docs](../README.md)
 
 A program which ran, or stopped, with an older version can do something else now: see [older versions and now](#older-versions-and-now).

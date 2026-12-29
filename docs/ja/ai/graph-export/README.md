@@ -328,6 +328,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `length`：項目の長さだけを使う。`LENGTH OF X` や `FUNCTION LENGTH(X)` である（HRLHLHPDF70O）。DYNAMIC LENGTH の項目はそこでは `read` になる。`any`：そのアドレスを使う、またはファイルの句がその項目を指すが、文がそれを読むか書くかは分からない。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのレコードとキー、画面の項目）は `implicit: true` を持つ。
   - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。`MOVE T1(I) TO T1(J)` のように 1 つの名前で表を読み書きする文は、`update` を 1 つ持つ。
+  - ある項目を読み書きする文は、その項目と、上にある集団項目（`HAS_PART` を上へたどる）の `USES` の辺で見つかる。集団項目の MOVE や `VALUES (:GRP)` の辺は 1 本で、集団項目そのものにつながる。
 - ファイルの句が指す項目は、そのファイルの文の暗黙の使用である。
 
   | 句 | `read` | `write` |

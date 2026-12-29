@@ -859,7 +859,7 @@ fn groups_and_for_of_pro_cobol_4_17_7_13_usq137() {
         ("DELETE FROM T RETURNING K, V INTO :GRP", "USQ137"),
     ];
     let statements: String = forms.iter().map(|(form, _)| format!("           EXEC SQL {form} END-EXEC.\n")).collect();
-    let good = "           MOVE 1 TO GK.\n           EXEC SQL INSERT INTO T VALUES (:GRP:GRI) END-EXEC.\n           EXEC SQL FOR :N INSERT INTO T (K) VALUES (:TK) END-EXEC.\n           STOP RUN.\n";
+    let good = "           MOVE 1 TO GK.\n           EXEC SQL INSERT INTO T VALUES (:GRP:GRI) END-EXEC.\n           EXEC SQL FOR :N INSERT INTO T (K) VALUES (:TK) END-EXEC.\n           MOVE GRP TO GRI.\n           STOP RUN.\n";
     let first = program("", "R", data, "").lines().count() as u64 + 1;
     let dir = folder("groups", &[("R.cbl", program("", "R", data, &(statements + "           STOP RUN.\n"))), ("G.cbl", program("", "G", data, good))]);
     for asked in ["run", "compile", "java"] {
@@ -885,6 +885,14 @@ fn groups_and_for_of_pro_cobol_4_17_7_13_usq137() {
         let read = edges.iter().any(|e| e["label"] == "USES" && e["end"]["id"].as_str().is_some_and(|id| id == format!("data:G/{item}")) && e["properties"]["access"] == "read");
         assert!(read, "{item}: {graph}");
     }
+    // A group in VALUES or a MOVE has one edge, to the group itself; its items are found by HAS_PART.
+    let used = |statement: &str| -> Vec<&str> { edges.iter().filter(|e| e["label"] == "USES" && e["start"]["id"] == statement).filter_map(|e| e["end"]["id"].as_str()).collect() };
+    for statement in ["statement:G//#2", "statement:G//#4"] {
+        let used = used(statement);
+        assert_eq!(used.iter().filter(|id| **id == "data:G/GRP").count(), 1, "{statement}: {used:?}");
+        assert!(!used.iter().any(|id| id.starts_with("data:G/GRP.") || id.starts_with("data:G/GRI.")), "{statement}: {used:?}");
+    }
+    assert!(edges.iter().any(|e| e["label"] == "HAS_PART" && e["start"]["id"] == "data:G/GRP" && e["end"]["id"] == "data:G/GRP.GK"), "{graph}");
     // MOVE -DEFINES_INTO-> Definitions -REACHES-> INSERT.
     let into = edges.iter().filter(|e| e["label"] == "DEFINES_INTO" && e["start"]["id"] == "statement:G//#1");
     let reaches = |d: &Value| edges.iter().any(|e| e["label"] == "REACHES" && e["start"]["id"] == d["end"]["id"] && e["end"]["id"] == "statement:G//#2");

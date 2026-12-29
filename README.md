@@ -245,6 +245,8 @@ The layouts of GnuCOBOL are those of version 3.2 with its default configuration;
 
 ## Command line
 
+Building needs Rust 1.91.1 or later.
+
 ```
 cargo build --release -p cobaltite-cli
 

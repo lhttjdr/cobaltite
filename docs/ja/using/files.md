@@ -1,6 +1,6 @@
 # Micro Focus のファイル：フォルダー、`WRITE ADVANCING`、`USE`
 
-Micro Focus の方言のプログラムで、`OPEN OUTPUT` の状態が Cobaltite の古い版と違うとき、または `WRITE ADVANCING` が拒否されるときに、何を直すか。
+Micro Focus の方言のプログラムで、`OPEN OUTPUT` の状態が Cobaltite の古い版と違うとき、または `WRITE ADVANCING` が拒否されるときに、何を直すか。[相対ファイルのレコード 0](#相対ファイルのレコード-0-の-write-は-9129)、[`NOT OPTIONAL` のある `OPEN EXTEND`](#open-extend-は-not-optional-のファイルを作る)、[実行が終わるファイルの文](#実行が終わるファイルの文)も扱います。
 
 関連：[ディスクがいっぱいのとき](input/README.md#ディスクがいっぱいのときmicro-focus) · [互換性](../dialects/compatibility/execution.md#open-output-and-folders) · [すべての文書](../README.md)
 
@@ -292,3 +292,11 @@ dialect = "mf"
 [unspecified]
 rules = { UFI067 = "unguaranteed" }
 ```
+
+**`START WITH SIZE`、`OPEN INPUT REVERSED`、`DELETE FILE` は動きますが、どのページにも書かれていない場合が 3 つあります。** 実行はそこで `UFI065`、`UFI066`、`UFI069` として終わり、`--unspecified` のどのレベルでも受け入れません。古い版は、これらの書き方を使うプログラムをすべて拒否しました。
+
+| メッセージ | 対処 |
+| --- | --- |
+| `not supported: START of the file F WITH SIZE 3, where the key has 2 bytes` | 長さを 1 からキーの長さまでにします |
+| `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | `REVERSED` を付けずに読むか、完全なレコードで終わるようにファイルを直します |
+| `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | 先に、ほかの `SELECT` またはほかの実行でファイルを `CLOSE` します |

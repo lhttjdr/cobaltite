@@ -495,7 +495,8 @@ How the edges are made:
   - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file, the items of a screen) have
     `implicit: true`;
   - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`; one
-    that reads and writes a table by one name, as `MOVE T1(I) TO T1(J)`, has one `update`.
+    that reads and writes a table by one name, as `MOVE T1(I) TO T1(J)`, has one `update`;
+  - who reads or writes an item is found by the `USES` edges of the item and of the groups above it (`HAS_PART` upwards): a MOVE of a group, or `VALUES (:GRP)`, has one edge, to the group itself.
 - The items which the clauses of a file name are implicit uses of its statements:
 
   | Clause | `read` | `write` |
