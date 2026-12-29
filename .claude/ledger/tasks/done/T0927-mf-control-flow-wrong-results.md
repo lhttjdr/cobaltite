@@ -2,7 +2,7 @@
 id: T0927
 title: Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java
 short: MF 控制流错误结果
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0927-control-flow

@@ -6,9 +6,11 @@ state: running
 priority: high
 size: L
 estimate_h: 8
-owner: java-engineer
+owner: runtime-engineer
 depends: [T0887]
-claims: []
+claims: [crates/cobaltite-java/src, crates/cobaltite-java/tests, apps/cobaltite-cli/tests/three_ways/differences.tsv]
+worktree: ../koopa-rs-t0942-java-values
+branch: t0942-java-values
 progress: 0
 ---
 
@@ -19,6 +21,7 @@ Defects 4, 5, 6, 8 to 12, 15 of the list "## Defects" in `tasks/T0887-*.md` (pro
 Done: each has a row in the case table of its area (form: design/README.md) with a program run in every way that supports it; the line of T0887's list of known differences is removed with each correction; docs in en, zh and ja where they say otherwise.
 
 ## Time
+- 2026-12-29 09:15 → (open) runtime-engineer
 
 ## Log
 

@@ -2,7 +2,7 @@
 id: T0973
 title: Start of cobaltite - rule files of all dialects and linking are most of what is left
 short: 启动：规则文件与链接
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 3

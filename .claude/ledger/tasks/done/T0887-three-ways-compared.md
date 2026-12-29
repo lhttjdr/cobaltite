@@ -2,7 +2,7 @@
 id: T0887
 title: Every test program runs in run, compiled and Java, and all that can be seen is compared
 short: 三种方式自动对比
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0887-three-ways

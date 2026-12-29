@@ -2,7 +2,7 @@
 id: T0969
 title: Windows - 10 tests fail in the GitHub run of batch 291
 short: Windows 上 10 个测试失败
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 3

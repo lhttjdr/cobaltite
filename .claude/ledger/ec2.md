@@ -792,3 +792,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-29 05:58 pm: batch 292 pushed. Kept: i-02ce7c4a7bf3fb690 (Oracle: T0909; T0877, T0883, T0959) and i-08c0835d41f384824 (until 06:52). 18.08 of 20 USD.
 - 2026-12-29 07:20 pm: POOL.md (changed 06:19) names 30 USD for today as approved by the user, and the machine still runs at 20.015 USD. The user has not confirmed it in this session; no machine started on that ground yet. Asked.
 - 2026-12-29 08:56 pm: the user confirmed 30 USD for 2026-12-29 (spent 20.62): 3 machines for the full test of batch 293, push when green, then the waiting tests; total within 30 USD
+- 2026-12-29 09:16 pm: batch 293 full test green (pm-20261229-085608, 1074 s, 3 machines), pushed as 483727e95. Kept machines for batch 294: i-00fed5add32d3fd2d (Oracle), i-07b21e4471a5edd82, i-072d09db42d0c121b

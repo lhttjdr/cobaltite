@@ -2,7 +2,7 @@
 id: T0953
 title: Crashes found by comparing the three ways - Java translation, stack overflow, compiled CALL with ON EXCEPTION
 short: 三种方式对比发现的崩溃
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0953-crashes

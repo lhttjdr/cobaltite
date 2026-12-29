@@ -2,7 +2,7 @@
 id: T0956
 title: Start of cobaltite - each run or check costs about 1 s of CPU before the program begins
 short: Start time of cobaltite
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 3

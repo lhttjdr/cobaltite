@@ -2,7 +2,7 @@
 id: T0985
 title: Micro Focus: P64 is the default on 64-bit UNIX, docs and run take NOP64
 short: MF：64 位 UNIX 上默认 P64
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 3
