@@ -208,6 +208,7 @@ crates/cobaltite-java/src/objects.rs	java:objects
 crates/cobaltite-java/src/places.rs	cli:table_cases java:programs
 crates/cobaltite-java/src/pointers.rs	java:pointers
 crates/cobaltite-java/src/procedures.rs	@control cli:table_cases cli:call_cases
+crates/cobaltite-java/src/reach.rs	@languagejava java:first_without_parameters java:sql cli:table_cases
 crates/cobaltite-java/src/recursion.rs	java:recursion
 crates/cobaltite-java/src/reports.rs	java:reports
 crates/cobaltite-java/src/rules.rs	@directives java:micro_focus

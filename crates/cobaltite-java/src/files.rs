@@ -1124,6 +1124,8 @@ impl<'a> Translator<'a> {
         }
         after.iter().for_each(|n| self.method.line(n));
         if let Some((from, to)) = into {
+            self.reach_of_operands([from])?;
+            self.reach_of_places([to])?;
             for line in self.into_checks(to)? {
                 self.method.line(line);
             }

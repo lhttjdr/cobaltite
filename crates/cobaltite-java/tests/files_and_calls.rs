@@ -808,6 +808,8 @@ fn undefined_rest_of_area() {
         ("UGLOBAL", "MOVE R TO GL. DISPLAY 'NO'."),
         ("UEXTERNAL", "MOVE R TO EX. DISPLAY 'NO'."),
         ("DSTRING", "MOVE 'ABCDEF' TO R. STRING 'XY' DELIMITED BY SIZE INTO R. DISPLAY R '|'."),
+        // The part of R is not there, and UNSTRING has no piece for it.
+        ("DPLACE", "MOVE 'ABCDEF' TO R. MOVE 0 TO N. MOVE 'XY' TO S. UNSTRING S DELIMITED BY ',' INTO W R(N:1). DISPLAY W '|' R '|'."),
         ("DINSPECT", "MOVE 'ABCDEF' TO R. INSPECT R REPLACING ALL 'A' BY 'B'. DISPLAY R '|'."),
     ];
     let mut groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();

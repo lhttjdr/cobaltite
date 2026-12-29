@@ -9,12 +9,16 @@
 //! characters (MOVE, STRING, UNSTRING into text, INSPECT TALLYING, REPLACING and CONVERTING)
 //! and what the functions of that move. The checks inside STRING, UNSTRING, INSPECT and TRIM
 //! are in `Cobol` and the generated code of `strings.rs` and `functions.rs`.
+//!
+//! A look before a statement asks only about the bytes which are there. The statement need not come to a place whose subscript is
+//! outside the table, whose part is not within the item, or whose record has no address: such a place is left to the operation, which
+//! ends the run where it evaluates it, after what comes first ([`can_be_nowhere`], `Cobol.knownIfFound`).
 
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::unknown::{self, moved_by_function};
-use cobaltite_ir::{Condition, End, Operand, Operation, Place};
+use cobaltite_ir::{Area, Condition, End, Operand, Operation, Place};
 use cobaltite_runtime::Kind;
 
 use crate::encoded::quoted_text;
@@ -28,6 +32,19 @@ fn covers(w: &Place, p: &Place) -> bool {
     plain(w) && plain(p) && w.area == p.area && w.address <= p.address && p.address + p.size <= w.address + w.size
 }
 
+/// Whether what the items have can be such that there is no such place, so that finding it ends the run.
+pub(crate) fn can_be_nowhere(p: &Place) -> bool {
+    !crate::reach::is_fixed(p) || p.slides.is_some() || matches!(p.area, Area::Based(_) | Area::OuterBased(..))
+}
+
+/// The line which ends the run if `text`, that of the place `p`, is not known.
+fn known_line(text: &str, p: &Place, name: &str) -> String {
+    match can_be_nowhere(p) {
+        true => format!("Cobol.knownIfFound(() -> {text}, {});", quoted_text(name)),
+        false => format!("Cobol.known({text}, {});", quoted_text(name)),
+    }
+}
+
 /// Whether `p` is the record area of the file `f`, which no item of the program is.
 fn is_record_area(f: &cobaltite_ir::File, p: &Place) -> bool {
     p.item.is_none() && f.outer.is_none() && f.record.area == p.area && f.record.address == p.address && f.record.size == p.size
@@ -36,6 +53,14 @@ fn is_record_area(f: &cobaltite_ir::File, p: &Place) -> bool {
 /// Whether `p` is where a file keeps the length of the record which was read, which is always known.
 fn is_length_read(ir: &cobaltite_ir::Program, p: &Place) -> bool {
     p.item.is_none() && ir.files.iter().filter_map(|f| f.length_read.as_ref()).any(|l| l.area == p.area && l.address == p.address)
+}
+
+/// The line which ends the run if EXEC SQL left bytes of `area`, that of the place `p`, not known.
+pub(crate) fn check_unknown(area: &str, p: &Place) -> String {
+    match can_be_nowhere(p) {
+        true => format!("Cobol.checkUnknownIfFound(() -> {area});"),
+        false => format!("Cobol.checkUnknown({area});"),
+    }
 }
 
 /// Whether a place is characters.
@@ -69,7 +94,7 @@ impl Translator<'_> {
         let mut out = Vec::new();
         for p in places {
             let text = self.known_text(p)?;
-            let line = format!("Cobol.known({}, {});", self.text_if_there(text, p), quoted_text(&p.name));
+            let line = known_line(&self.text_if_there(text, p), p, &p.name);
             if !out.contains(&line) {
                 out.push(line);
             }
@@ -82,7 +107,10 @@ impl Translator<'_> {
         let mut parts = Vec::new();
         for p in places {
             let text = self.known_text(p)?;
-            let part = format!("Cobol.knownBool({text}, {})", quoted_text(&p.name));
+            let part = match can_be_nowhere(p) {
+                true => format!("Cobol.knownIfFound(() -> {text}, {})", quoted_text(&p.name)),
+                false => format!("Cobol.knownBool({text}, {})", quoted_text(&p.name)),
+            };
             if !parts.contains(&part) {
                 parts.push(part);
             }
@@ -174,7 +202,7 @@ impl Translator<'_> {
                         self.text_if_there(text, checked)
                     }
                 };
-                let line = format!("Cobol.known({text}, {});", quoted_text(&p.name));
+                let line = known_line(&text, checked, &p.name);
                 if !lines.contains(&line) {
                     lines.push(line);
                 }
@@ -229,7 +257,7 @@ impl Translator<'_> {
                 // EXEC SQL marks only items of a `Cobol.Area`. The number of an object is checked where it is read.
                 if has_sql && self.is_viewed(item) && self.can_carry(p) && self.program.items[item].layout.is_some() && !matches!(&*p.kind, Kind::Object) {
                     let area = self.area_of(item, p)?;
-                    self.method.line(format!("Cobol.checkUnknown({area});"));
+                    self.method.line(check_unknown(&area, p));
                 }
             }
         }
@@ -293,58 +321,6 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
-    /// Whether the program can be called with fewer bytes of a parameter than it has: the first program, whose
-    /// parameters the description of the input gives (`parm`, a record which a REDEFINES passes).
-    pub fn checks_reach(&self) -> bool {
-        self.id == 0 && !self.ir.parameters.is_empty()
-    }
-
-    /// Before a statement: each place of a parameter which its operations and what ends it use, in their order, has
-    /// to be in what the program was called with (`Cobol.reach`), as `range_at` of the interpreter finds when it
-    /// evaluates the place, read or written.
-    pub fn reach_before(&mut self, s: &Rc<Tree>) -> Result<()> {
-        if !self.checks_reach() {
-            return Ok(());
-        }
-        let mut places: Vec<&Place> = Vec::new();
-        let mut addressed: Vec<&Place> = Vec::new();
-        for o in self.operations(s) {
-            crate::data::operation_places(o, &mut places);
-            addressed.extend(unknown::addressed(o));
-        }
-        let ends = self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default();
-        for e in ends {
-            crate::data::end_places(e, &mut places);
-            if let End::Branch { condition, .. } = e {
-                crate::data::addressed(condition, &mut addressed);
-            }
-        }
-        // ADDRESS OF an item looks at none of its bytes.
-        places.retain(|p| !addressed.iter().any(|a| std::ptr::eq(*a, *p)));
-        let mut lines: Vec<String> = Vec::new();
-        for p in places.into_iter().filter(|p| matches!(p.area, cobaltite_ir::Area::Parameter(_))) {
-            // A place without an item of the program is not in its LINKAGE SECTION.
-            let Some(item) = p.item else { continue };
-            if p.slides.is_some() || (p.cut.is_some() && p.part.is_some()) {
-                return self.no(format!("{}, which the description of the input can leave out, with an OCCURS DEPENDING ON", p.name));
-            }
-            let area = self.area_now(item, p)?;
-            // Where it is can depend on another parameter, which is not there.
-            let mut places = Vec::new();
-            crate::data::place(p, &mut places);
-            let needed = self.areas_which_can_miss(&places[1..]);
-            let area = if needed.is_empty() { area } else { format!("{} ? {area} : null", Self::have_bytes(&needed)) };
-            let line = format!("Cobol.reach({area}, {});", quoted_text(&p.name));
-            if !lines.contains(&line) {
-                lines.push(line);
-            }
-        }
-        for line in lines {
-            self.method.line(line);
-        }
-        Ok(())
-    }
-
     /// The checks that the places in records with OCCURS UNBOUNDED are in the storage of the argument or of the pointer
     /// (`Cobol.reachUnbounded`), each as something which is true.
     fn unbounded_places(&mut self, places: &[&Place]) -> Result<Vec<String>> {
@@ -396,8 +372,11 @@ impl Translator<'_> {
             crate::data::operation_places(o, &mut places);
         }
         for e in self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default() {
-            if !matches!(e, cobaltite_ir::End::Branch { .. }) {
-                crate::data::end_places(e, &mut places);
+            match e {
+                End::Branch { .. } => {}
+                // The arguments of a CALL are not looked for if there is no such program.
+                End::Call { program: called @ Operand::Text(_), .. } if self.world.programs_called(self.id, called).is_empty() => {}
+                _ => crate::data::end_places(e, &mut places),
             }
         }
         for check in self.unbounded_places(&places)? {

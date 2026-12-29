@@ -65,9 +65,9 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
     - 名前はプログラムの文字のままで、メッセージでも同じです；
     - ほかの領域の名前や、埋めているパラメータより後のパラメータの名前は、インタプリタと同じ言葉で拒否します。
     テスト：`crates/cobaltite-java/tests/sql.rs` の `description_parameters_*`。インタプリタと照合します；
-  - プログラムは記述が与えるものだけで呼ばれます：`parm` では長さの 2 バイトとテキストのバイト、`parameters` では各レコードのバイト（その後のより長い REDEFINES はそれを超えます）で、末尾で省いたパラメータはありません。各文の前に `Cobol.reach` が、その文が読み書きするパラメータの各場所をインタプリタの `range_at` と同じように検査し、メッセージも同じです：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。テスト：`crates/cobaltite-java/tests/sql.rs` の `description_parm_shorter_than_the_parameter` と `description_parameters_shorter_than_their_area`；
+  - プログラムは記述が与えるものだけで呼ばれます：`parm` では長さの 2 バイトとテキストのバイト、`parameters` では各レコードのバイト（その後のより長い REDEFINES はそれを超えます）で、末尾で省いたパラメータはありません。`Cobol.reach` が、文が読み書きするパラメータの各場所をインタプリタの `range_at` と同じように検査します。文が必ず達する場所は文の前に、ほかの場所はオペランドを評価するところで検査します。たとえば `K > 0 AND T(K)` の後半や、`STRING` のあふれる前の項目です。メッセージも同じです：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。テスト：`crates/cobaltite-java/tests/sql.rs` の `description_parm_shorter_than_the_parameter` と `description_parameters_shorter_than_their_area`；
   - 値の分からないバイトは私用領域の文字（`\uE000` から）で、理由ごとに一つです。そのため MOVE、STRING、UNSTRING、INSPECT はほかの文字と同じようにそれを運びます；
-  - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
+  - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`。添字、部分参照、アドレスによってその場所がないことがあれば `Cobol.knownIfFound` で、ない場所は文に任せます）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
   - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
   - これらの検査があるのはパラメータを持つ最初のプログラムだけで、ほかのプログラムの翻訳は変わりません。
   記述がないとき、最初のプログラムにはパラメータが 1 つもありません。`main` がそれを `argumentsGiven` に入れ、実行はパラメータを使う文または比較の位置で `P is used, but the program was called without it` を出して終わります（HRLHLHPDF620S001）。そのようなパラメータの `ADDRESS OF` は `NULL` です。バイトを一つも使わないためです。あふれた後の `STRING` のように、すべての作用対象を使うとは限らない文は、パラメータに達したときだけそれを使います。記述があるとき、記述が与えないパラメータも同じです。プログラムのクラスを自分で呼ぶ Java のコードには影響しません。テスト：`crates/cobaltite-java/tests/first_without_parameters.rs`、`refused_when_run.rs`。

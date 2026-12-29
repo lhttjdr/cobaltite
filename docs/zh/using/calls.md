@@ -235,6 +235,8 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **如果一条语句先改变一个数据项，再把它用作下标，然后使用调用时没有给出的参数，原因可能不同，目前还没有做到与 `run` 一致。** 对于 `MOVE 1 TO I E(I) T`，如果 `I` 原来是 0，`run` 指出使用了 `T`，而调用程序时没有给出它；Java 按 `I` 原来的值检查下标，给出 `a subscript of E is 0, and has to be from 1 to 3`。停止的语句相同。请给出该参数，或在前一条语句中设置 `I`。
 
+**数据项的下标或部分引用无效，而 `STRING` 或 `UNSTRING` 执行不到该项，且该项不在首个程序的参数中时，`run` 继续运行，Java 却会停止，尚未改正。** 例如 `K` 为 0 时，`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` 有 3 个字符）中的 `E(K)`，以及 `UNSTRING W DELIMITED BY ',' INTO A E(K)`（`W` 中没有逗号）中的字符型接收项 `E(K)`。消息是 `a subscript of E is 0, and has to be from 1 to 3`。请在该语句之前用 `IF` 检查 `K`。
+
 **`run` 和编译后的程序中有一条消息改变：** 如果 `LINAGE` 和 `FOOTING` 的数据项都没有数值，消息指出的是 `LINAGE` 的数据项，以前是 `FOOTING` 的。请在 `OPEN` 之前给两者赋值。
 
 在较早的构建中，这些程序在 Java 中会继续执行，或给出别的消息：
@@ -242,9 +244,10 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 程序中有 | 以前在 Java 中 | 现在，与 `run` 相同 | 办法 |
 | --- | --- | --- | --- |
 | 运行所开始的程序首部有 `USING`，并且使用了其中的参数 | 以空的数据项继续执行 | 在该语句处 `T is used, but the program was called without it`（HRLHLHPDF620S001） | 从调用它的程序开始运行，或在[输入描述](input/README.md)中用 `[[parameters]]` 给出参数 |
-| 同上，而参数用在 `STRING`、`UNSTRING`、除法、`READ ... INTO` 或内含程序中 | 以空的数据项继续执行，或在第一条语句之前以 `not supported in Java: T, which the program was called without, is used where …` 停止 | 语句执行到该参数时给出同样的消息。执行不到时继续运行，例如 `STRING` 溢出之后的项目、`UNSTRING` 中没有分到片段的接收项、带 `ON SIZE ERROR` 的除以零之后的部分、文件结束时的 `INTO` | 同上 |
+| 同上，而参数用在 `STRING`、`UNSTRING`、除法、`READ ... INTO` 或内含程序中 | 以空的数据项继续执行，或在第一条语句之前以 `not supported in Java: T, which the program was called without, is used where …` 停止 | 语句执行到该参数时给出同样的消息。执行不到时继续运行，例如 `K` 为 0 时 `K > 0 AND T(K) = "x"` 中的 `T(K)`、`STRING` 溢出之后的项目、`UNSTRING` 中没有分到片段的接收项、带 `ON SIZE ERROR` 的除以零之后的部分、文件结束时的 `INTO` | 同上 |
 | 同上，但只取该参数的地址，如 `SET P TO ADDRESS OF T` | 以 `a record is used, but it has no address` 结束 | 地址为 `NULL`，与 `cobaltite run` 相同 | 无需处理 |
 | 同上，且[输入描述](input/README.md)给出了该参数 | 在第一条语句之前以 `a record is used, but it has no address` 结束 | 可以执行，与 `cobaltite run` 相同 | 无需处理 |
+| 同上，描述给出了该参数，而语句执行不到的部分中有无效的下标或部分引用，或超出所给字节的位置，如 `K > 0 AND T(K) = "x"` 中的 `T(K)` | 以该下标、部分或字节的消息结束 | 继续运行，与 `cobaltite run` 相同 | 无需处理 |
 | 什么也不做的 `IF`，如 `IF E(I) = 1 CONTINUE END-IF`，而条件无法求值 | 略去条件 | 条件的消息，例如下标为 0 时（HRLHLHPDF90A） | 改正下标或数据项，或去掉该 `IF` |
 | 对描述与参数不同的数据项，或对 `BY REFERENCE` 的参数使用 `BY VALUE` | 执行该 `CALL`，或 `cobaltite java` 拒绝该程序 | 在 `CALL` 处 `B is passed BY VALUE, but is not described as the parameter X`（HRLHLHPDF804） | 把两者描述成一致 |
 | 对于 IBM，`RETURNING L` 而程序在到达 `GOBACK` 之前没有设置 `L` | 返回 0；如果没有任何语句设置它，`cobaltite java` 现在仍与以前一样拒绝该程序 | 在其 `GOBACK` 处 `L does not have a valid number in it`（Enterprise COBOL for z/OS 6.5 Language Reference，第 332 页） | 在 `GOBACK` 之前设置 `L` |

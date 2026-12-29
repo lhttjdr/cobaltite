@@ -65,9 +65,9 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 名字是程序中的字符，消息中也是如此；
     - 其他区域的名字，或正在填充的参数之后的参数中的名字，以解释器的措辞拒绝。
     测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parameters_*`，与解释器对照；
-  - 程序只以描述给出的内容被调用：有 `parm` 时是长度的 2 个字节和文本的字节，有 `parameters` 时是每个记录的字节（其后更长的 REDEFINES 会超出这些字节），末尾省略的参数则不传。每条语句之前，`Cobol.reach` 像解释器的 `range_at` 一样检查该语句读或写的参数中的每个位置，措辞也相同：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parm_shorter_than_the_parameter` 和 `description_parameters_shorter_than_their_area`；
+  - 程序只以描述给出的内容被调用：有 `parm` 时是长度的 2 个字节和文本的字节，有 `parameters` 时是每个记录的字节（其后更长的 REDEFINES 会超出这些字节），末尾省略的参数则不传。`Cobol.reach` 像解释器的 `range_at` 一样检查语句读或写的参数中的每个位置：语句必定执行到的位置在语句之前检查，其他位置在求值操作数的地方检查，例如 `K > 0 AND T(K)` 的第二部分，或 `STRING` 溢出之前的项目。措辞与解释器相同：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parm_shorter_than_the_parameter` 和 `description_parameters_shorter_than_their_area`；
   - 未知字节是私用区的字符（从 `\uE000` 起），每种原因一个，所以 MOVE、STRING、UNSTRING 和 INSPECT 像搬运其他字符一样搬运它；
-  - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
+  - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`；如果下标、部分引用或地址可能使该位置不存在，则用 `Cobol.knownIfFound`，不存在的位置留给语句处理）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
   - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；
   - 只有带参数的第一个程序有这些检查，其他程序的翻译不变。
   没有描述时，第一个程序没有任何参数：`main` 把这一点记入 `argumentsGiven`，运行在使用参数的语句或比较处以 `P is used, but the program was called without it` 结束（HRLHLHPDF620S001）。这样的参数的 `ADDRESS OF` 是 `NULL`，因为它不使用参数的任何字节。不一定用到所有操作数的语句，例如溢出之后的 `STRING`，只在执行到参数时才使用它。有描述时，对描述没有给出的参数也是如此。自行调用该程序的类的 Java 代码不受影响。测试：`crates/cobaltite-java/tests/first_without_parameters.rs`、`refused_when_run.rs`。

@@ -235,6 +235,8 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **1 つの文が項目を変え、その後それを添字に使い、さらに呼び出しで渡されなかったパラメーターを使うときは、理由が違うことがあり、まだ `run` と同じではありません。** `MOVE 1 TO I E(I) T` で `I` がその前に 0 なら、`run` は、プログラムが `T` なしで呼ばれたのに `T` を使うことを示します。Java は `I` の前の値で添字を調べ、`a subscript of E is 0, and has to be from 1 to 3` と示します。止まる文は同じです。パラメーターを渡すか、前の文で `I` を設定してください。
 
+**添字や部分参照が正しくない項目に `STRING` や `UNSTRING` が達せず、その項目が最初のプログラムのパラメーターの中にない場合、`run` は続きますが、Java は止まります（未修正）。** たとえば `K` が 0 のとき、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` と、`UNSTRING W DELIMITED BY ',' INTO A E(K)`（`W` にコンマがない）の文字の受け取り側 `E(K)` です。メッセージは `a subscript of E is 0, and has to be from 1 to 3` です。文の前に `IF` で `K` を調べてください。
+
 **`run` とコンパイルしたプログラムでは、メッセージが 1 つ変わります。** `LINAGE` と `FOOTING` の項目にどちらも数が入っていないとき、以前は `FOOTING` の項目を示しましたが、今は `LINAGE` の項目を示します。`OPEN` の前に両方に値を入れてください。
 
 以前のビルドでは、次のプログラムは Java で先へ進むか、別のメッセージを出しました。
@@ -242,9 +244,10 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | プログラムにあるもの | 以前の Java | 今（`run` と同じ） | すること |
 | --- | --- | --- | --- |
 | 実行を始めるプログラムの見出しに `USING` があり、そのパラメーターを使う | 空の項目のまま続いた | その文で `T is used, but the program was called without it`（HRLHLHPDF620S001） | それを呼び出すプログラムから始めるか、[入力の記述](input/README.md)の `[[parameters]]` でパラメーターを渡す |
-| 同じで、パラメーターを `STRING`、`UNSTRING`、除算、`READ ... INTO`、内側のプログラムで使う | 空の項目のまま続いた。または最初の文の前に `not supported in Java: T, which the program was called without, is used where …` で止まった | 文がそのパラメーターに達したところで同じメッセージ。達しなければ続く。たとえば `STRING` のあふれた後の項目、`UNSTRING` で切り出しが届かない受け取り側、`ON SIZE ERROR` 付きのゼロ除算より後の部分、ファイルの終わりでの `INTO` | 同じ |
+| 同じで、パラメーターを `STRING`、`UNSTRING`、除算、`READ ... INTO`、内側のプログラムで使う | 空の項目のまま続いた。または最初の文の前に `not supported in Java: T, which the program was called without, is used where …` で止まった | 文がそのパラメーターに達したところで同じメッセージ。達しなければ続く。たとえば `K` が 0 のときの `K > 0 AND T(K) = "x"` の `T(K)`、`STRING` のあふれた後の項目、`UNSTRING` で切り出しが届かない受け取り側、`ON SIZE ERROR` 付きのゼロ除算より後の部分、ファイルの終わりでの `INTO` | 同じ |
 | 同じだが、`SET P TO ADDRESS OF T` のようにパラメータのアドレスを取るだけである | `a record is used, but it has no address` で終わった | アドレスは `NULL`。`cobaltite run` と同じ | 何も要らない |
 | 同じで、[入力の記述](input/README.md)がそのパラメータを与える | 最初の文の前に `a record is used, but it has no address` で終わった | 実行される。`cobaltite run` と同じ | 何も要らない |
+| 同じで、記述がそのパラメータを与え、文が達しない部分に正しくない添字や部分参照、または与えたバイトを超える場所がある。`K > 0 AND T(K) = "x"` の `T(K)` など | その添字、部分、バイトのメッセージで終わった | 続けて実行される。`cobaltite run` と同じ | 何も要らない |
 | `IF E(I) = 1 CONTINUE END-IF` のように何もしない `IF` で、条件を評価できない | 条件を省いた | 条件のメッセージ。添字が 0 のときなど（HRLHLHPDF90A） | 添字か項目を直すか、`IF` を取り除く |
 | パラメーターと記述の違う項目、または `BY REFERENCE` のパラメーターに `BY VALUE` | `CALL` を実行したか、`cobaltite java` がプログラムを拒否した | `CALL` で `B is passed BY VALUE, but is not described as the parameter X`（HRLHLHPDF804） | 両方の記述を同じにする |
 | IBM で `RETURNING L` があり、プログラムが `GOBACK` までに `L` を設定しない | 0 が戻った。どの文も設定しないときは、今も以前と同じく `cobaltite java` がプログラムを拒否する | その `GOBACK` で `L does not have a valid number in it`（Enterprise COBOL for z/OS 6.5 Language Reference、332 ページ） | `GOBACK` の前に `L` を設定する |

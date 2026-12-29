@@ -302,6 +302,7 @@ impl<'a> Translator<'a> {
         if matches!(&*into.kind, Kind::Number(_)) {
             return self.no(format!("STRING into {}, which is a number", into.name));
         }
+        self.reach_of_string(items, into, pointer.as_ref())?;
         self.takes_national(into)?;
         // GnuCOBOL also puts them into these as they are.
         if matches!(&*into.kind, Kind::Edited(_) | Kind::RightText) {
@@ -403,6 +404,15 @@ impl<'a> Translator<'a> {
         false
     }
 
+    /// Before STRING takes anything: its target, its POINTER, and the items if it comes to them in any case.
+    fn reach_of_string(&mut self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) -> Result<()> {
+        self.reach_of_places(std::iter::once(into).chain(pointer))?;
+        match self.takes_in_turn(items, into, pointer) {
+            true => Ok(()),
+            false => self.reach_of_operands(items.iter().flat_map(|(item, delimiter)| std::iter::once(item).chain(delimiter))),
+        }
+    }
+
     /// The interpreter finds the target of STRING first. If something else can be missing too, the target is told.
     fn target_is_first(&mut self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) {
         let others = pointer.is_some_and(|p| !self.areas_in_place(p).is_empty())
@@ -445,6 +455,11 @@ impl<'a> Translator<'a> {
         let string = self.method.names.add("string");
         self.method.line(format!("Cobol.Stringing {string} = new Cobol.Stringing({room}, {position});"));
         for (name, function) in late {
+            let from = self.method.lines.len();
+            self.reach_of_operands([function])?;
+            if pointer.is_some() && self.method.lines.len() > from {
+                self.method.wrap(from, &format!("if (!{string}.overflows())"));
+            }
             let text = self.taken(function, 1)?.full;
             self.method.line(match pointer {
                 Some(_) => format!("String {name} = {string}.overflows() ? \"\" : {text};"),
@@ -458,6 +473,9 @@ impl<'a> Translator<'a> {
             };
             if !needed.is_empty() {
                 self.method.open(&format!("if (!{string}.overflows())"));
+                let waiting = [&piece.0].into_iter().chain(&piece.1).filter_map(|h| if let Held::Operand(o) = h { Some(o.clone()) } else { None });
+                let waiting: Vec<Operand> = waiting.collect();
+                self.reach_of_operands(&waiting)?;
             }
             // Where the item starts, from the start of the target, if it is a part of it. Only for Micro Focus, whose national and
             // DBCS items are not translated: so in bytes, which are its characters.
@@ -593,6 +611,13 @@ impl<'a> Translator<'a> {
         if let Some(f) = into.iter().find(|f| f.to.is_float()) {
             return self.no(format!("UNSTRING into {}, which is in floating point", f.to.name));
         }
+        // One which needs a parameter that can be missing is not used if the position is not in the text.
+        let is_late = pointer.is_some() && delimiters.iter().any(|(d, _)| !self.areas_in_operand(d).is_empty());
+        self.reach_of_operands([from])?;
+        self.reach_of_places(pointer)?;
+        if !is_late {
+            self.reach_of_operands(delimiters.iter().map(|(d, _)| d))?;
+        }
         let (text, name) = match from {
             Operand::Item(p) => {
                 self.takes_national(p)?;
@@ -606,8 +631,6 @@ impl<'a> Translator<'a> {
         };
         // [GC] A function as delimiter is evaluated once, though the items are read again.
         let mut texts = Vec::new();
-        // One which needs a parameter that can be missing is not used if the position is not in the text.
-        let is_late = pointer.is_some() && delimiters.iter().any(|(d, _)| !self.areas_in_operand(d).is_empty());
         let mut searched = String::new();
         for (d, all) in delimiters {
             let text = match d {
@@ -641,6 +664,7 @@ impl<'a> Translator<'a> {
         // Then no item gets a piece either.
         if is_late {
             self.method.open(&format!("if ({pieces}.hasNext())"));
+            self.reach_of_operands(delimiters.iter().map(|(d, _)| d))?;
             self.method.line(format!("{pieces}{searched};"));
         }
         // [GC] The sender and the delimiters are read again for each item: only the one before it can have changed them since. It has no
@@ -694,6 +718,7 @@ impl<'a> Translator<'a> {
             if let Some(test) = &test {
                 self.method.open(&format!("if ({test})"));
             }
+            self.reach_of_places([t])?;
             self.method.line(line);
             if test.is_some() {
                 self.method.close("");
@@ -731,6 +756,7 @@ impl<'a> Translator<'a> {
             return Ok(());
         }
         self.method.open(&format!("if ({pieces}.hasNext())"));
+        self.reach_of_places([to].into_iter().chain(&f.delimiter).chain(&f.count))?;
         let (next, next_size) = if has_no_delimiters {
             let separate = [Repr::Zoned(SignPlace::Leading), Repr::Zoned(SignPlace::Trailing)];
             let has_sign = number_of(to).is_some_and(|n| n.signed && separate.contains(&n.repr));

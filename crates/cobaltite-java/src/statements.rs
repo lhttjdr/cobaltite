@@ -106,7 +106,7 @@ impl Method {
     }
 
     /// Puts the lines from this one on into a block.
-    fn wrap(&mut self, from: usize, start: &str) {
+    pub(crate) fn wrap(&mut self, from: usize, start: &str) {
         self.lines[from..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
         let indent = "    ".repeat(self.indent);
         self.lines.insert(from, format!("{indent}{start} {{"));
@@ -122,6 +122,14 @@ struct Varying {
     assigned: String,
     step: String,
     go_on: String,
+    /// What looks whether the parameters in `assigned` and in `step` are in the bytes which the program was called with.
+    reach_first: Option<String>,
+    reach_step: Option<String>,
+}
+
+/// The checks of a part of a loop, and then that part.
+fn after_looks(look: &Option<String>, code: &str) -> Vec<String> {
+    look.iter().map(|l| format!("Cobol.done({l})")).chain([code.to_string()]).collect()
 }
 
 impl<'a> Translator<'a> {
@@ -249,6 +257,8 @@ impl<'a> Translator<'a> {
         if self.goes_on(s) {
             return self.statement_itself(s);
         }
+        // A phrase of the statement can have statements with receivers and pairs of their own.
+        let outer_reach = std::mem::take(&mut self.late_reach);
         self.given_before(s)?;
         self.reach_before(s)?;
         self.unbounded_before(s)?;
@@ -256,10 +266,10 @@ impl<'a> Translator<'a> {
         self.unknown_before(s)?;
         self.section_functions(s)?;
         self.one_pointer_per_record(s)?;
-        // A phrase of the statement can have statements with pairs of their own.
         let outer = std::mem::take(&mut self.late_shares);
         let reach = self.check_shared(s).and_then(|()| self.statement_itself(s)).and_then(|reach| self.all_shares_asked().map(|()| reach));
         self.late_shares = outer;
+        self.late_reach = outer_reach;
         let reach = reach?;
         self.undefined_after(s)?;
         Ok(reach)
@@ -378,6 +388,7 @@ impl<'a> Translator<'a> {
     }
 
     pub(crate) fn operation(&mut self, o: &'a Operation, s: &Rc<Tree>) -> Result<()> {
+        self.reach_of_operation(o, s)?;
         match o {
             Operation::Move { from, to } => {
                 let taken = self.take_not_known_for(from, to)?;
@@ -1108,6 +1119,11 @@ impl<'a> Translator<'a> {
         Ok(path.ends_with(')').then(|| format!("{}Cobol.isRead({path})", if operator == "==" { "!" } else { "" })))
     }
 
+    /// The test that a divisor is not zero, before it is used.
+    pub(crate) fn is_not_zero_now(&mut self, e: &Expression) -> Result<String> {
+        Ok(compared_to_zero(&self.testing_sizes(|t| t.number(e))?, "!="))
+    }
+
     /// Whether there is a `catch` around it for division by zero.
     fn catching_zero<T>(&mut self, is_caught: bool, write: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         let before = std::mem::replace(&mut self.catches_zero, is_caught);
@@ -1590,7 +1606,7 @@ impl<'a> Translator<'a> {
         let stored = self.ir.rules.remainder_of_stored_quotient();
         let keeps_sign = negative && self.keeps_sign(quotient);
         // Between the two there can be a check of the remainder's place.
-        let is_late = !self.late_shares.is_empty();
+        let is_late = !self.late_shares.is_empty() || !self.late_reach.is_empty();
         // javac refuses a division by the literal zero (`-Xlint:divzero`), also where a test keeps control from it.
         let is_zero = b.literal.is_some_and(|n| n.is_zero());
         if a.kind < Type::Big && b.kind < Type::Big && !is_zero && number_of(quotient).is_some_and(|q| q.scale == 0) && !stored && !keeps_sign {
@@ -1742,6 +1758,9 @@ impl<'a> Translator<'a> {
                 self.at_part(&places[0], |t| -> Result<()> {
                     for check in t.given_first(whens[0].0)? {
                         t.method.line(check.statement());
+                    }
+                    if let Some(check) = t.reach_first(whens[0].0)? {
+                        t.method.line(format!("Cobol.done({check});"));
                     }
                     // The interpreter checks the subject at the first comparison.
                     let mut first = whens[0].0;
@@ -2219,7 +2238,7 @@ impl<'a> Translator<'a> {
         }
         if test_after {
             let [v] = codes.as_slice() else { return unsupported(s) };
-            self.method.line(format!("{};", v.reset));
+            after_looks(&v.reach_first, &v.reset).iter().for_each(|l| self.method.line(format!("{l};")));
             let start = self.method.lines.len();
             self.method.open("while (true)");
             let (_, l) = self.round(s, false, false, false)?;
@@ -2228,7 +2247,7 @@ impl<'a> Translator<'a> {
             self.at_part(phrase, |t| t.method.open(&format!("if ({done})")));
             self.method.line("break;");
             self.method.close("");
-            self.at_part(phrase, |t| t.method.line(format!("{};", v.step)));
+            self.at_part(phrase, |t| after_looks(&v.reach_step, &v.step).iter().for_each(|l| t.method.line(format!("{l};"))));
             self.method.close("");
             self.label(start, &l);
             return Ok(Reach::Yes);
@@ -2236,12 +2255,12 @@ impl<'a> Translator<'a> {
         // Variables which are used nowhere else can be set when their loop
         // starts. Others have values also outside of it.
         for (i, v) in codes.iter().enumerate() {
-            let inner: Vec<&str> = codes[i + 1..].iter().map(|v| v.reset.as_str()).collect();
-            let with_inner = |first: &str| {
-                if are_local { first.to_string() } else { [&[first], inner.as_slice()].concat().join(", ") }
+            let inner: Vec<String> = codes[i + 1..].iter().flat_map(|v| after_looks(&v.reach_first, &v.reset)).collect();
+            let with_inner = |first: Vec<String>| {
+                if are_local { first.join(", ") } else { [first, inner.clone()].concat().join(", ") }
             };
-            let reset = if i == 0 || are_local { with_inner(&v.reset) } else { String::new() };
-            let header = format!("for ({reset}; {}; {})", v.go_on, with_inner(&v.step));
+            let reset = if i == 0 || are_local { with_inner(after_looks(&v.reach_first, &v.reset)) } else { String::new() };
+            let header = format!("for ({reset}; {}; {})", v.go_on, with_inner(after_looks(&v.reach_step, &v.step)));
             self.at_part(&all[i], |t| t.method.open(&header));
         }
         let (_, l) = self.round(s, codes.len() > 1, false, true)?;
@@ -2276,16 +2295,16 @@ impl<'a> Translator<'a> {
             self.method.indent += 1;
         }
         for v in codes {
-            self.method.line(format!("{};", v.reset));
+            after_looks(&v.reach_first, &v.reset).iter().for_each(|l| self.method.line(format!("{l};")));
         }
         let start = self.method.lines.len();
         self.method.open("while (true)");
         let (_, l) = self.round(s, false, false, false)?;
         for (i, v) in codes.iter().enumerate().rev() {
             self.method.open(&format!("if ({})", v.go_on));
-            self.method.line(format!("{};", v.step));
+            after_looks(&v.reach_step, &v.step).iter().for_each(|l| self.method.line(format!("{l};")));
             for inner in &codes[i + 1..] {
-                self.method.line(format!("{};", inner.assigned));
+                after_looks(&inner.reach_first, &inner.assigned).iter().for_each(|l| self.method.line(format!("{l};")));
             }
             self.method.line("continue;");
             self.method.close("");
@@ -2339,9 +2358,15 @@ impl<'a> Translator<'a> {
             Some(why) => self.checked_return_code(target, from, why)?,
             None => self.assignment(target, from, false)?,
         };
+        let mut reach_first = self.reach_of_loop(from, target)?;
+        let reach_step = self.reach_of_loop(step, target)?;
         let mut reset = assigned.clone();
         if is_local {
             let kind = self.format_of(target).and_then(|n| n.java(target.size)).unwrap_or("int");
+            // Only one declaration can be in the head of the loop: the check goes with the value.
+            if let (Some(look), Some((name, value))) = (reach_first.take(), assigned.split_once(" = ")) {
+                reset = format!("{name} = {look} ? {value} : {}", if ["int", "long"].contains(&kind) { "0" } else { "null" });
+            }
             reset = format!("{kind} {reset}");
         }
         // As the loop goes on the item is not more than this. It can be far less, where a sum in 4 bytes is not enough to tell
@@ -2363,7 +2388,7 @@ impl<'a> Translator<'a> {
         };
         self.limit = None;
         let go_on = self.go_on(until)?;
-        Ok((Varying { reset, assigned, step: step?, go_on }, is_local))
+        Ok((Varying { reset, assigned, step: step?, go_on, reach_first, reach_step }, is_local))
     }
 
     /// [MF] RETURN-CODE gets a value in a loop, or the run ends with the text `why` where that does not fit in 4 bytes.

@@ -740,7 +740,7 @@ impl<'a> Translator<'a> {
             // Only the items of a `Cobol.Area` can have bytes which are not known, as EXEC SQL marks those.
             if self.is_viewed(item) {
                 let area = self.area_of(item, place)?;
-                self.method.line(format!("Cobol.checkUnknown({area});"));
+                self.method.line(crate::unknown::check_unknown(&area, place));
             } else if self.has_member_inside(item) {
                 return self.no(format!("CALL of {called}, which is not among the given programs, with {}, which has items which EXEC SQL can leave unknown", place.name));
             }

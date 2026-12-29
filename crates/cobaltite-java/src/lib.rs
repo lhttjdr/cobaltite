@@ -40,6 +40,7 @@ mod places;
 mod pointers;
 mod procedures;
 mod recursion;
+mod reach;
 mod reports;
 mod rules;
 mod run_unit;
@@ -879,6 +880,8 @@ struct Translator<'a> {
     sent: Option<sent::Sent<'a>>,
     /// The pairs which the statement asks when the turn of a receiver comes.
     late_shares: Vec<sent::LateShares<'a>>,
+    /// The places of parameters which are looked at when the turn of the receiver with this number comes (`reach.rs`).
+    late_reach: Vec<(usize, cobaltite_ir::Place)>,
     /// The statement whose `held` is declared already, for the check of its operands, and how many operations that are.
     held: Option<(At, usize)>,
     /// The decimals which are needed of the next quotient, if it is the whole
@@ -997,6 +1000,7 @@ impl<'a> Translator<'a> {
             occurrence: None,
             sent: None,
             late_shares: Vec::new(),
+            late_reach: Vec::new(),
             held: None,
             catches_zero: false,
             quotient: None,

@@ -5659,10 +5659,11 @@ final class Cobol {
 
     /**
      * The statement gets to the parameter which `area` is in, but Java need not read or write it there: ends the run if the
-     * program was called without it, as {@link Area} does where its bytes are used.
+     * program was called without it, as {@link Area} does where its bytes are used. True, as the next ones.
      */
-    static void there(Area area) {
+    static boolean there(Area area) {
         Area.storage(area.rootArea());
+        return true;
     }
 
     /**
@@ -5670,15 +5671,34 @@ final class Cobol {
      * called with fewer, as the interpreter does where it finds the place (`range_at`: `beyond_parameter`). `area` is null
      * if the program was called without something which tells where the place is: using that ends the run.
      */
-    static void reach(Area area, String name) {
+    static boolean reach(Area area, String name) {
         if (area == null) {
-            return;
+            return true;
         }
         Area root = area.rootArea();
         int last = area.offset() + area.size;
         if (root.calledWith >= 0 && last > root.calledWith) {
             throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + root.calledWith + " bytes");
         }
+        return true;
+    }
+
+    /** Whether the program was called with fewer bytes than the parameter has which `area` is in. */
+    static boolean isShort(Area area) {
+        return area.rootArea().calledWith >= 0;
+    }
+
+    /**
+     * What a statement evaluates before it gets to a parameter, and the check of that, in their order: each of them can end the run. True, for
+     * conditions.
+     */
+    static boolean inOrder(Object... evaluated) {
+        return true;
+    }
+
+    /** True, whether all of it was looked at or not, as what is after a division by zero. */
+    static boolean done(boolean looked) {
+        return true;
     }
 
     /**
@@ -5774,6 +5794,47 @@ final class Cobol {
     static boolean knownBool(String text, String name) {
         known(text, name);
         return true;
+    }
+
+    /**
+     * The same before a statement for a place which it need not come to: one which is not there, as with a subscript outside the table,
+     * says nothing, and ends the run where the statement evaluates it. True, for conditions.
+     */
+    static boolean knownIfFound(Supplier<String> text, String name) {
+        String found = ifFound(text);
+        return found == null || knownBool(found, name);
+    }
+
+    /** The same for the bytes of an area which EXEC SQL can leave not known. */
+    static void checkUnknownIfFound(Supplier<Area> area) {
+        Area found = ifFound(area);
+        if (found != null) {
+            checkUnknown(found);
+        }
+    }
+
+    /** The same for undefined bytes. True, for conditions. */
+    static boolean definedIfFound(Supplier<Area> area, String name) {
+        Area found = ifFound(area);
+        return found == null || defined(found, name);
+    }
+
+    /** Before a statement which changes `area`: its marks are forgotten, or all of `owner` if there is no such place (`forget_changed`). */
+    static void definesIfFound(Supplier<Area> area, String owner) {
+        Area found = ifFound(area);
+        if (found == null) {
+            undefined.removeIf(u -> owner.equals(u.owner) && u.point == null);
+        } else {
+            defines(found);
+        }
+    }
+
+    private static <T> T ifFound(Supplier<T> place) {
+        try {
+            return place.get();
+        } catch (IllegalStateException | IndexOutOfBoundsException | IllegalArgumentException | ArithmeticException e) {
+            return null;
+        }
     }
 
     /** The unknown ranges of these characters, relative to their start, as [from, to). */

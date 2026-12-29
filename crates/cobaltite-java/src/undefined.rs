@@ -172,7 +172,12 @@ impl Translator<'_> {
         let mut out = Vec::new();
         for p in places {
             if let Some(area) = self.watched_area(p)? {
-                let line = format!("Cobol.used({area}, {});", crate::encoded::quoted_text(&p.name));
+                // One which cannot be found is left to the statement, which need not come to it.
+                let name = crate::encoded::quoted_text(&p.name);
+                let line = match crate::unknown::can_be_nowhere(p) {
+                    true => format!("Cobol.definedIfFound(() -> {area}, {name});"),
+                    false => format!("Cobol.used({area}, {name});"),
+                };
                 if !out.contains(&line) {
                     out.push(line);
                 }
@@ -306,7 +311,11 @@ impl Translator<'_> {
                 Some(places) => {
                     for p in places {
                         if let Some(area) = self.watched_area(p)? {
-                            self.method.line(format!("Cobol.defines({area});"));
+                            let line = match crate::unknown::can_be_nowhere(p) {
+                                true => format!("Cobol.definesIfFound(() -> {area}, {});", self.owner()),
+                                false => format!("Cobol.defines({area});"),
+                            };
+                            self.method.line(line);
                         }
                     }
                 }

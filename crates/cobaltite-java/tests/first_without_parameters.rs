@@ -31,7 +31,17 @@ fn program(name: &str, select: &str, files: &str, linkage: &str, using: &str, pr
 }
 
 fn without_files(name: &str, statement: &str) -> String {
-    program(name, "", "", LINKAGE, "N T Q GL", &format!("DISPLAY 'in'\n{statement}\nDISPLAY 'after' GOBACK."))
+    without_files_of(name, LINKAGE, "N T Q GL", statement)
+}
+
+/// The same with other parameters, with a number of characters which are none, and a table of numbers.
+fn with_parameters(name: &str, linkage: &str, using: &str, statement: &str) -> String {
+    let more = "01 XT PIC X(3) VALUE 'abc'.\n01 X REDEFINES XT PIC 9(3).\n01 TN.\n 02 EN PIC 9 OCCURS 3.\nLINKAGE SECTION.";
+    without_files_of(name, linkage, using, statement).replacen("LINKAGE SECTION.", more, 1)
+}
+
+fn without_files_of(name: &str, linkage: &str, using: &str, statement: &str) -> String {
+    program(name, "", "", linkage, using, &format!("DISPLAY 'in'\n{statement}\nDISPLAY 'after' GOBACK."))
         .replacen("INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\n", "", 1)
         .replacen("FILE SECTION.\n\n", "", 1)
 }
@@ -256,6 +266,8 @@ fn a_record_and_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001() {
     files_run("first-records", "", &[
         (&EACH, with_status, record, "OPEN OUTPUT F WRITE R FROM W CLOSE F OPEN INPUT F READ F INTO T AT END DISPLAY 'end' END-READ", "", Without("T"), ""),
         (&EACH, with_status, record, "OPEN OUTPUT F CLOSE F OPEN INPUT F READ F INTO T AT END DISPLAY 'end' END-READ DISPLAY ST", "end\n10\n", Well, ""),
+        (&EACH, with_status, record, "OPEN OUTPUT F CLOSE F OPEN INPUT F READ F INTO T(K:1) AT END DISPLAY 'end' END-READ", "end\n", Well, ""),
+        (&EACH, with_status, record, "OPEN OUTPUT F WRITE R FROM W CLOSE F OPEN INPUT F READ F INTO T(K:1) AT END DISPLAY 'end' END-READ", "", Without("T"), ""),
         (&EACH, with_status, record, "OPEN INPUT F DISPLAY ST READ F INTO T", "35\n", Well, ""),
         (&EACH, with_status, record, "READ F INTO T", "", Well, ""),
         (&EACH, with_status, record, "OPEN OUTPUT F WRITE R FROM T", "", Without("T"), ""),
@@ -392,9 +404,9 @@ fn arguments_contained_programs_and_groups_hrlhlhpdf620s001_hrlhlhpdf60l() {
 }
 
 /// What the interpreter displays with this description, and with what it ends if it fails.
-fn interpreted_with(source: &str, toml: &str) -> (String, Option<String>) {
+fn interpreted_with(source: &str, toml: &str, dialect: Dialect) -> (String, Option<String>) {
     use cobaltite_interp::{description::Description, run_in, Described, Failure, World};
-    let models = models_together(&[source.to_string()], Dialect::MicroFocus).unwrap();
+    let models = models_together(&[source.to_string()], dialect).unwrap();
     let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap()).collect());
     let mut described = Described::new(Description::parse(toml, "in.toml", std::path::Path::new("")).unwrap());
     let mut out = Vec::new();
@@ -440,7 +452,7 @@ fn description_gives_some_of_the_parameters_hrlhlhpdf620s001() {
     cases.push((one, source("GIVEZERO", "COMPUTE C = 6 / (Q - 2) + T ON SIZE ERROR DISPLAY 'se' END-COMPUTE DISPLAY C"), "in2\nse\n5\n".into(), false));
     cases.push((one, source("GIVEFULL", "STRING 'abcd' T DELIMITED BY SIZE INTO B ON OVERFLOW DISPLAY 'ov' END-STRING"), "in2\nov\n".into(), false));
     for (toml, source, shown, fails) in &cases {
-        assert_eq!(interpreted_with(source, toml), (shown.clone(), fails.then(|| missing.to_string())), "{source}");
+        assert_eq!(interpreted_with(source, toml, Dialect::MicroFocus), (shown.clone(), fails.then(|| missing.to_string())), "{source}");
     }
     for (what, toml) in [("one", one), ("both", both)] {
         let path = folder.join(format!("{what}.toml"));
@@ -453,5 +465,156 @@ fn description_gives_some_of_the_parameters_hrlhlhpdf620s001() {
             assert!(is_right, "with {what}, Java shows {theirs}: {source}");
         }
     }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// A parameter with a table, one of 2 bytes and one of 4 which two records describe with 10 (HRLHLHPDF620S001).
+const PLACES: &str = "01 T PIC XX.\n01 TT.\n 02 TE PIC X(2) OCCURS 3.\n01 S PIC X(4).\n01 SX REDEFINES S.\n 02 SE PIC X(2) OCCURS 5.\n01 SY REDEFINES S.\n 02 SN PIC 99 OCCURS 5.";
+
+/// The place in a parameter which control does not come to is not looked for: its subscript, or the start of its part, can be 0 there. One
+/// which it comes to is looked for before its subscript.
+#[test]
+fn a_place_in_a_parameter_which_is_not_come_to_hrlhlhpdf620s001() {
+    use Ends::*;
+    for dialect in EACH {
+        let statements = [
+            ("IF K > 0 AND TE(K) = 'xx' DISPLAY 'yes' END-IF", "", Well),
+            ("IF K > 0 AND T(K:1) = 'x' DISPLAY 'yes' END-IF", "", Well),
+            ("IF K = 0 OR TE(K) = 'xx' DISPLAY 'yes' END-IF", "yes\n", Well),
+            ("IF K = 0 OR T(K:1) = 'x' DISPLAY 'yes' END-IF", "yes\n", Well),
+            ("IF K = 0 AND TE(K) = 'xx' DISPLAY 'yes' END-IF", "", Without("TT")),
+            ("IF K = 0 AND T(K:1) = 'x' DISPLAY 'yes' END-IF", "", Without("T")),
+            ("EVALUATE TRUE WHEN K = 0 DISPLAY 'zero' WHEN TE(K) = 'xx' DISPLAY 'x' END-EVALUATE", "zero\n", Well),
+            ("PERFORM UNTIL K = 0 OR TE(K) = 'xx' DISPLAY 'x' END-PERFORM", "", Well),
+            ("STRING 'abcdef' TE(K) DELIMITED BY SIZE INTO A", "", Well),
+            ("STRING 'abcdef' T(K:1) DELIMITED BY SIZE INTO A", "", Well),
+            ("STRING 'abcdef' DELIMITED BY SIZE W DELIMITED BY TE(K) INTO A", "", Well),
+            ("STRING 'a' TE(K) DELIMITED BY SIZE INTO A", "", Without("TT")),
+            ("STRING 'a' T(K:1) DELIMITED BY SIZE INTO A", "", Without("T")),
+            ("UNSTRING W DELIMITED BY ',' INTO A TE(K)", "", Well),
+            ("UNSTRING W DELIMITED BY ',' INTO A T(K:1)", "", Well),
+            ("UNSTRING B DELIMITED BY ',' INTO A TE(K)", "", Without("TT")),
+            ("COMPUTE C = 1 / K + EN(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", Well),
+            ("COMPUTE C = 1 / ONE + EN(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", With("a subscript of EN is 0")),
+        ];
+        for (i, (statement, shown, ends)) in statements.iter().enumerate() {
+            let after = if matches!(ends, Well) { "after\n" } else { "" };
+            runs(&format!("first-places-{i}"), &[with_parameters("FIRST", PLACES, "T TT S", statement)], dialect, &format!("in\n{shown}{after}"), *ends);
+        }
+    }
+}
+
+/// What a statement evaluates before it gets to a parameter which is not there ends the run first.
+#[test]
+fn an_earlier_error_of_the_statement_is_told_before_the_parameter_hrlhlhpdf620s001() {
+    use Ends::*;
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+        let subscript = With("a subscript of EN is 0");
+        let number = With("X does not have a valid number in it");
+        let statements = [
+            ("COMPUTE C = EN(K) + Q ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", subscript),
+            ("DIVIDE EN(K) INTO Q", "", subscript),
+            ("ADD X TO Q ON SIZE ERROR DISPLAY 'se' END-ADD", "", number),
+            ("DIVIDE X BY Q GIVING C", "", number),
+            ("DIVIDE X BY Q GIVING C REMAINDER K", "", number),
+            ("COMPUTE C = Q + EN(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", Without("Q")),
+            ("COMPUTE C = X + EN(K)", "", number),
+        ];
+        for (i, (statement, shown, ends)) in statements.iter().enumerate() {
+            runs(&format!("first-earlier-{i}"), &[with_parameters("FIRST", LINKAGE, "N T Q GL", statement)], dialect, &format!("in\n{shown}"), *ends);
+        }
+    }
+}
+
+/// With a description, all parameters are there, and the last has 4 bytes: a place beyond them, and a subscript which is 0, end the run only
+/// where control comes to them, and after what the statement evaluates before.
+#[test]
+fn description_and_a_place_which_is_not_come_to_hrlhlhpdf620s001() {
+    const BEYOND: Option<&str> = Some("SE goes up to byte 10, but the program was called with something of 4 bytes");
+    const NUMBER: Option<&str> = Some("SN goes up to byte 10, but the program was called with something of 4 bytes");
+    let toml = "format = 1\n[[parameters]]\nname = 'T'\nvalue = 'zz'\n[[parameters]]\nname = 'TT'\nrest = 'spaces'\n[parameters.values]\n'TE(1)' = 'aa'\n\
+                [[parameters]]\nname = 'S'\nvalue = 'abcd'\n";
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("first-short-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("in.toml");
+    std::fs::write(&path, toml).unwrap();
+    // What is shown between `in` and `after`, and with what the run ends if it does not get to `after`.
+    let statements: [(&str, &str, Option<&str>); 39] = [
+        ("IF K > 0 AND TE(K) = 'xx' DISPLAY 'yes' END-IF", "", None),
+        ("IF K > 0 AND T(K:1) = 'x' DISPLAY 'yes' END-IF", "", None),
+        ("IF K = 0 AND TE(K) = 'xx' DISPLAY 'yes' END-IF", "", Some("a subscript of TE is 0")),
+        ("IF K = 0 AND T(K:1) = 'x' DISPLAY 'yes' END-IF", "", Some("is not within its 2 characters")),
+        ("STRING 'abcdef' TE(K) DELIMITED BY SIZE INTO A", "", None),
+        ("STRING 'abcdef' T(K:1) DELIMITED BY SIZE INTO A", "", None),
+        ("STRING 'a' TE(K) DELIMITED BY SIZE INTO A", "", Some("a subscript of TE is 0")),
+        ("UNSTRING W DELIMITED BY ',' INTO A TE(K)", "", None),
+        ("IF K > 0 AND SE(5) = 'xx' DISPLAY 'yes' END-IF", "", None),
+        ("IF K > 0 AND SE(K) = 'xx' DISPLAY 'yes' END-IF", "", None),
+        ("IF K = 0 AND SE(5) = 'xx' DISPLAY 'yes' END-IF", "", BEYOND),
+        ("IF SE(ONE) = 'ab' DISPLAY 'yes' END-IF", "yes\n", None),
+        ("STRING 'abcdef' SE(5) DELIMITED BY SIZE INTO A", "", None),
+        ("STRING 'a' SE(5) DELIMITED BY SIZE INTO A", "", BEYOND),
+        ("STRING 'a' DELIMITED BY SIZE INTO SE(5)", "", BEYOND),
+        ("UNSTRING W DELIMITED BY ',' INTO A SE(5)", "", None),
+        ("UNSTRING B DELIMITED BY ',' INTO A SE(5)", "", BEYOND),
+        ("PERFORM UNTIL SE(5) = SPACES DISPLAY 'x' END-PERFORM", "", BEYOND),
+        ("PERFORM UNTIL K = 0 OR SE(5) = SPACES DISPLAY 'x' END-PERFORM", "", None),
+        ("PERFORM VARYING C FROM SN(5) BY 1 UNTIL C > 0 DISPLAY 'x' END-PERFORM", "", NUMBER),
+        ("PERFORM VARYING C FROM 1 BY SN(5) UNTIL C = 1 DISPLAY 'x' END-PERFORM", "", None),
+        ("PERFORM VARYING C FROM 1 BY SN(5) UNTIL C > 1 DISPLAY 'x' END-PERFORM", "x\n", NUMBER),
+        ("COMPUTE C = 1 / K + SN(5) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", None),
+        ("COMPUTE C = 1 / ONE + SN(5) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", NUMBER),
+        ("COMPUTE SN(5) = 1 / K ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", None),
+        ("COMPUTE SN(5) = 1 / ONE ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", NUMBER),
+        ("DIVIDE 1 BY K GIVING C REMAINDER SN(5) ON SIZE ERROR DISPLAY 'se' END-DIVIDE", "se\n", None),
+        ("DIVIDE 7 BY ONE GIVING C REMAINDER SN(5)", "", NUMBER),
+        ("MOVE ONE TO K SE(K)", "", None),
+        ("MOVE 5 TO K SE(K)", "", BEYOND),
+        ("ADD 1 TO K SN(K)", "", None),
+        ("MOVE EN(K) TO SN(5)", "", Some("a subscript of EN is 0")),
+        ("MOVE W TO SE(1) SE(5)", "", BEYOND),
+        // Whether these bytes are known is asked before the statement, but only of a place which there is.
+        ("COMPUTE C = 1 / K + SN(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", None),
+        ("COMPUTE C = 1 / ONE + SN(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "", Some("a subscript of SN is 0")),
+        ("COMPUTE C = 1 / K + EN(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", "se\n", None),
+        ("STRING 'abcdef' SN(K) DELIMITED BY SIZE INTO A", "", None),
+        ("STRING 'abcdef' DELIMITED BY SIZE W DELIMITED BY TE(K) INTO A", "", None),
+        ("STRING 'a' DELIMITED BY SIZE W DELIMITED BY TE(K) INTO A", "", Some("a subscript of TE is 0")),
+    ];
+    for dialect in EACH {
+        // The number which is added to is one.
+        let sources: Vec<String> =
+            statements.iter().enumerate().map(|(i, s)| with_parameters(&format!("SHORT{i}"), PLACES, "T TT S", &s.0.replace("ADD 1", "MOVE '01cd' TO S ADD 1"))).collect();
+        let groups: Vec<Vec<String>> = sources.iter().map(|s| vec![s.clone()]).collect();
+        let shown = with_env("COBALTITE_INPUT", path.clone().into_os_string(), || java_shown(&format!("first-short-{dialect:?}"), &groups, dialect));
+        for ((source, (_, expected, fails)), theirs) in sources.iter().zip(&statements).zip(shown) {
+            let expected = format!("in\n{expected}{}", if fails.is_none() { "after\n" } else { "" });
+            let (ours, why) = interpreted_with(source, toml, dialect);
+            assert_eq!(ours, expected, "{dialect:?}: the interpreter ends with {why:?}: {source}");
+            match fails {
+                None => assert_eq!((why, theirs.as_str()), (None, expected.as_str()), "{dialect:?}: {source}"),
+                Some(text) => {
+                    assert!(why.as_ref().is_some_and(|w| w.contains(text)), "{dialect:?}: the interpreter tells {why:?}: {source}");
+                    assert!(theirs.starts_with(&format!("{expected}FAILED")) && theirs.contains(text), "{dialect:?}: Java shows {theirs}: {source}");
+                }
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// A part of a parameter whose length depends on an item: looked at where its comparison is evaluated, up to the occurrences which there are.
+#[test]
+fn a_part_of_a_parameter_with_a_table_which_varies_hrlhlhpdf602() {
+    let statement = "IF K > 0 AND V(K:) = 'x' DISPLAY 'yes' END-IF IF V(2:) = 'ab' DISPLAY 'part' END-IF";
+    let source = with_parameters("VARIES", "01 V.\n 02 VN PIC 9.\n 02 VE PIC X OCCURS 1 TO 3 DEPENDING ON VN.", "V", statement);
+    let toml = "format = 1\n[[parameters]]\nname = 'V'\nrest = 'spaces'\n[parameters.values]\nVN = 2\n'VE(1)' = 'a'\n'VE(2)' = 'b'\n";
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("first-varies-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("in.toml");
+    std::fs::write(&path, toml).unwrap();
+    assert_eq!(interpreted_with(&source, toml, Dialect::MicroFocus), ("in\npart\nafter\n".to_string(), None));
+    let shown = with_env("COBALTITE_INPUT", path.into_os_string(), || java_shown("first-varies", &[vec![source]], Dialect::MicroFocus));
+    assert_eq!(shown, ["in\npart\nafter\n"]);
     let _ = std::fs::remove_dir_all(&folder);
 }

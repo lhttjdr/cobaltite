@@ -12,7 +12,7 @@
 //! The first program of a run is called by nobody: it has the parameters which the description of the input gives, and without one none.
 //! `main` sets the field to their number. As nothing can be refused there, each of them is also a `Cobol.Area` which ends the run where
 //! its bytes are read or written, in that program and in those in it. What is left are the places where Java does not read what the
-//! statement gets to ([`Translator::there_before`]), and those where it would before it is known whether the statement gets there
+//! statement gets to (`reach.rs`), and those where it would before it is known whether the statement gets there
 //! ([`Translator::area_which_can_miss`]).
 
 use std::collections::{HashMap, HashSet};
@@ -45,6 +45,8 @@ pub(crate) struct Missing {
     /// The operations and ends of the first block of each of [`STATEMENTS`] and of each CALL, by where they are in memory: control gets
     /// to them with the statement.
     first: HashSet<usize>,
+    /// The same for each statement of the first program of the run.
+    begins: HashSet<usize>,
 }
 
 /// Which operation or end it is.
@@ -55,7 +57,7 @@ fn identity<T>(of: &T) -> usize {
 impl Missing {
     pub fn of(world: &World) -> Missing {
         let count = world.all.len();
-        let mut out = Missing { fewest: vec![None; count], unchecked: vec![HashSet::new(); count], first: HashSet::new() };
+        let mut out = Missing { fewest: vec![None; count], unchecked: vec![HashSet::new(); count], first: HashSet::new(), begins: HashSet::new() };
         for (caller, (_, lowered)) in world.all.iter().enumerate() {
             for b in &lowered.blocks {
                 let End::Call { program, arguments, .. } = &b.end else { continue };
@@ -74,14 +76,24 @@ impl Missing {
             out.fewest[0] = Some(0);
         }
         for id in (0..count).filter(|&id| out.fewest[id].is_some()) {
-            out.unchecked[id] = unchecked(world, id, &mut out.first);
+            out.unchecked[id] = unchecked(world, id, &mut out.first, &mut out.begins);
         }
         out
+    }
+
+    /// Whether control gets to an operation with its statement, unless one before it ends the run.
+    pub(crate) fn begins(&self, o: &Operation) -> bool {
+        self.begins.contains(&identity(o))
+    }
+
+    /// The same for one of [`STATEMENTS`].
+    pub(crate) fn is_first(&self, o: &Operation) -> bool {
+        self.first.contains(&identity(o))
     }
 }
 
 /// The parameters of a program which are used where the check of [`Translator::given_before`] or of a condition is not.
-fn unchecked(world: &World, id: usize, reached: &mut HashSet<usize>) -> HashSet<usize> {
+fn unchecked(world: &World, id: usize, reached: &mut HashSet<usize>, begins: &mut HashSet<usize>) -> HashSet<usize> {
     let (program, lowered): (&Program, &ir::Program) = world.all[id];
     let mut out = HashSet::new();
     // By its text, as not all operations have a list of their places.
@@ -103,6 +115,9 @@ fn unchecked(world: &World, id: usize, reached: &mut HashSet<usize>) -> HashSet<
         let is_checked = |at: crate::At| statements.contains(&at) && first[&at] == i;
         for (o, p) in &b.operations {
             crate::data::operation_places(o, &mut in_blocks);
+            if id == 0 && first[&key(p)] == i {
+                begins.insert(identity(o));
+            }
             if is_checked(key(p)) {
                 reached.insert(identity(o));
             }
@@ -186,51 +201,40 @@ fn can_only_fail_in_size(e: &Expression) -> bool {
     }
 }
 
-/// The places which an operation gets to in any case, but for what ends the run before. After a division by zero, a power or a function
-/// it need not go on, as with ON SIZE ERROR.
-fn always_reached(o: &Operation) -> Vec<&Place> {
-    let mut out = Vec::new();
-    match o {
-        Operation::Compute { value, stores, .. } => {
-            if evaluated(value, &mut out) && has_few_digits(value) {
-                for s in stores {
-                    if !s.with.as_ref().is_none_or(|e| evaluated(e, &mut out) && has_few_digits(e)) {
-                        break;
-                    }
-                    crate::data::place(&s.to, &mut out);
-                }
-            }
-        }
-        Operation::Divide { dividend, divisor, .. } => {
-            let _ = evaluated(dividend, &mut out) && evaluated(divisor, &mut out);
-        }
-        // ADDRESS OF looks at none of its bytes.
-        Operation::Point { .. } => {}
-        o if is_always_used(o) => crate::data::operation_places(o, &mut out),
-        _ => {}
-    }
-    out
-}
-
-/// Adds the places of an expression in the order in which they are evaluated, up to the first which need not be. Whether that goes on
-/// after the expression.
-fn evaluated<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) -> bool {
+/// Adds the steps of an expression in the order in which they are evaluated. After a division by zero, a power or a function it need not
+/// go on, as with ON SIZE ERROR: the steps end there, unless `goes_on`, where they tell what the rest of a division depends on. Whether
+/// control gets to what is after the expression.
+pub(crate) fn evaluated<'p>(e: &'p Expression, goes_on: bool, out: &mut Vec<Step<'p>>) -> bool {
     match e {
         Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => true,
         Expression::Item(p) => {
-            crate::data::place(p, out);
+            found(p, out);
+            if matches!(&*p.kind, Kind::Number(_)) {
+                out.push(Step::Read(p));
+            }
             true
         }
-        Expression::Negate(e) => evaluated(e, out),
+        Expression::Negate(e) => evaluated(e, goes_on, out),
         Expression::Binary { operator, left, right, .. } => {
-            evaluated(left, out) && evaluated(right, out) && matches!(operator, Operator::Add | Operator::Subtract | Operator::Multiply)
+            if !(evaluated(left, goes_on, out) && evaluated(right, goes_on, out)) {
+                return false;
+            }
+            if goes_on && matches!(operator, Operator::Divide) && !crate::statements::is_not_zero(right) {
+                out.push(Step::NotZero(right));
+            }
+            goes_on || matches!(operator, Operator::Add | Operator::Subtract | Operator::Multiply)
         }
-        Expression::Function(_) => false,
+        Expression::Function(_) => {
+            if goes_on {
+                all_found(|out| crate::data::expression(e, out), out);
+            }
+            goes_on
+        }
     }
 }
 
 /// Whether the items of an expression have so few digits that no sum or product of them is too large to go on.
-fn has_few_digits(e: &Expression) -> bool {
+pub(crate) fn has_few_digits(e: &Expression) -> bool {
     let mut places = Vec::new();
     crate::data::expression(e, &mut places);
     let digits = places.iter().map(|p| match &*p.kind {
@@ -253,11 +257,16 @@ impl Translator<'_> {
             return None;
         }
         if self.id == 0 {
-            let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
-            return self.fields.areas.field_name(item).map(str::to_string);
+            return self.area_of_parameter(n);
         }
         let parameter = self.interfaces[0].parameters.get(n).filter(|p| p.is_area)?;
         parameter.name.as_ref().map(|f| format!("{}.this.{f}", self.world.classes[0]))
+    }
+
+    /// The area of a parameter of this program.
+    pub(crate) fn area_of_parameter(&self, n: usize) -> Option<String> {
+        let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
+        self.fields.areas.field_name(item).map(str::to_string)
     }
 
     /// The areas of the parameters which can be missing among these places, each once.
@@ -315,19 +324,6 @@ impl Translator<'_> {
     /// The same for the end of a block.
     pub(crate) fn is_end_checked_before(&self, e: &End) -> bool {
         self.world.missing.first.contains(&identity(e))
-    }
-
-    /// Before a statement: the parameters which it gets to in any case, but which Java need not read there, as those of a computation
-    /// which it does not begin if the divisor is zero.
-    fn there_before(&mut self, s: &Rc<Tree>) {
-        let mut places = Vec::new();
-        for o in self.operations(s) {
-            if !is_always_used(o) && self.world.missing.first.contains(&identity(o)) {
-                places.extend(always_reached(o));
-            }
-        }
-        let areas = self.areas_which_can_miss(&places);
-        self.check_there(&areas);
     }
 
     /// Whether some CALL gives this program fewer arguments than it has parameters.
@@ -394,11 +390,11 @@ impl Translator<'_> {
     }
 
     /// Expressions which do what these steps do before one of them can end the run, for the arguments of a method.
-    fn steps_done(&mut self, steps: &[Step]) -> Result<Vec<String>> {
+    pub(crate) fn steps_done(&mut self, steps: &[Step]) -> Result<Vec<String>> {
         let mut out: Vec<String> = Vec::new();
         for step in steps {
             let codes = match step {
-                Step::Uses(_) => continue,
+                Step::Uses(_) | Step::NotZero(_) => continue,
                 Step::Found(p) => {
                     let mut codes = Vec::new();
                     for s in p.subscripts.iter().filter(|s| crate::places::literal(&s.value).is_none()) {
@@ -448,25 +444,30 @@ impl Translator<'_> {
                 continue;
             }
             self.arguments_checked |= matches!(e, End::Call { .. });
-            match e {
-                End::Branch { .. } => {}
-                End::Switch { on, .. } => steps.push(Step::Computed(on)),
-                // Those after an argument which does not fit are not looked at.
-                End::Call { program: called @ Operand::Text(_), arguments, returning, .. } => {
-                    let to = self.world.programs_called(self.id, called).into_iter().next();
-                    match to.and_then(|id| self.not_passed(id, arguments, returning.as_ref())) {
-                        Some((n, _)) => arguments.iter().take(n + 1).for_each(|a| found(&a.place, &mut steps)),
-                        None => all_found(|out| crate::data::end_places(e, out), &mut steps),
-                    }
-                }
-                _ => all_found(|out| crate::data::end_places(e, out), &mut steps),
-            }
+            self.end_steps(e, &mut steps);
         }
         for check in self.given_checks(&steps)? {
             self.method.line(check.statement());
         }
-        self.there_before(s);
-        Ok(())
+        self.there_before(s)
+    }
+
+    /// The steps for the end of a block to which control gets with the statement.
+    pub(crate) fn end_steps<'p>(&self, e: &'p End, steps: &mut Vec<Step<'p>>) {
+        match e {
+            // Where its comparisons are evaluated.
+            End::Branch { .. } => {}
+            End::Switch { on, .. } => steps.push(Step::Computed(on)),
+            // Those after an argument which does not fit are not looked at.
+            End::Call { program: called @ Operand::Text(_), arguments, returning, .. } => {
+                let to = self.world.programs_called(self.id, called).into_iter().next();
+                match to.and_then(|id| self.not_passed(id, arguments, returning.as_ref())) {
+                    Some((n, _)) => arguments.iter().take(n + 1).for_each(|a| found(&a.place, steps)),
+                    None => all_found(|out| crate::data::end_places(e, out), steps),
+                }
+            }
+            _ => all_found(|out| crate::data::end_places(e, out), steps),
+        }
     }
 
     /// The same for one comparison or test of a condition, for [`Check::condition`].
@@ -475,13 +476,7 @@ impl Translator<'_> {
         if self.arguments_given.is_none() || self.relative || matches!(c, Condition::And(..) | Condition::Or(..) | Condition::Not(_) | Condition::Observed { .. }) {
             return Ok(Vec::new());
         }
-        let mut steps = Vec::new();
-        match c {
-            Condition::Numbers(a, _, b) => steps.extend([Step::Computed(a), Step::Computed(b)]),
-            Condition::Addresses(a, _, b) => [a, b].into_iter().for_each(|a| address_steps(a, &mut steps)),
-            _ => all_found(|out| crate::data::condition(c, out), &mut steps),
-        }
-        self.given_checks(&steps)
+        self.given_checks(&condition_steps(c))
     }
 
     /// The same for a condition which is written as a whole, as that of a condition name or a `switch`: of the comparison which comes first,
@@ -525,7 +520,7 @@ impl Check {
 
 /// What the interpreter does in a statement or a comparison, as far as it can end the run.
 #[derive(Clone, Copy)]
-enum Step<'p> {
+pub(crate) enum Step<'p> {
     /// Looks for the area of a place, which a parameter without an argument has not. Its subscripts come after it.
     Uses(&'p Place),
     /// Has found a place: its subscripts and its part are right.
@@ -536,11 +531,13 @@ enum Step<'p> {
     Read(&'p Place),
     /// Shows something.
     Shown(&'p Operand),
+    /// Goes on only if this is not zero.
+    NotZero(&'p Expression),
 }
 
 impl<'p> Step<'p> {
     /// Before a computation which uses such a parameter come its parts, in their order. One of literals cannot end the run.
-    fn in_parts(self, is_checked: &dyn Fn(&Place) -> bool, out: &mut Vec<Step<'p>>) {
+    pub(crate) fn in_parts(self, is_checked: &dyn Fn(&Place) -> bool, out: &mut Vec<Step<'p>>) {
         if let Step::Computed(e) = self {
             let mut places = Vec::new();
             crate::data::expression(e, &mut places);
@@ -571,7 +568,7 @@ fn has_value(e: &Expression) -> bool {
     }
 }
 
-fn found<'p>(p: &'p Place, out: &mut Vec<Step<'p>>) {
+pub(crate) fn found<'p>(p: &'p Place, out: &mut Vec<Step<'p>>) {
     out.push(Step::Uses(p));
     out.extend(p.subscripts.iter().map(|s| Step::Computed(&s.value)));
     out.extend(p.cut.iter().map(|c| Step::Computed(&c.count)));
@@ -583,7 +580,7 @@ fn found<'p>(p: &'p Place, out: &mut Vec<Step<'p>>) {
 }
 
 /// The steps for the places which `list` gives in their order, each followed by those in it.
-fn all_found<'p>(list: impl FnOnce(&mut Vec<&'p Place>), out: &mut Vec<Step<'p>>) {
+pub(crate) fn all_found<'p>(list: impl FnOnce(&mut Vec<&'p Place>), out: &mut Vec<Step<'p>>) {
     let mut places = Vec::new();
     list(&mut places);
     let mut rest = &places[..];
@@ -609,20 +606,34 @@ fn address_steps<'p>(a: &'p Address, out: &mut Vec<Step<'p>>) {
     }
 }
 
+/// The steps of one comparison or test of a condition.
+pub(crate) fn condition_steps(c: &Condition) -> Vec<Step<'_>> {
+    let mut steps = Vec::new();
+    match c {
+        Condition::Numbers(a, _, b) => steps.extend([Step::Computed(a), Step::Computed(b)]),
+        Condition::Addresses(a, _, b) => [a, b].into_iter().for_each(|a| address_steps(a, &mut steps)),
+        _ => all_found(|out| crate::data::condition(c, out), &mut steps),
+    }
+    steps
+}
+
+/// The steps for a receiver of a MOVE.
+pub(crate) fn moved<'p>(from: &'p Operand, to: &'p Place, out: &mut Vec<Step<'p>>) {
+    found(to, out);
+    // A number is read when it is stored.
+    if let (Operand::Item(p), Kind::Number(_) | Kind::Edited(_)) = (from, &*to.kind) {
+        if matches!(&*p.kind, Kind::Number(_)) {
+            out.push(Step::Read(p));
+        }
+    }
+}
+
 /// The steps of an operation, in the order of `Machine::operation` of the interpreter.
-fn operation_steps<'p>(o: &'p Operation, out: &mut Vec<Step<'p>>) {
+pub(crate) fn operation_steps<'p>(o: &'p Operation, out: &mut Vec<Step<'p>>) {
     match o {
         Operation::Move { from, to } => {
             all_found(|out| crate::data::operand(from, out), out);
-            for t in to {
-                found(t, out);
-                // A number is read when it is stored.
-                if let (Operand::Item(p), Kind::Number(_) | Kind::Edited(_)) = (from, &*t.kind) {
-                    if matches!(&*p.kind, Kind::Number(_)) {
-                        out.push(Step::Read(p));
-                    }
-                }
-            }
+            to.iter().for_each(|t| moved(from, t, out));
         }
         Operation::Compute { value, stores, .. } => {
             out.push(Step::Computed(value));
