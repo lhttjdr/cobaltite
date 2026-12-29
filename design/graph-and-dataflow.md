@@ -115,7 +115,9 @@ A unit of an incremental run is in one of these states:
 
 ### When a step fails
 
-- A source which cannot be parsed: its unit has the reason in `errors` and no programs, it is told on standard error, and the run goes on.
+- A source which cannot be parsed: its unit has the reason in `errors`, `incomplete` and the programs before the place, it is told on standard error, and the run goes on. A refused source is `incomplete` without programs. `cut_programs` finds the programs which the error cut, those at the end without END PROGRAM; `cut` marks them in the graph, in their summaries and in the unit.
+- In an upper layer `UnitState::keep_from` adds to an incomplete unit the programs which only its base entry has, or which are cut now and whole there (what was read of them is taken out): their vertices, edges and summaries, before the links are made, so that no call to them becomes `not-found`. The unit lists them in `kept`. A program which another unit has now is not kept.
+- The warnings and errors of reading and preprocessing are in `warnings` of the unit as `check` tells them. So `analyze` reads with the parser of `check`, without preprocessing too (`Session::parse_file_as_check`).
 - A unit file or output file which cannot be written or read ends the run. The manifest is written last, so a folder without one is no layer.
 - A name cache which cannot be read is made again; one which cannot be written is a warning.
 - A key which cannot be made is left out, so the unit is analysed again next time.

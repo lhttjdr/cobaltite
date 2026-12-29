@@ -122,13 +122,18 @@ write a new base layer with `analyze -o`.
 
 `bad_bytes` of a unit entry lists the bytes of the source and of what it includes which are no character of the encoding, each as `{"file", "line", "column", "text", "in"}` at the place of its U+FFFD, `in` being `comment` or `program`; the graph has U+FFFD there ([input.md](../../using/input/README.md#the-encoding-of-the-source)).
 
-`warnings` of a unit entry lists the warnings of what was read which the graph does not show, each with the shape of the diagnostic which `check --json` gives for it ([json.md](../../using/json.md)): `severity`, `kind`, `id`, `text` and `position`; a preprocessing problem has the `line` and `column` of its statement, which `check --json` leaves out. `analyze` tells them on standard error too, for the units it parses (with `--base`, a unit reused from the base keeps its warnings in the manifest and is not told again):
+`warnings` of a unit entry lists the warnings and errors of what was read which the graph does not show, each with the shape of the diagnostic which `check --json` gives for it ([json.md](../../using/json.md)): `severity`, `kind`, `id`, `text` and `position`; a preprocessing problem has the `line` and `column` of its statement, which `check --json` leaves out. `analyze` tells them on standard error too, for the units it parses (with `--base`, a unit reused from the base keeps its warnings in the manifest and is not told again):
 
 - the point of behaviour no manual settles which was accepted for its line endings, `USR001` or `USR002`: `{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`;
 - a lone CR with text after it on its line: `{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`;
 - a problem of preprocessing, such as a missing copybook or a copybook refused: `{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`. `id` is the code which `check --json` gives it and `text` its message. For a COPY statement which brought no copybook in (a missing or a refused one, with `found: false` in the graph), `position` has the `file`, `line` and `column` of its `COPIES` edge, beside its `copybook:?<NAME>` vertex ([Vertices](README.md#vertices)).
-- `position` is `{"file", "line", "column", "copy"}`, the file relative to the project; `copy` is empty, as in check, as the place is in the file read, copybook or not. `line` and `column` are left out where only the file is known, as for a problem of directives from outside the source (`check --json` gives no line for preprocessing problems).
-- A refused file has none: its unit has the refusal in `errors` and no programs ([input.md](../../using/input/README.md#line-endings)).
+- a message of the parser, such as a line which is not supported: `{"severity", "kind": "syntax", "id", "text", "position"}`, with `check.syntax.warning`, or with the severity `error` and `check.syntax.error` where the source could not be parsed;
+- with `strict`, a word which the dialect does not have: `{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`. The graph of the program is there all the same;
+- another point of behaviour no manual settles which was accepted while the program was analysed: kind `unspecified`, as for the line endings, with the `file` only.
+- `position` is `{"file", "line", "column", "copy"}`, the file relative to the project. For a message of the parser about a word it has `end_line` and `end_column` too, and `copy` lists the COPY statements which the word came through, the outermost first; for the others `copy` is empty, as in check, as the place is in the file read, copybook or not. `line` and `column` are left out where only the file is known, as for a problem of directives from outside the source (`check --json` gives no line for preprocessing problems).
+- A source which could not be parsed has "could not be parsed" in `errors` and the error of the parser with its place in `warnings`; its unit is [incomplete](#incomplete-units).
+- Bytes which are no character are in `bad_bytes`, not here. Options which are refused and findings about the program, such as a name which is not defined, are not here either: see `check`.
+- A file refused for its line endings has none: its unit has the refusal in `errors` and no programs ([input.md](../../using/input/README.md#line-endings)).
 - A unit whose key and `read.variables` have no `PREPROCESSING-PROBLEMS` is reused from a base as it is, also where it has a problem: its manifest entry keeps the warnings it had. Write a new base layer with `analyze -o` to have the preprocessing warnings of every unit.
 
 The base folder:
@@ -140,6 +145,16 @@ The base folder:
   first, for the importer. Not `.jsonl`: ArcadeDB takes a file ending in `.jsonl` for its own export
   format, not for a Neo4j one;
 - `schema.sql`: the types and the unique indexes on `id` ([Importing](arcadedb.md#importing-into-arcadedb)).
+
+### Incomplete units
+
+**A unit with `"incomplete": true` does not have all programs of its file: its source could not be parsed to its end or was refused, as `errors` says.** The entry of a complete unit has no `incomplete`.
+
+- The unit has the programs before the place of the error, which `warnings` gives. The programs after it are missing. A refused source has none.
+- `cut` of the unit lists the programs which the error cut, `["program:B"]`, and each has `cut: true` in the graph: what it has after the place of the error is missing, its statements, calls and data. It is the last program read, with the last one in it, as far as their END PROGRAM was not read; without END PROGRAM it cannot be told whether the program was whole, so it is listed too. Do not conclude from a cut program that something is not used or not called.
+- Do not take a program which is missing there for one which was removed. In an upper layer, a program which the base has and the source does not give now, or gives only cut, stays as the base has it, with its vertices, its edges and the calls to it. A program which is cut in the base too, or new, is that of the source, and cut. `kept` of the unit lists these programs, `["program:B"]`; their lines are those of the source which the base was written from. One which another unit has now was moved there and is not kept.
+- `changes.json` has `"incomplete": true` for the unit too.
+- `analyze` still ends with status 0 and tells the error on standard error. Correct the source, or its settings in `cobaltite.toml`, until `cobaltite check` parses it: the unit is then complete again.
 
 ### Unit files
 

@@ -86,13 +86,18 @@
 
 単位の項目の `bad_bytes` は、ソースとそれが取り込むものの中で、エンコーディングの文字でないバイトを挙げる。それぞれ `{"file", "line", "column", "text", "in"}`（`in` は `comment` か `program`）で、位置はその U+FFFD のところである。グラフではそこが U+FFFD になる（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 
-単位の項目の `warnings` は、読んだものについての警告のうちグラフに現れないものを、それぞれ `check --json` が出す診断の形（[json.md](../../using/json.md)）で挙げる：`severity`、`kind`、`id`、`text`、`position`。前処理の問題は、`check --json` が省くその文の `line` と `column` を持つ。`analyze` は構文解析した単位の警告を標準エラーにも出す（`--base` では、基礎の層から再利用した単位は manifest に警告を保ち、改めて出さない）。
+単位の項目の `warnings` は、読んだものについての警告とエラーのうちグラフに現れないものを、それぞれ `check --json` が出す診断の形（[json.md](../../using/json.md)）で挙げる：`severity`、`kind`、`id`、`text`、`position`。前処理の問題は、`check --json` が省くその文の `line` と `column` を持つ。`analyze` は構文解析した単位の警告を標準エラーにも出す（`--base` では、基礎の層から再利用した単位は manifest に警告を保ち、改めて出さない）。
 
 - 行の終わりについて受け入れた、マニュアルが定めない振る舞いの点 `USR001` または `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`。
 - 行のその後にテキストがある単独の CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。
 - 前処理の問題（見つからない copybook や拒否された copybook など）：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` は `check --json` が与えるコード、`text` はそのメッセージである。copybook を持ち込まなかった COPY 文（見つからないか拒否されたもので、グラフでは `found: false`）では、`position` の `file`、`line`、`column` はその `COPIES` 辺の位置であり、その `copybook:?<NAME>` 頂点の隣にある（[頂点](README.md#頂点)）。
-- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。`copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
-- 拒否したファイルには警告がない。その単位は `errors` に拒否を持ち、プログラムを持たない（[input.md](../../using/input/README.md#line-endings)）。
+- パーサーのメッセージ（対応していない行など）：`{"severity", "kind": "syntax", "id", "text", "position"}`。`id` は `check.syntax.warning`、ソースを構文解析できなかったときは `severity` が `error` で `id` が `check.syntax.error`。
+- `strict` のとき、方言にない語：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。プログラムのグラフはそれでも出力する。
+- プログラムの解析中に受け入れた、マニュアルが定めない振る舞いのほかの点：`kind` は `unspecified` で、行の終わりのものと同じ形。`file` だけを持つ。
+- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。語についてのパーサーのメッセージは `end_line` と `end_column` も持ち、`copy` はその語が通ってきた COPY 文を外側から順に挙げる。ほかのものの `copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
+- 構文解析できなかったソースは、`errors` に "could not be parsed"、`warnings` にパーサーのエラーとその位置を持つ。その単位は[不完全](#不完全な単位)である。
+- 文字でないバイトは `bad_bytes` にあり、ここにはない。拒否されたオプションと、定義されていない名前などプログラムについての指摘もここにはない：`check` を見る。
+- 行の終わりのために拒否したファイルには警告がない。その単位は `errors` に拒否を持ち、プログラムを持たない（[input.md](../../using/input/README.md#line-endings)）。
 - キーと `read.variables` に `PREPROCESSING-PROBLEMS` がない単位は下層からそのまま再利用され、問題があっても manifest の項目は元の警告を保つ。すべての単位の前処理の警告を得るには `analyze -o` で下層を作り直す。
 
 下層のフォルダの中身：
@@ -102,6 +107,16 @@
 - `shared.jsonl` と `links.jsonl`
 - `graph.ndjson.gz`（`--compress none` では `graph.ndjson`）：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
 - `schema.sql`：型と `id` の一意索引（[取り込み](arcadedb.md#arcadedb-への取り込み)）
+
+### 不完全な単位
+
+**`"incomplete": true` を持つ単位には、そのファイルのすべてのプログラムがあるわけではない。ソースを最後まで構文解析できなかったか、拒否したためで、理由は `errors` にある。** 完全な単位の項目には `incomplete` がない。
+
+- 単位は、エラーの位置より前のプログラムを持つ。その位置は `warnings` にある。後のプログラムはない。拒否したソースにはプログラムがない。
+- 単位の `cut` は、エラーで途中までになったプログラムを `["program:B"]` のように挙げ、グラフではそれぞれが `cut: true` を持つ。エラーの位置より後の文、呼び出し、データは欠けている。読めた最後のプログラムと、その中の最後のプログラムのうち、END PROGRAM を読めなかったものである。END PROGRAM がなければ完全かどうか分からないので、それも挙げる。途中までのプログラムから、使われていない、呼ばれていないと結論しないこと。
+- そこにないプログラムを、削除されたものとみなさないこと。上層では、下層にあって今のソースから得られない、または途中までしか得られないプログラムは、頂点、辺、それへの呼び出しを含めて下層のまま残る。下層でも途中までのプログラムと新しいプログラムは、今のソースのもので、`cut` が付く。単位の `kept` がそれらを `["program:B"]` のように挙げる。その行番号は、下層を書いたときのソースのものである。今は別の単位にあるプログラムは移されたもので、残さない。
+- `changes.json` のその単位にも `"incomplete": true` が付く。
+- `analyze` は状態 0 で終わり、エラーを標準エラーに出す。`cobaltite check` が構文解析できるまで、ソースか `cobaltite.toml` の設定を直すと、単位は再び完全になる。
 
 ### 単位ファイル
 

@@ -1691,7 +1691,7 @@ fn units_plain_and_gzip_graph() {
 /// nor those of indexers and iterators their parameters (format 19); and format 19, without the items which a class gets of
 /// another one by WITH DATA (HRLHLHOOXT02, format 20); format 20, without PASSES for the item of RETURNING (HRLHLHDPF602,
 /// format 21); format 21, whose programs and items did not tell `next-call` and `external` (HRLHLHPDF804, HRLHLHPDF409, format 22);
-/// and format 22, whose arguments of `OB::M(A)` were only read, and which did not tell `alias` for `USING A A` (HRLHLHCLANU045F009, HRLHLHPDF804), and whose ways to the labels of HANDLE
+/// and format 22, whose units did not tell that a source could not be parsed (`incomplete`, `cut`), whose arguments of `OB::M(A)` were only read, and which did not tell `alias` for `USING A A` (HRLHLHCLANU045F009, HRLHLHPDF804), and whose ways to the labels of HANDLE
 /// came from the HANDLE, without `abend` (SC34-7401-00, p. 372, format 23).
 #[test]
 fn old_base_format_is_refused() {

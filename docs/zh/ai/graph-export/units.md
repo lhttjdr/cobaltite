@@ -86,13 +86,18 @@
 
 单元条目的 `bad_bytes` 列出源文件及其包含的文件中不是该编码字符的字节，每一处为 `{"file", "line", "column", "text", "in"}`（`in` 为 `comment` 或 `program`），位置是其 U+FFFD 所在处；图中那里是 U+FFFD（[input.md](../../using/input/README.md#源程序的编码)）。
 
-单元条目的 `warnings` 列出读取中图所不显示的警告，每条采用 `check --json` 给出的诊断的形式（[json.md](../../using/json.md)）：`severity`、`kind`、`id`、`text` 和 `position`；预处理问题带其语句的 `line` 和 `column`，而 `check --json` 不给出。`analyze` 也把它所解析的单元的警告输出到标准错误（使用 `--base` 时，从基础层复用的单元在 manifest 中保留其警告，不再输出）：
+单元条目的 `warnings` 列出读取中图所不显示的警告和错误，每条采用 `check --json` 给出的诊断的形式（[json.md](../../using/json.md)）：`severity`、`kind`、`id`、`text` 和 `position`；预处理问题带其语句的 `line` 和 `column`，而 `check --json` 不给出。`analyze` 也把它所解析的单元的警告输出到标准错误（使用 `--base` 时，从基础层复用的单元在 manifest 中保留其警告，不再输出）：
 
 - 因换行符而被接受的、没有手册规定的行为的点 `USR001` 或 `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`；
 - 其所在行后面还有文本的单独 CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`；
 - 预处理的问题，如缺失或被拒绝的 copybook：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` 是 `check --json` 给出的代码，`text` 是它的消息。对于没有带入 copybook 的 COPY 语句（缺失或被拒绝，图中为 `found: false`），`position` 的 `file`、`line`、`column` 就是其 `COPIES` 边的位置，紧挨着它的 `copybook:?<NAME>` 顶点（[顶点](README.md#顶点)）。
-- `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目；`copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。只知道文件时不含 `line` 和 `column`，例如源程序外指令的问题（`check --json` 对预处理问题不给行号）。
-- 被拒绝的文件没有警告：其单元在 `errors` 中有拒绝，没有程序（[input.md](../../using/input/README.md#line-endings)）。
+- 解析器的消息，如不支持的行：`{"severity", "kind": "syntax", "id", "text", "position"}`，`id` 为 `check.syntax.warning`；源程序无法解析时 `severity` 为 `error`，`id` 为 `check.syntax.error`；
+- 使用 `strict` 时，方言没有的词：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。程序的图照常输出；
+- 分析程序时被接受的、没有手册规定的行为的其他点：`kind` 为 `unspecified`，形式与换行符的相同，只有 `file`。
+- `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目。解析器关于某个词的消息还有 `end_line` 和 `end_column`，`copy` 列出该词经过的 COPY 语句，最外层在前；其他的 `copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。只知道文件时不含 `line` 和 `column`，例如源程序外指令的问题（`check --json` 对预处理问题不给行号）。
+- 无法解析的源程序在 `errors` 中有 "could not be parsed"，在 `warnings` 中有解析器的错误及其位置；其单元[不完整](#不完整的单元)。
+- 不是该编码字符的字节在 `bad_bytes` 中，不在这里。被拒绝的选项和关于程序的发现（如未定义的名称）也不在这里：见 `check`。
+- 因换行符被拒绝的文件没有警告：其单元在 `errors` 中有拒绝，没有程序（[input.md](../../using/input/README.md#line-endings)）。
 - 其键和 `read.variables` 不含 `PREPROCESSING-PROBLEMS` 的单元从底层原样复用，即使它有问题：其清单条目保留原有的警告。用 `analyze -o` 重新生成底层，得到所有单元的预处理警告。
 
 底层目录里有：
@@ -102,6 +107,16 @@
 - `shared.jsonl` 和 `links.jsonl`；
 - `graph.ndjson.gz`（`--compress none` 时为 `graph.ndjson`）：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
 - `schema.sql`：类型和 `id` 上的唯一索引（[导入](arcadedb.md#导入-arcadedb)）。
+
+### 不完整的单元
+
+**带 `"incomplete": true` 的单元没有其文件的全部程序：源程序无法解析到结尾，或被拒绝，原因在 `errors` 中。** 完整单元的条目没有 `incomplete`。
+
+- 单元有出错位置之前的程序，该位置在 `warnings` 中。之后的程序缺失。被拒绝的源程序没有任何程序。
+- 单元的 `cut` 列出被该错误截断的程序，如 `["program:B"]`，图中每个这样的程序带 `cut: true`：出错位置之后的语句、调用和数据都缺失。它是读到的最后一个程序，以及其中的最后一个嵌套程序，只要没有读到其 END PROGRAM；没有 END PROGRAM 就无法判断程序是否完整，所以也列出。不要根据被截断的程序断定某项没有被使用或调用。
+- 不要把那里缺失的程序当作已删除。在上层中，底层有而源程序现在给不出、或只给出截断部分的程序保持底层中的样子，包括其顶点、边和对它的调用。在底层中也被截断的程序和新的程序取自现在的源程序，并标为截断。单元的 `kept` 列出这些程序，如 `["program:B"]`；它们的行号是写底层时的源程序的行号。现在在另一个单元中的程序是移到了那里，不保留。
+- `changes.json` 中该单元也带 `"incomplete": true`。
+- `analyze` 仍以状态 0 结束，并在标准错误上输出该错误。请修正源程序或 `cobaltite.toml` 中的设置，直到 `cobaltite check` 能解析它：单元就重新完整。
 
 ### 单元文件
 

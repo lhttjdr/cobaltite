@@ -822,7 +822,7 @@ pub mod tokens {
     }
 
     /// The token without the characters at `left_out`, in their order: the ranges of the rest tell where they
-    /// were. Some character has to be left.
+    /// were. Without any left it is an empty one at the end of the token.
     pub fn without(token: &TokenRef, left_out: &[usize]) -> TokenRef {
         let mut parts = Vec::new();
         let mut from = 0;
@@ -831,6 +831,9 @@ pub mod tokens {
                 parts.push(subtoken(token, from, i.min(token.len())));
             }
             from = i + 1;
+        }
+        if parts.is_empty() {
+            return subtoken_from(token, token.len());
         }
         let text: String = parts.iter().map(|p| p.text()).collect();
         let ranges: Vec<Range> = parts.iter().flat_map(|p| p.ranges().iter().cloned()).collect();
