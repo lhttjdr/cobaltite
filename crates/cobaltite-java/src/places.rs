@@ -20,6 +20,12 @@ pub(crate) fn reaches_record(p: &Place) -> bool {
     p.subscripts.iter().any(|s| s.within.is_some_and(|w| w.reach == Reach::Record)) && p.subscripts.iter().any(|s| literal(&s.value).is_none())
 }
 
+/// [MF] Whether the subscripts of a place can lead out of the range of one of them: also with BOUND, in a table of tables, where "only
+/// the composite subscript is checked" (HRCDRHCDIR1H).
+pub(crate) fn leaves_range(p: &Place) -> bool {
+    p.subscripts.iter().any(|s| s.within.is_some()) && p.subscripts.iter().any(|s| literal(&s.value).is_none())
+}
+
 impl Translator<'_> {
     /// An error in the statement which we are at.
     pub fn no<T>(&self, text: impl std::fmt::Display) -> Result<T> {
@@ -94,9 +100,17 @@ impl Translator<'_> {
             if let Some(n) = literal(&s.value).filter(|&n| s.within.is_some() && (n < 1 || n > s.max as i128)) {
                 return self.no(format!("occurrence {n} of {}, outside its table, with RDW", p.name));
             }
-            indexes.push(self.occurrence(&s.value, s.max, &p.name)?.0);
+            indexes.push(match self.is_reached(item) && literal(&s.value).is_none() {
+                true => self.checked_occurrence(&s.value, s.max, &p.name)?,
+                false => self.occurrence(&s.value, s.max, &p.name)?.0,
+            });
         }
         Ok(self.path_with(item, indexes))
+    }
+
+    /// Whether an item is in a record whose methods do not look at an index (`Areas::reaching`): who calls them does.
+    pub(crate) fn is_reached(&self, item: cobaltite_semantics::ItemId) -> bool {
+        self.fields.areas.reaching.contains(&self.fields.chain(self.program, item)[0])
     }
 
     /// LINAGE-COUNTER of one of this program's own files, which only it sets.
@@ -129,8 +143,7 @@ impl Translator<'_> {
                 true => indexes.push(at.next().expect("one for each table with ALL").clone()),
                 false => {
                     let s = given.next().expect("one for each other table");
-                    // The methods of a record which subscripts can go around in (`reaches_record`) do not look at them.
-                    indexes.push(match s.within.is_some_and(|w| w.reach == Reach::Record) && literal(&s.value).is_none() {
+                    indexes.push(match self.is_reached(item) && literal(&s.value).is_none() {
                         true => self.checked_occurrence(&s.value, s.max, &p.name)?,
                         false => self.occurrence(&s.value, s.max, &p.name)?.0,
                     });
@@ -140,14 +153,15 @@ impl Translator<'_> {
         Ok(self.path_with(item, indexes))
     }
 
-    /// [MF] The indexes from 0 of a place whose subscripts can lead to anything in its record (`reaches_record`), from the outermost
-    /// table: the last one is looked at together with the others, as `statements::reached` does. `None` for other places.
+    /// [MF] The indexes from 0 of a place whose subscripts can lead to anything in its record or in the outermost table
+    /// (`leaves_range`), from that table: the last one is looked at together with the others, as `statements::reached` does. `None`
+    /// for other places, and in a record which is no area of bytes.
     pub(crate) fn reached_indexes(&mut self, p: &Place) -> Result<Option<Vec<String>>> {
-        let (Some(item), true) = (p.item, reaches_record(p)) else { return Ok(None) };
-        let record = self.fields.chain(self.program, item)[0];
-        if !self.fields.areas.reaching.contains(&record) {
+        let (Some(item), true) = (p.item, leaves_range(p)) else { return Ok(None) };
+        if !self.is_reached(item) {
             return Ok(None);
         }
+        let record = self.fields.chain(self.program, item)[0];
         let (Some(own), Some(within)) = (self.program.items[item].layout, p.subscripts.iter().find_map(|s| s.within)) else { return Ok(None) };
         let name = crate::encoded::quoted_text(&p.name);
         let mut numbers = Vec::new();
@@ -161,16 +175,28 @@ impl Translator<'_> {
                 _ => n.code,
             });
         }
-        // Where the record ends, from its start; -1 for storage of which only the run knows that.
-        let end = if within.to >= i64::MAX as usize { -1 } else { (within.to - (p.address - own.offset as usize)) as i64 };
+        // Where the record starts, and where it or its table ends, from there; -1 for storage of which only the run knows that.
+        let start = p.address - own.offset as usize;
+        let end = if within.to >= i64::MAX as usize { -1 } else { (within.to - start) as i64 };
+        let (method, limits) = match within.reach {
+            Reach::Record => ("reach", end.to_string()),
+            Reach::Table | Reach::Assumed => ("reachInTable", format!("{}, {end}", within.from.saturating_sub(start))),
+        };
         let of = |f: fn(&cobaltite_ir::Subscript) -> String| p.subscripts.iter().map(f).collect::<Vec<_>>().join(", ");
         let (strides, counts) = (of(|s| s.stride.to_string()), of(|s| s.max.to_string()));
         let (strides, counts) = match p.subscripts.len() {
-            1 => (strides, counts),
+            1 if within.reach == Reach::Record => (strides, counts),
             _ => (format!("new int[] {{{strides}}}"), format!("new int[] {{{counts}}}")),
         };
-        let path = self.path_with(record, Vec::new());
-        let last = format!("{path}.reach({name}, {}, {}, {end}, {strides}, {counts}, {})", own.offset + 1, p.size, numbers.join(", "));
+        // A record which is a table itself has no class for all of it.
+        let path = match self.program.items[record].occurs {
+            Some(_) => match self.fields.areas.with(record) {
+                Some(area) => area.name.clone(),
+                None => return self.no(format!("a subscript of {} outside its table", p.name)),
+            },
+            None => self.path_with(record, Vec::new()),
+        };
+        let last = format!("{path}.{method}({name}, {}, {}, {limits}, {strides}, {counts}, {})", own.offset + 1, p.size, numbers.join(", "));
         let mut indexes = Vec::new();
         for (s, n) in p.subscripts.iter().zip(&numbers).take(numbers.len() - 1) {
             indexes.push(match literal(&s.value) {

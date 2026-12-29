@@ -138,7 +138,7 @@ A
 --- told
 a subscript of E is 10
 === table-009 sub-composite: a subscript out of its dimension but within the table: only the address is checked (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10422,7 +10422,7 @@ D
 --- told
 after the USE procedure for O came to its end
 === table-414 sub-composite-low: a subscript of 0 whose composite is within the table (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10437,7 +10437,7 @@ goback.
 --- out
 3
 === table-415 sub-composite-receiving: the same as the receiving item (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10452,7 +10452,7 @@ goback.
 --- out
 123496
 === table-416 sub-composite-index: the same with index-names (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -11344,7 +11344,7 @@ A
 --- told
 E has 4294967299 occurrences for ALL, and has to have 1 to 5
 === table-538 argument-in-outer-copied: CALL with only such an element, of which Java passes a copy (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -11371,7 +11371,7 @@ end program S.
 --- out
 9
 === table-539 argument-in-outer-moved: CALL with such an element and its subscript, which the called program changes (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -11556,3 +11556,274 @@ abcX-Z
 abcX-Z
 -
 abcX-Z
+=== table-546 sub-composite-other: a subscript which leads to an item of another kind in the outermost table: read and changed there (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 r occurs 2.
+  05 c pic 9 occurs 3.
+  05 z pic x.
+01 i pic 9 value 4.
+procedure division.
+move "123Q567R" to t
+display c(1 i)
+move 9 to c(1 i)
+display t " " z(1)
+goback.
+--- out
+Q
+1239567R 9
+=== table-547 sub-composite-arrays: the same in a record whose items are set one by one, never as characters (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+01 i pic 9 value 4.
+01 j pic 9.
+01 k pic 9.
+procedure division.
+perform varying j from 1 by 1 until j > 2
+ perform varying k from 1 by 1 until k > 3
+  compute b(j k) = (j - 1) * 3 + k
+ end-perform
+end-perform
+display b(1 i)
+goback.
+--- out
+4
+=== table-548 sub-composite-three: three subscripts, the middle one out of its range: within the outermost table it goes on, behind it the run stops (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b occurs 3.
+   07 c pic 9 occurs 2.
+01 i pic 9 value 1.
+01 j pic 9 value 4.
+procedure division.
+move "123456789012" to t
+display c(i j 2)
+move 2 to i
+display c(i j 2)
+goback.
+--- out
+8
+--- told
+a subscript of C is 4, and has to be from 1 to 3
+=== table-549 sub-composite-condition: a condition-name of such an element (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+   88 is-four value 4.
+01 i pic 9 value 4.
+procedure division.
+move "123456" to t
+if is-four(1 i) display "FOUR" end-if
+set is-four(2 i - 1) to true
+display t
+goback.
+--- out
+FOUR
+123454
+=== table-550 sub-composite-short-argument: in a parameter whose argument is shorter than the table: within the argument it goes on, behind it the run stops (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pic x(5) value "12345".
+procedure division.
+call "S" using u
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 4.
+linkage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+procedure division using t.
+display b(1 i)
+move 6 to i
+display b(1 i)
+goback.
+end program S.
+--- out
+4
+--- told
+B goes up to byte 6, but the program was called with something of 5 bytes
+=== table-551 sub-nobound-returning: NOBOUND and NOBOUNDOPT: the item of RETURNING of a CALL with a subscript behind its table is what is there; run and Java stop, not yet (HRCDRHCDIR1I)
+--- status 0 dialect MF run wrong compiled yes java wrong check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 e pic x occurs 3.
+ 03 z pic x(3) value "XYZ".
+01 i pic 9 value 5.
+procedure division.
+move "ABC" to g(1:3)
+display g
+call "S" returning e(i)
+display g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+procedure division returning l.
+display "S"
+move "7" to l
+goback.
+end program S.
+--- out
+ABCXYZ
+S
+ABCX7Z
+=== table-552 sub-nobound-record-table: NOBOUND and NOBOUNDOPT: a table in a record which is a table itself (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r occurs 2.
+ 05 c pic x occurs 3.
+01 i pic 9 value 5.
+procedure division.
+move "ABC" to r(1) move "DEF" to r(2)
+display c(1 i)
+move "x" to c(1 i)
+display r(1) r(2)
+goback.
+--- out
+E
+ABCDxF
+=== table-553 sub-nobound-parameter-item: NOBOUND and NOBOUNDOPT: a parameter which is an elementary item with OCCURS 1 is read and changed in the storage which is passed, and behind it the run stops (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(4) value "ABCD".
+procedure division.
+call "S" using g
+display g
+call "T" using g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 3.
+linkage section.
+01 e pic x occurs 1.
+procedure division using e.
+display e(i)
+move "x" to e(i)
+goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 i pic 9 value 5.
+linkage section.
+01 e pic x occurs 1.
+procedure division using e.
+display e(i)
+goback.
+end program T.
+--- out
+C
+ABxD
+--- told
+E goes up to byte 5, but the program was called with something of 4 bytes
+=== table-554 sub-nobound-address: NOBOUND and NOBOUNDOPT: a record at the address of SET ADDRESS OF: within the storage there it goes on, behind it the run stops (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(6) value "ABCDEF".
+01 i pic 9 value 5.
+linkage section.
+01 r.
+ 03 e pic x occurs 3.
+procedure division.
+set address of r to address of b
+display e(i)
+move 7 to i
+display e(i)
+goback.
+--- out
+E
+--- told
+E goes up to byte 7, but there are only 6 bytes from the address of its record on
+=== table-555 sub-nobound-all: NOBOUND and NOBOUNDOPT: a subscript behind its table beside ALL in a function (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+ 03 z pic 9(3).
+01 i pic 9 value 3.
+01 s pic 99.
+procedure division.
+move "123456789" to t
+compute s = function sum(b(i all))
+display s
+goback.
+--- out
+24
+=== table-556 sub-composite-address: a table of tables at the address of SET ADDRESS OF, of which the storage there has only a part: within that it goes on, behind it the run stops (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pic x(5) value "12345".
+01 i pic 9 value 4.
+linkage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+procedure division.
+set address of t to address of u
+display b(1 i)
+move 6 to i
+display b(1 i)
+goback.
+--- out
+4
+--- told
+B goes up to byte 6, but there are only 5 bytes from the address of its record on

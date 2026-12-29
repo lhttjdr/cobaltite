@@ -4813,6 +4813,28 @@ final class Cobol {
             return anyIndex(subscripts[subscripts.length - 1]);
         }
 
+        /**
+         * [MF] The same with BOUND, for a table of tables: "only the composite subscript is checked" (HRCDRHCDIR1H), so the place has to be
+         * in the outermost table, which has the characters from {@code first}, counted from 0, to before {@code end}.
+         */
+        final int reachInTable(String name, int position, int size, int first, int end, int[] strides, int[] counts, long... subscripts) {
+            long at = position - 1;
+            int outside = -1;
+            for (int i = 0; i < subscripts.length; i++) {
+                if (outside < 0 && (subscripts[i] < 1 || subscripts[i] > counts[i])) {
+                    outside = i;
+                }
+                at += (long) anyIndex(subscripts[i]) * strides[i];
+            }
+            if (outside >= 0) {
+                if (at < first || at + size > end) {
+                    throw outsideTable(String.valueOf(subscripts[outside]), counts[outside], name);
+                }
+                checkPassed(name, at + size);
+            }
+            return anyIndex(subscripts[subscripts.length - 1]);
+        }
+
         final int reach(String name, int position, int size, int end, int stride, int count, long subscript) {
             return reach(name, position, size, end, new int[] {stride}, new int[] {count}, subscript);
         }

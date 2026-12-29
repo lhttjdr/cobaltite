@@ -1765,11 +1765,13 @@ impl<'a> Translator<'a> {
 
     /// The place with each subscript which is no literal in a local variable, declared here: the occurrence which it is
     /// now, whatever the program which is called does to the subscripts. One out of range ends the program here. The same for
-    /// where its reference modification starts. `reaches`: with NOBOUND and NOBOUNDOPT it can be out of its table.
+    /// where its reference modification starts. `reaches`: where it can be out of its own range (`leaves_range`), that is
+    /// looked at where the place is used.
     fn held_place(&mut self, a: &Place, reaches: bool) -> Result<Place> {
         let mut a = a.clone();
+        let is_reached = a.item.is_some_and(|i| self.is_reached(i));
         for s in &mut a.subscripts {
-            s.value = self.held_occurrence(s, &a.name, reaches)?;
+            s.value = self.held_occurrence(s, &a.name, reaches && can_leave(s, is_reached))?;
         }
         if let (Some(size), whole) = (a.known_size(), a.size) {
             if let Some(part) = a.part.as_mut().filter(|part| crate::places::literal(&part.start).is_none()) {
@@ -1789,7 +1791,7 @@ impl<'a> Translator<'a> {
         if crate::places::literal(&s.value).is_some() {
             return Ok(s.value.clone());
         }
-        let index = match reaches && s.within.is_some_and(|w| w.reach == cobaltite_runtime::statements::Reach::Record) {
+        let index = match reaches {
             // Where that leads to is looked at where the place is used.
             true => self.reaching_occurrence(&s.value, s.max, s.stride, name)?,
             false => self.checked_occurrence(&s.value, s.max, name)?,
@@ -1875,8 +1877,9 @@ impl<'a> Translator<'a> {
     /// variables too, which are looked at where the part is used.
     pub(crate) fn held_at(&mut self, p: &Place) -> Result<Place> {
         let mut p = p.clone();
+        let is_reached = p.item.is_some_and(|i| self.is_reached(i));
         for s in &mut p.subscripts {
-            s.value = self.held_occurrence(s, &p.name, true)?;
+            s.value = self.held_occurrence(s, &p.name, can_leave(s, is_reached))?;
         }
         if let Some(part) = &mut p.part {
             for (e, name) in std::iter::once((&mut part.start, "start")).chain(part.length.as_mut().map(|e| (e, "length"))) {
@@ -1986,7 +1989,8 @@ impl<'a> Translator<'a> {
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let (Some(Returning::Item(a)), Some(p), Some(_)) = (call.returning, &to.returning, to.ir.returning_storage) else { return Ok((None, None)) };
-        let a = self.held_place(&Place { cut: None, ..a.clone() }, true)?;
+        // Each subscript is looked at by itself here, as in run (`held_subscripts`).
+        let a = self.held_place(&Place { cut: None, ..a.clone() }, false)?;
         let Some(name) = p.name.as_ref() else { return Ok((Some(a), None)) };
         let shared = self.is_same_storage(p, &a)?;
         for (k, (x, q)) in call.arguments.iter().zip(&to.parameters).enumerate() {
@@ -2592,6 +2596,12 @@ pub(crate) fn passed_on_text(name: &str) -> String {
         "passing on {name}, a formal parameter which can be omitted here, as the program which is called then finds it omitted \
          (HRLHLHPDF60L, general rule 1c), which Java does not do yet"
     )
+}
+
+/// [MF] Whether a subscript can be outside its own range (`places::leaves_range`): in a record whose methods leave that to who calls them
+/// (`is_reached`), and with NOBOUND and NOBOUNDOPT.
+fn can_leave(s: &ir::Subscript, is_reached: bool) -> bool {
+    s.within.is_some_and(|w| is_reached || w.reach == cobaltite_runtime::statements::Reach::Record)
 }
 
 impl Translator<'_> {

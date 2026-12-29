@@ -8,7 +8,7 @@ Related: [a table with `OCCURS DEPENDING ON`](occurs-count.md) · [directives](d
 
 ## Who is affected
 
-Dialect: `MF` only, with `run` and `compile`. `java` does the same with `NOBOUND` and `NOBOUNDOPT`, and leaves out the digits which `BOUNDOPT` ignores with `NOBOUND`. Otherwise it still ends the run at each subscript outside its own range, with the same message: not yet.
+Dialect: `MF` only, with `run` and `compile`. `java` does the same with `NOBOUND` and `NOBOUNDOPT`, and leaves out the digits which `BOUNDOPT` ignores with `NOBOUND`. With `BOUND` it does the same where the record is kept as characters (below); where the table is a Java array, it still ends the run at each subscript outside its own range, with the same message: not yet.
 
 | In the program | Older versions | Now |
 | --- | --- | --- |
@@ -21,6 +21,8 @@ Dialect: `MF` only, with `run` and `compile`. `java` does the same with `NOBOUND
 - A subscript which is a literal, as in `B(1 4)` or `E(5)`, is refused before the run if it is outside its own range, with every setting.
 - With `NOBOUND` and `NOBOUNDOPT` the graph marks such a statement with `unknown: ["subscript"]`, and `check` and `lint` do not tell which items of that record are never used.
 - A table with `ODOSLIDE` whose occurrences change their length is checked by each subscript, as before.
+- At the item after `RETURNING` of a `CALL`, `run` and `java` end the run at a subscript outside its table with `NOBOUND` and `NOBOUNDOPT` too: not yet. A compiled program goes on.
+- Java ends the run at a subscript outside its own range which stands beside `ALL` in a function, as in `FUNCTION SUM(B(I ALL))`: not yet.
 - A receiving item changes what is there. With `NOBOUND` that can be another item of the record.
 
 The manual: `BOUND` (HRCDRHCDIR1H), `BOUNDOPT` (HRCDRHCDIR1I), `CHECK` (HRCDRHCDIR8E) and `SSRANGE` (HRCDRHCDIR6Q). It does not say what is behind a record, so the run ends there.
@@ -74,7 +76,7 @@ A table in a table, with `BOUND`:
 | --- | --- | --- |
 | a subscript, a position or a length of more than 9 digits, with a number above 2147483647 | only its last 32 bits count: 4294967297 is 1 | the run ends |
 | an item with `OCCURS DEPENDING ON` of more than 9 digits, for `JSON`, `XML` or a function with `ALL` | the same: 4294967299 is 3 occurrences | the run ends |
-| an argument of `CALL` or `INVOKE` whose subscript is behind its table | the item behind the table is passed | the run ends. For Micro Focus, what is still in the outermost table is passed, as before, if the parameter is the storage of the argument (below) |
+| an argument of `CALL` or `INVOKE` whose subscript is behind its table | the item behind the table is passed | the run ends. For Micro Focus, what is still in the outermost table is passed (below) |
 
 ```cobol
        identification division.
@@ -97,11 +99,11 @@ A table in a table, with `BOUND`:
 
 For Micro Focus with `NOBOUND` and `NOBOUNDOPT`, Java from an earlier version ends the run at a subscript outside its table. Java now does what `cobaltite run` does: the first example above displays `Y`. A receiving item behind its table changes what is there. To have the check, set `BOUND`.
 
-For Micro Focus with `BOUND`, `CALL "S" USING C(1 I)` with an `I` which leaves the row, but not the outermost table:
+For Micro Focus with `BOUND`, a subscript which leaves its own range, but not the outermost table, as `b(1 i)` in the second example:
 
-- `run` and `compile` pass what is there.
-- Java does so only if the parameter is the storage of the argument, as in `CALL "S" USING C(1 I) T`, with the table `T` too, where `S` changes one of them.
-- Where Java passes a copy, the run ends: not yet. That is so for `C(1 I)` alone, and for `CALL "S" USING C(1 I) I`, where `S` can change the subscript.
+- Java from an earlier version ends the run there. Java now displays `4`, as `run` and `compile` do, and passes such an element to a `CALL`. A receiving item there changes what is there.
+- That is so where Java keeps the record as characters, as in that example: the class has a field of the type `Cobol.Area` for it.
+- Otherwise the table is a Java array, as often one of `PIC X` items, and the run still ends there: not yet. Write `b(2 1)`, or compute both subscripts.
 
 ## What to do
 

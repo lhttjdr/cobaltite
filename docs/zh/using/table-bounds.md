@@ -8,7 +8,7 @@
 
 ## 哪些程序受影响
 
-方言：只有 `MF`，适用于 `run` 和 `compile`。指定 `NOBOUND` 和 `NOBOUNDOPT` 时，`java` 也这样做；指定 `NOBOUND` 时 `BOUNDOPT` 忽略的数字，它同样会忽略。其他情况下，它仍在每个超出自己范围的下标处结束运行，显示同样的信息：尚未支持。
+方言：只有 `MF`，适用于 `run` 和 `compile`。指定 `NOBOUND` 和 `NOBOUNDOPT` 时，`java` 也这样做；指定 `NOBOUND` 时 `BOUNDOPT` 忽略的数字，它同样会忽略。指定 `BOUND` 时，如果记录按字符保存（见下文），它也这样做；如果表是 Java 数组，它仍在每个超出自己范围的下标处结束运行，显示同样的信息：尚未支持。
 
 | 程序中的写法 | 旧版 | 现在 |
 | --- | --- | --- |
@@ -21,6 +21,8 @@
 - 字面量下标（如 `B(1 4)` 或 `E(5)`）如果超出自己的范围，无论如何设置，都在运行之前被拒绝。
 - 指定 `NOBOUND` 和 `NOBOUNDOPT` 时，图会给这种语句标上 `unknown: ["subscript"]`，`check` 和 `lint` 不提示该记录中哪些项从未使用。
 - 指定 `ODOSLIDE` 且各次出现的长度会变化的表，与以前一样逐个检查下标。
+- `CALL` 的 `RETURNING` 之后的数据项，指定 `NOBOUND` 和 `NOBOUNDOPT` 时，`run` 和 `java` 也在超出表的下标处结束运行：尚未支持。编译后的程序继续执行。
+- 函数中与 `ALL` 并列的下标超出自己的范围时，如 `FUNCTION SUM(B(I ALL))`，Java 在那里结束运行：尚未支持。
 - 作为接收项时，会改变该处的内容。指定 `NOBOUND` 时，那可能是记录中的另一个项。
 
 手册依据：`BOUND`（HRCDRHCDIR1H）、`BOUNDOPT`（HRCDRHCDIR1I）、`CHECK`（HRCDRHCDIR8E）和 `SSRANGE`（HRCDRHCDIR6Q）。手册没有说明记录之后是什么，因此运行在那里结束。
@@ -74,7 +76,7 @@
 | --- | --- | --- |
 | 超过 9 位的下标、位置或长度，其值大于 2147483647 | 只看最后 32 位：4294967297 当作 1 | 运行结束 |
 | 超过 9 位的 `OCCURS DEPENDING ON` 数据项，用于 `JSON`、`XML` 或带 `ALL` 的函数 | 同上：4294967299 当作出现 3 次 | 运行结束 |
-| `CALL` 或 `INVOKE` 的参数，其下标在表之后 | 传递表之后的数据项 | 运行结束。对 Micro Focus，如果参数就是实参的存储区（见下文），仍在最外层表之内的内容照旧传递 |
+| `CALL` 或 `INVOKE` 的参数，其下标在表之后 | 传递表之后的数据项 | 运行结束。对 Micro Focus，仍在最外层表之内的内容会传递（见下文） |
 
 ```cobol
        identification division.
@@ -97,11 +99,11 @@
 
 对 Micro Focus，指定 `NOBOUND` 和 `NOBOUNDOPT` 时，早期版本翻译出的 Java 在下标超出表时结束运行。现在的 Java 与 `cobaltite run` 一样：上面第一个示例显示 `Y`。位于表之后的接收项会改变该处的内容。需要检查时，请设置 `BOUND`。
 
-对 Micro Focus，指定 `BOUND` 时，`CALL "S" USING C(1 I)` 中的 `I` 超出所在的行、但没有超出最外层表时：
+对 Micro Focus，指定 `BOUND` 时，下标超出自己的范围、但没有超出最外层表，如第二个示例中的 `b(1 i)`：
 
-- `run` 和 `compile` 传递该处的内容。
-- Java 只有在参数就是实参的存储区时才这样做，例如同时传递表 `T` 的 `CALL "S" USING C(1 I) T`，并且 `S` 改变其中之一。
-- Java 传递副本时，运行结束：尚未支持。单独传递 `C(1 I)` 时如此，`S` 可以改变下标的 `CALL "S" USING C(1 I) I` 也如此。
+- 早期版本翻译出的 Java 在那里结束运行。现在的 Java 与 `run` 和 `compile` 一样显示 `4`，也会把这样的元素传递给 `CALL`。位于那里的接收项会改变该处的内容。
+- 前提是 Java 按字符保存该记录，如该示例：类中有类型为 `Cobol.Area` 的字段对应它。
+- 否则表是 Java 数组，`PIC X` 数据项的表常常如此，运行仍在那里结束：尚未支持。请写成 `b(2 1)`，或者计算两个下标。
 
 ## 应该怎么做
 
