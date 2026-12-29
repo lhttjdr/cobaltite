@@ -69,7 +69,7 @@ This needs no setting, as the item is the whole expression.
 
 ## Calculate with the item
 
-Any other arithmetic with a floating-point item, and a comparison with one, is the point [UAR001](../unspecified-behaviour.md#registered-points): no page tells how many digits of the item take part, so it is refused by default. This program shows `17.4` with the setting below:
+Any other arithmetic which uses the value of a floating-point item, and a comparison with one, is the point [UAR001](../unspecified-behaviour.md#registered-points): no page tells how many digits of the item take part, so it is refused by default. This program shows `17.4` with the setting below:
 
 ```cobol
        IDENTIFICATION DIVISION.

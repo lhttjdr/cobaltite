@@ -3,7 +3,8 @@
 //! program and Java have to show the same, end with the same status of the process, tell the same where the run stops or is
 //! refused, and leave the same files.
 //!
-//! A case starts with `=== <id> <what it is> (<pages>)`; `mdr-012` is the row MDR-012 of the table. The line after it has the
+//! A case starts with `=== <id> <what it is> (<pages>)`; `mdr-012` is the row MDR-012 of the table, `mdv-001` and
+//! `mdv-069b` are for the rows MDV-001 and MDV-069 of `design/cases/mf-directive-values.tsv`. The line after it has the
 //! status (`stops`: any but that of a program which ended well), and for `run`, compiled programs and Java `yes`, `no`
 //! (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect, `defect` in the table: not run here; who corrects it writes `yes`).
 //! For Java also `stops`: the program is translated, and its run stops where the others go on, not yet, with the words of

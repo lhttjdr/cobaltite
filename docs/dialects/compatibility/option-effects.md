@@ -446,15 +446,21 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `NOACU` after `ACU` is refused, as its page does not tell which directives it sets back.
 - With `FP-ROUNDING"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` or `"VSC2"` all receivers of an arithmetic
   statement are rounded if a sending item is in floating point, and, but with `"OSVS"`, also if a receiver is
-  (HRCDRHCDIR8R); `NOFP-ROUNDING`, the default, and `FP-ROUNDING"ISO2002"` round only with `ROUNDED`. Computing with
-  `COMP-1` and `COMP-2` is refused for Micro Focus by default (point `UAR001`), but for a `COMPUTE` of one such item alone.
-  Such a sending item rounds the receivers too, and a floating-point receiver is rounded in any case (HRLHLHDPF60R). Such a
+  (HRCDRHCDIR8R); `NOFP-ROUNDING`, the default, and `FP-ROUNDING"ISO2002"` round only with `ROUNDED`. Such a
   receiver also rounds the fixed-point ones, but with `"OSVS"`: `COMPUTE N F = 7.7 + 1` with `F COMP-1` gives `N` 9 with
-  `"VSC2"` and 8 with `"OSVS"` or without the option, the other example of the page. With a
+  `"VSC2"` and 8 with `"OSVS"` or without the option, the other example of the page. Computing with
+  `COMP-1` and `COMP-2` items is refused for Micro Focus by default (point `UAR001`), but for a `COMPUTE` of one
+  such item alone and for a receiver where [every reading of the pages stores the same](../../unspecified-behaviour.md). Such a
+  sending item rounds the receivers too, and a floating-point receiver is rounded in any case (HRLHLHDPF60R). With a
   floating-point literal and these values
   `COMPUTE N = +7.6E0` gives `N PIC 999` 8, as the example of the page, and 7 without them. A literal in the
   statements of `ON SIZE ERROR` does not count. Whether the remainder of `DIVIDE` is rounded then the page does not
   tell, so `REMAINDER` with such a literal is refused.
+  - `"COBOL370"` is taken from 5.0 on, and `"COB370"`, its name before, from level 11 to 4.0; `"ISO2002"` from 2.2 Update 2 on; `"ENTCOBOL"`, `"MVS"` and `"OS390"` from level 12 on. Elsewhere they are refused ([what to do](../../using/directives.md#values-which-came-with-a-later-version); test `fp_rounding_by_release_hrcdrhcdir8r`).
+- `DE-EDIT"1"` takes the digits of a numeric-edited item as they stand when it is moved to a number or to another such item, as an unsigned integer: `30456` in `PIC 909V99` is 30456, and 34.56 with `"2"`, the default (HRCDRHCDIR2K). The page tells it for contents which are all digits. `FROM` and `USING` of the `SCREEN SECTION` do the same (HRLHLHPDF50C), and `ACCEPT` of an edited item of the screen into a number is refused (HRLHLHPDF501, `UDI033`), as what will be typed is not known.
+  - Other contents, as a leading space, stop the run at the `MOVE`; a picture which always has another character, as `ZZ9.99`, is refused before the run (point `UDI033`, which no level accepts). So are an item of more than 38 characters, and an edited item after `GIVING` or `RETURNING` of `GOBACK`, `EXIT PROGRAM` or `STOP RUN`.
+  - An item which is not numeric gets the characters, whatever they are.
+  - Tests: `directive_cases` (`apps/cobaltite-cli/tests/directive_cases.rs`), `de_edit_1_with_other_characters_udi033_hrcdrhcdir2k` (`crates/cobaltite-interp/tests/micro_focus_defaults.rs`).
 - `ODOOSVS` is refused, and so are the dialects which set it (`OSVS`, `DOSVS`). It makes the length of a group with a
   table of variable length, and the place of what follows such a table, be found when the object of `OCCURS DEPENDING
   ON` is changed, not when they are used (HRCDRHCDIR8Z of Visual COBOL 11.0; cyadir of Object COBOL 4.1 and Server
@@ -674,7 +680,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
     (the other numbers are accepted); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
-    done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS` other than `"0"` and `"1024"`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
+    done here: `CMPR2`, `DEFAULTCALLS` other than `"0"` and `"1024"`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
     `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` above `"4"` or with addresses of 8 bytes, `NLS`, `NUMPROC`,
     `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted).
 - `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program.

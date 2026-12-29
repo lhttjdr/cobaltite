@@ -99,6 +99,27 @@ impl Floating {
         if crate::number::has_nearest_floats() { self.put_nearest(bytes, number) } else { self.put(bytes, number) }
     }
 
+    /// Whether `above / below` gives the same bytes as the nearest number and as the cut one, the next towards zero: no page of
+    /// Micro Focus tells which of the two an arithmetic statement stores (point UAR001). False if it is too large.
+    pub fn stores_alike(self, above: i128, below: i128) -> bool {
+        if below == 0 {
+            return false;
+        }
+        let (above, below) = (BigInt::from(above).abs(), BigInt::from(below).abs());
+        // With at least 40 digits, as the register of ARITHMETIC"MF" has them (HRLHLPDF603S005).
+        let scale = 40 + below.to_string().len() as u32;
+        let number = Exact::new(&above * big_power(scale) / &below, scale as i32);
+        let mut bytes = vec![0; if matches!(self, Floating::Short | Floating::HexadecimalShort) { 4 } else { 8 }];
+        if self.put_nearest(&mut bytes, &number).is_err() {
+            return false;
+        }
+        // The nearest one is the cut one if it is not further from zero.
+        let Ok(stored) = self.get(&bytes) else { return false };
+        let (value, scale) = stored.parts();
+        let ten = big_power(scale.unsigned_abs());
+        if scale < 0 { value.abs() * ten * below <= above } else { value.abs() * below <= above * ten }
+    }
+
     /// As Micro Focus has it: like `PIC -.9(8)E-99` and `PIC -.9(18)E-99`.
     pub(crate) fn display_with_exponent(self, bytes: &[u8]) -> Result<String, Fault> {
         let digits = if matches!(self, Floating::Short | Floating::HexadecimalShort) { 8 } else { 18 };
@@ -286,6 +307,19 @@ mod tests {
         assert_eq!(u32::from_le_bytes(bytes), 0x3DCCCCCD);
         assert_eq!(Floating::Short.put_nearest(&mut bytes, &Exact::new(big_power(39), 0)), Err(Fault::OutOfRange));
         assert_eq!(Floating::Long.put_nearest(&mut [0; 8], &Exact::new(big_power(309), 0)), Err(Fault::OutOfRange));
+    }
+
+    /// 8.7, the example of HRCDRHCDIR8R, is 8.69999980926513671875 in a COMP-1 as the nearest and as the cut number; 1.1 is not
+    /// the same in both, and 7.7 is in 24 bits but not in 53.
+    #[test]
+    fn stored_alike_hrcdrhcdir8r() {
+        let alike = |f: Floating, tenths: i128| f.stores_alike(tenths, 10);
+        assert!(alike(Floating::Short, 87) && alike(Floating::Short, -87) && !alike(Floating::Short, 11));
+        assert!(alike(Floating::Short, 77) && !alike(Floating::Long, 77));
+        assert!(alike(Floating::Long, 25) && alike(Floating::Long, 0) && Floating::Long.stores_alike(1, 4));
+        assert!(Floating::Short.stores_alike(16777216, 1) && Floating::Short.stores_alike(16777217, 1) && !Floating::Short.stores_alike(16777219, 1));
+        assert!(!Floating::Short.stores_alike(1, 0));
+        assert!(Floating::HexadecimalShort.stores_alike(15, 10) && !Floating::HexadecimalShort.stores_alike(1, 10));
     }
 
     #[test]

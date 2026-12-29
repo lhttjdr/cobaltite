@@ -138,7 +138,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
 | `DBCS` | HRCDRHCDIR2I | without a value |
-| `DE-EDIT` | HRCDRHCDIR2K | without a value, `"1"`, `"3"` |
+| `DE-EDIT` | HRCDRHCDIR2K | without a value, and all but `"1"` and `"2"`; `"1"` for contents which are not all digits ([option-effects.md](option-effects.md)) |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | every number but `"0"` and `"1024"`; `"1024"` before 2.1 |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"20"`, `"22"` and up; `"21"` before 2.2 Update 2, and where a file has `FILE STATUS` ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |

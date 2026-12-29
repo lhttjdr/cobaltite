@@ -779,6 +779,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - どれも採る値がないため、ポリシーのどのレベルでも拒否します。拒否は元の箇所の文に、コードを加えたものです。`measured` は拒否します。MF と IBM には測定してよいソースがないためです。
   - 指令を読む箇所で、何も実行する前に拒否します。`check` は拒否を種類 `unspecified` のエラーとして終了コード 1 で返します。点になる前は不確かな警告でした。
   - `UDI038`（アドレスが 8 バイトのときの LITVAL-SIZE）は、P64 が LITVAL-SIZE の後にあり、数字定数を SIZE なしで BY VALUE で渡す箇所でも出会います。
+  - `UDI033`（`DE-EDIT"1"`）は、指令の箇所ではなく、数字編集項目を数字項目や別の数字編集項目へ転記する `MOVE` で出会います。PICTURE が必ず数字以外の文字を含むなら実行前に拒否し、そうでなければ `MOVE` がそのような文字を見つけたときに止まります。内容がすべて数字なら、ページのとおり転記します（HRCDRHCDIR2K）。`SCREEN SECTION` の `FROM` と `USING` もこのような `MOVE` で、画面の編集項目を `ACCEPT` で数字項目に入れることは実行前に拒否します。テスト：`de_edit_1_with_other_characters_udi033_hrcdrhcdir2k`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`de_edit_1_on_the_screen_udi033_hrlhlhpdf50c_hrlhlhpdf501`（`crates/cobaltite-interp/tests/screens.rs`）。
   - `UDI001`：CHARSET"EBCDIC" のもとで COMMAND-LINE-LINKAGE が最初のプログラムに渡すコマンド行です。プログラムの開始時にプログラムのポリシーで決め、インタープリターとコンパイルしたプログラムはこの箇所を共有します（`cobaltite-description`）。
   - 廃止：`UDI012`（OpenESQL の `INIT` の接続の失敗）はページが定めています。SQLCODE は -1、「Autoconnect failure」です（Visual COBOL 12.0 の hqm1742952528237）。`UDI041` ～ `UDI052` は同じ箇所のテストでした。`UDI060`（PREPROCESS"window1" の AUTOCLOSE、一覧の `UDI007`）はページに書かれていて、ここでは実装していないもので、Cobaltite の制限です。
   - まだ移していないもの：製品のレベルを超える MF"n"（一覧の `UDI002`。文法が厳格モードで拒否し、ポリシーが届きません）と、`UDI053` ～ `UDI058` の実行時チューナー（構成ファイルはポリシーなしで読みます）。
@@ -822,6 +823,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR014`：符号や空白の付いた数字（`"-5"`、`" 12"`）が整数を表すかどうか。HRLHLHPDFA02 は、整数を表さない定数ではゼロを、表す定数では符号なし整数を転記します。数字定数で書いてください。
   - `UAR015`：USAGE が DISPLAY でも NATIONAL でもない数（`COMP-3` など）に対して `ALL` を何回繰り返すか。HRLHLHCLANU014F004 は "character positions" で数えます。結果がその数によって変わる場合だけ拒否し、`ALL "0"` は常にゼロです。数をそのまま書いてください。
   - テスト：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`、NUM-280、NUM-281、NUM-284、NUM-302、NUM-303、NUM-310、NUM-320、NUM-326）。
+- `UAR001`（MF）：`COMP-1` や `COMP-2` の項目が計算や比較にどの桁を与えるか、また結果を入れるときに最も近い数になるか、ゼロ方向の隣の数になるか（[証拠](../evidence/micro-focus.md#mf-floating-items)）。既定では何も実行する前に拒否します。`unguaranteed` は 40 桁のレジスタと最も近い数を使い、警告を出します。
+  - `COMPUTE` の受け取り側項目と `GIVING` の後の項目は、二つの数が同じか、プログラムから違いが見えないなら拒否しません。固定小数点定数だけの値で、どちらでも同じになるもの（HRCDRHCDIR8R の `7.7 + 1` を `COMP-1` に入れる場合など）。`+`、`-`、`*` による整数で、7 桁（`COMP-1`）または 15 桁（`COMP-2`）以内のもの。小数のある同様の値で 6 桁または 15 桁以内のもの。ただし最後の場合は作業場所節の項目で、プログラムがほかにはその項目に値を入れるか、小数のない固定小数点項目へ転記するだけのときに限ります。
+  - テスト：`floating_receivers_which_store_alike_hrcdrhcdir8r_hrlhlhclanu941`、`floating_receivers_which_can_differ_uar001_hrlhlpdf603s005`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`directive_cases`（`apps/cobaltite-cli/tests/directive_cases.rs`）。
 - `UAR016` から `UAR018`（MF）：`B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象で、どのビットになるかを述べるページがないものです（[証拠](../evidence/micro-focus.md#mf-bitwise-operands)）。どれにも採れる値がないので、すべてのレベルで拒否します。対処は[使い方](using/bitwise.md)にあります。
   - `UAR016`：符号付きの項目、または負の数（HRLHLPDF603S002）。実行の前に拒否します。計算した作用対象は、値が 0 より小さいときにその文で拒否します。
   - `UAR017`：定数または算術の結果に対する `B-NOT` と、項目より大きい定数との `B-OR`、`B-XOR`。計算した作用対象は、使われた最大の項目より大きいときにその文で拒否します（`B-AND` では結果が大きいとき）。`UAR018`：小数を持ち得る、または PICTURE に `P` のある作用対象。ほかは実行の前に拒否します。

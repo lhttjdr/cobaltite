@@ -240,6 +240,36 @@ fn screen_section() {
     refused("", "SCREEN SECTION.\n01 S.\n 05 VALUE 'A'.", "ACCEPT S.", "nothing which could be typed");
 }
 
+/// DE-EDIT"1" (HRCDRHCDIR2K) for the moves of the screen: FROM and USING (HRLHLHPDF50C) are as a MOVE, also those of ACCEPTREFRESH
+/// (HRCDRHCDIR10). What ACCEPT moves to the item of TO and USING (HRLHLHPDF501) was typed into an edited item, so whether it is all
+/// digits is not known before: the point UDI033.
+#[test]
+fn de_edit_1_on_the_screen_udi033_hrlhlhpdf50c_hrlhlhpdf501() {
+    let with = |set: &str, data: &str, procedure: &str| format!("$SET {set}\n{}", source("", data, procedure));
+    let a = "01 A PIC 909V99.\n01 X REDEFINES A PIC X(5).\nSCREEN SECTION.\n01 S.\n 05 LINE 1 COLUMN 1 PIC 9(5) FROM A.";
+    let last = |set: &str, digits: &str| typed(&with(set, a, &format!("MOVE '{digits}' TO X DISPLAY S.")), "[]").rsplit("--- screen ").next().unwrap().to_string();
+    assert_eq!(last("DE-EDIT\"1\"", "30456"), end("1,6", "30456\n"));
+    assert_eq!(last("DE-EDIT\"2\"", "30456"), end("1,6", "00034\n"));
+    let refused = |set: &str, data: &str, procedure: &str, expected: &str| {
+        let errors = lowered(&with(set, data, procedure)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected) && e.contains("(UDI033 ")), "{errors:?}");
+    };
+    // A picture which always has another character is refused, and other contents stop the run.
+    refused("DE-EDIT\"1\"", "01 A PIC ZZ9.99.\nSCREEN SECTION.\n01 S.\n 05 LINE 1 COLUMN 1 PIC 9(5) FROM A.", "DISPLAY S.", "moving A with DE-EDIT\"1\", as its picture always has a character which is no digit");
+    let stops = typed(&with("DE-EDIT\"1\"", a, "MOVE '3 456' TO X DISPLAY S."), "[]");
+    assert!(stops.contains("not supported: moving A with DE-EDIT\"1\", as its characters are not all digits (UDI033 "), "{stops}");
+    let refreshed = "01 A PIC 909V99.\n01 X REDEFINES A PIC X(5).\nSCREEN SECTION.\n01 S.\n 05 LINE 1 COLUMN 1 PIC 9(5) USING A.";
+    let stops = typed(&with("DE-EDIT\"1\" ACCEPTREFRESH", refreshed, "MOVE '3 456' TO X ACCEPT S."), "[]");
+    assert!(stops.contains("as its characters are not all digits (UDI033 "), "{stops}");
+    for clause in ["TO", "USING"] {
+        let data = format!("01 N PIC 9(5) VALUE 1.\nSCREEN SECTION.\n01 S.\n 05 LINE 1 COLUMN 1 PIC ZZZZ9 {clause} N.");
+        refused("DE-EDIT\"1\"", &data, "ACCEPT S.", "not supported: ACCEPT of an edited item of the screen into N with DE-EDIT\"1\", as what is typed need not be all digits");
+        assert!(lowered(&with("DE-EDIT\"2\"", &data, "ACCEPT S.")).is_ok(), "{clause}");
+    }
+    // Characters are moved as they are.
+    assert!(lowered(&with("DE-EDIT\"1\"", "01 N PIC X(5).\nSCREEN SECTION.\n01 S.\n 05 LINE 1 COLUMN 1 PIC ZZZZ9 TO N.", "ACCEPT S.")).is_ok());
+}
+
 /// Both are on the same screen then.
 #[test]
 fn console_and_screen() {

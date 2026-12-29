@@ -40,6 +40,9 @@ pub struct Editing {
     /// [MF] See [`Editing::with_zero_for_others`].
     #[serde(default)]
     others_are_zero: bool,
+    /// [MF] See [`Editing::with_digits_as_they_stand`].
+    #[serde(default)]
+    ignores_picture: bool,
 }
 
 impl Editing {
@@ -65,6 +68,23 @@ impl Editing {
     /// which does not conform to the edited picture, zero is moved to the target" (HRLHLHPDFA02).
     pub fn with_zero_for_others(self) -> Editing {
         Editing { others_are_zero: true, ..self }
+    }
+
+    /// [MF] The same as a sender of a MOVE with DE-EDIT"1", which ignores its picture (HRCDRHCDIR2K): the digits which it holds
+    /// are an unsigned integer. The page tells it for contents which are all digits only: with others it has no number, which
+    /// is refused before the MOVE (point UDI033).
+    pub fn with_digits_as_they_stand(self) -> Editing {
+        Editing { ignores_picture: true, ..self }
+    }
+
+    pub fn ignores_picture(&self) -> bool {
+        self.ignores_picture
+    }
+
+    /// Whether all of its characters can be digits: a picture with a point, a comma, a slash, a space, a sign, CR, DB or a
+    /// currency symbol always has another one.
+    pub fn can_be_all_digits(&self) -> bool {
+        self.symbols.iter().all(|s| matches!(s, Symbol::Place | Symbol::Suppress(_) | Symbol::Insert(b'0') | Symbol::AssumedPoint))
     }
 
     /// The same without BLANK WHEN ZERO.
@@ -118,7 +138,7 @@ impl Editing {
                 c => Symbol::Fixed(c as u8),
             });
         }
-        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero, picture: picture.to_string(), currency: None, others_are_zero: false })
+        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero, picture: picture.to_string(), currency: None, others_are_zero: false, ignores_picture: false })
     }
 
     /// For the picture of an alphanumeric-edited item, or a national-edited one.
@@ -132,7 +152,7 @@ impl Editing {
                 _ => Err(format!("unexpected {c} in the edited picture {picture}")),
             })
             .collect::<Result<_, _>>()?;
-        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false, picture: picture.to_string(), currency: None, others_are_zero: false })
+        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false, picture: picture.to_string(), currency: None, others_are_zero: false, ignores_picture: false })
     }
 
     /// The symbols, for code which checks or makes edited characters as this
@@ -221,6 +241,9 @@ impl Editing {
     /// The number which was edited. Every character has to be one which its
     /// symbol can give, or see [`Editing::with_zero_for_others`].
     pub(crate) fn number(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
+        if self.ignores_picture {
+            return digits_as_they_stand(bytes);
+        }
         match self.shown_number(bytes) {
             Err(Fault::NotNumeric) if self.others_are_zero => Ok(Decimal::new(0, self.scale)),
             number => number,
@@ -497,6 +520,14 @@ pub fn expanded(picture: &str) -> Result<Vec<char>, String> {
     Ok(out)
 }
 
+/// See [`Editing::with_digits_as_they_stand`].
+fn digits_as_they_stand(bytes: &[u8]) -> Result<Decimal, Fault> {
+    let zero = charset::local(b'0');
+    let digit = |b: &u8| b.checked_sub(zero).filter(|d| *d <= 9);
+    let value = bytes.iter().try_fold(0i128, |n, b| n.checked_mul(10)?.checked_add(digit(b)?.into()));
+    value.map(|n| Decimal::new(n, 0)).ok_or(Fault::NotNumeric)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -553,6 +584,24 @@ mod tests {
         assert_eq!(codes("ZZ.Z9,99", true), "Z Z I.Z 9.,99");
         assert_eq!(codes("99PP", false), "99");
         assert_eq!(Editing::text("XXBXX/X").unwrap().symbol_codes(), "99I 99I/9");
+    }
+
+    /// DE-EDIT"1" of Micro Focus "ignores the PICTURE clause of the sending field": PIC 909V99 with 30456 is 30456, and 34.56 by
+    /// its picture (HRCDRHCDIR2K). Characters which are not all digits have no number then.
+    #[test]
+    fn digits_as_they_stand_hrcdrhcdir2k() {
+        let picture = |p: &str, digits, scale| Editing::numeric(p, digits, scale, false, false).unwrap();
+        let number = |e: &Editing, text: &str| e.number(text.as_bytes()).map(|n| (n.value, n.scale));
+        let edited = picture("909V99", 4, 2);
+        assert_eq!(number(&edited, "30456"), Ok((3456, 2)));
+        let edited = edited.with_digits_as_they_stand();
+        assert_eq!(number(&edited, "30456"), Ok((30456, 0)));
+        for others in [" 0456", "3.456", "-0456", "     ", "*0456"] {
+            assert_eq!(number(&edited, others), Err(Fault::NotNumeric), "{others}");
+        }
+        for (p, is_possible) in [("909V99", true), ("Z(5)", true), ("**9", true), ("ZZPP", true), ("ZZ9.99", false), ("Z,ZZ9", false), ("99/99", false), ("99B99", false), ("-99", false), ("99CR", false), ("99DB", false), ("$99", false)] {
+            assert_eq!(picture(p, 4, 0).can_be_all_digits(), is_possible, "{p}");
+        }
     }
 
     #[test]

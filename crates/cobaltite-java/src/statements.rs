@@ -208,7 +208,10 @@ impl<'a> Translator<'a> {
     }
 
     pub fn operations(&self, node: &Rc<Tree>) -> Vec<&'a Operation> {
-        self.operations.get(&key(&position(node))).cloned().unwrap_or_default()
+        let mut all = self.operations.get(&key(&position(node))).cloned().unwrap_or_default();
+        // [MF] DE-EDIT"1": `de_edited` checks the characters with the MOVE.
+        all.retain(|o| !cobaltite_ir::is_not_all_digits(o));
+        all
     }
 
     pub fn condition(&self, node: &Rc<Tree>) -> Result<&'a Condition> {

@@ -23,6 +23,8 @@
 //! How many programs ran in each way, and which were not compared and why, is in `target/tmp/three-ways-summary.txt`, of which the test
 //! shows the first lines also when it passes. What differs is left in `target/tmp/three-ways-<process>/found.txt` until the next run, and
 //! `refused.tsv` there tells which refusals keep how many programs.
+//!
+//! `results_of_run` runs them only with `run` and tells whose result is not the one in `three_ways/results.tsv`: `three_ways/results.rs`.
 #![cfg(target_os = "linux")]
 
 #[path = "../../../crates/cobaltite-java/tests/common/compiler.rs"]
@@ -33,6 +35,8 @@ mod corpus;
 #[path = "three_ways/generated.rs"]
 mod generated;
 mod native;
+#[path = "three_ways/results.rs"]
+mod results;
 #[path = "three_ways/selection.rs"]
 mod selection;
 #[path = "three_ways/ways.rs"]
@@ -151,7 +155,7 @@ fn cases() -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
                 continue;
             }
             seen.insert(hash, all.len());
-            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false });
+            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false, is_only_run: false });
             others.push(Vec::new());
         }
     }
@@ -187,7 +191,7 @@ fn is_free(lock: &fs::File) -> bool {
 fn remove_ended(folder: &Path) {
     let is_old = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e > Duration::from_secs(600)));
     for path in fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
-        let is_of_a_run = path.file_name().unwrap().to_string_lossy().strip_prefix("three-ways-").is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()));
+        let is_of_a_run = path.file_name().unwrap().to_string_lossy().rsplit_once('-').filter(|(kind, _)| ["three-ways", "run-results"].contains(kind)).is_some_and(|(_, n)| n.bytes().all(|b| b.is_ascii_digit()));
         if is_of_a_run && fs::File::open(path.join("lock")).map_or_else(|_| is_old(&path), |lock| is_free(&lock)) {
             let _ = fs::remove_dir_all(&path);
         }
@@ -220,6 +224,9 @@ fn stay_on(processor: usize) {
         assert_eq!(libc::sched_setaffinity(0, size_of::<libc::cpu_set_t>(), &set), 0);
     }
 }
+
+/// The two tests which run all programs do so one after the other, for the same reason as [`AT_ONCE`].
+static ALONE: Mutex<()> = Mutex::new(());
 
 /// How many programs run at once, in all ways together, unless `COBALTITE_TEST_JOBS` has another number.
 const AT_ONCE: usize = 16;
@@ -256,18 +263,22 @@ struct Worker {
     child: Child,
     input: ChildStdin,
     answers: Receiver<String>,
+    dated: bool,
 }
 
 impl Worker {
-    fn start(work: &Path) -> Worker {
-        let options = native::options().unwrap();
-        let after = |name: &str| options[options.iter().position(|o| o == name).unwrap() + 1].clone();
+    /// `dated`: programs are compiled on [`ways::A_DAY`].
+    fn start(work: &Path, dated: bool) -> Worker {
+        // Programs which only `run` runs need none.
+        let options = native::options().unwrap_or_default();
+        let after = |name: &str| options.iter().position(|o| o == name).map(|i| options[i + 1].clone()).unwrap_or_default();
         let mut child = ways::guarded(&mut Command::new(std::env::current_exe().unwrap()), None)
             .args(["three_ways_worker", "--exact", "--ignored", "--nocapture", "--test-threads=1"])
             .env("THREE_WAYS_WORK", work)
             .env("THREE_WAYS_NATIVE", format!("{}\n{}", after("--clang"), after("--native-lib")))
             .env("LC_ALL", "C.UTF-8")
             .env_remove("ORACLE_HOME")
+            .envs(dated.then_some(("SOURCE_DATE_EPOCH", ways::A_DAY)))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(fs::OpenOptions::new().create(true).append(true).open(work.join("workers.err")).unwrap())
@@ -283,7 +294,7 @@ impl Worker {
                 }
             }
         });
-        Worker { input: child.stdin.take().unwrap(), child, answers }
+        Worker { input: child.stdin.take().unwrap(), child, answers, dated }
     }
 
     /// None if the worker did not come to an answer: it is replaced.
@@ -294,7 +305,7 @@ impl Worker {
         if answer.is_none() {
             let _ = self.child.kill();
             let _ = self.child.wait();
-            *self = Worker::start(work);
+            *self = Worker::start(work, self.dated);
         }
         answer
     }
@@ -332,7 +343,7 @@ fn compared(kit: &Kit, cases: &[Case], messages: &[Vec<&str>], always: impl Fn(u
     static NUMBER: AtomicUsize = AtomicUsize::new(0);
     let base = NUMBER.fetch_add(cases.len(), Ordering::Relaxed);
     let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
-    let first = each(&numbered, || Worker::start(&kit.work), |worker, (n, case)| worker.ask(&kit.work, base + n, case));
+    let first = each(&numbered, || Worker::start(&kit.work, false), |worker, (n, case)| worker.ask(&kit.work, base + n, case));
     let of_workers: String = cases.iter().zip(&first).filter_map(|(c, o)| Some((c, o.as_ref()?))).filter(|(_, o)| !o.differs.is_empty()).map(|(c, o)| told(c, o)).collect();
     fs::write(kit.work.join(format!("workers-{base}.txt")), of_workers).unwrap();
     let again: Vec<(usize, &Case)> = numbered.into_iter().filter(|(n, c)| !c.is_only_read && first[*n].as_ref().is_none_or(|o| o.left_out.is_none() && (always(*n, c) || !o.differs.is_empty() && !has_known_messages(o, messages)))).collect();
@@ -371,7 +382,7 @@ fn has_known_messages(o: &Outcome, messages: &[Vec<&str>]) -> bool {
 fn generated(kit: &Kit, messages: &[Vec<&str>], is_taken: impl Fn(&str) -> bool, summary: &mut Vec<String>) -> (Vec<Case>, Vec<Outcome>) {
     let id = |s: &generated::Snippet| format!("generated::{}", s.name);
     let snippets: Vec<generated::Snippet> = generated::snippets().into_iter().filter(|s| is_taken(&id(s))).collect();
-    let case = |all: &[&generated::Snippet], id: String, is_only_read| Case { id, sources: vec![generated::together(all)], dialect: all[0].dialect.clone(), is_only_read };
+    let case = |all: &[&generated::Snippet], id: String, is_only_read| Case { id, sources: vec![generated::together(all)], dialect: all[0].dialect.clone(), is_only_read, is_only_run: false };
     let read: Vec<Case> = snippets.iter().map(|s| case(&[s], id(s), true)).collect();
     let mut outcomes = compared(kit, &read, messages, |_, _| false);
     let of_read = outcomes.clone();
@@ -386,7 +397,7 @@ fn generated(kit: &Kit, messages: &[Vec<&str>], is_taken: impl Fn(&str) -> bool,
     let groups: Vec<(Vec<&str>, Vec<usize>)> = alike.into_iter().flat_map(|((_, ways), all)| all.chunks(20).map(|g| (ways.clone(), g.to_vec())).collect::<Vec<_>>()).collect();
     let of_group = |(n, (_, g)): (usize, &(Vec<&str>, Vec<usize>))| case(&g.iter().map(|i| &snippets[*i]).collect::<Vec<_>>(), format!("generated::group {n}"), false);
     let together: Vec<Case> = groups.iter().enumerate().map(of_group).collect();
-    let made = each(&together.iter().enumerate().collect::<Vec<_>>(), || Worker::start(&kit.work), |worker, (n, case)| worker.ask(&kit.work, 1_000_000 + n, case));
+    let made = each(&together.iter().enumerate().collect::<Vec<_>>(), || Worker::start(&kit.work, false), |worker, (n, case)| worker.ask(&kit.work, 1_000_000 + n, case));
     // Taken by Java alone.
     let is_split = |ways: &[&str], o: &Option<Outcome>| o.as_ref().is_none_or(|o| ways::is_to_be_split(ways, o));
     let split: BTreeSet<usize> = groups.iter().zip(made).filter(|((ways, _), o)| is_split(ways, o)).flat_map(|((_, g), _)| g.iter().copied()).collect();
@@ -498,6 +509,7 @@ fn judged<'a>(tables: &Tables, cases: &'a [Case], outcomes: &'a [Outcome], is_fu
 
 #[test]
 fn three_ways() {
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
     let is_full = std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
     let selection = Selection::new(std::env::var(selection::VARIABLE).ok().as_deref(), is_full, || selection::rows(&root())).unwrap_or_else(|why| panic!("{why}"));
     if let Err(why) = native::options() {
@@ -547,7 +559,7 @@ fn three_ways() {
             } else if s.takes(&[&id], &[]) {
                 of_table.insert(id.clone(), c.known);
                 names.push(vec![id.clone()]);
-                cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false });
+                cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false, is_only_run: false });
             }
         }
     }
@@ -606,10 +618,76 @@ fn three_ways() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// What `run` does with each program, against `three_ways/results.tsv`: which results a change altered. Only when it is asked for, with
+/// `COBALTITE_RUN_RESULTS=1` or in a full test. A change is no failure here: `tools/dev/precheck.sh` wants to have it told.
+#[test]
+fn results_of_run() {
+    let is_full = std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
+    if !is_full && std::env::var_os("COBALTITE_RUN_RESULTS").is_none() {
+        return;
+    }
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let selection = Selection::new(std::env::var(selection::VARIABLE).ok().as_deref(), is_full, || selection::rows(&root())).unwrap_or_else(|why| panic!("{why}"));
+    let start = Instant::now();
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+    remove_ended(&folder);
+    let work = folder.join(format!("run-results-{}", std::process::id()));
+    Kit::new(&work);
+    let _lock = held(&work);
+    let mut seen = BTreeSet::new();
+    let mut cases: Vec<Case> = Vec::new();
+    let mut take = |id: String, others: &[String], sources: Vec<String>, dialect: String| {
+        let ids: Vec<&str> = [&id].into_iter().chain(others).map(String::as_str).collect();
+        if selection.as_ref().is_none_or(|s| s.takes(&ids, &sources)) && seen.insert(named("", &dialect, &sources)) {
+            cases.push(Case { id, sources, dialect, is_only_read: false, is_only_run: true });
+        }
+    };
+    let (all, others, _) = crate::cases();
+    all.into_iter().zip(others).for_each(|(c, others)| take(c.id, &others, c.sources, c.dialect));
+    for c in selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests")).into_iter().filter(|c| !c.needs_more) {
+        let sources = vec![c.source];
+        take(named(&c.place, &c.dialect, &sources), &[], sources, c.dialect);
+    }
+    for s in generated::snippets() {
+        take(format!("generated::{}", s.name), &[], vec![generated::together(&[&s])], s.dialect.clone());
+    }
+    assert!(!cases.is_empty(), "{} names no program", selection::VARIABLE);
+    let ran = |some: &[usize]| -> Vec<results::Result> {
+        let numbered: Vec<(usize, &Case)> = some.iter().map(|&n| (n, &cases[n])).collect();
+        let outcomes = each(&numbered, || Worker::start(&work, true), |worker, (n, case)| worker.ask(&work, *n, case));
+        let of = |(&n, o): (&usize, Option<Outcome>)| {
+            let c = &cases[n];
+            let is = match o {
+                Some(Outcome { left_out: Some(why), .. }) => Err(why),
+                o => Ok(o.and_then(|o| o.result).unwrap_or_else(|| results::STOPPED.into())),
+            };
+            results::Result { id: &c.id, dialect: &c.dialect, key: named("", &c.dialect, &c.sources)[1..].to_string(), is }
+        };
+        some.iter().zip(outcomes).map(of).collect()
+    };
+    let mut of_run = ran(&(0..cases.len()).collect::<Vec<_>>());
+    // Read now: a new list needs no new build.
+    let before = fs::read_to_string(root().join(results::FILE)).unwrap_or_default();
+    let before = results::read(&before);
+    let once_more: Vec<usize> = (0..cases.len()).filter(|&n| results::can_be_the_load(&before, &of_run[n])).collect();
+    if !once_more.is_empty() {
+        once_more.iter().zip(ran(&once_more)).for_each(|(&n, r)| of_run[n] = r);
+    }
+    // On a line of its own, whatever the harness has written before.
+    let mut shown: String = std::iter::once(String::new()).chain(results::changed(&before, &of_run)).chain(results::summary(&before, &of_run, selection.is_none(), start.elapsed().as_secs())).map(|l| l + "\n").collect();
+    if selection.is_none() {
+        let list = folder.join("run-results.tsv");
+        fs::write(&list, results::list(&before, &of_run)).unwrap();
+        shown += &format!("run results: the new list is {}\n", list.display());
+    }
+    std::io::stderr().write_all(shown.as_bytes()).unwrap();
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The outcomes which are wrong, and those which a line of a table allows.
 #[test]
 fn differences_need_a_line() {
-    let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: "MF".into(), is_only_read: false };
+    let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: "MF".into(), is_only_read: false, is_only_run: false };
     let not_yet = vec![vec!["java", "USAGE BIT", "bits"]];
     let messages = vec![vec!["java", "(position)", "(position)", "none"], vec!["java", "(code)", "(code)", "none"], vec!["java", " is too small for ", "no room for ", "names"]];
     let judge = |differences: Vec<Vec<&'static str>>, id: &str, outcome: Outcome, is_full: bool| {

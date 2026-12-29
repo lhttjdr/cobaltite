@@ -60,7 +60,7 @@ Each directive which changes what a program does, with each of its values: what 
 
 ## Known limits
 
-- What a page gives a result for and is refused here is a `defect` in the table: `FP-ROUNDING` with a floating-point receiver or sender (HRCDRHCDIR8R), `DE-EDIT` (HRCDRHCDIR2K), `NATIVE"EBCDIC"` alone, `ODOOSVS` and `IDENTIFIERLEN"30"`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` and `REMAINDER` behind the first statement, and a mixed `RETRYLOCK`.
+- What a page gives a result for and is refused here is a `defect` in the table: `NATIVE"EBCDIC"` alone, `ODOOSVS` and `IDENTIFIERLEN"30"`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` and `REMAINDER` behind the first statement, and a mixed `RETRYLOCK`.
 - `RETURN-CODE` has 4 bytes without `RTNCODE-SIZE`, as with `NOP64`. `P64` is not the default here on any system.
 - The rows with the state `defect` are what differs from the page.
 - `BINLIT"NUMERIC"`, the default (GUID-9B910ADC, VC 11.0 ja), `ACUSYNC` (GUID-363C40C7, VC 11.0 ja) and `CURRENT-DATE` as `DDMMYY` or, by default, `MMDDYY` (HRCDRHCDIR2C, VC 11.0 ja): the page gives the result, and it is refused here, so `defect`.

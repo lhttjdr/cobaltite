@@ -98,6 +98,11 @@ since."VC-11.0" = false
 "dialect-rm-came-with-2.3-u1" = "which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express"
 "filetype-21-came-with-2.2-u2" = "which came with Visual COBOL and Enterprise Developer 2.2 Update 2: the page of FILETYPE of 2.1 to 2.2 Update 1 (HRCDRHCDIR37 of Enterprise Developer) has 12 to 255 as reserved, and those of the products before it (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1) do not have it either"
 "indd-came-with-object-cobol-4.1" = "which came with Object COBOL 4.1: the list of the directives of COBOL 3.2 (System Reference, Volume 2, Appendix E, as HP printed it for MPE/iX 5.0) has only SYSIN, and no book of the directives of the levels before 10 is here"
+"fp-rounding-came-with-level-12" = "which came with level 12: the pages of FP-ROUNDING up to level 11 have only VSC2 and OSVS (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1); those of REUZE Developer 6.0d (rhcdir8r) and Enterprise Developer 2.1 (HRCDRHCDIR8R) have ENTCOBOL, MVS and OS390 as well"
+"fp-rounding-cob370-came-with-level-11" = "which came with level 11: the lists of the dialects in the books of Server Express 1.0 to 4.0 SP2 (cyadir) and Net Express 3.0 (mcdire) set it for COBOL370, and the book of Object COBOL 4.1 (cyadir) has only VSC2 and OSVS"
+"fp-rounding-cob370-up-to-4.0" = "which is its name up to Visual COBOL and Enterprise Developer 4.0 only (HRCDRHCDIR8R of 2.1 to 4.0): from 5.0 on it is COBOL370"
+"fp-rounding-cobol370-came-with-5.0" = "which came with Visual COBOL and Enterprise Developer 5.0: the page of FP-ROUNDING of 2.1 to 4.0 (HRCDRHCDIR8R) and the lists of the dialects from level 11 on (cyadir of Server Express 1.0 to 4.0 SP2) name it COB370"
+"fp-rounding-iso2002-came-with-2.2-u2" = "which came with Visual COBOL and Enterprise Developer 2.2 Update 2: the page of FP-ROUNDING of 2.1 to 2.2 Update 1 (HRCDRHCDIR8R of Enterprise Developer 2.1, 2.2 and 2.2 Update 1) does not have it, nor have those before it"
 "intlevel-not-in-set" = "its page does not let it be in $SET (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1, cyadir of Server Express 1.0 to 5.1)"
 "intlevel-not-in-set-and-ignored" = "its page does not let it be in $SET, and has every value but \"7\" ignored (HRCDRHCDIR3T of Enterprise Developer 2.2 Update 2 to 2.3 Update 2 and of Visual COBOL 2.3 Update 2)"
 "no-sourcetabstop-came-with-2.3-u1" = 'which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP"number", as those of the products before it have'
@@ -1965,7 +1970,33 @@ page = "HRCDRHCDIR8R"
 set = "any"
 
 [[FP-ROUNDING.form]]
-value = ["COBOL370", "ENTCOBOL", "MVS", "OS390", "VSC2"]
+value = "VSC2"
+setting = { "rounds_after_floating" = "both" }
+
+# By the pages HRCDRHCDIR8R, rhcdir8r of REUZE Developer 6.0d, and cyadir up to level 11, which has VSC2 and OSVS only. So
+# has cyadir of level 12 (Server Express 4.0 SP2 and 5.1), but for PERFORM-TYPE and RECMODE the pages rhcdir53 and rhcdir5h
+# of the same books have more values than it, and their rhcdir8r is not here: these values are taken there. COB370 is in the lists
+# of the dialects of all books of level 11 and 12 (cyadir of Server Express, mcdire of Net Express 3.0 and 3.1), for COBOL370.
+[[FP-ROUNDING.form]]
+value = ["ENTCOBOL", "MVS", "OS390"]
+has = false
+why = "fp-rounding-came-with-level-12"
+since."level 12" = { has = true }
+setting = { "rounds_after_floating" = "both" }
+
+[[FP-ROUNDING.form]]
+value = "COB370"
+has = false
+why = "fp-rounding-cob370-came-with-level-11"
+since."level 11" = { has = true }
+since."VC-5.0" = { has = false, why = "fp-rounding-cob370-up-to-4.0" }
+setting = { "rounds_after_floating" = "both" }
+
+[[FP-ROUNDING.form]]
+value = "COBOL370"
+has = false
+why = "fp-rounding-cobol370-came-with-5.0"
+since."VC-5.0" = { has = true }
 setting = { "rounds_after_floating" = "both" }
 
 [[FP-ROUNDING.form]]
@@ -1974,6 +2005,9 @@ setting = { "rounds_after_floating" = "sending" }
 
 [[FP-ROUNDING.form]]
 value = "ISO2002"
+has = false
+why = "fp-rounding-iso2002-came-with-2.2-u2"
+since."VC-2.2-U2" = { has = true }
 setting = { "rounds_after_floating" = "none" }
 
 [[FP-ROUNDING.form]]
@@ -5637,15 +5671,21 @@ any = true
 refused = "as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"
 
 [DEEDIT]
+page = "HRCDRHCDIR2K"
+set = "any"
 
 [[DEEDIT.form]]
 value = "2"
-nothing = true
+setting = { "de_edit_ignores_picture" = false }
+
+# Of a sending item whose characters are all digits. Others are the point UDI033, where they are moved.
+[[DEEDIT.form]]
+value = "1"
+setting = { "de_edit_ignores_picture" = true }
 
 [[DEEDIT.form]]
 any = true
-unsettled = "UDI033"
-unsettled-why = "as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"
+refused = 'as its value is "1" or "2" (HRCDRHCDIR2K)'
 
 [OLDREADINTO]
 

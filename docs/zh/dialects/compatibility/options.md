@@ -129,7 +129,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `CURRENT-DATE` | HRCDRHCDIR2C | 不带值、`"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
 | `DBCS` | HRCDRHCDIR2I | 不带值 |
-| `DE-EDIT` | HRCDRHCDIR2K | 不带值、`"1"`、`"3"` |
+| `DE-EDIT` | HRCDRHCDIR2K | 不带值，以及 `"1"` 和 `"2"` 以外的值；`"1"` 用于不全是数字的内容时（[option-effects.md](option-effects.md)） |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `"0"` 和 `"1024"` 以外的所有数；2.1 之前的 `"1024"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"20"`、`"22"` 及以上；2.2 Update 2 之前以及文件带 `FILE STATUS` 时的 `"21"`（[execution.md](execution.md#micro-focus-的文件处理器配置)） |

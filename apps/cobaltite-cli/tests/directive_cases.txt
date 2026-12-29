@@ -1020,7 +1020,7 @@ goback.
 S
 999
 === mdr-065 FP-ROUNDING"VSC2": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"vsc2"
 identification division.
 program-id. M.
@@ -1039,7 +1039,7 @@ goback.
 009
 008
 === mdr-066 FP-ROUNDING"COBOL370": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"cobol370"
 identification division.
 program-id. M.
@@ -1058,7 +1058,7 @@ goback.
 009
 008
 === mdr-067 FP-ROUNDING"ENTCOBOL": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"entcobol"
 identification division.
 program-id. M.
@@ -1077,7 +1077,7 @@ goback.
 009
 008
 === mdr-068 FP-ROUNDING"MVS": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"mvs"
 identification division.
 program-id. M.
@@ -1096,7 +1096,7 @@ goback.
 009
 008
 === mdr-069 FP-ROUNDING"OS390": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"os390"
 identification division.
 program-id. M.
@@ -1115,7 +1115,7 @@ goback.
 009
 008
 === mdr-070 FP-ROUNDING"OSVS": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"osvs"
 identification division.
 program-id. M.
@@ -1134,7 +1134,7 @@ goback.
 008
 008
 === mdr-071 FP-ROUNDING"ISO2002": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"iso2002"
 identification division.
 program-id. M.
@@ -1153,7 +1153,7 @@ goback.
 008
 007
 === mdr-072 NOFP-ROUNDING: a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nofp-rounding
 identification division.
 program-id. M.
@@ -5735,7 +5735,7 @@ S1
 T1
 --- told not RECURSIVE
 === mdr-272 DE-EDIT"1" (HRCDRHCDIR2K)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set de-edit"1"
 identification division.
 program-id. M.
@@ -5765,7 +5765,7 @@ goback.
 --- out
 00034
 === mdr-274 DE-EDIT changes in the code (HRCDRHCDIR2K)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -9557,3 +9557,542 @@ d. display "D".
 --- release SX-2.2
 --- told which came with level 12
 --- out
+=== mdv-001 FP-ROUNDING"VSC2": COMPUTE of a constant into a COMP-1 item, which is shown (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+$set fp-rounding"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+compute n f = 7.7 + 1
+display n
+display f
+goback.
+--- out
+009
+ .86999998E 01
+=== mdv-004 FP-ROUNDING"VSC2": ROUNDED on one of two receivers beside a floating one (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+$set fp-rounding"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+01 m pic 999.
+procedure division.
+compute n rounded m f = 7.7 + 1
+display n m
+goback.
+--- out
+009009
+=== mdv-050 NOFP-ROUNDING: ROUNDED on one of two receivers beside a floating one (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+$set nofp-rounding
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+01 m pic 999.
+procedure division.
+compute n m rounded f = 7.7 + 1
+display n m
+goback.
+--- out
+008009
+=== mdv-051 FP-ROUNDING changes in the code: a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+compute n f = 7.7 + 1
+display n
+$set fp-rounding"vsc2"
+compute n f = 7.7 + 1
+display n
+goback.
+--- out
+008
+009
+=== mdv-052 FP-ROUNDING"VSC2": the rounded result is too large, with ON SIZE ERROR (HRCDRHCDIR8R HRLHLHPDF60TU903)
+--- status 0 run yes compiled yes java yes
+$set fp-rounding"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999 value 5.
+01 f comp-1.
+procedure division.
+compute n f = 999.6 on size error display "E" end-compute
+display n
+display f
+goback.
+--- out
+E
+005
+ .99959998E 03
+=== mdv-053 FP-ROUNDING"VSC2": the rounded result is too large, without ON SIZE ERROR (HRCDRHCDIR8R HRLHLHPDF60TU902)
+--- status stops run yes compiled yes java yes
+$set fp-rounding"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999 value 5.
+01 f comp-1.
+procedure division.
+display "S"
+compute n f = 999.6
+display "T"
+goback.
+--- out
+S
+--- told size
+=== mdv-054 NOFP-ROUNDING: the cut result is not too large (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+$set nofp-rounding
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999 value 5.
+01 f comp-1.
+procedure division.
+compute n f = 999.6 on size error display "E" end-compute
+display n
+goback.
+--- out
+999
+=== mdv-055 FP-ROUNDING changes in the code: ADD with a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+add 7.7 1 giving n f
+display n
+$set fp-rounding"vsc2"
+add 7.7 1 giving n f
+display n
+goback.
+--- out
+008
+009
+=== mdv-056 FP-ROUNDING changes in the code: SUBTRACT with a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+subtract 1 from 9.7 giving n f
+display n
+$set fp-rounding"vsc2"
+subtract 1 from 9.7 giving n f
+display n
+goback.
+--- out
+008
+009
+=== mdv-057 FP-ROUNDING changes in the code: MULTIPLY with a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+multiply 8.7 by 1 giving n f
+display n
+$set fp-rounding"vsc2"
+multiply 8.7 by 1 giving n f
+display n
+goback.
+--- out
+008
+009
+=== mdv-058 FP-ROUNDING changes in the code: DIVIDE with a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+divide 17.4 by 2 giving n f
+display n
+$set fp-rounding"vsc2"
+divide 17.4 by 2 giving n f
+display n
+goback.
+--- out
+008
+009
+=== mdv-041 a constant whose nearest number is not the cut one, into a COMP-1 item (HRLHLPDF603S005)
+--- status 1 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+display "S"
+compute n f = 0.2 + 1
+goback.
+--- out
+--- told UAR001
+=== mdv-042 a constant which COMP-1 stores alike in both ways (HRLHLPDF603S005 HRLHLHCLANU941)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f comp-1.
+procedure division.
+compute f = 7.7
+display f
+goback.
+--- out
+ .76999998E 01
+=== mdv-042b the same constant into a COMP-2 item, where the two ways differ (HRLHLPDF603S005 HRLHLHCLANU941)
+--- status 1 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f comp-2.
+procedure division.
+display "S"
+compute f = 7.7
+goback.
+--- out
+--- told UAR001
+=== mdv-043 integers by their pictures into COMP-1 and COMP-2 items (HRLHLHCLANU941)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+01 b pic 9(3) value 45.
+01 c pic s9(7) value -1234567.
+01 d pic 9(7) value 7654321.
+01 f comp-1.
+01 g comp-2.
+procedure division.
+compute f = a * b + 7
+display f
+multiply c by d giving g
+display g
+goback.
+--- out
+ .55420000E 04
+-.944977211400700000E 13
+=== mdv-044 a value with decimals into a COMP-1 item, which is only moved to integers (HRLHLHCLANU941)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v99 value 1.10.
+01 q pic 9(3) value 7.
+01 f comp-1.
+01 i pic 9(4).
+01 k pic s9(5) comp-3.
+procedure division.
+compute f = a * q + 0.01
+move f to i k
+display i
+move 1 to a
+compute f = a * q
+move f to i
+display i
+goback.
+--- out
+0007
+0007
+=== mdv-045 a value with decimals into a COMP-1 item, which is moved to an item with decimals (HRLHLHCLANU941)
+--- status 1 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v99 value 1.10.
+01 f comp-1.
+01 i pic 9v9.
+procedure division.
+display "S"
+compute f = a * 1
+move f to i
+display i
+goback.
+--- out
+--- told UAR001
+=== mdv-067 DE-EDIT"1": the integer is moved to shorter, longer, COMP and COMP-3 items (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 909v99 value "30456".
+01 b pic 9(3).
+01 c pic 9(7).
+01 d pic 9(7) comp.
+01 e pic 9(7) comp-3.
+procedure division.
+move a to b c d e
+display b "/" c "/" d "/" e
+goback.
+--- out
+456/0030456/0030456/0030456
+=== mdv-009 DE-EDIT"1": the integer is moved to items with a sign, decimals and editing (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 909v99 value "30456".
+01 b pic s9(5) sign trailing separate.
+01 c pic 9(5)v99.
+01 d pic zz,zz9.
+procedure division.
+move a to b c d
+display b "/" c "/" d
+goback.
+--- out
+30456+/3045600/30,456
+=== mdv-068 DE-EDIT"1": Z which holds digits only (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z(5).
+01 b pic 9(5).
+procedure division.
+move 12345 to a
+move a to b
+display b
+goback.
+--- out
+12345
+=== mdv-069 DE-EDIT"1": a leading space is no digit (HRCDRHCDIR2K)
+--- status stops run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z(5).
+01 b pic 9(5) value 7.
+procedure division.
+move 123 to a
+display "[" a "]"
+move a to b
+display b
+goback.
+--- out
+[  123]
+--- told UDI033
+=== mdv-069b DE-EDIT"1": a leading asterisk is no digit (HRCDRHCDIR2K)
+--- status stops run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic *(5).
+01 b pic 9(5) value 7.
+procedure division.
+move 123 to a
+display "[" a "]"
+move a to b
+display b
+goback.
+--- out
+[**123]
+--- told UDI033
+=== mdv-007 DE-EDIT"2" for one MOVE between two $SET, the remedy for contents which are not all digits (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z(5).
+01 b pic 9(5).
+procedure division.
+move 123 to a
+$set de-edit"2"
+move a to b
+$set de-edit"1"
+display b
+move 12345 to a
+move a to b
+display b
+goback.
+--- out
+00123
+12345
+=== mdv-008 DE-EDIT"1": a picture with a comma is never all digits (HRCDRHCDIR2K)
+--- status 1 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z,zz9.
+01 b pic 9(5).
+procedure division.
+display "S"
+move a to b
+goback.
+--- out
+--- told UDI033
+=== mdv-010 DE-EDIT"1": the spaces of BLANK WHEN ZERO are no digits (HRCDRHCDIR2K)
+--- status stops run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) blank when zero.
+01 b pic 9(3).
+procedure division.
+move 7 to a
+move a to b
+display b
+move 0 to a
+move a to b
+display "T"
+goback.
+--- out
+007
+--- told UDI033
+=== mdv-070 DE-EDIT"1": MOVE CORRESPONDING (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 a pic 909v99 value "30456".
+01 h.
+ 05 a pic 9(5).
+procedure division.
+move corresponding g to h
+display h
+goback.
+--- out
+30456
+=== mdv-070b DE-EDIT"1": READ INTO (HRCDRHCDIR2K HRLHLHPDFB02)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic 909v99.
+working-storage section.
+01 w pic 909v99 value "30456".
+01 b pic 9(5).
+procedure division.
+open output f
+write r from w
+close f
+$set de-edit"1"
+open input f
+read f into b end-read
+close f
+display b
+goback.
+--- out
+30456
+=== mdv-070c DE-EDIT"1": READ INTO from a file of LINE SEQUENTIAL (HRCDRHCDIR2K HRLHLHPDFB02)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization line sequential.
+data division.
+file section.
+fd f.
+01 r pic 909v99.
+working-storage section.
+01 w pic 909v99 value "30456".
+01 b pic 9(5).
+procedure division.
+open output f
+write r from w
+close f
+$set de-edit"1"
+open input f
+read f into b end-read
+close f
+display b
+goback.
+--- out
+30456
+=== mdv-071 DE-EDIT"1": INITIALIZE REPLACING NUMERIC DATA BY an edited item (HRCDRHCDIR2K HRLHLHPDF90B)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 909v99 value "30456".
+01 b pic 9(5).
+procedure division.
+initialize b replacing numeric data by a
+display b
+goback.
+--- out
+30456
+=== mdv-072 DE-EDIT"1": the characters go to alphanumeric items, whatever they are (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 a pic z(3).
+01 x pic x(3).
+01 y pic x(3).
+procedure division.
+move 7 to a
+move a to x
+move g to y
+display "[" x "][" y "]"
+goback.
+--- out
+[  7][  7]

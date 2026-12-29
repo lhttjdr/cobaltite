@@ -101,13 +101,16 @@ not supported: IS-PAID, a boolean data item after the variable-length table ITEM
 
 ## Values which came with a later version
 
-**A program is affected if a version is set which is older than the value.** `dialect = "mf"` or `--dialect MF`, without a version, takes all of these values.
+**A program is affected if a version is set which is older than the value.** `dialect = "mf"` or `--dialect MF`, without a version, takes all values of this table.
 
 | Value | Taken from | In an earlier version |
 | --- | --- | --- |
 | `SSRANGE"3"` | 3.0 (level 19), which brought it | refused |
 | `SSRANGE"2"` | 3.0 (level 19) | refused, or accepted as `UDI073` |
 | `COMP-6"3"` | 2.2 Update 2, and level 18 | refused, or accepted as `UDI074` |
+| `FP-ROUNDING"COBOL370"` | 5.0 (level 20) | refused: up to 4.0 its name is `"COB370"` |
+| `FP-ROUNDING"ISO2002"` | 2.2 Update 2 (level 18) | refused: leave the directive out, which has the same effect |
+| `FP-ROUNDING"ENTCOBOL"`, `"MVS"`, `"OS390"` | level 12 | refused: write `"VSC2"`, which rounds the same |
 
 This program is refused, as `SSRANGE"3"` came after 2.3 Update 2:
 
@@ -165,6 +168,28 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   If the point is accepted, nothing promises that a Micro Focus compiler of that version takes the value.
+
+**`FP-ROUNDING"COB370"` is taken from level 11 to 4.0 only.** From 5.0 on, and without a version, it is refused, as the page of the directive has `"COBOL370"` instead (HRCDRHCDIR8R). This program is refused:
+
+```cobol
+      $SET FP-ROUNDING"COB370"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ROUND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION.
+           COMPUTE N = +7.6E0
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ROUND.cbl
+```
+
+- **With 5.0 or later,** write `FP-ROUNDING"COBOL370"`. The program then shows `008`.
+- **With 2.1 to 4.0,** keep the name and set the version, as `--dialect MF:VC-4.0 --rules MF`. The result is the same.
 
 ## COBDIR with several folders
 

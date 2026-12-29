@@ -742,6 +742,48 @@ fn values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21() {
     assert!(code != Some(0) && format!("{out}{errors}").contains("X(1:0) is not within its 5 characters"), "{code:?} {out} {errors}");
 }
 
+/// FP-ROUNDING by version (HRCDRHCDIR8R): COB370 is COBOL370 from 5.0 on, and ISO2002 came with 2.2 Update 2. Each program which
+/// the page has refused runs with the other name at the same version, and with the same name at the other one.
+#[test]
+fn fp_rounding_by_version_hrcdrhcdir8r() {
+    let f = Folder::new("fp-rounding");
+    let program = starting("      $SET FP-ROUNDING\"COB370\"\n");
+    let with = |value: &str| f.write("ROUND.cbl", &changed(&program, "\"COB370\"", &format!("\"{value}\"")));
+    let command = starting("cobaltite run --dialect MF ROUND.cbl");
+    let at = |version: &str| changed(command.trim(), "MF ", &format!("{version} --rules MF "));
+    let message = |value: &str| format!("the option FP-ROUNDING\"{value}\", which ");
+    let (old, new) = (quoted_in_text("FP-ROUNDING\"COB370\""), quoted_in_text("FP-ROUNDING\"COBOL370\""));
+    assert!(old.contains("COB370") && new.contains("COBOL370"));
+
+    with("COB370");
+    f.tells(command.trim(), &message("COB370"));
+    f.tells(&at("MF:VC-5.0"), &message("COB370"));
+    for version in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-4.0"] {
+        f.shows(&at(version), "008");
+    }
+    with("COBOL370");
+    f.shows(command.trim(), "008");
+    f.shows(&at("MF:VC-5.0"), "008");
+    f.tells(&at("MF:VC-4.0"), &message("COBOL370"));
+    with("ISO2002");
+    f.tells(&at("MF:VC-2.2-U1"), &message("ISO2002"));
+    f.shows(&at("MF:VC-2.2-U2"), "007");
+    f.shows(command.trim(), "007");
+    // The values of level 12, and the one which rounds the same before it.
+    for value in ["ENTCOBOL", "MVS", "OS390"] {
+        with(value);
+        f.tells(&at("MF:LEVEL-11"), &message(value));
+        f.shows(&at("MF:LEVEL-12"), "008");
+    }
+    with(&quoted_in_text("\"VSC2\"").trim_matches('"'));
+    for version in ["MF:LEVEL-11", "MF:LEVEL-12"] {
+        f.shows(&at(version), "008");
+    }
+    // Without the directive the result is cut, as with ISO2002.
+    f.write("ROUND.cbl", &changed(&program, "      $SET FP-ROUNDING\"COB370\"\n", ""));
+    f.shows(&at("MF:VC-2.2-U1"), "007");
+}
+
 /// The same values from outside the source, in cobol.dir (HHBUCHCOMP09) and with --directives: SSRANGE"2" before 3.0 (UDI073,
 /// HRCDRHCDIR6Q) and COMP-6"3" before 2.2 Update 2 (UDI074, HRCDRHCDIR21, GUID-338E190E) are refused at the default and at
 /// `measured`, and taken with one warning at `unguaranteed`. SSRANGE"3" before 3.0 is refused at every level.
