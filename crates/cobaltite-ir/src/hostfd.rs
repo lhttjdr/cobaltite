@@ -375,7 +375,7 @@ pub fn end_files(program: &Program, end: &End) -> Vec<(FileId, String)> {
                 places.push(p);
             }
         }
-        End::Activate { .. } => places.extend(crate::undefined::call_uses(program, end)),
+        End::Activate { .. } => places.extend(crate::checks::defined(crate::undefined::call_uses(program, end))),
         End::Cics { .. } | End::Dli { .. } | End::Invoke(_) => places.extend(special_end_places(end).unwrap_or_default()),
         End::Leave { given, .. } | End::Stop { given } => places.extend(given.iter()),
     }

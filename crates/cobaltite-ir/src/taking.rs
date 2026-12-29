@@ -176,7 +176,7 @@ pub fn taken(caller: &Program, called: &Program, entry: Option<usize>, arguments
     }
     let nothing = || {
         let place = Place { size: 0, kind: Rc::new(Kind::Text), ..crate::lower::hidden("OMITTED", 0, 4) };
-        Argument { place, passing: Passing::Omitted, end: None, is_copy: false, null: false }
+        Argument { place, passing: Passing::Omitted, end: None, is_copy: false, null: false, below_01: false }
     };
     // Without an entry point of its own list the CALL has no more arguments than before.
     let last = match called.entry_parameters.is_empty() {

@@ -341,6 +341,7 @@ pub(crate) fn operands(operation: &Operation) -> Uses<'_> {
         | Operation::Alter { .. }
         | Operation::Open { .. }
         | Operation::Close { .. }
+        | Operation::DeleteFile { .. }
         | Operation::Read { .. }
         | Operation::Write { .. }
         | Operation::Print { .. }
