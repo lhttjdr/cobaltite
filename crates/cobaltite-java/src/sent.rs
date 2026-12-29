@@ -35,6 +35,8 @@ pub(crate) struct Sent<'a> {
     first: usize,
     text: Option<Text>,
     number: Option<Num>,
+    /// The variable with the bytes of a packed number, for items which get its unused half byte too (`unused_half.rs`).
+    packed: Option<String>,
     /// The variable with a number in floating point, as a place.
     float: Option<Operand>,
     /// [MF] Where it was when the MOVE started, for BYTE-MODE-MOVE to an item which starts within it: that moves what is
@@ -115,7 +117,7 @@ impl<'a> Translator<'a> {
             _ => None,
         };
         let zoned = self.zoned_area(from, to)?;
-        self.sent = Some(Sent { from, is_taken, first: self.method.lines.len(), text: None, number: None, float: None, place, distance: None, over: None });
+        self.sent = Some(Sent { from, is_taken, first: self.method.lines.len(), text: None, number: None, packed: None, float: None, place, distance: None, over: None });
         let sender = self.sender(from, &within)?;
         for (i, t) in to.iter().enumerate() {
             self.shares_late(i)?;
@@ -149,7 +151,7 @@ impl<'a> Translator<'a> {
     /// What starts within it is found by the check of shared storage.
     fn move_kept(&mut self, from: &'a Operand, to: &[Place]) -> Result<()> {
         let first = self.kept.as_ref().expect("it is kept").first;
-        let mut sent = Sent { from, is_taken: true, first, text: None, number: None, float: None, place: None, distance: None, over: None };
+        let mut sent = Sent { from, is_taken: true, first, text: None, number: None, packed: None, float: None, place: None, distance: None, over: None };
         for t in to {
             let before = self.method.lines.len();
             if let Some(guard) = self.zoned_move_guard(from, t, true)? {
@@ -365,6 +367,24 @@ impl<'a> Translator<'a> {
         let number = sent.number.clone();
         self.sent = Some(sent);
         Ok(number)
+    }
+
+    /// The bytes of the packed number `o`, which `bytes` reads: the variable with them, if `o` is what the MOVE sends and is taken before. `from`:
+    /// the first line which `bytes` needs.
+    pub(crate) fn sent_packed(&mut self, o: &Operand, bytes: String, from: usize) -> String {
+        let Some(mut sent) = self.sent.take_if(|s| s.is_taken && std::ptr::eq(s.from, o)) else { return bytes };
+        let name = match &sent.packed {
+            Some(name) => name.clone(),
+            None => {
+                let name = self.method.names.add("sent");
+                self.method.line(format!("String {name} = {bytes};"));
+                self.take_before(&mut sent, from);
+                sent.packed = Some(name.clone());
+                name
+            }
+        };
+        self.sent = Some(sent);
+        name
     }
 
     /// Puts the lines from `from` on, which take what is sent, before the first item gets it.
