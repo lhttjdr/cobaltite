@@ -25,7 +25,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 | `BY VALUE` | 二进制数据项、`COMP-1`、`COMP-2`、单个字符（包括国家字符）、`LENGTH OF`、最多 9 位的整数作为 4 字节、浮点字面量作为 `COMP-2` | 任何数字，作为去掉小数点的 8 字节整数：-1.25 传递为 -125。对 `COMP-3` 和 `DISPLAY` 数据项，只使用其中的最后 4 个字节。`COMP-1` 和 `COMP-2` 按原样传递。其他任何数据项按 `BY CONTENT` 传递 |
 | 形参 | 同样为 `BY VALUE`，大小和种类相同 | 同样为 `BY VALUE`，且为 `COMP-5`（可以更短），或相同的 `COMP-1` 或 `COMP-2` |
 | `BY REFERENCE` 或 `BY CONTENT` 的数值字面量 | 拒绝 | 4 字节的 `COMP-5` 数据项，有小数或更大时为 8 字节 |
-| `CALL ... RETURNING` | 另一程序头部中 `RETURNING` 之后的数据项，其描述须相同 | 另一程序的 `RETURN-CODE` |
+| `CALL ... RETURNING` | 另一程序头部中 `RETURNING` 之后的数据项，其描述须相同。它按 `MOVE` 的规则返回（Enterprise COBOL 6.5，第 332 页），所以编辑数据项会再编辑一次 | 另一程序的 `RETURN-CODE` |
 | 程序改变了该数据项的下标时 | 程序返回时下标所指的元素：值按 `MOVE` 的规则传送，下标和长度 “evaluated immediately before the data is moved into that receiving field”（Enterprise COBOL 6.4 Language Reference 第 323 页和第 401 页） | 程序返回时下标所指的元素 |
 | 头部中的 `RETURNING` | 在被调用且非嵌套的程序中 | 拒绝：cobc 不为该数据项分配存储，使用它会导致崩溃 |
 
@@ -562,7 +562,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 
 GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`，以及与不带该选项相同的 `default`），就是 3.2 的 `cobc --list-reserved` 在使用它们时给出的单词，不含它所说的上下文相关的单词。不支持自己文件中的列表。`[names.words]` 修改列表中的单词。GnuCOBOL 保留而这些列表不保留的单词，在源程序声明它之处是名称；作为关键字使用时，严格模式会报告它，因为此时 cobc 什么都编译不了。带 `OVERRIDE` 的 `$SET` 所释放的单词在那里不予考虑。`names.reserved-words` 对其他方言会被拒绝，`[names.words]` 则对 GnuCOBOL 和 Micro Focus 以外的方言会被拒绝；Micro Focus 也用指令改变其保留字（参见[源程序中的选项](options.md#源程序中的选项)）。
 
-使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。`check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样。
+使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。`check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样；后者只有 `--dialect MF` 会执行。
 
 不带选项时，cobc 3.2 还会做以下事情，我们在 `--dialect GC` 下也这样做：
 
@@ -576,6 +576,10 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 ## Micro Focus 中不存在的文件
 
 使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，两者都给出 35，由 `RM` 设定该指令时也一样（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
+
+## 文件未打开时长度无效的记录
+
+记录长度无效，同时文件没有为该语句打开，或 `REWRITE` 之前没有读过记录时，`WRITE` 或 `REWRITE` 有两种可能的状态。在 GnuCOBOL 中取文件的状态 48、49 或 43，与 `cobc` 3.2 相同。在其他所有方言中这是点 `UFI056`，默认在该语句处拒绝；`unguaranteed` 与 GnuCOBOL 相同（[evidence](../../../evidence/README.md#state-before-length)）。
 
 ## IBM 中文件的环境变量
 
@@ -1256,9 +1260,10 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `PIC U` | ✘ 拒绝并给出其三种形式的页码（IBM：总是 UTF-8，参见[那里](#其他方言的国家字符和-dbcs-数据项)）；Micro Focus 从 6.0（级别 21）起给出其页码拒绝，低于该级别则作为该版本没有的内容拒绝，参见[那里](national-dbcs.md#utf-8-items-of-micro-focus) |
 | `PIC X` 和 `PIC U` 的 `DYNAMIC LENGTH` | ✘ 在所有方言中拒绝，并给出页码：这种数据项的长度在运行时变化，从零到它的 `LIMIT`，包含它的组项也是如此（IBM：Enterprise COBOL 6.4 Language Reference，pp. 177、195–196；Micro Focus：Visual COBOL 7.0 到 12.0 的 GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60，22.5.1，p. 435；其他：ISO/IEC 1989:2014，13.18.19）。它们没有布局，`check` 报告 `check.layout.length`。cobc 3.2 没有这个子句（任何 `-std` 都是语法错误）。测试：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
-| Micro Focus 的下标，`BOUND`、`NOBOUND` 和 `BOUNDOPT` | ✔ 按整个表检查，或直到记录或参数的末尾（[哪些程序受影响](../../using/table-bounds.md)）；Java 只支持 `BOUNDOPT` 忽略的数字 |
+| Micro Focus 的下标，`BOUND`、`NOBOUND` 和 `BOUNDOPT` | ✔ 按整个表检查，或直到记录或参数的末尾（[哪些程序受影响](../../using/table-bounds.md)）；在 Java 中，使用 `BOUND` 而表是 Java 数组时，以及在函数中与 `ALL` 并用时，尚不支持 |
 | 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ 值从 `OCCURS` 的第一个数到第二个数；Micro Focus 对 `1 TO` 还允许 0，GnuCOBOL 允许从 0 起的任何值。其他值使运行结束；从 0 起的较小的值可以接受（`URR060`）（[哪些程序受影响](../../using/occurs-count.md)）。`LINKAGE SECTION` 之外的表，如果其个数是含有该表的组，则在运行之前被拒绝，即使没有语句使用它：`A is not an integer`（HRLHLHPDF40F） |
-| 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。对使用 `NOODOSLIDE` 的 Micro Focus，记录中表之后还有内容时，含有该表的每个组项都具有所有出现（HRLHLHPDF40F，[哪些程序受影响](../../using/occurs-count.md)），位于另一个可变长表中的可变长表则需要 `ODOSLIDE`。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |
+| 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。对使用 `NOODOSLIDE` 的 Micro Focus，记录中表之后还有内容时，含有该表的每个组项都具有所有出现（HRLHLHPDF40F，[哪些程序受影响](../../using/occurs-count.md)），位于另一个可变长表中的可变长表则需要 `ODOSLIDE`。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误。如果表的个数位于外层表的同一个元素中，并且有语句使用它，则在运行之前被拒绝（Micro Focus 为使用 `ODOSLIDE` 时）：`N cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON`（Enterprise COBOL 6.4 Language Reference，PDF 第 233 页；HRLHLHPDF40F）。对 IBM 和 RM，任何表的元素都不能作为个数；对 GnuCOBOL，带下标的元素不能作为个数：`N(2) cannot have a number of occurrences, as it is an element of a table`（RM/COBOL 12 Language Reference，消息 0438，PDF 第 527 页）。cobc 3.2 在 `-std=ibm`、`mf` 和 `rm` 下接受位于同一个元素中且不带下标的个数；Cobaltite 尚未支持 |
+| `OCCURS UNBOUNDED` | ◐ 适用于 Micro Focus 3.0 及以后（HRLHLHPDF40F）、IBM 5.1 及以后（Enterprise COBOL 6.5 Language Reference，第 208–210 页）和 GnuCOBOL（实测），用 `run`、`compile` 和 `java`（[指南](../../using/occurs-unbounded.md)）：在 `LINKAGE SECTION` 中，作为参数或通过 `SET ADDRESS OF`。存储是实参或该地址的存储，超出它时运行结束。按手册页，不能用于 `BY CONTENT`、`RETURNING` 之后、`ALLOCATE` 和 `JSON PARSE`，也不能作为 `LENGTH`（对 IBM 还有 `BYTE-LENGTH`）以外的函数的参数。尚不支持而拒绝的：位于另一个表中的这种表、对该组项的 `INITIALIZE` 和 `XML PARSE`；在 Java 中还有一个记录中的两个这种表、对这种表的 `SORT`、字符函数中的下标 `ALL`、使用 `SSRANGE"3"` 时长度可能为 0 的部分、方法和 `INVOKE`。对 Micro Focus，表之后还有内容时需要 `ODOSLIDE`；出现次数在其中的组项只有在接受 `URR069` 这一点时才能作为接收项：它应取最大长度，而它没有最大长度（[`types.unbounded-receiver`](../../execution/semantic-rules.md)） |
 | `GLOBAL` 数据、文件和说明性过程 | ✔ |
 | `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE` |
 | `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们（[如何共享路径](#同一路径上打开的两个-micro-focus-文件)可以不同），且含有其名称、键和长度的数据项也是 `EXTERNAL` |

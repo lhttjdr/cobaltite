@@ -22,13 +22,16 @@
 - [Java 中的调用](using/java-calls.md)：哪些程序重新翻译成 Java 后结果会不同，调用被拒绝时应该修改什么。
 - [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。
 - [返回的值](using/returning.md)：为什么 `CALL` 或 `INVOKE` 的 `RETURNING` 或 `GIVING` 之后的数据项或 `RETURN-CODE` 与较早的版本不同，以及应该怎样写。
-- [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语被拒绝时，应该改写成什么。
+- [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语或 `OPERATOR-ID` 被拒绝时，应该改写成什么。
 - [控制流](using/control-flow.md)：Micro Focus 的 `PERFORM`、`NOT` 或 `SET … TO TRUE` 结果出乎意料或使运行停止时，应该修改什么。
 - [`WITH DATA`](using/with-data.md)：Micro Focus 中名字带数字的类，结果为什么与旧版不同，或者为什么现在可以执行。
+- [move](using/move.md)：GnuCOBOL 中对多个项的 `MOVE` 为什么与旧版的值不同，以及该怎么做。
 - [numbers](using/numbers.md)：Micro Focus 的程序在数字的 `MOVE` 或比较处停止、在运行之前被拒绝或得到零时，应该修改或设置什么。
+- [floating-moves](using/floating-moves.md)：Micro Focus 的 `COMP-1` 或 `COMP-2` 项的 `MOVE` 为什么把 8.7 变成 8.6，以及应该怎样写。
 - [literals](using/literals.md)：Micro Focus 的程序因数据项 `O` 紧挨着字面量而停止时，应该修改什么。
 - [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。
 - [strings and functions](using/strings-functions.md)：Micro Focus 的函数或字符串语句被拒绝或使程序停止时，应该修改什么。
+- [other results](using/other-results.md)：哪些程序计算、写出或显示的内容与早期 Cobaltite 不同，以及应该怎么做。
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么。
 - [指令与结果](using/directive-results.md)：Micro Focus 的哪些程序因指令而得到与旧版 Cobaltite 不同的结果，以及应该怎么做。
 - [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
@@ -41,6 +44,7 @@
 - [未使用的值](using/unused-values.md)：`check` 和 `lint` 对它们的提示为什么与旧版不同。
 - [对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`](using/initialize-depending.md)：哪些方言拒绝它、其他方言设置多少次出现，以及应写什么或设置什么。
 - [程序在带 `OCCURS DEPENDING ON` 的表处停止](using/occurs-count.md)：每种方言允许哪些出现次数、含该表的组项有多长，以及应写什么或设置什么。
+- [没有最大次数的表，`OCCURS UNBOUNDED`](using/occurs-unbounded.md)：哪些方言有它、怎样给它存储区，以及被拒绝时应写什么。
 - [程序在对文件的 `SORT` 或 `MERGE` 处停止](using/sort-files.md)：它们不能写在哪里、`USING` 或 `GIVING` 的文件出错时会怎样，以及应写什么。
 - [Micro Focus：下标超出表的范围](using/table-bounds.md)：`BOUND`、`NOBOUND` 和 `BOUNDOPT` 的作用，以及哪些程序现在会继续执行。
 - [翻译成 Java 的程序中的 `GO TO`](using/java-go-to.md)：为什么翻译后的程序会在旧版 Java 代码结束的地方继续执行。

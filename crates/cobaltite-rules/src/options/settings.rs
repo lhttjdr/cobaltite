@@ -253,6 +253,9 @@ pub struct Settings {
     /// characters are not valid stops the program, as the page tells only that it is like the
     /// mainframe for "a subset" of such moves (HRCDRHCDIR8U). Valid numbers are moved as without it.
     pub host_num_move: bool,
+    /// DE-EDIT"1" of Micro Focus: a MOVE from a numeric-edited item to a number or another such item takes its digits as they
+    /// stand, not by its picture (HRCDRHCDIR2K).
+    pub de_edit_ignores_picture: bool,
     /// HOST-NUMCOMPARE of Micro Focus: the same for comparisons of such items (HRCDRHCDIR8T).
     pub host_num_compare: bool,
     /// SPZERO of Micro Focus, at this place of the source: a space in a numeric item of USAGE DISPLAY is the digit 0 where a
@@ -694,6 +697,8 @@ pub(crate) enum Effect {
     FoldCallNames(bool),
     FoldCallNamesToLower,
     HostNumMove(bool),
+    /// DE-EDIT"1", and DE-EDIT"2".
+    DeEditIgnoresPicture(bool),
     HostNumCompare(bool),
     /// SPZERO or NOSPZERO.
     SpacesZero(bool),
@@ -887,6 +892,7 @@ impl Settings {
             acu: false,
             displays_on_crt: false,
             host_num_move: false,
+            de_edit_ignores_picture: false,
             host_num_compare: false,
             spaces_zero: false,
             constants_in_normal_order: false,
@@ -1490,6 +1496,7 @@ impl Settings {
             Effect::FoldCallNames(folds) => (self.folds_call_names, self.folds_to_lower) = (folds, false),
             Effect::FoldCallNamesToLower => (self.folds_call_names, self.folds_to_lower) = (true, true),
             Effect::HostNumMove(checks) => self.host_num_move = checks,
+            Effect::DeEditIgnoresPicture(ignores) => self.de_edit_ignores_picture = ignores,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::SpacesZero(on) => self.spaces_zero = on,
             Effect::ConstantsInNormalOrder(on) => self.constants_in_normal_order = on,

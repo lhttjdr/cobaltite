@@ -295,6 +295,9 @@ fn what_is_refused() {
         refused(&program("X", data, &section("M1"), "M1. PERFORM D1."), d, "as it is in a section with USE FOR DEBUGGING");
         refused(&program(MODE, data, &section("D1"), "M1. STOP RUN."), d, "D1 is in a section for debugging itself");
     }
+    // DEBUG-CONTENTS has the size of the longest item, which one with OCCURS UNBOUNDED does not have (HRLHLHPDF40F).
+    let linkage = "01 C PIC 9 VALUE 1.\nLINKAGE SECTION.\n01 L. 02 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON C.";
+    refused(&program(MODE, linkage, &section("L"), "M1. STOP RUN."), Dialect::GnuCobol, "not supported: USE FOR DEBUGGING ON L, which has OCCURS UNBOUNDED");
     // Only cobc lets others use it.
     let outside = program(MODE, data, &section("M1"), "M1. MOVE DEBUG-NAME TO C.");
     refused(&outside, Dialect::Ibm, "DEBUG-NAME");

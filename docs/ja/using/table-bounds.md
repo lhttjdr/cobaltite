@@ -8,7 +8,7 @@
 
 ## 影響を受けるプログラム
 
-方言は `MF` だけで、`run` と `compile` が対象です。`java` は今もこのような添え字のたびに、Java のメッセージ（`Index … out of bounds …`）で実行を終えます：まだ対応していません。ただし `NOBOUND` のときに `BOUNDOPT` が無視する桁は、同じように無視します。
+方言は `MF` だけで、`run` と `compile` が対象です。`java` も `NOBOUND` と `NOBOUNDOPT` を指定すると同じように動き、`NOBOUND` のときに `BOUNDOPT` が無視する桁も同じように無視します。`BOUND` のときも、レコードを文字として持つなら（下記）、同じように動きます。表が Java の配列なら、今も自分の範囲の外にある添え字のたびに、同じメッセージで実行を終えます：まだ対応していません。
 
 | プログラムの中 | 以前の版 | 現在 |
 | --- | --- | --- |
@@ -21,6 +21,8 @@
 - `B(1 4)` や `E(5)` のようにリテラルの添え字が自分の範囲の外にあると、どの設定でも実行の前に拒否します。
 - `NOBOUND` と `NOBOUNDOPT` を指定すると、グラフはこのような文に `unknown: ["subscript"]` を付け、`check` と `lint` はそのレコードのどの項目が使われないかを示しません。
 - `ODOSLIDE` を指定し、各反復の長さが変わる表は、以前と同じく添え字を一つずつ検査します。
+- `CALL` や `INVOKE` の `RETURNING` の後の項目も、ほかの場所と同じ規則です。その添え字で実行が終わるときは `CALL` の前に終わり、呼び出し先のプログラムは実行されません。
+- 関数で `ALL` と並ぶ添え字が自分の範囲の外にあると、`FUNCTION SUM(B(I ALL))` のように、Java はそこで実行を終えます：まだ対応していません。
 - 受け取り側の項目では、その位置の内容が変わります。`NOBOUND` では、それがレコードの別の項目のこともあります。
 
 マニュアル：`BOUND`（HRCDRHCDIR1H）、`BOUNDOPT`（HRCDRHCDIR1I）、`CHECK`（HRCDRHCDIR8E）、`SSRANGE`（HRCDRHCDIR6Q）。レコードの後に何があるかは書かれていないので、そこで実行が終わります。
@@ -65,6 +67,78 @@
 
 - `b(2 1)` である `4` を表示します。
 - `b(2 i)` にすると実行が終わります：`a subscript of B is 4, and has to be from 1 to 3`。
+
+それ自体が表であるレコードと、`LINKAGE SECTION` にある `OCCURS 1` の基本項目、`NOBOUND` と `NOBOUNDOPT` の場合：
+
+```cobol
+      $SET NOBOUND NOBOUNDOPT
+       identification division.
+       program-id. storage.
+       data division.
+       working-storage section.
+       01 r             occurs 2.
+          03 c          pic x occurs 3.
+       01 g             pic x(4) value "WXYZ".
+       01 i             pic 9 value 5.
+       procedure division.
+           move "ABC" to r(1).
+           move "DEF" to r(2).
+           display c(1 i).
+           call "given" using g i.
+           goback.
+       end program storage.
+       identification division.
+       program-id. given.
+       data division.
+       linkage section.
+       01 e             pic x occurs 1.
+       01 i             pic 9.
+       procedure division using e i.
+           subtract 2 from i.
+           display e(i).
+           goback.
+       end program given.
+```
+
+- まず `r(2)` の 2 文字目の `E` を、次に `g` が渡す 4 バイトの 3 番目の `Y` を表示します。
+- `subtract 2 from i.` の行がないと、`E` の後で実行が終わります：`E goes up to byte 5, but the program was called with something of 4 bytes`。
+
+## 変換した Java
+
+**以前の版が作った Java は、どの方言でも、何も伝えずに誤った要素で先へ進むことがあります。今の Java は `cobaltite run` と同じく、そこで実行を終えます。** もう一度変換し、ランタイムのクラス（`Cobol.java` など）をプログラムのクラスと一緒に置き換えてください。
+
+| プログラムにあるもの | 以前の版が作った Java | 今の Java |
+| --- | --- | --- |
+| 9 桁を超える添え字、位置、長さで、値が 2147483647 より大きいもの | 最後の 32 ビットだけを見る：4294967297 は 1 になる | 実行が終わる |
+| 9 桁を超える `OCCURS DEPENDING ON` の項目を、`JSON`、`XML`、`ALL` のある関数で使うもの | 同じ：4294967299 は 3 回の反復になる | 実行が終わる |
+| `CALL` や `INVOKE` の引数で、添え字が表の後を指すもの | 表の後の項目が渡される | 実行が終わる。Micro Focus では、最も外側の表の中にあるものは渡される（下記） |
+
+```cobol
+       identification division.
+       program-id. translated.
+       data division.
+       working-storage section.
+       01 t.
+          03 e        pic x occurs 3.
+          03 behind   pic x.
+       01 i           pic 9(10) value 4294967297.
+       procedure division.
+           move "ABCD" to t.
+           display e(i).
+           goback.
+```
+
+- 以前の版が作った Java は `A`、つまり `e(1)` を表示します。
+- 今は実行が終わります：`a subscript of E is 4294967297, and has to be from 1 to 3`。
+- プログラムの中でその数を直してください。以前の結果に戻す設定はありません。
+
+Micro Focus で `NOBOUND` と `NOBOUNDOPT` を指定すると、以前の版が作った Java は、表の外の添え字で実行を終えます。今の Java は `cobaltite run` と同じように動き、上の最初の例は `Y` を表示します。表の後にある受け取り側の項目では、その位置の内容が変わります。検査が必要なら `BOUND` を設定してください。
+
+Micro Focus で `BOUND` のとき、2 番目の例の `b(1 i)` のように、添え字が自分の範囲の外に出るが、最も外側の表の外には出ない場合：
+
+- 以前の版が作った Java は、そこで実行を終えます。今の Java は `run` や `compile` と同じく `4` を表示し、そのような要素を `CALL` にも渡します。そこにある受け取り側の項目では、その位置の内容が変わります。
+- そうなるのは、その例のように、Java がレコードを文字として持つ場合です：クラスに、それに対する型 `Cobol.Area` のフィールドがあります。
+- それ以外では表は Java の配列で、`PIC X` の項目の表ではよくそうなり、そこで実行が終わります：まだ対応していません。`b(2 1)` と書くか、両方の添え字を計算してください。
 
 ## 対処
 

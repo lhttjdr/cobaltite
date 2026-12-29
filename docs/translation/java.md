@@ -151,6 +151,7 @@ interpreter decides what is right, and the tests compare with it.
     INSPECT and TRIM compare or delimit; the message names the item, as the interpreter's does;
   - the SQL side finds those characters as unknown ranges, for the partial text with PART;
   - only the first program with parameters has these checks, so other programs translate as before.
+  Without a description the first program has none of its parameters: `main` says so in `argumentsGiven`, and the run ends at the statement or comparison which uses one, with `P is used, but the program was called without it` (HRLHLHPDF620S001). `ADDRESS OF` such a parameter is `NULL`, as it uses none of its bytes. Where the translation has no check, as in `STRING`, `main` refuses the run before the first statement, with `not supported in Java: P, which the program was called without, is used where Java does not find whether control gets to it`. Java code which calls the class of the program itself is not affected. Tests: `crates/cobaltite-java/tests/refused_when_run.rs`.
   Test: `text_known_in_part` of `cases.rs`.
 - Java keeps refusing `plsql = "interpreter"` for now: the database and the answers of the description (`"database"` and `"mock"`) run the blocks of PL/SQL in Java too, and the interpreter of PL/SQL is optional and comes second.
 
@@ -598,8 +599,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   (`every` in `functions.rs`).
   - For IBM each step of a sum has no more digits before the point than the most digits (30)
     leave besides the decimals of the arguments, as in the interpreter. Where a sum or a range
-    can have more, `HexFloat.limitedSum` and `HexFloat.limited` throw a `HexFloat.SizeError`,
-    so `ON SIZE ERROR` is in a `try`.
+    can have more, `HexFloat.carriedSum` and `HexFloat.carried` cut off the first digits, with a
+    warning ([what that changes](../using/other-results.md#more-than-30-digits-on-the-way)).
   - For IBM other arguments are computed as anywhere else, with the digits of each step.
   - Where IBM computes the function in floating point, for an item in floating point or for
     `MEAN` and the like, it is a `HexFloat[]` (`every_hexadecimal`, `all_arguments` in
@@ -671,9 +672,12 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
   there are jumps which are not just an early return, a method gives the next
   paragraph, and a loop goes on with it.
-- **PERFORM which is executed again before it has come back** does in Java what
-  it does with GnuCOBOL. The interpreter does as Enterprise COBOL does. A note
-  (`AGAIN`) tells of it.
+- **PERFORM which is executed again before it has come back** comes back in Java
+  to each place, as with GnuCOBOL. For Micro Focus, GnuCOBOL and ISO:1985 the interpreter does the
+  same. For the other dialects it does as Enterprise COBOL does, and a note (`AGAIN`) tells of the difference.
+- **With `--rules GC,GC+IBM` and `GC,GC+MVS`** the end of any active PERFORM comes back. Where a program can come to
+  another end than that of the innermost, `Cobol.AnyEnd` keeps the active ones, and the exception `Cobol.CameBack`
+  leaves the methods down to the one which comes back. In other programs a PERFORM is a call as above.
 - **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
   item first, and goes on with `continue` (`perform_varying_after`).
 - **`SEARCH`** is a `while (true)` loop, as the interpreter has it (`cobaltite-ir/src/searching.rs`): `AT END` when
@@ -716,6 +720,21 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
   `Cobol.failed` looks up the first frame of a translated class in it. If the class library starts a program or method and that
   fails before its first statement, the statement which called the library is told.
+  The words for a division by zero, a subscript outside its table and a part outside its item are those of the interpreter,
+  though the Java library finds them: a field `COBOL_SUBSCRIPTS` has the items with a subscript of each statement. Where a
+  statement has several tables of one size with different subscripts, the message names all of them (`a subscript of A or B is 4`).
+  For Micro Focus with BOUND, a subscript in a table of tables can leave its own range within the outermost table (HRCDRHCDIR1H): where
+  the record is a `Cobol.Area`, `Area.reachInTable` looks at the place alone. A table which is a Java array stays one, and the run ends
+  there, not yet otherwise (test `table_cases`, TABLE-009, 414 to 416, 449, 546 to 550, 556).
+  With NOBOUND and NOBOUNDOPT a subscript can reach the rest of its record: a record with such a subscript is a
+  `Cobol.Area`, `Area.reach` looks at all subscripts of a place together, and a parameter with such a table is the storage of its
+  argument (test `table_cases`, TABLE-055, 421 to 425, 540 to 545).
+  A subscript, a position or a number of occurrences which can have more digits than an `int` is looked at before it becomes one
+  (`Cobol.occurrence`, `Cobol.position`), so 4294967297 is never taken as 1. A position tells so in words of its own.
+  - An error in a part of a statement has the place of that part, by a line of its own in the Java source: the `WHEN` of `SEARCH` and
+    `EVALUATE`, the file of `SORT` and `MERGE`.
+  - What a program gives back and the `CALL` cannot take has the place of the `GOBACK` or `EXIT PROGRAM` which was reached, also in another
+    source. Only a program for which that can happen keeps it, in its field `leftAt`. A program which came to the end of its statements has the place of their last character.
 
 ### Programs and calls
 
@@ -915,6 +934,9 @@ Names of programs, entry points, methods and files are read in the encoding of t
     item after GIVING, as the interpreter does, not "the system area".
   - The variable of the object of a program which is called is not named as its class when the name has no case
     (`副`), as it hid the class.
+  - A class which would have the name of one of Java that the translation or its runtime uses by its simple name gets a
+    number: `Short2` for the program `SHORT`, `String2`, `BigDecimal2`. So do the classes of groups, and the field of an
+    item `JAVA` (test `programs_and_groups_named_as_classes_of_java`).
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
@@ -1130,7 +1152,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
     `VALUE` which can be used before they are set.
   - By the rules of IBM an intermediate result has the digits of the `PICTURE`s. One with more is a size error, tested
     before with `ON SIZE ERROR` (`size_tests`); without it the run ends (`HexFloat.limited`). This also holds for `ABS`,
-    `MAX`, `MIN` and other functions of such an item, and for each step of `SUM` and `RANGE` (`limited_steps`).
+    `MAX`, `MIN` and other functions of such an item. Where a step has as many digits as there can be, 30 or 31, one with
+    more is no size error: `HexFloat.carried` cuts off its first digits (`cuts_digits`), also in each step of `SUM` and
+    `RANGE` (`limited_steps`).
   - With `ARITHMETIC"OSVS"` and `"VSC2"` of Micro Focus (HRCDRHCDIR1A) nothing is stored then, and the run goes on. With a
     division by an item a `try` keeps the order: only a division by zero which comes first ends the run. `SUM` and
     `RANGE` where a step can have too many digits are refused there without `ON SIZE ERROR`.
@@ -1143,7 +1167,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   - A counter of `TALLYING` ends the run where it has no room (`counting_range`): beyond the `PICTURE` for `COMP` and for
     `COMP-5` of Micro Focus (HRLHLHCLANU943), beyond the bytes for `COMP-5` of IBM and GnuCOBOL.
   - `POINTER` and `GO TO DEPENDING ON` take such an item: a number which is no `int` is no position and no procedure
-    (`Cobol.intOrZero`), and the pointer then stays as it is. As a subscript it ends the run (`Math.toIntExact`).
+    (`Cobol.intOrZero`), and the pointer then stays as it is. As a subscript it ends the run (`Cobol.occurrence`).
     Any other `POINTER` with more digits than an `int` has is taken in the same way, as `PIC 9(12)` (test
     `pointers_of_twelve_digits` in `tests/programs.rs`).
   - What `RETURNING` of a `CALL` gives is stored as by `MOVE`, as in the interpreter, so that a larger number is cut to
@@ -1296,7 +1320,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   If it does, the rest of the statement is left out: `if (!f.declare()) { ... }`. `unexpected()` says
   that the end of the file or an invalid key is an error, as the statement has no phrase for it.
   A `USE GLOBAL` one of a program around the one of the file is the field of that program's class, which is
-  around the class of this one: `Outer.this.errUse`.
+  around the class of this one: `Outer.this.errUse`. For all dialects but Micro Focus it is `Outer.this.errUse.apart()`,
+  which has the PERFORMs and the counts of `TIMES` of its own.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
   (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the

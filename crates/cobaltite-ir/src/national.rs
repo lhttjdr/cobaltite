@@ -72,9 +72,14 @@ impl Operand {
 }
 
 impl Lowerer<'_> {
-    /// Whether the program has the syntax of Micro Focus (`MF`, `MF:LEVEL-12`, ...).
-    pub(crate) fn is_micro_focus(&self) -> bool {
-        self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF")
+    /// Whether JSON and XML statements and their registers are those of Micro Focus.
+    pub(crate) fn markup_of_micro_focus(&self) -> bool {
+        self.dialect().json_and_xml_of_micro_focus
+    }
+
+    /// What follows from the dialect in whose syntax the program is written.
+    pub(crate) fn dialect(&self) -> &'static cobaltite_rules::of_dialect::OfDialect {
+        self.program.settings.rules.dialect()
     }
 
     /// Refuses `what` for all but IBM. The dialects whose manuals tell what national items are, but by
@@ -83,7 +88,7 @@ impl Lowerer<'_> {
     /// items of other dialects"). They come first, as their rules for executing programs may be borrowed.
     pub fn needs_national(&self, what: &str, node: &Tree) -> Result<()> {
         let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        if let Some(why) = other_dialect_national(syntax) {
+        if let Some(why) = other_dialect_national(self.program.settings.rules.dialect_for_texts()) {
             return error(node, format!("not supported: {what}, {why}"));
         }
         if self.rules.is_limited() {
@@ -92,7 +97,7 @@ impl Lowerer<'_> {
         let why = match () {
             _ if self.rules.is_exact() => "cobc 3.2 has not finished them".to_string(),
             // See "National and DBCS items of Micro Focus" in docs/dialects/compatibility/national-dbcs.md.
-            _ if self.is_micro_focus() => "the manuals of Micro Focus do not tell how they are displayed, compared or converted from other \
+            _ if self.program.settings.rules.dialect_for_texts().0 == "MF" => "the manuals of Micro Focus do not tell how they are displayed, compared or converted from other \
                  classes, and their bytes depend on the code page of the locale and the byte order of the machine"
                 .to_string(),
             _ => format!("no manual in reference/ tells which encoding {} gives them", if syntax.is_empty() { "this dialect" } else { syntax }),
@@ -107,13 +112,13 @@ impl Lowerer<'_> {
     /// and are refused below it as not in that version; from it the rules of their pages (UTF-8 data, GUID-ED574236) are
     /// not executed yet (docs/dialects/compatibility/national-dbcs.md, "National and DBCS items of Micro Focus"; docs/evidence/micro-focus.md#mf-pic-u).
     pub(crate) fn utf8_refused(&self) -> String {
-        match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
-            Some("IBM") => "they are in UTF-8, CCSID 1208 (Enterprise COBOL 6.4 Language Reference, pp. 7-8), but are not \
+        match self.program.settings.rules.dialect_for_texts().0 {
+            "IBM" => "they are in UTF-8, CCSID 1208 (Enterprise COBOL 6.4 Language Reference, pp. 7-8), but are not \
                  executed yet: PIC U(n) reserves 4 bytes a character, padded with UTF-8 blanks (p. 176), PIC U BYTE-LENGTH n \
                  holds n bytes of characters (p. 207) and DYNAMIC LENGTH as many as it is given (p. 195), and the runtime has \
                  none of these items, nor their moves, comparisons and functions"
                 .into(),
-            Some("MF") => match self.program.settings.rules.mf_level() {
+            "MF" => match self.program.settings.rules.mf_level() {
                 Some(level) if level < 21 => format!(
                     "Micro Focus has them from Visual COBOL and Enterprise Developer 6.0, level MF\"21\" (PICTURE, \
                      HRLHLHPDF40G; the levels of the directive MF, HRCDRHCDIR4E), not at level {level}"
@@ -239,8 +244,7 @@ impl Lowerer<'_> {
     /// bytes, which are those of the NCHAR literal (an NCHAR literal moved to an alphanumeric item, HRLHLHEDBC0Y G2).
     /// `content` is the literal without its quotation marks; the bytes, or none if it is alphanumeric.
     pub(crate) fn old_nchar_literal(&self, content: &str, node: &Tree) -> Result<Option<Vec<u8>>> {
-        let before_visual_cobol = self.program.settings.rules.mf_level().is_some_and(|level| level <= 15);
-        if !before_visual_cobol || !self.is_micro_focus() || self.rules.is_limited() || !self.program.settings.nchar || self.dbcs_literals.get().is_none() {
+        if !self.dialect().quoted_nchar_literals || self.rules.is_limited() || !self.program.settings.nchar || self.dbcs_literals.get().is_none() {
             return Ok(None);
         }
         let Some(code) = DoubleByteCode::of_source() else { return Ok(None) };
@@ -285,7 +289,7 @@ impl Lowerer<'_> {
     pub(crate) fn nchar_value(&self, literal: &Operand, value: &Rc<Tree>, item: &sem::DataItem, code: NcharCode, clause: &Tree) -> Result<Operand> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         let is_dbcs_only = |t: &[u8]| !t.is_empty() && t.len() % 2 == 0 && t.chunks_exact(2).all(|c| code.is_lead(c[0]) && code.is_trail(c[1]));
-        let up_to_2_3 = self.program.settings.rules.mf_level().is_some_and(|level| level <= 18);
+        let up_to_2_3 = self.dialect().nchar_figurative_constants;
         let old_pages = "the Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, \"表意定数\" and \"表意定数の値\" (s015, s016)";
         let text = text_of(value);
         let s012 = "an NCHAR literal is a string of DBCS characters between quotation marks or apostrophes (the Japanese HRLHLHEDBC01 of \
@@ -456,14 +460,14 @@ impl Lowerer<'_> {
         // [MF] With NCHAR, PIC N, and USAGE NCHAR or JAPANESE, make items of class NCHAR (HRLHLHEDBC0N, HRLHLHEDBC0O).
         let is_nchar_usage = is_nchar_usage(&item.usage);
         let has_n = item.picture.as_ref().is_some_and(|p| expanded_picture(&p.text).unwrap_or_default().contains(&'N'));
-        if self.program.settings.nchar && self.is_micro_focus() && !self.rules.is_limited() && (is_nchar_usage || item.usage == Usage::Display1 && has_n) {
+        if self.program.settings.nchar && self.dialect().dbcs_items && !self.rules.is_limited() && (is_nchar_usage || item.usage == Usage::Display1 && has_n) {
             return self.nchar_kind(item);
         }
         if is_nchar_usage {
             return no(format!("has USAGE {}, of the Micro Focus extensions for DBCS, which the directive NCHAR or JAPANESE turns on (HRLHLHEDBC01, HRCDRHCDIR4J)", usage_name(&item.usage)));
         }
         // Of the directive DBCS: PIC G, and PIC N without USAGE NATIONAL (HRLHLHDBCS0T, HRLHLHDBCS0W).
-        if item.usage == Usage::Display1 && self.is_micro_focus() && !self.rules.is_limited() {
+        if item.usage == Usage::Display1 && self.dialect().dbcs_items && !self.rules.is_limited() {
             let Some(picture) = &item.picture else { return no("has no picture".into()) };
             let space = match self.micro_focus_dbcs(picture.category == Category::National) {
                 Ok(space) => space,
@@ -541,7 +545,7 @@ impl Lowerer<'_> {
         let start = text.find(['"', '\''])?;
         let (prefix, quoted) = (text[..start].to_uppercase(), &text[start..]);
         let n_is_dbcs = self.program.settings.n_is_dbcs == Some(true);
-        if self.is_micro_focus() && !self.rules.is_limited() && (prefix == "G" || prefix == "N" && n_is_dbcs) {
+        if self.dialect().dbcs_items && !self.rules.is_limited() && (prefix == "G" || prefix == "N" && n_is_dbcs) {
             return Some(self.micro_focus_dbcs_literal(prefix == "N", quoted, text, node));
         }
         match prefix.as_str() {
@@ -674,7 +678,7 @@ impl Lowerer<'_> {
     /// constants cannot be. Under Micro Focus national items and literals are refused, so the national
     /// characters here are DBCS literals, see `text_with_dbcs`.
     pub(crate) fn check_dbcs_text<'o>(&self, space: Option<[u8; 2]>, all: impl IntoIterator<Item = &'o mut Operand>, node: &Tree, page: &str) -> Result<()> {
-        if !self.is_micro_focus() {
+        if !self.dialect().dbcs_items {
             return Ok(());
         }
         let mixed = || error(node, format!("if one item or literal of this statement is of class DBCS, all are ({page})"));
@@ -832,13 +836,11 @@ fn own_order<T>(node: &Tree) -> Result<T> {
     )
 }
 
-/// Why national and DBCS items and literals of the dialect whose syntax is `syntax` (`FUJITSU`, `ISO:1985`, ...) are
+/// Why national and DBCS items and literals of the dialect with this name and version (`FUJITSU`, `ISO` and `1985`, ...) are
 /// refused, if its manuals tell what they are: by an option or a platform which the rules of Cobaltite do not have, or
 /// because it has none (docs/dialects/compatibility/execution.md, "National and DBCS items of other dialects"). `None` for IBM, Micro Focus,
 /// GnuCOBOL and the dialects whose manuals were not read for them.
-pub(crate) fn other_dialect_national(syntax: &str) -> Option<String> {
-    let mut parts = syntax.split(':');
-    let (name, version) = (parts.next().unwrap_or_default(), parts.next());
+pub(crate) fn other_dialect_national((name, version): (&str, Option<&str>)) -> Option<String> {
     Some(match name {
         "FUJITSU" => "as NetCOBOL keeps them in the encoding which the clause ENCODING gives (Language Reference 12.2, 5.4.4, \
              pp. 159-160), or else the compiler option ENCODE, whose default is Shift_JIS on Windows (User's Guide V13.0 \

@@ -1364,7 +1364,7 @@ fn text_known_in_part() {
     let program = |procedure: &str| {
         let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
         format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 Q PIC X(60). 01 N PIC 9.
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 Q PIC X(60). 01 N PIC 9. 01 PT POINTER.
 LINKAGE SECTION.\n01 W PIC X(10). 01 K. 05 K-T PIC X(4). 05 K-W PIC X(6).\nPROCEDURE DIVISION USING W K.\n{procedure}\n"
         )
     };
@@ -1394,6 +1394,9 @@ LINKAGE SECTION.\n01 W PIC X(10). 01 K. 05 K-T PIC X(4). 05 K-W PIC X(6).\nPROCE
     assert_eq!(fails(other, "IF W = SPACES DISPLAY 'X' END-IF."), missing);
     assert_eq!(fails(other, "MOVE W TO N."), missing);
     assert_eq!(fails(other, "DISPLAY W."), missing);
+    // Its address uses none of its bytes.
+    let (out, result, _) = run(other, "SET PT TO ADDRESS OF W. IF PT = ADDRESS OF W DISPLAY 'SAME' END-IF.");
+    assert_eq!((out.as_str(), result), ("SAME\n", Ok(0)));
     // How the statement ended is not known.
     let executed = "an SQL statement of which only part of the text is known: EXECUTE IMMEDIATE :Q";
     assert_eq!(fails(other, &format!("{text} SQL{{EXECUTE IMMEDIATE :Q}}. DISPLAY SQLCODE.")), format!("SQLCODE is used, but what is in it is not known, as it comes from {executed}"));
@@ -7244,10 +7247,11 @@ fn comp_1_and_comp_2_host_variables() {
     let (out, result, d) = outcome_with(toml, &source, Some(OracleOptions::default()));
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     assert_eq!(d.statements()[1].values, sent("0.10000002384185791", "0.100000000000000006"));
-    // Micro Focus: float and double, shown with 8 and 16 digits.
+    // Micro Focus: float and double, shown with 8 and 16 digits. The nearest numbers to 0.1 are 0.100000001490116... and
+    // 0.10000000000000000555..., so both are 0.1 in as many digits.
     let (out, result, d) = with_micro_focus(&|| outcome_with(toml, &source, Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
-    assert_eq!(d.statements()[1].values, sent("0.1", "0.09999999999999999"));
+    assert_eq!(d.statements()[1].values, sent("0.1", "0.1"));
     // X'000000000000F07F' is an infinity as a double, lowest byte first.
     let infinite = source.replace("EXEC SQL UPDATE", "MOVE X'000000000000F07F' TO F2-X.\nEXEC SQL UPDATE");
     let (out, result, _) = with_micro_focus(&|| outcome_with(toml, &infinite, Some(OracleOptions::default())));

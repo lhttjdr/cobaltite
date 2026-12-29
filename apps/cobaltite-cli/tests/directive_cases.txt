@@ -32,6 +32,7 @@ goback.
 00063
 === mdr-003 NOTRUNC: MOVE to COMP keeps what the bytes hold (HRCDRHCDIR73)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -48,6 +49,7 @@ goback.
 00163
 === mdr-004 NOTRUNC: MOVE to COMP is cut to the bytes (HRCDRHCDIR73)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -80,6 +82,7 @@ goback.
 00063
 === mdr-006 RM"ANSI" after TRUNC sets NOTRUNC (HRCDRHCDIR73)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set trunc rm"ansi"
 identification division.
 program-id. M.
@@ -128,6 +131,7 @@ goback.
 00063
 === mdr-009 NOTRUNC: ADD keeps what the bytes hold (HRCDRHCDIR73)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -299,6 +303,7 @@ goback.
 03
 === mdr-018 COMP"UNPACKED": bytes of PIC 9(5) COMP (HRCDRHCDIR1Z)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: COMP"UNPACKED", as Java does not refuse reading a COMP item whose digit or sign byte is not one of those
 $set comp"unpacked"
 identification division.
 program-id. M.
@@ -407,6 +412,7 @@ goback.
 254
 === mdr-025 DEFAULTBYTE after CHARSET"EBCDIC" holds (HRCDRHCDIR2L)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set charset"ebcdic" defaultbyte"65"
 identification division.
 program-id. M.
@@ -423,6 +429,7 @@ goback.
 065
 === mdr-026 CHARSET"EBCDIC" sets DEFAULTBYTE to 0 at once (HRCDRHCDIR2L)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set defaultbyte"65" charset"ebcdic"
 identification division.
 program-id. M.
@@ -477,6 +484,7 @@ goback.
 A HIGH
 === mdr-030 CHARSET"EBCDIC" sets NATIVE"EBCDIC" at the end (HRCDRHCDIR1T)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set charset"ebcdic" native"ascii"
 identification division.
 program-id. M.
@@ -502,6 +510,7 @@ goback.
 >1r<
 === mdr-032 SIGN"EBCDIC": the sign in the digit (HRCDRHCDIR61)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set sign"ebcdic"
 identification division.
 program-id. M.
@@ -530,6 +539,7 @@ goback.
 >q2<
 === mdr-034 SIGN"EBCDIC" and SIGN"LEADING" together (HRCDRHCDIR61)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set sign"ebcdic" sign"leading"
 identification division.
 program-id. M.
@@ -614,6 +624,7 @@ goback.
 >1r<
 === mdr-040 RM sets SIGN trailing separate (HRCDRHCDIR5R)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: DISPLAY on the screen
 $set rm
 identification division.
 program-id. M.
@@ -733,6 +744,8 @@ goback.
 16010101
 === mdr-048 SPZERO: spaces in a number are zeros (HRCDRHCDIR64)
 --- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SPZERO of Micro Focus
+--- not yet (java) not supported in Java: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros
 $set spzero
 identification division.
 program-id. M.
@@ -873,7 +886,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-057 CHECKDIV"ENTCOBOL": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"entcobol"
@@ -890,7 +903,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-058 CHECKDIV"MVS": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"mvs"
@@ -907,7 +920,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-059 CHECKDIV"OS390": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"os390"
@@ -924,7 +937,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-060 CHECKDIV"OSVS": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"osvs"
@@ -941,7 +954,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-061 CHECKDIV"VSC2": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"vsc2"
@@ -958,7 +971,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-062 CHECKDIV"OSVS" with SIZE ERROR has no effect (HRCDRHCDIR1U)
 --- status 0 run yes compiled yes java yes
 $set checkdiv"osvs"
@@ -1007,7 +1020,7 @@ goback.
 S
 999
 === mdr-065 FP-ROUNDING"VSC2": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"vsc2"
 identification division.
 program-id. M.
@@ -1026,7 +1039,7 @@ goback.
 009
 008
 === mdr-066 FP-ROUNDING"COBOL370": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"cobol370"
 identification division.
 program-id. M.
@@ -1045,7 +1058,7 @@ goback.
 009
 008
 === mdr-067 FP-ROUNDING"ENTCOBOL": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"entcobol"
 identification division.
 program-id. M.
@@ -1064,7 +1077,7 @@ goback.
 009
 008
 === mdr-068 FP-ROUNDING"MVS": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"mvs"
 identification division.
 program-id. M.
@@ -1083,7 +1096,7 @@ goback.
 009
 008
 === mdr-069 FP-ROUNDING"OS390": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"os390"
 identification division.
 program-id. M.
@@ -1102,7 +1115,7 @@ goback.
 009
 008
 === mdr-070 FP-ROUNDING"OSVS": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"osvs"
 identification division.
 program-id. M.
@@ -1121,7 +1134,7 @@ goback.
 008
 008
 === mdr-071 FP-ROUNDING"ISO2002": a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set fp-rounding"iso2002"
 identification division.
 program-id. M.
@@ -1140,7 +1153,7 @@ goback.
 008
 007
 === mdr-072 NOFP-ROUNDING: a floating receiver, and a floating sender (HRCDRHCDIR8R)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nofp-rounding
 identification division.
 program-id. M.
@@ -1183,6 +1196,7 @@ goback.
 007
 === mdr-074 ODOSLIDE: what follows the table moves (HRCDRHCDIR4N)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: Z, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
 $set odoslide
 identification division.
 program-id. M.
@@ -1249,6 +1263,7 @@ c
 e
 === mdr-077 NOZEROLENGTHFALSE: comparisons of length 0 are true (HRCDRHCDIR7G)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: comparing a constant with a text of unknown length
 $set nozerolengthfalse
 identification division.
 program-id. M.
@@ -1271,6 +1286,7 @@ T
 T
 === mdr-078 ZEROLENGTHFALSE: comparisons of length 0 are false (HRCDRHCDIR7G)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: comparing a constant with a text of unknown length
 $set zerolengthfalse
 identification division.
 program-id. M.
@@ -1372,7 +1388,7 @@ B
 C
 BACK
 === mdr-083 PERFORM-TYPE"COBOL370": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"cobol370"
 identification division.
 program-id. M.
@@ -1395,7 +1411,7 @@ B
 C
 BACK
 === mdr-084 PERFORM-TYPE"ENTCOBOL": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"entcobol"
 identification division.
 program-id. M.
@@ -1418,7 +1434,7 @@ B
 C
 BACK
 === mdr-085 PERFORM-TYPE"OS390": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"os390"
 identification division.
 program-id. M.
@@ -1441,7 +1457,7 @@ B
 C
 BACK
 === mdr-086 PERFORM-TYPE"OSVS": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs"
 identification division.
 program-id. M.
@@ -1464,7 +1480,7 @@ B
 C
 BACK
 === mdr-087 PERFORM-TYPE"VSC2": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"vsc2"
 identification division.
 program-id. M.
@@ -1487,7 +1503,7 @@ B
 C
 BACK
 === mdr-088 PERFORM-TYPE"RM": the exit reached first (HRCDRHCDIR53)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"rm"
 identification division.
 program-id. M.
@@ -1511,6 +1527,7 @@ C
 BACK
 === mdr-089 NOSTICKY-LINKAGE: the example of the page stops in the second CALL with 203 (HRCDRHCDIR6S)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
 $set nosticky-linkage
 identification division.
 program-id. M.
@@ -1621,6 +1638,8 @@ aa
 3
 === mdr-092 SWITCH-TYPE"1": each program has its switches (HRCDRHCDIR6V)
 --- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the
+--- not yet (java) not supported in Java: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the run has
 $set switch-type"1"
 identification division.
 program-id. M.
@@ -1652,6 +1671,8 @@ A ON
 B OFF
 === mdr-093 SWITCH-TYPE"2": the switches are those of the run unit (HRCDRHCDIR6V)
 --- status stops run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus)
+--- not yet (java) not supported in Java: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus) and the
 $set switch-type"2"
 identification division.
 program-id. M.
@@ -1810,6 +1831,7 @@ end program S.
 IN
 === mdr-100 MAPNAME: 8 characters (HRCDRHCDIR8X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set mapname
 identification division.
 program-id. M.
@@ -1831,6 +1853,7 @@ end program ABCDEFGH.
 IN
 === mdr-101 MAPNAME: digit first and hyphen (HRCDRHCDIR8X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set mapname
 identification division.
 program-id. M.
@@ -1852,6 +1875,7 @@ end program AB0C.
 IN
 === mdr-102 MAPNAME: 0 first is J (HRCDRHCDIR8X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set mapname
 identification division.
 program-id. M.
@@ -1873,6 +1897,7 @@ end program JB.
 IN
 === mdr-103 MAPNAME: CALL identifier is not changed (HRCDRHCDIR8X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set mapname
 identification division.
 program-id. M.
@@ -2198,7 +2223,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-121 SSRANGE"2": a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange"2"
@@ -2218,7 +2242,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-122 SSRANGE"3": a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange"3"
@@ -2238,7 +2261,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-123 SSRANGE: a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange
@@ -2258,7 +2280,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-124 BOUND: a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set bound
@@ -2278,7 +2299,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-125 SSRANGE"1": reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"1"
@@ -2298,7 +2318,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-126 SSRANGE"2": reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"2"
@@ -2318,7 +2337,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-127 SSRANGE: reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange
@@ -2338,7 +2356,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-128 SSRANGE"3": reference modification of length 0 is allowed (HRCDRHCDIR6Q)
 --- status 0 run yes compiled yes java yes
 $set ssrange"3"
@@ -2375,7 +2392,6 @@ goback.
 --- out
 A
 --- told Z(4:1) is not within its 3 characters
---- told-java (4:1) is not within 3 characters
 === mdr-130 SSRANGE"3": reference modification beyond the item (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"3"
@@ -2395,7 +2411,6 @@ goback.
 --- out
 A
 --- told Z(4:1) is not within its 3 characters
---- told-java (4:1) is not within 3 characters
 === mdr-132 SSRANGE after NOBOUND sets BOUND at once (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set nobound ssrange"1"
@@ -2415,7 +2430,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-133 BYTE-MODE-MOVE: an overlapping MOVE byte by byte (HRCDRHCDIR8G)
 --- status 0 run yes compiled yes java yes
 $set byte-mode-move
@@ -4414,6 +4428,7 @@ goback.
 --- wrote o "ABCDEF  "
 === mdr-217 RDW: the length before the record (HRCDRHCDIR95)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: occurrence 0 of T, outside its table, with RDW
 $set rdw recmode"v"
 identification division.
 program-id. M.
@@ -4498,7 +4513,7 @@ goback.
 --- out
 ABCD
 === mdr-220 KEYCHECK: a key which the program does not have (HRCDRHCDIR3Z)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set keycheck
 identification division.
 program-id. M.
@@ -4758,6 +4773,7 @@ goback.
 --- wrote o "12-"
 === mdr-230 RM without a LOCK MODE, NOTRUNC and so on: COMP (HRCDRHCDIR5R)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: R by the rule run.binary = "bytes"
 $set rm sequential"record"
 identification division.
 program-id. M.
@@ -4829,6 +4845,7 @@ goback.
 --- wrote o "X\n"
 === mdr-233 a directive before the first program holds for all of the source (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -4930,6 +4947,7 @@ end program T.
 "
 === mdr-236 two $SET lines: the later one holds (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set trunc
 $set notrunc
 identification division.
@@ -4961,6 +4979,7 @@ goback.
 --- told notrunc
 === mdr-238 --directives alone (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 identification division.
 program-id. M.
 data division.
@@ -4994,6 +5013,7 @@ goback.
 00063
 === mdr-240 cobol.dir (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 identification division.
 program-id. M.
 data division.
@@ -5047,6 +5067,7 @@ NOTRUNC
 00063
 === mdr-243 DIRECTIVES file (HRCDRHCDIR2R)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set directives"my.dir"
 identification division.
 program-id. M.
@@ -5065,6 +5086,7 @@ NOTRUNC
 00163
 === mdr-244 USE file (HRCDRHCDIR74)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set use"my.dir"
 identification division.
 program-id. M.
@@ -5083,6 +5105,7 @@ NOTRUNC
 00163
 === mdr-245 a directive of one file and another file of the run (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 $set notrunc
 identification division.
 program-id. M.
@@ -5115,6 +5138,7 @@ end program S.
 00063
 === mdr-246 the other way round (HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 identification division.
 program-id. M.
 data division.
@@ -5335,7 +5359,8 @@ goback.
 --- out
 03 03
 === mdr-257 DECLARE of STICKY-PERFORM: buckets (HRCDRHCDIR6T)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java stops
+--- not yet not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than "MF"
 $set perform-type"osvs" sticky-perform
 identification division.
 program-id. M.
@@ -5370,7 +5395,7 @@ P
 2
 X
 === mdr-258 NOSTICKY-PERFORM: buckets are cleared (HRCDRHCDIR6T)
---- status 0 run yes compiled yes java no
+--- status 0 run yes compiled yes java yes
 $set perform-type"osvs" nosticky-perform
 identification division.
 program-id. M.
@@ -5564,6 +5589,7 @@ A
 --- told A is used, but the program was called without it
 === mdr-268 RECURSECHECK: a second call of a program which is not recursive (HRCDRHCDIR9I)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 $set recursecheck
 identification division.
 program-id. M.
@@ -5600,6 +5626,7 @@ T1
 --- told is called again before it came back, but it is not RECURSIVE
 === mdr-269 CHECK sets RECURSECHECK (HRCDRHCDIR8E)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 $set check
 identification division.
 program-id. M.
@@ -5636,6 +5663,7 @@ T1
 --- told is called again before it came back, but it is not RECURSIVE
 === mdr-270 NORECURSECHECK: a program which is not recursive is called again (HRCDRHCDIR9I HRLHLHPDF306)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 $set norecursecheck
 identification division.
 program-id. M.
@@ -5672,6 +5700,7 @@ T1
 --- told not RECURSIVE
 === mdr-271 without a directive: a program which is not recursive is called again (HRCDRHCDIR9I HRLHLHPDF306)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 identification division.
 program-id. M.
 data division.
@@ -5706,7 +5735,7 @@ S1
 T1
 --- told not RECURSIVE
 === mdr-272 DE-EDIT"1" (HRCDRHCDIR2K)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set de-edit"1"
 identification division.
 program-id. M.
@@ -5736,7 +5765,7 @@ goback.
 --- out
 00034
 === mdr-274 DE-EDIT changes in the code (HRCDRHCDIR2K)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5905,6 +5934,7 @@ goback.
 --- told USAGE NATIONAL
 === mdr-282 NSYMBOL"DBCS": PIC N without USAGE (HRCDRHCDIR8A)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3" nsymbol"dbcs"
 identification division.
 program-id. M.
@@ -5922,6 +5952,7 @@ goback.
 D
 === mdr-283 DBSPACE: SPACE to PIC N is a DBCS space (HRCDRHCDIR2J)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3" dbspace
 identification division.
 program-id. M.
@@ -5938,6 +5969,7 @@ goback.
 D
 === mdr-284 NODBSPACE: SPACE to PIC N is X"2020" (HRCDRHCDIR2J)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
 $set dbcs"3" nodbspace
 identification division.
 program-id. M.
@@ -6004,6 +6036,7 @@ goback.
 1
 === mdr-288 CHARSET"EBCDIC": sign and bytes (HRCDRHCDIR1T)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set charset"ebcdic"
 identification division.
 program-id. M.
@@ -6462,6 +6495,7 @@ goback.
 24
 === mdr-315 ACU sets COMP-5"1" (GUID-338E190E)
 --- status 7 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set acu
 identification division.
 program-id. M.
@@ -6479,6 +6513,7 @@ goback.
 --- out
 === mdr-316 ACU sets SIGN"ACU" (GUID-338E190E)
 --- status 7 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 $set acu
 identification division.
 program-id. M.
@@ -6613,6 +6648,7 @@ goback.
 --- wrote o "  ABCD\n"
 === mdr-322 COMMAND-LINE-LINKAGE (GUID-5C6BEF2F)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first
 $set COMMAND-LINE-LINKAGE
 identification division.
 program-id. M.
@@ -6708,6 +6744,7 @@ end program S.
 +0001
 === mdr-328 RETURN-CODE by reference: size 2 comp5 as S9(4) COMP-5 (HRCDRHCDIR5S GUID-A34A0AD2)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: RTNCODE-TYPE"COMP5", which Micro Focus has for native COBOL only
 $set rtncode-size"2" rtncode-type"comp5"
 identification division.
 program-id. M.
@@ -6756,7 +6793,7 @@ end program S.
 --- out
 +000000000000000001
 === mdr-330 KEYCHECK: a key which the file does not have (HRCDRHCDIR3Z)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set keycheck
 identification division.
 program-id. M.
@@ -6789,6 +6826,7 @@ goback.
 39
 === mdr-331 CHARSET"EBCDIC" and then SIGN"ASCII": SIGN is set at the end (HRCDRHCDIR1T HRCDRHCDIR0X)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 $set charset"ebcdic" sign"ascii"
 identification division.
 program-id. M.
@@ -6816,7 +6854,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-333 CHECKDIV"ANSI": division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"ansi"
@@ -6833,7 +6871,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-334 CHECKDIV"ISO2002": division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"iso2002"
@@ -6850,7 +6888,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-335 CHECKDIV alone: division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv
@@ -6867,7 +6905,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-336 NOCHECKDIV: division by zero, whose behaviour cannot be foretold (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set nocheckdiv
@@ -6884,7 +6922,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-337 COMP-6"1" with ADDRSV"COMP-6": the bytes are binary (HRCDRHCDIR21)
 --- status 0 run yes compiled yes java yes
 $set comp-6"1" addrsv"comp-6"
@@ -6959,6 +6997,7 @@ goback.
 A HIGH
 === mdr-341 INITPTR is off with a dialect of the mainframe (GUID-71314EC2)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set dialect"entcobol" sourceformat"free" nooutdd
 identification division.
 program-id. M.
@@ -6993,6 +7032,7 @@ goback.
 Q
 === mdr-343 $COBDIR/etc/cobopt (GUID-BC811861)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: B by the rule run.binary = "bytes"
 identification division.
 program-id. M.
 data division.
@@ -7183,7 +7223,7 @@ TRUNC
 --- out
 00063
 === mdr-353 NOKEYCHECK: READ by a key which the file does not have (HRCDRHCDIR3Z)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nokeycheck
 identification division.
 program-id. M.
@@ -7220,7 +7260,7 @@ goback.
 00
 39
 === mdr-354 NOKEYCHECK: START by a key which the file does not have (HRCDRHCDIR3Z)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nokeycheck
 identification division.
 program-id. M.
@@ -7462,6 +7502,7 @@ goback.
 --- told has no occurrence 0: RDW has the length of a record only before the record area
 === mdr-443 COMP-6"1" from 11 digits on: a null byte before the item, in its group and not in a redefinition of the item alone (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: G is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
 $set comp-6"1" addrsv"comp-6"
 identification division.
 program-id. M.
@@ -7548,6 +7589,8 @@ prt hello
 prt again
 === mdr-446 STICKY-LINKAGE"1": the ENTRY after a call BY CONTENT of the same program (HRCDRHCDIR6S)
 --- status stops run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
 program-id. M.
@@ -7577,6 +7620,8 @@ sub a
 --- told LINK-1 is not passed, and with STICKY-LINKAGE"1"
 === mdr-447 STICKY-LINKAGE"1": a copy which a program in between passes on BY REFERENCE (HRCDRHCDIR6S)
 --- status stops run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
 program-id. M.
@@ -7617,6 +7662,8 @@ sub a
 --- told LINK-1 is used, but its address
 === mdr-448 STICKY-LINKAGE"1": a copy for a program whose name is in an item (HRCDRHCDIR6S)
 --- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SUB with STICKY-LINKAGE"1" which is called with copies (BY CONTENT or of literals)
+--- not yet (java) not supported in Java: STICKY-LINKAGE"1" and ENTRY in a program which is called with copies (BY CONTENT or of literals)
 $set sticky-linkage"1"
 identification division.
 program-id. M.
@@ -7657,6 +7704,7 @@ ent a
 prt hello
 === mdr-450 RDW with a table of tables: the subscripts are checked together, and reach the length of the record (HRCDRHCDIR95 HRCDRHCDIR1H)
 --- status 0 run yes compiled yes java stops
+--- not yet a subscript of C is 3, and has to be from 1 to 2
 $set rdw recmode"v"
 identification division.
 program-id. M.
@@ -7718,7 +7766,6 @@ goback.
 --- out
 A
 --- told a subscript of C is 3, and has to be from 1 to 2
---- told-java Index 2 out of bounds for length 2
 === mdr-460 COMP-6"1" from 11 digits on: redefinitions which read the same bytes, of the item alone and of its group (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
 --- status 0 run yes compiled yes java yes
 $set comp-6"1" addrsv"comp-6"
@@ -7820,6 +7867,7 @@ goback.
 --- told ends at 18 digits
 === mdr-465 RDW within a program: for the files whose FD is after it (HRCDRHCDIR95 HHBUCHCOMP08)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: occurrence 0 of T, outside its table, with RDW
 $set recmode"v"
 identification division.
 program-id. M.
@@ -8205,6 +8253,8 @@ $set sourceformat"fixed"
 --- told in area A with AREACHECK
 === mdr-486 SWITCH-TYPE"2" within a program, before its first statement: for the whole program (HRCDRHCDIR6V HHBUCHCOMP08)
 --- status 0 run yes compiled no java no
+--- not yet (compiled) not supported when compiling: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus)
+--- not yet (java) not supported in Java: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE"2" of Micro Focus) and the
 identification division.
 program-id. M.
 environment division.
@@ -8495,6 +8545,7 @@ goback.
 --- told REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here
 === mdr-503 DISPLAY"CRT" within a program: a DISPLAY after it is for the screen (GUID-4A9B6F3D HHBUCHCOMP08)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: DISPLAY on the screen
 identification division.
 program-id. M.
 procedure division.
@@ -8507,6 +8558,7 @@ A
 --- told screen
 === mdr-504 DEFAULTCALLS"1024" within a program: the call convention of the CALL after it (HRCDRHCDIR2M HHBUCHCOMP08)
 --- status stops run yes compiled yes java no
+--- not yet not supported in Java: the call convention 1024
 identification division.
 program-id. M.
 data division.
@@ -8554,6 +8606,7 @@ goback.
 --- told has no occurrence 0: RDW has the length of a record only before the record area
 === mdr-506 ZEROLENGTHFALSE changes in the code: a group of varying length and ZEROS (HRCDRHCDIR7G)
 --- status 0 run yes compiled yes java no
+--- not yet not supported in Java: comparing a constant with a text of unknown length
 identification division.
 program-id. M.
 data division.
@@ -8569,3 +8622,1477 @@ goback.
 --- out
 T
 F
+=== mpt-003-rocket PERFORM-TYPE"ROCKET" at 11.0: the end of the innermost PERFORM only (vab1742952253850_2)
+--- status 0 run yes compiled yes java yes
+$set perform-type"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-11.0
+--- out
+A
+B
+C
+D
+A2
+B
+C
+BACK
+=== mpt-003-mf PERFORM-TYPE"MF" at 11.0: the end of the innermost PERFORM only (vab1742952253850_2)
+--- status 0 run yes compiled yes java yes
+$set perform-type"mf"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-11.0
+--- out
+A
+B
+C
+D
+A2
+B
+C
+BACK
+=== mpt-004-sx-4.0-sp2 PERFORM-TYPE"OSVS" of SX-4.0-SP2: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release SX-4.0-SP2
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S2
+=== mpt-004-vc-3.0 PERFORM-TYPE"OSVS" of VC-3.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release VC-3.0
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S2
+=== mpt-004-vc-4.0 PERFORM-TYPE"OSVS" of VC-4.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release VC-4.0
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S2
+=== mpt-004-vc-11.0 PERFORM-TYPE"OSVS" of VC-11.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release VC-11.0
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S2
+=== mpt-005-sx-2.2 PERFORM-TYPE"OSVS" of SX-2.2: the end of a section is that of its last paragraph (rhcdir53, cyadir)
+--- status 0 run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release SX-2.2
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S
+=== mpt-005-sx-4.0-sp1 PERFORM-TYPE"OSVS" of SX-4.0-SP1: the end of a section is that of its last paragraph (rhcdir53, cyadir)
+--- status 0 run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release SX-4.0-SP1
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S
+=== mpt-007 PERFORM-TYPE"OSVS": two PERFORMs with the same end come back, the inner one first (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. perform b thru c
+ display "BACK".
+b. display "B".
+c. display "C".
+--- out
+B
+C
+BACK
+B
+C
+=== mpt-008 PERFORM-TYPE"OSVS": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-009-vsc2 PERFORM-TYPE"VSC2": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-009-cobol370 PERFORM-TYPE"COBOL370": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-009-entcobol PERFORM-TYPE"ENTCOBOL": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"entcobol"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-009-os390 PERFORM-TYPE"OS390": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-010 PERFORM-TYPE"RM": a second PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"rm"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 1 which PERFORM-TYPE lets come back
+--- out
+A
+=== mpt-011 PERFORM-TYPE"OSVS" of 4.0: a section, and two PERFORMs which end with its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m1. perform s
+ goback.
+s section.
+s1. perform sa thru s2.
+sa. add 1 to n
+ if n = 1 perform s2.
+s2. display "S2 " n.
+z section.
+z1.
+--- release VC-4.0
+--- out
+S2 1
+S2 1
+S2 2
+=== mpt-012 PERFORM-TYPE"OSVS" of Server Express 4.0 SP1: these are three with one end (rhcdir53)
+--- status stops run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m1. perform s
+ goback.
+s section.
+s1. perform sa thru s2.
+sa. add 1 to n
+ if n = 1 perform s2.
+s2. display "S2 " n.
+z section.
+z1.
+--- release SX-4.0-SP1
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+=== mpt-013 PERFORM-TYPE"OSVS": a PERFORM executed again before it came back stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform p
+ goback.
+sub section.
+p. add 1 to n
+ display "P " n
+ if n < 2 go to m1.
+--- told a PERFORM which is executed again before it came back
+--- out
+P 1
+=== mpt-014-vc-3.0 PERFORM-TYPE"COBOL370" of VC-3.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-3.0
+--- out
+A
+B
+C
+BACK
+=== mpt-015-vc-3.0 PERFORM-TYPE"OS390" of VC-3.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-3.0
+--- out
+A
+B
+C
+BACK
+=== mpt-014-vc-4.0 PERFORM-TYPE"COBOL370" of VC-4.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-4.0
+--- out
+A
+B
+C
+BACK
+=== mpt-015-vc-4.0 PERFORM-TYPE"OS390" of VC-4.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-4.0
+--- out
+A
+B
+C
+BACK
+=== mpt-016-vc-2.1 PERFORM-TYPE"OS390" of VC-2.1, which DIALECT"OS390" sets there (HRCDRHCDIRB9)
+--- status 0 run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.1
+--- out
+A
+B
+C
+BACK
+=== mpt-025-sx-4.0-sp2 PERFORM-TYPE"OS390" of SX-4.0-SP2, which DIALECT"OS390" sets there (rhcdirb9)
+--- status 0 run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-4.0-SP2
+--- out
+A
+B
+C
+BACK
+=== mpt-025-level-15 PERFORM-TYPE"OS390" of LEVEL-15, which DIALECT"OS390" sets there (rhcdirb9)
+--- status 0 run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release LEVEL-15
+--- out
+A
+B
+C
+BACK
+=== mpt-025-sx-2.2 PERFORM-TYPE"OS390" of SX-2.2 (cyadir)
+--- status stops run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-2.2
+--- told perform-type"os390", which came with level 12, whose DIALECT"OS390" sets it
+--- out
+=== mpt-017-vc-2.1 PERFORM-TYPE"COBOL370" of VC-2.1 is refused: its name there is COB370 (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.1
+--- told which came with Visual COBOL and Enterprise Developer 3.0
+--- out
+=== mpt-016-vc-2.3-u2 PERFORM-TYPE"OS390" of VC-2.3-U2, which DIALECT"OS390" sets there (HRCDRHCDIRB9)
+--- status 0 run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.3-U2
+--- out
+A
+B
+C
+BACK
+=== mpt-017-vc-2.3-u2 PERFORM-TYPE"COBOL370" of VC-2.3-U2 is refused: its name there is COB370 (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.3-U2
+--- told which came with Visual COBOL and Enterprise Developer 3.0
+--- out
+=== mpt-018-sx-4.0-sp2 PERFORM-TYPE"COB370" of SX-4.0-SP2 (HRCDRHCDIR53, rhcdir53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-4.0-SP2
+--- out
+A
+B
+C
+BACK
+=== mpt-018-vc-2.1 PERFORM-TYPE"COB370" of VC-2.1 (HRCDRHCDIR53, rhcdir53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.1
+--- out
+A
+B
+C
+BACK
+=== mpt-018-vc-2.3-u2 PERFORM-TYPE"COB370" of VC-2.3-U2 (HRCDRHCDIR53, rhcdir53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.3-U2
+--- out
+A
+B
+C
+BACK
+=== mpt-019-vc-3.0 PERFORM-TYPE"COB370" of VC-3.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-3.0
+--- out
+A
+B
+C
+BACK
+=== mpt-019-vc-4.0 PERFORM-TYPE"COB370" of VC-4.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java yes
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-4.0
+--- out
+A
+B
+C
+BACK
+=== mpt-020 PERFORM-TYPE"COB370" of 5.0 is refused: its name there is COBOL370 (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-5.0
+--- told from 5.0 on it is COBOL370
+--- out
+=== mpt-021-entcobol PERFORM-TYPE"ENTCOBOL" of Server Express 2.2 is refused (cyadir)
+--- status stops run yes compiled yes java yes
+$set perform-type"entcobol"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-2.2
+--- told which came with level 12
+--- out
+=== mpt-021-vsc2 PERFORM-TYPE"VSC2" of Server Express 2.2 is refused (cyadir)
+--- status stops run yes compiled yes java yes
+$set perform-type"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-2.2
+--- told which came with level 12
+--- out
+=== mdv-001 FP-ROUNDING"VSC2": COMPUTE of a constant into a COMP-1 item, which is shown (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+$set fp-rounding"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+compute n f = 7.7 + 1
+display n
+display f
+goback.
+--- out
+009
+ .86999998E 01
+=== mdv-004 FP-ROUNDING"VSC2": ROUNDED on one of two receivers beside a floating one (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+$set fp-rounding"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+01 m pic 999.
+procedure division.
+compute n rounded m f = 7.7 + 1
+display n m
+goback.
+--- out
+009009
+=== mdv-050 NOFP-ROUNDING: ROUNDED on one of two receivers beside a floating one (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+$set nofp-rounding
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+01 m pic 999.
+procedure division.
+compute n m rounded f = 7.7 + 1
+display n m
+goback.
+--- out
+008009
+=== mdv-051 FP-ROUNDING changes in the code: a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+compute n f = 7.7 + 1
+display n
+$set fp-rounding"vsc2"
+compute n f = 7.7 + 1
+display n
+goback.
+--- out
+008
+009
+=== mdv-052 FP-ROUNDING"VSC2": the rounded result is too large, with ON SIZE ERROR (HRCDRHCDIR8R HRLHLHPDF60TU903)
+--- status 0 run yes compiled yes java yes
+$set fp-rounding"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999 value 5.
+01 f comp-1.
+procedure division.
+compute n f = 999.6 on size error display "E" end-compute
+display n
+display f
+goback.
+--- out
+E
+005
+ .99959998E 03
+=== mdv-053 FP-ROUNDING"VSC2": the rounded result is too large, without ON SIZE ERROR (HRCDRHCDIR8R HRLHLHPDF60TU902)
+--- status stops run yes compiled yes java yes
+$set fp-rounding"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999 value 5.
+01 f comp-1.
+procedure division.
+display "S"
+compute n f = 999.6
+display "T"
+goback.
+--- out
+S
+--- told size
+=== mdv-054 NOFP-ROUNDING: the cut result is not too large (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+$set nofp-rounding
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999 value 5.
+01 f comp-1.
+procedure division.
+compute n f = 999.6 on size error display "E" end-compute
+display n
+goback.
+--- out
+999
+=== mdv-055 FP-ROUNDING changes in the code: ADD with a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+add 7.7 1 giving n f
+display n
+$set fp-rounding"vsc2"
+add 7.7 1 giving n f
+display n
+goback.
+--- out
+008
+009
+=== mdv-056 FP-ROUNDING changes in the code: SUBTRACT with a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+subtract 1 from 9.7 giving n f
+display n
+$set fp-rounding"vsc2"
+subtract 1 from 9.7 giving n f
+display n
+goback.
+--- out
+008
+009
+=== mdv-057 FP-ROUNDING changes in the code: MULTIPLY with a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+multiply 8.7 by 1 giving n f
+display n
+$set fp-rounding"vsc2"
+multiply 8.7 by 1 giving n f
+display n
+goback.
+--- out
+008
+009
+=== mdv-058 FP-ROUNDING changes in the code: DIVIDE with a floating receiver (HRCDRHCDIR8R)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+divide 17.4 by 2 giving n f
+display n
+$set fp-rounding"vsc2"
+divide 17.4 by 2 giving n f
+display n
+goback.
+--- out
+008
+009
+=== mdv-041 a constant whose nearest number is not the cut one, into a COMP-1 item (HRLHLPDF603S005)
+--- status 1 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+display "S"
+compute n f = 0.2 + 1
+goback.
+--- out
+--- told UAR001
+=== mdv-042 a constant which COMP-1 stores alike in both ways (HRLHLPDF603S005 HRLHLHCLANU941)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f comp-1.
+procedure division.
+compute f = 7.7
+display f
+goback.
+--- out
+ .76999998E 01
+=== mdv-042b the same constant into a COMP-2 item, where the two ways differ (HRLHLPDF603S005 HRLHLHCLANU941)
+--- status 1 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f comp-2.
+procedure division.
+display "S"
+compute f = 7.7
+goback.
+--- out
+--- told UAR001
+=== mdv-043 integers by their pictures into COMP-1 and COMP-2 items (HRLHLHCLANU941)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 123.
+01 b pic 9(3) value 45.
+01 c pic s9(7) value -1234567.
+01 d pic 9(7) value 7654321.
+01 f comp-1.
+01 g comp-2.
+procedure division.
+compute f = a * b + 7
+display f
+multiply c by d giving g
+display g
+goback.
+--- out
+ .55420000E 04
+-.944977211400700000E 13
+=== mdv-044 a value with decimals into a COMP-1 item, which is only moved to integers (HRLHLHCLANU941)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v99 value 1.10.
+01 q pic 9(3) value 7.
+01 f comp-1.
+01 i pic 9(4).
+01 k pic s9(5) comp-3.
+procedure division.
+compute f = a * q + 0.01
+move f to i k
+display i
+move 1 to a
+compute f = a * q
+move f to i
+display i
+goback.
+--- out
+0007
+0007
+=== mdv-045 a value with decimals into a COMP-1 item, which is moved to an item with decimals (HRLHLHCLANU941)
+--- status 1 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v99 value 1.10.
+01 f comp-1.
+01 i pic 9v9.
+procedure division.
+display "S"
+compute f = a * 1
+move f to i
+display i
+goback.
+--- out
+--- told UAR001
+=== mdv-067 DE-EDIT"1": the integer is moved to shorter, longer, COMP and COMP-3 items (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 909v99 value "30456".
+01 b pic 9(3).
+01 c pic 9(7).
+01 d pic 9(7) comp.
+01 e pic 9(7) comp-3.
+procedure division.
+move a to b c d e
+display b "/" c "/" d "/" e
+goback.
+--- out
+456/0030456/0030456/0030456
+=== mdv-009 DE-EDIT"1": the integer is moved to items with a sign, decimals and editing (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 909v99 value "30456".
+01 b pic s9(5) sign trailing separate.
+01 c pic 9(5)v99.
+01 d pic zz,zz9.
+procedure division.
+move a to b c d
+display b "/" c "/" d
+goback.
+--- out
+30456+/3045600/30,456
+=== mdv-068 DE-EDIT"1": Z which holds digits only (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z(5).
+01 b pic 9(5).
+procedure division.
+move 12345 to a
+move a to b
+display b
+goback.
+--- out
+12345
+=== mdv-069 DE-EDIT"1": a leading space is no digit (HRCDRHCDIR2K)
+--- status stops run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z(5).
+01 b pic 9(5) value 7.
+procedure division.
+move 123 to a
+display "[" a "]"
+move a to b
+display b
+goback.
+--- out
+[  123]
+--- told UDI033
+=== mdv-069b DE-EDIT"1": a leading asterisk is no digit (HRCDRHCDIR2K)
+--- status stops run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic *(5).
+01 b pic 9(5) value 7.
+procedure division.
+move 123 to a
+display "[" a "]"
+move a to b
+display b
+goback.
+--- out
+[**123]
+--- told UDI033
+=== mdv-007 DE-EDIT"2" for one MOVE between two $SET, the remedy for contents which are not all digits (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z(5).
+01 b pic 9(5).
+procedure division.
+move 123 to a
+$set de-edit"2"
+move a to b
+$set de-edit"1"
+display b
+move 12345 to a
+move a to b
+display b
+goback.
+--- out
+00123
+12345
+=== mdv-008 DE-EDIT"1": a picture with a comma is never all digits (HRCDRHCDIR2K)
+--- status 1 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z,zz9.
+01 b pic 9(5).
+procedure division.
+display "S"
+move a to b
+goback.
+--- out
+--- told UDI033
+=== mdv-010 DE-EDIT"1": the spaces of BLANK WHEN ZERO are no digits (HRCDRHCDIR2K)
+--- status stops run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) blank when zero.
+01 b pic 9(3).
+procedure division.
+move 7 to a
+move a to b
+display b
+move 0 to a
+move a to b
+display "T"
+goback.
+--- out
+007
+--- told UDI033
+=== mdv-070 DE-EDIT"1": MOVE CORRESPONDING (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 a pic 909v99 value "30456".
+01 h.
+ 05 a pic 9(5).
+procedure division.
+move corresponding g to h
+display h
+goback.
+--- out
+30456
+=== mdv-070b DE-EDIT"1": READ INTO (HRCDRHCDIR2K HRLHLHPDFB02)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic 909v99.
+working-storage section.
+01 w pic 909v99 value "30456".
+01 b pic 9(5).
+procedure division.
+open output f
+write r from w
+close f
+$set de-edit"1"
+open input f
+read f into b end-read
+close f
+display b
+goback.
+--- out
+30456
+=== mdv-070c DE-EDIT"1": READ INTO from a file of LINE SEQUENTIAL (HRCDRHCDIR2K HRLHLHPDFB02)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o" organization line sequential.
+data division.
+file section.
+fd f.
+01 r pic 909v99.
+working-storage section.
+01 w pic 909v99 value "30456".
+01 b pic 9(5).
+procedure division.
+open output f
+write r from w
+close f
+$set de-edit"1"
+open input f
+read f into b end-read
+close f
+display b
+goback.
+--- out
+30456
+=== mdv-071 DE-EDIT"1": INITIALIZE REPLACING NUMERIC DATA BY an edited item (HRCDRHCDIR2K HRLHLHPDF90B)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 909v99 value "30456".
+01 b pic 9(5).
+procedure division.
+initialize b replacing numeric data by a
+display b
+goback.
+--- out
+30456
+=== mdv-072 DE-EDIT"1": the characters go to alphanumeric items, whatever they are (HRCDRHCDIR2K HRLHLHPDFA02)
+--- status 0 run yes compiled yes java yes
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 a pic z(3).
+01 x pic x(3).
+01 y pic x(3).
+procedure division.
+move 7 to a
+move a to x
+move g to y
+display "[" x "][" y "]"
+goback.
+--- out
+[  7][  7]

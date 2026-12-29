@@ -161,7 +161,13 @@ impl Lowerer<'_> {
                         (Bare, Some(_)) => return wrong("has no value"),
                         (_, None) => return wrong("needs a value"),
                         (Text, Some(v)) => self.dli_name(&v, exec)?,
-                        (Area, Some(v)) => DliValue::Area(self.dli_area(&v, exec)?),
+                        (Area, Some(v)) => {
+                            let area = self.dli_area(&v, exec)?;
+                            if known == "KEYFEEDBACK" {
+                                self.unbounded_received(&area.place, &option)?;
+                            }
+                            DliValue::Area(area)
+                        }
                         (Count, Some(v)) => DliValue::Number(self.dli_number(&v)?),
                     };
                     out.options.push((known.to_string(), value));
@@ -208,7 +214,13 @@ impl Lowerer<'_> {
             return error(option, format!("{what} is there twice, or with another option which excludes it"));
         }
         match what {
-            "FROM" | "INTO" => last.area = Some(self.dli_area(&needed()?, option)?),
+            "FROM" | "INTO" => {
+                let area = self.dli_area(&needed()?, option)?;
+                if what == "INTO" {
+                    self.unbounded_received(&area.place, option)?;
+                }
+                last.area = Some(area);
+            }
             "SEGLENGTH" => last.length = Some(self.dli_number(&needed()?)?),
             "LOCKED" => last.lock = Some(DliValue::Text(Operand::Text(b"A".to_vec()))),
             "LOCKCLASS" => last.lock = Some(self.dli_name(&needed()?, option)?),

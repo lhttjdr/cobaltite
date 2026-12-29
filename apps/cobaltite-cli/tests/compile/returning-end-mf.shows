@@ -1,0 +1,3 @@
+IN S
+14:26: ENDSS gives back RETURN-CODE, but R after RETURNING does not have its type and usage
+!NOT HERE

@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_group_started_by, check_groups, check_groups_by, java_failures, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, model_by, options, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -493,13 +493,12 @@ fn subscript_of_the_item_after_returning_ansi_1985_iv_18() {
         assert_eq!(common::interpreted_by(&[fixture(name)], dialect), expected, "{name}");
         check_groups_by(name, &[vec![fixture(name)]], &[], dialect);
     }
-    // A subscript which is wrong before the CALL ends the run there, though the program would set a right one. The message is that of Java,
-    // as this table is an array of int.
+    // A subscript which is wrong before the CALL ends the run there, though the program would set a right one. The message is that of run.
     let name = "giving-subscript-wrong-mf";
     assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "A\nFAILED");
     check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
     let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
-    assert!(failures.contains(":13:5: Index -1 out of bounds for length 3"), "{failures}");
+    assert!(failures.contains(":13:5: a subscript of T is 0, and has to be from 1 to 3"), "{failures}");
     // Not yet in Java: the address of an item of the LINKAGE SECTION as an argument, and elements which an OCCURS DEPENDING ON makes shorter.
     let refused = [
         ("returning-address-mf", Dialect::MicroFocus, "not supported in Java: ADDRESS OF L"),
@@ -624,9 +623,18 @@ fn values_and_returning() {
     };
     let sub = || subprogram("SUB", "", "01 X PIC S9(9) COMP.", "BY VALUE X", "DISPLAY X.");
     let not = "CALL of SUB with BY VALUE or RETURNING where its header has something else";
-    refused("CALL 'SUB' USING N.", sub(), not);
     refused("CALL 'SUB' USING BY VALUE N RETURNING R.", sub(), not);
-    refused("CALL 'SUB' USING BY VALUE H.", sub(), "CALL with H BY VALUE, which is not described as the parameter");
+    // What is not passed as the header has it ends the run at the CALL.
+    for (i, (call, text)) in [
+        ("CALL 'SUB' USING N.", "N is passed BY REFERENCE or BY CONTENT, but SUB has the parameter X BY VALUE"),
+        ("CALL 'SUB' USING BY VALUE H.", "H is passed BY VALUE, but is not described as the parameter X"),
+    ].into_iter().enumerate() {
+        let group = vec![main_program(&format!("ATCALL{i}"), data, call), sub()];
+        assert!(interpreted_failure(&group, Dialect::Ibm).contains(text), "{call}");
+        check_groups(&format!("values-at-call-{i}"), &[group.clone()], &[]);
+        let theirs = java_failures(&format!("values-at-call-{i}-text"), &[group], Dialect::Ibm);
+        assert!(theirs.contains(text), "{call}: {theirs}");
+    }
     refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED or NULL, which pass a null address");
 }
 
@@ -1165,6 +1173,48 @@ fn description_without_sql_files_or_stop_docs_using_input() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// A parameter with OCCURS UNBOUNDED ends where its argument does, a shorter view of a longer EXTERNAL record (cobc 3.2 takes one):
+/// STRING, which need not get to all its operands, does not read what is behind it either.
+#[test]
+fn unbounded_tables_end_with_the_view_of_an_external_record() {
+    let main = main_program("UNBX", "01 X PIC X(12) EXTERNAL.", "MOVE '3ABCDEFGHIJK' TO X. CALL 'UNBY'. STOP RUN.");
+    let view = main_program("UNBY", "01 X PIC X(6) EXTERNAL.", "CALL 'UNBZ' USING X. GOBACK.");
+    let sub = subprogram("UNBZ", "01 W PIC X(4).", "01 L.\n 03 N PIC 9.\n 03 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.", "L",
+        "DISPLAY L. STRING E(9) DELIMITED BY SIZE INTO W. DISPLAY W. GOBACK.");
+    let all = [main, view, sub];
+    assert_eq!(common::interpreted_by(&all, Dialect::GnuCobol).lines().next(), Some("3ABC"));
+    let interpreted = common::interpreted_failure(&all, Dialect::GnuCobol);
+    assert!(interpreted.contains("E goes up to byte 10, but the program was called with something of 6 bytes"), "{interpreted}");
+    let failures = java_failures("unbounded-external-view", &[all.to_vec()], Dialect::GnuCobol);
+    assert!(failures.contains("a record is used up to byte 10 of its storage, which has only 6 bytes"), "{failures}");
+}
+
+/// Tables with a greatest number of occurrences, and other parameters whose address is used, end where they did: a parameter
+/// is within its argument, also in a shorter view of an EXTERNAL record, in an occurrence of an EXTERNAL record with OCCURS
+/// (HRLHLHPDF40F), and at an address which a program with a shorter view gave: the storage is that of the whole record.
+#[test]
+fn other_parameters_have_all_of_their_argument_in_external_records() {
+    let main = main_program("ORDX", "01 X PIC X(12) EXTERNAL.", "MOVE 'ABCDEFGHIJKL' TO X. CALL 'ORDY'. DISPLAY X. STOP RUN.");
+    let view = main_program("ORDY", "01 X PIC X(6) EXTERNAL.", "CALL 'ORDZ' USING X. GOBACK.");
+    let sub = subprogram("ORDZ", "01 P POINTER.\n01 W PIC X(4).", "01 L.\n 03 E PIC X OCCURS 6.\n01 M PIC X(6).", "L",
+        "SET P TO ADDRESS OF L. SET ADDRESS OF M TO P. STRING E(5) E(6) DELIMITED BY SIZE INTO W. DISPLAY W '/' M. MOVE 'z' TO E(6). GOBACK.");
+    let shorter = [main, view, sub];
+    assert_eq!(common::interpreted_by(&shorter, Dialect::GnuCobol), "EF  /ABCDEF\nABCDEzGHIJKL\n");
+    let main = main_program("ADRX", "01 X PIC X(12) EXTERNAL.\n01 P POINTER.\n01 N PIC 99 VALUE 9.\nLINKAGE SECTION.\n01 L PIC X(12).\n01 U.\n 03 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.",
+        "MOVE 'ABCDEFGHIJKL' TO X. CALL 'ADRY' USING P. SET ADDRESS OF L TO P. SET ADDRESS OF U TO P. DISPLAY U. CALL 'ADRZ' USING L. DISPLAY X. STOP RUN.");
+    let gives = subprogram("ADRY", "01 X PIC X(6) EXTERNAL.", "01 P POINTER.", "P", "SET P TO ADDRESS OF X. GOBACK.");
+    let sub = subprogram("ADRZ", "01 Q POINTER.", "01 L PIC X(12).", "L", "SET Q TO ADDRESS OF L. DISPLAY L. MOVE 'z' TO L(12:1). GOBACK.");
+    let address = [main, gives, sub];
+    assert_eq!(common::interpreted_by(&address, Dialect::GnuCobol), "ABCDEFGHI\nABCDEFGHIJKL\nABCDEFGHIJKz\n");
+    common::check_groups_by("external-views", &[shorter.to_vec(), address.to_vec()], &[], Dialect::GnuCobol);
+    let main = main_program("OCCX", "01 X PIC X(4) OCCURS 3 EXTERNAL.", "MOVE 'ABCD' TO X(1). MOVE 'EFGH' TO X(2). MOVE 'IJKL' TO X(3). CALL 'OCCY' USING X(3). DISPLAY X(1) X(2) X(3). STOP RUN.");
+    let sub = subprogram("OCCY", "01 P POINTER.", "01 L PIC X(4).\n01 M PIC X(4).", "L", "SET P TO ADDRESS OF L. SET ADDRESS OF M TO P. DISPLAY L M. MOVE 'zz' TO M. GOBACK.");
+    // Without it each CALL unlinks the records which are no parameters (HRCDRHCDIR6S), which Java does not have.
+    let occurs = [main, sub].map(|p| format!("$SET STICKY-LINKAGE\"2\"\n{p}"));
+    assert_eq!(common::interpreted_by(&occurs, Dialect::MicroFocus), "IJKLIJKL\nABCDEFGHzz  \n");
+    common::check_groups_by("external-occurrences", &[occurs.to_vec()], &[], Dialect::MicroFocus);
+}
+
 /// [MF] An EXTERNAL file which only one of two programs writes with ADVANCING. To a list device a WRITE without it is as AFTER ADVANCING
 /// 1 LINE (HRLHLHPDFC0E). For another record sequential file no page tells it: UFI052, refused before the run, and written so with
 /// `unguaranteed`. The programs and what they show are those of the compiled ones.
@@ -1281,4 +1331,56 @@ fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
     assert_eq!(invoked, &twice.replace("CALL", "INVOKE"));
     let errors = refused(object("CALL 'S'", "WORKING-STORAGE SECTION.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\nGOBACK GIVING T."));
     assert!(is_told(&errors, given), "{errors}");
+}
+
+/// RETURNING of a CALL into an edited item: "the rules for the MOVE statement are used" (Enterprise COBOL for z/OS 6.5 Language Reference, CALL,
+/// RETURNING phrase, p. 332), so its characters are edited once more (docs/using/calls.md). For Micro Focus both are the same storage (HRLHLHDPF602).
+#[test]
+fn edited_item_of_returning_hrlhlhdpf602() {
+    for (name, dialect, shown) in [("POSE", Dialect::Ibm, "ab  |"), ("POSF", Dialect::MicroFocus, "ab c|")] {
+        let main = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC XXBX.\nPROCEDURE DIVISION.\nCALL '{name}S' RETURNING R\nDISPLAY R '|'\nSTOP RUN.\nEND PROGRAM {name}.\n");
+        let sub = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XXBX.\nPROCEDURE DIVISION RETURNING L.\nMOVE 'abc' TO L\nGOBACK.\nEND PROGRAM {name}S.\n");
+        let group = vec![main, sub];
+        assert_eq!(interpreted_by(&group, dialect).trim_end(), shown, "{name}");
+        check_groups_by(&format!("positions-edited-{name}"), &[group], &[], dialect);
+    }
+    // The remedy: both items without editing, and an edited one in the program called.
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. POSG.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL 'POSGS' RETURNING R\nDISPLAY R '|'\nSTOP RUN.\nEND PROGRAM POSG.\n";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. POSGS.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC XXBX.\nLINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION RETURNING L.\nMOVE 'abc' TO E\nMOVE E TO L\nGOBACK.\nEND PROGRAM POSGS.\n";
+    let group = vec![main.to_string(), sub.to_string()];
+    assert_eq!(interpreted_by(&group, Dialect::Ibm).trim_end(), "ab c|");
+    check_groups_by("positions-edited-remedy", &[group], &[], Dialect::Ibm);
+}
+
+/// The same rules for each kind of edited item, for IBM (Enterprise COBOL 6.5 Language Reference, p. 332): a subscript which the first
+/// characters of the item are is evaluated once, before they come back. A numeric-edited item gets the number which it shows.
+#[test]
+fn edited_items_of_returning_for_ibm() {
+    let main = |name: &str, data: &str, call: &str, shown: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\nCALL '{name}S' RETURNING {call}\nDISPLAY {shown} '|'\nSTOP RUN.\nEND PROGRAM {name}.\n")
+    };
+    let sub = |name: &str, data: &str, statement: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}S.\nDATA DIVISION.\nLINKAGE SECTION.\n{data}\nPROCEDURE DIVISION RETURNING L.\n{statement}\nGOBACK.\nEND PROGRAM {name}S.\n")
+    };
+    let of_edited = "01 G VALUE '1   xy z'.\n   02 T PIC XXBX OCCURS 2.\n01 GX REDEFINES G.\n   02 I PIC 9.\n   02 FILLER PIC X(7).";
+    let of_binary = "01 G VALUE X'00010007'.\n   02 T PIC S9(4) COMP OCCURS 2.\n01 GX REDEFINES G.\n   02 I PIC S9(4) COMP.\n   02 FILLER PIC XX.";
+    let programs = [
+        ("POSH", main("POSH", of_edited, "T(I)", "G"), sub("POSH", "01 L PIC XXBX.", "MOVE '2bc' TO L"), "2b  xy z|"),
+        ("POSI", main("POSI", of_binary, "T(I)", "T(1) ' ' T(2)"), sub("POSI", "01 L PIC S9(4) COMP.\n01 LX REDEFINES L PIC XX.", "MOVE X'0002' TO LX"), "0002 0007|"),
+        ("POSJ", main("POSJ", "01 R PIC ZZ9.", "R", "R"), sub("POSJ", "01 L PIC ZZ9.\n01 LX REDEFINES L PIC XXX.", "MOVE ' 42' TO LX"), " 42|"),
+        ("POSK", main("POSK", "01 R PIC ZZ9.", "R", "R"), sub("POSK", "01 L PIC ZZ9.", "MOVE 5 TO L"), "  5|"),
+    ];
+    for (name, main, sub, shown) in programs {
+        let group = vec![main, sub];
+        assert_eq!(interpreted_by(&group, Dialect::Ibm).trim_end(), shown, "{name}");
+        check_groups_by(&format!("positions-edited-{name}"), &[group], &[], Dialect::Ibm);
+    }
+    // Java does not edit national characters, so it does not translate what would edit them again.
+    let main = main("POSN", "01 R PIC NNBN USAGE NATIONAL.", "R", "R");
+    let sub = sub("POSN", "01 L PIC NNBN USAGE NATIONAL.\n01 LX REDEFINES L PIC N(4) USAGE NATIONAL.", "MOVE N'abcd' TO LX");
+    let model = |s: &String| model_by(s, Dialect::Ibm);
+    let models = [model(&main), model(&sub)];
+    let failed = cobaltite_java::translate(&models.iter().collect::<Vec<_>>(), options()).expect_err("a refusal");
+    let told: Vec<String> = failed.iter().map(|e| format!("{}:{}: {}", e.position.line, e.position.column, e.text)).collect();
+    assert_eq!(told, ["7:1: not supported in Java: MOVE to the national-edited item R"]);
 }

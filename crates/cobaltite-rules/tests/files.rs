@@ -195,6 +195,7 @@ fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
 #[test]
 fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
     use cobaltite_rules::ComputedSubscripts::{self, OfIntegers, Truncated};
+    use cobaltite_rules::UnboundedReceiver::{ActualLength, BeyondStorage, NotTold};
     let f = Folder::new("subscripts-and-sort");
     let load = |key: &str, value: &str| {
         f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[types]\n{key} = {value}\n"));
@@ -211,11 +212,25 @@ fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
         assert_eq!(load("sort-places", value).unwrap().restricts_sort_places, expected, "{value}");
     }
     assert!(load("sort-places", "true").unwrap_err().contains("\"any\", \"restricted\""));
+    // OCCURS UNBOUNDED: p. 210 of the Language Reference of Enterprise COBOL 6.5; HRLHLHPDF40F tells only of the greatest length.
+    for (value, expected) in [("'actual-length'", Some(ActualLength)), ("'not-told'", Some(NotTold)), ("'beyond-storage'", Some(BeyondStorage)), ("'unknown'", None)] {
+        assert_eq!(load("unbounded-receiver", value).unwrap().unbounded_receiver, expected, "{value}");
+    }
+    assert!(load("unbounded-receiver", "true").unwrap_err().contains("\"not-told\", \"actual-length\", \"beyond-storage\""));
     for (name, _) in built_in() {
         let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
         if r.syntax.is_none() {
             continue;
         }
+        let receiver = match name {
+            "IBM" => ActualLength,
+            "GC" => BeyondStorage,
+            _ => NotTold,
+        };
+        assert_eq!(r.unbounded_receiver, Some(receiver), "{name}");
+        assert_eq!(r.length_of_element_alone, Some(name == "IBM"), "{name}");
+        assert_eq!(r.has_occurs_unbounded, Some(["MF", "IBM", "GC"].contains(&name)), "{name}");
+        assert_eq!(r.byte_length_takes_unbounded, Some(["IBM", "GC"].contains(&name)), "{name}");
         let expected = match name {
             "MF" => (Truncated, true, true),
             "GC" => (OfIntegers, false, false),
@@ -246,6 +261,43 @@ fn composite_subscripts_initialize_and_ebcdic_alphabets_hrcdrhcdir1h_hrlhlhpdf90
         if r.syntax.is_some() {
             assert_eq!(all(&r), [Some(name == "MF"); 3], "{name}");
         }
+    }
+}
+
+/// What Micro Focus takes in the structure of a program and in data descriptions: functions by the REPOSITORY paragraph (HRLHLHPDF206), no
+/// Procedure Division (HRLHLHPDF601), no PROGRAM-ID (HRLHLHPDFX01), VALUE with FROM (HRLHLHPDF40R), texts in a group of numbers
+/// (HRLHLHPDF40Q), and RENAMES of a level 66 (HRLHLHPDF40L). By their books Object COBOL 4.1, Net Express 3.0 and 3.1 and Server Express
+/// 2.0 do not take the last (lrpdf4), and Object COBOL 4.1 and Net Express 3.0 not the first (lrpdf2).
+#[test]
+fn structure_and_data_of_micro_focus_hrlhlhpdf206_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf40r_hrlhlhpdf40q_hrlhlhpdf40l() {
+    let f = Folder::new("structure-and-data");
+    let all = |r: &Rules| {
+        [r.functions_by_repository, r.optional_procedure_division, r.programs_named_by_file, r.table_values, r.texts_in_binary_groups, r.renames_of_renames]
+    };
+    let keys = [
+        "functions-by-repository", "optional-procedure-division", "programs-named-by-file", "table-values", "texts-in-binary-groups", "renames-of-renames",
+    ];
+    for (value, expected) in [("true", Some(true)), ("false", Some(false)), ("'unknown'", None)] {
+        for (i, key) in keys.into_iter().enumerate() {
+            f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[types]\n{key} = {value}\n"));
+            let mut wanted = [Some(true); 6];
+            wanted[i] = expected;
+            assert_eq!(all(&f.load(&["x.toml"]).unwrap()), wanted, "{key} = {value}");
+        }
+    }
+    for (name, _) in built_in() {
+        let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        if r.syntax.is_some() {
+            assert_eq!(all(&r), [Some(name == "MF"); 6], "{name}");
+        }
+    }
+    for (release, functions, renames) in [
+        ("COBOL-3.2", false, false), ("OC-4.1", false, false), ("LEVEL-10", false, false), ("NE-3.0", false, false), ("NE-3.1", true, false), ("SX-2.0", true, false),
+        ("SX-2.2", true, true), ("LEVEL-11", true, true), ("NE-4.0", true, true), ("SX-4.0-SP1", true, true), ("NE-5.1", true, true), ("VC-12.0", true, true),
+    ] {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\nsyntax = 'MF:{release}'\n"));
+        // The other four are in the oldest books too, or the grammar has the form by release.
+        assert_eq!(all(&f.load(&["x.toml"]).unwrap()), [functions, true, true, true, true, renames].map(Some), "{release}");
     }
 }
 
@@ -300,7 +352,7 @@ fn rules_for_executing() {
 
     // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
     // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 80);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 81);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -311,10 +363,27 @@ fn rules_for_executing() {
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 80);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 81);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
+}
+
+/// What becomes of a PERFORM which is left (`run.performs-left`), measured with cobc 3.2 for each layer: only with -std=ibm
+/// and -std=mvs the end of any active one comes back (CTL-198 to CTL-217 of design/cases/control-flow.tsv).
+#[test]
+fn performs_which_were_left() {
+    use cobaltite_rules::PerformsLeft;
+    let f = Folder::new("performs-left");
+    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+MF", "GC+RM"] {
+        assert_eq!(f.load(&["GC", std]).unwrap().run.performs_left, Some(PerformsLeft::StayWithOneCount), "{std}");
+    }
+    for std in ["GC+IBM", "GC+MVS"] {
+        let rules = f.load(&["GC", std]).unwrap();
+        assert_eq!(rules.run.performs_left, Some(PerformsLeft::AnyEndComesBack), "{std}");
+    }
+    f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\nperforms-left = 'any-end-comes-back'\n");
+    assert_eq!(f.load(&["x.toml"]).unwrap().run.performs_left, Some(PerformsLeft::AnyEndComesBack));
 }
 
 /// Whose JSON GENERATE, JSON PARSE, XML GENERATE and XML PARSE a dialect has (`run.json-and-xml`): those of IBM for Micro
@@ -494,6 +563,7 @@ fn other_standards_of_cobc() {
                 "run.return-code",
                 "run.comp-5",
                 "run.floating-point",
+                "run.moved-floats",
                 "run.display-comp-5",
                 "run.byte-order",
                 "run.sort.missing-files",
@@ -504,7 +574,7 @@ fn other_standards_of_cobc() {
         ("GC+MVS", &[]),
         ("GC+ACU", &[]),
         ("GC+RM", &[]),
-        ("GC+GCOS", &["run.floating-point", "run.byte-order", "run.files.length-of-record"]),
+        ("GC+GCOS", &["run.floating-point", "run.moved-floats", "run.byte-order", "run.files.length-of-record"]),
     ];
     for (name, expected) in not_measured {
         let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();

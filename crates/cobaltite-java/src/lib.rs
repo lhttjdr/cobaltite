@@ -200,6 +200,20 @@ pub fn library() -> &'static str {
     })
 }
 
+/// The source of the class `CobolByteFiles`: `cobaltite_runtime::byte_files` in Java.
+pub fn byte_files() -> &'static str {
+    use cobaltite_rules::unspecified::{registry, Policy};
+    static SOURCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SOURCE.get_or_init(|| {
+        let refusal = registry().decide("UCA056", &Policy::default()).noted().expect_err("it has no value").with("");
+        let quoted = crate::encoded::quoted_text(&refusal);
+        include_str!("CobolByteFiles.java").replace("\"@uca056@\"", &quoted)
+    })
+}
+
+/// The source of the class `CobolWholeFiles`: `cobaltite_runtime::whole_files` in Java, which `CobolByteFiles` calls.
+pub const WHOLE_FILES: &str = include_str!("CobolWholeFiles.java");
+
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
@@ -225,6 +239,8 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_library), "CobolLibrary", library()),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
+        (uses(|c| c.uses_files), "CobolByteFiles", byte_files()),
+        (uses(|c| c.uses_files), "CobolWholeFiles", WHOLE_FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
         (uses(|c| c.uses_sort), "CobolSort", SORT),
         // CobolDescription puts numbers into hexadecimal floating point too, which needs Functions.
@@ -298,7 +314,14 @@ pub type Lowering = Result<Vec<ir::Program>, Vec<Error>>;
 pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>, file: Option<&str>, has_suite: bool) -> Lowering {
     // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
     let lower = if has_suite { ir::lower_suite } else { ir::lower_debugging };
-    let lowering = lowered_in(encoding, || lower(model, ir::Options { utf8, coverage: false }, false));
+    let options = || ir::Options { utf8, coverage: false };
+    let lowering = lowered_in(encoding, || {
+        // What `cobaltite run` refuses of them, it refuses with and without the switch.
+        if model.programs.iter().any(|p| syntax::has_debugging_sections(&p.node)) {
+            lower(model, options(), true)?;
+        }
+        lower(model, options(), false)
+    });
     lowering.map_err(|text| vec![Error { position: Position { file: file.map(Into::into), ..Position::default() }, text }]).and_then(|l| l)
 }
 
@@ -332,6 +355,18 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
                         _ => continue,
                     };
                     errors.extend(syntax::error::<()>(&program.node, format!("not supported in Java: {what}")).err());
+                }
+                // INVOKE has its own way to pass items, which has no storage without a size.
+                for (program, l) in m.programs.iter().filter(|p| !p.is_prototype()).zip(&programs) {
+                    let is_unbounded = |p: &ir::Place| p.item.is_some_and(|i| program.is_unbounded_group(i));
+                    let invokes = |b: &ir::Block| match &b.end {
+                        ir::End::Invoke(i) => i.cobol.iter().flatten().any(|a| is_unbounded(&a.place)) || i.arguments.iter().any(|a| is_unbounded(&a.place)),
+                        _ => false,
+                    };
+                    let has_table = program.items.iter().any(|i| i.occurs.is_some_and(|o| o.unbounded));
+                    if has_table && (matches!(l.unit, ir::Unit::Method(_)) || l.blocks.iter().any(invokes)) {
+                        errors.extend(syntax::error::<()>(&program.node, "not supported in Java: OCCURS UNBOUNDED in a method, or in a group which INVOKE passes; run and compile have it").err());
+                    }
                 }
                 lowered.push(programs);
             }
@@ -424,7 +459,15 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
             errors.extend(syntax::error::<()>(&i.node, text).err());
         }
         if lowered.buckets.is_some() {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PERFORM-TYPE other than \"MF\"").err());
+            let with = [
+                (!program.named(&["declaratives"]).is_empty(), "DECLARATIVES"),
+                (!lowered.entries.is_empty(), "ENTRY statements"),
+                (program.procedures.iter().any(|p| p.is_parameterized), "parameterized sections"),
+            ];
+            // [MF] What performs procedures without a PERFORM statement, or starts elsewhere than at the first one.
+            for (_, what) in with.iter().filter(|w| w.0) {
+                errors.extend(syntax::error::<()>(&program.node, format!("not supported in Java yet: PERFORM-TYPE other than \"MF\" in a program with {what}")).err());
+            }
         }
         let gives = |b: &ir::Block| matches!(b.end, ir::End::Call { returning: Some(ir::Returning::Item(_)), .. });
         let is_rm = lowered.rules.by_value == ir::ByValue::GivingByReference;
@@ -776,6 +819,13 @@ struct Translator<'a> {
     ranges: Vec<(String, (usize, usize))>,
     /// The method `perform` is needed, which follows jumps.
     follows_jumps: bool,
+    /// [MF] The field with the PERFORMs which have not come back, with a PERFORM-TYPE other than "MF" (`Cobol.Performs`).
+    performs: Option<String>,
+    /// [MF] The PERFORMs with such a type, each by its place and a number which tells apart those at one place: `by` of `Cobol.Performs`.
+    performs_by: Vec<(At, usize)>,
+    /// The field with the PERFORMs which have not come back, if the program can come to where another one than the
+    /// innermost ends, which then comes back (`any-end-comes-back` of `run.performs-left`).
+    any_end: Option<String>,
     /// The fields with where the GO TO of each paragraph which ALTER changes goes, by the
     /// paragraph: `null` where it went at first.
     altered: HashMap<usize, String>,
@@ -802,6 +852,8 @@ struct Translator<'a> {
     /// While the cases of an EXEC SQL statement are written: the subscripts which the lambda
     /// uses, each with the name of the local which keeps it (`places.rs`, `sql.rs`).
     sql_indices: Option<Vec<(String, String)>>,
+    /// While a STRING, UNSTRING or INSPECT about national characters is written, see `strings.rs`.
+    is_wide: bool,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
     /// The decimals it is computed with, see [`numbers::decimals_of`].
@@ -860,7 +912,7 @@ struct Translator<'a> {
 }
 
 /// The note for a PERFORM which can be executed within itself, also after a
-/// jump out of it. COBOL does not define that.
+/// jump out of it, for a dialect in which the first one does not stay active. COBOL does not define that.
 pub const AGAIN: &str = "This PERFORM can be executed again before it has come back, which COBOL does not define. \
     In Java each one comes back, as with GnuCOBOL; Enterprise COBOL forgets the first one";
 
@@ -910,6 +962,9 @@ impl<'a> Translator<'a> {
             first_declarative: 0,
             ranges: Vec::new(),
             follows_jumps: false,
+            performs: None,
+            performs_by: Vec::new(),
+            any_end: None,
             altered: HashMap::new(),
             segment_field: None,
             // Who calls it looks at it.
@@ -922,6 +977,7 @@ impl<'a> Translator<'a> {
             counters: Vec::new(),
             sql_statements: Vec::new(),
             sql_indices: None,
+            is_wide: false,
             value: None,
             value_decimals: None,
             value_is_exact: false,
@@ -1020,13 +1076,13 @@ impl<'a> Translator<'a> {
         let uses_library = uses("CobolLibrary.");
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
         // COMMIT and ROLLBACK of a program without files.
-        let calls_files = uses("CobolFile.");
+        let calls_files = uses("CobolFile.") || uses("CobolByteFiles.");
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
-        let (mut lines, table) = lines::table(lines);
+        let (mut lines, table, subscripts) = lines::table(lines);
         let table_start = table.clone();
-        lines.extend(lines::field(&table));
+        lines.extend(lines::fields(&table, &subscripts));
         lines.push("}\n".into());
         let source = lines.join("\n");
         let total = source.lines().count();

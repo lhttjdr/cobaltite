@@ -136,6 +136,10 @@ alphabets = ["NATIVE", "STANDARD-1", "STANDARD-2"]
 computed-subscripts = "truncated"
 # (XI-16)
 sort-places = "restricted"
+# OCCURS has integers only (VI-26), so there is no such receiver.
+unbounded-receiver = "not-told"
+occurs-unbounded = false
+unbounded-byte-length = false
 
 [calls]
 # NULL is no figurative constant of COBOL 85, which has ZERO, SPACE, HIGH-VALUE, LOW-VALUE,
@@ -147,6 +151,8 @@ storage = "open"
 names = "open"
 types = "open"
 "types.sort-places" = "manual"
+"types.occurs-unbounded" = "manual"
+"types.unbounded-byte-length" = "manual"
 calls = "open"
 "calls.null-arguments" = "manual"
 move = "open"

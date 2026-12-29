@@ -203,7 +203,7 @@ impl<'a> Lowerer<'a> {
         };
         let id = self.id;
         let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == id);
-        let is_micro_focus = self.is_micro_focus();
+        let is_micro_focus = self.markup_of_micro_focus();
         if self.program.parent.is_some() || !self.knows("run.arithmetic") || !self.knows("run.json-and-xml") || !(self.rules.markup_is_gnucobol || self.rules.is_limited() || is_micro_focus) {
             return Vec::new();
         }
@@ -282,13 +282,13 @@ impl<'a> Lowerer<'a> {
             _ if self.rules.markup_is_gnucobol => error(s, format!("not supported: {verb}, which cobc 3.2 does not execute")),
             _ if self.rules.is_limited() => Ok(()),
             // See "XML and JSON" in docs/dialects/compatibility/execution.md.
-            _ if self.is_micro_focus() => Ok(()),
+            _ if self.markup_of_micro_focus() => Ok(()),
             _ => error(s, format!("not supported: {verb}, as it is not known how it is executed")),
         }
     }
 
     pub fn generate_markup(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let is_micro_focus = self.is_micro_focus();
+        let is_micro_focus = self.markup_of_micro_focus();
         self.knows_markup(s, false)?;
         let is_xml = s.is_node_named("xmlGenerateStatement");
         let verb = if is_xml { Verb::XmlGenerate } else { Verb::JsonGenerate };
@@ -396,7 +396,7 @@ impl<'a> Lowerer<'a> {
     }
 
     pub fn parse_json(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let is_micro_focus = self.is_micro_focus();
+        let is_micro_focus = self.markup_of_micro_focus();
         self.knows_markup(s, true)?;
         let (mut text, mut into, mut encoding, mut detail) = (None, None, None, None);
         let mut word = String::new();
@@ -446,7 +446,7 @@ impl<'a> Lowerer<'a> {
     /// the source, if the policy accepts the point UXJ029. `None` refuses them.
     /// With CHARSET"EBCDIC" no statement for JSON is executed (`ebcdic::refused`).
     fn encoding_of_json(&self) -> Option<String> {
-        let accepted = self.is_micro_focus() && self.decide("UXJ029", "").is_ok();
+        let accepted = self.markup_of_micro_focus() && self.decide("UXJ029", "").is_ok();
         accepted.then(|| self.source_encoding().unwrap_or_else(|| "UTF-8".into()))
     }
 
@@ -459,7 +459,7 @@ impl<'a> Lowerer<'a> {
         fn has_indicator(e: &Element) -> bool {
             has(e, |e| !e.indicators.is_empty())
         }
-        let accepts = |mf: &str, ibm: &str| self.decide(if self.is_micro_focus() { mf } else { ibm }, "").is_ok();
+        let accepts = |mf: &str, ibm: &str| self.decide(if self.markup_of_micro_focus() { mf } else { ibm }, "").is_ok();
         let has_table = has(element, |e| e.occurs.is_some() && has_indicator(e));
         let readers = self.outwards().last().map_or(StatusReaders::None, |l| l.status_readers);
         let at_null = match readers {
@@ -477,7 +477,7 @@ impl<'a> Lowerer<'a> {
     }
 
     pub fn parse_xml(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let is_micro_focus = self.is_micro_focus();
+        let is_micro_focus = self.markup_of_micro_focus();
         self.knows_markup(s, true)?;
         if self.debugging.is_some() {
             return error(s, "not supported: XML PARSE in a program with USE FOR DEBUGGING");
@@ -495,6 +495,9 @@ impl<'a> Lowerer<'a> {
                     _ => return unsupported(&n),
                 },
             }
+        }
+        if let Some(n) = from.as_ref().filter(|n| self.any_place(n).is_ok_and(|p| self.is_unbounded_group(&p))) {
+            return error(n, format!("not supported: XML PARSE of {}, which has OCCURS UNBOUNDED, as the room for XML-TEXT follows from its maximum length", upper(n)));
         }
         let names = s.children_named("procedureName");
         let (Some(from), Some(first), Some(last)) = (from, names.first(), names.last()) else { return unsupported(s) };
@@ -621,7 +624,7 @@ impl<'a> Lowerer<'a> {
     // -- shapes --------------------------------------------------------------
 
     fn root<'l>(&'l self, node: &Rc<Tree>, verb: Verb) -> Result<Root<'l, 'a>> {
-        let is_micro_focus = self.is_micro_focus();
+        let is_micro_focus = self.markup_of_micro_focus();
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return error(node, "this cannot have a reference modification");
@@ -633,6 +636,9 @@ impl<'a> Lowerer<'a> {
         let item = &owner.program.items[id];
         if item.renames.is_some() {
             return error(node, format!("{} has the clause RENAMES", upper(node)));
+        }
+        if verb == Verb::JsonParse && owner.program.is_unbounded(id) {
+            return error(node, format!("{} cannot be in JSON PARSE, as it has OCCURS UNBOUNDED (GUID-B0078DBA; Enterprise COBOL 6.5 Language Reference, p. 394)", upper(node)));
         }
         let tables = owner.tables(id)?;
         if !tables.is_empty() && self.rules.markup_is_gnucobol {
@@ -756,7 +762,7 @@ impl<'a> Lowerer<'a> {
 
     /// What no page tells about INDICATING and the other phrases together.
     fn check_indicators(&self, s: &Rc<Tree>, root: &Root, phrases: &Phrases) -> Result<()> {
-        let is_micro_focus = self.is_micro_focus();
+        let is_micro_focus = self.markup_of_micro_focus();
         let named = || if is_micro_focus { decide("UXJ039", self) } else { decide("UXJ040", self) };
         let told = || if is_micro_focus { decide("UXJ036", self) } else { decide("UXJ037", self) };
         for (at, (id, by, flag)) in phrases.indicators.iter().enumerate() {
@@ -805,7 +811,7 @@ impl<'a> Lowerer<'a> {
             _ => return error(node, "a name has to be in quotes"),
         };
         let Ok(name) = String::from_utf8(text) else { return unsupported(node) };
-        if self.is_micro_focus() && !name.is_ascii() {
+        if self.markup_of_micro_focus() && !name.is_ascii() {
             return unsettled(node, decide("UXJ022", self), "a name with characters other than ASCII, as the code page of programs of Micro Focus is not known");
         }
         if verb == Verb::XmlGenerate || self.rules.markup_is_gnucobol {
@@ -1056,7 +1062,7 @@ impl<'a> Lowerer<'a> {
 
     /// `None` if it has nothing which counts. `names` gets those of all items.
     fn element(&self, root: &Root, id: ItemId, phrases: &Phrases, subscripts: &[Expression], names: &mut Vec<String>) -> Result<Option<Element>> {
-        let is_micro_focus = self.is_micro_focus();
+        let is_micro_focus = self.markup_of_micro_focus();
         let owner = root.owner;
         let item = &owner.program.items[id];
         let is_gnucobol = self.rules.markup_is_gnucobol;
@@ -1214,7 +1220,7 @@ impl<'a> Lowerer<'a> {
     /// Whether SUPPRESS is for an item, and for which values. `about`: whether it is a
     /// group, a number, and what it is in XML.
     fn suppressed(&self, root: &Root, id: ItemId, phrases: &Phrases, about: (bool, bool, Role)) -> Result<(bool, Vec<Figurative>)> {
-        let is_micro_focus = self.is_micro_focus();
+        let is_micro_focus = self.markup_of_micro_focus();
         let (is_group, is_numeric, role) = about;
         let is_gnucobol = self.rules.markup_is_gnucobol;
         let fits = |s: &&Suppression| s.is_numeric.is_none_or(|n| n == is_numeric) && s.role.is_none_or(|r| r == role);
@@ -1393,7 +1399,7 @@ fn longest_document(model: &sem::Model, p: &sem::Program) -> usize {
     let size = |n: Rc<Tree>| {
         let reference = p.references.iter().find(|r| Rc::ptr_eq(&r.node, &n))?;
         match reference.outcome {
-            Outcome::Resolved(Target { program, definition: Definition::Item(i) }) => model.programs[program].items[i].layout.map(|l| l.total() as usize),
+            Outcome::Resolved(Target { program, definition: Definition::Item(i) }) => model.programs[program].greatest_length(i).map(|n| n as usize),
             _ => None,
         }
     };

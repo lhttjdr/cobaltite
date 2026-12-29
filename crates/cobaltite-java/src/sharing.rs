@@ -69,6 +69,9 @@ pub(crate) struct Sharing {
     pub parameters: Vec<Vec<(bool, bool)>>,
     /// [MF] The same for the item of RETURNING of each program, whose number is the one after those (`parameter_of`).
     returning: Vec<(bool, bool)>,
+    /// [MF] The numbers of the parameters of each program with a table whose subscripts can lead to what is behind it, so that they have
+    /// to be the storage which the program is called with (`places::reaches_record`).
+    pub reaching: Vec<HashSet<usize>>,
     /// The numbers of the parameters of each program which are shared.
     pub shared: Vec<HashSet<usize>>,
     /// The records which have to be areas for that, by the program which has
@@ -76,7 +79,7 @@ pub(crate) struct Sharing {
     pub areas: Vec<HashSet<ItemId>>,
     /// The numbers of the parameters of each program whose address is used: by ADDRESS OF,
     /// or as they are passed on to one whose address the program called uses. They are the
-    /// storage of the argument, which has the address.
+    /// storage of the argument, which has the address. Also those with OCCURS UNBOUNDED, and those which get such a group.
     pub addressed: Vec<HashSet<usize>>,
     /// The numbers of the parameters of each program which are where a pointer says, as the
     /// program gets the address of the argument.
@@ -128,13 +131,20 @@ impl Sharing {
 }
 
 /// All which a place can be, whatever its subscripts are: the whole table if
-/// they are not constants.
+/// they are not constants. [MF] With NOBOUND and NOBOUNDOPT that is the whole record.
 pub(crate) fn extent(items: &[DataItem], p: &Place) -> Place {
     let mut out = Place { subscripts: Vec::new(), ..p.clone() };
+    if let Some(within) = p.subscripts.iter().find_map(|s| s.within).filter(|_| crate::places::reaches_record(p)) {
+        out.address = within.from;
+        // Of a parameter it is not known how long it is.
+        out.size = (within.to - within.from).min(1 << 40);
+        return out;
+    }
     let Some(item) = p.item.filter(|_| !p.subscripts.is_empty()) else { return out };
-    let offsets = p.subscripts.iter().map(|s| Some((literal(&s.value)? - 1) as usize * s.stride));
-    if let Some(offset) = offsets.sum::<Option<usize>>() {
-        out.address += offset;
+    let offsets = p.subscripts.iter().map(|s| isize::try_from(literal(&s.value)? - 1).ok()?.checked_mul(s.stride as isize));
+    if let Some(offset) = offsets.sum::<Option<isize>>() {
+        // [MF] An occurrence 0 is before the table: with RDW, T(0) is the length of the record (HRCDRHCDIR95).
+        out.address = p.address.saturating_add_signed(offset);
         return out;
     }
     let around: Vec<ItemId> = std::iter::successors(Some(item), |&i| items[i].parent).collect();
@@ -388,6 +398,7 @@ impl World<'_> {
         self.find_held();
         self.find_pointed();
         self.find_addressed();
+        self.find_reaching();
         self.find_sqlca();
 
         // What is found for one call can count for another one, as a parameter can be passed on.
@@ -457,6 +468,20 @@ impl World<'_> {
         (0..self.all.len()).filter(is_it).collect()
     }
 
+    /// Finds [`Sharing::reaching`].
+    fn find_reaching(&mut self) {
+        let all = self.all.clone();
+        let mut reaching = vec![HashSet::new(); all.len()];
+        for (i, (_, lowered)) in all.iter().enumerate() {
+            for p in crate::data::places(lowered).into_iter().filter(|p| crate::places::reaches_record(p)) {
+                if let Area::Parameter(n) | Area::OuterParameter(_, n) = p.area {
+                    reaching[self.owner(i, p.area)].insert(n);
+                }
+            }
+        }
+        self.sharing.reaching = reaching;
+    }
+
     /// The parameters whose address is used, see [`Sharing::addressed`].
     fn find_addressed(&mut self) {
         let all = self.all.clone();
@@ -465,6 +490,19 @@ impl World<'_> {
             for (o, _) in lowered.blocks.iter().flat_map(|b| &b.operations) {
                 if let Operation::Point { at: ir::Address::Of(Place { area: Area::Parameter(n), .. }), .. } = o {
                     addressed[i].insert(*n);
+                }
+            }
+        }
+        // One with OCCURS UNBOUNDED has no size of its own: it is the storage of its argument, with the size of that. So is
+        // one which gets such a group.
+        for (i, (p, lowered)) in all.iter().enumerate() {
+            let is_unbounded = |n: &usize| parameter_of(p, lowered, *n).is_some_and(|r| p.is_unbounded_group(r));
+            addressed[i].extend((0..lowered.parameters.len()).filter(is_unbounded));
+            for b in &lowered.blocks {
+                let End::Call { program: name, arguments, .. } = &b.end else { continue };
+                let given: Vec<usize> = arguments.iter().enumerate().filter(|(_, a)| a.place.item.is_some_and(|i| p.is_unbounded_group(i))).map(|(n, _)| n).collect();
+                for id in self.programs_called(i, name) {
+                    addressed[id].extend(given.iter().copied().filter(|&n| n < all[id].1.parameters.len()));
                 }
             }
         }
@@ -649,9 +687,9 @@ impl World<'_> {
                 }
             }
         }
-        // A parameter whose address is used is the storage of the argument.
-        let addressed = self.sharing.addressed[id].clone();
-        for (n, a) in given.iter().filter(|(n, _)| addressed.contains(n)) {
+        // A parameter whose address is used is the storage of the argument, and one whose subscripts reach what is behind it.
+        let whole: HashSet<usize> = self.sharing.addressed[id].union(&self.sharing.reaching[id]).copied().collect();
+        for (n, a) in given.iter().filter(|(n, _)| whole.contains(n)) {
             let Some(own) = parameter_of(there, lowered, *n) else { continue };
             self.sharing.shared[id].insert(*n);
             self.sharing.areas[id].insert(first_of(there, own));

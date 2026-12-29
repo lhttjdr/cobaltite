@@ -494,6 +494,10 @@ fn circular_tables_are_refused_hrlhlhpdf40f() {
     let linkage = "LINKAGE SECTION.\n01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.";
     for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
         check_groups_by("ptr-circular", &[vec![program("CIRCL", linkage, "DISPLAY 'RUNS'. STOP RUN.")]], &[], dialect);
+        // Only named after USING: its length is not needed.
+        let caller = program("CIRCM", "WORKING-STORAGE SECTION.\n01 G PIC X(5) VALUE '33333'.", "CALL 'CIRCN' USING G. DISPLAY 'BACK' G. STOP RUN.");
+        let named = program("CIRCN", linkage, "DISPLAY 'RUNS'. GOBACK.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING A.");
+        check_groups_by("ptr-circular-named", &[vec![caller, named]], &[], dialect);
         let used = program("CIRCU", linkage, "DISPLAY A. STOP RUN.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING A.");
         let errors = translated_together(&[used], dialect).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("A is not an integer")), "{errors:?}");

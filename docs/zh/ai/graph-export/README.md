@@ -154,6 +154,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - USING 中写的传递方式一直有效到下一个；括号里的只对自己的参数有效：`(REFERENCE A AS STRING B AS STRING)` 是 `show(STRING,V:STRING)`。同一页两种读法都说得通（[证据](../../evidence/README.md#micro-focus方法头括号中的传递方式)）；这里只决定 ID。
   - 有 `FOR` 时，接口写在最后：`CHECKALARM(BINARY-LONG) FOR TYPE IALARM1`，索引器（`INDEXER(V:BINARY-LONG) FOR TYPE INTERFACE1`）和属性也一样。一个类可以为两个接口实现名字和签名相同的成员（Visual COBOL 12.0 的 Methods、Indexers 和 Properties）。
   - Micro Focus 的索引器和迭代器的 ID 中也有参数：`INDEXER(V:BINARY-LONG)`；没有参数的只有名字：`EVENS`。没有写传递方式时，参数也为 BY VALUE，因为两者都不能有引用参数（COBCH1666）。
+  - Micro Focus 的运算符（`OPERATOR-ID`，HRLHLHPDFX11）为 `OPERATOR` 加符号和签名：`OPERATOR +(V:TYPE C,V:TYPE C)`；`/` 写作 `%2F`。`IMPLICIT` 和 `EXPLICIT` 在最后还有返回的类型：`OPERATOR IMPLICIT(V:TYPE C) RETURNING STRING`，因为两个转换可以只在这一点上不同。测试：`operators_have_their_symbol_and_signature_in_their_ids_hrlhlhpdfx11`。
   - 泛型方法的类型参数（`USING T`）不在 ID 中，因为没有页面讲到只在类型参数上不同的两个方法。如果有两个，第二个为 `~2`。
   - 测试：`overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`、`using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja`、`members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda`、`indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq`、`type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw`。
 - 用字面量写的方法名保留大小写。Enterprise COBOL "以区分大小写的方式" 处理它（第 111 页）；Micro Focus 只在 OOCTRL(+F) 时把调用的方法名转成小写，为了 Java（HRLHLHOOXT01）。
@@ -194,7 +195,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)）；`bytes`：`text` 中某字符在源程序中的码位无法从文本得知时（[有两种码位的字符](#有两种码位的字符)） |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
-| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)；存储规则未知时三者都没有） |
+| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`、`unbounded`（[数据流](#数据流)；存储规则未知时三者都没有） |
 | `Definitions` | 一个数据项的、到达它某次读的那些写的集合（[数据流](#数据流)） | `item`（数据项的 ID）；没有位置 |
 | `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
 | `File` | 外部文件，程序之间共享 | `name` |
@@ -401,6 +402,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `offset_varies: true`：前面有 OCCURS DEPENDING ON 使该项位置变化（`layout` 的 `~`）；此时偏移按最多出现次数计算；
   - `assumed: ["layout"]`：取决于只是假定的规则（`layout` 的 `!`）；
   - 算不出时（`layout` 的 `?`，例如记录里有缺失的 copybook），两者都不写，`unknown` 里有 `layout`（[未知](#未知)）。
+  - `unbounded: true`：因 OCCURS UNBOUNDED 而没有最大值。用于表本身（有 `occurs_depending`，没有 `occurs`）、含有它的组（没有 `length`）和它后面的项（没有 `offset`）；
   - 版本的存储规则未知时，以上都不写，`unknown` 里有 `storage-rules`（[存储规则未知](#存储规则未知)）。
   一个项与它 REDEFINES 的项偏移相同。
 
@@ -544,7 +546,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 分析不知道的地方明确标出，不猜。
 
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
-  - `call-target`：CALL 一个数据项；
+  - `call-target`：CALL 一个数据项，或 CALL 一个名称未知的字面量：`c""`、不是 ASCII 的十六进制数字（`X"E2E4C2"`），以及使用 CHARSET"EBCDIC" 时、或在 Micro Focus、IBM、GnuCOBOL、RM/COBOL 和 ACUCOBOL-GT 之外的方言中的 `X"535542"`；
   - `assign`：ASSIGN 到数据项，或以其他不能得知文件名的方式指定（见[程序之间](#程序之间)）；
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是宿主变量或表达式（字面量字符串按静态 SQL 分析）；
   - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；
@@ -593,6 +595,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 方法之后括号中的实参，如 `OB::M(A)`（Micro Focus） | `read` | `update`，BY VALUE、BY CONTENT 和表达式除外 |
 | `C::N`、`N OF C`、`TYPE C::N`：在类 C 中或同一文件的别处指它的 `STATIC` 项（Micro Focus） | 没有 `USES` | 有 N 的 `USES` 和 `REACHES`；找不到 N、N 为私有或 C 在另一个文件中时，`unknown` 中有 `member` |
 | `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id 中有它的名字 |
+| `OPERATOR-ID`（Micro Focus） | 其语句属于类 | 类所包含的一个独立的 `Program`，有自己的语句和数据 |
 | 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
 | 带标签的 HANDLE CONDITION、AID 或 ABEND | 到标签的边从 HANDLE 出发 | 从 HANDLE 可能有效时每个会这样失败的命令出发；去向未知时，`unknown` 中有 `abend`、`abend-program`、`handle-label` 或 `handle-condition` |
 | 带处理过程的 XML PARSE | 没有为下一个事件返回的边 | 从过程末尾到 XML PARSE 有 `loop`，并有经过它的 `REACHES` |

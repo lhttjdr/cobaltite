@@ -232,6 +232,10 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
   - An indexer and an iterator of Micro Focus have their parameters in the id as well, `INDEXER(V:BINARY-LONG)`; one
     without parameters has its name alone, `EVENS`. The parameters are BY VALUE without a phrase too, as neither can
     have reference parameters (COBCH1666).
+  - An operator of Micro Focus (`OPERATOR-ID`, HRLHLHPDFX11) is `OPERATOR`, its symbol and its signature,
+    `OPERATOR +(V:TYPE C,V:TYPE C)`; `/` is `%2F`. `IMPLICIT` and `EXPLICIT` have the type they return at the end,
+    `OPERATOR IMPLICIT(V:TYPE C) RETURNING STRING`, as two conversions can differ only in it. Test:
+    `operators_have_their_symbol_and_signature_in_their_ids_hrlhlhpdfx11`.
   - The type parameters of a generic method (`USING T`) are not in the id, as no page tells of two methods which
     differ only in them. If there are two, the second is `~2`.
   - Tests: `overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`,
@@ -298,7 +302,7 @@ Only here are the properties flat.
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
-| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow); none of the three where the storage rules are not known) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies`, `unbounded` ([Data flow](#data-flow); none of the three where the storage rules are not known) |
 | `Definitions` | a set of the writes of a data item that reach a read of it ([Data flow](#data-flow)) | `item` (the id of the data item); no position |
 | `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
@@ -629,6 +633,8 @@ How the edges are made:
   - `assumed: ["layout"]` where rules which are only assumed decide it (the `!` of `layout`);
   - where it cannot be told (the `?` of `layout`, such as in a record with a missing copybook),
     neither is written, and `unknown` has `layout` ([Unknown](#unknown));
+  - `unbounded: true` where OCCURS UNBOUNDED leaves no greatest number: on the table, which has `occurs_depending` and no
+    `occurs`; on a group with it, which has no `length`; and on an item after it, which has no `offset`;
   - where the storage rules of the version are not known, none of this is written, and `unknown`
     has `storage-rules` ([Storage rules not known](#storage-rules-not-known)).
   An item and the one it REDEFINES have the same offset.
@@ -871,7 +877,8 @@ What the analysis cannot know is said so, never guessed.
 
 - A vertex whose target or object is not known has `unknown`, a list of reasons; on a `Statement`,
   except `assign` which is on the `FileDescription`:
-  - `call-target`: CALL of a data item;
+  - `call-target`: CALL of a data item, or of a literal whose name is not known: `c""`, hexadecimal digits which are no ASCII (`X"E2E4C2"`), and
+    `X"535542"` with CHARSET"EBCDIC" or in another dialect than Micro Focus, IBM, GnuCOBOL, RM/COBOL and ACUCOBOL-GT;
   - `assign`: ASSIGN to a data item, or in another way which does not tell the name ([Between programs](#between-programs));
   - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable or an expression
     (a literal string is analyzed as static SQL);
@@ -945,6 +952,7 @@ What the analysis cannot know is said so, never guessed.
 | an argument in the parentheses after a method, `OB::M(A)` (Micro Focus) | `read` | `update`, unless BY VALUE, BY CONTENT or an expression |
 | `C::N`, `N OF C`, `TYPE C::N`: a `STATIC` item of the class C, in it or elsewhere in its file (Micro Focus) | no `USES` | `USES` and `REACHES` of N; `member` in `unknown` where N is not found, is private or C is in another file |
 | a `VALUETYPE-ID` (Micro Focus) | `program:PROGRAM` | the id has its name |
+| an `OPERATOR-ID` (Micro Focus) | its statements belong to the class | a `Program` of its own, contained in the class, with its statements and data |
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
 | HANDLE CONDITION, AID or ABEND with a label | the way to the label starts at the HANDLE | it starts at each command which can fail so while the HANDLE may be active; `abend`, `abend-program`, `handle-label` or `handle-condition` in `unknown` where a way is not known |
 | XML PARSE with a processing procedure | no way back for the next event | `loop` from its end to the XML PARSE, and the `REACHES` through it |

@@ -5933,7 +5933,7 @@ fn file_there(policy: &Policy, name: &[u8], method: &str) -> Result<Option<std::
     if name.is_empty() {
         return Ok(None);
     }
-    match std::fs::metadata(system_path(name, method)?) {
+    match std::fs::metadata(crate::current_folder::at(&system_path(name, method)?)) {
         Ok(m) => Ok(Some(m)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(_) => Err(decide("UOO125", policy, format!("not supported: {method:?} of a Filename whose file the system does not tell of, as the class library reference does not tell what it gives back then"))),

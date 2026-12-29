@@ -122,7 +122,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | --- | --- |
 | `layout` | 位置或长度依赖于这些规则的数据项，在其偏移量之后加 `!` |
 | `check` | 依赖于这些规则的问题是不确定的，并会注明 |
-| `run` | 列出 `storage` 和 `run` 中的这些规则，因为每一条都可能改变程序的行为 |
+| `run`、`compile` | 列出 `storage` 和 `run` 中的这些规则，因为每一条都可能改变程序的行为；`run.moved-floats` 只在程序用 `MOVE`、`VALUE` 等把数值放入 `COMP-1` 或 `COMP-2` 项时才列出 |
 
 为了找出哪些内容依赖于它们，会把程序当作这些规则未知再分析一次。此时有所不同的内容就依赖于它们。因此没有哪条规则为此需要专门的代码。
 
@@ -187,6 +187,15 @@ size-error-bytes = "notrunc-cut"
 - `--dialect` 或 `syntax`（包括规则文件中的 `syntax`）中的版本使这些规则取该版本的值。规则文件不用 `since` 给出的值，以及选项给出的值，保持不变。
 - 以下是错误，并给出行号（测试在 `src/file.rs`）：有 `since` 而无 `vendor`，或有 `vendor` 而无 `since`；未知的发行版、规则或值；`since` 不按发行版的顺序；规则没有第一个发行版的值；其中含有 `name`、`syntax` 或 `platform`。
 - 用户的文件也可以使用 `since`、`[release]` 和 `[directive]`，它们优先于内置文件（[指南](../using/rule-files.md)；`tests/user_rule_files.rs`）。那里的规则不必有第一个发行版的值：没有时，在第一个 `since` 之前，前面的文件所说的成立。对代码和内置文件来说，用户的发行版就是它所来自的内置发行版。
+
+#### 源程序方言的规则
+
+由源程序属于哪种方言决定、而与执行方式无关的内容，放在 [dialects](../../../crates/cobaltite-rules/dialects) 中：例如 `::` 或下标中的逗号是什么，可以使用哪些货币符号，是否有 `ENTRY`。
+
+- `common.toml` 列出每条规则的含义，以及没有另行说明的方言所用的值；各方言的文件只写不同之处及其页面。`none.toml` 用于没有 `syntax` 的规则。
+- 与规则文件一样，规则可以用 `vendor` 和 `since` 从某个发行版起取另一个值。
+- 它们随 `syntax` 而定，与规则文件无关：借用其他编译器执行方式的文件，仍然使用其语法所属方言的规则。因此规则文件不能写这些规则。
+- `tests/dialect_rules.rs` 在每个发行版上，把每条规则与它所代表的方言和级别进行比较。
 
 #### 各发行版的指令
 
@@ -267,7 +276,7 @@ since."VC-3.0" = { has = true }
 `tests/directive_files.rs` 读取形式的作用和选择方式，`src/options/dump.rs` 检查该文件命名的每个设置和代码都是已知的。有两个测试监督随发行版而不同的内容：
 
 - `src/options/dump.rs` 把每个选项在每个发行版下的作用的哈希值与原来的值进行比较。它的开头说明了省略了哪些选项、平台和策略的组合。
-- `tests/dialect_questions.rs` 列出代码中仍在询问方言的地方。这个列表只能缩短。
+- `tests/dialect_questions.rs` 列出代码中仍在询问方言的地方。这个列表只能缩短。只为引用页面的文本而询问方言的地方也计算在内。
 
 #### 设置其他指令的指令
 
@@ -499,7 +508,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 源程序中的选项，例如 `CBL TRUNC(BIN)`，会改变它们所针对的程序的规则，参见 [options.rs](../../../crates/cobaltite-rules/src/options.rs)。它们优先于所有规则文件，此时规则的证据就是该选项的证据。[这是它们的作用](../dialects/compatibility/options.md#源程序中的选项)。以下这些值用于 IBM 的选项，也可以写在文件中：
 
-- `arithmetic = "limited-31"`：与 `limited` 相同，但为 31 位，用于 `ARITH(EXTEND)`。与之配合时 `max-digits` 应为 31。
+- `arithmetic = "limited-31"`：与 `limited` 相同，但为 31 位，用于 `ARITH(EXTEND)`。与之配合时 `max-digits` 应为 31。两者都会在中间结果位数超出时丢掉最前面的位并给出警告，这不是长度错误（[影响](../using/other-results.md#中间结果超过-30-位)）。
 - `arithmetic = "os-vs"`：OS/VS COBOL 的中间结果（GC26-3857-3 的附录 D），用于 Micro Focus 的 `ARITHMETIC"OSVS"`；参见 [compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。与之配合时 `max-digits` 应为 18。
 - `display-numbers = "sign-in-front"`：`DISPLAY` 将符号显示为单独的字符，用于 `DISPSIGN(SEP)`。
 - `display-numbers = "micro-focus-compat"` 和 `"micro-focus-sep"`：同 `"micro-focus"`，但符号在最后一位数字里或在前面，用于 Micro Focus 在 IBM 大型机方言下的 `DISPSIGN"COMPAT"` 和 `"SEP"`（GUID-D16C5A95）。
@@ -532,9 +541,14 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - 嵌套在另一程序中的程序是否有自己的 `SORT-RETURN`（`sort.sort-return`）。只有 `JSON-CODE` 和 `JSON-STATUS` 被说明为最外层程序中的 `GLOBAL`（HRLHLHCLANU020）。
 - 文件关闭时，针对 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的声明适用于哪些文件（`files.declaratives-after-close`，HRLHLHPDFC0C），因而外层程序的声明按什么顺序查找（`files.first-declarative`）也未知，后者只对 `USE BEFORE REPORTING` 有说明（HRLHLHRWRI1C）。
 - `DISPLAY` 把 `COMP-3`、非分离的 `SIGN LEADING` 和 `COMP-X` 的符号放在哪里：只说明它们得到一个分离的符号（HRLHLHPDF80D，所有较旧的书中也是同一规则）。
-- `COMP-1` 和 `COMP-2` 如何参与 40 位的运算，包括非整数的指数，以及 `SQRT` 等函数的精度。它们是 6 至 7 位和 15 至 16 位的 IEEE 数（Object COBOL 4.1 的 Programmer's Guide 1.4，以及 HP MPE/iX 的 User Guide），指数只有 2 位（Server Express 2.0 的 Programmer's Guide 1.3），浮点运算的结果总是舍入（Net Express 4.0 的 lrpdf6），但没有说明运算以什么精度进行。这是登记的点 `UAR001`：`--unspecified UAR001=unguaranteed` 采用 40 位寄存器，项目以其精确值进入，浮点接收项舍入到最近的数（[证据](../evidence/micro-focus.md#mf-floating-items)）。
+- `COMP-1` 和 `COMP-2` 如何参与 40 位的运算，包括非整数的指数，以及 `SQRT` 等函数的精度。它们是 6 至 7 位和 15 至 16 位的 IEEE 数（Object COBOL 4.1 的 Programmer's Guide 1.4，以及 HP MPE/iX 的 User Guide），指数只有 2 位（Server Express 2.0 的 Programmer's Guide 1.3），浮点运算的结果总是舍入（Net Express 4.0 的 lrpdf6），但没有说明运算以什么精度进行。这是登记的点 `UAR001`，对接收项只在[有差别时](../unspecified-behaviour.md)才涉及：`--unspecified UAR001=unguaranteed` 采用 40 位寄存器，项目以其精确值进入，浮点接收项舍入到最近的数（[证据](../evidence/micro-focus.md#mf-floating-items)）。
 
 依赖这些的程序会被拒绝。USAGE `DISPLAY` 的正数末尾有 `+`，这是从分离符号推断的，并按此执行。
+
+`COMP-1` 和 `COMP-2` 的 `MOVE`，以及表达式只有一个这种项的 `COMPUTE`，已有定论，并且可以执行（[证据](../../evidence/micro-focus.md#mf-move-floating)、[指南](../using/floating-moves.md)）：
+
+- 到定点数据项时，截断精确的二进制值，不舍入：8.7 在 `PIC 9V9` 中得到 8.6。带 `ROUNDED` 的 `COMPUTE` 得到 8.7。
+- 到 `COMP-1` 或 `COMP-2` 项时，存入最近的二进制数，因此 1.1 取回仍是 1.1。
 
 查过的手册：
 
@@ -569,9 +583,27 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"none"`：拒绝这样的下标（IBM、RM/COBOL、Fujitsu、Hitachi）。
 - `types.sort-table-by-indexes = true`：对另一个表里的表执行不带下标的 `SORT` 时，由外面每个表的第一个索引决定排序哪一次出现（Micro Focus，HRLHLHPDFC04）。否则必须写出下标。
 - `types.sort-places = "restricted"`：在声明部分以及 `SORT` 或 `MERGE` 的过程中拒绝文件的 `SORT` 和 `MERGE`，也拒绝在一个 `MERGE` 中把同一文件写两次（Micro Focus，HRLHLHPDFC04 和 HRLHLHPDFA01；Enterprise COBOL 6.4 Language Reference，第 396 和 453 页；RM/COBOL，LRM 第 410 页；X3.23-1985，XI-16）。`"any"`：不拒绝（其他方言）。
+- `performs-left`：被 `GO TO` 离开的 `PERFORM`，或在自身之内再次执行的 `PERFORM` 会怎样（[指南](../using/control-flow.md)）。
+  - `"stay-active"`：保持活动，`PERFORM … TIMES` 的每次执行各有自己的计数（Micro Focus，HRLHLHPDFB01）。
+  - `"stay-active-with-one-count"`：同上，但所有执行共用一个计数（GnuCOBOL，实测）。
+  - `"any-end-comes-back"`：同上一项，并且任何活动的 `PERFORM` 的范围末尾都会返回（GnuCOBOL 的 `-std=ibm` 和 `-std=mvs`，实测）。
+  - `"end-when-repeated"`：再次执行同一个 `PERFORM` 会结束它及其后的所有 `PERFORM`（IBM 和 RM/COBOL，其手册没有说明）。
+- `moved-floats`：`MOVE` 或 `VALUE` 的数无法由 `COMP-1` 或 `COMP-2` 项精确保存时，该项得到什么：`"nearest"`，最近的数（Micro Focus，[指南](../using/floating-moves.md)；对 IBM 为假定）；或 `"toward-zero"`，向零方向的数（GnuCOBOL）。
+- `types.unbounded-receiver`：带 `OCCURS UNBOUNDED` 的组项作为接收项、且其出现次数在组项之内时有多长。
+  - `"actual-length"`：按该次数（Enterprise COBOL 6.5 Language Reference，第 210 页）。
+  - `"not-told"`：此时接收项取最大长度，而这样的组项没有最大长度（Micro Focus，HRLHLHPDF40F；其他方言）。除非接受 `URR069` 这一点，否则以它拒绝。
+  - `"beyond-storage"`：拒绝，因为 cobc 3.2 会写到存储区之后（GnuCOBOL，实测）。
+- `types.occurs-unbounded`：是否有 `OCCURS UNBOUNDED`（Micro Focus 3.0 及以后，HRLHLHPDF40F；Enterprise COBOL 6.5 Language Reference，第 209 页；cobc 3.2 实测）。`types.unbounded-byte-length`：`FUNCTION BYTE-LENGTH` 是否像 `LENGTH` 一样接受带它的组项（第 547 页）。
+- `types.length-of-element-alone`：对表元素使用 `LENGTH OF` 是否不需要下标，且结果是一次出现的长度（Enterprise COBOL 6.5 Language Reference，第 23 页）。
 - `types.composite-subscripts = true`：一个数据项的各下标合在一起检查，即所指位置必须在表内（Micro Focus，HRCDRHCDIR1H）。`false`：每个下标都必须在 1 到其出现次数之间（其他方言）。
 - `types.initialize-phrases = true`：`INITIALIZE` 接受 `WITH FILLER`、`TO VALUE` 和 `TO DEFAULT`（Micro Focus，HRLHLHPDF90B）。`false`：带有它们时拒绝（其他方言）。
 - `types.sort-by-ebcdic-alphabet = true`：`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` 接受 `IS EBCDIC` 的字母表（Micro Focus，HRLHLHPDF205）。`false`：拒绝（其他方言）。
+- `types.functions-by-repository = true`：`REPOSITORY` 段中列出的内部函数可以不写 `FUNCTION`，程序自己的名字不能与这些函数同名（Micro Focus，从 Net Express 3.1 和 Server Express 2.0 起，HRLHLHPDF206）。`false`：该段对 `run` 没有影响（其他方言和更早的版本）。
+- `types.optional-procedure-division = true`：没有过程部的程序可以运行，什么也不做（Micro Focus，HRLHLHPDF601）。`false`：拒绝（其他方言）。
+- `types.programs-named-by-file = true`：文件中的第一个程序没有 `PROGRAM-ID` 时，以文件名为名（Micro Focus，HRLHLHPDFX01）。`false`：它没有名字，被拒绝（其他方言）。
+- `types.table-values = true`：带 `FROM` 和 `TO` 的 `VALUE` 给表的各元素初值（Micro Focus 级别 12 起，HRLHLHPDF40R）。`false`：拒绝（其他方言）。
+- `types.texts-in-binary-groups = true`：`COMP` 或 `COMP-3` 组中图形不是数字的项是 `DISPLAY`，`COMP-5` 组中的编辑项也是（Micro Focus，HRLHLHPDF40Q）。`false`：它采用组的用法，而其图形与该用法不符（其他方言）。
+- `types.renames-of-renames = true`：级别 66 可以重命名它之前的另一个级别 66（Micro Focus：Server Express 2.2 起，以及级别 12 起的所有版本，HRLHLHPDF40L）。`false`：被拒绝（其他方言和更早的版本）。
 - `files.into-with-varying`：`FD` 或 `SD` 有 `RECORD VARYING` 时，`READ` 和 `RETURN` 的 `INTO` 如何传送记录。
   - `"group"`：按组项传送，不作转换（标准，X3.23-1985 VII-45；IBM，Enterprise COBOL 4.2 和 6.5）。
   - `"group-except-lines"`：同上，但行顺序文件按 `MOVE` 的规则传送，因为该子句对它不起作用（Micro Focus，HRLHLHPDFB04、HRLHLHPDF40I）。
@@ -608,7 +640,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 不带参数的 `TRUNC` 设定 `size-error-binary = "cut"`：`COMP`、`BINARY` 和 `COMP-4` 按十进制截断到图形，`PIC 99 COMP` 的 13 + 150 得 63（HRCDRHCDIR73；e_tGrNvvqQi1SuyfwFUsHw）。默认的 `TRUNC"ANSI"` 下结果不可预测（HRCDRHCDIR73）。
   - 有 `ON SIZE ERROR` 时，由 `NOTRUNC` 二进制项的 PICTURE 决定，而不是由其字节决定："Regardless of the setting of any directive, an arithmetic statement gives the size error condition if the result has more decimal digits than specified in the PICTURE"（HRLHLHCLANU939）。`PIC 99 COMP` 的 13 + 150 是溢出，保留 13。只有 `NOT ON SIZE ERROR` 时该项得到 163，并跳过该短语。
   - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE-3.0`、`MF:NE-3.1` 和 `MF:NE-4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
-  - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z）。
+  - 没有页面给出装不下其数的浮点目标的值：没有 `ON SIZE ERROR` 时，程序在那里停止。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z）。
   - `HOSTARITHMETIC` 无论其 `$SET` 在哪里都对整个程序有效：这里对整个源文件有效，以最后一个为准。
   - `not-on-size-error-alone = "no-phrase"`：该页是 “ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g），并且 “any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”（X~izEPBZ_fizqEGvwTzZCw）。所以只有 `NOT ON SIZE ERROR` 时目标与没有短语时相同，长度错误跳过该短语。Java 也这样做，只有 DIVIDE、ALL 下标、`**` 和十六进制浮点除外，这些被拒绝。
   - 例外是 `COMP-5` 或 `COMP-X` 目标：“When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 的 lhclan s043）。只有 `NOT ON SIZE ERROR` 时，它在长度错误时保持原值，是否长度错误由 9 的个数决定；解释器、本机代码和 Java 都一样。查找记录见 [evidence.md](../evidence/README.md#not-on-size-error-alone)。

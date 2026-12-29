@@ -94,6 +94,7 @@ ids! {
     VALUE_NOT_A_NUMBER = "check.value.not-a-number", "a VALUE which is not a number, of a numeric item";
     VALUE_UNSIGNED = "check.value.unsigned", "a negative VALUE of an item which is not signed";
     VALUE_EDITED = "check.value.edited", "a number as VALUE of a numeric-edited item";
+    VALUE_NO_LITERAL = "check.value.no-literal", "a VALUE of a condition-name which is no literal nor constant";
     VALUE_ALPHABETIC = "check.value.alphabetic", "ZERO as VALUE of an alphabetic item";
 
     // MOVE, and what is moved implicitly.

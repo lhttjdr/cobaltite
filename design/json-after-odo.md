@@ -57,5 +57,5 @@
 - An item with the count behind such a table in another record is taken, by these statements as by all others, though HRLHLHPDF40F forbids it.
 - Java does not have items after such a table where they move, with `ODOSLIDE` and for IBM, and has the characters of UXJ029 only in UTF-8.
 - A count out of its range for a table at the end of the group is found with the length of the group, whose message names the group and not the table.
-- `OCCURS … UNBOUNDED` is not executed, and no statement for XML and JSON with `CHARSET"EBCDIC"`, whatever the level of UXJ029.
+- `OCCURS … UNBOUNDED` cannot be in `JSON PARSE`; `GENERATE` takes it (`cases/tables-sort.tsv`, TABLE-517 to 519). Not executed: a statement for XML and JSON with `CHARSET"EBCDIC"`, whatever the level of UXJ029.
 - The graph has the item with the count as read by the `OCCURS` entry, not by the statements.

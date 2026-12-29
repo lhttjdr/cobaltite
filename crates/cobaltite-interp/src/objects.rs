@@ -238,11 +238,12 @@ impl<'a> Machine<'a> {
 
     /// Whether two object references refer to the same object, or the first one to none.
     pub(crate) fn same(&self, a: &Place, b: Option<&Place>) -> Result1<bool> {
+        let object = self.object_in(a)?;
         let other = match b {
             Some(b) => self.object_in(b)?,
             None => None,
         };
-        Ok(self.object_in(a)? == other)
+        Ok(object == other)
     }
 
     /// Where the current object has the data of an OBJECT paragraph. A class extension WITH DATA
@@ -523,6 +524,7 @@ impl<'a> Machine<'a> {
             parameters: Vec::new(),
             returning: Some(&invoke.returning),
             performs: Vec::new(),
+            ends: Default::default(),
             then: invoke.then,
             declarative: None,
             copies: Vec::new(),
@@ -800,6 +802,7 @@ impl<'a> Machine<'a> {
             parameters: Vec::new(),
             returning: Some(NOTHING),
             performs: Vec::new(),
+            ends: Default::default(),
             then: invoke.then,
             declarative: None,
             copies: Vec::new(),
@@ -951,6 +954,7 @@ impl<'a> Machine<'a> {
             parameters,
             returning: Some(if is_shared { NOTHING } else { &invoke.returning }),
             performs: Vec::new(),
+            ends: Default::default(),
             then: invoke.then,
             declarative: None,
             copies,

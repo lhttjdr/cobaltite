@@ -29,6 +29,8 @@ use sem::ItemId;
 pub(crate) struct Sections {
     /// What each of [`Program::frames`] keeps.
     pub frames: Vec<Kept>,
+    /// Where each PERFORM with TIMES counts.
+    pub counts: Vec<Range<usize>>,
     /// What the statements of each procedure added to the memory.
     pub scratch: HashMap<ProcedureId, Range<usize>>,
     /// Where the value of a section is put while its locals are given back.
@@ -86,6 +88,8 @@ pub(crate) enum Kept {
     Locals(ProcedureId, ProcedureId),
     /// How often a PERFORM with TIMES is still executed.
     Count(Range<usize>),
+    /// The same of each PERFORM with TIMES of the program, see [`Program::declared_counts`].
+    Counts,
 }
 
 /// What a PERFORM gives a parameter.
@@ -150,6 +154,12 @@ impl Lowerer<'_> {
         (0..self.sections.frames.len()).filter(is_count).collect()
     }
 
+    /// See [`Program::declared_counts`].
+    pub fn declared_counts(&mut self) -> Option<usize> {
+        let is_needed = !self.sections.counts.is_empty() && !self.program.flow.declaratives.is_empty();
+        is_needed.then(|| self.frame_of(Kept::Counts))
+    }
+
     /// Whether what `node` performs can come to the procedure `to`, which `node` is in, before it has come back: by
     /// PERFORM, SORT and MERGE, by a GO TO, from where control goes on to all which follows, and by EXIT SECTION, which goes
     /// out of the range of a paragraph to all behind the section (HRLHLHPDF907). EXIT PARAGRAPH, EXIT PERFORM and NEXT
@@ -202,6 +212,7 @@ impl Lowerer<'_> {
                 let (first, last) = match kept {
                     Kept::Locals(first, last) => (first, last),
                     Kept::Count(range) => return vec![range],
+                    Kept::Counts => return merged(self.sections.counts.clone()),
                 };
                 let all = self.performed(first, last);
                 let mut ranges: Vec<Range<usize>> = Vec::new();

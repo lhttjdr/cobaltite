@@ -103,13 +103,16 @@ not supported: IS-PAID, a boolean data item after the variable-length table ITEM
 
 ## 较晚版本才有的值
 
-**受影响的情形是：所设的版本早于该值出现的版本。** 不带版本的 `dialect = "mf"` 或 `--dialect MF` 接受所有这些值。
+**受影响的情形是：所设的版本早于该值出现的版本。** 不带版本的 `dialect = "mf"` 或 `--dialect MF` 接受此表中的所有值。
 
 | 值 | 从何时起接受 | 更早的版本 |
 | --- | --- | --- |
 | `SSRANGE"3"` | 引入它的 3.0（级别 19） | 拒绝 |
 | `SSRANGE"2"` | 3.0（级别 19） | 拒绝，或作为 `UDI073` 接受 |
 | `COMP-6"3"` | 2.2 Update 2，以及级别 18 | 拒绝，或作为 `UDI074` 接受 |
+| `FP-ROUNDING"COBOL370"` | 5.0（级别 20） | 拒绝：到 4.0 为止它的名称是 `"COB370"` |
+| `FP-ROUNDING"ISO2002"` | 2.2 Update 2（级别 18） | 拒绝：去掉该指令，效果相同 |
+| `FP-ROUNDING"ENTCOBOL"`、`"MVS"`、`"OS390"` | 级别 12 | 拒绝：改写为 `"VSC2"`，舍入方式相同 |
 
 下面的程序被拒绝，因为 `SSRANGE"3"` 是在 2.3 Update 2 之后引入的：
 
@@ -167,6 +170,28 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   接受该点后，不能保证该版本的 Micro Focus 编译器接受该值。
+
+**`FP-ROUNDING"COB370"` 只在级别 11 到 4.0 之间被接受。** 从 5.0 起，以及不带版本时，它被拒绝，因为该指令的页面改为 `"COBOL370"`（HRCDRHCDIR8R）。下面的程序被拒绝：
+
+```cobol
+      $SET FP-ROUNDING"COB370"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ROUND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION.
+           COMPUTE N = +7.6E0
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ROUND.cbl
+```
+
+- **使用 5.0 或更高版本时，** 请写 `FP-ROUNDING"COBOL370"`。这时程序显示 `008`。
+- **使用 2.1 到 4.0 时，** 保留原名并设置版本，例如 `--dialect MF:VC-4.0 --rules MF`。结果相同。
 
 ## 含有多个文件夹的 COBDIR
 
@@ -422,10 +447,10 @@ AMOUNT -00120
 - **`DISPSIGN` 本身在两种情况下被拒绝。** 4.0 之前没有这个指令：请删掉它，`DISPLAY` 会单独显示符号。从 4.0 起它必须带值 `"COMPAT"` 或 `"SEP"`：请写其中一个。
 - **数据是 EBCDIC，** 程序写出的文件也是。要用 ASCII 数据，请在 `DIALECT` 后面写 `CHARSET"ASCII"`。这时 `DISPLAY` 带符号的数（包括 `COMP`、`COMP-3` 和 `COMP-5`）还需要 `SIGN"EBCDIC"` 或 `DISPSIGN"SEP"`，否则会被拒绝（`UDI076`）。
 - **2.1 到 2.2 Update 1：** `COBOL370` 到 `COBOL372`、`VSC23` 和 `VSC24` 设置的 `STICKY-LINKAGE` 缺少必需的值。带参数的程序会被拒绝，直到在 `DIALECT` 后面写上 `STICKY-LINKAGE"1"` 或 `"2"`。两者的区别在于调用方省略的参数。
-- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断，`PERFORM` 的结束方式同 `DIALECT"MF"`。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。那里拒绝 `DISPLAY` 带符号的数（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 和 `DISPSIGN"SEP"` 都不翻译：请先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
+- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断。有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序还需要 `PERFORM-TYPE"MF"`：`PERFORM` 的结束方式随之与 `DIALECT"MF"` 相同。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。那里拒绝 `DISPLAY` 带符号的数（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 和 `DISPSIGN"SEP"` 都不翻译：请先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
 
 ```
-      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF"
+      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
       $SET TRUNC ARITHMETIC"VSC2" NOINDD NOOUTDD
 ```
 

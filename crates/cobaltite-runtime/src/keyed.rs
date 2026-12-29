@@ -1360,7 +1360,8 @@ impl KeyedFile {
             .and_then(|f| run_records::read_start(&f).ok())
             .unwrap_or_default();
         if start.as_slice() != run_records::HEADER.as_slice() {
-            if !start.is_empty() && mode != OpenMode::Input {
+            // Something else with the name stays: the OPEN tells it, see `warn_foreign`.
+            if !start.is_empty() && mode != OpenMode::Input && !run_records::is_foreign(&side_path) {
                 let _ = std::fs::remove_file(&side_path);
             }
             return None;
@@ -1935,7 +1936,10 @@ impl KeyedFile {
         }
         if mode == OpenMode::Output {
             // It empties the file: changes which were kept beside the old one have nothing to be applied to.
-            let _ = std::fs::remove_file(crate::run_lock::beside(&real, crate::one_path::RECORDS));
+            let side = crate::run_lock::beside(&real, crate::one_path::RECORDS);
+            if !run_records::is_foreign(&side) {
+                let _ = std::fs::remove_file(side);
+            }
         }
         let state_of_data = data_state(&content);
         if is_by_another && self.records_in(&content, false).is_none() {
@@ -2565,16 +2569,33 @@ impl KeyedFile {
         Record { bytes: all.to_vec(), length }
     }
 
+    /// Whether it is open so that WRITE can add records.
+    pub(crate) fn can_write(&self) -> bool {
+        self.open.as_ref().is_some_and(|o| self.is_for_writing(o.mode))
+    }
+
+    fn is_for_writing(&self, mode: OpenMode) -> bool {
+        match mode {
+            OpenMode::Output => true,
+            OpenMode::Extend => self.access == Access::Sequential,
+            OpenMode::Both => self.access != Access::Sequential,
+            OpenMode::Input => false,
+        }
+    }
+
+    /// The status of a REWRITE which can replace no record, whatever its own length is: the file is not open for it, or
+    /// with sequential access none was read before it.
+    pub(crate) fn cannot_rewrite(&self) -> Option<Status> {
+        match &self.open {
+            Some(o) if o.mode == OpenMode::Both => (self.access == Access::Sequential && o.last_read.is_none()).then_some(*b"43"),
+            _ => Some(*b"49"),
+        }
+    }
+
     fn write_to(&self, open: &mut Open, whole: Record, number: Option<u64>) -> (Status, Option<u64>) {
         let record = &whole.bytes[..];
         let is_sequential = self.access == Access::Sequential;
-        let allowed = match open.mode {
-            OpenMode::Output => true,
-            OpenMode::Extend => is_sequential,
-            OpenMode::Both => !is_sequential,
-            OpenMode::Input => false,
-        };
-        if !allowed {
+        if !self.is_for_writing(open.mode) {
             return (*b"48", None);
         }
         if open.is_uncreated {

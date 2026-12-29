@@ -610,8 +610,8 @@ fn property_value_in_an_accessor_guid_dc9a6b61() {
     let class = "class-id MyClass.\nworking-storage section.\n01 volume binary-long private.\n01 arr binary-long occurs 3.\n\
                  property-id Volume2 binary-long.\n  getter.\n    set property-value to volume\n  setter.\n    if property-value < 0\n\
                  set volume to 0\n    else\n      set volume to property-value\n    end-if\nend property.\n\
-                 indexer-id binary-long.\nprocedure division using by value i as binary-long.\ngetter.\n    set property-value to arr(1)\n\
-                 setter.\n    set arr(1) to property-value\nend indexer.\n\
+                 indexer-id binary-long.\nprocedure division using by value i as binary-long.\ngetter.\n    set property-value to arr(i)\n\
+                 setter.\n    set arr(i) to property-value\nend indexer.\n\
                  method-id Other.\nprocedure division.\n    display volume\nend method.\nend class.\n";
     let own = "PROGRAM-ID. OWNPV.\nWORKING-STORAGE SECTION.\n01 PROPERTY-VALUE PIC 9.\nPROCEDURE DIVISION.\n    MOVE 1 TO PROPERTY-VALUE\n    DISPLAY PROPERTY-VALUE\n    STOP RUN.\n";
     let dir = folder("property", &[("class.cbl", class.to_string()), ("method.cbl", class.replace("display volume", "display property-value")), ("own.cbl", own.to_string())]);
@@ -634,5 +634,133 @@ fn property_value_in_an_accessor_guid_dc9a6b61() {
         let (code, out, errors) = cobaltite(&dir, &[&[command], &MF[..], &["--format", "FREE", "class.cbl"]].concat());
         assert!(code == Some(1) && out.is_empty() && errors.contains("not supported: VOLUME2 is not a program"), "{command}: {code:?} {out}{errors}");
     }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Parameters and returned items which a header describes with AS, "either ... defined as 01 level records in the Linkage Section or
+/// ... followed by the AS phrase" (HRLHLHDPF602), or in parentheses after the name (HRLHLHPDFX06, HRLHLHPDFX14), arrays too (GUID-40C97453): `check` and `lint` know them in their unit and nowhere else, `uses` tells where
+/// they are used, and `run` and `java` refuse them, as managed COBOL is not executed.
+#[test]
+fn items_described_in_a_header_hrlhlhdpf602() {
+    let class = "class-id MyClass.\nworking-storage section.\n01 arr binary-long occurs 3.\n\
+                 indexer-id binary-long.\nprocedure division using by value i as binary-long.\ngetter.\n    set property-value to arr(i)\n\
+                 setter.\n    set arr(i) to property-value\nend indexer.\n\
+                 method-id First.\nprocedure division using by value n as binary-long returning r as binary-long.\n    move n to r\nend method.\n\
+                 method-id Second (a as binary-long, by reference b as binary-long) returning c as binary-long.\n    move a to b\n    move b to c\nend method.\n\
+                 method-id Third.\nprocedure division using by value args as binary-long occurs any.\nmain section.\n    set size of args to 1.\nend method.\n\
+                 iterator-id Fourth (d as binary-long) yielding e as binary-long.\n    move d to e\nend iterator.\n\
+                 method-id Fifth.\nprocedure division.\n    display n\nend method.\nend class.\n";
+    let program = "program-id. PP.\nprocedure division using by value i as binary-long.\n    display \"ran\".\n    display i.\nend program PP.\n";
+    let dir = folder("header", &[("class.cbl", class.to_string()), ("pp.cbl", program.to_string())]);
+    let free = ["--format", "FREE"];
+    for command in ["check", "lint"] {
+        let (_, out, errors) = cobaltite(&dir, &[&[command, "--json"], &MF[..], &free, &["class.cbl"]].concat());
+        let document: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}{errors}"));
+        let told = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error" || d["text"].as_str().unwrap().contains("never referenced"));
+        let told: Vec<_> = told.map(|d| (d["text"].clone(), d["position"]["line"].as_i64().unwrap())).collect();
+        // The method First alone has N.
+        assert_eq!(told, [(json!("N is not defined"), 29)], "{command}");
+    }
+    let (_, out, errors) = cobaltite(&dir, &[&["uses"], &MF[..], &free, &["class.cbl"]].concat());
+    for name in ["I", "N", "R", "A", "B", "C", "D", "E"] {
+        assert!(out.lines().any(|l| l.split_whitespace().take(2).eq(["01", name]) && l.contains(": ")), "{name}: {out}{errors}");
+    }
+    let (told, _) = check(&dir, &[&MF[..], &free, &["pp.cbl"]].concat());
+    assert!(told.is_empty(), "{told:?}");
+    let text = "pp.cbl:2:35: not supported: I AS BINARY-LONG in the header, as only managed COBOL describes an item there and Cobaltite does not \
+                execute managed COBOL: describe it in the LINKAGE SECTION (HRLHLHDPF602)";
+    refused_in_three_ways(&dir, &["pp.cbl"], &[text]);
+    // "Either ... defined as 01 level records in the Linkage Section or ... followed by the AS phrase": with both it is one item.
+    let both = "program-id. BO.\nlinkage section.\n01 i binary-long.\nprocedure division using by value i as binary-long.\n    display i.\nend program BO.\n";
+    std::fs::write(dir.join("bo.cbl"), both).unwrap();
+    let (told, _) = check(&dir, &[&MF[..], &free, &["bo.cbl"]].concat());
+    assert!(told.is_empty(), "{told:?}");
+    refused_in_three_ways(&dir, &["bo.cbl"], &["bo.cbl:4:35: not supported: I AS BINARY-LONG in the header"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Whether check tells it of a name, not of the length of an object of managed COBOL, which no rule gives.
+fn is_of_a_name(d: &Value) -> bool {
+    d["id"].as_str().unwrap().starts_with("check.names.")
+}
+
+/// `run`, `compile` and `java` refuse the sources with each of the texts, and nothing is shown or made.
+fn refused_in_three_ways(dir: &Path, files: &[&str], texts: &[&str]) {
+    for command in [&["run"][..], &["compile", "-o", "program"], &["java", "-o", "made"]] {
+        let (code, out, errors) = cobaltite(dir, &[command, &MF[..], &["--format", "FREE"], files].concat());
+        assert!(code == Some(1) && out.is_empty() && !errors.contains("not defined") && !errors.contains("ambiguous"), "{command:?}: {code:?} {out}{errors}");
+        texts.iter().for_each(|t| assert!(errors.contains(t), "{command:?}: {t}: {errors}"));
+        assert!(!dir.join("program").exists() && !dir.join("made").exists(), "{command:?}");
+    }
+}
+
+/// An operator of managed COBOL is a unit as a method is (HRLHLHPDFX11): its operands, what it returns and its own data are known
+/// in it alone, in both header forms, and an operand can have the name of a field of the class.
+#[test]
+fn operators_are_units_hrlhlhpdfx11() {
+    let class = "class-id Money public.\nworking-storage section.\n01 amount binary-long.\n\
+                 operator-id + (a as type Money, amount as binary-long) returning r as type Money.\n    set r to a\n    add 1 to amount\nend operator.\n\
+                 operator-id implicit.\nlocal-storage section.\n01 kept binary-long.\n\
+                 procedure division using by value p as binary-long amount as binary-long returning q as type Money.\n    move p to kept\n    move amount to kept\n    set q to null\nend operator.\n\
+                 method-id Show.\nprocedure division.\n    display amount\nend method.\n\
+                 method-id Other.\nprocedure division.\n    display r\n    display kept\nend method.\nend class.\n";
+    let dir = folder("operators", &[("money.cbl", class.to_string())]);
+    for command in ["check", "lint"] {
+        let (_, out, errors) = cobaltite(&dir, &[&[command, "--json"], &MF[..], &["--format", "FREE", "money.cbl"]].concat());
+        let document: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}{errors}"));
+        let told = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error" || d["text"].as_str().unwrap().contains("never referenced"));
+        let told: Vec<_> = told.map(|d| (d["text"].clone(), d["position"]["line"].as_i64().unwrap())).collect();
+        // The method has neither what an operator returns nor its data.
+        assert_eq!(told, [(json!("R is not defined"), 22), (json!("KEPT is not defined"), 23)], "{command}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The same for an operator in a VALUETYPE-ID, in a class within a class, and alone in a file, which the grammar takes as it
+/// takes a method alone. The three ways refuse each.
+#[test]
+fn operators_in_other_places_hrlhlhpdfx11() {
+    let operator = "operator-id + (a as type Money, amount as binary-long) returning r as type Money.\n    set r to a\n    add 1 to amount\nend operator.\n";
+    let method = "method-id Show.\nprocedure division.\n    display amount\n    display r\nend method.\n";
+    let main = "program-id. MAINP.\nprocedure division.\n    display \"ran\".\n    stop run.\nend program MAINP.\n";
+    let files = [
+        ("valuetype.cbl", format!("valuetype-id Money.\n01 amount binary-long.\n{operator}{method}end valuetype.\n"), 3, Some(10)),
+        ("nested.cbl", format!("class-id Outer.\n01 amount binary-long.\nclass-id Money.\n{operator}end class.\n{method}end class.\n"), 4, Some(12)),
+        ("alone.cbl", operator.to_string(), 1, None),
+    ];
+    let dir = folder("places", &[("main.cbl", main.to_string())]);
+    for (file, text, line, undefined) in files {
+        std::fs::write(dir.join(file), text).unwrap();
+        let (told, _) = check(&dir, &[&MF[..], &["--format", "FREE", file]].concat());
+        let told: Vec<_> = told.iter().filter(|d| is_of_a_name(d)).map(|d| (d["text"].clone(), d["position"]["line"].as_i64().unwrap())).collect();
+        // The method alone names what the operator returns.
+        assert_eq!(told, undefined.map(|line| (json!("R is not defined"), line)).into_iter().collect::<Vec<_>>(), "{file}");
+        for command in [&["run"][..], &["compile", "-o", "program"], &["java", "-o", "made"]] {
+            let (code, out, errors) = cobaltite(&dir, &[command, &MF[..], &["--format", "FREE", "main.cbl", file]].concat());
+            assert!(code == Some(1) && out.is_empty() && errors.contains(&format!("{file}:{line}:1: not supported: OPERATOR-ID +, as only managed COBOL")), "{command:?}: {code:?} {out}{errors}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Every symbol of OPERATOR-ID (HRLHLHPDFX11, whose picture has the icons NET and JVM): `check` knows the operands, and `run`,
+/// `compile` and `java` refuse each operator, also in a class with nothing else of managed COBOL.
+#[test]
+fn operators_refused_hrlhlhpdfx11() {
+    let symbols = ["=", "<>", ">=", ">", "<=", "<", "+", "-", "*", "/", "B-AND", "B-OR", "B-XOR", "B-NOT", "B-LEFT", "B-RIGHT", "IMPLICIT", "EXPLICIT"];
+    let operator = |symbol: &str| format!("OPERATOR-ID {symbol} (A AS TYPE Money) RETURNING R AS TYPE Money.\n    SET R TO A\nEND OPERATOR.\n");
+    let operators: String = symbols.iter().map(|s| operator(s)).chain([operator("= EXTENSION")]).collect();
+    let native = "OPERATOR-ID + .\nLINKAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\nPROCEDURE DIVISION USING A RETURNING B.\n    SET B TO A.\nEND OPERATOR.\n";
+    let class = |operators: &str| format!("CLASS-ID. Money INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Money IS CLASS \"money\"\n    Base IS CLASS \"base\".\n{operators}END CLASS Money.\n");
+    let main = "PROGRAM-ID. MAINP.\nPROCEDURE DIVISION.\n    DISPLAY \"ran\".\n    STOP RUN.\nEND PROGRAM MAINP.\n";
+    let dir = folder("symbols", &[("main.cbl", main.to_string()), ("all.cbl", class(&operators)), ("native.cbl", class(native))]);
+    for file in ["all.cbl", "native.cbl"] {
+        let (told, _) = check(&dir, &[&MF[..], &["--format", "FREE", file]].concat());
+        assert!(!told.iter().any(is_of_a_name), "{file}: {told:?}");
+    }
+    let text = |symbol: &str| format!("not supported: OPERATOR-ID {symbol}, as only managed COBOL has operators and Cobaltite does not execute managed COBOL (HRLHLHPDFX11)");
+    let texts: Vec<String> = symbols.iter().enumerate().map(|(i, s)| format!("all.cbl:{}:1: {}", 6 + 3 * i, text(s))).chain([format!("all.cbl:{}:1: {}", 6 + 3 * symbols.len(), text("="))]).collect();
+    refused_in_three_ways(&dir, &["main.cbl", "all.cbl"], &texts.iter().map(String::as_str).collect::<Vec<_>>());
+    refused_in_three_ways(&dir, &["main.cbl", "native.cbl"], &[&format!("native.cbl:6:1: {}", text("+"))]);
     let _ = std::fs::remove_dir_all(&dir);
 }

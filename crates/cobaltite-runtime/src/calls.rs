@@ -52,6 +52,12 @@ pub enum TextFunction {
     Bits,
     OfHexadecimal,
     OfBits,
+    /// [MF] A bitwise operator of two boolean values, as characters 0 and 1. The shorter one has zeros after it: whether one can
+    /// be shorter was decided before (UDT070).
+    Boolean(BitOperator),
+    /// [MF] BOOLEAN-OF-INTEGER: the low-order bits of the first number, as many as the second one tells (HRLHLHPDF910).
+    /// `zero`: whether the first can be 0 (UDT071).
+    BooleanOfInteger { zero: bool },
     /// A date, a time or both.
     Formatted(DateTimeFormat),
     /// Takes away spaces on these sides. It can leave nothing.
@@ -90,6 +96,8 @@ pub enum NumberFunction {
     NumvalFloatError { comma: bool },
     /// Without spaces at the end.
     StoredLength,
+    /// [MF] INTEGER-OF-BOOLEAN, of the characters 0 and 1 (HRLHLHPDF911).
+    OfBoolean,
     /// Of a date, or a time, in this format.
     IntegerOfFormatted(DateTimeFormat),
     SecondsOfFormatted(DateTimeFormat),
@@ -201,6 +209,47 @@ pub fn negative_bits_text(policy: &cobaltite_rules::unspecified::Policy) -> Stri
         // UAR016 has no value, so no level accepts it: a value recorded for it later needs its reading here first.
         Decision::Accept { value, .. } => format!("internal error: UAR016 accepts {value}, which is not done here; {place}"),
     }
+}
+
+/// [MF] The most positions which a boolean item has (HRLHLHPDF40G).
+pub const MOST_POSITIONS: i128 = 64;
+
+/// [MF] Why BOOLEAN-OF-INTEGER of 0 is refused where the policy does not accept it (UDT071); the Java translation throws the same
+/// text.
+pub fn boolean_of_zero_text(policy: &cobaltite_rules::unspecified::Policy) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let place = BOOLEAN_OF_ZERO;
+    match registry().decide("UDT071", policy) {
+        Decision::Refuse(r) => r.with(place),
+        // Where it is accepted, the function is lowered with `zero`.
+        Decision::Accept { value, .. } => format!("internal error: UDT071 accepts {value}, which the program was not translated with; {place}"),
+    }
+}
+
+/// The place of UDT071.
+pub const BOOLEAN_OF_ZERO: &str = "not supported: BOOLEAN-OF-INTEGER of 0";
+
+/// [MF] BOOLEAN-OF-INTEGER, "with zero filling or truncation on the left" (HRLHLHPDF910).
+fn boolean_of_integer(value: i128, positions: i128, zero: bool) -> Result<Vec<u8>, Wrong> {
+    if value < 0 {
+        return Err(Wrong::Text(format!("argument-1 of BOOLEAN-OF-INTEGER is {value}, and has to be a positive integer (HRLHLHPDF910)")));
+    }
+    if value == 0 && !zero {
+        return Err(Wrong::Text(crate::running::with_policy(&cobaltite_rules::unspecified::Policy::default(), boolean_of_zero_text)));
+    }
+    if positions < 1 {
+        return Err(Wrong::Text(format!("argument-2 of BOOLEAN-OF-INTEGER is {positions}, and has to be a positive nonzero integer (HRLHLHPDF910)")));
+    }
+    if positions > MOST_POSITIONS {
+        return Err(Wrong::Text(format!("argument-2 of BOOLEAN-OF-INTEGER is {positions}, and a boolean item has {MOST_POSITIONS} positions at most (HRLHLHPDF40G)")));
+    }
+    Ok((0..positions).rev().map(|at| if value >> at & 1 == 1 { b'1' } else { b'0' }).collect())
+}
+
+/// [MF] A bitwise operator of the characters 0 and 1. The shorter operand has zeros after it.
+fn boolean(operator: BitOperator, a: &[u8], b: &[u8]) -> Vec<u8> {
+    let is_one = |text: &[u8], i: usize| i128::from(text.get(i) == Some(&b'1'));
+    (0..a.len().max(b.len())).map(|i| b'0' + operator.apply(is_one(a, i), is_one(b, i)) as u8).collect()
 }
 
 /// [MF] Why a computed value which the largest item used has no room for is refused (UAR017); the Java translation throws the same
@@ -401,6 +450,8 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
         TextFunction::UpperCase => text.make_ascii_uppercase(),
         TextFunction::LowerCase => text.make_ascii_lowercase(),
         TextFunction::Reverse => text.reverse(),
+        TextFunction::Boolean(operator) => text = boolean(operator, &text, &texts.next().unwrap_or_default()),
+        TextFunction::BooleanOfInteger { zero } => text = boolean_of_integer(a.integers[0], a.integers[1], zero)?,
         TextFunction::Hexadecimal => text = functions::hexadecimal(&text),
         TextFunction::Bits => text = functions::bits(&text),
         TextFunction::OfHexadecimal | TextFunction::OfBits => {
@@ -546,6 +597,7 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
             number.into()
         }
         NumberFunction::NumvalFloatError { comma } => of(functions::numval_float_error(&read(&text(), comma), digits_of_numval(rules), is_exact, rules.numval_f_sign) as i128),
+        NumberFunction::OfBoolean => of(text().iter().fold(0, |all, c| all << 1 | i128::from(*c == b'1'))),
         NumberFunction::StoredLength => of(text().iter().rposition(|b| *b != b' ').map_or(0, |i| i as i128 + 1)),
         NumberFunction::FormattedError(format) => of(format.read(&text()).err().unwrap_or(0) as i128),
         NumberFunction::IntegerOfFormatted(format) | NumberFunction::SecondsOfFormatted(format) => {

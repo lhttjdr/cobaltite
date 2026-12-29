@@ -57,4 +57,4 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 ## Known limits
 
 - `OSVS`, `DOSVS`, `VSC21`, `VSC22` and `MVS`: not yet, as other directives of their lists are not supported.
-- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits, so no signed number is shown unless its sign is separate.
+- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits, so no signed number is shown unless its sign is separate.

@@ -677,6 +677,7 @@ end program S.
 a00b00c00
 === calls-032 st-cancel-active: CANCEL of a program which is active (HRLHLHPDF805)
 --- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CANCEL of M, which can be active here
 identification division.
 program-id. M.
 data division.
@@ -695,6 +696,7 @@ a
 M is cancelled before it came back
 === calls-033 st-cancel-self-literal: CANCEL of itself in a called program (HRLHLHPDF805)
 --- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CANCEL of S, which can be active here
 identification division.
 program-id. M.
 data division.
@@ -1017,6 +1019,7 @@ end program S.
 -00005 +0300
 === calls-049 pa-value-comp-to-comp5: BY VALUE COMP argument, COMP-5 parameter: converted (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with x BY VALUE, which is not described as the parameter
 identification division.
 program-id. M.
 data division.
@@ -1039,6 +1042,7 @@ end program S.
 -000005+00300
 === calls-050 pa-value-comp5-to-comp: BY VALUE COMP-5 argument, COMP parameter: converted (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with x BY VALUE, which is not described as the parameter
 identification division.
 program-id. M.
 data division.
@@ -1111,6 +1115,7 @@ end program S.
 70000
 === calls-053 pa-value-alnum: BY VALUE alphanumeric, group and DISPLAY items (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with x BY VALUE, which is not described as the parameter
 identification division.
 program-id. M.
 data division.
@@ -1224,6 +1229,7 @@ end program S.
 1Z3 3
 === calls-058 pa-refmod: A reference-modified argument and a subordinate item (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with a part of X, which the program changes
 identification division.
 program-id. M.
 data division.
@@ -1268,6 +1274,7 @@ end program S.
 abXdef
 === calls-060 pa-longer-parameter: A parameter longer than the argument, only its first part used (HRLHLHDPF602)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with X, which is shorter than A
 identification division.
 program-id. M.
 data division.
@@ -1290,6 +1297,7 @@ end program S.
 X  
 === calls-061 pa-longer-read: A parameter longer than the argument, read beyond it (HRLHLHDPF602)
 --- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with X, which is shorter than A
 identification division.
 program-id. M.
 data division.
@@ -1314,6 +1322,7 @@ s
 C goes up to byte 10, but the program was called with something of 3 bytes
 === calls-062 pa-longer-content: A parameter longer than a literal, moved as a whole (HRLHLHDPF602)
 --- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with "abc", which is shorter than A
 identification division.
 program-id. M.
 data division.
@@ -1395,6 +1404,7 @@ end program S.
 B is used, but the program was called without it
 === calls-066 pa-omitted: OMITTED: a null address in the callee (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with OMITTED or NULL
 identification division.
 program-id. M.
 data division.
@@ -1444,6 +1454,7 @@ end program T.
 xyz
 === calls-075 pa-pass-part-on: Part of a parameter passed on (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with a part of A, which the program changes
 identification division.
 program-id. M.
 data division.
@@ -1500,6 +1511,7 @@ end program T.
 +0000000009+0000000005
 === calls-078 pa-address-linkage: BY REFERENCE ADDRESS OF a level 01 of the linkage section: the callee sets the address (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: ADDRESS OF D
 identification division.
 program-id. M.
 data division.
@@ -1522,6 +1534,7 @@ end program S.
 www
 === calls-079 pa-address-value: BY VALUE ADDRESS OF: parameter BY VALUE pointer (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
 identification division.
 program-id. M.
 data division.
@@ -1542,7 +1555,7 @@ end program S.
 --- out
 XYZ
 === calls-080 pa-value-as-reference: BY VALUE pointer to the data, BY REFERENCE parameter: the two must be BY VALUE both (HRLHLHPDF804)
---- status stops dialect MF compiled yes java no
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1756,7 +1769,7 @@ end program S.
 --- out
 +000000042
 === calls-091 re-packed-to-return-code: RETURNING a COMP-3 item without GIVING: not the size of the system area (HRLHLHPDF907)
---- status stops dialect MF compiled yes java no
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1776,7 +1789,7 @@ end program S.
 --- told
 Y after GIVING has to have the 4 bytes of the system area
 === calls-092 re-short-to-return-code: RETURNING a COMP-5 item of 2 bytes, without GIVING: not the size of the system area (HRLHLHPDF907)
---- status stops dialect MF compiled yes java no
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1857,6 +1870,7 @@ end program M.
 +0000000004
 === calls-096 re-address: GIVING ADDRESS OF: the linkage item is where the callee points (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: ADDRESS OF D
 identification division.
 program-id. M.
 data division.
@@ -2244,6 +2258,7 @@ end program S.
 onetwo00
 === calls-120 xc-exception: ON EXCEPTION of a missing program; NOT ON EXCEPTION is ignored (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: NOT ON EXCEPTION after a DISPLAY
 identification division.
 program-id. M.
 data division.
@@ -2264,6 +2279,7 @@ end program M.
 E
 === calls-122 xc-not: NOT ON EXCEPTION after a good call, even with a RETURN-CODE (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: NOT ON EXCEPTION after a DISPLAY
 identification division.
 program-id. M.
 data division.
@@ -2552,6 +2568,7 @@ end program S.
 1 2 3 3 3 3 3
 === calls-139 rc2-not-recursive: A program which is not recursive is called while active (HRLHLHPDFX02)
 --- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: T can be called again before it came back
 identification division.
 program-id. M.
 data division.
@@ -3260,7 +3277,7 @@ end program S.
 --- out
 -000000042
 === calls-178 bv-short: BY VALUE COMP-5 of 2 bytes to a parameter of 4 bytes: the descriptions must be identical (HRLHLHPDF804)
---- status stops dialect MF compiled yes java no
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3282,7 +3299,7 @@ end program S.
 --- told
 x is passed BY VALUE, but is not described as the parameter A
 === calls-179 bv-long: BY VALUE COMP-5 of 4 bytes to a parameter of 2 bytes (HRLHLHPDF804)
---- status stops dialect MF compiled yes java no
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3304,7 +3321,7 @@ end program S.
 --- told
 x is passed BY VALUE, but is not described as the parameter A
 === calls-180 bv-reference-to-value: BY REFERENCE argument, BY VALUE parameter (HRLHLHPDF804)
---- status stops dialect MF compiled yes java no
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3326,7 +3343,7 @@ end program S.
 --- told
 X is passed BY REFERENCE or BY CONTENT, but S has the parameter A BY VALUE
 === calls-181 bv-content-to-value: BY CONTENT argument, BY VALUE parameter (HRLHLHPDF804)
---- status stops dialect MF compiled yes java no
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3459,6 +3476,7 @@ end program S.
 E
 === calls-189 sc-container-from-inside: A contained program calls the separate program which contains it (HRLHLHPDF804)
 --- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: S can be called again before it came back
 identification division.
 program-id. M.
 data division.
@@ -3543,6 +3561,7 @@ end program T.
 1112
 === calls-193 sc-pp-entry-literal: SET pointer TO ENTRY of a missing program (HRLHLHPDF804)
 --- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: the address of NOPE, which is not among the given programs
 identification division.
 program-id. M.
 data division.
@@ -3571,6 +3590,7 @@ a
 the program in PP is called, but it is NULL
 === calls-195 sc-address-ws-pointer: SET P TO ADDRESS OF a WORKING-STORAGE item, passed: the callee changes the data (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
 identification division.
 program-id. M.
 data division.
@@ -3593,6 +3613,7 @@ end program S.
 XYZ
 === calls-196 sc-content-address-ws: BY CONTENT ADDRESS OF a WORKING-STORAGE item (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
 identification division.
 program-id. M.
 data division.
@@ -6353,6 +6374,7 @@ end program S.
 onetwo
 === calls-440 java-return-code-by-call: RETURN-CODE as argument of a contained program, set there by a CALL without its name (HRLHLHPDF804)
 --- status 7 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -6376,6 +6398,7 @@ end program T.
 +000000007
 === calls-441 java-return-code-both: The same, where the contained program changes its parameter as well (HRLHLHPDF804)
 --- status 7 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -6399,6 +6422,7 @@ end program T.
 +000000007
 === calls-442 java-return-code-twice: RETURN-CODE twice as argument: one storage (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE twice
 identification division.
 program-id. M.
 procedure division.
@@ -6417,6 +6441,7 @@ end program S.
 +0000000005
 === calls-443 java-return-code-stop: A contained program changes its parameter, which is RETURN-CODE, and ends with STOP RUN (HRLHLHPDF804 HRLHLHPDFC06)
 --- status 5 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -6597,6 +6622,7 @@ end program M.
 Z233
 === calls-451 java-return-code-declarative: RETURN-CODE as argument of a contained program whose GLOBAL declarative sets it (HRLHLHPDFC0C HRLHLHPDF804)
 --- status 7 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
 identification division.
 program-id. M.
 environment division.
@@ -6630,6 +6656,7 @@ end program M.
 +000000007
 === calls-452 java-return-code-again: RETURN-CODE as argument of a contained program which calls itself with GIVING after it changed its parameter (HRLHLHPDF804)
 --- status 5 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -6655,6 +6682,7 @@ n +0000000005
 end +000000005
 === calls-453 java-return-code-further: The contained program changes its parameter, which is RETURN-CODE, and calls a further contained program with GIVING (HRLHLHPDF804)
 --- status 5 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -6707,6 +6735,7 @@ end program OUTER.
 outer +000000003
 === calls-456 java-return-code-read-first: The contained program only reads its parameter, which is RETURN-CODE, and then a CALL there sets RETURN-CODE (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets RETURN-CODE BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -6730,6 +6759,7 @@ end program T.
 log
 === calls-457 java-index-name: A GLOBAL index-name as argument of a contained program which sets it (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets IX BY REFERENCE
 identification division.
 program-id. M.
 data division.
@@ -6753,6 +6783,7 @@ end program M.
 four
 === calls-458 java-json-code: JSON-CODE as argument of a contained program whose JSON PARSE sets it (Enterprise COBOL 6.4 Language Reference, PDF p. 49)
 --- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL: S gets JSON-CODE BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -6775,6 +6806,7 @@ end program M.
 set
 === calls-459 java-linage-counter: LINAGE-COUNTER as argument of a contained program whose WRITE changes it (HRLHLHPDF40E HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets LINAGE-COUNTER BY REFERENCE
 identification division.
 program-id. M.
 environment division.
@@ -7051,6 +7083,7 @@ end program M.
 one
 === calls-469 java-linage-changed: LINAGE-COUNTER as argument of a program which changes its parameter (HRLHLHPDF40E HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL: S gets LINAGE-COUNTER BY REFERENCE and changes it
 identification division.
 program-id. M.
 environment division.
@@ -7147,6 +7180,7 @@ in err
 not supported: S is called again before it came back, and it uses pointers
 === calls-473 java-json-status: JSON-STATUS as argument of a contained program whose JSON PARSE sets it (Enterprise COBOL 6.4 Language Reference, PDF p. 50)
 --- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL: S gets JSON-STATUS BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -7169,6 +7203,7 @@ end program M.
 set
 === calls-474 java-xml-code: XML-CODE as argument of a contained program whose XML GENERATE sets it (Enterprise COBOL 6.4 Language Reference, PDF p. 56)
 --- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL: S gets XML-CODE BY REFERENCE
 identification division.
 program-id. M.
 procedure division.
@@ -7400,6 +7435,7 @@ in
  is used, but it has no address
 === calls-483 global-based-set: SET ADDRESS OF the GLOBAL record in the contained program (HRLHLHPDFC03 HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: the address of Y
 identification division.
 program-id. M.
 data division.
@@ -7422,6 +7458,7 @@ end program M.
 b 0010 x 0001
 === calls-484 global-based-address: ADDRESS OF the GLOBAL record in the contained program (HRLHLHPDFC03 HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: the address of B, a record of the LINKAGE SECTION of a program around this one
 identification division.
 program-id. M.
 data division.
@@ -7861,6 +7898,7 @@ abcabc
 after 0002
 === calls-507 global-based-address-passed: The contained program passes the GLOBAL record on, and the called program uses the address of its parameter (HRLHLHPDFC03 HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: passing B to a parameter whose address is used
 identification division.
 program-id. M.
 data division.
@@ -8915,6 +8953,134 @@ end program M.
 --- out
 ABCDEFGH
 abABCDEF
+=== calls-603 gc-read-again: MOVE x TO b y, b within x by a pointer (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+ 05 x1 pic x(2) value 'ab'.
+ 05 x2 pic x(6) value 'cdefgh'.
+01 y pic x(8).
+linkage section.
+01 b pic x(6).
+procedure division.
+set address of b to address of x2. move x to b y. display y '/' x. stop run.
+--- out
+ababcdef/ababcdef
+=== calls-604 gc-read-again-back: MOVE b TO x y, b within x by a pointer (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+ 05 x1 pic x(2) value 'ab'.
+ 05 x2 pic x(6) value 'cdefgh'.
+01 y pic x(8).
+linkage section.
+01 b pic x(6).
+procedure division.
+set address of b to address of x2. move b to x y. display y '/' x '|'. stop run.
+--- out
+efgh    /cdefgh  |
+=== calls-605 gc-read-again-redefined: MOVE x TO b y, b redefines a part of x (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value 'abcdefgh'.
+01 r redefines x.
+ 05 filler pic xx.
+ 05 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x to b y. display y '/' x. stop run.
+--- out
+ababcdef/ababcdef
+=== calls-615 gc-keep-first: MOVE x TO keep, then MOVE keep TO b y, b redefines a part of x (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value 'abcdefgh'.
+01 r redefines x.
+ 05 filler pic xx.
+ 05 b pic x(6).
+01 y pic x(8).
+01 keep pic x(8).
+procedure division.
+move x to keep. move keep to b y. display y '/' x. stop run.
+--- out
+abcdefgh/ababcdef
+=== calls-616 gc-read-again-variable: MOVE x TO e(2) y, x a group which ends with a table DEPENDING ON n and e in it (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 6.
+01 g.
+ 05 b pic x.
+ 05 x.
+  07 e pic x occurs 1 to 6 depending on n.
+01 y pic x(6).
+procedure division.
+move 'abcdef' to x. move x to e(2) y. display y '/' x. stop run.
+--- out
+aacdef/aacdef
+=== calls-617 gc-read-again-length: MOVE x TO n y w, x a group which ends with a table DEPENDING ON n, which gets shorter, then longer (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 6.
+01 x.
+ 05 e pic x occurs 1 to 6 depending on n.
+01 y pic x(6).
+01 w pic x(6).
+procedure division.
+move '3bcdef' to x. move x to n y w. display y '/' w '/' n.
+move 2 to n. move '5b' to x. move x to n y w. display y '/' w '/' n. stop run.
+--- out
+3bc   /3bc   /3
+5bcde /5bcde /5
+=== calls-618 gc-subscript-once: MOVE c(i) TO i y, then MOVE c(i) TO r(2) y, GC: an item with a subscript is taken once (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 g.
+ 05 r occurs 2.
+  07 b pic x.
+  07 c pic x(5).
+01 y pic x(5).
+procedure division.
+move 'a00007b00001' to g. move c(i) to i y. display y '/' i.
+move 2 to i. move c(i) to r(2) y. display y '/' r(2) '|'. stop run.
+--- out
+00001/1
+00001/00001 |
+=== calls-619 gc-read-again-too-long: MOVE x TO n y, which sets the count of x above its maximum
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 6.
+01 x.
+ 05 e pic x occurs 1 to 6 depending on n.
+01 y pic x(6).
+procedure division.
+display 'A'. move '9bc' to x. move x to n y. display y '/' n. stop run.
+--- out
+A
 === calls-606 gc-sender-parts: MOVE x(1:6) TO x(3:6) y, GC (measured)
 --- status 0 dialect GC compiled yes java yes
 identification division.

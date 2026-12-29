@@ -494,6 +494,7 @@ key-in-data = true          # -s なら false。プログラムのレコード�
   - 実行は、最初に使ったときから終わるまでファイルを占有します。コミットやロールバックのあとも同じです。二つのシステムが一つのファイルを使う場合を述べたページはないので、ステータスコードはなく、実行は待ちもしません。順番に実行するか、それぞれにファイルのコピーを与えてください。
   - ロックはデータの隣の `<名前>.cobaltite-lock` に掛けます。Micro Focus のプログラムのファイルを実行の間で分けるロックと同じもので、別の実行での両立しない OPEN の状態は 9/065 です（HRLHLHPDFA07）。実行がどのように終わっても、システムが解放します。ロックは名前によるので、一つのファイルの二つのハードリンクは同じファイルとは見なしません。
   - ほかの方言のプログラムが、別の実行でそのファイルを COBOL のファイルとして使うときは、このロックを調べません。同時に実行しないでください。
+  - 終了させられた実行が `<name>.cobaltite-records` に残した、Micro Focus の相対ファイルや索引ファイルの変更は、データファイルにはありません。そのような DAM ファイルや TAM テーブルを使う最初の呼び出しは拒否され、メッセージに `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` があります。先に Micro Focus のプログラムでそのファイルを `I-O` で開いて閉じてください。変更がデータファイルに入ります。新しい版の `<name>.cobaltite-records` と、読めないものは、`OPEN` のときと同じように拒否されます。
   - データの隣にファイルを作れないときは、ロックなしで続行し、更新のときに警告を出します。
 - **CBLDCDAM**（PCBL0039 から PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT と、回復対象外のファイルのための STRT と END。
   - 回復対象のファイルを変更できるのはトランザクションの中だけです。外でできるのは排他なしの参照目的の READ だけで、ほかは 01600 です（PROG0143）。
@@ -831,8 +832,10 @@ LEFT 0088
 - **TX**（PCBL0180 から PCBL0188）。トランザクションは CBLDCTRN のものと同じなので、CBLDCRPC、CBLDCLCK、CBLDCDAM、CBLDCTAM も加わります。
   - CBLDCRPC('OPEN    ') の前の TXOPEN は TX-ERROR です（PROG0197）。TXOPEN を呼ぶ UAP にトランザクション属性は要りません（PROG0196）。どちらもないときと TXCLOSE のあとは、ほかの呼び出しは TX-PROTOCOL-ERROR です。
   - トランザクション中の TXBEGIN と TXCLOSE、外での TXCOMMIT と TXROLLBACK、ブランチでの TXCOMMIT は TX-PROTOCOL-ERROR です。ブランチでの TXROLLBACK のあとは、トランザクションはロールバックしかできません。
+  - MHP の中、つまりそのサービスプログラムと、CBLDCMCF('MAINLOOP') を呼ぶメインプログラムでは、TX でトランザクションを制御できず、TPCALL も呼び出せません（表 4-2、PCBL0163）。そこでは TXCLOSE、TXCOMMIT、TXROLLBACK、TXINFORM、TXSETCOMMITRET、TXSETTIMEOUT、TXSETTRANCTL は TX-PROTOCOL-ERROR で、メッセージのトランザクション中の TXBEGIN も同じです。TPCALL は TPEPROTO です。何も変わらず、メッセージのトランザクションは続きます。終えるには CBLDCMCF('COMMIT  ') か CBLDCMCF('ROLLBACK') を使います。
   - TXSETTRANCTL で TX-CHAINED にすると、TXCOMMIT と TXROLLBACK は次のトランザクションを始めます。TXSETCOMMITRET が受け付けるのは TX-COMMIT-COMPLETED だけで、もう一つの値は TX-NOT-SUPPORTED です。
   - TXINFORM はトランザクション中なら 1、外なら 0 です。XID-DATA は実行の中でのトランザクションとブランチの番号で、OpenTP1 の識別子ではありません。
+  - TRANSACTION-STATE は、TXROLLBACK を呼んだブランチでは TX-ROLLBACK-ONLY です。連鎖型 RPC の次の CALL でも、トランザクションを始めたクライアントでも同じです。ほかのブランチのためにロールバックしかできなくなったときの、このブランチでの値を示すページはなく、TXINFORM で実行が止まります（`UTP033`）。
 - **時間は監視しません**：TRANSACTION-TIMEOUT もブロッキングタイムアウトも、何も終わらせません。`status = "TPETIME"` を書くと、クライアントはブロッキングタイムアウトになります。
 
 実行を止めるもの：
@@ -841,13 +844,16 @@ LEFT 0088
 - **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT、CBLDCDAM の HOLD、RLES、CBLDCTAM の GST、INFO、CBLDCMCF の ADLTAP、APINFO、EXECAP、RECVSYNC、RESEND、SENDRECV、SENDSYNC、TACTCN、TACTLE、TDCTCN、TDCTLE、TDLQLE、TIMERCAN、TIMERSET、TLSCN、TLSCOM、TLSLE、TLSLN、TOFLN、TONLN）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
 - **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき。これらは[マニュアルで定まらない点](../../unspecified-behaviour.md#登録済みの点)で、どのレベルでも拒否します：成功した CBLDCRPC('OPEN    ') が前にない呼び出し（`UTP001`、PCBL0124）、CBLDCRPC('CLOSE   ') の後の、要求コードを問わない呼び出し（`UTP002`、PCBL0115）、`atomic-update = false` での CBLDCTRN（`UTP003`、PCBL0139）、パラメタの数の違い（`UTP004`）、ページのデータ名より短いパラメタ（`UTP005`、PCBL0027）。
 - **TP1/NET/TCP/IP の CBLDCMCF の呼び出しの時点**、ページがプログラムに定め、破ったときのステータスコードを示さないこと。これもどのレベルでも拒否します：`OPEN`、`MAINLOOP`、`CLOSE` の呼び出し順（`UTP030`、PCBL0077、PCBL0081、PCBL0082）、`CLOSE` と `COMMIT` のデータ名 C、`TEMPGET` と `TEMPPUT` のデータ名 M7（`UTP031`、PCBL0077、PCBL0078、PCBL0096、PCBL0097）、MHP のサービスプログラムでの `UTP006`、`UTP007`、`UTP008`（PCBL0031）。
-- **XATMI と TX の呼び出しの時点**、ページが禁じているか、ページで定まらないもの。これもどのレベルでも拒否します：
+- **XATMI と TX の呼び出しの時点**、ページが禁じているか、ページで定まらないもの。`UTP032` と `UTP034` のほかは、どのレベルでも拒否します：
   - `UTP024`：一つのプロセスでの CBLDCTRN と TX。併用できません（PROG0197）。TXCLOSE と TXINFORM を含む、TX の九つの呼び出しすべてです。
-  - `UTP025`：トランザクション中の TXOPEN（PCBL0163）。
+  - `UTP025`：トランザクション中か MHP の中での TXOPEN（PCBL0163）。以前のビルドは、MHP の中のトランザクションの外（メインプログラムで CBLDCRPC('OPEN    ') のあとなど）では `TX-OK` を返しました。MHP から TXOPEN を除いてください。そのトランザクションは CBLDCMCF で終えます。
   - `UTP026`：LEN が 0 の X_OCTET のレコード。`accepts = []` のサービスへのものを除きます（PCBL0168、PCBL0174）。
   - `UTP027`：CBLDCRPC が呼んだサービスプログラムでの TPSVCSTART と TPRETURN（PCBL0215）。
   - `UTP028`：サービスプログラムが呼んだプログラムでの TPRETURN と、TPRETURN のあとの、サービスプログラムの終わり以外のすべての処理。REWRITE や DISPLAY など（PCBL0174、PROG0192）。
   - `UTP029`：TPNOCHANGE で、応答が別の型で、データがないか TPFAIL のとき（PCBL0168）。
+  - `UTP032`：MHP の中の、トランザクションの外での TXBEGIN。メインプログラムか、トランザクション属性のないときです。表 4-2 は許し（PCBL0163）、そのページと手引は禁じています（PCBL0180、PROG0195）。`--unspecified UTP032=unguaranteed` で、これとそのトランザクションの中の TX の呼び出しを、SPP と同じように警告付きで実行します。以前のビルドは何も示さずに実行しました。MHP では、TX のほかの呼び出しは `TX-PROTOCOL-ERROR`（-5）、TPCALL は TPEPROTO になりました。TXINFORM は以前 0 か 1 でした。
+  - `UTP033`：ほかのブランチかクライアントのためにロールバックしかできなくなったトランザクションの、ブランチでの TXINFORM（PCBL0183、PCBL0185）。以前のビルドは 1 を返し、TRANSACTION-STATE は TX-ACTIVE（0）、ロールバックしたブランチを自分で呼んだブランチでは TX-ROLLBACK-ONLY（2）でした。代わりに、トランザクションを始めたクライアントで TXINFORM を呼んでください。そこでは TX-ROLLBACK-ONLY です。
+  - `UTP034`：MHP のサービスプログラムが呼んだ SPP、またはその SPP が呼んだ SPP のサービスプログラムでの、CBLDCTRN の `BEGIN` か `U-ROLL`、TXBEGIN、TXROLLBACK。手引は MHP が呼ぶ SPP での使用を禁じ（PROG0059、PROG0112）、各呼び出しのページはどの SPP でも許しています（PCBL0139、PCBL0145、PCBL0180、PCBL0185）。その SPP がさらに呼ぶ SPP でも禁じられているかは、どのページにもありません。MHP のメインプログラムが CBLDCMCF('MAINLOOP') の前か後に呼ぶ SPP では、これらの呼び出しを実行します（PROG0112）。MHP が呼ぶサービスからこれらの呼び出しを除いてください。エラーは応答で返し、MHP で CBLDCMCF('ROLLBACK') を呼びます。プログラムを変えないなら、`--unspecified UTP034=unguaranteed` で、どの SPP とも同じように警告付きで実行します。以前のビルドは何も示さずに実行しました。
 - **XATMI と TX の呼び出しの時点**、記述にないか、実行ができないもの：`xatmi-services` にないサービス。`records` にない X_COMMON のレコード（`["ALL"]` のサービスへのものと TPRETURN のもの）。500000 バイトを超えるレコード（PROG0190）。トランザクション中か TPNOTIME での `status = "TPETIME"`（PCBL0168）。`atomic-update` がないときと、`atomic-update = false` のグループのサービスプログラムでの、TXOPEN なしの TX（PROG0196）。`xatmi-services` があって `trn-expiration-time` がないときの TXINFORM（PROG0190）。`requests` にある XATMI のサービスは、まだないものとして、記述を読むときに拒否します。
 - **サービスプログラムの中、またはサービスプログラムについて**、PCBL0030（SPP）か PCBL0031（MHP）が禁じているか述べていないもの。これもどのレベルでも拒否します：
   - `UTP006`：STOP RUN のような、実行単位を終わらせる文。
@@ -930,6 +936,8 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 - `I-O` では、その実行だけがファイルを使い、警告します：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。別の実行がファイルを開いていると、`OPEN` は拒否され、メッセージに `and no locks for records can be had at` があります。
 - `INPUT` と `EXTEND`、および `LINE SEQUENTIAL` ファイルの `I-O` では、ほかの実行と一緒に続け、警告します：`warning: the file F (data) is open without the locks between runs`。このとき `READ` は、別の実行が書いている途中のレコードの一部や、古いレコードを渡すことがあります。
 - メッセージに `is of a later version of Cobaltite and can have changes which are not in the file yet` がある場合（どのファイルでも、どの方言でも起こりえます）は、その版でファイルを開いてください。`<name>.cobaltite-records` を削除しないでください。中の変更が失われます。
+- メッセージに `cannot be read, and it can have changes which are not in the file yet` がある場合（どのファイルでも、どの方言でも起こりえます）は、プログラムを実行するユーザーに `<name>.cobaltite-records` を読む権限がありません。これがないとプログラムは古いレコードを読むことになるため、どの `OPEN` もファイルを開きません。そのユーザーに読み書きの権限を与えるか、それを作ったユーザーでプログラムを実行してください。削除しないでください。
+- 実行が単独で使う相対ファイルと索引ファイルにはレコードのロックが要らないので、その名前を別のものが使っていても、いつもどおり開きます。そのファイルは変更も削除もされません。Micro Focus のプログラムは警告を出します：`warning: ...data.cobaltite-records, beside the file F (data), ` と `is not a file of changes of Cobaltite, and stays as it is`。別の名前にすると警告は出なくなります。
 
 別の実行が `LOCK MODE IS MANUAL` または `AUTOMATIC`（`AUTOLOCK`、`FILESHARE`、`MS`、`RM` を含む）で `I-O` として開いている相対ファイルまたは索引ファイルは、一緒に開けて、レコードがロックされます。2 つの実行がレコードを別の形で記述しているときは、後から開いた実行が終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` で始まります。[キーの記録がある](../indexed-files.md)索引ファイルでは、キーの違うほうが 39 になります。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` 句なしに `SHARING` だけを持つときは、点 `UFI033` です。既定では拒否され、`unguaranteed` ではレコードを何もロックしません。実行が残した横のファイルがレコードを別の形で記述していたときは拒否され、メッセージに `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` があります。別の実行が `I-O` で開いている順ファイルを `SORT` が `USING` で読むときは、今も終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` です。
 

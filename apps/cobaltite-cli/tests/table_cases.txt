@@ -100,7 +100,7 @@ goback.
 --- out
 FGJKL
 === table-007 sub-low: a subscript of 0 stops the run (HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -119,7 +119,7 @@ A
 --- told
 a subscript of E is 0
 === table-008 sub-high: a subscript above the table stops the run (HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -138,7 +138,7 @@ A
 --- told
 a subscript of E is 10
 === table-009 sub-composite: a subscript out of its dimension but within the table: only the address is checked (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -786,6 +786,7 @@ Z
 Z
 === table-048 odo-slide: ODOSLIDE: what follows the table is directly behind the last occurrence (HRCDRHCDIR4N)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: T, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
 $SET ODOSLIDE
 identification division.
 program-id. M.
@@ -807,6 +808,7 @@ C
 2ABQ
 === table-049 odo-nested: ODO within ODO with ODOSLIDE, which it needs (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: T, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
 $SET ODOSLIDE
 identification division.
 program-id. M.
@@ -907,7 +909,7 @@ goback.
 --- told
 which has an OCCURS DEPENDING ON, with ODOSLIDE
 === table-055 sub-nobound: NOBOUND and NOBOUNDOPT: a subscript beyond the table reads what is behind it (HRCDRHCDIR1H, HRCDRHCDIR1I)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -923,7 +925,7 @@ goback.
 --- out
 8
 === table-056 sub-composite-out: a composite subscript beyond the table stops the run (HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -1516,6 +1518,7 @@ goback.
 E
 === table-090 tsort-asc: SORT of a table by an ascending key; equal keys keep their order with DUPLICATES (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key k with duplicates in order
 identification division.
 program-id. M.
 data division.
@@ -1532,6 +1535,7 @@ goback.
 1B1D2C3A3E
 === table-091 tsort-desc: SORT by a descending key with DUPLICATES (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e descending key k duplicates
 identification division.
 program-id. M.
 data division.
@@ -1548,6 +1552,7 @@ goback.
 3A3E2C1B1D
 === table-092 tsort-two: SORT by two keys in two directions (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e on ascending key k on descending key v
 identification division.
 program-id. M.
 data division.
@@ -1564,6 +1569,7 @@ goback.
 1D1B2C3E3A
 === table-093 tsort-two-one-phrase: DESCENDING holds for all keys of its phrase (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e descending k v
 identification division.
 program-id. M.
 data division.
@@ -1580,6 +1586,7 @@ goback.
 3E3A2C1D1B
 === table-094 tsort-key-of-occurs: SORT without KEY takes that of OCCURS (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e
 identification division.
 program-id. M.
 data division.
@@ -1596,6 +1603,7 @@ goback.
 3A3E2C1B1D
 === table-095 tsort-key-wins: a KEY phrase wins over that of OCCURS (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key v
 identification division.
 program-id. M.
 data division.
@@ -1612,6 +1620,7 @@ goback.
 3A1B2C1D3E
 === table-096 tsort-key-no-name: KEY without a name sorts by the whole element (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e descending key
 identification division.
 program-id. M.
 data division.
@@ -1628,6 +1637,7 @@ goback.
 3E3A2C1D1B
 === table-097 tsort-elem: the element itself as the key (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key e
 identification division.
 program-id. M.
 data division.
@@ -1642,6 +1652,7 @@ goback.
 954321
 === table-098 tsort-odo: SORT of a table with ODO sorts only the count (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key e
 identification division.
 program-id. M.
 data division.
@@ -1656,6 +1667,7 @@ goback.
 3456
 === table-099 tsort-inner: SORT of an inner table: the outer index tells which (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort b ascending key b
 identification division.
 program-id. M.
 data division.
@@ -1671,6 +1683,7 @@ goback.
 123456
 === table-100 tsort-signed: a signed key of DISPLAY, COMP-3 and COMP-5 sorts by its value (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending a
 identification division.
 program-id. M.
 data division.
@@ -1694,6 +1707,7 @@ goback.
 -07-01 00 05.
 === table-101 tsort-float: a key of COMP-2 sorts by its value (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending e
 identification division.
 program-id. M.
 data division.
@@ -1709,6 +1723,7 @@ goback.
 -1.5 0.5 2.5.
 === table-102 tsort-collating: COLLATING SEQUENCE of the SORT (HRLHLHPDF205)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key e sequence mine
 identification division.
 program-id. M.
 environment division.
@@ -1727,6 +1742,7 @@ DCBA
 ABCD
 === table-103 tsort-program-collating: the PROGRAM COLLATING SEQUENCE holds without the phrase (HRLHLHPDF205)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key e
 identification division.
 program-id. M.
 environment division.
@@ -1745,6 +1761,7 @@ goback.
 DCBA
 === table-104 tsort-ebcdic: SEQUENCE EBCDIC: lower case, upper case, digits (HRLHLHPDF205)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key e sequence eb
 identification division.
 program-id. M.
 environment division.
@@ -1762,6 +1779,7 @@ goback.
 [ aA1]
 === table-105 tsort-also: ALSO: characters with one place keep their order (HRLHLHPDF205)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key e duplicates sequence m
 identification division.
 program-id. M.
 environment division.
@@ -1779,6 +1797,7 @@ goback.
 AabB
 === table-106 tsort-index: the index still names its occurrence after SORT (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key e
 identification division.
 program-id. M.
 data division.
@@ -2369,6 +2388,7 @@ outp. perform 3 times return s at end continue end-return display sr with no adv
 1x2x3x.
 === table-121 fsort-sr-ok: 16 in SORT-RETURN from before the SORT stops the run (HRLHLHCLANU020)
 --- status stops dialect MF run yes compiled yes java no check no graph yes
+--- not yet not supported in Java: SORT-RETURN
 identification division.
 program-id. M.
 environment division.
@@ -2409,6 +2429,7 @@ move 16 to sort-return sort s ascending k using a giving o if sort-return = 0 di
 it is not known what SORT does with 16 in SORT-RETURN from before
 === table-122 fsort-sr-16: SORT-RETURN 16 set in the INPUT PROCEDURE stops SORT at the next RELEASE (HRLHLHCLANU020)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: SORT-RETURN
 identification division.
 program-id. M.
 environment division.
@@ -2443,6 +2464,7 @@ I1
 Z +0016
 === table-123 fsort-sr-16-out: SORT-RETURN 16 set in the OUTPUT PROCEDURE stops SORT at the next RETURN (HRLHLHCLANU020)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: SORT-RETURN
 identification division.
 program-id. M.
 environment division.
@@ -4654,6 +4676,7 @@ close o display ".".
 1B,1D,2C,3A,3E,.
 === table-181 occ-key-index-forms: OCCURS with two KEY phrases, qualified keys and two INDEXED BY phrases (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e
 identification division.
 program-id. M.
 data division.
@@ -4670,6 +4693,7 @@ goback.
 12
 === table-182 occ-depending-qualified: DEPENDING ON a qualified item, KEY and INDEXED (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e
 identification division.
 program-id. M.
 data division.
@@ -4781,6 +4805,7 @@ goback.
 03
 === table-189 occ-depending-keys: DEPENDING ON with two KEY phrases of two names, qualified, and two INDEXED BY phrases (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e
 identification division.
 program-id. M.
 data division.
@@ -4799,7 +4824,7 @@ goback.
 3311211121211112
 2111
 === table-190 occ-unbounded: OCCURS UNBOUNDED in the LINKAGE SECTION, a parameter (HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -4824,7 +4849,7 @@ end program S.
 C
 4
 === table-191 occ-unbounded-address: the same with SET ADDRESS OF (HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -4841,6 +4866,7 @@ goback.
 C
 === table-192 occ-keys: OCCURS with a KEY phrase of three names and INDEXED BY of three (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e
 identification division.
 program-id. M.
 data division.
@@ -5243,6 +5269,7 @@ close o display ".".
 1B,1D,2C,3A,3E,.
 === table-202 tsort-qualified: SORT of a qualified table by a qualified key (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e of t on descending key v of e
 identification division.
 program-id. M.
 data division.
@@ -6082,6 +6109,7 @@ A
 35
 === table-239 merge-sr-16: SORT-RETURN 16 set in the OUTPUT PROCEDURE stops MERGE at the next RETURN (HRLHLHPDFA01, HRLHLHCLANU020)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: SORT-RETURN
 identification division.
 program-id. M.
 environment division.
@@ -6121,6 +6149,7 @@ outp. return s at end continue end-return display k move 16 to sort-return retur
 Z
 === table-240 fsort-sr-16-use: SORT-RETURN 16 set in a USE procedure stops SORT (HRLHLHCLANU020)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: SORT-RETURN
 identification division.
 program-id. M.
 environment division.
@@ -6543,6 +6572,7 @@ goback.
 0a0b0c
 === table-256 odo-initialize-pointer: INITIALIZE REPLACING DATA-POINTER of a group with ODO sets the pointers of all occurrences (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t replacing data-pointer by q
 identification division.
 program-id. M.
 data division.
@@ -6582,6 +6612,7 @@ goback.
 Q0Q0Q0.
 === table-258 odo-initialize-object: INITIALIZE REPLACING OBJECT-REFERENCE of a group with ODO sets the references of all occurrences (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t replacing object-reference by q
 identification division.
 program-id. M.
 environment division.
@@ -6672,6 +6703,7 @@ goback.
 123 .
 === table-263 odo-initialize-value: INITIALIZE ALL TO VALUE of a group with ODO sets the greatest number (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t all to value
 identification division.
 program-id. M.
 data division.
@@ -6687,6 +6719,7 @@ goback.
 555555555
 === table-264 odo-initialize-default: INITIALIZE THEN TO DEFAULT of a group with ODO sets the greatest number (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t then to default
 identification division.
 program-id. M.
 data division.
@@ -6702,6 +6735,7 @@ goback.
 000000000
 === table-265 odo-initialize-with-filler: INITIALIZE WITH FILLER of a group with ODO sets FILLER of all occurrences (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t with filler
 identification division.
 program-id. M.
 data division.
@@ -7126,6 +7160,7 @@ goback.
 END
 === table-289 count-below-sort: SORT of a table with a count below the least number stops the run (HRLHLHPDF40F)
 --- status stops dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e ascending key e
 identification division.
 program-id. M.
 data division.
@@ -7521,6 +7556,7 @@ A
 the number of occurrences in T is 0, and has to be from 1 to 5 (URR060 unspecified.run.occurs-count-below-first
 === table-310 count-zero-rm: RM/COBOL, OCCURS 1 TO 5: DISPLAY of the group with the count 0 stops the run (p. 121)
 --- status stops dialect RM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 identification division.
 program-id. M.
 data division.
@@ -7683,6 +7719,7 @@ END
 warning: URR060 unspecified.run.occurs-count-below-first
 === table-319 count-level-sort: URR060 accepted: SORT of a table with a count below the least number sorts as many as the count (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes level URR060=unguaranteed
+--- not yet not supported in Java: sort e descending key e
 identification division.
 program-id. M.
 data division.
@@ -7852,6 +7889,7 @@ A
 E has 0 occurrences for ALL, and has to have 2 to 5
 === table-328 count-level-zero-rm: RM/COBOL, URR060 accepted: the count 0 stops the run all the same (p. 121)
 --- status stops dialect RM run yes compiled yes java no check yes graph yes level URR060=unguaranteed
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 identification division.
 program-id. M.
 data division.
@@ -8022,6 +8060,7 @@ end program FILLS.
 3ABC
 === table-335 count-call-passed-on: a group of the LINKAGE SECTION, in storage shorter than all occurrences, is passed on BY REFERENCE (HRLHLHPDF804)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: CALL with W, which is shorter than T
 identification division.
 program-id. M.
 data division.
@@ -8358,6 +8397,7 @@ end program FILLS.
 AC
 === table-351 count-call-behind: ODOSLIDE: CALL BY REFERENCE of an item behind the table with a count below the least number stops the run (HRLHLHPDF40F, HRCDRHCDIR4N)
 --- status stops dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: Z, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
 $SET ODOSLIDE
 identification division.
 program-id. M.
@@ -8545,6 +8585,7 @@ o1. return s at end display "NOT HERE" not at end display sx end-return.
 5AB...
 === table-359 count-write-from-rm: RM/COBOL: WRITE FROM into a record with a lower count until then writes all of it (pp. 121, 438)
 --- status 0 dialect RM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 identification division.
 program-id. M.
 environment division.
@@ -8566,6 +8607,7 @@ open output v move all "." to vx move 2 to vn write vr from w close v open input
 5ABCDE
 === table-360 count-rewrite-from-rm: RM/COBOL: REWRITE FROM into a record with a lower count until then writes all of it (pp. 121, 395)
 --- status 0 dialect RM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 identification division.
 program-id. M.
 environment division.
@@ -8587,6 +8629,7 @@ open output v move "5VWXYZ" to vx write vr close v open i-o v read v move all ".
 5ABCDE
 === table-361 count-release-from-rm: RM/COBOL: RELEASE FROM into a record with a lower count until then writes all of it (pp. 121, 390)
 --- status 0 dialect RM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
 identification division.
 program-id. M.
 environment division.
@@ -9007,6 +9050,7 @@ D
 after the USE procedure for O came to its end
 === table-373 merge-sr-16-use: SORT-RETURN 16 set in a USE procedure stops MERGE (HRLHLHPDFA01, HRLHLHCLANU020)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: SORT-RETURN
 identification division.
 program-id. M.
 environment division.
@@ -9047,6 +9091,7 @@ D
 Z
 === table-374 fsort-giving-sr-16-use: the same for a file after GIVING: the next file is not written (HRLHLHPDFC04, HRLHLHCLANU020)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: SORT-RETURN
 identification division.
 program-id. M.
 environment division.
@@ -9599,6 +9644,7 @@ goback.
 A, a table in which B is, has no index, which SORT needs without a subscript
 === table-392 tsort-inner-three: SORT of a table in two others: the index of each tells which (HRLHLHPDFC04)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort b descending key b
 identification division.
 program-id. M.
 data division.
@@ -10143,7 +10189,7 @@ m1. display "NOT HERE" stop run.
 --- told
 SORT and MERGE of a file cannot be in the declaratives
 === table-409 sub-expr-zero: a subscript which is an expression with the result 0 stops the run (HRLHLHCLANU045F002)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10162,7 +10208,7 @@ A
 --- told
 a subscript of E is 0
 === table-410 sub-expr-above: the same with a result above the last occurrence (HRLHLHCLANU045F002)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10422,7 +10468,7 @@ D
 --- told
 after the USE procedure for O came to its end
 === table-414 sub-composite-low: a subscript of 0 whose composite is within the table (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10437,7 +10483,7 @@ goback.
 --- out
 3
 === table-415 sub-composite-receiving: the same as the receiving item (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10452,7 +10498,7 @@ goback.
 --- out
 123496
 === table-416 sub-composite-index: the same with index-names (HRCDRHCDIR1H)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10467,7 +10513,7 @@ goback.
 --- out
 4
 === table-417 sub-composite-before: a composite subscript before the table stops the run (HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10486,7 +10532,7 @@ A
 --- told
 a subscript of B is 0
 === table-418 sub-boundopt-beyond: NOBOUND with BOUNDOPT: a subscript which is beyond the table with the digits it has left stops the run (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -10518,7 +10564,7 @@ goback.
 --- out
 2
 === table-420 sub-boundopt-binary: a binary subscript has no digits to leave out (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -10535,7 +10581,7 @@ A
 --- told
 a subscript of E is 102
 === table-421 sub-nobound-receiving: NOBOUND and NOBOUNDOPT: a receiving subscript beyond the table changes what is behind it (HRCDRHCDIR1I)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10551,7 +10597,7 @@ goback.
 --- out
 719
 === table-422 sub-nobound-record: NOBOUND and NOBOUNDOPT: a subscript beyond the record stops the run (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10569,7 +10615,7 @@ A
 --- told
 a subscript of E is 7
 === table-423 sub-nobound-parameter: NOBOUND and NOBOUNDOPT: a parameter with OCCURS 1 is read as far as it goes (HRCDRHCDIR1I)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10595,7 +10641,7 @@ end program S.
 A
 E
 === table-424 sub-nobound-parameter-end: the same beyond the storage which is passed: the run stops (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10622,7 +10668,7 @@ A
 --- told
 E goes up to byte 7, but the program was called with something of 6 bytes
 === table-425 sub-nocheck: NOCHECK sets NOBOUND (HRCDRHCDIR8E)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUNDOPT NOCHECK
 identification division.
 program-id. M.
@@ -10638,7 +10684,7 @@ goback.
 --- out
 8
 === table-426 sub-check: CHECK sets BOUND (HRCDRHCDIR8E)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND NOBOUNDOPT CHECK
 identification division.
 program-id. M.
@@ -10656,7 +10702,7 @@ A
 --- told
 a subscript of E is 5
 === table-427 sub-ssrange: SSRANGE sets BOUND (HRCDRHCDIR6Q)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND NOBOUNDOPT SSRANGE
 identification division.
 program-id. M.
@@ -10675,6 +10721,7 @@ A
 a subscript of E is 5
 === table-428 init-value-numeric: INITIALIZE NUMERIC TO VALUE sets only the numeric items with a VALUE clause (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t numeric to value
 identification division.
 program-id. M.
 data division.
@@ -10691,6 +10738,7 @@ goback.
 5x22
 === table-429 init-value-all: INITIALIZE ALL TO VALUE leaves an item without a VALUE clause (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t all to value
 identification division.
 program-id. M.
 data division.
@@ -10707,6 +10755,7 @@ goback.
 5Q22
 === table-430 init-value-default: INITIALIZE with VALUE and DEFAULT: ZERO for an item without a VALUE clause (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t all to value then to default
 identification division.
 program-id. M.
 data division.
@@ -10723,6 +10772,7 @@ goback.
 5Q00
 === table-431 init-value-category-default: INITIALIZE NUMERIC TO VALUE with DEFAULT: SPACE for an item of another category (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t numeric to value then to default
 identification division.
 program-id. M.
 data division.
@@ -10739,6 +10789,7 @@ goback.
 5 00
 === table-432 init-value-replacing: INITIALIZE with VALUE and REPLACING: the VALUE clause comes first (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t all to value then replacing numeric by 7
 identification division.
 program-id. M.
 data division.
@@ -10755,6 +10806,7 @@ goback.
 5Q07
 === table-433 init-value-replacing-item: the same with an item after BY, and DEFAULT (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t numeric to value then replacing numeric by m th...
 identification division.
 program-id. M.
 data division.
@@ -10771,6 +10823,7 @@ goback.
 5 07
 === table-434 init-replacing-default: INITIALIZE with REPLACING and DEFAULT (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t replacing numeric by 7 then to default
 identification division.
 program-id. M.
 data division.
@@ -10787,6 +10840,7 @@ goback.
 7 07
 === table-435 init-filler-value: INITIALIZE WITH FILLER and VALUE sets FILLER to its VALUE (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t with filler all to value
 identification division.
 program-id. M.
 data division.
@@ -10801,6 +10855,7 @@ goback.
 5F
 === table-436 init-filler: INITIALIZE WITH FILLER sets FILLER to SPACE (HRLHLHPDF90B)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t with filler
 identification division.
 program-id. M.
 data division.
@@ -10814,7 +10869,7 @@ goback.
 --- out
 0 
 === table-437 init-value-pointer: INITIALIZE ALL TO VALUE of a group with a pointer is refused (HRLHLHPDF90B)
---- status stops dialect MF run yes compiled yes java no check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10908,6 +10963,7 @@ goback.
 e has no occurrence 5, only 1 to 3
 === table-441 sub-entcobol: DIALECT"ENTCOBOL" sets NOBOUND, and BOUNDOPT stays: the last digits of the subscript count (HRCDRHCDIR1I, GUID-71314EC2)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $SET DIALECT"ENTCOBOL" NOOUTDD CHARSET"ASCII" SOURCEFORMAT"FREE"
 identification division.
 program-id. M.
@@ -10959,6 +11015,7 @@ goback.
 not supported
 === table-444 init-value-odo-23: INITIALIZE ALL TO VALUE of a group with OCCURS DEPENDING ON sets those up to the count, before 7.0 (HRLHLHPDF90B)
 --- status 0 dialect MF:VC-2.3 run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: initialize t all to value
 identification division.
 program-id. M.
 data division.
@@ -11028,7 +11085,7 @@ goback.
 --- told
 has a name which is not qualified by the file F
 === table-448 sub-boundopt-item-behind: NOBOUND with BOUNDOPT: the digit which is left leads to the item behind the table, and the run stops (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -11046,7 +11103,8 @@ A
 --- told
 a subscript of O is 4, and has to be from 1 to 3
 === table-449 sub-boundopt-nested: NOBOUND with BOUNDOPT in a table of tables: within the outermost table it goes on, behind it the run stops (HRCDRHCDIR1I, HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java stops check yes graph yes
+--- not yet (java) a subscript of C is 4, and has to be from 1 to 3
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -11068,3 +11126,2346 @@ goback.
 d
 --- told
 a subscript of C is 4, and has to be from 1 to 3
+=== table-454 unb-3.0: the first release with OCCURS UNBOUNDED: 3.0 (HRLHLHPDF40F)
+--- status 0 dialect MF:VC-3.0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display e(3)
+goback.
+--- out
+C
+=== table-455 unb-2.3: a release before it: 2.3 Update 2 (HRLHLHPDF40F of ED 2.3 U2 has no UNBOUNDED)
+--- status stops dialect MF:VC-2.3-U2 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" display e(3)
+goback.
+--- out
+--- told
+E has OCCURS UNBOUNDED, which this dialect or release does not have
+=== table-456 unb-default-least: OCCURS UNBOUNDED without integer-1, the number of occurrences outside the group (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display g if length of g = 4 display "4" end-if move 2 to cnt display g
+goback.
+--- out
+3ABC
+4
+3A
+=== table-457 unb-zero: the number 0 for 1 TO UNBOUNDED (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move 0 to n if length of l = 1 display "1" end-if display l
+goback.
+--- out
+1
+0
+=== table-458 unb-sender: a group with OCCURS UNBOUNDED as a sender, the number in it (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move l to x display x "." if l = "3ABC" display "EQ" end-if
+goback.
+--- out
+3ABC  .
+EQ
+=== table-459 unb-receiver-outside: such a group as a receiver, the number outside it: up to the number (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+move "xy" to g display r(1:6)
+goback.
+--- out
+xy  DE
+=== table-460 unb-receiver-inside: such a group as a receiver, the number in it (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" move "2zz" to l
+goback.
+--- out
+--- told
+changing L, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069 unspecified.run.unbounded-receiver-mf
+=== table-461 unb-search: SEARCH ends at the number of occurrences (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+set i to 1 search e at end display "NONE" when e(i) = "D" display "D" end-search
+set i to 1 search e at end display "NONE" when e(i) = "C" display "C" end-search
+goback.
+--- out
+NONE
+C
+=== table-462 unb-sort: SORT of a table with OCCURS UNBOUNDED (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: sort e descending
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+sort e descending display l display r(1:6)
+goback.
+--- out
+3CBA
+3CBADE
+=== table-463 unb-all: the subscript ALL as the argument of a function (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: the subscript ALL in a function of characters
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move "3123" to r if function sum(function numval(e(1)) function numval(e(3))) = 4 display "4" end-if display function max(e(all))
+goback.
+--- out
+4
+3
+=== table-464 unb-length: FUNCTION LENGTH of such a group (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+if function length(l) = 4 display "4" end-if
+goback.
+--- out
+4
+=== table-465 unb-function: such a group as the argument of another function (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" display function upper-case(l)
+goback.
+--- out
+--- told
+L cannot be an argument of FUNCTION UPPER-CASE
+=== table-466 unb-byte-length: such a group as the argument of BYTE-LENGTH (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" display function byte-length(l)
+goback.
+--- out
+--- told
+L cannot be an argument of FUNCTION BYTE-LENGTH
+=== table-467 unb-content: such a group BY CONTENT in CALL (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display "A" call "T" using by content l
+goback.
+end program S.
+--- out
+--- told
+L cannot be passed BY CONTENT
+=== table-468 unb-returning: such a group after RETURNING in the header (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division returning l.
+display "A"
+goback.
+--- out
+--- told
+L, which has OCCURS UNBOUNDED, cannot be after RETURNING in the header
+=== table-469 unb-passed-on: such a group passed on BY REFERENCE: all of its storage, whatever the number (HRLHLHPDF40F; HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move 0 to n call "T" using l
+goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 a pic x(6).
+procedure division using a.
+move "5vwxyz" to a
+goback.
+end program T.
+--- out
+5vwxyz
+=== table-470 unb-beyond: an occurrence beyond the storage of the argument (HRLHLHPDF40F; the storage is that of the argument)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) display e(6)
+goback.
+end program S.
+--- out
+C
+--- told
+E goes up to byte 7, but the program was called with something of 6 bytes
+=== table-471 unb-group-beyond: a number with which the group is longer than the argument (HRLHLHPDF40F; the storage is that of the argument)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) move 9 to n display l
+goback.
+end program S.
+--- out
+C
+--- told
+L goes up to byte 10, but the program was called with something of 6 bytes
+=== table-472 unb-working: OCCURS UNBOUNDED in the WORKING-STORAGE SECTION (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+display "A"
+goback.
+--- out
+--- told
+E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
+=== table-473 unb-local: OCCURS UNBOUNDED in the LOCAL-STORAGE SECTION (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+local-storage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+display "A"
+goback.
+--- out
+--- told
+E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
+=== table-474 unb-allocate: such a group in ALLOCATE (GUID-EE81BF4C-1152-4654-A509-77E0C90B0444)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+display "A" allocate l
+goback.
+--- out
+--- told
+L cannot be in ALLOCATE, as it has OCCURS UNBOUNDED
+=== table-475 unb-json-parse: such a group in JSON PARSE (GUID-B0078DBA-1185-4A09-8A60-E9C9868569B0)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display "A" json parse r into g
+goback.
+--- out
+--- told
+G cannot be in JSON PARSE, as it has OCCURS UNBOUNDED
+=== table-476 unb-initialize: INITIALIZE of such a group: the maximum number of occurrences (HRLHLHPDF90B; HRLHLHPDF40F: there is no maximum)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display "A" initialize g
+goback.
+--- out
+--- told
+INITIALIZE of G, a group with OCCURS UNBOUNDED, which has no maximum number of occurrences
+=== table-477 unb-initialize-one: INITIALIZE of one occurrence (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-6.0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+initialize e(2) display l
+goback.
+--- out
+3A C
+=== table-478 unb-two: two tables with OCCURS UNBOUNDED under NOODOSLIDE, the default (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 02 b pic x occurs 1 to unbounded depending on k.
+ 02 c pic 99 occurs 1 to unbounded depending on cnt.
+procedure division.
+move "AB12345678" to r move 2 to k
+set address of g to address of r display "A" display g display c(3) if length of g = 10 display "10" end-if
+goback.
+--- out
+--- told
+something follows a table with OCCURS UNBOUNDED
+=== table-479 unb-two-odoslide: the same with ODOSLIDE (HRLHLHPDF40F, HRCDRHCDIR4N)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$SET ODOSLIDE SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 02 b pic x occurs 1 to unbounded depending on k.
+ 02 c pic 99 occurs 1 to unbounded depending on cnt.
+procedure division.
+move "AB12345678" to r move 2 to k
+set address of g to address of r display g display c(3) if length of g = 10 display "10" end-if
+goback.
+--- out
+AB12345678
+56
+10
+=== table-480 unb-nested: a table with OCCURS UNBOUNDED in another table: not yet (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 t occurs 2.
+  05 e pic x occurs 1 to unbounded depending on cnt.
+procedure division.
+set address of l to address of r
+display "A" display e(1 1)
+goback.
+--- out
+--- told
+E, a table with OCCURS UNBOUNDED which is in another table
+=== table-481 unb-xml: such a group in XML PARSE: not yet (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display "A" xml parse g processing procedure p1
+goback.
+p1.
+display xml-event.
+--- out
+--- told
+XML PARSE of G, which has OCCURS UNBOUNDED
+=== table-482 unb-ibm: IBM: a parameter with OCCURS UNBOUNDED (p. 209 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) if length of l = 4 display "4" end-if
+goback.
+end program S.
+--- out
+C
+4
+3ABCDE
+=== table-483 unb-ibm-4.2: IBM: a release before 5.1 (Enterprise COBOL 4.2 Language Reference has no UNBOUNDED)
+--- status stops dialect IBM:4.2 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" display e(3)
+goback.
+--- out
+=== table-484 unb-ibm-receiver: IBM: such a group as a receiver with the number in it has the actual length (p. 210 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move "2zzzzz" to l display r(1:6)
+goback.
+--- out
+2zzzDE
+=== table-485 unb-ibm-two: IBM: two tables with OCCURS UNBOUNDED, the second behind the first (p. 96 (Enterprise COBOL 6.5 Programming Guide))
+--- status 0 dialect IBM run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 02 b pic x occurs 1 to unbounded depending on k.
+ 02 c pic 99 occurs 1 to unbounded depending on cnt.
+procedure division.
+move "AB12345678" to r move 2 to k
+set address of g to address of r display g display c(3) if length of g = 10 display "10" end-if
+goback.
+--- out
+AB12345678
+56
+10
+=== table-486 unb-ibm-example: IBM: a table which grows and shrinks with ALLOCATE and FREE (p. 324 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic 9(4) comp.
+01 num pic 9(4) comp.
+01 move-size pic 9(4) comp.
+01 ptr pointer.
+01 siz pic 9(4) comp.
+01 old-ptr pointer.
+01 old-size pic 9(4) comp.
+linkage section.
+01 vargrp.
+ 02 vartab-bound pic 9(4) comp.
+ 02 vartab-group.
+  03 vartab occurs 1 to unbounded depending on vartab-bound.
+   04 t1 pic 9(4).
+   04 t2 pic x(8).
+   04 t3 pic 9(4) comp.
+01 vargrp-old pic x(999999999).
+procedure division.
+main-line.
+compute num = 20 perform get-it
+compute t1(12) = 9999 move "HI MOM" to t2(17) move "END-VGRP" to t2(20)
+compute num = 30 perform get-more
+display t1(12) t2(17) t2(20) siz
+compute num = 17 perform get-more
+display t1(12) t2(17) siz
+goback.
+get-it.
+compute siz = length of vartab-bound + length of vartab * num
+allocate siz characters initialized returning ptr
+set address of vargrp to ptr move num to vartab-bound.
+get-more.
+set old-ptr to ptr compute old-size = siz perform get-it
+if old-size < siz move old-size to move-size else move siz to move-size end-if
+set address of vargrp-old to old-ptr
+move vargrp-old(1:move-size) to vargrp(1:move-size)
+set address of vargrp-old to null
+move num to vartab-bound free old-ptr.
+--- out
+9999HI MOM  END-VGRP0422
+9999HI MOM  0240
+=== table-487 unb-ibm-byte-length: IBM: BYTE-LENGTH of such a group (p. 547 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+if function byte-length(l) = 4 display "4" end-if
+goback.
+--- out
+4
+=== table-488 unb-ibm-content: IBM: such a group BY CONTENT in CALL (p. 330 (Enterprise COBOL 6.5 Language Reference))
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display "A" call "T" using by content l
+goback.
+end program S.
+--- out
+--- told
+L cannot be passed BY CONTENT
+=== table-489 unb-ibm-initialize: IBM: INITIALIZE of such a group (p. 360 (Enterprise COBOL 6.5 Language Reference))
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display "A" initialize g
+goback.
+--- out
+--- told
+INITIALIZE cannot be used for G
+=== table-490 unb-gc: GnuCOBOL: a parameter with OCCURS UNBOUNDED (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) if length of l = 4 display "4" end-if move l to x display x "."
+goback.
+end program S.
+--- out
+C
+4
+3ABC  .
+3ABCDE
+=== table-491 unb-gc-receiver: GnuCOBOL: such a group as a receiver, the number in it (cobc 3.2 writes behind the last occurrence, as far as the sender goes)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" move "2zz" to l
+goback.
+--- out
+--- told
+the number of its occurrences in it: cobc 3.2 writes behind its storage
+=== table-492 unb-gc-working: GnuCOBOL: OCCURS UNBOUNDED in the WORKING-STORAGE SECTION (cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+display "A"
+goback.
+--- out
+--- told
+E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
+=== table-493 unb-oldindex: an index of 2 bytes for a table with OCCURS UNBOUNDED, which can have more than 65535 occurrences (HRCDRHCDIR4P)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+$SET OLDINDEX SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" set i to 3 display e(i)
+goback.
+--- out
+--- told
+the index I of a table of more than 65535, with OLDINDEX
+=== table-494 unb-oldindex-long: the same with occurrences so long that no more than 65535 fit into the greatest storage (HRCDRHCDIR4P)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$SET OLDINDEX SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 03 a pic 9 value 2.
+ 03 b pic x(20000) value "A".
+ 03 c pic x(20000) value "C".
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x(20000) occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+set i to 2 display e(i)(1:1)
+goback.
+--- out
+C
+=== table-495 unb-call-returning: such a group after RETURNING of CALL (HRLHLHPDF620S007)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display "A" call "T" returning l
+goback.
+end program S.
+--- out
+--- told
+L after RETURNING, as it has OCCURS UNBOUNDED
+=== table-496 unb-address-beyond: an occurrence beyond the storage at the address of SET ADDRESS OF (HRLHLHPDF40F; the storage is that of the address)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display e(3) display e(12)
+goback.
+--- out
+C
+--- told
+E goes up to byte 13, but there are only
+=== table-497 unb-allocate-beyond: an occurrence beyond the storage which ALLOCATE gave (GUID-EE81BF4C-1152-4654-A509-77E0C90B0444)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+allocate 4 characters returning p set address of l to p
+move 3 to n move "C" to e(3) display e(3) move "D" to e(4) display "X"
+goback.
+--- out
+C
+--- told
+E goes up to byte 5, but there are only 4 bytes
+=== table-498 unb-ibm-slack: IBM: SYNCHRONIZED in an occurrence, with slack bytes at its end (p. 238 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 03 a pic 99 comp value 2.
+ 03 b pic x(8) value "..A...B.".
+linkage section.
+01 l.
+ 03 n pic 99 comp.
+ 03 e occurs 1 to unbounded depending on n.
+  05 f pic 99 comp sync.
+  05 g pic x.
+procedure division.
+set address of l to address of r
+display g(1) g(2) if length of l = 10 display "10" end-if
+goback.
+--- out
+AB
+10
+=== table-499 length-element-alone: IBM: LENGTH OF an element of a table without subscripts: one occurrence (p. 23 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e occurs 5.
+  05 f pic x(3).
+  05 g pic x occurs 2.
+procedure division.
+if length of e = 5 and length of f = 3 and length of g = 1 and length of t = 25 display "OK" end-if
+goback.
+--- out
+OK
+=== table-500 unb-content-in: an argument BY CONTENT for a parameter with OCCURS UNBOUNDED: a copy with the length of the argument (HRLHLHPDF40F, HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using by content r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) move "X" to e(1)
+goback.
+end program S.
+--- out
+C
+3ABCDE
+=== table-501 unb-and: AND leaves out an occurrence beyond the storage (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move 5 to x if n < 3 and e(9) = "Z" display "Z" end-if if n = 3 and e(3) = "C" display "C" end-if
+goback.
+end program S.
+--- out
+C
+3ABCDE
+=== table-502 unb-until: a condition of PERFORM gets to an occurrence beyond the storage (HRLHLHPDF40F; the storage is that of the argument)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k pic 9.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move 1 to k perform until e(k) = "Z" display e(k) add 1 to k end-perform
+goback.
+end program S.
+--- out
+A
+B
+C
+D
+E
+--- told
+E goes up to byte 7, but the program was called with something of 6 bytes
+=== table-503 unb-zero-least: OCCURS 0 TO UNBOUNDED with no occurrence: the group has no character (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs 0 to unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+move 0 to cnt display "<" g ">" display r
+goback.
+--- out
+<>
+3ABCDE
+=== table-504 unb-part-beyond: a part of the group beyond the storage of the argument (HRLHLHPDF40F; the storage is that of the argument)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move 9 to n display l(2:3) display l(5:4)
+goback.
+end program S.
+--- out
+ABC
+--- told
+L goes up to byte 8, but the program was called with something of 6 bytes
+=== table-505 unb-receiver-level: URR069 accepted: such a group as a receiver with the number in it has the actual length (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR069=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move "2zzzzz" to l display r(1:6)
+goback.
+--- out
+2zzzDE
+--- told
+URR069
+=== table-506 unb-address-passed: a group in the storage of SET ADDRESS OF for a parameter with OCCURS UNBOUNDED: the storage from the address on (HRLHLHPDF40F; the storage is that of the address)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 03 a pic x(2) value "xx".
+ 03 b pic x(6) value "3ABCDE".
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of b
+call "S" using l display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display l move "Z" to e(3) display l display e(7)
+goback.
+end program S.
+--- out
+3ABC
+3ABZ
+--- told
+E goes up to byte 8, but the program was called with something of 6 bytes
+=== table-507 unb-address-ordinary: a group in the storage of SET ADDRESS OF for a parameter without OCCURS UNBOUNDED (HRLHLHPDF40F; the storage is that of the address)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 03 a pic x(2) value "xx".
+ 03 b pic x(6) value "3ABCDE".
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of b
+call "S" using l display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x(3).
+procedure division using l.
+display l move "zz" to e
+goback.
+end program S.
+--- out
+3ABC
+xx3zz DE
+=== table-508 odo-address-short: a group with a greatest number of occurrences for which the storage of SET ADDRESS OF has no room: only those in use are read and changed (HRLHLHPDF40F; the storage is that of the address)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+01 cnt pic 9 value 3.
+linkage section.
+01 g.
+ 03 h pic x occurs 1 to 900 depending on cnt.
+procedure division.
+set address of g to address of r
+display g display g(2:2) move "zzzz" to g display r move "y" to g(2:1) display r
+goback.
+--- out
+3AB
+AB
+zzzCDE
+zyzCDE
+=== table-516 unb-part-of-none: SSRANGE"3": a part of such a group and of its occurrence whose length can be 0 (HRLHLHPDF40F, HRCDRHCDIR6Q)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: reference modification whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE"3" of Micro Focus)
+$SET SSRANGE"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+01 cnt pic 9 value 0.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic xx occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of r move 2 to n
+display "[" l(1:cnt) "]" display "[" e(2)(1:cnt) "]" move 2 to cnt display "[" l(2:cnt) "]"
+goback.
+--- out
+[]
+[]
+[AB]
+=== table-517 unb-json-generate: JSON GENERATE from such a group and from its table (HRLHLHPDF40F: such a group can be named wherever a group can, but for the places which it lists)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(8) value "3aBcDeFg".
+01 d pic x(60).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of r
+json generate d from l display d "." move spaces to d json generate d from e display d "."
+goback.
+--- out
+{"l":{"n":3,"e":["a","B","c"]}}                             .
+{"e":["a","B","c"]}                                         .
+=== table-518 unb-xml-generate: XML GENERATE from such a group (HRLHLHPDF40F: such a group can be named wherever a group can, but for the places which it lists)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(8) value "3aBcDeFg".
+01 d pic x(60).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of r
+xml generate d from l display d "."
+goback.
+--- out
+<l><n>3</n><e>a</e><e>B</e><e>c</e></l>                     .
+=== table-519 unb-json-generate-beyond: JSON GENERATE with a number for which the storage has no room stops the run (HRLHLHPDF40F: such a group can be named wherever a group can, but for the places which it lists)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(8) value "3aBcDeFg".
+01 d pic x(60).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of r
+display "A" move 9 to n json generate d from l display d
+goback.
+--- out
+A
+=== table-520 message-two-tables: a subscript outside its table where the statement has two tables of this size, by different subscripts (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a pic 9 occurs 3.
+01 u.
+ 03 b pic 9 occurs 3.
+01 i pic 9 value 1.
+01 j pic 9 value 4.
+procedure division.
+move 123 to t move 456 to u
+display "A"
+display a(i) b(j)
+goback.
+--- out
+A
+--- told
+B is 4, and has to be from 1 to 3
+=== table-521 message-move-same: MOVE of an element to an element by one subscript, which is outside both tables: the sending item is named (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a pic 9 occurs 3.
+01 u.
+ 03 b pic 9 occurs 3.
+01 i pic 9 value 4.
+procedure division.
+move 123 to t move 456 to u
+display "A"
+move b(i) to a(i)
+goback.
+--- out
+A
+--- told
+a subscript of B is 4, and has to be from 1 to 3
+=== table-522 message-binary-array: a subscript of 0 of a table of COMP-5, which Java has as an array (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n comp-5 pic s9(9) occurs 3 value 7.
+01 i pic 9 value 0.
+procedure division.
+display "A"
+display n(i)
+goback.
+--- out
+A
+--- told
+a subscript of N is 0, and has to be from 1 to 3
+=== table-523 message-redefined: a subscript outside a table which is redefined as characters (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 99 occurs 3.
+01 u redefines t pic x(6).
+01 i pic 9 value 4.
+procedure division.
+move "010203" to u
+display "A"
+display e(i)
+goback.
+--- out
+A
+--- told
+a subscript of E is 4, and has to be from 1 to 3
+=== table-524 message-part: a reference modification which leaves its item, beside another item of another size (HRLHLHCLANU045F005)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "abcde".
+01 y pic x(9) value "123456789".
+01 i pic 9 value 5.
+procedure division.
+display "A"
+display y(i:2) x(i:2)
+goback.
+--- out
+A
+--- told
+X(5:2) is not within its 5 characters
+=== table-530 wide-display: a subscript PIC 9(10) with 4294967297, whose last 32 bits are 1 (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i pic 9(10) value 4294967297.
+procedure division.
+move "1239" to t
+display "A"
+display e(i)
+goback.
+--- out
+A
+--- told
+a subscript of E is 4294967297, and has to be from 1 to 3
+=== table-531 wide-offset: a subscript of COMP-3 plus an integer, together 4294967298 (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i comp-3 pic 9(11) value 4294967297.
+procedure division.
+move "1239" to t
+display "A"
+display e(i + 1)
+goback.
+--- out
+A
+--- told
+a subscript of E is 4294967298, and has to be from 1 to 3
+=== table-532 wide-valid: subscripts of 10 to 20 digits which are in the table (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i pic 9(10) value 2.
+01 j comp-3 pic 9(18) value 1.
+01 k pic 9(20) value 3.
+procedure division.
+move "1239" to t
+display e(i) e(j) e(j + 1) e(k) e(k - 2)
+goback.
+--- out
+21231
+=== table-533 wide-argument: CALL with an element whose subscript is 4294967297 (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i pic 9(10) value 4294967297.
+procedure division.
+move "1239" to t
+display "A"
+call "S" using e(i)
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+procedure division using x.
+display x
+goback.
+end program S.
+--- out
+A
+--- told
+a subscript of E is 4294967297, and has to be from 1 to 3
+=== table-534 argument-behind-table: CALL with an element whose subscript leads to the item behind the table (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i pic 9 value 4.
+procedure division.
+move "1239" to t
+display "A"
+call "S" using e(i)
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+procedure division using x.
+display x
+goback.
+end program S.
+--- out
+A
+--- told
+a subscript of E is 4, and has to be from 1 to 3
+=== table-535 argument-in-outer-table: CALL with an element whose subscript leaves its row, but not the outermost table, and with the table: the parameter is the item behind the row's table (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 r occurs 2.
+  05 c pic 9 occurs 3.
+  05 z pic 9.
+01 i pic 9 value 4.
+procedure division.
+move "12395678" to t
+call "S" using c(1 i) t
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+01 y pic x(8).
+procedure division using x y.
+move 7 to x
+display y
+goback.
+end program S.
+--- out
+12375678
+=== table-536 wide-count-json: JSON GENERATE of a group whose table DEPENDING ON has the count 4294967299, whose last 32 bits are 3 (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(10) value 4294967299.
+01 g.
+ 03 e pic 9 occurs 1 to 5 depending on n.
+01 d pic x(80).
+procedure division.
+display "A"
+json generate d from g
+display "B"
+goback.
+--- out
+A
+--- told
+the number of occurrences in G is 4294967299, and has to be from 0 to 5
+=== table-537 wide-count-all: FUNCTION SUM with ALL of a table whose count is 4294967299 (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(10) value 4294967299.
+01 g.
+ 03 e pic 9 occurs 1 to 5 depending on n.
+01 s pic 99.
+procedure division.
+display "A"
+compute s = function sum(e(all))
+display s
+goback.
+--- out
+A
+--- told
+E has 4294967299 occurrences for ALL, and has to have 1 to 5
+=== table-538 argument-in-outer-copied: CALL with only such an element, of which Java passes a copy (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 r occurs 2.
+  05 c pic 9 occurs 3.
+  05 z pic 9.
+01 i pic 9 value 4.
+procedure division.
+move "12395678" to t
+call "S" using c(1 i)
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+procedure division using x.
+display x
+goback.
+end program S.
+--- out
+9
+=== table-539 argument-in-outer-moved: CALL with such an element and its subscript, which the called program changes (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 r occurs 2.
+  05 c pic 9 occurs 3.
+  05 z pic 9.
+01 i pic 9 value 4.
+procedure division.
+move "12395678" to t
+call "S" using c(1 i) i
+display t
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+01 n pic 9.
+procedure division using x n.
+move 1 to n
+move 7 to x
+goback.
+end program S.
+--- out
+12375678
+=== table-540 nobound-other-group: NOBOUND and NOBOUNDOPT: a table in a group of the record, and what is behind it in another group (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 t.
+  05 e pic x occurs 3.
+ 03 u.
+  05 y pic x(3) value "XYZ".
+01 i pic 99 value 5.
+procedure division.
+move "abc" to t
+display e(i)
+move "-" to e(i)
+display g
+goback.
+--- out
+Y
+abcX-Z
+=== table-541 nobound-two-dimensions: NOBOUND and NOBOUNDOPT: two subscripts, of which one is outside its range: only the place counts (HRCDRHCDIR1H, HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 r occurs 2.
+  05 c pic x occurs 3.
+ 03 z pic x(2) value "YZ".
+01 i pic s9 value 3.
+01 j pic s9 value 1.
+procedure division.
+move "abcdefYZ" to g
+display c(i j)
+move 5 to j
+move 1 to i
+display c(i j)
+move 4 to i
+move -3 to j
+display c(i j)
+move 1 to j
+display c(i j)
+goback.
+--- out
+Y
+e
+f
+--- told
+a subscript of C is 4, and has to be from 1 to 2: with NOBOUND it reaches what is in the same record
+=== table-542 nobound-group-occurrence: NOBOUND and NOBOUNDOPT: an occurrence which is a group, and an item in it, behind the table (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 r occurs 2.
+  05 a pic x.
+  05 n pic 99.
+ 03 z pic x(3) value "Q42".
+01 i pic 9 value 3.
+procedure division.
+display r(i)
+add 1 to n(i)
+display a(i) n(i) z
+goback.
+--- out
+Q42
+Q43Q43
+=== table-543 nobound-before: NOBOUND and NOBOUNDOPT: subscript 0 reaches what is before the table, and one before the record stops the run (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 z pic x value "Z".
+ 03 e pic x occurs 3.
+01 i pic s9 value 0.
+procedure division.
+display e(i)
+subtract 1 from i
+display e(i)
+goback.
+--- out
+Z
+--- told
+a subscript of E is -1, and has to be from 1 to 3: with NOBOUND it reaches
+=== table-545 nobound-long-subscript: NOBOUND and NOBOUNDOPT: a subscript of more digits than an int holds (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 e pic x occurs 3.
+ 03 z pic x(3) value "XYZ".
+01 i pic 9(12) value 4.
+01 k pic 9(20) value 5.
+procedure division.
+display e(i) e(k)
+move 4294967300 to i
+display e(i)
+goback.
+--- out
+XY
+--- told
+a subscript of E is 4294967300, and has to be from 1 to 3
+=== table-544 nobound-argument: NOBOUND and NOBOUNDOPT: an element behind its table as the argument of a CALL, and a parameter of which only the first occurrence is described, BY REFERENCE and BY CONTENT (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 e pic x occurs 3.
+ 03 z pic x(3) value "XYZ".
+01 i pic 99 value 5.
+01 k pic 99 value 1.
+procedure division.
+move "abc" to g(1:3)
+call "S" using g i
+display g
+call "S" using by content g by reference i
+display g
+call "S" using e(i) k
+display g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+ 03 e pic x occurs 1.
+01 i pic 99.
+procedure division using l i.
+display e(i)
+move "-" to e(i)
+goback.
+end program S.
+--- out
+Y
+abcX-Z
+-
+abcX-Z
+-
+abcX-Z
+=== table-546 sub-composite-other: a subscript which leads to an item of another kind in the outermost table: read and changed there (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 r occurs 2.
+  05 c pic 9 occurs 3.
+  05 z pic x.
+01 i pic 9 value 4.
+procedure division.
+move "123Q567R" to t
+display c(1 i)
+move 9 to c(1 i)
+display t " " z(1)
+goback.
+--- out
+Q
+1239567R 9
+=== table-547 sub-composite-arrays: the same in a record whose items are set one by one, never as characters (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java stops check yes graph yes
+--- not yet (java) a subscript of B is 4, and has to be from 1 to 3
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+01 i pic 9 value 4.
+01 j pic 9.
+01 k pic 9.
+procedure division.
+perform varying j from 1 by 1 until j > 2
+ perform varying k from 1 by 1 until k > 3
+  compute b(j k) = (j - 1) * 3 + k
+ end-perform
+end-perform
+display b(1 i)
+goback.
+--- out
+4
+=== table-548 sub-composite-three: three subscripts, the middle one out of its range: within the outermost table it goes on, behind it the run stops (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b occurs 3.
+   07 c pic 9 occurs 2.
+01 i pic 9 value 1.
+01 j pic 9 value 4.
+procedure division.
+move "123456789012" to t
+display c(i j 2)
+move 2 to i
+display c(i j 2)
+goback.
+--- out
+8
+--- told
+a subscript of C is 4, and has to be from 1 to 3
+=== table-549 sub-composite-condition: a condition-name of such an element (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+   88 is-four value 4.
+01 i pic 9 value 4.
+procedure division.
+move "123456" to t
+if is-four(1 i) display "FOUR" end-if
+set is-four(2 i - 1) to true
+display t
+goback.
+--- out
+FOUR
+123454
+=== table-550 sub-composite-short-argument: in a parameter whose argument is shorter than the table: within the argument it goes on, behind it the run stops (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java no check yes graph yes
+--- not yet not supported in Java: CALL with U, which is shorter than T
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pic x(5) value "12345".
+procedure division.
+call "S" using u
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 4.
+linkage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+procedure division using t.
+display b(1 i)
+move 6 to i
+display b(1 i)
+goback.
+end program S.
+--- out
+4
+--- told
+B goes up to byte 6, but the program was called with something of 5 bytes
+=== table-551 sub-nobound-returning: NOBOUND and NOBOUNDOPT: the item of RETURNING of a CALL with a subscript behind its table is what is there (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 e pic x occurs 3.
+ 03 z pic x(3) value "XYZ".
+01 i pic 9 value 5.
+procedure division.
+move "ABC" to g(1:3)
+display g
+call "S" returning e(i)
+display g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+procedure division returning l.
+display "S"
+move "7" to l
+goback.
+end program S.
+--- out
+ABCXYZ
+S
+ABCX7Z
+=== table-552 sub-nobound-record-table: NOBOUND and NOBOUNDOPT: a table in a record which is a table itself (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r occurs 2.
+ 05 c pic x occurs 3.
+01 i pic 9 value 5.
+procedure division.
+move "ABC" to r(1) move "DEF" to r(2)
+display c(1 i)
+move "x" to c(1 i)
+display r(1) r(2)
+goback.
+--- out
+E
+ABCDxF
+=== table-553 sub-nobound-parameter-item: NOBOUND and NOBOUNDOPT: a parameter which is an elementary item with OCCURS 1 is read and changed in the storage which is passed, and behind it the run stops (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(4) value "ABCD".
+procedure division.
+call "S" using g
+display g
+call "T" using g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 3.
+linkage section.
+01 e pic x occurs 1.
+procedure division using e.
+display e(i)
+move "x" to e(i)
+goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 i pic 9 value 5.
+linkage section.
+01 e pic x occurs 1.
+procedure division using e.
+display e(i)
+goback.
+end program T.
+--- out
+C
+ABxD
+--- told
+E goes up to byte 5, but the program was called with something of 4 bytes
+=== table-554 sub-nobound-address: NOBOUND and NOBOUNDOPT: a record at the address of SET ADDRESS OF: within the storage there it goes on, behind it the run stops (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(6) value "ABCDEF".
+01 i pic 9 value 5.
+linkage section.
+01 r.
+ 03 e pic x occurs 3.
+procedure division.
+set address of r to address of b
+display e(i)
+move 7 to i
+display e(i)
+goback.
+--- out
+E
+--- told
+E goes up to byte 7, but there are only 6 bytes from the address of its record on
+=== table-555 sub-nobound-all: NOBOUND and NOBOUNDOPT: a subscript behind its table beside ALL in a function (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java stops check yes graph unknown
+--- not yet (java) a subscript of B is 3, and has to be from 1 to 2
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+ 03 z pic 9(3).
+01 i pic 9 value 3.
+01 s pic 99.
+procedure division.
+move "123456789" to t
+compute s = function sum(b(i all))
+display s
+goback.
+--- out
+24
+=== table-556 sub-composite-address: a table of tables at the address of SET ADDRESS OF, of which the storage there has only a part: within that it goes on, behind it the run stops (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 u pic x(5) value "12345".
+01 i pic 9 value 4.
+linkage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+procedure division.
+set address of t to address of u
+display b(1 i)
+move 6 to i
+display b(1 i)
+goback.
+--- out
+4
+--- told
+B goes up to byte 6, but there are only 5 bytes from the address of its record on
+=== table-557 sub-nobound-returning-area: NOBOUND and NOBOUNDOPT: the item of RETURNING which gets the system area, with a subscript behind its table which the program called changes: that of before counts, and behind the record the run stops before the CALL (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 e pic s9(9) comp-5 occurs 3 value 1.
+ 03 z pic s9(9) comp-5 value 2.
+01 i pic 9 external.
+procedure division.
+move 4 to i
+call "S" returning e(i)
+display z i
+move 5 to i
+call "S" returning e(i)
+display "BACK"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 external.
+procedure division.
+display "S"
+move 1 to i
+goback giving 7.
+end program S.
+--- out
+S
++00000000071
+--- told
+a subscript of E is 5, and has to be from 1 to 3
+=== table-558 sub-composite-returning: the item of RETURNING of a CALL in a table of tables: within the outermost table it goes on, behind it the run stops before the CALL (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a occurs 2.
+  05 b pic 9 occurs 3.
+01 i pic 9 value 4.
+procedure division.
+move "123456" to t
+call "S" returning b(1 i)
+display t
+move 7 to i
+call "S" returning b(1 i)
+display "BACK"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic 9.
+procedure division returning l.
+display "S"
+move 7 to l
+goback.
+end program S.
+--- out
+S
+123756
+--- told
+a subscript of B is 7, and has to be from 1 to 3
+=== table-559 sub-nobound-returning-before: NOBOUND and NOBOUNDOPT: the item of RETURNING with the subscript 0, and a part of it (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 y pic xx value "ab".
+ 03 e pic xx occurs 2.
+01 i pic 9 value 0.
+01 k pic 9 value 2.
+procedure division.
+move "cdef" to g(3:)
+call "S" returning e(i)(k:1)
+display g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+procedure division returning l.
+display "S"
+move "7" to l
+goback.
+end program S.
+--- out
+S
+a7cdef
+=== table-573 sub-nobound-returning-parameter: NOBOUND and NOBOUNDOPT: the item of RETURNING behind its table in a parameter: within the storage which is passed it goes on, behind it the run stops before the CALL (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g pic x(4) value "ABCD".
+01 i pic 9 value 4.
+procedure division.
+call "T" using g i
+display g
+move 5 to i
+call "T" using g i
+goback.
+end program M.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 t.
+ 03 e pic x occurs 3.
+01 i pic 9.
+procedure division using t i.
+call "S" returning e(i)
+goback.
+end program T.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+procedure division returning l.
+display "S"
+move "7" to l
+goback.
+end program S.
+--- out
+S
+ABC7
+--- told
+E goes up to byte 5, but the program was called with something of 4 bytes
+=== table-574 sub-nobound-returning-invoke: NOBOUND and NOBOUNDOPT: the item of RETURNING of an INVOKE with a subscript behind its table; behind the record the run stops before the INVOKE (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+ acc is class "acc".
+data division.
+working-storage section.
+01 g.
+ 03 e pic x occurs 3.
+ 03 z pic x(3) value "XYZ".
+01 i pic 9 value 5.
+procedure division.
+move "ABC" to g(1:3)
+invoke acc "give" returning e(i)
+display g
+move 7 to i
+invoke acc "give" returning e(i)
+display "BACK"
+goback.
+end program M.
+class-id. acc inherits from base.
+object section.
+class-control.
+ acc is class "acc"
+ base is class "base".
+class-object.
+method-id. "give".
+linkage section.
+01 l pic x.
+procedure division returning l.
+display "G"
+move "7" to l
+exit method.
+end method "give".
+end class-object.
+end class acc.
+--- out
+G
+ABCX7Z
+--- told
+a subscript of E is 7, and has to be from 1 to 3

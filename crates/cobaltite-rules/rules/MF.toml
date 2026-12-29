@@ -19,6 +19,8 @@ procedure-pointer = 4
 # "Aligning Bit Data Items" (HHPFCHPERF1K of 4.0 to 11.0): a bit data item or bit group directly after one of the same
 # level begins at the next bit. From level 14 on (see `since`); before, there is no USAGE BIT.
 bit = "unknown"
+# Every elementary item needs a PICTURE before level 12 (see `since`).
+picture-from-value = false
 # HRCDRHCDIR61: SIGN"ASCII" and SIGN"TRAILING" are the defaults.
 embedded-sign = "ascii"
 default-sign = "trailing"
@@ -138,6 +140,7 @@ computed-subscripts = "truncated"
 sort-table-by-indexes = true
 # Not in the declaratives, nor in a procedure of a SORT or MERGE (HRLHLHPDFC04, HRLHLHPDFA01).
 sort-places = "restricted"
+occurs-unbounded = false
 # "Only the composite subscript is checked. If any of the individual subscripts or indices is beyond its limit, but the reference remains
 # within the table, no error is produced" (HRCDRHCDIR1H).
 composite-subscripts = true
@@ -145,6 +148,19 @@ composite-subscripts = true
 initialize-phrases = true
 # COLLATING SEQUENCE of SORT and MERGE with an alphabet which IS EBCDIC (HRLHLHPDF205).
 sort-by-ebcdic-alphabet = true
+# "Intrinsic-function-name-1 may be specified in a function-identifier without being preceded by the word FUNCTION", and "must not be
+# specified as a user-defined word within the scope of this Repository paragraph" (HRLHLHPDF206): see `since`.
+functions-by-repository = false
+# "The Procedure Division is optional" (HRLHLHPDF601).
+optional-procedure-division = true
+# The first source element of a file can be identified by the basename of the file (HRLHLHPDFX01; lrcpro of Object COBOL 4.1).
+programs-named-by-file = true
+# Format 4 of VALUE (HRLHLHPDF40R); the grammar has it from level 12 on.
+table-values = true
+# An item in a group with a USAGE of numbers may have a picture of a text or an edited item (HRLHLHPDF40Q).
+texts-in-binary-groups = true
+# "A 66 level entry may rename another 66 level entry" (HRLHLHPDF40L): see `since`.
+renames-of-renames = false
 # "The number of hexadecimal digits may be odd" (HRLHLHCLANU014F001 of Enterprise Developer 2.1, lrclan of Object COBOL
 # 4.1 on), with one zero before them (message 1080, emsynt of Server Express 4.0 SP2).
 odd-hexadecimal-digits = true
@@ -157,6 +173,30 @@ numeric-literals = "micro-focus"
 # HRLHLHPDF804: literal-3, literal-4 and literal-5 of CALL cannot be figurative constants, and NULL
 # is one (HRLHLHCLANU014F004).
 null-arguments = "refused"
+
+# The REPOSITORY paragraph "also allows declaration of intrinsic-function-names that may be used without specifying the word FUNCTION":
+# lrpdf2 of Net Express 3.1, Server Express 2.0 and all later books. That of Net Express 3.0 only has classes, interfaces and properties
+# in the paragraph, and Object COBOL 4.1 has no such paragraph.
+[since."NE-3.1".types]
+functions-by-repository = true
+
+[since."SX-2.0".types]
+functions-by-repository = true
+
+# RENAMES of a level 66: "cannot" alone in lrpdf4 of Object COBOL 4.1 and 4.1.20, Net Express 3.0 and 3.1, and Server Express 1.0 and 2.0.
+# Server Express 2.0.11 SP1, which is no release of its own here, and 2.2 SP1, Net Express 4.0 and all later books have "may".
+[since."SX-2.2".types]
+renames-of-renames = true
+
+# "The PICTURE clause may be omitted for an elementary item when an alphanumeric or national literal is specified in a
+# format 1 VALUE clause" (HRLHLHPDF402 of 2.1): from level 12 (lrpdf4 of Net Express 4.0 and Server Express 4.0). Up to
+# Server Express 2.2 and Net Express 3.1 the clause "must be specified for every elementary item" (lrpdf4).
+[since."level 12".storage]
+picture-from-value = true
+
+[since."level 12".types]
+functions-by-repository = true
+renames-of-renames = true
 
 # USAGE BIT came with level 14 (lhpdf40q of REUZE Developer 6.0d; not in that of Server Express and Net Express 5.x).
 [since."level 14".storage]
@@ -178,6 +218,10 @@ characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10
 digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
 characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10 = 10, 11 = 11, 12 = 12, 13 = 13, 14 = 14, 15 = 15, 16 = 16 }
 
+# OCCURS UNBOUNDED came with 3.0 (HRLHLHPDF40F, GUID-4336DCA4 of 3.0; neither in 2.3 Update 2).
+[since."VC-3.0".types]
+occurs-unbounded = true
+
 # **, B-AND, B-OR and B-XOR in the VALUE of a level 78 came with 11.0 (x8Z6XLzodKj7q_Fs5M9XZQ; not in the picture of 10.0).
 [since."VC-11.0".types]
 constant-powers-and-bits = true
@@ -186,6 +230,7 @@ constant-powers-and-bits = true
 "calls.numeric-literals" = "manual"
 "calls.null-arguments" = "manual"
 "storage.after-variable-table" = "manual"
+"storage.picture-from-value" = "manual"
 "types.constant-logic" = "manual"
 "types.constant-powers-and-bits" = "manual"
 "types.odd-hexadecimal-digits" = "manual"
@@ -197,9 +242,16 @@ constant-powers-and-bits = true
 "types.computed-subscripts" = "manual"
 "types.sort-table-by-indexes" = "manual"
 "types.sort-places" = "manual"
+"types.occurs-unbounded" = "manual"
 "types.composite-subscripts" = "manual"
 "types.initialize-phrases" = "manual"
 "types.sort-by-ebcdic-alphabet" = "manual"
+"types.functions-by-repository" = "manual"
+"types.optional-procedure-division" = "manual"
+"types.programs-named-by-file" = "manual"
+"types.table-values" = "manual"
+"types.texts-in-binary-groups" = "manual"
+"types.renames-of-renames" = "manual"
 "storage.binary.given-bytes" = "manual"
 "storage.embedded-sign" = "manual"
 "storage.default-sign" = "manual"

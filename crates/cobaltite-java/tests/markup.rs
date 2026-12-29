@@ -30,17 +30,21 @@ const REFUSED: &[(&str, &str)] = &[
 ];
 
 /// The classes of the runtime which the programs here need.
-const RUNTIME: [(&str, &str); 9] = [
-    ("Cobol", cobaltite_java::RUNTIME),
-    ("CobolFile", cobaltite_java::FILES),
-    ("CobolSql", cobaltite_java::SQL),
-    ("CobolMarkup", cobaltite_java::MARKUP),
-    ("CobolDescription", cobaltite_java::DESCRIPTION),
-    ("CobolDatabase", cobaltite_java::DATABASE),
-    ("Unspecified", cobaltite_java::UNSPECIFIED),
-    ("HexFloat", cobaltite_java::FLOATS),
-    ("Functions", cobaltite_java::FUNCTIONS),
-];
+fn runtime_classes() -> [(&'static str, &'static str); 11] {
+    [
+        ("Cobol", cobaltite_java::RUNTIME),
+        ("CobolFile", cobaltite_java::FILES),
+        ("CobolByteFiles", cobaltite_java::byte_files()),
+        ("CobolWholeFiles", cobaltite_java::WHOLE_FILES),
+        ("CobolSql", cobaltite_java::SQL),
+        ("CobolMarkup", cobaltite_java::MARKUP),
+        ("CobolDescription", cobaltite_java::DESCRIPTION),
+        ("CobolDatabase", cobaltite_java::DATABASE),
+        ("Unspecified", cobaltite_java::UNSPECIFIED),
+        ("HexFloat", cobaltite_java::FLOATS),
+        ("Functions", cobaltite_java::FUNCTIONS),
+    ]
+}
 
 /// Where the runtime is compiled, with the compiler of the tests.
 fn runtime() -> &'static Path {
@@ -49,7 +53,7 @@ fn runtime() -> &'static Path {
         let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("markup-runtime-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut files = Vec::new();
-        for (name, source) in RUNTIME.into_iter().chain([(compiler::CLASS, compiler::SOURCE)]) {
+        for (name, source) in runtime_classes().into_iter().chain([(compiler::CLASS, compiler::SOURCE)]) {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
@@ -90,7 +94,7 @@ fn in_java(classes: &[cobaltite_java::Class], name: &str) -> (String, Result<i32
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("markup-{name}-{n}-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     for (class, _) in cobaltite_java::runtime(classes) {
-        assert!(RUNTIME.iter().any(|(r, _)| *r == class), "{name} needs {class}, which the runtime of this test does not have");
+        assert!(runtime_classes().iter().any(|(r, _)| *r == class), "{name} needs {class}, which the runtime of this test does not have");
     }
     let mut files = Vec::new();
     for c in classes {

@@ -63,14 +63,14 @@ MDR-061	CHECKDIV"VSC2": division by zero is the error 048	the run stops, told: d
 MDR-062	CHECKDIV"OSVS" with SIZE ERROR has no effect	status 0, shown: S/03	HRCDRHCDIR1U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-063	HOSTARITHMETIC: the result is cut to the digits	status 0, shown: 000 001	HRCDRHCDIR8C (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-064	HOSTARITHMETIC with SIZE ERROR leaves the item	status 0, shown: S/999	HRCDRHCDIR8C (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-065	FP-ROUNDING"VSC2": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-066	FP-ROUNDING"COBOL370": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-067	FP-ROUNDING"ENTCOBOL": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-068	FP-ROUNDING"MVS": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-069	FP-ROUNDING"OS390": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-070	FP-ROUNDING"OSVS": a floating receiver, and a floating sender	status 0, shown: 008/008	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-071	FP-ROUNDING"ISO2002": a floating receiver, and a floating sender	status 0, shown: 008/007	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
-MDR-072	NOFP-ROUNDING: a floating receiver, and a floating sender	status 0, shown: 008/007	HRCDRHCDIR8R (VC 11.0 ja)	no	no	no		defect
+MDR-065	FP-ROUNDING"VSC2": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-066	FP-ROUNDING"COBOL370": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-067	FP-ROUNDING"ENTCOBOL": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-068	FP-ROUNDING"MVS": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-069	FP-ROUNDING"OS390": a floating receiver, and a floating sender	status 0, shown: 009/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-070	FP-ROUNDING"OSVS": a floating receiver, and a floating sender	status 0, shown: 008/008	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-071	FP-ROUNDING"ISO2002": a floating receiver, and a floating sender	status 0, shown: 008/007	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-072	NOFP-ROUNDING: a floating receiver, and a floating sender	status 0, shown: 008/007	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-073	FP-ROUNDING changes in the code	status 0, shown: 007/008/007	HRCDRHCDIR8R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-074	ODOSLIDE: what follows the table moves	status 0, shown: c/e, Java: not yet, an item behind an OCCURS DEPENDING ON which is not at the end	HRCDRHCDIR4N (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-075	NOODOSLIDE: what follows the table is fixed	status 0, shown: f/f	HRCDRHCDIR4N (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
@@ -81,12 +81,12 @@ MDR-079	ZEROLENGTHFALSE changes in the code	status 0, shown: T/T/F/F	HRCDRHCDIR7
 MDR-080	OLDNEXTSENTENCE: NEXT SENTENCE is CONTINUE	status 0, shown: S/N	HRCDRHCDIR4Q (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-081	NOOLDNEXTSENTENCE: NEXT SENTENCE goes after the period	status 0, shown: N	HRCDRHCDIR4Q (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-082	PERFORM-TYPE"MF": only the exit of the innermost PERFORM	status 0, shown: A/B/C/D/A2/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-083	PERFORM-TYPE"COBOL370": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-084	PERFORM-TYPE"ENTCOBOL": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-085	PERFORM-TYPE"OS390": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-086	PERFORM-TYPE"OSVS": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-087	PERFORM-TYPE"VSC2": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-088	PERFORM-TYPE"RM": the exit reached first	status 0, shown: A/B/C/BACK, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-083	PERFORM-TYPE"COBOL370": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-084	PERFORM-TYPE"ENTCOBOL": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-085	PERFORM-TYPE"OS390": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-086	PERFORM-TYPE"OSVS": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-087	PERFORM-TYPE"VSC2": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-088	PERFORM-TYPE"RM": the exit reached first	status 0, shown: A/B/C/BACK	HRCDRHCDIR53 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-089	NOSTICKY-LINKAGE: the example of the page stops in the second CALL with 203	the run stops, told: has no address, shown: aa/1, Java: not yet, records of the LINKAGE SECTION which each call unlinks	HRCDRHCDIR6S (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-090	STICKY-LINKAGE"1": it stops in the third CALL	the run stops, told: has no address, shown: aa/1/aa/2	HRCDRHCDIR6S (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-091	STICKY-LINKAGE"2": it runs to the end	status 0, shown: aa/1/aa/2/aa/3	HRCDRHCDIR6S (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
@@ -217,7 +217,7 @@ MDR-216	RECMODE"V" and RECORDING MODE F	status 0, the file o: "ABCDEF  "	HRCDRHC
 MDR-217	RDW: the length before the record	status 0, shown: 0012/0008	HRCDRHCDIR95 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-218	HOSTFD: the record before OPEN is the error 203 or 114	the run stops, told: COBRT203 or COBRT114, shown: A	HRCDRHCDIR8S (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-219	NOHOSTFD: the record after CLOSE	status 0, shown: ABCD	HRCDRHCDIR8S (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-220	KEYCHECK: a key which the program does not have	status 0, shown: 39	HRCDRHCDIR3Z (VC 11.0 ja)	no	no	no		defect
+MDR-220	KEYCHECK: a key which the program does not have	status 0, shown: 39	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-221	NOKEYCHECK: a key which the program does not have	status 0, shown: 00	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-222	IOCONV: WRITE FROM and READ INTO convert	status 0, shown: >07    <, the file o: "07  "	HRCDRHCDIR3U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-223	NOIOCONV: WRITE FROM and READ INTO are group moves	status 0, shown: >07    <, the file o: "07  "	HRCDRHCDIR3U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
@@ -253,8 +253,8 @@ MDR-253	LITVAL-SIZE"2": a literal by value	status 0, shown: 00005	HRCDRHCDIR47 (
 MDR-254	REMAINDER"1": an unsigned quotient of a negative dividend	status 0, shown: 3 -13	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-255	REMAINDER"2": an unsigned quotient of a negative dividend	status 0, shown: 3 -01	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-256	REMAINDER"2" with a rounded quotient	status 0, shown: 03 03	HRCDRHCDIR96 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-257	DECLARE of STICKY-PERFORM: buckets	status 0, shown: 1/P/2/X, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-258	NOSTICKY-PERFORM: buckets are cleared	status 0, shown: 1/P/2/Z, Java: not yet, PERFORM-TYPE other than "MF"	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-257	DECLARE of STICKY-PERFORM: buckets	status 0, shown: 1/P/2/X, Java: not yet, a PERFORM which comes back after the one it was executed in	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-258	NOSTICKY-PERFORM: buckets are cleared	status 0, shown: 1/P/2/Z	HRCDRHCDIR6T (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-259	DISPLAY"CRT" is a screen	refused: screen	GUID-4A9B6F3D (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
 MDR-260	SIGNDISCARD: MOVE of a signed item to a group	status 0, shown: 12	GUID-FC4EC52A (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-261	ALTER: NOALTER refuses	the run stops, told: ALTER with NOALTER	HRCDRHCDIR16 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
@@ -268,9 +268,9 @@ MDR-268	RECURSECHECK: a second call of a program which is not recursive	the run 
 MDR-269	CHECK sets RECURSECHECK	the run stops, told: is called again before it came back, but it is not RECURSIVE, shown: S1/T1, Java: not yet, a program which can be called again before it came back	HRCDRHCDIR8E (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-270	NORECURSECHECK: a program which is not recursive is called again	shown: S1/T1, then refused: not RECURSIVE, Java: not yet, a program which can be called again before it came back	HRCDRHCDIR9I, HRLHLHPDF306 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
 MDR-271	without a directive: a program which is not recursive is called again	shown: S1/T1, then refused: not RECURSIVE, Java: not yet, a program which can be called again before it came back	HRCDRHCDIR9I, HRLHLHPDF306 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
-MDR-272	DE-EDIT"1"	status 0, shown: 30456	HRCDRHCDIR2K (VC 11.0 ja)	no	no	no		defect
+MDR-272	DE-EDIT"1"	status 0, shown: 30456	HRCDRHCDIR2K (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-273	DE-EDIT"2"	status 0, shown: 00034	HRCDRHCDIR2K (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-274	DE-EDIT changes in the code	status 0, shown: 00034/30456	HRCDRHCDIR2K (VC 11.0 ja)	no	no	no		defect
+MDR-274	DE-EDIT changes in the code	status 0, shown: 00034/30456	HRCDRHCDIR2K (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-275	NOOLDREADINTO: READ INTO at the end moves nothing	status 0, shown: 10ZZZZ	HRCDRHCDIR4R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-276	THE DEFAULT: READ INTO at the end moves nothing	status 0, shown: 10ZZZZ	HRCDRHCDIR4R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-277	OLDREADINTO: READ INTO at the end moves the record area	refused: UDI039	HRCDRHCDIR4R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
@@ -326,7 +326,7 @@ MDR-326	RETURN-CODE by reference: the default with NOP64, as S9(9) COMP	status 0
 MDR-327	RETURN-CODE by reference: size 2 as S9(4) COMP	status 0, shown: +0001	HRCDRHCDIR5S, GUID-A34A0AD2 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-328	RETURN-CODE by reference: size 2 comp5 as S9(4) COMP-5	status 0, shown: 0001, Java: refused, RTNCODE-TYPE"COMP5", which is for native code only	HRCDRHCDIR5S, GUID-A34A0AD2 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-329	RETURN-CODE by reference: size 8 as S9(18) COMP	status 0, shown: +000000000000000001	HRCDRHCDIR5S, GUID-A34A0AD2 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-330	KEYCHECK: a key which the file does not have	status 0, shown: 39	HRCDRHCDIR3Z (VC 11.0 ja)	no	no	no		defect
+MDR-330	KEYCHECK: a key which the file does not have	status 0, shown: 39	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-331	CHARSET"EBCDIC" and then SIGN"ASCII": SIGN is set at the end	status 0, shown: 1K, Java: not yet, data in EBCDIC	HRCDRHCDIR1T, HRCDRHCDIR0X (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-332	no directive, so CHECKDIV"ANSI": division by zero without SIZE ERROR, and the program goes on	shown: A, then refused: ivision by zero	HRCDRHCDIR1U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
 MDR-333	CHECKDIV"ANSI": division by zero without SIZE ERROR, and the program goes on	shown: A, then refused: ivision by zero	HRCDRHCDIR1U (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	refused
@@ -349,8 +349,8 @@ MDR-349	DIRECTIVES without an extension: .dir is added first	status 0, shown: 00
 MDR-350	DIRECTIVES without an extension: then the file without one	status 0, shown: 00063	HRCDRHCDIR2R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-351	a comment in a file of DIRECTIVES: & and a space	status 0, shown: 00063	HRCDRHCDIR2R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-352	DIRECTIVES"$name": the file which the variable names	status 0, shown: 00063	HRCDRHCDIR2R (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-353	NOKEYCHECK: READ by a key which the file does not have	status 0, shown: 00/39	HRCDRHCDIR3Z (VC 11.0 ja)	no	no	no		defect
-MDR-354	NOKEYCHECK: START by a key which the file does not have	status 0, shown: 00/39	HRCDRHCDIR3Z (VC 11.0 ja)	no	no	no		defect
+MDR-353	NOKEYCHECK: READ by a key which the file does not have	status 0, shown: 00/39	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
+MDR-354	NOKEYCHECK: START by a key which the file does not have	status 0, shown: 00/39	HRCDRHCDIR3Z (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-401	AUTOLOCK, FILESHARE: a file open twice in one run	automatic locks in place of exclusive ones	HRCDRHCDIR1F, HRCDRHCDIR36 (VC 11.0 ja)	yes	read	read	crates/cobaltite-interp/tests/mf_one_path.rs::autolock_and_fileshare_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhpdfa07_hrlhlhpdf611	ok
 MDR-402	WRITELOCK: WRITE and REWRITE while several records are locked	they lock the record	HRCDRHCDIR7C (VC 11.0 ja)	yes	read	read	crates/cobaltite-interp/tests/mf_record_locks/cases.rs::writelock_hrcdrhcdir7c_hrcdrhcdir36	ok
 MDR-403	NODETECT-LOCK: READ of a record which another one has locked	0/000, where DETECT-LOCK gives 9/068	HRCDRHCDIR2N (VC 11.0 ja)	yes	read	read	crates/cobaltite-interp/tests/mf_record_locks/cases.rs::nodetectlock_hrcdrhcdir2n	ok

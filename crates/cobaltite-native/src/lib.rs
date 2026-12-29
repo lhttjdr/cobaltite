@@ -35,10 +35,11 @@ mod unit;
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;
 
+use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::connection::{self, Closing, Connection, Opened, Reading};
 use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
-use cobaltite_runtime::performs::{too_deep, KeptFrames, MOST_PERFORMS};
+use cobaltite_runtime::performs::{too_deep, Ends, KeptFrames, MOST_PERFORMS};
 use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::record_locks::{self, ReadLock};
@@ -243,6 +244,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
     cobaltite_runtime::set_micro_focus_numbers(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
+    cobaltite_runtime::set_cuts_digits(meta.programs.first().is_none_or(|p| p.rules.cuts_digits()));
+    cobaltite_runtime::set_nearest_floats(meta.programs.first().is_some_and(|p| p.rules.rounds_moved_floats));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
@@ -472,6 +475,8 @@ impl Ctx {
     }
 
     fn close_all(&mut self) -> io::Result<()> {
+        // [MF] The files of CBL_OPEN_FILE and CBL_CREATE_FILE (HRCLRHCALL1K).
+        cobaltite_runtime::byte_files::close_all();
         let mut result = self.end_displayed();
         for (c, f) in self.files.iter_mut().zip(&self.meta.files) {
             if c.opened.is_on_pipe() {
@@ -568,6 +573,11 @@ pub unsafe extern "C" fn cbl_fail_number(ctx: *mut Ctx, text: u32, n: u64) -> ! 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) -> ! {
     let ctx = &mut *ctx;
+    // [MF] What a routine did not tell of its status would leave the run here (UCA051, UCA053).
+    let told = ctx.undefined.check_read(ptr, len as usize, "RETURN-CODE", ctx.policy());
+    if let Err(text) = told {
+        ctx.fail(&text);
+    }
     ctx.stopped_for_runner(kind, ptr, len);
     // The run ends as it should: what it did with DL/I is committed.
     if let Err(text) = ctx.dli_ends() {
@@ -1537,18 +1547,23 @@ impl Ctx {
     /// UNIX.
     fn located(&mut self, file: u32, areas: &Areas, creating: bool) -> Result<Result<PathBuf, files::Device>, files::Status> {
         let (bytes, name) = self.assigned_name(file, areas);
-        let mapping = self.meta.files[file as usize].mapping;
+        let of_file = &self.meta.files[file as usize];
+        let (mapping, whose) = (of_file.mapping, format!("the file {}", of_file.name));
+        self.located_name(&bytes, name, mapping, &whose, creating)
+    }
+
+    /// The same for the bytes of a name, whose characters are `name`; `whose` is what it is the name of.
+    pub(crate) fn located_name(&mut self, bytes: &[u8], name: String, mapping: files::Mapping, whose: &str, creating: bool) -> Result<Result<PathBuf, files::Device>, files::Status> {
         if let Some(path) = self.described_file(&name) {
             return Ok(Ok(path));
         }
-        let file_name = &self.meta.files[file as usize].name;
         // The value of a variable which the program has set is in the encoding of the source too, as
         // in the interpreter.
         let refused = std::cell::RefCell::new(None);
         let value = |n: &[u8]| {
             let decode = |bytes: &[u8]| {
                 let n = self.shown_os_name(n);
-                self.name_in_source(bytes, &format!("the value of the environment variable {n}, which gives the file {file_name}"))
+                self.name_in_source(bytes, &format!("the value of the environment variable {n}, which gives {whose}"))
             };
             self.changed.os_value(n, decode).unwrap_or_else(|why| {
                 refused.borrow_mut().get_or_insert(why);
@@ -1563,7 +1578,7 @@ impl Ctx {
         let shown = |b: &[u8]| self.shown_os_name(b);
         let policy = &self.meta.programs[self.running()].unspecified;
         let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy };
-        let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(&bytes, &name), mapping, &value, &names, creating);
+        let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             self.fail(&why);
         }
@@ -2069,6 +2084,7 @@ pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
     let has_control_byte = ctx.meta.files[file as usize].has_control_byte;
     ctx.pass_displayed(file);
+    refuse_state(ctx, file, "WRITE", bytes.as_deref());
     let wrote = ctx.files[file as usize].opened.write(bytes.as_deref(), has_control_byte, advance, page, &area, number);
     refuse_change(ctx, file, "WRITE");
     if let Some(line) = wrote.line {
@@ -2089,9 +2105,18 @@ pub unsafe extern "C" fn cbl_rewrite(ctx: *mut Ctx, file: u32, areas: *const Are
     let (ctx, areas) = (&mut *ctx, &*areas);
     let bytes = ctx.record_bytes(file, areas, from, length, true);
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
+    refuse_state(ctx, file, "REWRITE", bytes.as_deref());
     let status = ctx.files[file as usize].opened.rewrite(bytes.as_deref(), &area, number);
     refuse_change(ctx, file, "REWRITE");
     ctx.done("rewriting", file, areas, status, handled);
+}
+
+/// The end of the run where no manual tells which of two states of the `statement` counts, UFI056, as `cobaltite run`.
+fn refuse_state(ctx: &mut Ctx, file: u32, statement: &str, bytes: Option<&[u8]>) {
+    let meta = &ctx.meta.files[file as usize];
+    if let Some(why) = ctx.files[file as usize].opened.refused_state(&meta.name, statement, bytes, &meta.shape.rules) {
+        ctx.fail(&why);
+    }
 }
 
 /// The end of the run where no manual tells the status of the `statement`, UFI028 and UFI030, or whether another file has locked the record, UFI034 to
@@ -2211,6 +2236,8 @@ pub const DECLARED: u32 = u32::MAX - 1;
 /// the call is for a declarative of it which a program in it needs, the last procedure of that.
 pub struct Performs {
     all: Vec<Performed>,
+    /// Where those are, if the end of any of them comes back (`run.performs-left`).
+    ends: Option<Ends>,
     ctx: *mut Ctx,
     program: u32,
     declarative: Option<u32>,
@@ -2230,7 +2257,25 @@ struct Performed {
 
 impl Performs {
     fn push(&mut self, by: u32, last: u32, then: u32) {
-        self.all.push(Performed { by, last, then, debugs: None });
+        self.start(Performed { by, last, then, debugs: None });
+    }
+
+    fn start(&mut self, performed: Performed) {
+        if let Some(ends) = &mut self.ends {
+            ends.add(self.all.len(), performed.last as usize);
+        }
+        self.all.push(performed);
+    }
+
+    /// With `any-end-comes-back`, the last of those which end with `procedure`: all after it are ended.
+    unsafe fn returned_at_any_end(&mut self, procedure: u32) -> Option<Performed> {
+        let all = &self.all;
+        let found = self.ends.as_mut()?.find(procedure as usize, |i| all.get(i).map(|x| x.last as usize));
+        if let Some(i) = found {
+            self.cut(i + 1);
+            return self.all.pop();
+        }
+        None
     }
 
     /// Leaves all after the first `len`.
@@ -2249,7 +2294,9 @@ pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Perfo
         false => std::mem::take(&mut ctx.sticky[program as usize]),
         true => Vec::new(),
     };
-    let p = Box::into_raw(Box::new(Performs { all, ctx, program, declarative: None, frames: KeptFrames::default() }));
+    let any_end = ctx.meta.programs[program as usize].rules.performs_left == PerformsLeft::AnyEndComesBack;
+    let ends = any_end.then(Ends::default);
+    let p = Box::into_raw(Box::new(Performs { all, ends, ctx, program, declarative: None, frames: KeptFrames::default() }));
     ctx.stacks.push(p);
     cobaltite_runtime::set_running(program as usize);
     p
@@ -2395,7 +2442,7 @@ pub unsafe extern "C" fn cbl_debug(p: *mut Performs, by: u32, last: u32, then: u
     let p = &mut *p;
     let ctx = &mut *p.ctx;
     ctx.debugs[p.program as usize] += 1;
-    p.all.push(Performed { by, last, then, debugs: Some(Box::new((ctx.outcome, ctx.declared.take()))) });
+    p.start(Performed { by, last, then, debugs: Some(Box::new((ctx.outcome, ctx.declared.take()))) });
 }
 
 /// Whether the switch for USE FOR DEBUGGING is on, and no section for it is performed in the
@@ -2427,6 +2474,7 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
     // `cobaltite_runtime::performs`.
     let ctx = &*p.ctx;
     let returned = match &ctx.meta.programs[p.program as usize].buckets {
+        None if p.ends.is_some() => p.returned_at_any_end(procedure),
         None => p.all.pop_if(|x| x.last == procedure),
         Some(buckets) => buckets.returning(p.all.iter().map(|x| x.last as usize), procedure as usize).map(|i| p.all.remove(i)),
     };

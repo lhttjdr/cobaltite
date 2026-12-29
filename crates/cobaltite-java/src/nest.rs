@@ -90,6 +90,7 @@ pub(crate) struct Procedure {
     pub name: String,
     pub node: Rc<Tree>,
     pub section: Option<usize>,
+    pub is_section: bool,
     /// A section of Micro Focus with parameters or RETURNING, which only PERFORM runs.
     pub is_parameterized: bool,
 }
@@ -108,6 +109,16 @@ impl Program {
     /// Whether this item is its own, and not one of a program around it.
     pub fn has(&self, item: sem::ItemId) -> bool {
         self.own_items.contains(&item)
+    }
+
+    /// See `sem::Program::is_unbounded_group`.
+    pub fn is_unbounded_group(&self, item: sem::ItemId) -> bool {
+        sem::is_unbounded_group(&self.items, item)
+    }
+
+    /// See `sem::Program::most_occurrences`.
+    pub fn most_occurrences(&self, item: sem::ItemId) -> Option<u64> {
+        self.items[item].most_occurrences()
     }
 
     /// Whether this item is a binary one whose bytes can hold more than its PICTURE.
@@ -213,6 +224,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                         name: x.name.clone(),
                         node: x.node.clone(),
                         section: x.section,
+                        is_section: x.is_section,
                         is_parameterized: p.is_parameterized(i),
                     })
                     .collect(),

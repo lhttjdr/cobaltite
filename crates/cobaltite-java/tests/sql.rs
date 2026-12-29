@@ -608,6 +608,16 @@ fn description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2() {
     });
 }
 
+/// A description which gives the first program its parameters: it runs also where Java has no check that they are there, as in STRING
+/// (HRLHLHPDF620S001). Without one `main` refuses it: `first_program_whose_parameter_nothing_checks` in refused_when_run.rs.
+#[test]
+fn description_gives_a_parameter_which_nothing_checks_hrlhlhpdf620s001() {
+    let source = given_program("01 P PIC X(3).\n01 Q PIC X(3).", "P Q", "DISPLAY 'STARTED'. IF P = 'abc' STRING P DELIMITED BY SIZE INTO Q END-IF. DISPLAY Q.");
+    let toml = "[[parameters]]\nname = 'P'\nvalue = 'abc'\n[[parameters]]\nname = 'Q'\nvalue = 'xyz'\n";
+    let (out, result, _) = ran(&[source], false, Some(&description(toml)));
+    assert_eq!((out.as_str(), result), ("STARTED\nabc\n", Ok(0)));
+}
+
 /// T0299: the same in EUC-JP, where 日本 is X'C6FCCBDC' and ｶ X'8EB6'.
 #[test]
 fn description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2() {
@@ -877,6 +887,16 @@ fn description_parameters_as_the_interpreter_fills_them() {
     assert_eq!(main("[[parameters]]\nname = 'K'\n[parameters.values]\nM = 'x'\n"), Err("L is used, but the program was called without it".to_string()));
     // `value` is for the record, a group here: a text, though N, as long as it, is a number.
     assert_eq!(filled("01 G. 05 N PIC 9(4).", "G", "DISPLAY G '|'.", "[[parameters]]\nname = 'G'\nvalue = 'ab'\n"), Ok("ab  |\n".to_string()));
+}
+
+/// A parameter which the description gives has storage, and so an address, also where the program takes that (docs/using/input/README.md,
+/// "Parameters"). As `parameters_with_an_address` of the interpreter.
+#[test]
+fn description_parameters_with_an_address() {
+    let linkage = "01 K PIC X(3).\n01 G. 05 H PIC X(2). 05 I PIC X(2).";
+    let show = "IF ADDRESS OF K = NULL OR ADDRESS OF G = NULL DISPLAY 'none' ELSE DISPLAY K G END-IF.";
+    let toml = "[[parameters]]\nname = 'K'\nvalue = 'k'\n[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nI = 'yz'\n";
+    assert_eq!(filled(linkage, "K G", show, toml), Ok("k    yz\n".to_string()));
 }
 
 /// T0317: a JUSTIFIED RIGHT item (JUSTIFIED clause, ISO/IEC 1989:2002 13.16.30; `Kind::RightText`) gets a text of the

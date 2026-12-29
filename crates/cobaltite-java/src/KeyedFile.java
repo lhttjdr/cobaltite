@@ -540,6 +540,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile tooShort(boolean isTooShort) {
+        super.tooShort(isTooShort);
+        return this;
+    }
+
+    @Override
     KeyedFile over(String area) {
         super.over(area);
         return this;
@@ -1038,7 +1044,8 @@ final class KeyedFile extends CobolFile {
             // As no file.
         }
         if (!Arrays.equals(start, RunRecords.HEADER)) {
-            if (start.length > 0 && newMode != Mode.INPUT) {
+            // Something else with the name stays: the OPEN tells it, see `warnWithoutRecords`.
+            if (start.length > 0 && newMode != Mode.INPUT && !RunRecords.isForeign(sidePath)) {
                 try {
                     Files.deleteIfExists(sidePath);
                 } catch (IOException e) {
@@ -1564,7 +1571,13 @@ final class KeyedFile extends CobolFile {
                     warnUnlocked();
                 }
                 warnWithoutRecords();
+                if (!isMissing) {
+                    warnForeign(path);
+                }
                 warnOfRmCobol();
+                if (!isMissing) {
+                    warnForeign(path);
+                }
             }
         } finally {
             // It is not open, or there is no file.
@@ -1589,6 +1602,7 @@ final class KeyedFile extends CobolFile {
         Stamp now = null;
         try {
             path = path();
+            refuseFolderName(path, newMode == Mode.OUTPUT || newMode != Mode.INPUT && isOptional(true));
             refuseOfRmCobol();
             look(newMode, false);
             if (isLockedAt(path, OpenMode.valueOf(newMode.name()))) {
@@ -1668,7 +1682,10 @@ final class KeyedFile extends CobolFile {
         if (newMode == Mode.OUTPUT) {
             // It empties the file: changes which were kept beside the old one have nothing to be applied to.
             try {
-                Files.deleteIfExists(RunLock.beside(path, ".cobaltite-records"));
+                Path side = RunLock.beside(path, ".cobaltite-records");
+                if (!RunRecords.isForeign(side)) {
+                    Files.deleteIfExists(side);
+                }
             } catch (IOException e) {
                 // The file stays without the changes of the new one.
             }
@@ -1877,7 +1894,7 @@ final class KeyedFile extends CobolFile {
             if (followedKey != null) {
                 markNumberOfLocked(followedKey, keyOwner);
             } else {
-                decideNumberOfLocked();
+                decideNumberOfLocked(!here && !isLockQueryFailed);
             }
         }
         return true;
@@ -2131,7 +2148,7 @@ final class KeyedFile extends CobolFile {
     private String writeContent(byte[] content) {
         // Not that of a symbolic link to it, which stays one.
         Path real = realPath;
-        Path next = real.resolveSibling(real.getFileName() + "." + ProcessHandle.current().pid() + ".new");
+        Path next = real.resolveSibling(real.getFileName() + "." + java.lang.ProcessHandle.current().pid() + ".new");
         Path written = next;
         try {
             try {
@@ -2938,12 +2955,15 @@ final class KeyedFile extends CobolFile {
     }
 
     private String put(String record) {
-        if (record == null) {
-            return "44";
-        }
         boolean isAllowed = mode == Mode.OUTPUT || (mode == Mode.EXTEND && !isDirect) || (mode == Mode.BOTH && isDirect);
         if (!isAllowed) {
+            if (record == null) {
+                decideState("WRITE", "48");
+            }
             return "48";
+        }
+        if (record == null) {
+            return "44";
         }
         if (isUncreated) {
             return "24";
@@ -3001,7 +3021,10 @@ final class KeyedFile extends CobolFile {
 
     private String replace(String record) {
         if (record == null) {
-            return "44";
+            // The length counts only where there is a record to replace.
+            String status = mode != Mode.BOTH ? "49" : !isDirect && lastRead == null ? "43" : "44";
+            decideState("REWRITE", status);
+            return status;
         }
         String own = isRelative ? wanted : keys.get(0).in(record);
         String result = checkCurrent(own, "REWRITE");

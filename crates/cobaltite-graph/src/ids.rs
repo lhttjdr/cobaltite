@@ -56,6 +56,8 @@ pub(crate) fn program_ids_sized(model: &Model, sizes: bool) -> Vec<String> {
 ///   which a program invokes to lower case only with OOCTRL(+F), for Java (HRLHLHOOXT01).
 /// - An indexer or iterator of Micro Focus with parameters has its signature as well, `INDEXER(V:STRING)`: the
 ///   compiler tells indexers by theirs (COBCH1834 and COBCH1837 name the indexer by its signature).
+/// - An operator of Micro Focus is `OPERATOR` with its symbol and signature, `OPERATOR +(V:TYPE C,V:TYPE C)`, and
+///   ` RETURNING ` with the type for `IMPLICIT` and `EXPLICIT` (HRLHLHPDFX11).
 /// - A method, property or indexer of Micro Focus which implements a member of an interface has ` FOR ` and the
 ///   interface at the end ([`implemented`]): one class can have a member of one name and signature for each of two
 ///   interfaces.
@@ -84,6 +86,13 @@ pub(crate) fn own_name(p: &Program, sizes: bool) -> String {
     if node.is_node_named("propertyDefinition") && crate::words(node).iter().take(4).any(|w| w.eq_ignore_ascii_case("INDEXER-ID")) {
         return format!("INDEXER{}{}", parameters(p, sizes), implemented(node, "propertyIdParagraph"));
     }
+    // Two conversions can differ in what they return alone, as "either the formal parameter or the return value must be of the
+    // class" (HRLHLHPDFX11).
+    if let Some(symbol) = cobaltite_semantics::operator_symbol(node) {
+        let returned = Some(()).filter(|_| matches!(symbol.as_str(), "IMPLICIT" | "EXPLICIT")).and_then(|_| returned_type(node));
+        let returned = returned.map(|t| format!(" RETURNING {}", escaped(&t))).unwrap_or_default();
+        return format!("OPERATOR {}({}){returned}", escaped(&symbol), signature(p, sizes).join(","));
+    }
     if !p.name.trim().is_empty() {
         let end = match node.name() {
             Some("propertyDefinition") => implemented(node, "propertyIdParagraph"),
@@ -103,6 +112,13 @@ pub(crate) fn own_name(p: &Program, sizes: bool) -> String {
         Some("iteratorDefinition") => "ITERATOR".into(),
         _ => "PROGRAM".into(),
     }
+}
+
+/// The type after AS of what the header of an operator returns, in its procedure division or after its symbol.
+fn returned_type(node: &Rc<Tree>) -> Option<String> {
+    let header = first_named(node, "procedureDivision").and_then(|d| d.child_named("header"));
+    let returning = header.and_then(|h| h.child_named("returning")).or_else(|| first_named(node, "operatorIdParagraph"));
+    returning.filter(|r| r.has_child("typeName")).map(|r| declared_type(&r))
 }
 
 /// The [`signature`] of an indexer or iterator in parentheses, nothing where it has no parameters.
@@ -144,9 +160,10 @@ fn signature(p: &Program, sizes: bool) -> Vec<String> {
     let paragraph = match p.node.name() {
         Some("propertyDefinition") => "propertyIdParagraph",
         Some("iteratorDefinition") => "iteratorIdParagraph",
+        Some("operatorDefinition") => "operatorIdParagraph",
         _ => "methodIdParagraph",
     };
-    let mut is_by_value = paragraph != "methodIdParagraph";
+    let mut is_by_value = matches!(paragraph, "propertyIdParagraph" | "iteratorIdParagraph");
     if let Some(id) = first_named(&p.node, paragraph) {
         is_by_value |= has_word(&id, "EXTENSION");
         for a in id.children_named("formalParameter") {
@@ -275,8 +292,10 @@ fn type_of(i: &DataItem, sizes: bool) -> String {
         }
         out.push_str(&usage);
     }
-    if let Some(n) = i.occurs.as_ref().and_then(|o| o.max) {
-        out.push_str(&format!("[{n}]"));
+    match i.occurs {
+        Some(o) if o.unbounded => out.push_str("[*]"),
+        Some(o) => out.extend(o.max.map(|n| format!("[{n}]"))),
+        None => {}
     }
     out
 }

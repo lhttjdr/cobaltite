@@ -30,6 +30,7 @@ pub mod chart;
 mod cobsql;
 pub mod cics;
 pub mod dataflow;
+pub mod described;
 pub mod dli;
 mod embedded;
 pub mod flow;
@@ -76,7 +77,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, leaves_its_table, share_storage, Access, Use};
-pub use syntax::{at_pointer, control_literal, control_literal_refused, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count};
+pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -176,6 +177,18 @@ pub struct Dereference {
     pub pointer: Rc<Tree>,
     /// The TYPEDEF, of this program, which is at the address.
     pub record: ItemId,
+}
+
+/// [`Program::is_unbounded_group`] for one of these items.
+pub fn is_unbounded_group(items: &[DataItem], item: ItemId) -> bool {
+    items[item].children.iter().any(|&c| items[c].occurs.is_some_and(|o| o.unbounded) || is_unbounded_group(items, c))
+}
+
+impl DataItem {
+    /// See [`Program::most_occurrences`].
+    pub fn most_occurrences(&self) -> Option<u64> {
+        self.occurs.and_then(|o| if o.unbounded { self.layout.map(|l| l.occurrences) } else { o.max })
+    }
 }
 
 /// [MF] When the record area of a file may be cleared by a FDCLEAR which is refused (HRCDRHCDIR35).
@@ -303,6 +316,8 @@ pub struct Program {
     pub uses: Vec<Use>,
     /// Its CALL statements, and those commands of CICS which do the same.
     pub calls: Vec<calls::Call>,
+    /// The programs whose address its SET ... TO ENTRY statements take.
+    pub addressed: Vec<calls::Addressed>,
     /// Where others can call it.
     pub entries: Vec<calls::Entry>,
     /// Remarks which depend on the programs it calls, see [`calls::link`].
@@ -374,6 +389,12 @@ pub fn settings_around<'a>(settings: &'a Settings, turned: &'a HashMap<usize, Ar
 }
 
 impl Program {
+    /// Whether the REPOSITORY paragraph of this program lets the word FUNCTION be left out before `name`: by FUNCTION ALL INTRINSIC, or
+    /// by naming that function with INTRINSIC. That of a program around it counts too, which the caller asks.
+    pub fn takes_without_function(&self, name: &str) -> bool {
+        functions::is_intrinsic(name) && (self.all_intrinsic || self.others.iter().any(|o| o.kind == "intrinsic function" && o.name == name))
+    }
+
     /// [MF] Whether it is a call prototype (`PROGRAM-ID. X IS EXTERNAL.`) or a program prototype (`IS PROTOTYPE`), which
     /// describes a program and is none: "In a call prototype the Procedure Division is never executed" (HRLHLHPDF601).
     /// `false` in the other dialects, whose prototypes are not executed yet.
@@ -527,7 +548,14 @@ pub struct Occurs {
     pub max: Option<u64>,
     /// Has a DEPENDING ON phrase.
     pub variable: bool,
+    /// OCCURS UNBOUNDED: there is no greatest number. The occurrences of its [`Layout`] are the most which fit into
+    /// [`MOST_UNBOUNDED`] bytes, so that places and lengths are counted back from there as for any table with DEPENDING ON.
+    pub unbounded: bool,
 }
+
+/// "The total dimension of an unbounded group at run time must be less than 999,999,999 bytes" (Enterprise COBOL 6.5 Language
+/// Reference, p. 209). The pages of Micro Focus have no limit.
+pub const MOST_UNBOUNDED: u64 = 999_999_998;
 
 #[derive(Clone, Debug)]
 pub struct Condition {
@@ -687,7 +715,7 @@ pub mod remarks {
     pub const UNDEFINED_AFTER_CONSTANT: &str = "lint.data.undefined-after-constant";
     /// A CALL whose programs are not all known.
     pub const UNKNOWN_PROGRAM: &str = "lint.call.unknown-program";
-    /// A CALL of a routine of the library of the compiler which Cobaltite does not have (`cobaltite_rules::libraries`).
+    /// A CALL or SET ... TO ENTRY of a routine of the library of the compiler which Cobaltite does not have (`cobaltite_rules::libraries`).
     pub const LIBRARY_ROUTINE: &str = "lint.call.library-routine";
     /// Arguments which may not fit the parameters of the program called, as far as is known.
     pub const ARGUMENTS: &str = "lint.call.arguments";
@@ -760,7 +788,7 @@ impl Program {
     /// The routine of the library which `call` names by `name`, which Cobaltite does not have, or which it executes
     /// ([`Program::executes_routine`]), and whether it is before a program of that name.
     pub fn library_routine(&self, call: &calls::Call, name: &str) -> Option<(&'static cobaltite_rules::libraries::Routine, bool)> {
-        let written = calls::text_in(call.text.trim()).map(|t| t.trim_matches([' ', '\0']).to_string());
+        let written = calls::written_name(&call.text);
         let name = written.as_deref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
         let executed = || cobaltite_rules::libraries::executed(self.library(), name).map(|e| &e.routine);
         let routine = cobaltite_rules::libraries::routine(self.library(), name).or_else(executed).filter(|_| !call.by_cics)?;
@@ -842,6 +870,35 @@ impl Program {
             item = p;
         }
         item
+    }
+
+    /// Whether a table with OCCURS UNBOUNDED is in an item, or is the item: all of its occurrences have no length which is known.
+    pub fn is_unbounded(&self, item: ItemId) -> bool {
+        self.items[item].occurs.is_some_and(|o| o.unbounded) || self.is_unbounded_group(item)
+    }
+
+    /// Whether a table with OCCURS UNBOUNDED is in an item: "an unbounded group is a group that contains at least one unbounded table"
+    /// (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209).
+    pub fn is_unbounded_group(&self, item: ItemId) -> bool {
+        is_unbounded_group(&self.items, item)
+    }
+
+    /// The most occurrences which an item has: with OCCURS UNBOUNDED those of its [`Layout`]. None without OCCURS.
+    pub fn most_occurrences(&self, item: ItemId) -> Option<u64> {
+        self.items[item].most_occurrences()
+    }
+
+    /// Whether an item is after a table with OCCURS UNBOUNDED, so that its [`Layout`] does not tell where it is.
+    pub fn is_after_unbounded(&self, item: ItemId) -> bool {
+        let Some(place) = self.items[item].layout else { return false };
+        let record = self.record_of(item);
+        let is_before = |t: ItemId| self.items[t].occurs.is_some_and(|o| o.unbounded) && self.items[t].layout.is_some_and(|l| l.offset + l.total() <= place.offset);
+        (record..item).any(|t| is_before(t) && self.record_of(t) == record)
+    }
+
+    /// The bytes of all occurrences of an item at most, if there is a greatest number.
+    pub fn greatest_length(&self, item: ItemId) -> Option<u64> {
+        self.items[item].layout.filter(|_| !self.is_unbounded(item)).map(|l| l.total())
     }
 
     /// The area of a communication description, which is one of
@@ -1066,6 +1123,9 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::warn_of_mixed_values(&mut model);
     }
     uses::analyze(&mut model, options);
+    for id in 0..model.programs.len() {
+        model.programs[id].addressed = calls::addressed(&model, id);
+    }
     sqlca::warn_of_copies(&mut model, options.hirdb);
     for id in 0..model.programs.len() {
         calls::check_data_lengths(&mut model, id);

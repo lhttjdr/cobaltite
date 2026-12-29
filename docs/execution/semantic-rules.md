@@ -175,7 +175,7 @@ What follows from an `assumed` rule is not certain:
 | --- | --- |
 | `layout` | `!` after the offset of items whose place or length depends on them |
 | `check` | problems which depend on them are uncertain, and say so |
-| `run` | names those in `storage` and `run`, as each can change what the program does |
+| `run`, `compile` | name those in `storage` and `run`, as each can change what the program does; `run.moved-floats` only if the program gives a `COMP-1` or `COMP-2` item a number by `MOVE`, `VALUE` or the like |
 
 To find out what depends on them, the program is analysed once more as if they were not
 known. What is different then depends on them. So no rule needs code of its own for this.
@@ -250,6 +250,16 @@ size-error-bytes = "notrunc-cut"
   release, rule or value; a `since` out of the order of the releases; a rule without a value for the first release; `name`,
   `syntax` or `platform` in it.
 - A file of the user can have `since`, `[release]` and `[directive]` too, which count before the built-in ones ([guide](../using/rule-files.md); `tests/user_rule_files.rs`). There a rule needs no value for the first release: without one, what the files before say holds up to the first `since`. Its releases are, for the code and the built-in files, the built-in release from which they come.
+
+#### Rules of the dialect of the source
+
+What follows from whose source it is, and not from how it is executed, is in [dialects](../../crates/cobaltite-rules/dialects):
+what `::` or a comma in subscripts is, which currency signs there can be, or whether `ENTRY` is there.
+
+- `common.toml` has each rule with what it means and the value for every dialect which says nothing else; a file for a dialect has only what differs, with the page. `none.toml` is for rules without a syntax.
+- With `vendor` and `since` a rule has another value from a release on, as in the rule files.
+- They go with `syntax`, not with the rule file: a file which borrows how another compiler executes programs keeps the rules of the dialect of its syntax. So a rule file cannot have them.
+- `tests/dialect_rules.rs` compares each rule at every release with the dialect and level it stands for.
 
 #### Directives by release
 
@@ -340,7 +350,7 @@ Two tests watch over what differs by release:
 - `src/options/dump.rs` compares a hash of what each option does at each release with the one it had. Its heading says
   which combinations of options, platform and policy it leaves out.
 - `tests/dialect_questions.rs` has the places in the code which still ask for the dialect. The list may only get
-  shorter.
+  shorter. It also counts the places which ask for the dialect only for a text which cites a page.
 
 #### Directives which set others
 
@@ -640,7 +650,7 @@ Options in the source, such as `CBL TRUNC(BIN)`, change the rules of the program
 option. [This is what they do](../dialects/compatibility/options.md#options-in-the-source). These values are for options of IBM, and can also be
 in a file:
 
-- `arithmetic = "limited-31"`: as `limited`, but with 31 digits, for `ARITH(EXTEND)`. `max-digits` should be 31 with it.
+- `arithmetic = "limited-31"`: as `limited`, but with 31 digits, for `ARITH(EXTEND)`. `max-digits` should be 31 with it. With both, an intermediate result with more digits loses the first ones, with a warning, and is no size error ([what that changes](../using/other-results.md#more-than-30-digits-on-the-way)).
 - `arithmetic = "os-vs"`: the intermediate results of OS/VS COBOL (Appendix D of GC26-3857-3), for `ARITHMETIC"OSVS"` of Micro Focus; see [compatibility.md](../dialects/compatibility/options.md#options-in-the-source). `max-digits` should be 18 with it.
 - `display-numbers = "sign-in-front"`: `DISPLAY` shows the sign as a character of its own, for `DISPSIGN(SEP)`.
 - `display-numbers = "micro-focus-compat"` and `"micro-focus-sep"`: as `"micro-focus"`, with the sign in the last digit or in front, for `DISPSIGN"COMPAT"` and `"SEP"` of Micro Focus with a dialect of the IBM mainframe (GUID-D16C5A95).
@@ -691,11 +701,16 @@ What is still not known for Micro Focus, after all the manuals here were searche
 - How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
   precision of functions such as `SQRT`. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
   of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), with 2 digits in the exponent only (1.3 of the Programmer's Guide of Server Express 2.0), and the result of an operation in floating point is
-  always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done. This is the registered point `UAR001`: `--unspecified UAR001=unguaranteed` takes the register of 40 digits with
+  always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done. This is the registered point `UAR001`, asked for a receiver only where [it makes a difference](../unspecified-behaviour.md): `--unspecified UAR001=unguaranteed` takes the register of 40 digits with
   the exact value of the item, and rounds a floating-point receiver to the nearest number ([evidence](../evidence/micro-focus.md#mf-floating-items)).
 
 Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at
 the end is concluded from the separate sign, and so done.
+
+`MOVE` of `COMP-1` and `COMP-2`, and `COMPUTE` of one such item alone, are settled and run ([evidence](../evidence/micro-focus.md#mf-move-floating), [guide](../using/floating-moves.md)):
+
+- To a fixed-point item it cuts the exact binary value and does not round: 8.7 gives 8.6 in `PIC 9V9`. `COMPUTE` with `ROUNDED` gives 8.7.
+- To a `COMP-1` or `COMP-2` item it stores the nearest binary number, so 1.1 comes back as 1.1.
 
 The manuals searched:
 
@@ -741,9 +756,27 @@ These rules have values which are only for Micro Focus:
   - `"none"`: such a subscript is refused (IBM, RM/COBOL, Fujitsu, Hitachi).
 - `types.sort-table-by-indexes = true`: `SORT` of a table in another one, without subscripts, sorts the occurrence which the first index of each table around it has (Micro Focus, HRLHLHPDFC04). Otherwise the subscripts have to be written.
 - `types.sort-places = "restricted"`: `SORT` and `MERGE` of files are refused in the declaratives and in a procedure of a `SORT` or `MERGE`, and a file named twice in a `MERGE` (Micro Focus, HRLHLHPDFC04 and HRLHLHPDFA01; Enterprise COBOL 6.4 Language Reference, pp. 396 and 453; RM/COBOL, LRM p. 410; X3.23-1985, XI-16). `"any"`: they are not (the other dialects).
+- `performs-left`: what becomes of a `PERFORM` which a `GO TO` left, or which is executed again within itself ([guide](../using/control-flow.md)).
+  - `"stay-active"`: it stays active, and each execution of `PERFORM … TIMES` has a count of its own (Micro Focus, HRLHLHPDFB01).
+  - `"stay-active-with-one-count"`: the same, with one count for all executions (GnuCOBOL, measured).
+  - `"any-end-comes-back"`: as that, and the end of the range of any active `PERFORM` comes back (GnuCOBOL with `-std=ibm` and `-std=mvs`, measured).
+  - `"end-when-repeated"`: the same `PERFORM` executed again ends it and all since then (IBM and RM/COBOL, whose manuals do not tell it).
+- `moved-floats`: what a `COMP-1` or `COMP-2` item gets from a `MOVE` or a `VALUE` of a number which it cannot hold: `"nearest"` (Micro Focus, [guide](../using/floating-moves.md); assumed for IBM) or `"toward-zero"` (GnuCOBOL).
+- `types.unbounded-receiver`: how long a group with `OCCURS UNBOUNDED` is where it receives something and the number of its occurrences is in it.
+  - `"actual-length"`: as that number says (Enterprise COBOL 6.5 Language Reference, p. 210).
+  - `"not-told"`: a receiver has its maximum length then, and such a group has none (Micro Focus, HRLHLHPDF40F; the other dialects). It is refused as `URR069`, unless that point is accepted.
+  - `"beyond-storage"`: refused, as cobc 3.2 writes behind the storage (GnuCOBOL, measured).
+- `types.occurs-unbounded`: whether there is `OCCURS UNBOUNDED` (Micro Focus from 3.0 on, HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209; cobc 3.2, measured). `types.unbounded-byte-length`: whether `FUNCTION BYTE-LENGTH` takes a group with it, as `LENGTH` does (p. 547).
+- `types.length-of-element-alone`: whether `LENGTH OF` an element of a table needs no subscript, and is the length of one occurrence (Enterprise COBOL 6.5 Language Reference, p. 23).
 - `types.composite-subscripts = true`: the subscripts of an item are checked together, so the place has to be within the table (Micro Focus, HRCDRHCDIR1H). `false`: each has to be from 1 to its number of occurrences (the other dialects).
 - `types.initialize-phrases = true`: `INITIALIZE` takes `WITH FILLER`, `TO VALUE` and `TO DEFAULT` (Micro Focus, HRLHLHPDF90B). `false`: it is refused with them (the other dialects).
 - `types.sort-by-ebcdic-alphabet = true`: `COLLATING SEQUENCE` of `SORT` and `MERGE` takes an alphabet which `IS EBCDIC` (Micro Focus, HRLHLHPDF205). `false`: it is refused (the other dialects).
+- `types.functions-by-repository = true`: an intrinsic function which the `REPOSITORY` paragraph names is taken without the word `FUNCTION`, and no name of the program can be that of one (Micro Focus from Net Express 3.1 and Server Express 2.0 on, HRLHLHPDF206). `false`: the paragraph changes nothing for `run` (the other dialects and the versions before).
+- `types.optional-procedure-division = true`: a program without a Procedure Division runs and does nothing (Micro Focus, HRLHLHPDF601). `false`: it is refused (the other dialects).
+- `types.programs-named-by-file = true`: the first program of a file has the name of the file if it has no `PROGRAM-ID` (Micro Focus, HRLHLHPDFX01). `false`: it has no name and is refused (the other dialects).
+- `types.table-values = true`: `VALUE` with `FROM` and `TO` gives the elements of a table their first values (Micro Focus from level 12 on, HRLHLHPDF40R). `false`: it is refused (the other dialects).
+- `types.texts-in-binary-groups = true`: an item in a group with `COMP` or `COMP-3` whose picture is no number is `DISPLAY`, and so is an edited one with `COMP-5` (Micro Focus, HRLHLHPDF40Q). `false`: it has the usage of the group, which its picture does not go with (the other dialects).
+- `types.renames-of-renames = true`: a level 66 can rename another one before it (Micro Focus: Server Express from 2.2 on, and all from level 12 on, HRLHLHPDF40L). `false`: it is refused (the other dialects and the versions before).
 - `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
   - `"group"`: as a group is moved, without conversion (the standard, X3.23-1985 VII-45; IBM, Enterprise COBOL 4.2 and 6.5).
   - `"group-except-lines"`: the same, but by the rules of `MOVE` for line sequential files, where the clause has no effect
@@ -825,8 +858,8 @@ These rules have values which are only for Micro Focus:
     `--dialect MF:NE-3.0`, `MF:NE-3.1` and `MF:NE-4.0` keep the bytes of `NOTRUNC` binary items (`size-error-bytes =
     "notrunc-cut"`). The page names `NOTRUNC` `COMP` only, and no page of those versions covers `COMP-5` or `COMP-X`
     beyond their bytes, so those stay refused there.
-  - No page gives the value of a floating-point target whose number does not fit; computing with `COMP-1` and
-    `COMP-2` is refused for Micro Focus before that.
+  - No page gives the value of a floating-point target whose number does not fit: the program stops there without
+    `ON SIZE ERROR`.
     With the `COMP` directive, whose overflow is "defined (but nonstandard)" but not described, a number
     which does not fit a binary item is refused when it is stored, before these rules (HRCDRHCDIR1Z).
   - `HOSTARITHMETIC` counts for the whole program wherever its `$SET` is: here for the whole source, the last one

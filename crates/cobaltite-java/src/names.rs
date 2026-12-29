@@ -2,23 +2,40 @@
 
 use std::collections::HashSet;
 
-const RESERVED: [&str; 61] = [
+const RESERVED: [&str; 62] = [
     "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default",
     "do", "double", "else", "enum", "extends", "false", "final", "finally", "float", "for", "goto", "if", "implements",
     "import", "instanceof", "int", "interface", "long", "native", "new", "null", "package", "private", "protected",
     "public", "record", "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw",
     "throws", "transient", "true", "try", "var", "void", "volatile", "while", "yield", "args", "program", "_", "sealed",
-    "permits",
+    // A field with this name hides the packages.
+    "permits", "java",
 ];
+
+/// The classes of java.lang which the runtime uses by their simple names. A class of this name in the package without a name, or
+/// in a program, would hide them there. The runtime has the other ones in full (`java.lang.Error`), as programs of these names are
+/// translated with their own: put no name here without need, for it changes the class to start.
+pub(crate) const JAVA_LANG: [&str; 35] = [
+    "ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "Class", "ClassCastException",
+    "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float",
+    "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer",
+    "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "Override",
+    "ReflectiveOperationException", "Runtime", "RuntimeException",
+    "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarnings",
+    "System", "Thread", "Throwable",
+];
+
+/// The classes which the translation imports, see `Translator::class`.
+pub(crate) const IMPORTED: [&str; 5] = ["BigDecimal", "RoundingMode", "LocalDate", "Arrays", "Objects"];
 
 /// Prefixes which only tell that it is working storage, and nothing to a
 /// reader of Java.
 const PREFIXES: [&str; 4] = ["WS-", "LS-", "WK-", "W-"];
 
-/// The methods which a `Cobol.Area` has.
-pub(crate) const AREA: [&str; 15] = [
+/// The methods which a `Cobol.Area` has without a parameter, as the one of an item has none, and those with the names of its own.
+pub(crate) const AREA: [&str; 21] = [
     "text", "set", "get", "put", "part", "initialize", "getClass", "hashCode", "equals", "toString", "clone", "finalize",
-    "notify", "notifyAll", "wait",
+    "notify", "notifyAll", "wait", "size", "address", "room", "rawText", "saved", "forget",
 ];
 
 /// The words of a name. Numbers in front, as in `1000-INIT`, go to the end.
@@ -127,6 +144,18 @@ impl Scope {
 mod tests {
     use super::*;
 
+    /// The class of a group extends `Cobol.Area`: an item with the name of a method there, as SIZE in the group of CBL_CHECK_FILE_EXIST
+    /// (HRCLRHCALL1I), has another name, else javac refuses the class.
+    #[test]
+    fn items_have_no_name_of_a_method_of_the_area() {
+        let source = include_str!("Cobol.java").replace("\r\n", "\n");
+        let area = source.split("\n    static class Area {\n").nth(1).unwrap().split("\n    }\n").next().unwrap();
+        let methods: Vec<&str> = area.lines().filter(|l| l.starts_with("        ") && !l.starts_with("         ") && l.ends_with("() {") && !l.contains("private "))
+            .map(|l| l.trim_end_matches("() {").rsplit(' ').next().unwrap()).collect();
+        assert!(methods.contains(&"size") && methods.contains(&"address"), "{methods:?}");
+        assert_eq!(methods.iter().filter(|m| !AREA.contains(m)).collect::<Vec<_>>(), [&""; 0]);
+    }
+
     #[test]
     fn names() {
         assert_eq!(camel("CALC-TOTAL"), "calcTotal");
@@ -138,5 +167,50 @@ mod tests {
         assert_eq!(s.add_item("WS-COUNT"), "count");
         assert_eq!(s.add_item("COUNT"), "count2");
         assert_eq!(s.add_item("WS-CLASS"), "wsClass");
+    }
+
+    /// The words of a Java source which are the names of classes: not in comments and texts, nor after a point.
+    fn class_words(source: &str) -> HashSet<String> {
+        let mut out = HashSet::new();
+        let mut rest = source;
+        let mut before = ' ';
+        while let Some(c) = rest.chars().next() {
+            let size = if rest.starts_with("/*") {
+                rest.find("*/").unwrap() + 2
+            } else if rest.starts_with("//") {
+                rest.find('\n').unwrap_or(rest.len())
+            } else if c == '"' || c == '\'' {
+                let mut end = 1;
+                while !rest[end..].starts_with(c) {
+                    end += rest[end..].chars().take(if rest[end..].starts_with('\\') { 2 } else { 1 }).map(char::len_utf8).sum::<usize>();
+                }
+                end + 1
+            } else if c.is_alphanumeric() || c == '_' {
+                let end = rest.find(|d: char| !d.is_alphanumeric() && d != '_').unwrap_or(rest.len());
+                if c.is_uppercase() && before != '.' {
+                    out.insert(rest[..end].to_string());
+                }
+                end
+            } else {
+                c.len_utf8()
+            };
+            before = rest[..size].chars().next_back().unwrap();
+            rest = &rest[size..];
+        }
+        out
+    }
+
+    /// Every class of java.lang (Java 17) which the runtime uses is kept from the programs, and no other one.
+    #[test]
+    fn the_runtime_uses_these_of_java_lang() {
+        let lang = "AbstractMethodError AbstractStringBuilder Appendable ApplicationShutdownHooks ArithmeticException ArrayIndexOutOfBoundsException ArrayStoreException AssertionError AssertionStatusDirectives AutoCloseable Boolean BootstrapMethodError Byte Character CharacterData CharacterDataPrivateUse CharacterDataUndefined CharacterName CharSequence Class ClassCastException ClassCircularityError ClassFormatError ClassLoader ClassNotFoundException ClassValue Cloneable CloneNotSupportedException Comparable Compiler CompoundEnumeration ConditionalSpecialCasing Deprecated Double Enum EnumConstantNotPresentException Error Exception ExceptionInInitializerError FdLibm Float FunctionalInterface IllegalAccessError IllegalAccessException IllegalArgumentException IllegalCallerException IllegalMonitorStateException IllegalStateException IllegalThreadStateException IncompatibleClassChangeError IndexOutOfBoundsException InheritableThreadLocal InstantiationError InstantiationException Integer InternalError InterruptedException Iterable LayerInstantiationException LinkageError LiveStackFrame LiveStackFrameInfo Long Math Module ModuleLayer NamedPackage NegativeArraySizeException NoClassDefFoundError NoSuchFieldError NoSuchFieldException NoSuchMethodError NoSuchMethodException NullPointerException Number NumberFormatException Object OutOfMemoryError Override Package Process ProcessBuilder ProcessEnvironment ProcessHandle ProcessHandleImpl ProcessImpl PublicMethods Readable Record ReflectiveOperationException Runnable Runtime RuntimeException RuntimePermission SafeVarargs SecurityException SecurityManager Short Shutdown StackFrameInfo StackOverflowError StackStreamFactory StackTraceElement StackWalker StrictMath String StringBuffer StringBuilder StringCoding StringConcatHelper StringIndexOutOfBoundsException SuppressWarnings System Terminator Thread ThreadDeath ThreadGroup ThreadLocal Throwable TypeNotPresentException UnknownError UnsatisfiedLinkError UnsupportedClassVersionError UnsupportedOperationException VerifyError VersionProps VirtualMachineError Void WeakPairMap";
+        let sources = [
+            crate::SQL, crate::DESCRIPTION, crate::DATABASE, crate::UNSPECIFIED, crate::MARKUP, crate::RUNTIME, crate::FILES, crate::KEYED_FILES,
+            crate::SORT, crate::FLOATS, crate::FUNCTIONS, crate::UNIT_TEST, include_str!("CobolLibrary.java"),
+            include_str!("CobolByteFiles.java"), include_str!("CobolWholeFiles.java"),
+        ];
+        let words: HashSet<String> = sources.iter().flat_map(|s| class_words(s)).collect();
+        let used: Vec<&str> = lang.split(' ').filter(|n| words.contains(*n)).collect();
+        assert_eq!(used, JAVA_LANG);
     }
 }

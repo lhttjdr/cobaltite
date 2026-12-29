@@ -34,6 +34,8 @@ pub struct Case {
     pub dialect: String,
     /// Whether only is asked which ways take it: nothing runs.
     pub is_only_read: bool,
+    /// Whether only `run` runs it, for [`Outcome::result`].
+    pub is_only_run: bool,
 }
 
 impl Case {
@@ -77,11 +79,13 @@ pub struct Outcome {
     pub left_out: Option<String>,
     /// What all of them showed, if something differs.
     pub shown: String,
+    /// Of a case which is only run: what `run` did, as [`super::results`] keeps it.
+    pub result: Option<String>,
 }
 
 impl Outcome {
     fn to_json(&self) -> Value {
-        json!({ "differs": self.differs, "messages": self.messages, "refused": self.refused, "not_run": self.not_run, "is_at_the_end": self.is_at_the_end, "left_out": self.left_out, "shown": self.shown })
+        json!({ "differs": self.differs, "messages": self.messages, "refused": self.refused, "not_run": self.not_run, "is_at_the_end": self.is_at_the_end, "left_out": self.left_out, "shown": self.shown, "result": self.result })
     }
 
     pub fn of_json(v: &Value) -> Outcome {
@@ -94,6 +98,7 @@ impl Outcome {
             is_at_the_end: v["is_at_the_end"].as_bool().unwrap(),
             left_out: v["left_out"].as_str().map(String::from),
             shown: v["shown"].as_str().unwrap().to_string(),
+            result: v["result"].as_str().map(String::from),
         }
     }
 }
@@ -121,6 +126,52 @@ impl Did {
     fn differs(&self, other: &Did) -> String {
         let parts = [("status", self.status != other.status), ("out", self.out != other.out), ("errors", self.errors != other.errors), ("files", self.files != other.files)];
         parts.iter().filter(|p| p.1).map(|p| p.0).collect::<Vec<_>>().join("+")
+    }
+}
+
+/// The date of compilation in runs whose results are kept, as `SOURCE_DATE_EPOCH`: 2024-12-25.
+pub const A_DAY: &str = "1735084800";
+/// The results of a program which has no end, of one which is not the same twice, and of one which came to its end only once: that can be
+/// the load of the machine.
+pub const NO_END: &str = "no-end - - -";
+pub const VARIES: &str = "varies - - -";
+pub const LATE: &str = "late - - -";
+
+/// A few digits which tell two texts apart; `-` for none.
+fn digits(text: &[u8]) -> String {
+    use sha2::Digest;
+    if text.is_empty() {
+        return "-".into();
+    }
+    sha2::Sha256::digest(text).iter().take(3).map(|b| format!("{b:02x}")).collect()
+}
+
+/// What was written in `folder`, one of a case, without the names of the folders, which are others in each run.
+fn anywhere(bytes: &[u8], folder: &Path) -> Vec<u8> {
+    let above = folder.parent().unwrap().display().to_string();
+    let own = format!("{above}/{}", folder.file_name().unwrap().to_string_lossy());
+    let text: String = bytes.iter().map(|b| *b as char).collect();
+    text.replace(&own, ".").replace(&above, "..").chars().map(|c| c as u8).collect()
+}
+
+/// The result of a program which `run` in `folder` does not take.
+fn refused_as(messages: &[String], folder: &Path) -> String {
+    format!("refused - {} -", digits(&anywhere(messages.join("\n").as_bytes(), folder)))
+}
+
+impl Did {
+    /// The status, and digits for the output, the messages with the warnings before them, and the files; the folder has no name in them.
+    fn kept(&self, folder: &Path, warned: &[String]) -> String {
+        if self.is_broken() {
+            // The message has the number of the thread.
+            return "panics - - -".into();
+        }
+        let plain = |bytes: &[u8]| anywhere(bytes, folder);
+        let errors = [warned.iter().map(|w| format!("{w}\n")).collect::<String>().into_bytes(), self.errors.clone()].concat();
+        // Each case has these two folders.
+        let made = self.files.iter().filter(|(name, _)| !["cobol", "java"].contains(&name.as_str()));
+        let files: Vec<u8> = made.flat_map(|(name, bytes)| [format!("{name}\n{}\n", plain(bytes).len()).into_bytes(), plain(bytes)].concat()).collect();
+        format!("{} {} {} {}", self.status.unwrap(), digits(&plain(&self.out)), digits(&plain(&errors)), digits(&files))
     }
 }
 
@@ -495,7 +546,7 @@ pub fn worker(work: &Path) {
         let (number, id) = line.split_once(' ').unwrap();
         let case: Value = serde_json::from_str(&fs::read_to_string(work.join(format!("{number}.json"))).unwrap()).unwrap();
         let sources = case["sources"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect();
-        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap() };
+        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap() };
         let outcome = in_process(&kit, &mut server, &case, number.parse().unwrap());
         println!("@@ {number} {}", outcome.to_json());
         let _ = fs::remove_dir_all(work.join(format!("p{number}")));
@@ -504,35 +555,40 @@ pub fn worker(work: &Path) {
 
 /// As [`worker`] reads it.
 pub fn ask(work: &Path, number: usize, case: &Case) -> String {
-    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read }).to_string()).unwrap();
+    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run }).to_string()).unwrap();
     format!("{number} {}\n", case.id)
 }
 
-/// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus.
-fn settings(kit: &Kit, dialect: &str) -> Option<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>)> {
+/// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus; or why there are none.
+fn settings(kit: &Kit, dialect: &str) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
     use cobaltite_semantics::Dialect;
-    let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect))?;
-    let base = Dialect::ALL.into_iter().find(|d| d.name() == dialect).or_else(|| Dialect::ALL.into_iter().find(|d| d.name() == syntax.name))?;
+    let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect)).ok_or("a dialect which is not known")?;
+    let base = Dialect::ALL.into_iter().find(|d| d.name() == dialect).or_else(|| Dialect::ALL.into_iter().find(|d| d.name() == syntax.name)).ok_or("a dialect without rules")?;
     if base.name() != dialect && dialect != "ISO:1985" && !cobaltite_rules::storage_checked(&syntax.full_name()) {
-        return None;
+        return Err("a version whose storage rules are not known".into());
     }
     let rules = match dialect {
         "MF" => std::sync::Arc::new(cobaltite_rules::Rules::load(&[kit.rules.display().to_string()], Path::new("")).unwrap()),
         _ => cobaltite_rules::Rules::of(base),
     };
-    let syntax = syntax.with_rules(&rules).ok()?;
-    Some((syntax, rules.with_syntax(&syntax.full_name())))
+    let syntax = syntax.with_rules(&rules).map_err(|e| format!("a dialect whose rules do not load: {e}"))?;
+    Ok((syntax, rules.with_syntax(&syntax.full_name())))
 }
 
 fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize) -> Outcome {
     use cobaltite_parser::{CobolParser, CodeTarget, ParserConfig, SourceFormat};
-    let Some((syntax, rules)) = settings(kit, &case.dialect) else { return left_out("a version whose storage rules are not known") };
+    let (syntax, rules) = match settings(kit, &case.dialect) {
+        Ok(both) => both,
+        Err(why) => return left_out(&why),
+    };
     if case.needs_a_description() {
         return left_out("EXEC SQL, CICS or DL/I, which needs a description of the input");
     }
     let here = kit.folder(&format!("p{number}"), case);
     let names = case.names();
     std::env::set_current_dir(here.join("run")).unwrap();
+    // Why the parser does not take a source.
+    let refusals = std::cell::RefCell::new(Vec::new());
     let models = |target: CodeTarget| -> Option<Vec<cobaltite_semantics::Model>> {
         let config = ParserConfig {
             format: if case.is_fixed() { SourceFormat::FIXED } else { SourceFormat::FREE },
@@ -546,9 +602,11 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         let parser = CobolParser::new(config).unwrap();
         let (mut trees, mut models) = (Vec::new(), Vec::new());
         for name in &names {
-            let results = parser.parse_file(Path::new(name)).ok()?;
+            let refuse = |why: String| refusals.borrow_mut().push(format!("{name}:{why}"));
+            let results = parser.parse_file(Path::new(name)).map_err(|e| refuse(e.to_string())).ok()?;
+            results.errors.iter().for_each(|e| refuse(e.to_string()));
             let tree = results.tree.filter(|_| results.valid)?;
-            cobaltite_semantics::inherited::inherit_data(&trees, &tree).ok()?;
+            cobaltite_semantics::inherited::inherit_data(&trees, &tree).map_err(refuse).ok()?;
             trees.push(tree.clone());
             let options = cobaltite_semantics::Options { rules: rules.clone(), byte_order_mark: Some(false), source_bytes: std::sync::Arc::new(results.source_bytes), encoding: Some("utf-8".into()), ..Default::default() };
             models.push(cobaltite_semantics::analyze(&tree, options));
@@ -559,9 +617,33 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
     let forget = || drop(cobaltite_rules::unspecified::take_reached());
     let Some(of_run) = models(CodeTarget::Native) else {
         forget();
+        if case.is_only_run {
+            return only_run(refused_as(&refusals.take(), &here.join("run")));
+        }
         return Outcome { not_run: true, ..Default::default() };
     };
     let lowered: Result<Vec<_>, _> = of_run.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false })).collect();
+    if case.is_only_run {
+        let warned = |noted: Vec<(cobaltite_rules::unspecified::Notice, u64)>| noted.into_iter().map(|(n, _)| n.text).collect::<Vec<_>>();
+        let (lowered, faults) = match lowered {
+            Ok(l) => {
+                let faults = cobaltite_ir::check_classes(&l).errors.into_iter().map(|(source, e)| format!("{}:{e}", names[source])).collect();
+                (l, faults)
+            }
+            Err(errors) => (Vec::new(), errors.iter().map(|e| e.to_string()).collect::<Vec<_>>()),
+        };
+        let warned = warned(cobaltite_rules::unspecified::take_reached());
+        if !faults.is_empty() {
+            return only_run(refused_as(&faults, &here.join("run")));
+        }
+        let sources: Vec<String> = lowered.iter().zip(&names).flat_map(|(l, n)| l.iter().map(move |_| n.clone())).collect();
+        let programs = cobaltite_ir::join(lowered);
+        let run = |folder: &str| match forked(&programs, &sources, &here.join(folder), &here.join("in"), a_day) {
+            Some(did) => did.kept(&here.join(folder), &warned),
+            None => NO_END.to_string(),
+        };
+        return only_run(of_two(run("run"), || run("again")));
+    }
     let lowered = lowered.ok().filter(|l| cobaltite_ir::check_classes(l).errors.is_empty());
     forget();
     let of_java = models(CodeTarget::Jvm).map(|models| {
@@ -582,7 +664,7 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         return Outcome { refused: [why("compiled", compiled.err()), why("java", of_java.err())].concat(), ..Default::default() };
     }
     let input = here.join("in");
-    let run = |folder: &str| forked(&programs, &sources, &here.join(folder), &input);
+    let run = |folder: &str| forked(&programs, &sources, &here.join(folder), &input, cobaltite_interp::now);
     let Some(ran) = run("run") else { return no_end() };
     let mut again = || run("again");
     let mut result = Found::of(&ran, &mut again);
@@ -618,9 +700,30 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
     result.outcome
 }
 
+/// The time in a run whose result is kept, which is to be the same on each day: that of [`A_DAY`].
+fn a_day() -> cobaltite_runtime::functions::Now {
+    cobaltite_runtime::functions::Now { year: 2024, month: 12, day: 25, hour: 13, minute: 14, second: 15, hundredths: 16, offset_minutes: 0 }
+}
+
+/// One which is not the same twice says nothing of a change.
+fn of_two(first: String, again: impl FnOnce() -> String) -> String {
+    if first == NO_END {
+        return first;
+    }
+    match again() {
+        second if second == first => first,
+        second if second == NO_END => LATE.into(),
+        _ => VARIES.into(),
+    }
+}
+
+fn only_run(result: String) -> Outcome {
+    Outcome { result: Some(result), ..Default::default() }
+}
+
 /// What `cobaltite run` does with the programs, in a process of its own: the working folder, the standard files, the environment and
 /// what the interpreter keeps between statements are those of this run only.
-fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path, input: &Path) -> Option<Did> {
+fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path, input: &Path, now: fn() -> cobaltite_runtime::functions::Now) -> Option<Did> {
     use std::io::{BufReader, BufWriter, Write};
     use std::os::fd::AsRawFd;
     let above = folder.parent().unwrap();
@@ -645,7 +748,7 @@ fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path,
             let mut told = errors.try_clone().unwrap();
             let result = {
                 let mut buffered = BufWriter::new(&mut out);
-                let world = cobaltite_interp::World { input: &mut input, out: &mut buffered, errors: &mut errors, now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+                let world = cobaltite_interp::World { input: &mut input, out: &mut buffered, errors: &mut errors, now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
                 let result = cobaltite_interp::run_in(programs, world);
                 let _ = buffered.flush();
                 result
@@ -725,6 +828,41 @@ mod tests {
         assert_eq!(compared(&good, None, Ok(Some(did(Some(1), "", "Exception in thread \"main\" java.lang.StackOverflowError\n")))).differs, ["java panics"]);
         // The words in a message of the program are none.
         assert!(!did(Some(0), "", "p.cbl:1:2: it panicked at noon\n").is_broken());
+    }
+
+    /// What a user sees of a run is in its result, and nothing of where and when it ran.
+    #[test]
+    fn a_result_has_all_that_is_seen() {
+        let folder = |n: u32| PathBuf::from(format!("/t/three-ways-{n}/p{n}/run"));
+        let good = did(Some(0), "A", "");
+        let kept = |d: &Did| d.kept(&folder(1), &[]);
+        let of_good = kept(&good);
+        assert!(of_good.starts_with("0 ") && of_good.ends_with(" - -"), "{of_good}");
+        for (changed, part) in [(did(Some(1), "A", ""), 0), (did(Some(0), "B", ""), 1), (did(Some(0), "A", "p.cbl:1:2: no\n"), 2), (Did { files: [("F".to_string(), b"x".to_vec())].into(), ..good.clone() }, 3)] {
+            let differ: Vec<usize> = of_good.split(' ').zip(kept(&changed).split(' ')).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
+            assert_eq!(differ, [part]);
+        }
+        assert_ne!(good.kept(&folder(1), &["warning: a point".into()]), of_good);
+        let made = |name: &str, bytes: &[u8]| kept(&Did { files: [(name.to_string(), bytes.to_vec())].into(), ..good.clone() });
+        assert_ne!(made("F", b""), of_good, "an empty file");
+        assert_ne!(made("F", b"x"), made("G", b"x"));
+        let at = |n: u32| did(Some(0), &format!("{}/F and {}", folder(n).display(), folder(n).parent().unwrap().display()), "").kept(&folder(n), &[]);
+        assert_eq!(at(1), at(2));
+        let written = |n: u32| Did { files: [("F".to_string(), folder(n).display().to_string().into_bytes())].into(), ..good.clone() }.kept(&folder(n), &[]);
+        assert_eq!(written(1), written(12), "a longer name of the folder");
+        assert_eq!(kept(&panic(1)), kept(&panic(2)));
+        let refused = |n: u32, why: &str| refused_as(&[format!("{}/m0.cbl: line 1: {why}", folder(n).parent().unwrap().display())], &folder(n));
+        assert_eq!(refused(1, "a"), refused(2, "a"));
+        assert_ne!(refused(1, "a"), refused(1, "b"));
+    }
+
+    #[test]
+    fn a_result_is_that_of_two_runs() {
+        let of = |first: &str, second: &str| of_two(first.into(), || second.into());
+        assert_eq!(of("0 aa - -", "0 aa - -"), "0 aa - -");
+        assert_eq!(of("0 aa - -", "0 bb - -"), VARIES);
+        assert_eq!(of("0 aa - -", NO_END), LATE);
+        assert_eq!(of_two(NO_END.into(), || panic!("it would take the whole time again")), NO_END);
     }
 
     #[test]

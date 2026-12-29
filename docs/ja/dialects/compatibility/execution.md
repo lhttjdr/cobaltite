@@ -25,7 +25,7 @@ IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/
 | `BY VALUE` | 2 進項目、`COMP-1`、`COMP-2`、1 文字（国別文字も含む）、`LENGTH OF`、9 桁までの整数は 4 バイトとして、浮動小数点定数は `COMP-2` として | 任意の数値を、小数点を除いた 8 バイトの整数として：-1.25 は -125 として渡される。`COMP-3` と `DISPLAY` の項目では、そのうち最後の 4 バイトだけが使われる。`COMP-1` と `COMP-2` はそのまま。その他の項目は `BY CONTENT` で渡される |
 | パラメータ | 同じく `BY VALUE` で、大きさと種類が同じもの | 同じく `BY VALUE` で、`COMP-5`（短くてもよい）、または同じ `COMP-1` か `COMP-2` |
 | `BY REFERENCE` または `BY CONTENT` の数字定数 | 拒否 | 4 バイトの `COMP-5` 項目。小数部がある場合や大きい場合は 8 バイト |
-| `CALL ... RETURNING` | 相手のプログラムの見出しの `RETURNING` の後の項目。同じ記述が必要 | 相手のプログラムの `RETURN-CODE` |
+| `CALL ... RETURNING` | 相手のプログラムの見出しの `RETURNING` の後の項目。同じ記述が必要。`MOVE` の規則で戻る（Enterprise COBOL 6.5、332 ページ）ので、編集項目はもう一度編集される | 相手のプログラムの `RETURN-CODE` |
 | プログラムがその項目の添字を変えたとき | プログラムが戻ったときに添字が指す要素。値は `MOVE` の規則で転記され、添字と長さは "evaluated immediately before the data is moved into that receiving field"（Enterprise COBOL 6.4 Language Reference の 323 ページと 401 ページ） | プログラムが戻ったときに添字が指す要素 |
 | 見出しの `RETURNING` | 呼び出されるプログラムで、入れ子でないもの | 拒否：cobc はその項目に記憶域を割り当てず、使うとクラッシュする |
 
@@ -562,7 +562,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 
 GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`、およびそれがない場合と同じ `default`）は、3.2 の `cobc --list-reserved` がそれらとともに出すもので、cobc が文脈依存と呼ぶものを除きます。独自のファイルにある一覧はサポートしていません。`[names.words]` は一覧の語を変更します。GnuCOBOL が予約し、これらの一覧が予約しない語は、ソースがそれを宣言している場所では名前です；キーワードとして使われると厳格モードが報告します。その場合 cobc は何もコンパイルしないためです。`OVERRIDE` を伴う `$SET` が解放するものは、そこでは見ません。`names.reserved-words` はその他の方言では拒否され、`[names.words]` は GnuCOBOL と Micro Focus 以外では拒否されます；Micro Focus は指令でも予約語を変更します（[ソース中のオプション](options.md#ソース中のオプション)を参照）。
 
-`intrinsics` を使うと、組込み関数の名前は `FUNCTION` なしでその関数を表します。項目がその名前を持つ場所でも同様です。`check` はそれを知っています；`run` と `java` は、`REPOSITORY` の中の `FUNCTION ALL INTRINSIC` と同じく、そのような関数を拒否します。
+`intrinsics` を使うと、組込み関数の名前は `FUNCTION` なしでその関数を表します。項目がその名前を持つ場所でも同様です。`check` はそれを知っています；`run` と `java` は、`REPOSITORY` の中の `FUNCTION ALL INTRINSIC` と同じく、そのような関数を拒否します。後者を実行するのは `--dialect MF` だけです。
 
 オプションがなくても cobc 3.2 は次のことも行い、こちらも `--dialect GC` で同じようにします：
 
@@ -576,6 +576,10 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 ## Micro Focus で存在しないファイル
 
 既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
+
+## 開かれていないファイルへの長さが有効でないレコード
+
+レコードの長さが有効でなく、しかもファイルがその文のために開かれていないか、`REWRITE` の前にレコードが読まれていないとき、`WRITE` や `REWRITE` の状態は 2 つ考えられます。GnuCOBOL では `cobc` 3.2 と同じくファイルの状態 48、49、43 です。ほかのすべての方言では点 `UFI056` で、既定ではその文で拒否し、`unguaranteed` では GnuCOBOL と同じになります（[evidence](../../../evidence/README.md#state-before-length)）。
 
 ## IBM のファイルの環境変数
 
@@ -1256,9 +1260,10 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `PIC U` | ✘ 三つの形のページを挙げて拒否（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照）。Micro Focus は 6.0（レベル 21）からそのページを挙げて拒否し、それより前はその版にないものとして拒否。[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照 |
 | `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
-| Micro Focus の添え字、`BOUND`、`NOBOUND`、`BOUNDOPT` | ✔ 表全体で検査するか、レコードやパラメーターの終わりまで（[影響を受けるプログラム](../../using/table-bounds.md)）。Java は `BOUNDOPT` が無視する桁だけ |
+| Micro Focus の添え字、`BOUND`、`NOBOUND`、`BOUNDOPT` | ✔ 表全体で検査するか、レコードやパラメーターの終わりまで（[影響を受けるプログラム](../../using/table-bounds.md)）。Java は、`BOUND` で表が Java の配列のときと、関数の中で `ALL` と並ぶときは未対応 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ 値は `OCCURS` の最初の数から 2 番目の数まで。Micro Focus は `1 TO` で 0 も、GnuCOBOL は 0 からのどの値も使える。それ以外の値では実行が終わる。0 以上の小さい値は受け入れられる（`URR060`）（[影響を受けるプログラム](../../using/occurs-count.md)）。`LINKAGE SECTION` の外の表で、その個数がその表を持つ集団項目であるものは、どの文も使わなくても実行前に拒否します：`A is not an integer`（HRLHLHPDF40F） |
-| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。`NOODOSLIDE` の Micro Focus では、レコードの中で表の後に何かが続くと、その表を持つどの集団項目もすべての反復を持ち（HRLHLHPDF40F、[影響を受けるプログラム](../../using/occurs-count.md)）、別の可変長の表の中にある可変長の表には `ODOSLIDE` が要る。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
+| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。`NOODOSLIDE` の Micro Focus では、レコードの中で表の後に何かが続くと、その表を持つどの集団項目もすべての反復を持ち（HRLHLHPDF40F、[影響を受けるプログラム](../../using/occurs-count.md)）、別の可変長の表の中にある可変長の表には `ODOSLIDE` が要る。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー。個数が外側の表の同じ要素の中にある表は、文が使うと実行前に拒否します（Micro Focus では `ODOSLIDE` のとき）：`N cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON`（Enterprise COBOL 6.4 Language Reference、PDF 233 ページ；HRLHLHPDF40F）。IBM と RM ではどの表の要素も個数にできず、GnuCOBOL では添字の付いた要素を個数にできません：`N(2) cannot have a number of occurrences, as it is an element of a table`（RM/COBOL 12 Language Reference、メッセージ 0438、PDF 527 ページ）。cobc 3.2 は `-std=ibm`、`mf`、`rm` で、同じ要素の中にある添字のない個数を受け入れます。Cobaltite はまだです |
+| `OCCURS UNBOUNDED` | ◐ Micro Focus の 3.0 以降（HRLHLHPDF40F）、IBM の 5.1 以降（Enterprise COBOL 6.5 Language Reference、pp. 208–210）、GnuCOBOL（実測）について、`run`、`compile`、`java` で（[ガイド](../../using/occurs-unbounded.md)）：`LINKAGE SECTION` の中で、パラメータとして、または `SET ADDRESS OF` による。記憶域は引数またはそのアドレスのもので、それを越えると実行が終わる。ページのとおり、`BY CONTENT`、`RETURNING` の後、`ALLOCATE`、`JSON PARSE` では使えず、`LENGTH`（IBM では `BYTE-LENGTH` も）以外の関数の引数にもできない。まだできないので拒否するもの：別の表の中にあるこのような表、その集団の `INITIALIZE` と `XML PARSE`。Java ではさらに、一つのレコードの中の二つのこのような表、この表の `SORT`、文字の関数の添字 `ALL`、`SSRANGE"3"` で長さが 0 になり得る部分参照、メソッド、`INVOKE`。Micro Focus では表の後に何かがあれば `ODOSLIDE` が必要で、反復回数を中に持つ集団は、`URR069` の点を受け入れたときだけ受取り側にできる。最大の長さになるはずだが、それがないため（[`types.unbounded-receiver`](../../execution/semantic-rules.md)） |
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |
 | `EXTERNAL` データ | ✔ IBM では `VALUE` 付きは不可 |
 | `EXTERNAL` ファイル | ✔ すべてのプログラムが同じように記述し（[パスの共有のしかた](#1-つのパスで開いた-2-つの-micro-focus-ファイル)は違っていてもかまいません）、その名前、キー、長さを持つ項目も `EXTERNAL` である場合 |

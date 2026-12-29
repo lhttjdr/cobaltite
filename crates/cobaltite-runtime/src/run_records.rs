@@ -104,6 +104,24 @@ pub struct RunRecords {
     members: Cell<usize>,
 }
 
+impl Drop for RunRecords {
+    fn drop(&mut self) {
+        // What [`Turn`] and [`Member`] did not give back, as after an error. Not only by closing the file, as in [`crate::run_lock`]: a process which another
+        // thread starts has the open file too until its program is there. On Windows the system unlocks what is left after closing, but "the time it takes
+        // [...] depends upon available system resources", so "it is recommended that your process explicitly unlock all files it has locked"
+        // (https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex, Remarks): there with the ranges which were locked.
+        #[cfg(unix)]
+        let _ = unlock(&self.file, 0, 0);
+        #[cfg(windows)]
+        {
+            let _ = unlock(&self.file, GATE, 1);
+            for byte in self.bytes.take() {
+                let _ = unlock(&self.file, byte, 1);
+            }
+        }
+    }
+}
+
 /// While this is there the run has the gate.
 #[derive(Debug)]
 pub struct Turn(Rc<RunRecords>);
@@ -665,6 +683,30 @@ pub(crate) enum SideState {
     Broken,
 }
 
+/// Why the file `path`, which is there, cannot be read: what it has is not known then. `None` also where nothing is there, or where the folder cannot be
+/// looked into, as the data beside it cannot be opened then.
+pub(crate) fn unreadable(path: &Path) -> Option<io::Error> {
+    for tried in 1.. {
+        // A pipe would wait for one who writes.
+        if !std::fs::metadata(path).is_ok_and(|m| m.is_file()) {
+            return None;
+        }
+        match File::open(path).and_then(|file| read_start(&file)) {
+            Ok(_) => return None,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return None,
+            // Windows does not open a file which its last user has removed while another run still has it.
+            Err(_) if cfg!(windows) && tried < TRIES => std::thread::sleep(PAUSE),
+            Err(e) => return Some(e),
+        }
+    }
+    unreachable!("ends at the last try")
+}
+
+/// Whether the file `path` is there and is none of these: something else has the name. It is left as it is.
+pub(crate) fn is_foreign(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| m.is_file()) && File::open(path).and_then(|file| read_start(&file)).is_ok_and(|start| !is_ours(&start) && !start.starts_with(FAMILY))
+}
+
 pub(crate) fn side_state(side: &Path, data: &Path) -> SideState {
     if !std::fs::metadata(side).is_ok_and(|m| m.is_file()) {
         return SideState::Current;
@@ -690,6 +732,11 @@ pub(crate) fn side_state(side: &Path, data: &Path) -> SideState {
         Ok(_) => SideState::Pending,
         Err(_) => SideState::Broken,
     }
+}
+
+/// Whether the file at `side` is one of these, of any version, and not something of others which has the name.
+pub(crate) fn is_side_file(side: &Path) -> bool {
+    std::fs::metadata(side).is_ok_and(|m| m.is_file()) && File::open(side).and_then(|f| read_start(&f)).is_ok_and(|start| is_ours(&start) || start.starts_with(FAMILY))
 }
 
 /// Whether a file which begins so has only what is told here. Nothing, or a part of [`MAGIC`] where the disk was full, is as a new one.
@@ -897,6 +944,26 @@ mod tests {
         assert!(!two.runs.others(Area::Open).unwrap());
         drop(two);
         assert!(!path.exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// A process which another thread starts has the open file of this run until its program is there, and with it the locks. What this run did not give back
+    /// one by one is free all the same when it has closed the file.
+    #[test]
+    #[cfg(unix)]
+    fn free_while_a_process_which_starts_has_the_file() {
+        let folder = folder("started");
+        let path = folder.join("records");
+        let other = run(&path, &[Area::Open]);
+        let (runs, turn) = RunRecords::join(&path).unwrap();
+        assert!(runs.fill(Area::Differs).unwrap());
+        // The same open file, as such a process has it.
+        let theirs = runs.file.try_clone().unwrap();
+        drop(turn);
+        assert!(other.runs.others(Area::Differs).unwrap());
+        drop(runs);
+        assert!(!other.runs.others(Area::Differs).unwrap());
+        drop((theirs, other));
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

@@ -179,7 +179,7 @@ fn checkrefmod_of_2_3_is_udi008_guid_874f9c72() {
 /// HRDBRHSQLO0S; UDI013 GUID-9EF40673; UDI014 HRCDRHCDIR8Z; UDI015 HRCDRHCDIR2B,
 /// UzGKIpm87v9hkZzljl_NVA; UDI017 and UDI018 HRCDRHCDIR35; UDI019 HRCDRHCDIR5R; UDI020 to UDI027
 /// the cyadir of Object COBOL 4.1 and the directives of Server Express (at level 12, where they are); UDI028 GUID-E8684D0C;
-/// UDI029 GUID-F509BF2B; UDI030 HRCDRHCDIR4Z; UDI031 HRCDRHCDIR90; UDI032 HRCDRHCDIR8K; UDI033 HRCDRHCDIR2K; UDI034
+/// UDI029 GUID-F509BF2B; UDI030 HRCDRHCDIR4Z; UDI031 HRCDRHCDIR90; UDI032 HRCDRHCDIR8K; UDI034
 /// HRCDRHCDIR30; UDI035 HRCDRHCDIR3Q; UDI036 GUID-757FB533; UDI037 HRCDRHCDIR0Z; UDI038 HRCDRHCDIR47, HRLHLHPDF804;
 /// UDI039 HRCDRHCDIR4R; UDI040 HRCDRHCDIR5A.
 #[test]
@@ -208,7 +208,6 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
         ("MF", "SORTTYPE\"SYNCSORT\"", "UDI029", "what differs from DFSORT"),
         ("MF", "OLDCOPY", "UDI031", "which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         ("MF", "CMPR2", "UDI032", "what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
-        ("MF", "DE-EDIT\"1\"", "UDI033", "when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
         ("MF", "FASTCALL", "UDI034", "what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
         ("MF", "INITCALL\"MOD1\"", "UDI035", "whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
         ("MF", "INITIAL\"2\"", "UDI036", "the items without VALUE are undefined (GUID-757FB533)"),
@@ -218,6 +217,41 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
         ("MF", "PROTECT-LINKAGE", "UDI040", "the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
     ];
     refused_at_every_level(&cases);
+}
+
+/// DE-EDIT"1" "ignores the PICTURE clause of the sending field" (HRCDRHCDIR2K): with contents which are all digits they are the
+/// number. What it does with others is the point UDI033, which has no value to take. So a picture which always has another
+/// character is refused before anything runs, and the MOVE of other contents stops the run, at every level of the policy. No
+/// number is made of more than 38 characters, and an item after GIVING is moved where it is used.
+#[test]
+fn de_edit_1_with_other_characters_udi033_hrcdrhcdir2k() {
+    let point = cobaltite_rules::unspecified::registry().point("UDI033").unwrap();
+    assert!(point.values.is_empty() && point.unguaranteed.is_none() && point.measured.is_empty());
+    let set = "DE-EDIT\"1\"";
+    let levels = [&[][..], &["refuse"], &["unguaranteed"], &["UDI033=unguaranteed"], &["UDI=measured"]];
+    let always = "as its picture always has a character which is no digit (UDI033 unspecified.directives.de-edit, unknown: ";
+    let mut before = Vec::new();
+    for picture in ["ZZ9.99", "Z,ZZ9", "99/99", "99B99", "+99", "99-", "---9", "99CR", "99DB", "$99", "$$9"] {
+        before.push((format!("01 E PIC {picture}.\n01 N PIC 9(5)."), "MOVE E TO N", format!("moving E with DE-EDIT\"1\", {always}")));
+    }
+    before.push(("01 E PIC 9(38)0.\n01 N PIC 9(5).".into(), "MOVE E TO N", "moving E with DE-EDIT\"1\", as it has more than 38 digits (UDI033 ".into()));
+    before.push(("01 E PIC Z(4).\n01 N PIC 9(5).".into(), "GOBACK GIVING E", "E after GIVING with DE-EDIT\"1\", as it is an edited item (UDI033 ".into()));
+    for levels in levels {
+        for (data, statement, place) in &before {
+            let errors = lowered(&fixed(set, data, &format!("    DISPLAY 'NOT HERE'\n    {statement}")), "MF", &[], levels).map(|_| ()).unwrap_err();
+            let error = errors.iter().find(|e| e.contains(place)).unwrap_or_else(|| panic!("{data} {levels:?}: {errors:?}"));
+            assert!(error.starts_with("not supported: ") && error.ends_with("; no level accepts it)"), "{error}");
+        }
+        // At the MOVE, after what ran before it.
+        let data = "01 E PIC Z(5).\n01 X PIC X(5) VALUE 'KEPT'.\n01 N PIC 9(5) VALUE 7.";
+        let out = shown(lowered(&fixed(set, data, "    MOVE 12345 TO E MOVE E TO N DISPLAY N\n    MOVE 123 TO E MOVE E TO X N\n    DISPLAY 'NOT HERE'"), "MF", &[], levels));
+        let start = "12345\nnot supported: moving E with DE-EDIT\"1\", as its characters are not all digits (UDI033 unspecified.directives.de-edit, unknown: ";
+        assert!(out.starts_with(start) && !out.contains("NOT HERE"), "{levels:?}: {out}");
+    }
+    // An item which is not numeric gets the characters, and with DE-EDIT"2" the picture counts.
+    let data = "01 E PIC ZZ9.99.\n01 X PIC X(6).\n01 N PIC 9(3)V99.";
+    assert_eq!(shown(lowered(&fixed(set, data, "    MOVE 1.5 TO E MOVE E TO X DISPLAY X"), "MF", &[], &[])), "  1.50\n");
+    assert_eq!(shown(lowered(&fixed("DE-EDIT\"2\"", data, "    MOVE 1.5 TO E MOVE E TO N DISPLAY N"), "MF", &[], &[])), "00150\n");
 }
 
 /// More directives of Micro Focus whose behaviour their pages do not tell, which were refused without a point (ledger

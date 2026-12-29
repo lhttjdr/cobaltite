@@ -234,8 +234,8 @@ searched = "HRCDRHCDIR8K (CMPR2) of Visual COBOL"
 name = "unspecified.directives.de-edit"
 class = "unknown"
 scope = "MF"
-what = "how DE-EDIT reads a number when the picture of the sending item is not followed"
-searched = "HRCDRHCDIR2K (DE-EDIT) of Visual COBOL"
+what = "what DE-EDIT\"1\", which ignores the picture of the sending item, moves when its characters are not all digits"
+searched = "HRCDRHCDIR2K (DE-EDIT) of Visual COBOL, whose only example has digits, and HRLHLHPDFA02 (MOVE) (docs/evidence/micro-focus.md#mf-de-edit)"
 
 [UDI034]
 name = "unspecified.directives.fastcall"

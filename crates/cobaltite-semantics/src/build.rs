@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
+use cobaltite_rules::of_dialect::CurrencySign;
 use cobaltite_rules::ImplicitItems;
 
 use crate::assigned::Part;
@@ -120,10 +121,21 @@ fn constant_of_directive(directive: &Rc<Tree>) -> Option<(Rc<Tree>, String)> {
 }
 
 /// Like [`first_below`], but stays out of nested programs.
-fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+pub(crate) fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     unit.children().iter().filter(|c| !is_unit(c)).find_map(|c| {
         if c.is_node_named(name) { Some(c.clone()) } else { part(c, name) }
     })
+}
+
+/// [MF] The name of a program without PROGRAM-ID, if it is the first of its file: "Another way to identify the first source element
+/// defined in a file is with the basename, which is derived from the filename" (HRLHLHPDFX01).
+fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
+    if rules.programs_named_by_file != Some(true) || !unit.has_child("programDefinition") {
+        return None;
+    }
+    let start = unit.start_position()?;
+    let base = std::path::Path::new(start.resource_name()?).file_stem()?;
+    Some(base.to_str()?.to_uppercase())
 }
 
 /// `before`: the programs of the file which come before this one. `assigned`: see [`Program::assigned`].
@@ -145,6 +157,7 @@ fn program(
     let name = part(unit, "identificationDivision")
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")).or_else(|| first_below(&d, "valuetypeName")))
         .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
+        .or_else(|| (parent.is_none() && before.is_empty()).then(|| name_by_file(unit, rules)).flatten())
         .unwrap_or_default();
     let contained = ["classDefinition", "valueTypeDefinition", "interfaceDefinition"];
     let is_object = contained.iter().any(|n| unit.has_child(n))
@@ -183,6 +196,7 @@ fn program(
         flow: Flow::default(),
         uses: Vec::new(),
         calls: Vec::new(),
+        addressed: Vec::new(),
         entries: Vec::new(),
         pending: Vec::new(),
         prototyped: HashMap::new(),
@@ -285,6 +299,13 @@ fn program(
             }
         }
     }
+    let in_header = crate::described::in_header(&p);
+    if !in_header.is_empty() {
+        let (section, file, open, last) = (Section::Linkage, None, Vec::new(), None);
+        let mut builder = DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false };
+        let written = builder.p.items.len();
+        in_header.iter().for_each(|d| builder.described(d, written));
+    }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
         let (section, file, open, last) = (Section::Block, None, Vec::new(), None);
@@ -300,20 +321,21 @@ fn pictures(settings: &Settings) -> PictureSettings {
     let default = PictureSettings::default();
     let numeric_sign = settings.rules.storage.default_sign.map(|s| Sign { leading: s.leading, separate: s.separate });
     // HRLHLHPDF401IMG of Micro Focus, and p. 214 of the Language Reference of Enterprise COBOL 6.4.
-    let family = settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default();
-    let floating_form = matches!(family, "MF" | "IBM");
+    let dialect = settings.rules.dialect();
+    let floating_form = dialect.floating_pictures;
+    let whose = dialect.currency_sign;
     // The sign of the option CURRENCY of IBM, as the CURRENCY SIGN clause has it (see `Program::currency`): a sign in
     // lower case is also the currency string, which editing puts in as it is, as pictures are read in upper case.
     // `CURRENCY('f')` keeps the case of its literal (Programming Guide of 6.4, SC27-8714-03, p. 358).
     let currency_strings = match settings.currency {
-        Some(c) if c.to_ascii_uppercase() != c && family != "GC" => vec![(c, c.to_string())],
+        Some(c) if c.to_ascii_uppercase() != c && whose != CurrencySign::GnuCobol => vec![(c, c.to_string())],
         _ => Vec::new(),
     };
     // [MF] Without CURRENCY-SIGN the currency symbol is `$` alone: "省略値: CURRENCY-SIGN"36" (すなわち "$")"
     // (HRCDRHCDIR2B of Enterprise Developer 2.3); the default of the others, which also takes `\` and `¥`, is not
     // from a page of Micro Focus.
-    let by_default = if family == "MF" { vec!['$'] } else { default.currency.clone() };
-    let currency_rule = (family == "MF").then(|| match settings.currency {
+    let by_default = if whose == CurrencySign::MicroFocus { vec!['$'] } else { default.currency.clone() };
+    let currency_rule = (whose == CurrencySign::MicroFocus).then(|| match settings.currency {
         None => "which is no currency symbol without CURRENCY-SIGN, whose default is \"36\", that is $ (HRCDRHCDIR2B)".to_string(),
         Some(c) => format!("which is no currency symbol with CURRENCY-SIGN\"{}\", that is {c} alone (HRCDRHCDIR2B)", c as u32),
     });
@@ -324,7 +346,7 @@ fn pictures(settings: &Settings) -> PictureSettings {
         currency_strings,
         // For IBM currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of
         // Enterprise COBOL 6.4); see `PictureSettings::currency_case_sensitive`.
-        currency_case_sensitive: family == "IBM",
+        currency_case_sensitive: whose == CurrencySign::Ibm,
         currency_rule,
         ..default
     }
@@ -572,22 +594,22 @@ impl Program {
     fn currency(&mut self, node: &Rc<Tree>, encodings: &FileEncodings) {
         let Some(sign) = first_below(node, "sign").and_then(|c| first_below(&c, "literal")) else { return };
         let symbol = first_below(node, "symbol").and_then(|c| first_below(&c, "literal"));
-        let family = self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
+        let whose = self.settings.rules.dialect().currency_sign;
         let odd = OddDigits::of(&self.settings);
         let value = match currency_literal(&text_of(&sign), &encodings.of(&sign), odd, &self.settings.rules) {
             Ok(v) => v,
             Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign))),
         };
         let checked = match &symbol {
-            None => currency_symbol(&value, &family, false),
-            Some(_) => currency_string(&value, &family, &encodings.of(&sign)),
+            None => currency_symbol(&value, whose, false),
+            Some(_) => currency_string(&value, whose, &encodings.of(&sign)),
         };
         if let Err(why) = checked {
             return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
         }
         let c = match &symbol {
             None => value.chars().next().expect("one character"),
-            Some(l) => match currency_literal(&text_of(l), &encodings.of(l), odd, &self.settings.rules).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
+            Some(l) => match currency_literal(&text_of(l), &encodings.of(l), odd, &self.settings.rules).and_then(|s| currency_symbol(&s, whose, true).map(|_| s)) {
                 Ok(s) => s.chars().next().expect("one character"),
                 Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SYMBOL, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
             },
@@ -604,7 +626,7 @@ impl Program {
         }
         // For IBM "D" and "d" are different currency symbols (p. 129-130), and pictures are read here in
         // upper case.
-        if let Some(&other) = self.pictures.currency.iter().find(|&&s| family == "IBM" && s != c && s.eq_ignore_ascii_case(&c)) {
+        if let Some(&other) = self.pictures.currency.iter().find(|&&s| whose == CurrencySign::Ibm && s != c && s.eq_ignore_ascii_case(&c)) {
             let at = symbol.as_ref().unwrap_or(&sign);
             return self.issue(Certainty::Sure, ids::DATA_CURRENCY_CASE, at, format!(
                 "not supported: the currency symbols \"{other}\" and \"{c}\", which differ only in case (the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4), as pictures are read here in upper case"
@@ -615,7 +637,7 @@ impl Program {
         // also a symbol in lower case without PICTURE SYMBOL, as "f", is put in as it is. cobc 3.2 puts in the
         // symbol instead: "EUR" WITH PICTURE SYMBOL "@" edits 5 as " @5.00" in @@9.99, which GnuCOBOL
         // follows.
-        if value != c.to_ascii_uppercase().to_string() && family != "GC" {
+        if value != c.to_ascii_uppercase().to_string() && whose != CurrencySign::GnuCobol {
             self.pictures.currency_strings.push((c, value));
         }
     }
@@ -1037,9 +1059,32 @@ impl DataBuilder<'_> {
     /// An item of a block. Without a type there is none, as no manual tells what it is then.
     fn block_local(&mut self, node: &Rc<Tree>, name_node: &Rc<Tree>, ty: Option<&Rc<Tree>>, block: Option<usize>, role: LocalRole) {
         let Some(ty) = ty else { return };
+        let item = self.record_of_type(node, name_node, ty);
+        self.p.locals.push(BlockLocal { item, block, role });
+    }
+
+    /// [MF managed COBOL] An item which a header describes: a record of the linkage section, whose place the AS phrase takes
+    /// (HRLHLHDPF602). One which is among the first `written` items, those of the data division, has its record there. An array has
+    /// none, see `Resolver::locals`.
+    fn described(&mut self, d: &crate::described::Described, written: usize) {
+        let record = crate::described::record_of(&self.p.items[..written], d);
+        if d.is_array && record.is_none() {
+            return;
+        }
+        let item = record.unwrap_or_else(|| self.record_of_type(&d.node, &d.name, &d.ty));
+        // The header names it, as USING names a record of the linkage section. In a procedure division `resolve` finds that.
+        if d.name.ancestor("procedureDivision").is_some() {
+            return;
+        }
+        let outcome = Outcome::Resolved(Target { program: self.before.len(), definition: Definition::Item(item) });
+        self.p.references.push(Reference { name: name_of(&d.name), qualifiers: Vec::new(), node: d.name.clone(), outcome });
+    }
+
+    /// A record of the section we are in, described by the name of a type.
+    fn record_of_type(&mut self, node: &Rc<Tree>, name_node: &Rc<Tree>, ty: &Rc<Tree>) -> ItemId {
         let id = self.p.items.len();
         let mut item = self.item(node, 1, Some(name_node.clone()), None);
-        item.section = Section::Block;
+        item.section = self.section;
         let type_name = name_of(ty);
         let typedef = match self.micro_focus_types() {
             true => self.type_of_micro_focus(ty, false, id),
@@ -1058,7 +1103,7 @@ impl DataBuilder<'_> {
             self.p.references.push(Reference { name: type_name, qualifiers: Vec::new(), node: ty.clone(), outcome });
             self.copy(program, source, id);
         }
-        self.p.locals.push(BlockLocal { item: id, block, role });
+        id
     }
 
     fn enter(&mut self, section: Section, node: &Rc<Tree>) {
@@ -1080,6 +1125,14 @@ impl DataBuilder<'_> {
                 "communicationSection" => self.enter(Section::Communication, &c),
                 // [MF OO COBOL] The data of a class or of each of its objects (HRLHLHOOXT05, 06).
                 "objectStorageSection" => self.enter(Section::WorkingStorage, &c),
+                // [MF] "In a single-threaded environment, thread-local storage behaves exactly as working storage"
+                // (HRLHLHPDF304). Not yet for that of a class or a method.
+                "threadLocalStorageSection" if !self.p.is_object && !self.p.node.is_node_named("methodDefinition") => {
+                    self.enter(Section::WorkingStorage, &c);
+                    for clause in all_below(&c, "externalClause") {
+                        self.p.refused.push((clause, "EXTERNAL cannot be given in the THREAD-LOCAL-STORAGE SECTION (HRLHLHPDF304)".into()));
+                    }
+                }
                 "reportSection" | "screenSection" | "threadLocalStorageSection"
                 | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
                 // [MF] An XD of the XML syntax describes its file as an FD does, with the records after it
@@ -1187,7 +1240,7 @@ impl DataBuilder<'_> {
                 picture: picture.map(made_up),
                 usage: Usage::Display,
                 sign: None,
-                occurs: occurs.map(|n| Occurs { min: Some(n), max: Some(n), variable: false }),
+                occurs: occurs.map(|n| Occurs { min: Some(n), max: Some(n), variable: false, unbounded: false }),
                 redefines: None,
                 renames: None,
                 synchronized: false,
@@ -1307,7 +1360,7 @@ impl DataBuilder<'_> {
     /// taken away again, as [`crate::layout::compute`] does it all at the end. Not with a group which is not complete
     /// yet (in `open`), nor for other dialects.
     fn with_lengths_of_items(&mut self, picture: &str) {
-        if !cobaltite_rules::options::is_micro_focus(&self.p.settings.rules) || self.p.settings.acu {
+        if !self.p.settings.rules.dialect().level_78_lengths_and_dates || self.p.settings.acu {
             return;
         }
         let names_items = |c: &Constant| {
@@ -1783,7 +1836,7 @@ impl DataBuilder<'_> {
         let number = || made_up("S9(9)");
         // The precompilers of Micro Focus: OpenESQL, by the option or the directive SQL, and DB2 ECM or OpenESQL for a
         // program in its dialect whose precompiler is not given.
-        let of_micro_focus = self.precompiler.open_esql || self.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
+        let of_micro_focus = self.precompiler.open_esql || self.rules.dialect().open_esql_types;
         let level_of_part = if matches!(self.p.items[id].level, 1 | 2 | 77) { 3 } else { 49 };
         match words {
             [name, ..] | [.., name] if name.ends_with("LOCATOR") => {
@@ -1921,7 +1974,15 @@ impl DataBuilder<'_> {
                 Err(e) => self.p.issue(Certainty::Unsure, ids::DATA_PICTURE, &s, e.to_string()),
             }
         }
-        let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| name_of(&u));
+        // [MF] "The USAGE IS FLOAT-SHORT clause is equivalent to specifying USAGE IS COMPUTATIONAL-1", and FLOAT-LONG to
+        // COMPUTATIONAL-2 (HRLHLHPDF40Q).
+        let has_other_names = self.micro_focus_types();
+        let usage_name = |operand: &Rc<Tree>| match name_of(operand) {
+            u if has_other_names && u == "FLOAT-SHORT" => "COMP-1".to_string(),
+            u if has_other_names && u == "FLOAT-LONG" => "COMP-2".to_string(),
+            u => u,
+        };
+        let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| usage_name(&u));
         let mut own_usage = operand.as_deref().map(Usage::from_text);
         // COMP1"BINARY": neither cobc 3.2 nor Micro Focus looks at the picture. An item without a USAGE has that of the
         // nearest group with one (RM/COBOL Language Reference 12, p. 141), so COMP-1 of a group is the same for the
@@ -1930,7 +1991,7 @@ impl DataBuilder<'_> {
             .find_map(|i| self.p.items[i].node.child_named("usageClause"))
             .filter(|_| operand.is_none())
             .and_then(|c| first_below(&c, "usageOperand"))
-            .map(|u| name_of(&u));
+            .map(|u| usage_name(&u));
         let is_comp_1 = matches!(operand.as_deref().or(of_group.as_deref()), Some("COMP-1" | "COMPUTATIONAL-1"));
         match self.p.settings.rules.storage.comp_1 {
             Some(cobaltite_rules::Comp1::BinaryShort) if is_comp_1 => {
@@ -2016,7 +2077,7 @@ impl DataBuilder<'_> {
                     own_usage = Some(Usage::Binary);
                     picture = Some(made_up("S9(4)"));
                 }
-                (Some("COMP-0" | "COMPUTATIONAL-0"), Some(5)) if level.is_some_and(|l| l < 19) => {
+                (Some("COMP-0" | "COMPUTATIONAL-0"), Some(digits @ 5)) if digits > self.p.settings.rules.dialect().ms_comp_0_digits => {
                     if let Some(c) = clause("usageClause") {
                         self.p.refused.push((c, format!(
                             "not supported: COMP-0 of five digits with MS at level {}, as the books of level 12 do not agree on it: \
@@ -2032,6 +2093,17 @@ impl DataBuilder<'_> {
             }
         }
         let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
+        // [MF] An item without a USAGE in a group with one of a number "may be declared with a PICTURE character-string that
+        // describes an alphabetic, alphanumeric, alphanumeric-edited or numeric-edited data item" (HRLHLHPDF40Q), which is
+        // DISPLAY then. For COMP-5 the same page takes an alphanumeric item of 1 to 8 bytes as a number: that stays.
+        let takes_texts = self.p.settings.rules.texts_in_binary_groups == Some(true) && !self.p.settings.acu;
+        let category = picture.as_ref().map(|p| p.category);
+        let is_no_number = matches!(category, Some(Category::Alphabetic | Category::Alphanumeric | Category::AlphanumericEdited | Category::NumericEdited));
+        let inherited = inherited.filter(|u| match u {
+            Usage::Binary | Usage::Packed => !(takes_texts && is_no_number),
+            Usage::NativeBinary => !(takes_texts && is_no_number && category != Some(Category::Alphanumeric)),
+            _ => true,
+        });
         // HRLHLHPDF40Q: the number of bytes of the group is for its binary items
         // which do not give one.
         if let (Some(Usage::Binary | Usage::NativeBinary), Some(bytes), Some(own)) =
@@ -2083,7 +2155,10 @@ impl DataBuilder<'_> {
             let max = number("max");
             // OCCURS n TIMES DEPENDING ON: from 1; [Fujitsu] OCCURS TO n: from 0 (p. 164 of V12.2).
             let least = if c.child_named("fixed").is_some_and(|f| f.has_child("fromZero")) { 0 } else { 1 };
-            Occurs { min: if variable { number("min").or(max.map(|_| least)) } else { max }, max, variable }
+            let unbounded = c.child_named("fixed").and_then(|f| f.child_named("max")).is_some_and(|m| name_of(&m) == "UNBOUNDED");
+            // Without integer-1 "the default value of 1 is assumed" (HRLHLHPDF40F), also before UNBOUNDED.
+            let default = (max.is_some() || unbounded).then_some(least);
+            Occurs { min: if variable { number("min").or(default) } else { max }, max, variable, unbounded }
         });
         DataItem {
             level,
@@ -2163,8 +2238,7 @@ impl DataBuilder<'_> {
     /// Personal COBOL 1.1, is 268435455. With ACU H"..." is alphanumeric, as in cobaltite-ir.
     fn hexadecimal_number(&self, text: &str) -> Option<u64> {
         let settings = &self.p.settings;
-        let is_micro_focus = settings.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("MF"));
-        if !is_micro_focus || settings.acu {
+        if !settings.rules.dialect().z_and_h_literals || settings.acu {
             return None;
         }
         let quoted = text.strip_prefix(['H', 'h'])?;
@@ -2232,21 +2306,34 @@ impl DataBuilder<'_> {
                 found.push(record);
                 continue;
             }
+            // [MF] "A 66 level entry may rename another 66 level entry" (HRLHLHPDF40L), one before it, in the releases whose
+            // book has that sentence.
+            let is_allowed = self.p.settings.rules.renames_of_renames == Some(true);
             let target = (record + 1..id).find(|&i| {
                 let item = &self.p.items[i];
                 item.name.as_ref() == Some(&name)
-                    && item.level != 66
+                    && (item.level != 66 || is_allowed)
                     && self.p.record_of(i) == record
                     && resolve::qualifies(&self.p.containers(i), &qualifiers)
             });
             if target.is_none() {
                 let certainty = self.certainty();
-                self.p.issue(certainty, ids::DATA_RENAMES, &name_node, format!("{name} is not in this record, so it cannot be renamed"));
+                let is_renaming = |i: ItemId| self.p.items[i].level == 66 && self.p.items[i].name.as_ref() == Some(&name) && self.p.record_of(i) == record;
+                let text = match (record + 1..id).any(is_renaming) {
+                    true => format!("{name} is a level 66 itself, which another one cannot rename here (HRLHLHPDF40L, rule types.renames-of-renames)"),
+                    false => format!("{name} is not in this record, so it cannot be renamed"),
+                };
+                self.p.issue(certainty, ids::DATA_RENAMES, &name_node, text);
             }
             self.resolved(&name_node, name, target);
             found.push(target?);
         }
-        Some((*found.first()?, *found.last()?))
+        // What a level 66 stands for is what it renames.
+        let renamed = |i: ItemId| match self.p.items[i].level {
+            66 => self.p.items[i].renames,
+            _ => Some((i, i)),
+        };
+        Some((renamed(*found.first()?)?.0, renamed(*found.last()?)?.1))
     }
 
     fn resolved(&mut self, node: &Rc<Tree>, name: String, target: Option<ItemId>) {
@@ -2525,20 +2612,20 @@ fn currency_literal(text: &str, encoding: &FileEncoding, odd: OddDigits, rules: 
 /// Why a currency symbol cannot be `value`, without PICTURE SYMBOL (literal-6), or by it
 /// (literal-7). Lower case letters are those in upper case, as for Micro Focus a currency
 /// symbol in lower case is the same as in upper case, and IBM and cobc 3.2 exclude both.
-fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result<(), String> {
+fn currency_symbol(value: &str, whose: CurrencySign, by_picture_symbol: bool) -> Result<(), String> {
     let mut chars = value.chars();
     let (Some(c), None) = (chars.next(), chars.next()) else {
         let how = if by_picture_symbol { "" } else { " without PICTURE SYMBOL" };
         return Err(format!("as it must be one character{how}"));
     };
-    let (letters, specials, page) = match family {
-        "IBM" => ("ABCDEGNPRSUVXZ", "+-,.*/;()\"='", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
-        "GC" => ("ABCDENPRSVXZ", "+-,.*/;()\"='", "as cobc 3.2 refuses it"),
+    let (letters, specials, page) = match whose {
+        CurrencySign::Ibm => ("ABCDEGNPRSUVXZ", "+-,.*/;()\"='", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
+        CurrencySign::GnuCobol => ("ABCDENPRSVXZ", "+-,.*/;()\"='", "as cobc 3.2 refuses it"),
         // C and R are allowed for MF, E, N and G are not, and L only for ANS85.
-        "MF" if by_picture_symbol => ("ABDENPSVXZG", "+-,.*/;()\"=", "HRLHLHPDF205"),
-        "MF" => ("ABDLPSVXZENG", "+-,.*/;()\"=", "HRLHLHPDF205"),
+        CurrencySign::MicroFocus if by_picture_symbol => ("ABDENPSVXZG", "+-,.*/;()\"=", "HRLHLHPDF205"),
+        CurrencySign::MicroFocus => ("ABDLPSVXZENG", "+-,.*/;()\"=", "HRLHLHPDF205"),
         // Symbols of pictures for all of them.
-        _ => ("ABDENPSVXZ", "+-,.*/;()\"=", "as it is a symbol of pictures"),
+        CurrencySign::Other => ("ABDENPSVXZ", "+-,.*/;()\"=", "as it is a symbol of pictures"),
     };
     if c.is_ascii_digit() || c == ' ' || letters.contains(c.to_ascii_uppercase()) || specials.contains(c) {
         let page = if page.starts_with("as ") { page.to_string() } else { format!("by {page}") };
@@ -2587,15 +2674,15 @@ impl FileEncodings<'_> {
 const ENCODING_NOT_GIVEN: &str = "the encoding of the text, which was not read from a file, is not given";
 
 /// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
-fn currency_string(value: &str, family: &str, encoding: &FileEncoding) -> Result<(), String> {
-    let (excluded, page) = match family {
-        "IBM" => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
-        "MF" => ("+-,.*", "HRLHLHPDF205"),
-        "GC" => ("+-,.*", "as cobc 3.2 refuses it"),
-        _ => ("+-.,", "as all of them exclude them"),
+fn currency_string(value: &str, whose: CurrencySign, encoding: &FileEncoding) -> Result<(), String> {
+    let (excluded, page) = match whose {
+        CurrencySign::Ibm => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
+        CurrencySign::MicroFocus => ("+-,.*", "HRLHLHPDF205"),
+        CurrencySign::GnuCobol => ("+-,.*", "as cobc 3.2 refuses it"),
+        CurrencySign::Other => ("+-.,", "as all of them exclude them"),
     };
     let by = |why: String| if page.starts_with("as ") { format!("{why}, {page}") } else { format!("{why}, by {page}") };
-    if value.trim_matches(' ').is_empty() && family != "IBM" {
+    if value.trim_matches(' ').is_empty() && whose != CurrencySign::Ibm {
         return Err(by("as it must have a character which is not a space".into()));
     }
     if value.is_empty() {
@@ -2604,7 +2691,7 @@ fn currency_string(value: &str, family: &str, encoding: &FileEncoding) -> Result
     if let Some(c) = value.chars().find(|c| c.is_ascii_digit() || excluded.contains(*c)) {
         return Err(by(format!("as {c:?} cannot be in it")));
     }
-    if family != "MF" {
+    if whose != CurrencySign::MicroFocus {
         return Ok(());
     }
     // The bytes in the encoding of the source, as many however the source had the character: the NEC and IBM

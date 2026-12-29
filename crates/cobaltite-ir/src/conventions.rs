@@ -158,7 +158,7 @@ impl Lowerer<'_> {
     /// Whether the call convention has bit 10, 1024: that of `named`, the mnemonic name in a CALL or a header, or that of
     /// DEFAULTCALLS where `at` is, the CALL or the header. Without a value that is the convention which the header of the program names (HRCDRHCDIR2M).
     pub(crate) fn has_returning_first(&self, named: Option<&Rc<Tree>>, at: &Tree) -> Result<bool> {
-        if !self.is_micro_focus() {
+        if !self.dialect().call_conventions {
             return named.map_or(Ok(false), |n| unsupported(n));
         }
         let Some(name) = named else {
@@ -192,7 +192,7 @@ impl Lowerer<'_> {
     /// table (GUID-96D1FF11).
     pub(crate) fn check_returned_item(&self, item: &Place, node: &Tree) -> Result<()> {
         let is_other = matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object);
-        if is_other || !self.is_micro_focus() || self.program.settings.mf_dialect == "RM" || self.program.has_first_prototype {
+        if is_other || !self.dialect().call_conventions || self.program.settings.mf_dialect == "RM" || self.program.has_first_prototype {
             return Ok(());
         }
         error(

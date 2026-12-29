@@ -130,22 +130,29 @@ Web searches, 2026-12-26:
 
 ## Hitachi OpenTP1: XATMI and TX
 
-**Not settled.** The pages of XATMI and TX forbid some calls without a status for them, and leave some answers open. These are the points `UTP024` to `UTP029` ([Registered points](../unspecified-behaviour.md#registered-points)).
+**Not settled.** The pages of XATMI and TX forbid some calls without a status for them, and leave some answers open. These are the points `UTP024` to `UTP029` and `UTP032` to `UTP034` ([Registered points](../unspecified-behaviour.md#registered-points)).
 
 - The COBOL reference 3000-3-D55-A0 and -B0, PCBL0017, PCBL0163 to PCBL0188, PCBL0206, PCBL0207 and PCBL0215:
   - `UTP024`: seven pages of TX say that they cannot be used together with `CBLDCTRN`; those of `TXCLOSE` and `TXINFORM` do not. The guide forbids it for the calls of TX as a whole (below). No status is for it.
-  - `UTP025`: table 4-2 does not allow `TXOPEN` in a transaction (PCBL0163), but its page lets it be repeated (PCBL0184).
+  - `UTP025`: table 4-2 does not allow `TXOPEN` in a transaction (PCBL0163), but its page lets it be repeated (PCBL0184). Nor does the table allow it in an MHP, and the page has no status for a wrong context.
+  - `UTP032`: table 4-2 allows `TXBEGIN` in an MHP outside a transaction (PCBL0163), and the page of `TXBEGIN` says that an MHP cannot call it (PCBL0180).
+  - `UTP033`: TRANSACTION-STATE is the state of the current transaction (PCBL0183). `TXROLLBACK` in a branch marks that branch, and does not ask the root branch for the rollback by RPC (PCBL0185); U-ROLL marks the process which calls it (PCBL0145). What another branch gets from `TXINFORM` then is not said, and the example of `TXINFORM` only displays the state.
+  - `UTP034`: the pages of the calls and the tables have no SPP below an MHP. `BEGIN` is for an SPP outside a transaction, and `U-ROLL` "can be called from any transaction branch of the global transaction" (PCBL0139, PCBL0145). Table 4-2 allows `TXBEGIN` in an SPP outside a transaction (PCBL0163). It has no place for `TXROLLBACK` in a branch other than the root, which the page of `TXROLLBACK` allows (PCBL0185).
   - `UTP026`: `LEN` 0 is not to be set for X_OCTET (PCBL0168, PCBL0174), and a service with `void` can be called so (PCBL0017).
   - `UTP027`: appendix A.3 lists `TPSVCSTART` and `TPRETURN` for service programs of `CBLDCRPC` too (PCBL0215); by table 4-2 `TPRETURN` is for service programs of XATMI only.
   - `UTP028`: `TPRETURN` is not to be called in a program which the service program calls (PCBL0174).
   - `UTP029`: `TPEOTYPE` is for an answer of another type; an answer without data has none, and with `TPFAIL` another status is due (PCBL0168).
 - プログラム作成の手引 3000-3-D51-A0: the calls of transaction control of OpenTP1 and those of TX are not to be used together, only one of the two (5.2.3, PROG0197; `UTP024`), where table 5-6 has all nine as calls of TX. The operation of any processing after `tpreturn()` is not guaranteed (5.1.7, PROG0192; `UTP028`). UAPs which `dc_rpc_call` calls can call `tpcall()` (PROG0190).
+  - `UTP032`: the list of the calls allows `tx_begin` in an MHP outside a transaction (PROG0024); table 5-7 allows no call of TX in an MHP (PROG0195), and an MHP cannot control a transaction with calls (PROG0059, PROG0112).
+  - `UTP033`: the root branch is told that a branch can only roll back (PROG0060). Nothing is said of the other branches.
+  - `UTP034`: a contradiction. An SPP whose service an MHP requests with `dc_rpc_call` cannot call the functions which control a transaction (2.3.1, PROG0059; 3.7.1, PROG0112), and one is to make sure that it does not. What a call gives then is not said, nor whether the rule holds for an SPP which that SPP calls. In 3.7.1 it follows the rule for the service functions of an MHP; the main function of an MHP can begin a transaction and take synchronisation points between `dc_rpc_open` and `dc_mcf_mainloop` and between that and `dc_rpc_close` (3.7.1 (5), PROG0112, p. 213 of the PDF), so an SPP which the main function calls is not meant. PROG0059 explains the calls as those which begin a transaction or take a synchronisation point.
 - システム定義 3000-3-D52-E0 and -D0: service functions of a server with `server_type` "betran" cannot use the functions of XATMI (DEFI0138).
 - C言語編 3000-3-D54-B0, `tpcall` (PRGC0174), `tpacall` (PRGC0171), `tpreturn` (PRGC0182), `tpsend` (PRGC0183) and `tx_open`: the same rules, and no result for breaking them. The English COBOL reference 3000-3-D55-30(E): the same rule for `LEN`.
 - X/Open: The TX Specification (C504), whose table 7-1 allows `tx_open` in a transaction, and The XATMI Specification (C506), on pubs.opengroup.org (9694999599 and 9694999399): the wording which the pages translate, and no answer to these points. They are not in `reference/`.
 
 **Settled, where the pages disagree:**
 
+- The calls of TX and `TPCALL` in an MHP. Table 4-2 has no place for them, but for `TXBEGIN` (PCBL0163), and gives no status. The page of each has TX-PROTOCOL-ERROR for a call in a wrong context (PCBL0180 to PCBL0188, not `TXOPEN`), and `TPCALL` has TPEPROTO (PCBL0168). Chapter 7 of the TX Specification has TX_PROTOCOL_ERROR for every call which the state does not allow.
 - The transaction attribute. Note 4 of table 4-2 asks for `atomic_update=Y` in a UAP which calls `TXBEGIN`, `TXCOMMIT`, `TXROLLBACK` or a call which sets something (PCBL0163). The guide says that a transaction can be started whatever `atomic_update` is, if `TXOPEN` was called (5.2.2, PROG0196). The guide is followed, as it tells the case with `TXOPEN` and without it apart.
 - A type which the service does not take, with `TPNOTRAN`. Note 4 of `TPCALL` makes the transaction only roll back, without an exception (PCBL0168). The text of `TPNOTRAN` leaves the transaction alone when a service which was started fails; here none is started. So the note is followed.
 - `trn_expiration_time` has to be another value than 0 for XATMI (5.1.5, PROG0190), though the operand can be 0. The description cannot have 0 with `xatmi-services`.
@@ -155,6 +162,16 @@ Web searches, 2026-12-27:
 - Yahoo! JAPAN: "OpenTP1 tx_open トランザクション内 dc_trn_begin 併用 エラー", "OpenTP1 CBLDCTRN TXBEGIN 併用できません 動作", "OpenTP1 tpcall X_OCTET 長さ 0 TPEINVAL", "OpenTP1 TPRETURN サブプログラム 呼び出し TPSVCSTART betran", "OpenTP1 tpreturn 後の処理 保証しません サービス関数 xatmi_cbl", "OpenTP1 tpcall TPNOCHANGE TPEOTYPE 応答 データ部なし", "OpenTP1 XATMI COBOL TPCALL TPRETURN TPSVCSTART example", "XATMI tpcall TPNOCHANGE NULL reply TPEOTYPE", "OpenTP1 tx_open tx_begin dc_trn_begin 日立 事务 混用 错误".
 - Google, DuckDuckGo and Bing: "OpenTP1 XATMI tpreturn TPSVCSTART betran server_type".
 - The hits are the pages above, their older editions as PDFs on tmphero.org, manualzz.com and scribd.com, and pages of other products (Tuxedo, Enduro/X, Fuxedo). None settles a point.
+
+Web searches, 2026-12-29, for TX in an MHP and the state in another branch:
+
+- Yahoo! JAPAN: "OpenTP1 TXINFORM TRANSACTION-STATE TX-ROLLBACK-ONLY トランザクションブランチ", "OpenTP1 tx_info transaction_state rollback_only 非ルートブランチ", "OpenTP1 MHP TXBEGIN TX-PROTOCOL-ERROR", "OpenTP1 MHP tx_rollback 呼び出せません TX_PROTOCOL_ERROR", "tx_info transaction_state TX_ROLLBACK_ONLY subordinate branch new branch global transaction", "OpenTP1 tx_info 事务分支 回滚 状态 TX_ROLLBACK_ONLY". Bing gave nothing usable, DuckDuckGo a captcha, which was not bypassed. Google was not asked.
+- Opened: the pages above and their older editions, `tx_info` of the C reference (PRGC0193), and the commands which show transactions (OPER0356). None settles a point.
+
+Web searches, 2026-12-29, for transaction control in an SPP below an MHP:
+
+- Yahoo! JAPAN: "OpenTP1 MHP SPP サービス要求 トランザクション制御 関数 呼び出せません", "OpenTP1 MHP から呼び出された SPP CBLDCTRN U-ROLL ロールバック", "OpenTP1 MHP dc_rpc_call SPP dc_trn_begin エラー リターン".
+- Opened: PROG0059 and PROG0112, 3000-3-D51-50 (PROG0101), which has the same sentence, and PROG0114, 3000-3-D51-80 (PROG0026), 3000-3-D54-50 (PRGC0028) and 3000-3-D54-B0 (PRGC0029, PRGC0122), which say nothing of it. No page gives a result for the call.
 
 <a id="hitachi-opentp1-mcf-points"></a>
 
@@ -2284,6 +2301,21 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 | Hitachi COBOL2002 | 3021-3-602-50, 21.8 | EC-BOUND-ODO, a fatal exception, for a value outside the range |
 | GnuCOBOL 3.2 | measured with `PROBE68` and eight values of `-std` | Not checked: 1 of `2 TO 5` moves one character, 0 none, and 6 reads behind the table. With `-debug` the run ends |
 
+<a id="mf-unbounded-receiver"></a>
+## OCCURS UNBOUNDED: the length of a receiver with the number of occurrences in it
+
+Result: IBM tells it, the actual length. Micro Focus does not tell it: its general rule gives the maximum length, and such a table has none. It is the point `URR069` for Micro Focus.
+
+| Source | Place | What it says |
+| --- | --- | --- |
+| Micro Focus | HRLHLHPDF40F (Visual COBOL 3.0 to 11.0) | A receiver with the object inside has its maximum length; nothing on UNBOUNDED there |
+| Micro Focus | GUID-4336DCA4 (OCCURS, format 2), GUID-EE81BF4C (ALLOCATE), GUID-B0078DBA (JSON PARSE) | UNBOUNDED in the syntax, and what is not allowed with such a group; nothing on its length as a receiver |
+| IBM | Enterprise COBOL 6.5 Language Reference, pp. 208–210; Programming Guide, pp. 94–96 | For an unbounded group the actual length is used |
+| GnuCOBOL 3.2 | measured with `default`, `ibm` and `mf` | Writes as far as the sender goes, also over what is behind the storage |
+
+- `umc1742952254256` of Visual COBOL 12.0 has the same general rules as HRLHLHPDF40F: the group can be named wherever a group can, but for the places above, and the length of a receiver is not told.
+- Web, in English, Japanese and Chinese (WebSearch and WebFetch, no browser): the OCCURS pages of other Micro Focus versions, pages of IBM and Software AG (`ALLOCATE` for EntireX), a patch of GnuCOBOL. No Micro Focus example with UNBOUNDED; the sample programs in `reference/` have none either.
+
 ## ACUCOBOL-GT: H"nn" after GIVING
 
 `H"nn"` is a nonnumeric literal in ACUCOBOL-GT, so it is not allowed after `GIVING` or `RETURNING`, and strict mode is right to report it. The numeric hexadecimal literal is `H#nn` or `X#nn`, which is allowed there.
@@ -2334,3 +2366,19 @@ Searched, local only:
 
 - the pages of CALL and CANCEL and of FOLD-CALL-NAME (HRLHLHPDF804, HRLHLHPDF805, HRCDRHCDIR3F of Visual COBOL 11.0);
 - chapters prcall, prwrit and prprep of Server Express 4.0 SP2, and the chapters on library routines of Server Express 2.0 and Object COBOL 4.1, for the order of the search, precedence and equal names.
+
+<a id="state-before-length"></a>
+
+## A record of a wrong length for a file which is not open for the statement
+
+Question: which status has a `WRITE` or `REWRITE` for which the file is not open, or which has no `READ` before it, if the length of the record is wrong too: 48, 49 or 43, or 44?
+
+Result: no manual of IBM or Micro Focus tells it, so it is the point `UFI056` for every dialect but GnuCOBOL. For GnuCOBOL it is 48, 49 or 43.
+
+- ANSI X3.23-1985 (FIPS PUB 21-2), I-O status of sequential, relative and indexed files (pp. VII-3, VIII-3 and IX-3; also XVII-90, the elements which the implementor defines): "If more than one value applies, the implementor determines which of the applicable values to place in the I-O status."
+- ISO/IEC FCD 1989 of 2010, 9.1.12: the same sentence. Its general rules have the state of the file first (`WRITE`, 14.9.47, 48 in rule 1 and 44 in rule 15; `REWRITE`, 14.9.33, 49 in rule 2, 43 in rule 4 and 44 in rules 16 and 19), which is why `unguaranteed` does so.
+- IBM: Enterprise COBOL 6.4 Language Reference, "the associated sequential file must be open in OUTPUT or EXTEND mode" when `WRITE` is executed (p. 471), I-O mode for `REWRITE` (p. 432); table 34 (p. 302) has a condition for each status, and no order.
+- Micro Focus, Enterprise Developer 2.1: the file "must be open" in the mode "at the time of the execution of this statement" (HRLHLHPDFC0E for `WRITE`, HRLHLHPDFB05 for `REWRITE`, which asks for the successful `READ` next); HRLHLPDF613U908 has a condition for each status, and no order. So has `fhscod` of Server Express 4.0 (Japanese).
+- Measured with cobc 3.2, for sequential and relative files: 48, 49 and 43.
+- Examples: those of the pages named here check no status of such a record.
+- The web, in English, Japanese and Chinese, with the statuses, the statements and "record length", "not open", "order" and "precedence", also with `site:` for ibm.com, docs.rocketsoftware.com and amc.rocketsoftware.co.jp: Google and Yahoo! JAPAN answered, Bing gave pages about COBOL in general, DuckDuckGo gave nothing. Read: APAR PQ29656 of IBM (48 for 44 at a `WRITE` to a VSAM file which was open; a defect, and one state only), simotime.com/vsmfsk01.htm, ibmmainframes.com and konkomaji.com (one condition for each status).

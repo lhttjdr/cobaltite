@@ -110,3 +110,42 @@ It shows:
 ```text
 AB12C3044321
 ```
+
+<a id="names-of-functions"></a>
+
+## A name of the program which is that of a function
+
+**A program with `FUNCTION ALL INTRINSIC` in its `REPOSITORY` paragraph is refused if it gives one of its own names, as that of an item, a condition, an index, a constant, a procedure, a file, a mnemonic name or an alphabet, the name of an intrinsic function.** The same holds for a function which the paragraph names with `INTRINSIC`. The page forbids it (HRLHLHPDF206).
+
+- Affected: programs of Micro Focus with such a paragraph and such a name, from Net Express 3.1 and Server Express 2.0 on. In the versions before, the paragraph has no functions.
+- Only the functions which Micro Focus has at the version set count: `CURRENCY-SYMBOL` and `SUBSTITUTE` are free, and `ULENGTH` is free before level 18. For level 13 it is not known whether it has `BOOLEAN-OF-INTEGER` and `INTEGER-OF-BOOLEAN`, so these two names are refused there with a message which says so.
+- A program contained in the one with the paragraph is affected too.
+- Other programs are not affected: without the paragraph `RANGE` is a name as any other.
+
+This program is refused before anything runs:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RANGES.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           FUNCTION ALL INTRINSIC.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RANGE PIC 9(3) VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY RANGE
+           GOBACK.
+```
+
+```text
+RANGE cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)
+```
+
+Give the item another name, or name only the functions which the program uses without the word `FUNCTION`. With this paragraph it shows `007`:
+
+```cobol
+       REPOSITORY.
+           FUNCTION UPPER-CASE INTRINSIC.
+```

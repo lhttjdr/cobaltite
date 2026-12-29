@@ -18,6 +18,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 | `three_ways/corpus.rs` | Finds the programs in the text of the tests |
 | `three_ways/ways.rs` | Runs one program in the three ways, in process and with the real commands |
 | `three_ways/selection.rs` | Which programs `COBALTITE_THREE_WAYS` names |
+| `three_ways/results.rs`, `three_ways/results.tsv` | What `run` did with each program when the list was made (section 5) |
 | `three_ways/generated.rs` | Statements times kinds of operands, from a fixed seed |
 | `three_ways/not_yet.tsv` | What compiled programs and Java refuse and `run` does, with the reason |
 | `three_ways/messages.tsv` | Messages whose words are not the same where all else is, with the reason |
@@ -25,9 +26,9 @@ It takes all dialects which the tests name. It leaves to other tests:
 
 ## 3. Data
 
-- A program is its sources (the first one is started) and a dialect. Its id is `<file>::<test>#<hash>`, the hash being of the dialect and the sources: a changed program is a new one, and a moved line is not.
+- A program is its sources (the first one is started) and a dialect. Where the first one is called by another one, one which nobody calls is put before it: `run` starts the first source, and Java has a `main` only for a program which no other one calls (`the_program_which_nobody_calls_starts`). Its id is `<file>::<test>#<hash>`, the hash being of the dialect and the sources: a changed program is a new one, and a moved line is not.
 - An outcome has what differs for each way, the refusals of each way, and why the program was left out, if it was. What differs is one of: `status`, `out`, `errors`, `files` or several of them (`java status+out`), `panics`, `no end`, `not made`, `not made in time`, `java takes what run refuses`; and of `run` itself `run panics`, `run no end`, `run not the same twice`.
-- A line of `not_yet.tsv` has the way, a part of the message, the reason; where many messages have that part, also the number of programs.
+- A line of `not_yet.tsv` has the way, a part of the message, the reason. It can have the number of its programs, which a run of all programs then checks; no line has it, as each new test would change it.
 - A line of `differences.tsv` has what differs, an id, the cause; the id can end with `*`. It is for just that difference: one which comes later, such as a panic, is a new one.
 
 ## 4. Steps
@@ -59,29 +60,84 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 - The programs of the case tables run only when they are selected, as their own tests run them in the three ways. What that test knows is no finding: a way which the case marks (`java no`), and the words of messages.
 - The last line says `<n> of <m> programs, not a whole run`.
 
-## 5. Decisions
+## 5. Whose result a change altered
+
+The test `results_of_run` runs all programs only with `run` and tells each one whose result is not that of `three_ways/results.tsv`. So a change for one dialect which alters another is seen, whoever thought of it.
+
+- **Which programs**: those of the tests, the generated ones each alone, and those of the case tables, each once for each dialect.
+- **The result** is the exit status and six hexadecimal digits each for the output, the messages and the files, or `refused` with those of the messages, `panics`, `no-end`. The key is the hash in the id of the program: a changed program is a new one, and only told as new.
+- **The same on each day and machine**: the clock of the program stands at 2024-12-25 13:14:15, which is also the date of compilation, and the names of folders are taken out. A program which came to no end, or only once of two times, runs once more before it is told, as that can be the load of the machine.
+- **A program which is not the same twice** is told as changed and keeps its old line, as a defect can have made it so. Only a line `varies - - - <why>`, written by hand, says that it may; then it is not compared. How many do so is in the summary, and a new program which varies gets no line.
+- **A program which does not run any more**, as the rules of its dialect do not load, is told as changed. The programs left out are counted by reason and dialect.
+- **When**: with `COBALTITE_RUN_RESULTS=1`, which takes about 100 seconds for all programs, or for a part (`COBALTITE_THREE_WAYS`); and in the full test. `tools/dev/precheck.sh` runs it, always as a whole, where a file changed on which `run` depends: not for Java, the native back end, lint, graph and the applications.
+- **Not in it**: programs with EXEC SQL, CICS or DL/I. What a change does to them only their own tests see.
+
+### What fails
+
+The test itself does not, as a change can be meant. `tools/dev/precheck.py results <base>`, a step of `precheck.sh`, reads what the test wrote and fails
+
+- unless each change is told by a commit since the one which made the list, in a line `Changed-results: <name>, …: <why, or the page of the guide>`. A name is whole: a dialect with all its versions (`MF`) or one version, a file, or a test, with or without the folders before it.
+- for a line without a reason in a commit of the branch. One of an earlier commit cannot be corrected any more, and counts.
+- when the test did not come to its end, or ran a part.
+- when a commit of the branch makes the list anew, as it would tell nobody then. Only with the option `--batch` is the commit of a batch taken: it changes nothing but the list and has the line `Results-of-batch: <batch>`. It is always shown. A branch takes a list back with `git checkout <base> -- <list>`; what it told before still counts.
+- for a line `varies` added since the base, unless a commit of the branch tells it: `Changed-results: <key of the line>: <why>`. It is always shown, as the program is not compared any more.
+
+`precheck.py text` fails for the last two as well, without a run.
+
+What is told is shown with its commit. Below a dialect, and below a name which only a commit before the branch told, stand the programs: they can have changed again.
+
+### The batch
+
+Two branches can change together what neither does alone. So the merged tree is judged before the list is replaced, with `main` or whatever the batch was cut from as its base:
+
+```
+COBALTITE_RUN_RESULTS=1 cargo test --locked -p cobaltite-cli --test three_ways results_of_run -- --exact --nocapture > results.log 2>&1
+python3 tools/dev/precheck.py results main < results.log
+```
+
+The full test has run the first command already; what it wrote for `three_ways` serves the second one, which needs no cargo. What it names is a defect of the merge, or is told in a further commit.
+
+Branches from before this check have no lines `Changed-results:`, so what they meant comes out as untold. For a batch with such branches:
+
+1. `precheck.py results main --old-branches` only shows the untold changes. It still fails for a run without its end or of a part, a line without a reason, and a list or a line `varies` which a branch made.
+2. Read what it shows program by program, and give each change to the task which made it. One which belongs to none is a defect of the merge.
+3. Tell them in one commit, by file or test and with the reason. A dialect alone (`MF`) would cover also what nobody looked at.
+4. Run `precheck.py results main` without the option. It has to pass before the list is replaced.
+
+If code is corrected after the full test, `results_of_run` runs again and is judged again, and the list comes from that run. When it passes and the full test is green, the new list, `target/tmp/run-results.tsv` of that test, is committed; `--batch` is given to a check of the tree from then on:
+
+```
+cp <target>/tmp/run-results.tsv apps/cobaltite-cli/tests/three_ways/results.tsv
+git commit -m "Results of run after batch <n>" -m "Results-of-batch: <n>" -- apps/cobaltite-cli/tests/three_ways/results.tsv
+```
+
+Commits of a branch from before the list count after its merge. If two sides have made the list, either is taken and it is made anew.
+
+## 6. Decisions
 
 - Programs are found in the text of the tests, not registered: a list would lack the programs of the next test.
 - Workers, not the commands: the grammars take about three quarters of the time of a command.
 - The note on rules which are only assumed is not compared: `cobaltite java` tells it when it translates, not when the program runs.
 - A difference is never in `not_yet.tsv`. `differences.tsv` is a list of defects, but for the lines which say that it is none.
 - A cause which begins with `sometimes: ` is for two processes whose order nobody decides, or for a program which shows the time; such a line stays when nothing differs.
-
 - A panic, a signal and a stack without room are a difference in each way, also when all three have them. They are told by the words of Rust and of the JVM, as a COBOL program can end with any status.
 - Only what is known before a program runs leaves it out: EXEC SQL, CICS or DL/I, and versions whose storage rules are not known. All else needs a line.
 - An end of `cobaltite compile` or `cobaltite java` with the status 1 is a refusal, whatever its words, and one without a message is a difference.
 - A position in a message of compiled programs or Java is that of `run` or missing. Another one is a difference.
 - A process ends with the thread which started it (`PR_SET_PDEATHSIG`), and a program and what it starts have 60 seconds of a processor at most (`RLIMIT_CPU`): an interrupted run leaves no program without an end. A run holds a lock in its folder; the next run removes the folders whose lock is free.
 
-## 6. Refusals
+## 7. Refusals
 
 None of its own. A program which `run` refuses before it starts is only asked whether Java takes it: that is a difference.
 
-## 7. Known limits
+## 8. Known limits
 
 - Programs whose file is a pipe to a command: the command runs beside the program, so what they show can differ from one run to the next. They run, but only a panic, no end or a program which is not made fails for them; they are counted. The tests of pipes have their expected results.
 - A test whose programs come from what the text does not tell (a file read at run time, a value from another crate) gives none. A test which goes beyond the limit of steps gives those found until then. Both are counted and named in the summary, the first together with the tests which have no COBOL program.
-- A program which is not the same twice, as it shows the time, is not compared further.
+- A program which is not the same twice, as it shows the time, is not compared further: what else it shows is unchecked in compiled programs and Java.
+- A program which has no end in `run` (`run no end`) is neither compiled nor translated to Java.
+- A line of `not_yet.tsv` with few words, such as that for `SORT`, takes a new refusal with the same words without telling it. `refused.tsv` of a run has the numbers.
 - A refusal which only a source of 20 snippets has is not told; its snippets are compared alone.
 - Versions of a dialect whose storage rules are not known are left out, and counted.
+- `results.tsv` tells that a result is another one, not what it was: the older commit has to be run for that. It has only what a program of the tests does, in the terms of `run`; what differs in another way is in `three_ways`.
 - Linux only, as the workers fork.

@@ -166,7 +166,7 @@ impl SqlInclude {
             let d = line.pop_front().unwrap();
             // COPYEXT, which changes the order of the extensions after it.
             if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {
-                if let Some(directive) = as_directive(t).filter(|_| dialect.name == "MF") {
+                if let Some(directive) = as_directive(t).filter(|_| dialect.follows_directives_in_source()) {
                     self.dialect = Some(dialect.with_directives([directive]));
                 }
             }

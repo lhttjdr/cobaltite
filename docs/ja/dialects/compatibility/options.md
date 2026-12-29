@@ -129,7 +129,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `CURRENT-DATE` | HRCDRHCDIR2C | 値なし、`"DDMMYY"` |
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
 | `DBCS` | HRCDRHCDIR2I | 値なし |
-| `DE-EDIT` | HRCDRHCDIR2K | 値なし、`"1"`、`"3"` |
+| `DE-EDIT` | HRCDRHCDIR2K | 値なし、`"1"` と `"2"` 以外の値。`"1"` で内容がすべて数字ではない場合（[option-effects.md](option-effects.md)） |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `"0"` と `"1024"` 以外のすべての数。2.1 より前の `"1024"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"20"`、`"22"` 以上、2.2 Update 2 より前と、ファイルに `FILE STATUS` があるときの `"21"`（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)） |

@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::Colons;
 
 use crate::assigned::Part;
 use crate::syntax::*;
@@ -96,7 +97,9 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), unknown_dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
+        let arrays: HashSet<String> =
+            crate::described::in_header(&model.programs[id]).iter().filter(|d| d.is_array && crate::described::record_of(items, d).is_none()).map(|d| name_of(&d.name)).collect();
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: arrays.clone(), arrays, visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), unknown_dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
         r.walk(&unit, Place::default());
         let (references, issues, dereferences, unknown) = (r.references, r.issues, r.dereferences, r.unknown_dereferences);
         let p = &mut model.programs[id];
@@ -156,6 +159,9 @@ struct Resolver<'a> {
     /// The parameters and the returned item of the parameterized section we are in, which its
     /// header declares (GUID-5F718DAC of Visual COBOL 9.0). Their types are not known here.
     locals: HashSet<String>,
+    /// The arrays of managed COBOL which the header of the unit describes, known in all of it as `locals`: they have no item,
+    /// as a table of locals has none.
+    arrays: HashSet<String>,
     /// The items of these which the current blocks declare: their records, see [`BlockLocal`].
     visible: HashSet<ItemId>,
     references: Vec<Reference>,
@@ -275,7 +281,7 @@ impl Resolver<'_> {
                 "section" | "declarativeSection" => {
                     place.section = self.program().procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c));
                     let header = c.child_named("sectionParameters");
-                    let own = header.iter().flat_map(|h| all_below(h, "dataName")).map(|n| name_of(&n)).collect();
+                    let own = header.iter().flat_map(|h| all_below(h, "dataName")).map(|n| name_of(&n)).chain(self.arrays.iter().cloned()).collect();
                     let p = &self.model.programs[self.id];
                     let header_items = p.locals.iter().filter(|l| l.block.is_some() && l.block == place.section);
                     let header_items = header_items.filter(|l| !matches!(l.role, LocalRole::Declared { .. })).map(|l| l.item).collect();
@@ -440,7 +446,7 @@ impl Resolver<'_> {
         }
         // [Fujitsu] `::` is only the in-line method invocation, of an object, a class or an enum
         // (12.3.4.2, p. 572 of NetCOBOL V12.2): never a qualification, so it is not read as one.
-        if !pointer && self.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("FUJITSU")) {
+        if !pointer && self.rules.dialect().colons == Colons::InLineMethods {
             let text = format!(
                 "not supported: {}, an in-line method invocation (12.3.4.2, p. 572 of NetCOBOL V12.2), as what is before :: is no object reference",
                 text_of(node)
@@ -479,7 +485,7 @@ impl Resolver<'_> {
     /// does with the marks of `pointerDereference`.
     fn dereference_level(&mut self, node: &Rc<Tree>) {
         let text = text_of(node);
-        if self.rules.level_of_micro_focus().is_some_and(|l| l < 23) {
+        if matches!(self.rules.dialect().colons, Colons::None | Colons::Names) {
             let text = format!("{text}: pointer dereferencing came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)");
             self.issues.push(Issue { id: ids::DEREFERENCE_LEVEL, certainty: Certainty::Sure, text, node: node.clone() });
         }
@@ -764,10 +770,9 @@ impl Resolver<'_> {
             return false;
         }
         let text = text_of(node);
-        let level = self.rules.level_of_micro_focus();
         // A reference modification alone is that of format 5 without subscripts.
         let has_subscripts = names.iter().any(|(_, s)| !s.is_empty());
-        if has_subscripts && level.is_some_and(|l| l < 23) {
+        if has_subscripts && matches!(self.rules.dialect().colons, Colons::None | Colons::Names) {
             let text = format!(
                 "{text}: qualification with :: and subscripts came with 10.0, level 23 (Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0; format 5 of 9.0, GUID-CC7AE3C9, has no subscripts)"
             );
@@ -865,9 +870,9 @@ impl Resolver<'_> {
         true
     }
 
-    /// Whether a program is a method, a property or an iterator of a class.
+    /// Whether a program is a method, a property, an iterator or an operator of a class.
     fn is_of_member(&self, id: ProgramId) -> bool {
-        ["methodDefinition", "propertyDefinition", "iteratorDefinition"].iter().any(|n| self.model.programs[id].node.is_node_named(n))
+        ["methodDefinition", "propertyDefinition", "iteratorDefinition", "operatorDefinition"].iter().any(|n| self.model.programs[id].node.is_node_named(n))
     }
 
     /// Whether a method or property has the name: one of the class, in it or in its CLASS-OBJECT or FACTORY paragraph, also

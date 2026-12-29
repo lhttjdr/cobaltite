@@ -1,0 +1,19 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LINAGE-WRONG.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT P ASSIGN TO "PAGES".
+       DATA DIVISION.
+       FILE SECTION.
+      * Neither has a value: LINAGE is read first (HRLHLHPDF40E).
+       FD P LINAGE IS LN LINES WITH FOOTING AT FT.
+       01 LINE-OUT PIC X(10).
+       WORKING-STORAGE SECTION.
+       01 LN PIC 99.
+       01 FT PIC 99.
+       PROCEDURE DIVISION.
+           DISPLAY "IN".
+           OPEN OUTPUT P.
+           DISPLAY "NOT HERE".
+           STOP RUN.

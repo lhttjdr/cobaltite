@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::{PictureSymbol, Trim};
 use cobaltite_semantics::{Definition, Target};
 use cobaltite_runtime::{Decimal, Elementary, Number, Repr, Zone, MAX_DIGITS};
 
@@ -33,313 +34,6 @@ const OF_NUMBERS: &[&str] = &[
     "MIDRANGE", "MIN", "MOD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "SECONDS-PAST-MIDNIGHT", "SIGN",
     "STANDARD-DEVIATION", "SUM", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "VARIANCE", "YEAR-TO-YYYY",
 ];
-
-/// The intrinsic functions of each version of Enterprise COBOL, oldest first, as the grammars name
-/// the versions: those which came and those which went with it. Each list is that of the chapters
-/// of the part "Intrinsic functions" of its Language Reference, by its contents and its "Table of
-/// functions". What a PTF added counts as there from the start of its version, as the manual of
-/// that version has it.
-const OF_IBM: &[(&str, &[&str], &[&str])] = &[
-    // SC23-8528-01, Chapter 22, "Function definitions" pp. 512-549, Table 56 on p. 513.
-    // DATEVAL, UNDATE and YEARWINDOW are of the millennium language extensions.
-    (
-        "4.2",
-        &[
-            "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD", "DATEVAL",
-            "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "DISPLAY-OF", "FACTORIAL", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY",
-            "INTEGER-PART", "LENGTH", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD",
-            "NATIONAL-OF", "NUMVAL", "NUMVAL-C", "ORD", "ORD-MAX", "ORD-MIN", "PRESENT-VALUE", "RANDOM", "RANGE", "REM",
-            "REVERSE", "SIN", "SQRT", "STANDARD-DEVIATION", "SUM", "TAN", "UNDATE", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED",
-            "YEAR-TO-YYYY", "YEARWINDOW",
-        ],
-        &[],
-    ),
-    // No Language Reference of 5.1 was found. The Migration Guide of 6.4 (GC27-8715-03), "Changes in
-    // IBM Enterprise COBOL for z/OS 5.1" on p. xlviii, names the six functions it added and the three
-    // it removed; the Language Reference of 5.2 has the same list.
-    (
-        "5.1",
-        &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"],
-        &["DATEVAL", "UNDATE", "YEARWINDOW"],
-    ),
-    // SC14-7381-03, "Function definitions" from p. 496, Table 51 on p. 497.
-    ("5.2", &[], &[]),
-    // SC27-8713-00, "Function definitions" from p. 435, Table 51 on p. 435.
-    ("6.1", &["UUID4"], &[]),
-    // SC27-8713-01, "Function definitions" from p. 455, Table 53 on p. 455.
-    (
-        "6.2",
-        &[
-            "ABS", "BIT-OF", "BIT-TO-CHAR", "BYTE-LENGTH", "E", "EXP", "EXP10", "HEX-OF", "HEX-TO-CHAR", "NUMVAL-F", "PI", "SIGN",
-            "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "TRIM",
-        ],
-        &[],
-    ),
-    // SC27-8713-02, "Function definitions" from p. 481, Table 58 on p. 482.
-    (
-        "6.3",
-        &[
-            "COMBINED-DATETIME", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME", "FORMATTED-TIME",
-            "INTEGER-OF-FORMATTED-DATE", "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT", "TEST-DATE-YYYYMMDD",
-            "TEST-DAY-YYYYDDD", "TEST-FORMATTED-DATETIME",
-        ],
-        &[],
-    ),
-    // SC27-8713-03, Chapters 31 to 112 after "Function definitions" on p. 509, Table 59 on p. 509.
-    ("6.4", &["CONTENT-OF"], &[]),
-];
-
-/// Whether a version of Enterprise COBOL has a function, the latest without one; `None` if
-/// that version is not in [`OF_IBM`], whose functions are then not known.
-fn ibm_has(version: Option<&str>, name: &str) -> Option<bool> {
-    let last = OF_IBM.len() - 1;
-    let at = match version {
-        None => last,
-        Some(v) => OF_IBM.iter().position(|(x, ..)| *x == v)?,
-    };
-    let mut has = false;
-    for (_, added, removed) in &OF_IBM[..=at] {
-        has = (has || added.contains(&name)) && !removed.contains(&name);
-    }
-    Some(has)
-}
-
-/// The intrinsic functions of Micro Focus by the level of `MFLEVEL` (the versions of the grammars),
-/// oldest first: those which came with it. A level has those of the latest level here at or below
-/// it. Each list is that of the Language Reference: the chapters "The ... Function" of `lrpdf7.htm`
-/// in the older books, the table "関数の定義" (`HRLHLHPDF795`) with the pages under it in the newer.
-/// Where products of one level differ, the level has the functions of all of them.
-const OF_MF: &[(u8, &[&str])] = &[
-    // Below level 7 there are none: FUNCTION is a new reserved word "when using MF(7)" (CBL-CMPT.DOC of
-    // Microsoft COBOL 4.5; lrares.htm).
-    (1, &[]),
-    // Level 7, Microsoft COBOL 4.5 ("MF(7)", README.DOC of its first disk), has the functions of the
-    // 1989 Addendum, "fully supported in Microsoft COBOL 4.5" (ibid., "Intrinsic Functions"). Level 8,
-    // the default of the help of Microsoft COBOL 5.0 ("MF "8"", topic MF of cobol2.hlp), has the same
-    // 42: the table of the topic "Intrinsic Functions" (functions) of cobol1.hlp. So has level 9
-    // (COBOL 3.1, COBOL Workbench 3.1): the Language Reference of Micro Focus COBOL which HP reprinted
-    // for MPE/iX 5.0 ("Copyright (c) 1978-1994 Micro Focus", 3kranger.com doc3k BB243390047.15064),
-    // a book of level 10 (MF(10) on its page 81; TYPEDEF, which came with MF(10) at V3.2 by the
-    // change notes of COBOL 4.0.5, on page 33), with the DBCS and NCHAR items of V3.1, has these 42
-    // and no other (pages 47 to 49, "For ANS85: Intrinsic Functions"); a level has no function
-    // which a later product of the same line does not have.
-    (7, OF_1989),
-    // Object COBOL 4.1, whose default is MF"10" (cyadir; section 11.9 of lrpdf7.htm), has 53. The
-    // book of HP above, of the same level, has 42; the level has the functions of both.
-    (
-        10,
-        &[
-            "ABS", "CHAR-NATIONAL", "DISPLAY-OF", "E", "EXP", "EXP10", "FRACTION-PART", "LENGTH-AN", "NATIONAL-OF", "PI",
-            "SIGN",
-        ],
-    ),
-    // Net Express 3.0 and 3.1 (level 11), 4.0 (12) and Server Express 2.0 have these too, 56 in all, and
-    // so have Net Express 5.0, 5.0 WS3 and 5.1 WS1 and Server Express 5.1 (12; the entries "... Function"
-    // of their contents, lhtocc.htm and lrtocc.htm), Visual COBOL and Enterprise Developer 2.1 and 2.2
-    // (16), 2.2 Update 1 (17), 2.2 Update 2 and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and
-    // ED23 on amc.rocketsoftware.co.jp; level 18 adds the U functions, below), 3.0 and 4.0 (19). No list of the functions of levels 13 to 15
-    // (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) was found: of Net Express 6.0 only the first
-    // page of the chapter (lhpdf790.htm) is here, and the help of Studio Enterprise Edition 6.0 SP1
-    // for UNIX (SEUX60SP1.chm) is cut in the Wayback Machine before its table (HRLHLHPDF795); its
-    // directory names 56 function pages with the codes of ED21, the 23 still whole (ABS to
-    // INTEGER-PART) with their names, and its MFLEVEL page (HRCDRHCDIR4E) goes up to 12 (search record
-    // in docs/evidence/micro-focus.md, mf-functions-13-15). With the same functions before and after them, they
-    // are taken to have these too; one which came after level 12 is refused there as not known
-    // (`mf_without_book`), not as one which they do not have.
-    (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
-    // Visual COBOL and Enterprise Developer 2.2 Update 2 and 2.3 (level 18): the U functions on alphabetic and
-    // alphanumeric arguments of UTF-8 text, "argument-1 must be alphabetic or alphanumeric, and must contain valid
-    // UTF-8 encoded characters" (ULENGTH, GUID-B1074B5A, and its siblings of ED22U2; the page of ED21, ED22 and
-    // ED22U1 answers 404). The table HRLHLHPDF795 of those books does not list them, but their pages are there; 6.0
-    // (21) adds national and UTF-8 arguments (GUID-60E2DD1E). Search record: docs/evidence/micro-focus.md, mf-pic-u.
-    (18, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
-    // 6.0 and 7.0; BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN have pages (HRLHLHPDF910, 911) but
-    // no line in the table. TEST-DATE-YYYYMMDD and TEST-DAY-YYYYDDD came with 7.0.
-    (
-        21,
-        &[
-            "BIT-OF", "BIT-TO-CHAR", "BOOLEAN-OF-INTEGER", "BYTE-LENGTH", "HEX-OF", "HEX-TO-CHAR", "INTEGER-OF-BOOLEAN",
-            "NUMVAL-F", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "TRIM",
-        ],
-    ),
-    // 8.0 to 11.0, and Visual COBOL 12.0, of level 24 ("11.0 or later", LANGLEVEL of its Directives),
-    // whose 87 functions (the topics "The ... Function" of "Definitions of Functions") are those of
-    // the levels up to this one. CONTENT-OF is in the books of 9.0 and 12.0, not in those of 10.0 and
-    // 11.0.
-    (
-        22,
-        &[
-            "COMBINED-DATETIME", "CONTENT-OF", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME",
-            "FORMATTED-TIME", "INTEGER-OF-FORMATTED-DATE", "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT",
-            "TEST-FORMATTED-DATETIME", "UUID4",
-        ],
-    ),
-];
-
-/// The 42 functions of the Intrinsic Function Module of 1989 (ANSI X3.23a-1989, ISO 1989:1985/Amd
-/// 1:1992), sections 2.5 (ACOS) to 2.46 (WHEN-COMPILED) of its text as FIPS PUB 21-3
-/// (fips-21-3-ansi-x3.23a-1989.pdf; Table 1, pp. A-30 to A-32). They are also the 76 of the Final
-/// Committee Draft of COBOL 2002 (15.6 to 15.81 of iso-iec-fcd-1989-2001.pdf) but the 34 which its
-/// Annex D, item 77, names as new. COBOL 85 itself has none: FUNCTION is not among its reserved
-/// words (FIPS PUB 21-2, chapter 8).
-const OF_1989: &[&str] = &[
-    "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DAY-OF-INTEGER", "FACTORIAL",
-    "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN",
-    "MEDIAN", "MIDRANGE", "MIN", "MOD", "NUMVAL", "NUMVAL-C", "ORD", "ORD-MAX", "ORD-MIN", "PRESENT-VALUE", "RANDOM",
-    "RANGE", "REM", "REVERSE", "SIN", "SQRT", "STANDARD-DEVIATION", "SUM", "TAN", "UPPER-CASE", "VARIANCE",
-    "WHEN-COMPILED",
-];
-
-/// The 34 functions which COBOL 2002 adds to [`OF_1989`] (Annex D, item 77, of the Final
-/// Committee Draft; 15.6 to 15.81).
-const OF_ISO2002: &[&str] = &[
-    "ABS", "BOOLEAN-OF-INTEGER", "BYTE-LENGTH", "CHAR-NATIONAL", "DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "DISPLAY-OF", "E",
-    "EXCEPTION-FILE", "EXCEPTION-FILE-N", "EXCEPTION-LOCATION", "EXCEPTION-LOCATION-N", "EXCEPTION-STATEMENT",
-    "EXCEPTION-STATUS", "EXP", "EXP10", "FRACTION-PART", "HIGHEST-ALGEBRAIC", "INTEGER-OF-BOOLEAN", "LOCALE-COMPARE",
-    "LOCALE-DATE", "LOCALE-TIME", "LOWEST-ALGEBRAIC", "NATIONAL-OF", "NUMVAL-F", "PI", "SIGN", "STANDARD-COMPARE",
-    "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "YEAR-TO-YYYY",
-];
-
-/// The 11 which COBOL 2014 adds: Annex D.2, item 4, of Committee Draft 1.2 of 2009
-/// (iso-iec-1989-20xx-cd-1.2-2009.pdf, p. 855), whose clause 15 has 87 functions (15.7 to 15.93),
-/// the same 87 as clause 15 of the newer Final Committee Draft 1.0 of 2010 (SC22 N4561, 15.7 to 15.93).
-const OF_ISO2014: &[&str] = &[
-    "COMBINED-DATETIME", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME", "FORMATTED-TIME",
-    "INTEGER-OF-FORMATTED-DATE", "LOCALE-TIME-FROM-SECONDS", "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT",
-    "TEST-FORMATTED-DATETIME", "TRIM",
-];
-
-/// What the manual of a dialect without the versions of [`OF_IBM`] and [`OF_MF`] says of its
-/// functions: whether it has the 42 of [`OF_1989`], which others, and whether that is all of them.
-/// Where it is not, a name which is not here is not known.
-struct Functions {
-    with_1989: bool,
-    more: &'static [&'static str],
-    more_2: &'static [&'static str],
-    complete: bool,
-}
-
-/// The functions of the other dialects, by the name and version of the dialect in `syntax`.
-fn functions_of(dialect: &str, version: Option<&str>) -> Option<Functions> {
-    let f = |with_1989, more, complete| Some(Functions { with_1989, more, more_2: &[], complete });
-    match (dialect, version) {
-        // The Intrinsic Function Module came with the amendment of 1989 to COBOL 85, which the
-        // grammar takes as part of it.
-        ("ISO", Some("1985")) => f(true, &[], true),
-        ("ISO", Some("2002")) => f(true, OF_ISO2002, true),
-        ("ISO", Some("2014")) => Some(Functions { with_1989: true, more: OF_ISO2002, more_2: OF_ISO2014, complete: true }),
-        // Only the contents of COBOL 2023 are here (iso-iec-1989-2023-sample.pdf), which end before
-        // clause 15: it is taken to have those of 2014, and other names are not known.
-        ("ISO", _) => Some(Functions { with_1989: true, more: OF_ISO2002, more_2: OF_ISO2014, complete: false }),
-        // GnuCOBOL 3.2: Appendix C of the GnuCOBOL Manual 3.2-dev (pp. 66 to 68), the list of
-        // `cobc --list-intrinsics`, the same as function_list of cobc/reserved.c of 3.2 but
-        // ABSOLUTE-VALUE, which only acu.words switches on; those which it marks as not
-        // implemented are in it too.
-        ("GC", _) => f(true, OF_GNUCOBOL, true),
-        // ACUCOBOL-GT and extend 11.0: Appendix F of the Appendices (the topics "... Function" under
-        // "Appendix F. Intrinsic Functions" of acuextendsuite_ug_1100 on docs.rocketsoftware.com).
-        // COUNT-LEADING, COUNT-TRAILING, INTERVAL-TIMER and TRIM came with 10.2 (ECN-4487 and
-        // ECN-4490, pp. 31 and 32 of its release notes); ABS is also ABSOLUTE-VALUE.
-        ("ACU", _) => f(true, &["ABS", "ABSOLUTE-VALUE", "COUNT-LEADING", "COUNT-TRAILING", "INTERVAL-TIMER", "TRIM"], true),
-        // The Language Reference of RM/COBOL 12 has no intrinsic function: FUNCTION is only a reserved
-        // word (Appendix A, p. 445).
-        ("RM", _) => f(false, &[], true),
-        // ILE COBOL 7.3: Table 39 "Table of Functions" (pp. 480 to 483 of SC09-2539-09) and the
-        // definitions after it (pp. 483 to 519).
-        ("ILE", _) => f(
-            true,
-            &[
-                "ADD-DURATION", "CONVERT-DATE-TIME", "DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "DISPLAY-OF", "EXTRACT-DATE-TIME",
-                "FIND-DURATION", "LOCALE-DATE", "LOCALE-TIME", "NATIONAL-OF", "PARMS", "SUBTRACT-DURATION", "TEST-DATE-TIME",
-                "TRIM", "TRIML", "TRIMR", "UTF8STRING", "YEAR-TO-YYYY",
-            ],
-            true,
-        ),
-        // NonStop COBOL for TNS/E and TNS/X (862332-003): tables 97 to 100 and the definitions on
-        // pp. 699 to 742, TEST-NUMVAL and TEST-NUMVAL-C on pp. 738 and 739.
-        ("TANDEM", _) => f(true, &["TEST-NUMVAL", "TEST-NUMVAL-C"], true),
-        // NetCOBOL V10.2 to V12.2: the table of 2.7 and 6.6.1 to 6.6.51, and 12.9 for those of .NET
-        // (ACP-OF, ENUM-AND, ENUM-NOT, ENUM-OR, UNICODE-OF), the same 56 in all five books (pp. 401 to
-        // 427 and 658 to 661 of B1WD-3477-04ENZ0, V12.2).
-        ("FUJITSU", _) => f(
-            true,
-            &[
-                "ACP-OF", "ADDR", "CAST-ALPHANUMERIC", "DISPLAY-OF", "ENUM-AND", "ENUM-NOT", "ENUM-OR", "LENG", "NATIONAL",
-                "NATIONAL-OF", "STORED-CHAR-LENGTH", "UCS2-OF", "UNICODE-OF", "UTF8-OF",
-            ],
-            true,
-        ),
-        // COBOL2002 of Hitachi: its standard functions are in "COBOL2002 言語 標準仕様編", chapter 11,
-        // which is only on CD-ROM (the list of manuals on itpfdoc.hitachi.co.jp), and its order is
-        // not that of ISO (CURRENT-DATE is 11.18 there, LENGTH 11.32). Here are those which
-        // 拡張仕様編 (3021-3-605-60) names: ADDR (15.4.3, p. 317), those of OLE2 (18.5, pp. 354 to
-        // 359), of Unicode (25.5, pp. 517 to 530), those whose digits 21.10.2 extends (pp. 415 to
-        // 418), TRIM and LENGTH (22.2.4, 22.7.1), and CURRENT-DATE and WHEN-COMPILED, to whose
-        // pages in 標準仕様編 it refers. "COBOL2002 使用の手引 手引編" (3021-3-602-40) names more: the
-        // functions which raise exceptions (21.8.1 (1), pp. 426 and 427), EXCEPTION-FILE,
-        // EXCEPTION-LOCATION, EXCEPTION-STATEMENT and EXCEPTION-STATUS (21.7.1, p. 420, 11.22 to
-        // 11.25 of 標準仕様編), and STANDARD-DEVIATION and VARIANCE (-PortabilityCheck, p. 723). So
-        // 40 of the 42 of 1989 are known, all but ORD-MAX and ORD-MIN. Others are not known.
-        ("HITACHI", _) => f(
-            false,
-            &[
-                "ACOS", "ADDR", "ANNUITY", "ASIN", "ATAN", "CHAR", "CONVERT-CODE", "CONVERT-TO-VARIANT", "COS", "COUNT-CHAR",
-                "CURRENT-DATE", "DATE-OF-INTEGER", "DAY-OF-INTEGER", "DISPLAY-OF", "EXCEPTION-FILE", "EXCEPTION-LOCATION",
-                "EXCEPTION-STATEMENT", "EXCEPTION-STATUS", "FACTORIAL", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY",
-                "INTEGER-PART", "LENGTH", "LENGTH-OF-SUBSTRING", "LENGTH-OF-VARIANT", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN",
-                "MEDIAN", "MIDRANGE", "MIN", "MOD", "NATIONAL-OF", "NUMVAL", "NUMVAL-C", "ORD", "PRESENT-VALUE", "RANDOM",
-                "RANGE", "REM", "REVERSE", "SIN", "SQRT", "STANDARD-DEVIATION", "SUBSTRING", "SUM", "TAN", "TRIM",
-                "TYPE-OF-PROPERTY", "TYPE-OF-VARIANT", "UPPER-CASE", "VARIANCE", "VARIANT-TO-ALPHANUMERIC", "VARIANT-TO-INTEGER",
-                "VARIANT-TO-NUMERIC", "VARIANT-TO-OBJECT", "WHEN-COMPILED",
-            ],
-            false,
-        ),
-        _ => None,
-    }
-}
-
-/// Those of GnuCOBOL 3.2 besides [`OF_1989`], see [`functions_of`].
-const OF_GNUCOBOL: &[&str] = &[
-    "ABS", "BASECONVERT", "BIT-OF", "BIT-TO-CHAR", "BOOLEAN-OF-INTEGER", "BYTE-LENGTH", "CHAR-NATIONAL", "COMBINED-DATETIME",
-    "CONCAT", "CONCATENATE", "CONTENT-LENGTH", "CONTENT-OF", "CONVERT", "CURRENCY-SYMBOL", "DATE-TO-YYYYMMDD",
-    "DAY-TO-YYYYDDD", "DISPLAY-OF", "E", "EXCEPTION-FILE", "EXCEPTION-FILE-N", "EXCEPTION-LOCATION", "EXCEPTION-LOCATION-N",
-    "EXCEPTION-STATEMENT", "EXCEPTION-STATUS", "EXP", "EXP10", "FIND-STRING", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE",
-    "FORMATTED-DATETIME", "FORMATTED-TIME", "FRACTION-PART", "HEX-OF", "HEX-TO-CHAR", "HIGHEST-ALGEBRAIC",
-    "INTEGER-OF-BOOLEAN", "INTEGER-OF-FORMATTED-DATE", "LENGTH-AN", "LOCALE-COMPARE", "LOCALE-DATE", "LOCALE-TIME",
-    "LOCALE-TIME-FROM-SECONDS", "LOWEST-ALGEBRAIC", "MODULE-CALLER-ID", "MODULE-DATE", "MODULE-FORMATTED-DATE", "MODULE-ID",
-    "MODULE-NAME", "MODULE-PATH", "MODULE-SOURCE", "MODULE-TIME", "MONETARY-DECIMAL-POINT", "MONETARY-THOUSANDS-SEPARATOR",
-    "NATIONAL-OF", "NUMERIC-DECIMAL-POINT", "NUMERIC-THOUSANDS-SEPARATOR", "NUMVAL-F", "PI", "SECONDS-FROM-FORMATTED-TIME",
-    "SECONDS-PAST-MIDNIGHT", "SIGN", "STANDARD-COMPARE", "STORED-CHAR-LENGTH", "SUBSTITUTE", "SUBSTITUTE-CASE",
-    "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-FORMATTED-DATETIME", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F",
-    "TRIM", "YEAR-TO-YYYY",
-];
-
-/// Whether a dialect of [`functions_of`] has a function; `None` where that is not known.
-fn other_has(functions: &Functions, name: &str) -> Option<bool> {
-    let has = (functions.with_1989 && OF_1989.contains(&name)) || functions.more.contains(&name) || functions.more_2.contains(&name);
-    if has || functions.complete { Some(has) } else { None }
-}
-
-/// Whether a level of Micro Focus is one of 13 to 15, whose books are not here: they are taken to
-/// have the 56 of levels 12 and 16, but whether they have one which came after level 12 is not known.
-fn mf_without_book(level: Option<&str>) -> Option<u32> {
-    level.and_then(cobaltite_rules::micro_focus_level).filter(|l| (13..=15).contains(l))
-}
-
-/// Whether a function is one which came after level 12 of Micro Focus.
-fn mf_after_12(name: &str) -> bool {
-    OF_MF.iter().any(|(l, added)| *l > 12 && added.contains(&name))
-}
-
-/// Whether a level of Micro Focus has a function, the latest without one; `None` for a level
-/// which is not one of Micro Focus.
-fn mf_has(level: Option<&str>, name: &str) -> Option<bool> {
-    let level = match level {
-        None => u8::MAX,
-        Some(l) => cobaltite_rules::micro_focus_level(l).and_then(|l| u8::try_from(l).ok())?,
-    };
-    Some(OF_MF.iter().filter(|(l, _)| *l <= level).any(|(_, added)| added.contains(&name)))
-}
 
 /// Whether a function can have any number of arguments from this one on, so that
 /// the subscript ALL can be used there.
@@ -383,20 +77,87 @@ fn elementary(name: &str) -> Option<Elementary> {
 }
 
 impl Lowerer<'_> {
+    /// [MF] Whether the version set has this intrinsic function; `None` where that is not known, as for the two of boolean items at
+    /// level 13. The names of the other dialects, as SUBSTITUTE of GnuCOBOL, are no functions of Micro Focus.
+    pub(crate) fn micro_focus_has_function(&self, name: &str) -> Option<bool> {
+        let rules = &self.program.settings.rules;
+        if rules.intrinsic_not_told(name) {
+            return None;
+        }
+        rules.intrinsic(name)?.has
+    }
+
     /// The arguments of the function which a node is.
     pub fn arguments_in(&self, node: &Rc<Tree>) -> Result<Vec<Rc<Tree>>> {
         let mut node = node.clone();
         let function = loop {
-            match function_in(&node) {
+            match function_in(&node).or_else(|| self.function_without_word(&node)) {
                 Some(f) => break f,
                 None => node = only(&node)?,
             }
         };
-        part(&function, "function")?.children_named("argument").iter().map(|a| only(a)).collect()
+        Ok(self.call_of_function(&function)?.1)
+    }
+
+    /// [MF] The intrinsic function which an identifier is without the word FUNCTION, as the REPOSITORY paragraph names it with
+    /// INTRINSIC, or has FUNCTION ALL INTRINSIC (HRLHLHPDF206). Only the name tells it from an item with subscripts.
+    fn function_without_word(&self, node: &Rc<Tree>) -> Option<Rc<Tree>> {
+        if self.program.settings.rules.functions_by_repository != Some(true) {
+            return None;
+        }
+        let mut node = node.clone();
+        while matches!(node.name(), Some("identifier" | "conditionName")) {
+            node = only(&node).ok()?;
+        }
+        let name = match node.name()? {
+            "functionWithoutKeyword" => node.child_named("functionName")?,
+            "identifier_format2" => {
+                let named = node.child_named("qualifiedDataName").filter(|q| !q.has_child("qualifier"))?;
+                named.child_named("dataName")?
+            }
+            _ => return None,
+        };
+        let is_named = self.outwards().any(|l| l.program.takes_without_function(&upper(&name)));
+        // What the program declares by that name is no function: `names_of_functions` refuses it where it is declared, if Micro
+        // Focus has the function. One which nothing declares and which Micro Focus does not have is told as such by `function`.
+        // Mnemonic names, symbolic characters and the like are declared too; the REPOSITORY paragraph only names a function.
+        let is_of_repository = |t: Target| match t.definition {
+            Definition::Other(i) => self.outwards().any(|l| l.id == t.program && matches!(l.program.others[i].kind, "intrinsic function" | "function")),
+            _ => false,
+        };
+        let is_declared = || matches!(self.resolved(&name), Ok(Some(t)) if !is_of_repository(t));
+        (is_named && !is_declared()).then_some(node)
+    }
+
+    /// The name of a function, its arguments, and LEADING or TRAILING after them.
+    fn call_of_function(&self, node: &Rc<Tree>) -> Result<(String, Vec<Rc<Tree>>, Option<String>)> {
+        // What looks like an item with subscripts: they are the arguments.
+        if node.is_node_named("identifier_format2") {
+            let named = part(node, "qualifiedDataName")?;
+            let subscripts = named.children_named("subscript");
+            let arguments = subscripts.iter().map(|s| {
+                let direct = only(s)?;
+                if direct.is_node_named("directSubscript") { only(&direct) } else { unsupported(node) }
+            });
+            return Ok((upper(&*part(&named, "dataName")?), arguments.collect::<Result<_>>()?, None));
+        }
+        let function = if node.is_node_named("functionWithoutKeyword") { node.clone() } else { part(node, "function")? };
+        let (mut name, mut arguments, mut side) = (String::new(), Vec::new(), None);
+        for p in parts(&function) {
+            match p {
+                Word::Node(n) if n.is_node_named("functionName") => name = upper(&n),
+                Word::Node(n) if n.is_node_named("argument") => arguments.push(only(&n)?),
+                Word::Node(n) if n.is_node_named("referenceModifier") && function.is_node_named("functionWithoutKeyword") => {}
+                Word::Word(w) if matches!(w.as_str(), "FUNCTION" | "(" | ")") => {}
+                Word::Word(w) if matches!(w.as_str(), "LEADING" | "TRAILING") => side = Some(w),
+                _ => return unsupported(node),
+            }
+        }
+        Ok((name, arguments, side))
     }
 
     pub fn function_value(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
-        function_in(node).map(|f| self.function(&f))
+        function_in(node).or_else(|| self.function_without_word(node)).map(|f| self.function(&f))
     }
 
     fn function(&self, node: &Rc<Tree>) -> Result<Value> {
@@ -409,16 +170,7 @@ impl Lowerer<'_> {
     }
 
     fn function_with_arguments(&self, node: &Rc<Tree>) -> Result<Value> {
-        let (mut name, mut arguments, mut side) = (String::new(), Vec::new(), None);
-        for p in parts(&*part(node, "function")?) {
-            match p {
-                Word::Node(n) if n.is_node_named("functionName") => name = upper(&n),
-                Word::Node(n) if n.is_node_named("argument") => arguments.push(only(&n)?),
-                Word::Word(w) if matches!(w.as_str(), "FUNCTION" | "(" | ")") => {}
-                Word::Word(w) if matches!(w.as_str(), "LEADING" | "TRAILING") => side = Some(w),
-                _ => return unsupported(node),
-            }
-        }
+        let (name, arguments, side) = self.call_of_function(node)?;
         // The rules which these functions depend on, which may not be known (RM/COBOL has no functions).
         match name.as_str() {
             "ORD" | "CHAR" => self.needs("run.ord-and-char", node)?,
@@ -429,71 +181,45 @@ impl Lowerer<'_> {
         // "function-name-1 must be one of the intrinsic function names or a user-defined
         // function name" (Language Reference of Enterprise COBOL 6.4, "Function definitions").
         // These are not executed. Which names are intrinsic depends on the version.
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let (dialect, version) = syntax.split_once(':').map_or((syntax, None), |(d, v)| (d, Some(v)));
-        let has = match dialect {
-            "IBM" => Some((ibm_has(version, &name), version.map_or("IBM".to_string(), |v| format!("IBM {v}")))),
-            "MF" => Some((mf_has(version, &name), version.map_or("Micro Focus".to_string(), |v| format!("Micro Focus {}", v.strip_prefix("LEVEL-").map_or_else(|| v.to_string(), |level| format!("level {level}")))))),
-            d => functions_of(d, version).map(|f| {
-                let of = match d {
-                    "ISO" => version.map_or("ISO COBOL".to_string(), |v| format!("ISO COBOL {v}")),
-                    "GC" => "GnuCOBOL".to_string(),
-                    "ACU" => "ACUCOBOL-GT".to_string(),
-                    "RM" => "RM/COBOL".to_string(),
-                    "ILE" => "ILE COBOL".to_string(),
-                    "TANDEM" => "NonStop COBOL".to_string(),
-                    "FUJITSU" => version.map_or("NetCOBOL".to_string(), |v| format!("NetCOBOL {v}")),
-                    _ => "COBOL2002 of Hitachi".to_string(),
-                };
-                if other_has(&f, &name).is_none() {
-                    let why = match d {
-                        "HITACHI" => "its standard functions are in \"COBOL2002 言語 標準仕様編\", which is not published but on CD-ROM",
-                        _ => "only the contents of ISO/IEC 1989:2023 are here, and it is taken to have the functions of 2014",
-                    };
-                    return (None, format!("{of}, as {why}"));
-                }
-                (other_has(&f, &name), of)
-            }),
-        };
-        if dialect == "MF" && mf_after_12(&name) {
-            if let Some(level) = mf_without_book(version) {
-                return error(
-                    node,
-                    format!(
-                        "not supported: FUNCTION {name}, as whether Micro Focus level {level} has it is not known: it came after \
-                         level 12, and the books of levels 13 to 15 are not here"
-                    ),
-                );
-            }
+        let rules = self.program.settings.rules.clone();
+        if rules.intrinsic_not_told(&name) {
+            return error(
+                node,
+                format!(
+                    "not supported: FUNCTION {name}, as whether Micro Focus level 13 has it is not known: level 12 has no page of it, \
+                     level 14 has one (lhpdf910, lhpdf911), and no book of level 13 is here"
+                ),
+            );
         }
-        // Only these have functions of the user besides the intrinsic ones.
-        let of_user = matches!(dialect, "IBM" | "MF" | "GC") || (dialect == "ISO" && version != Some("1985"));
-        // The functions of ISO 1985 are those of the amendment of 1989, whose text FIPS PUB 21-3 is;
-        // those of 2002 and 2014 are those of their drafts, as the published standards are not here.
-        let basis = match (dialect, version) {
-            ("ISO", Some("1985")) => "; by ANSI X3.23a-1989, the intrinsic function module, as FIPS PUB 21-3",
-            ("ISO", Some("2002")) => "; by its Final Committee Draft (2001), a draft, as the published standard is not here",
-            ("ISO", Some("2014")) => {
-                "; by its Final Committee Draft 1.0 (2010, SC22 N4561), a draft, as the published standard is not here"
+        if let Some(cobaltite_rules::intrinsics::Intrinsic { has, of, knows_version, functions_of_user, basis }) = rules.intrinsic(&name) {
+            match has {
+                Some(true) => {}
+                Some(false) if functions_of_user => {
+                    return error(node, format!("not supported: FUNCTION {name}, which {of} does not have, as a function of the user{basis}"))
+                }
+                Some(false) => return error(node, format!("FUNCTION {name}, which {of} does not have{basis}")),
+                None if !knows_version => return error(node, format!("not supported: FUNCTION {name}, as the functions of {of} are not known")),
+                None => return error(node, format!("not supported: FUNCTION {name}, which is not among the functions known of {of}")),
             }
-            _ => "",
-        };
-        match has {
-            Some((Some(false), of)) if of_user => {
-                return error(node, format!("not supported: FUNCTION {name}, which {of} does not have, as a function of the user{basis}"))
-            }
-            Some((Some(false), of)) => return error(node, format!("FUNCTION {name}, which {of} does not have{basis}")),
-            Some((None, of)) if matches!(dialect, "IBM" | "MF") => {
-                return error(node, format!("not supported: FUNCTION {name}, as the functions of {of} are not known"))
-            }
-            Some((None, of)) => return error(node, format!("not supported: FUNCTION {name}, which is not among the functions known of {of}")),
-            _ => {}
         }
         // The U functions count characters of UTF-8 text, which the runtime does not do yet (T0336); the version has
         // them: Micro Focus from level 18 (GUID-B1074B5A), IBM from 5.1.
         if matches!(name.as_str(), "ULENGTH" | "UPOS" | "USUBSTR" | "USUPPLEMENTARY" | "UVALID" | "UWIDTH") {
-            let page = if dialect == "MF" { " (Micro Focus from level 18, GUID-B1074B5A)" } else { "" };
+            let page = if rules.dialect_for_texts().0 == "MF" { " (Micro Focus from level 18, GUID-B1074B5A)" } else { "" };
             return error(node, format!("not supported: FUNCTION {name}, a function of UTF-8 text{page}, which is not executed yet"));
+        }
+        // "except as an argument to the LENGTH intrinsic function" (HRLHLHPDF40F); IBM has them for BYTE-LENGTH too (p. 547 of the
+        // Language Reference of Enterprise COBOL 6.5).
+        if name != "LENGTH" && !(name == "BYTE-LENGTH" && self.program.settings.rules.byte_length_takes_unbounded == Some(true)) {
+            if let Some(a) = arguments.iter().find(|a| self.any_place(a).is_ok_and(|p| self.is_unbounded_group(&p))) {
+                return error(a, format!("{} cannot be an argument of FUNCTION {name}, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)", upper(a)));
+            }
+        }
+        // [MF] The functions of boolean items, see `booleans.rs`.
+        match name.as_str() {
+            "BOOLEAN-OF-INTEGER" if self.program.settings.rules.has_micro_focus_bits() => return self.boolean_of_integer(node, &arguments),
+            "INTEGER-OF-BOOLEAN" if self.program.settings.rules.has_micro_focus_bits() => return self.integer_of_boolean(node, &arguments),
+            _ => {}
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
@@ -614,10 +340,10 @@ impl Lowerer<'_> {
             ("LOWER-CASE", None) => return text(TextFunction::LowerCase),
             ("REVERSE", None) => return text(TextFunction::Reverse),
             // TRIM of ACUCOBOL-GT trims both ends, and has no LEADING or TRAILING (Appendix F of extend 11.0).
-            ("TRIM", Some(_)) if dialect == "ACU" => return error(node, "FUNCTION TRIM of ACUCOBOL-GT has no LEADING or TRAILING"),
+            ("TRIM", Some(_)) if rules.dialect().trim == Trim::Characters => return error(node, "FUNCTION TRIM of ACUCOBOL-GT has no LEADING or TRAILING"),
             // ACUCOBOL-GT: "FUNCTION TRIM (argument-1, [argument-2])", argument-2 "the character to be
             // trimmed from the start and end" (the TRIM Function, Appendix F of extend 11.0).
-            ("TRIM", None) if dialect == "ACU" && arguments.len() == 2 => return text(TextFunction::TrimCharacter),
+            ("TRIM", None) if rules.dialect().trim == Trim::Characters && arguments.len() == 2 => return text(TextFunction::TrimCharacter),
             ("TRIM", side) => return text(TextFunction::Trim { start: side != Some("TRAILING"), end: side != Some("LEADING") }),
             _ => {}
         }
@@ -926,14 +652,15 @@ impl Lowerer<'_> {
                 all_below(&l.program.node, "currencySignIs", &mut clauses);
             }
         }
+        let in_numval = self.dialect().picture_symbol_in_numval;
         let sign = match clauses.as_slice() {
             // In the characters of the program, as a literal is.
             [] => self.alphanumeric_bytes_of(&self.program.settings.currency.unwrap_or('$').to_string(), node)?,
             // With PICTURE SYMBOL: for Micro Focus the currency string of the program (HRLHLHPDF711), for IBM
             // "the currency symbol specified for the program" (NUMVAL-C in the Language Reference of
             // Enterprise COBOL 6.4, p. 607). Others do not tell.
-            [clause] if clause.has_child("symbol") && self.is_micro_focus() => self.sign_literal(clause, "sign", node)?,
-            [clause] if clause.has_child("symbol") && self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM") => self.sign_literal(clause, "symbol", node)?,
+            [clause] if clause.has_child("symbol") && in_numval == PictureSymbol::String => self.sign_literal(clause, "sign", node)?,
+            [clause] if clause.has_child("symbol") && in_numval == PictureSymbol::Symbol => self.sign_literal(clause, "symbol", node)?,
             [clause] if clause.has_child("symbol") => {
                 return error(node, "not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it, as the manual does not tell whether it is the currency string or the symbol");
             }
@@ -988,8 +715,7 @@ impl Lowerer<'_> {
         }
         let is_nchar_item = matches!(operand, Operand::Item(p) if matches!(*p.kind, Kind::Dbcs(_, _, Some(_))));
         let is_nchar_literal = literal && self.program.settings.nchar;
-        let at_3_2 = self.program.settings.rules.syntax.as_deref() == Some("MF:COBOL-3.2");
-        if at_3_2 && ((is_item && !is_nchar_item) || (literal && !is_nchar_literal)) {
+        if !self.dialect().length_of_dbcs && ((is_item && !is_nchar_item) || (literal && !is_nchar_literal)) {
             return error(
                 node,
                 "LENGTH cannot have an item or literal of class DBCS as its argument in Micro Focus COBOL 3.2: \"For MF only: It must not \
@@ -1092,7 +818,7 @@ impl Lowerer<'_> {
     }
 
     /// An argument which has to be an integer.
-    fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
+    pub(crate) fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
         let mut e = self.integer_of(self.value(node)?, node)?;
         self.computed_argument(&e, node)?;
         if has_floating(&e) {
@@ -1169,8 +895,12 @@ impl Lowerer<'_> {
     /// "MOVE LENGTH OF my-table(1)" MOVE 12, says the chapter on the extensions of
     /// ACUCOBOL-GT (GUID-E09B1605, "LENGTH OF 式"). The subscripts left out are
     /// taken as 1, as the size does not depend on them. None if it is not that.
+    ///
+    /// For IBM the length is that of one occurrence, also of the table: "When referring to a table element, the element
+    /// name need not be subscripted" (LENGTH OF special register, Enterprise COBOL 6.5 Language Reference).
     fn acu_length(&self, item: &Rc<Tree>) -> Result<Option<Operand>> {
-        if !self.program.settings.acu {
+        let is_element_alone = self.program.settings.rules.length_of_element_alone == Some(true);
+        if !self.program.settings.acu && !is_element_alone {
             return Ok(None);
         }
         let name = self.name(item)?;
@@ -1180,11 +910,11 @@ impl Lowerer<'_> {
         let Some(Target { program, definition: Definition::Item(id) }) = self.resolved(&name.node)? else { return Ok(None) };
         let Some((up, owner)) = self.around(program) else { return Ok(None) };
         let tables = owner.tables(id)?.len();
-        if name.subscripts.len() >= tables {
+        if name.subscripts.len() >= tables || is_element_alone && !name.subscripts.is_empty() {
             return Ok(None);
         }
         let mut subscripts = self.subscripts(&name.subscripts)?;
-        let is_table = owner.program.items[id].occurs.is_some();
+        let is_table = owner.program.items[id].occurs.is_some() && !is_element_alone;
         let needs = if is_table { tables - 1 } else { tables };
         while subscripts.len() < needs {
             subscripts.push(Expression::Number(Decimal::new(1, 0)));
@@ -1380,117 +1110,5 @@ impl Lowerer<'_> {
             Value::Operand(o) => o,
             Value::Expression(_) | Value::Address(_) => return unsupported(node),
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::collections::BTreeSet;
-
-    /// Every name any list of this file knows, to check that a dialect has no name besides those
-    /// of its source.
-    fn every_name() -> BTreeSet<&'static str> {
-        let mut all: BTreeSet<&str> = OF_1989.iter().chain(OF_ISO2002).chain(OF_ISO2014).chain(OF_GNUCOBOL).copied().collect();
-        all.extend(OF_MF.iter().flat_map(|(_, names)| names.iter().copied()));
-        for d in ["ACU", "ILE", "TANDEM", "FUJITSU", "HITACHI"] {
-            let f = functions_of(d, None).unwrap();
-            all.extend(f.more.iter().chain(f.more_2).copied());
-        }
-        all
-    }
-
-    /// The functions of a version of ISO are exactly those of its source: each has it, and no
-    /// other name which this file knows.
-    fn exactly(version: &str, source: &[(&str, &str)]) {
-        let f = functions_of("ISO", Some(version)).unwrap();
-        assert!(f.complete, "ISO:{version}");
-        let names: BTreeSet<&str> = source.iter().map(|(_, n)| *n).collect();
-        assert_eq!(names.len(), source.len(), "ISO:{version}: a name twice in the source");
-        for (section, name) in source {
-            assert_eq!(other_has(&f, name), Some(true), "ISO:{version}: {section} {name}");
-        }
-        for name in every_name().difference(&names) {
-            assert_eq!(other_has(&f, name), Some(false), "ISO:{version}: {name} is not in the source");
-        }
-    }
-
-    /// ISO 1985 with its amendment: the 42 functions of ANSI X3.23a-1989, the Intrinsic Function
-    /// Module, sections 2.5 to 2.46 of its text as FIPS PUB 21-3 (Table 1, pp. A-30 to A-32;
-    /// reference/iso/fips-21-3-ansi-x3.23a-1989.pdf).
-    #[test]
-    fn iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3() {
-        let source = [
-            ("2.5", "ACOS"), ("2.6", "ANNUITY"), ("2.7", "ASIN"), ("2.8", "ATAN"), ("2.9", "CHAR"), ("2.10", "COS"),
-            ("2.11", "CURRENT-DATE"), ("2.12", "DATE-OF-INTEGER"), ("2.13", "DAY-OF-INTEGER"), ("2.14", "FACTORIAL"),
-            ("2.15", "INTEGER"), ("2.16", "INTEGER-OF-DATE"), ("2.17", "INTEGER-OF-DAY"), ("2.18", "INTEGER-PART"),
-            ("2.19", "LENGTH"), ("2.20", "LOG"), ("2.21", "LOG10"), ("2.22", "LOWER-CASE"), ("2.23", "MAX"), ("2.24", "MEAN"),
-            ("2.25", "MEDIAN"), ("2.26", "MIDRANGE"), ("2.27", "MIN"), ("2.28", "MOD"), ("2.29", "NUMVAL"), ("2.30", "NUMVAL-C"),
-            ("2.31", "ORD"), ("2.32", "ORD-MAX"), ("2.33", "ORD-MIN"), ("2.34", "PRESENT-VALUE"), ("2.35", "RANDOM"),
-            ("2.36", "RANGE"), ("2.37", "REM"), ("2.38", "REVERSE"), ("2.39", "SIN"), ("2.40", "SQRT"),
-            ("2.41", "STANDARD-DEVIATION"), ("2.42", "SUM"), ("2.43", "TAN"), ("2.44", "UPPER-CASE"), ("2.45", "VARIANCE"),
-            ("2.46", "WHEN-COMPILED"),
-        ];
-        assert_eq!(source.len(), 42);
-        exactly("1985", &source);
-    }
-
-    /// ISO 2014: the 87 functions of clause 15 of its Final Committee Draft 1.0 (2010, SC22 N4561;
-    /// reference/iso/iso-iec-fcd-1989-2010-sc22-n4561.pdf), 15.7 (ABS) to 15.93 (YEAR-TO-YYYY): the 76
-    /// of the Final Committee Draft of 2001 and 11 more.
-    #[test]
-    fn iso_2014_functions_are_the_87_of_n4561_clause_15() {
-        let source = [
-            ("15.7", "ABS"), ("15.8", "ACOS"), ("15.9", "ANNUITY"), ("15.10", "ASIN"), ("15.11", "ATAN"),
-            ("15.12", "BOOLEAN-OF-INTEGER"), ("15.13", "BYTE-LENGTH"), ("15.14", "CHAR"), ("15.15", "CHAR-NATIONAL"),
-            ("15.16", "COMBINED-DATETIME"), ("15.17", "COS"), ("15.18", "CURRENT-DATE"), ("15.19", "DATE-OF-INTEGER"),
-            ("15.20", "DATE-TO-YYYYMMDD"), ("15.21", "DAY-OF-INTEGER"), ("15.22", "DAY-TO-YYYYDDD"), ("15.23", "DISPLAY-OF"),
-            ("15.24", "E"), ("15.25", "EXCEPTION-FILE"), ("15.26", "EXCEPTION-FILE-N"), ("15.27", "EXCEPTION-LOCATION"),
-            ("15.28", "EXCEPTION-LOCATION-N"), ("15.29", "EXCEPTION-STATEMENT"), ("15.30", "EXCEPTION-STATUS"), ("15.31", "EXP"),
-            ("15.32", "EXP10"), ("15.33", "FACTORIAL"), ("15.34", "FORMATTED-CURRENT-DATE"), ("15.35", "FORMATTED-DATE"),
-            ("15.36", "FORMATTED-DATETIME"), ("15.37", "FORMATTED-TIME"), ("15.38", "FRACTION-PART"),
-            ("15.39", "HIGHEST-ALGEBRAIC"), ("15.40", "INTEGER"), ("15.41", "INTEGER-OF-BOOLEAN"), ("15.42", "INTEGER-OF-DATE"),
-            ("15.43", "INTEGER-OF-DAY"), ("15.44", "INTEGER-OF-FORMATTED-DATE"), ("15.45", "INTEGER-PART"), ("15.46", "LENGTH"),
-            ("15.47", "LOCALE-COMPARE"), ("15.48", "LOCALE-DATE"), ("15.49", "LOCALE-TIME"), ("15.50", "LOCALE-TIME-FROM-SECONDS"),
-            ("15.51", "LOG"), ("15.52", "LOG10"), ("15.53", "LOWER-CASE"), ("15.54", "LOWEST-ALGEBRAIC"), ("15.55", "MAX"),
-            ("15.56", "MEAN"), ("15.57", "MEDIAN"), ("15.58", "MIDRANGE"), ("15.59", "MIN"), ("15.60", "MOD"),
-            ("15.61", "NATIONAL-OF"), ("15.62", "NUMVAL"), ("15.63", "NUMVAL-C"), ("15.64", "NUMVAL-F"), ("15.65", "ORD"),
-            ("15.66", "ORD-MAX"), ("15.67", "ORD-MIN"), ("15.68", "PI"), ("15.69", "PRESENT-VALUE"), ("15.70", "RANDOM"),
-            ("15.71", "RANGE"), ("15.72", "REM"), ("15.73", "REVERSE"), ("15.74", "SECONDS-FROM-FORMATTED-TIME"),
-            ("15.75", "SECONDS-PAST-MIDNIGHT"), ("15.76", "SIGN"), ("15.77", "SIN"), ("15.78", "SQRT"),
-            ("15.79", "STANDARD-COMPARE"), ("15.80", "STANDARD-DEVIATION"), ("15.81", "SUM"), ("15.82", "TAN"),
-            ("15.83", "TEST-DATE-YYYYMMDD"), ("15.84", "TEST-DAY-YYYYDDD"), ("15.85", "TEST-FORMATTED-DATETIME"),
-            ("15.86", "TEST-NUMVAL"), ("15.87", "TEST-NUMVAL-C"), ("15.88", "TEST-NUMVAL-F"), ("15.89", "TRIM"),
-            ("15.90", "UPPER-CASE"), ("15.91", "VARIANCE"), ("15.92", "WHEN-COMPILED"), ("15.93", "YEAR-TO-YYYY"),
-        ];
-        assert_eq!(source.len(), 87);
-        exactly("2014", &source);
-        // The 11 which it adds to the Final Committee Draft of 2001 (OF_1989 and OF_ISO2002).
-        let added: BTreeSet<&str> =
-            source.iter().map(|(_, n)| *n).filter(|n| !OF_1989.contains(n) && !OF_ISO2002.contains(n)).collect();
-        assert_eq!(added, OF_ISO2014.iter().copied().collect());
-    }
-
-    /// The functions which the change histories of COBOL2002 of Hitachi name as added in an edition
-    /// before 04-70 are among those known of it, as its one version here is 04-70 (3021-3-605-60):
-    /// 付録C of 3020-3-D45-Q0 (GD450576.HTM): COUNT-CHAR, DISPLAY-OF, LENGTH-OF-SUBSTRING,
-    /// NATIONAL-OF and SUBSTRING with 03-05 (3020-3-D45-P0, Windows); 付録D of 3021-3-605-60
-    /// (GD450588.HTM): CONVERT-CODE with 04-60 on Linux (x64) (3021-3-605-40). Of the other changes
-    /// there, those of 04-00 (3021-3-605-10: COUNT-CHAR, LENGTH-OF-SUBSTRING and SUBSTRING in EUC)
-    /// and 04-70 (3021-3-605-50: DISPLAY-OF and NATIONAL-OF with -FunctionECSup) change what they
-    /// do, not which functions there are.
-    #[test]
-    fn hitachi_functions_by_edition_gd450576_gd450588() {
-        let f = functions_of("HITACHI", None).unwrap();
-        for (edition, name) in [
-            ("03-05", "COUNT-CHAR"),
-            ("03-05", "DISPLAY-OF"),
-            ("03-05", "LENGTH-OF-SUBSTRING"),
-            ("03-05", "NATIONAL-OF"),
-            ("03-05", "SUBSTRING"),
-            ("04-60", "CONVERT-CODE"),
-        ] {
-            assert_eq!(other_has(&f, name), Some(true), "{name}, added with {edition}");
-        }
     }
 }

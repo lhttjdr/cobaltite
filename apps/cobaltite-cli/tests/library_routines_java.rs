@@ -39,6 +39,10 @@ fn library_cases_in_java() {
     fs::write(runtime.join("m.cbl"), &with_item.source).unwrap();
     let made = translated(with_item, &runtime);
     assert!(made.status.success(), "{}", shown(&made));
+    // And the classes for files, which those of the byte-stream routines need (HRCLRHCALL3G).
+    for (name, source) in [("CobolFile", cobaltite_java::FILES), ("CobolByteFiles", cobaltite_java::byte_files()), ("CobolWholeFiles", cobaltite_java::WHOLE_FILES)] {
+        fs::write(runtime.join(format!("{name}.java")), source).unwrap();
+    }
     let made = javac(&runtime, None, &java_files(&runtime));
     assert!(made.status.success(), "{}", shown(&made));
     fs::remove_file(runtime.join("M.class")).unwrap();

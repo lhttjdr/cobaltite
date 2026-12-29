@@ -109,19 +109,34 @@ pub(crate) fn doubted(set: u8, policy: &Policy) -> Option<Refusal> {
 /// Whether a program whose uses of the RELATIVE KEY are not followed (`follows_number` of cobaltite-ir) goes on after a READ NEXT or PREVIOUS of the
 /// relative file `name` with 9/068 whose RELATIVE KEY does not have the number of the locked record; where they are followed, `Marks::locked` keeps the
 /// doubt until one of them. HRLHLHPDFB03 has it stored for the record which the READ makes available, and does not tell whether one with that status is:
-/// UFI037. Its value is that the item stays. `Err`: why the READ is refused.
+/// UFI037. Its value is that the item stays. `Err`: why the READ is refused, which names who has the lock that was found last.
 pub fn check_number_of_locked(name: &str, policy: &Policy) -> Result<(), String> {
-    let refused = |r: Refusal| {
-        r.with(&format!("not supported: READ NEXT or PREVIOUS of the file {name}, whose next record another file of the run unit has locked, as its RELATIVE KEY has another number"))
-    };
+    let holder = if FOUND.get() == Holder::Run { "another run" } else { "another file of the run unit" };
+    let refused = |r: Refusal| r.with(&format!("not supported: READ NEXT or PREVIOUS of the file {name}, whose next record {holder} has locked, as its RELATIVE KEY has another number"));
     registry().decide("UFI037", policy).noted().map(drop).map_err(refused)
 }
 
 thread_local! {
     /// Which run unit of the run this is, see [`enter_run_unit`].
     static RUN_UNIT: Cell<usize> = const { Cell::new(0) };
-    /// Whether the last lock which was found belongs to another run unit of the run.
-    static IS_ELSEWHERE: Cell<bool> = const { Cell::new(false) };
+    /// Who has the lock which was found last.
+    static FOUND: Cell<Holder> = const { Cell::new(Holder::File) };
+}
+
+/// Who has a lock.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Holder {
+    /// Another file of the run unit which looks.
+    File,
+    /// Another run unit of the run.
+    Unit,
+    /// Another run.
+    Run,
+}
+
+/// The lock which was found last belongs to another run.
+pub(crate) fn found_in_a_run() {
+    FOUND.set(Holder::Run);
 }
 
 /// A run can have several run units, the processes of the service groups of OpenTP1, of which one executes at a time. The files which are opened and
@@ -136,7 +151,7 @@ pub(crate) fn run_unit() -> usize {
 
 /// Whether the lock which kept the last statement from its record belongs to another run unit of the run.
 pub fn is_locked_elsewhere() -> bool {
-    IS_ELSEWHERE.get()
+    FOUND.get() == Holder::Unit
 }
 
 /// A lock of a file on a record. One with doubts is there or not whatever becomes of another one: a file can have several of them on one record.
@@ -170,9 +185,12 @@ impl Table {
 
     /// Whether another file than `owner` has locked the record. A lock which is accepted as none is gone. `Err`: that is not known.
     pub(crate) fn is_locked(&mut self, key: &[u8], owner: u64, policy: &Policy) -> Result<bool, Refusal> {
+        let found = |l: &Lock| FOUND.set(if l.unit == run_unit() { Holder::File } else { Holder::Unit });
+        // What an earlier look found is not told of this record.
+        FOUND.set(Holder::File);
         let Some(all) = self.0.get_mut(key) else { return Ok(false) };
         if let Some(l) = all.iter().find(|l| l.owner != owner && l.doubts.is_empty()) {
-            IS_ELSEWHERE.set(l.unit != run_unit());
+            found(l);
             return Ok(true);
         }
         let mut refused = None;
@@ -189,7 +207,7 @@ impl Table {
                 }
             }
             if refused.is_none() {
-                IS_ELSEWHERE.set(l.unit != run_unit());
+                found(l);
                 refused = why;
             }
             true
@@ -338,6 +356,12 @@ mod tests {
         assert_eq!((t.is_locked(b"2", 3, &policy(&[])).unwrap_err().code.as_str(), is_locked_elsewhere()), ("UFI036", false));
         assert_eq!(enter_run_unit(before), 1);
         assert_eq!((t.is_locked(b"2", 1, &policy(&[])).unwrap_err().code.as_str(), is_locked_elsewhere()), ("UFI036", true));
+        // A look which finds nothing here forgets it, and one which finds a lock of another run names that.
+        assert_eq!((t.is_locked(b"3", 1, &policy(&[])), is_locked_elsewhere()), (Ok(false), false));
+        let told = || check_number_of_locked("F", &policy(&[])).unwrap_err();
+        assert!(told().contains("whose next record another file of the run unit has locked"));
+        found_in_a_run();
+        assert!(!is_locked_elsewhere() && told().contains("whose next record another run has locked"));
         cobaltite_rules::unspecified::take_reached();
     }
 

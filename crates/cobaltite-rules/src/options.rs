@@ -1517,14 +1517,36 @@ mod tests {
             }
         }
         assert_eq!(refused("MF:LEVEL-12", "RECMODE\"COBOL370\""), [format!("not supported: the option RECMODE\"COBOL370\", {}", why("recmode-cobol370-came-with-2.3-u1"))]);
-        // PERFORM-TYPE: COB370 up to 4.0, COBOL370 and OS390 from 5.0 (HRCDRHCDIR53).
-        for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
-            assert_eq!(refused("MF:LEVEL-12", line), [format!("not supported: the option {line}, {}", why("perform-type-came-with-5.0"))]);
-        }
+        // PERFORM-TYPE: COB370 up to 4.0, COBOL370 from 3.0 (HRCDRHCDIR53, 3.0 in English), OS390 from level 12, whose
+        // DIALECT"OS390" sets it (rhcdirb9 of REUZE Developer 6.0d, HRCDRHCDIRB9).
         for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15"] {
             assert_eq!(taken(syntax, "PERFORM-TYPE\"COB370\"").perform_depth, taken("MF", "PERFORM-TYPE\"COBOL370\"").perform_depth, "{syntax}");
-            for line in ["PERFORM-TYPE\"COBOL370\"", "PERFORM-TYPE\"OS390\""] {
-                assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {}", why("perform-type-came-with-5.0"))], "{syntax}");
+        }
+        for (line, reason, before, from) in [
+            (
+                "PERFORM-TYPE\"COBOL370\"",
+                "perform-type-cobol370-came-with-3.0",
+                &["MF:LEVEL-11", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"][..],
+                &["MF:VC-3.0", "MF:LEVEL-19", "MF:VC-4.0", "MF:VC-5.0", "MF"][..],
+            ),
+            (
+                "PERFORM-TYPE\"OS390\"",
+                "perform-type-os390-came-with-level-12",
+                &["MF:LEVEL-11", "MF:SX-2.2", "MF:LEVEL-10", "MF:OC-4.1"][..],
+                &["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15", "MF:VC-2.1", "MF:LEVEL-16", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF"][..],
+            ),
+        ] {
+            for syntax in before {
+                assert_eq!(refused(syntax, line), [format!("not supported: the option {line}, {}", why(reason))], "{syntax}");
+            }
+            for syntax in from {
+                assert_eq!(taken(syntax, line).perform_depth, taken("MF", "PERFORM-TYPE\"OSVS\"").perform_depth, "{syntax} {line}");
+            }
+        }
+        // DIALECT"RM" sets PERFORM-TYPE"RM" at once, and one after it wins (HRCDRHCDIR53 of 3.0, in English).
+        for (line, same) in [("DIALECT\"RM\"", "PERFORM-TYPE\"RM\""), ("DIALECT\"RM\" PERFORM-TYPE\"OSVS\"", "PERFORM-TYPE\"OSVS\"")] {
+            for syntax in ["MF:VC-3.0", "MF"] {
+                assert_eq!(applied(syntax, line, Place::BeforeAll).0.perform_depth, taken("MF", same).perform_depth, "{syntax} {line}");
             }
         }
         for syntax in ["MF:VC-5.0", "MF:LEVEL-20", "MF", "MF:LEVEL-11", "MF:SX-2.0", "MF:OC-4.1"] {
@@ -2482,7 +2504,8 @@ mod tests {
             ("DATA-CONTEXT", "as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
             ("CMPR2", "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
             ("CURRENT-DATE\"DDMMYY\"", "as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"),
-            ("DE-EDIT\"1\"", "as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
+            ("DE-EDIT", "as its value is \"1\" or \"2\" (HRCDRHCDIR2K)"),
+            ("DE-EDIT\"3\"", "as its value is \"1\" or \"2\" (HRCDRHCDIR2K)"),
             ("DEFAULTCALLS\"8\"", CALL_CONVENTION_NOT_DONE),
             ("FASTCALL", "as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
             ("INITCALL\"MOD1\"", "as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
@@ -2497,11 +2520,67 @@ mod tests {
             ("SIGN-FIXUP", "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         ] {
             // The points of the registry of behaviour no manual settles (ledger T0361), with what it adds.
-            let codes = [("OLDCOPY", "UDI031"), ("CMPR2", "UDI032"), ("DE-EDIT\"1\"", "UDI033"), ("FASTCALL", "UDI034"), ("INITCALL\"MOD1\"", "UDI035"), ("INITIAL\"2\"", "UDI036"), ("LINKALIAS\"NONE\"", "UDI037"), ("OLDREADINTO", "UDI039"), ("PROTECT-LINKAGE", "UDI040")];
+            let codes = [("OLDCOPY", "UDI031"), ("CMPR2", "UDI032"), ("FASTCALL", "UDI034"), ("INITCALL\"MOD1\"", "UDI035"), ("INITIAL\"2\"", "UDI036"), ("LINKALIAS\"NONE\"", "UDI037"), ("OLDREADINTO", "UDI039"), ("PROTECT-LINKAGE", "UDI040")];
             // And those of ledger T0496.
             let codes = [&codes[..], &[("PERFORM-TYPE\"MVS\"", "UDI061"), ("DBCS", "UDI062"), ("NUMPROC\"ACOS\"", "UDI067"), ("NUMPROC\"AS400\"", "UDI067"), ("SIGN-FIXUP", "UDI068")]].concat();
             let why = codes.iter().find(|(w, _)| *w == wrong).map_or(why.to_string(), |(_, code)| point(code, why));
             assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
+        }
+    }
+
+    /// DE-EDIT is "1" or "2", the default, anywhere in the source (HRCDRHCDIR2K); the last one counts for what is after it.
+    #[test]
+    fn de_edit_hrcdrhcdir2k() {
+        let ignores = |lines: &[&str]| {
+            let mut settings = Settings::new(Arc::new((*Rules::of(Dialect::MicroFocus)).clone()));
+            for line in lines {
+                assert_eq!(settings.apply(&Line::Set(line.to_string()), Place::InProgram), Vec::<String>::new(), "{line}");
+            }
+            settings.de_edit_ignores_picture
+        };
+        assert_eq!([&[][..], &["DE-EDIT\"1\""], &["DE-EDIT\"2\""], &["DE-EDIT\"1\"", "DE-EDIT\"2\""]].map(ignores), [false, true, false, false]);
+    }
+
+    /// The values of FP-ROUNDING by release: HRCDRHCDIR8R of Enterprise Developer 2.1, 2.2 and 2.2 Update 1 has COB370 and not
+    /// ISO2002, that of 2.2 Update 2 to 4.0 has both, and from 5.0 on COB370 is COBOL370. Up to level 11 cyadir has VSC2 and
+    /// OSVS on the page of the directive (Object COBOL 4.1, Server Express 1.0 to 2.2 SP1), and from level 11 on COB370 in the list
+    /// of the dialect COBOL370 (cyadir of Server Express 2.0, 2.0.11 SP1 and 4.0 SP2, mcdire of Net Express 3.0).
+    #[test]
+    fn fp_rounding_by_release_hrcdrhcdir8r() {
+        let old = ["VSC2", "OSVS"];
+        let level_11 = ["VSC2", "OSVS", "COB370"];
+        let level_12 = ["VSC2", "OSVS", "ENTCOBOL", "MVS", "OS390", "COB370"];
+        let with_iso = ["VSC2", "OSVS", "ENTCOBOL", "MVS", "OS390", "COB370", "ISO2002"];
+        let now = ["VSC2", "OSVS", "ENTCOBOL", "MVS", "OS390", "COBOL370", "ISO2002"];
+        for (release, has) in [
+            ("OC-4.1", &old[..]),
+            ("LEVEL-10", &old),
+            ("LEVEL-11", &level_11),
+            ("SX-2.0", &level_11),
+            ("SX-2.2", &level_11),
+            ("NE-3.0", &level_11),
+            ("SX-4.0-SP2", &level_12),
+            ("LEVEL-12", &level_12),
+            ("VC-2.1", &level_12),
+            ("VC-2.2", &level_12),
+            ("VC-2.2-U1", &level_12),
+            ("VC-2.2-U2", &with_iso),
+            ("VC-4.0", &with_iso),
+            ("VC-5.0", &now),
+            ("VC-11.0", &now),
+        ] {
+            for value in ["VSC2", "OSVS", "ENTCOBOL", "MVS", "OS390", "COB370", "COBOL370", "ISO2002"] {
+                let line = format!("FP-ROUNDING\"{value}\"");
+                let mut settings = Settings::new(Arc::new((*Rules::of(Dialect::MicroFocus).with_syntax(&format!("MF:{release}"))).clone()));
+                let out = settings.apply(&Line::Set(line.clone()), Place::BeforeAll);
+                if has.contains(&value) {
+                    assert_eq!(out, Vec::<String>::new(), "{release} {line}");
+                    // By the page all but ISO2002 round after a floating-point sender, and all but it and OSVS with such a receiver.
+                    assert_eq!((settings.rounds_after_floating, settings.rounds_with_floating_receiver), (value != "ISO2002", !["ISO2002", "OSVS"].contains(&value)), "{release} {line}");
+                } else {
+                    assert!(matches!(out.as_slice(), [one] if one.starts_with(&format!("not supported: the option {line}, which "))), "{release} {line}: {out:?}");
+                }
+            }
         }
     }
 

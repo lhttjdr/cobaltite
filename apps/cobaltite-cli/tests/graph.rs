@@ -3772,6 +3772,36 @@ fn ids_of_passes_are_unique_hrlhlhdpf602() {
     }
 }
 
+/// OCCURS UNBOUNDED has no greatest number (HRLHLHPDF40F): the graph and `layout` tell so, and no length nor place counted from
+/// one: `unbounded` on the table, on a group with it and on an item after it.
+#[test]
+fn occurs_unbounded_has_no_greatest_length_hrlhlhpdf40f() {
+    use serde_json::json;
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L.\n    05 N PIC 9(3).\n    05 E PIC X(4) OCCURS 1 TO UNBOUNDED DEPENDING ON N.\n    05 Z PIC X.\n\
+                   PROCEDURE DIVISION USING L.\n    DISPLAY E(1).\n    GOBACK.\n";
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-unbounded-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"ibm\"\n").unwrap();
+    std::fs::write(root.join("t.cbl"), program).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let told = |id: &str| {
+        let item = graph.iter().find(|v| v["type"] == "node" && v["id"] == id).unwrap_or_else(|| panic!("{id}"));
+        ["offset", "length", "occurs", "unbounded", "unknown"].map(|key| item["properties"].get(key).cloned())
+    };
+    assert_eq!(told("data:T/L"), [Some(json!(0)), None, None, Some(json!(true)), None]);
+    assert_eq!(told("data:T/L.N"), [Some(json!(0)), Some(json!(3)), None, None, None]);
+    assert_eq!(told("data:T/L.E"), [Some(json!(3)), Some(json!(4)), None, Some(json!(true)), None]);
+    assert_eq!(told("data:T/L.Z"), [None, Some(json!(1)), None, Some(json!(true)), None]);
+    let shown = cobaltite().args(["layout", "--format", "FREE", "--dialect", "IBM"]).arg(root.join("t.cbl")).output().unwrap();
+    let shown = String::from_utf8(shown.stdout).unwrap();
+    let columns: Vec<Vec<&str>> = shown.lines().skip(2).map(|l| vec![l[..8].trim(), l[8..16].trim(), l[16..24].trim()]).collect();
+    assert_eq!(columns, [["0", "*", ""], ["0", "3", ""], ["3", "4", "*"], ["*", "1", ""]], "{shown}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// [MF] The id of a value type has the name of its VALUETYPE-ID (GUID-C5989ABA of Enterprise Developer 11.0), so that two of a file
 /// are two programs.
 #[test]
@@ -3787,4 +3817,31 @@ fn value_types_have_their_names_guid_c5989aba() {
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(manifest["units"]["v.cbl"]["programs"], serde_json::json!(["program:VA", "program:VA/SHOW()", "program:VB", "program:VB/SHOW()"]), "{manifest}");
+}
+
+/// [MF] "Its effect is as if the literal in the VALUE clause of its data description had been written instead": the graph and
+/// what lint reports are the same with constants as the values of condition-names and with their literals.
+#[test]
+fn constants_in_condition_names_are_as_literals_hrlhlhclanu014f005() {
+    let told = [("literals", "1", "5"), ("constants", "tru", "hi")].map(|(name, one, five)| {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-condition-names-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"names\"\nsources = [\"src\"]\n[source]\ndialect = \"mf\"\nformat = \"free\"\n").unwrap();
+        let program = format!(
+            "identification division.\nprogram-id. m.\ndata division.\nworking-storage section.\n78 tru value 1.\n78 hi value tru + 4.\n\
+             01 n pic 9 value 0.\n 88 one value {one} when set to false is {five}.\n 88 rng value {one} thru {five}.\n 88 lst value {one}, 7 {five}.\n\
+             procedure division.\nset one to true\nif one display \"a\" else display \"b\" end-if\nset one to false\n\
+             if rng or lst display \"c\" end-if\nstop run.\n"
+        );
+        std::fs::write(root.join("src/m.cbl"), program).unwrap();
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = read_text(&out.join("graph.ndjson"));
+        let lint = cobaltite().current_dir(root.join("src")).args(["lint", "--format", "FREE", "--dialect", "MF", "m.cbl"]).output().unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        (graph, lint.status.code(), String::from_utf8(lint.stdout).unwrap(), String::from_utf8(lint.stderr).unwrap())
+    });
+    assert!(told[0].0.contains("\"set one to false\"") && told[0].0.contains("DEFINES_INTO"), "{}", told[0].0);
+    assert_eq!(told[0], told[1]);
 }

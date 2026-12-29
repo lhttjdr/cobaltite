@@ -1,8 +1,11 @@
 //! Text, and conditions.
 
+use std::rc::Rc;
+
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
+use cobaltite_semantics::text_of;
 
 use crate::areas::{assigned, characters_setter, text_of_number};
 use crate::data::description_of;
@@ -67,11 +70,23 @@ fn edited_size(e: &cobaltite_runtime::Editing, picture: Option<&cobaltite_semant
     (digits, digits as i32 - e.digits_before_point())
 }
 
+const LONGEST_CONSTANT: usize = 32_000;
+
 /// A string literal for characters which are a single byte each.
 pub(crate) fn quoted(bytes: &[u8]) -> String {
     // "----------"
     if bytes.len() > 12 && bytes.iter().all(|b| *b == bytes[0]) {
         return format!("{}.repeat({})", quoted(&bytes[..1]), bytes.len());
+    }
+    // A constant has at most 65535 bytes in a class file, where a character has up to two of them (JVMS 4.4.7), and javac makes
+    // one constant of constants with + between them.
+    if bytes.len() > LONGEST_CONSTANT {
+        let period = (1..=500).find(|n| bytes[*n..].iter().zip(bytes).all(|(a, b)| a == b));
+        return match period {
+            Some(n) if bytes.len() % n == 0 => format!("{}.repeat({})", quoted(&bytes[..n]), bytes.len() / n),
+            Some(n) => format!("{}.repeat({}).concat({})", quoted(&bytes[..n]), bytes.len() / n, quoted(&bytes[bytes.len() / n * n..])),
+            None => format!("String.join(\"\", {})", bytes.chunks(LONGEST_CONSTANT).map(quoted).collect::<Vec<_>>().join(", ")),
+        };
     }
     let mut out = String::from("\"");
     for b in bytes {
@@ -217,7 +232,7 @@ impl Translator<'_> {
     /// The same for the start and length of a part of such a group.
     pub(crate) fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
         let (start, length, size) = self.part(part, self.whole_size(p))?;
-        Ok(match (&part.length, literal(&part.start).and_then(|n| usize::try_from(n - 1).ok())) {
+        Ok(match (&part.length, literal(&part.start).and_then(|n| usize::try_from((n - 1) * part.width as i128).ok())) {
             (Some(_), _) => (start, length, size),
             (None, Some(first)) => (start, self.length_after(first, p, cut)?, size),
             (None, None) => {
@@ -225,6 +240,17 @@ impl Translator<'_> {
                 (start, length, size)
             }
         })
+    }
+
+    /// The whole area of a group whose length depends on a count, if its record is the storage of an argument or of a pointer,
+    /// which can have room for less than the most occurrences: only what is in use may be read or written there.
+    fn area_in_use(&mut self, p: &Place) -> Result<Option<String>> {
+        let Some(item) = p.item.filter(|_| p.cut.is_some() && p.slides.is_none()) else { return Ok(None) };
+        let record = self.record_of(item);
+        if !self.program.is_unbounded_group(record) && !self.based_records().contains(&record) {
+            return Ok(None);
+        }
+        self.area_of(item, &Place { cut: None, part: None, size: self.whole_size(p), ..p.clone() }).map(Some)
     }
 
     /// A figurative constant of a length which is not known before. It can be
@@ -261,6 +287,16 @@ impl Translator<'_> {
         if let Some(cut) = &p.cut {
             let length = self.length_after(0, p, cut)?;
             let size = self.whole_size(p);
+            if let Some(area) = self.area_in_use(p)? {
+                let (full, size, varies) = match &p.part {
+                    Some(part) => {
+                        let (start, count, size) = self.part_with_cut(p, part, cut)?;
+                        (format!("Cobol.partInUse({area}, {length}, {start}, {count}).text()"), size, part.length.as_ref().and_then(literal).is_none())
+                    }
+                    None => (format!("Cobol.inUse({area}, {length}).text()"), p.size, true),
+                };
+                return Ok(Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
+            }
             let all = self.text_of(&Place { cut: None, part: None, size, ..p.clone() })?;
             let mut full = format!("{}.substring(0, {length})", all.full);
             if let Some(part) = &p.part {
@@ -339,7 +375,36 @@ impl Translator<'_> {
 
     /// The same where the length can be 0 at run time, for the uses which then take no
     /// characters: `part_of` and `replaced`.
+    ///
+    /// Positions of national characters have two bytes each, and all sizes here are those of bytes.
     pub(crate) fn bounds(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
+        if part.width > 1 {
+            let of = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
+            let width = part.width;
+            // What is not known before the run is checked there, in characters as the interpreter says it.
+            let first = self.integer(&part.start)?.code;
+            let characters = match &part.length {
+                Some(e) => self.integer(e)?.code,
+                None => format!("{} - ({first})", whole / width + 1),
+            };
+            let checked = format!("{first}, {characters}, {}, {}, {width}", usize::from(!part.may_be_empty), whole / width);
+            let start = match of(&part.start) {
+                Some(n) => (n * width + 1).saturating_sub(width).to_string(),
+                None => format!("Cobol.firstByte({checked})"),
+            };
+            let (length, size) = match (&part.length, of(&part.start)) {
+                (Some(e), _) => match of(e) {
+                    Some(n) => ((n * width).to_string(), n * width),
+                    None => (format!("Cobol.bytesOf({checked})"), whole),
+                },
+                (None, Some(n)) => {
+                    let rest = whole.saturating_sub((n.max(1) - 1) * width);
+                    (rest.to_string(), rest)
+                }
+                (None, None) => (format!("{} - {start}", whole + 1), whole),
+            };
+            return Ok((start, length, size));
+        }
         let start = self.integer(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {
@@ -365,6 +430,15 @@ impl Translator<'_> {
             return self.no(format!("MOVE of the edited {} to a number in floating point", from.name));
         }
         let text = self.text(sent, 1)?.full;
+        // [MF] DE-EDIT"1": its digits as they stand, as `Editing::with_digits_as_they_stand` has them.
+        if e.ignores_picture() {
+            let refused = cobaltite_ir::not_all_digits(&from.name, &self.program.settings.rules.unspecified);
+            let code = format!("Cobol.digitsAsTheyStand({text}, {})", quoted_text(&refused));
+            let value = Num::new(code, PRIMARY, Type::Big, power(from.size as u32) - 1, 0, false);
+            let target = self.path(to)?;
+            let code = if number_of(to).is_none() { self.edited(value, to) } else { self.stored(value, to, false)? };
+            return Ok(assigned(&target, &code));
+        }
         let code = format!("Cobol.{}({text}, {}, {scale})", if e.others_are_zero() { "deEditOrZero" } else { "deEdit" }, quoted(e.symbol_codes().as_bytes()));
         // With P at its end the number which it shows is its digits times 10^-scale, which
         // `Cobol.deEdit` gives as a `BigDecimal` with that (negative) scale, as `Editing::number_by_symbols` of
@@ -501,8 +575,8 @@ impl Translator<'_> {
         if matches!(&*to.kind, Kind::NationalEdited(_)) && to.part.is_none() {
             return self.no(format!("MOVE to the national-edited item {}", to.name));
         }
-        if to.part.is_none() && to.cut.is_none() && matches!(&*to.kind, Kind::National | Kind::RightNational) {
-            return self.moved_national(from, to);
+        if to.cut.is_none() && matches!(&*to.kind, Kind::National | Kind::RightNational) {
+            return if to.part.is_some() { self.moved_national_part(from, to) } else { self.moved_national(from, to) };
         }
         // Characters to a number with RM of Micro Focus, as to an item justified right, see `move_to`
         // in cobaltite-ir.
@@ -533,7 +607,8 @@ impl Translator<'_> {
             };
             let code = match has_hexadecimal_floats(&self.ir.rules) {
                 true => self.moved_hexadecimal(&value, to)?,
-                false => self.floating(&value, to, false)?,
+                // [MF] The nearest number, as `move_to` of cobaltite-runtime.
+                false => self.floating(&value, to, self.ir.rules.rounds_moved_floats)?,
             };
             return Ok(assigned(&target, &code));
         }
@@ -611,11 +686,70 @@ impl Translator<'_> {
         Ok(if self.is_group(to) { self.set_text(to, &target, &code) } else { assigned(&target, &code) })
     }
 
+    /// The same for the characters which reference modification names.
+    fn moved_national_part(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        let (length, right) = (self.bounds(to.part.as_ref().expect("a part"), self.whole_size(to))?.1, matches!(&*to.kind, Kind::RightNational));
+        let code = match from {
+            Operand::Figurative(f) => format!("Cobol.nationalAll({}, {length})", self.national_unit(f)?),
+            Operand::National(t) => format!("Cobol.nationalPad({}, {length}, {right})", quoted(t)),
+            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {length}, {right})", self.text_of(p)?.full),
+            _ => format!("Cobol.nationalOf({}, {length}, {right})", self.text(from, to.size)?.full),
+        };
+        self.moved_text(Text { varies: true, ..Text::known(code, to.size) }, to)
+    }
+
+    /// The statement which puts national characters, `code` with their bytes, into an item as MOVE does.
+    pub(crate) fn moved_national_bytes(&mut self, code: &str, to: &Place) -> Result<String> {
+        if !matches!(&*to.kind, Kind::National | Kind::RightNational) || to.cut.is_some() {
+            return self.no(format!("STRING, UNSTRING or INSPECT into {}, which is not an item of national characters of one length", to.name));
+        }
+        let right = matches!(&*to.kind, Kind::RightNational);
+        if let Some(part) = &to.part {
+            let length = self.bounds(part, self.whole_size(to))?.1;
+            return self.moved_text(Text { varies: true, ..Text::known(format!("Cobol.nationalPad({code}, {length}, {right})"), to.size) }, to);
+        }
+        let target = self.path(to)?;
+        let code = format!("Cobol.nationalPad({code}, {}, {right})", to.size);
+        Ok(if self.is_group(to) { self.set_text(to, &target, &code) } else { assigned(&target, &code) })
+    }
+
+    /// The national characters which a figurative constant repeats, as a Java string of their bytes.
+    fn national_unit(&self, f: &Figurative) -> Result<String> {
+        let size = match f {
+            Figurative::All(t) => cobaltite_runtime::national(t).map_or(0, |t| t.len()),
+            Figurative::AllNational(t) => t.len(),
+            _ => 2,
+        };
+        match cobaltite_runtime::national_figurative(f, size) {
+            Ok(bytes) if !bytes.is_empty() => Ok(quoted(&bytes)),
+            _ => self.no("this figurative constant with national characters"),
+        }
+    }
+
+    /// The order of two operands of which one has national characters, below, above or equal to 0. A figurative constant
+    /// is as long as the other one (`compare_national` of cobaltite-runtime).
+    fn national_order(&mut self, a: &Operand, b: &Operand) -> Result<String> {
+        match (a, b) {
+            (_, Operand::Figurative(f)) => {
+                let (unit, (code, national)) = (self.national_unit(f)?, self.national_side(a)?);
+                Ok(format!("Cobol.compareNationalAll({code}, {national}, {unit})"))
+            }
+            (Operand::Figurative(f), _) => {
+                let (unit, (code, national)) = (self.national_unit(f)?, self.national_side(b)?);
+                Ok(format!("-Cobol.compareNationalAll({code}, {national}, {unit})"))
+            }
+            _ => {
+                let ((a, a_national), (b, b_national)) = (self.national_side(a)?, self.national_side(b)?);
+                Ok(format!("Cobol.compareNational({a}, {a_national}, {b}, {b_national})"))
+            }
+        }
+    }
+
     /// An operand of a comparison with national characters: its bytes as a Java string, and whether
     /// they are national ones already.
     fn national_side(&mut self, o: &Operand) -> Result<(String, bool)> {
         match o {
-            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Ok((quoted(t), true)),
+            Operand::National(t) => Ok((quoted(t), true)),
             Operand::Item(p) if p.kind.is_national() => Ok((self.text_of(p)?.full, true)),
             _ => {
                 let text = self.text(o, 1)?;
@@ -661,6 +795,14 @@ impl Translator<'_> {
             // What is after its end stays as it is.
             let length = self.length_after(0, to, cut)?;
             let all = Place { cut: None, part: None, size: self.whole_size(to), ..to.clone() };
+            if let Some(area) = self.area_in_use(to)? {
+                self.note_numbers(&all);
+                if let Some(part) = &to.part {
+                    let (start, size, _) = self.part_with_cut(to, part, cut)?;
+                    return Ok(format!("Cobol.partInUse({area}, {length}, {start}, {size}).set({})", text.code));
+                }
+                return Ok(format!("Cobol.setInUse({area}, {length}, {})", text.code));
+            }
             let (target, old) = (self.path(&all)?, self.text_of(&all)?.full);
             self.note_numbers(&all);
             if let Some(part) = &to.part {
@@ -956,7 +1098,8 @@ impl Translator<'_> {
 
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         let mut checks: Vec<String> = Vec::new();
-        checks.extend(self.given_condition(c));
+        checks.extend(self.given_condition(c)?.iter().map(|c| c.condition()));
+        checks.extend(self.unbounded_condition(c)?);
         // [MF] HOSTFD (HRCDRHCDIR8S): before a leaf condition, UFI039.
         checks.extend(self.hostfd_condition_checks(c)?);
         if let Some(found) = self.condition_checks(c)? {
@@ -977,10 +1120,8 @@ impl Translator<'_> {
         if let Some(named) = self.named(c, negated)? {
             // Of several comparisons with one item; `test` has the check of a single one.
             let mut prefix: Vec<String> = Vec::new();
-            if let Some(check) = self.given_first(c).filter(|_| matches!(c, Condition::And(..) | Condition::Or(..))) {
-                prefix.push(check);
-            }
             if matches!(c, Condition::And(..) | Condition::Or(..)) {
+                prefix.extend(self.given_first(c)?.iter().map(|c| c.condition()));
                 prefix.extend(self.hostfd_named_checks(c));
             }
             return Ok(match prefix.is_empty() {
@@ -1018,9 +1159,8 @@ impl Translator<'_> {
             }
             Condition::Texts(a, r, b) => {
                 if self.is_national_operand(a) || self.is_national_operand(b) {
-                    let (a_code, a_national) = self.national_side(a)?;
-                    let (b_code, b_national) = self.national_side(b)?;
-                    return Ok(Test::relation(format!("Cobol.compareNational({a_code}, {a_national}, {b_code}, {b_national})"), relation(r), "0"));
+                    let order = self.national_order(a, b)?;
+                    return Ok(Test::relation(order, relation(r), "0"));
                 }
                 let sizes = (self.known_size(a)?, self.known_size(b)?);
                 let depends = |o: &Operand| matches!(o, Operand::Figurative(f) if *f != Figurative::Space);
@@ -1067,7 +1207,10 @@ impl Translator<'_> {
                     Class::AlphabeticLower => "isLowerCase",
                     Class::AlphabeticUpper => "isUpperCase",
                 };
-                Test::simple(format!("Cobol.{name}({})", self.text_of(p)?.full), negated)
+                let text = self.text_of(p)?.full;
+                // The classes of national characters are those of the same ones in ASCII.
+                let text = if p.kind.is_national() { format!("Cobol.narrow({text})") } else { text };
+                Test::simple(format!("Cobol.{name}({text})"), negated)
             }
             // All bytes of it, also of a number, as in the interpreter.
             Condition::Characters(p, all) => Test::simple(format!("Cobol.inClass({}, {})", self.bytes_of(p)?.full, quoted(all)), negated),
@@ -1163,7 +1306,7 @@ impl Translator<'_> {
         let is_it = |k: &cobaltite_semantics::Condition| Some(k.item) == first.item && k.name == first.name;
         let Some(id) = self.program.conditions.iter().position(is_it) else { return Ok(None) };
         let condition = &self.program.conditions[id];
-        let values = condition.node.child_named("valueClause").map_or(0, |v| v.children_named("literal").len());
+        let values = condition.node.child_named("valueClause").map_or(0, |v| values_of(&v));
         let is_whole = places.len() == values && places.iter().all(|p| p.name == first.name && p.item == first.item);
         if !is_whole || self.program.items[condition.item].occurs.is_some() {
             return Ok(None);
@@ -1178,6 +1321,13 @@ impl Translator<'_> {
         self.conditions.insert(id, c.clone());
         Ok(Some(Test::simple(code, negated)))
     }
+}
+
+/// How many values the VALUE clause of a level 88 has, without that of FALSE: literals, constants and DFHRESP or DFHVALUE.
+fn values_of(clause: &Tree) -> usize {
+    let is_false = |c: &Rc<Tree>| !c.is_node() && text_of(c).eq_ignore_ascii_case("FALSE");
+    let is_value = |c: &&Rc<Tree>| matches!(c.name(), Some("literal" | "constant" | "cicsValue"));
+    clause.children().iter().take_while(|c| !is_false(c)).filter(is_value).count()
 }
 
 /// The items which are compared with constants; false if there is something
@@ -1265,4 +1415,20 @@ pub(crate) fn moves_by_characters(from: &Kind, to: &Kind) -> bool {
             Kind::Edited(e) => !e.is_numeric,
             _ => false,
         }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{quoted, LONGEST_CONSTANT};
+
+    /// javac takes no constant of more than 65535 bytes (JVMS 4.4.7): a long text without a period is joined of parts.
+    #[test]
+    fn long_texts_without_a_period() {
+        let digits: Vec<u8> = (0..20_000).flat_map(|n| format!("{n:05}").into_bytes()).collect();
+        let code = quoted(&digits);
+        let parts: Vec<&str> = code.strip_prefix("String.join(\"\", \"").unwrap().strip_suffix("\")").unwrap().split("\", \"").collect();
+        assert!(parts.len() > 1 && parts.iter().all(|p| p.len() <= LONGEST_CONSTANT));
+        assert_eq!(parts.concat().into_bytes(), digits);
+        assert_eq!(quoted(&digits[..LONGEST_CONSTANT]).len(), LONGEST_CONSTANT + 2);
+    }
 }

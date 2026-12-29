@@ -1841,6 +1841,58 @@ fn instance_of_is_not_translated_hrlhlhpdf60m() {
     assert!(errors.iter().any(|e| e.contains("not supported in Java: the instance-of condition (HRLHLHPDF60M)")), "{errors:?}");
 }
 
+/// A table with OCCURS UNBOUNDED (HRLHLHPDF40F), which the interpreter executes, is not translated in a method, nor a group with one
+/// as an argument of INVOKE: INVOKE passes a copy, which needs a size.
+#[test]
+fn unbounded_tables_in_methods_and_invoke_are_refused_hrlhlhpdf40f() {
+    let table = "       LINKAGE SECTION.
+       01 L.
+         03 N PIC 9.
+         03 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.
+";
+    let method = format!(
+        "       CLASS-ID. Shop INHERITS FROM Base.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Shop IS CLASS \"shop\"
+           Base IS CLASS \"base\".
+       OBJECT.
+       METHOD-ID. \"show\".
+{table}       PROCEDURE DIVISION USING L.
+           DISPLAY E(1)
+           EXIT METHOD.
+       END METHOD \"show\".
+       END OBJECT.
+       END CLASS Shop.
+"
+    );
+    let invoke = format!(
+        "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Base IS CLASS \"base\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O OBJECT REFERENCE.
+       01 R PIC X(6) VALUE \"3ABCDE\".
+{table}       PROCEDURE DIVISION.
+           SET ADDRESS OF L TO ADDRESS OF R
+           INVOKE Base \"new\" RETURNING O
+           INVOKE O \"show\" USING L
+           STOP RUN.
+"
+    );
+    let both = format!("{}       END PROGRAM SHOW.\n{method}", invoke.replace("Base", "Shop").replace("\"base\"", "\"shop\"").replace("PROGRAM-ID. SHOP.", "PROGRAM-ID. SHOW."));
+    assert_eq!(common::interpreted_by(&[free(&both)], Dialect::MicroFocus), "A\n", "{both}");
+    for source in [method, invoke] {
+        let errors = refused(&source);
+        let expected = "not supported in Java: OCCURS UNBOUNDED in a method, or in a group which INVOKE passes; run and compile have it";
+        assert!(errors.iter().any(|e| e == expected), "{errors:?}\n{source}");
+    }
+}
+
 /// The arguments of INVOKE BY REFERENCE are the storage of the parameters (HRLHLHPDF90D), also where the method or the caller sees
 /// them by another name: one item passed twice, an EXTERNAL item, and data of the object given to another method of it.
 /// calls-430 to calls-432 of design/cases/calls.tsv.

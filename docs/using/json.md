@@ -169,6 +169,7 @@ not by the text.
 | `check.value.not-a-number` | a VALUE which is not a number, of a numeric item |
 | `check.value.unsigned` | a negative VALUE of an item which is not signed |
 | `check.value.edited` | a number as VALUE of a numeric-edited item |
+| `check.value.no-literal` | a VALUE of a condition-name which is no literal nor constant |
 | `check.value.alphabetic` | ZERO as VALUE of an alphabetic item |
 | `check.moves.kinds` | a move between kinds of items which cannot be moved |
 | `check.moves.literal` | a literal which cannot be moved to the item |

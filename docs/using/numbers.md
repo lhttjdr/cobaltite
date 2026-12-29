@@ -236,6 +236,8 @@ If the characters in the item do not fit its picture, as after a `MOVE` to the g
 
 If the program needs to know it, test the characters before the `MOVE`.
 
+With `$SET DE-EDIT"1"` the digits are taken as they stand, without the picture, and any other character, also a leading space, stops the run or refuses the program: `UDI033`, which no level accepts, as no page tells the number (HRCDRHCDIR2K). The same holds for an item with `FROM` or `USING` in the `SCREEN SECTION`, and `ACCEPT` of an edited item of the screen into a number is refused. Leave the directive out for such a `MOVE`, or write `$SET DE-EDIT"2"` before it and `$SET DE-EDIT"1"` after it.
+
 ## A condition-name of a numeric-edited item
 
 **A number as the value of a level 88 is edited, for `SET` and for `IF` alike** (HRLHLHPDF40R). This shows `[  7]`:

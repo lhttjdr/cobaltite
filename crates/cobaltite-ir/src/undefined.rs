@@ -62,7 +62,7 @@ use cobaltite_rules::Surroundings;
 
 use cobaltite_runtime::markup::AtNull;
 
-use crate::{Address, Area, Condition, End, Expression, File, FileId, Given, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, RestOfArea, Rules, Unit};
+use crate::{Address, Area, Condition, End, Expression, File, FileId, Given, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, Relation, RestOfArea, Rules, Unit};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -239,12 +239,12 @@ pub fn rest_in_doubt(file: &File) -> bool {
 }
 
 /// Whether some file of the program [`tracks`] or [`holds_marks`], it has items of [`accepted`], or the RELATIVE KEY of
-/// one of its files is followed ([`followed_numbers`]), or JSON-STATUS is one of [`untold`].
+/// one of its files is followed ([`followed_numbers`]), or something is one of [`untold`].
 pub fn has_tracked(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some() || untold(program).next().is_some()
 }
 
-/// The same without JSON-STATUS, whose use Java checks by itself.
+/// The same without JSON-STATUS and what the routines for byte-stream files leave, whose use Java checks by itself.
 pub fn has_tracked_items(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some()
 }
@@ -258,7 +258,8 @@ pub fn accepted(program: &Program) -> impl Iterator<Item = &Place> {
     })
 }
 
-/// JSON-STATUS of each JSON PARSE which can leave it with a value which no page tells (UXJ032, UXJ033).
+/// JSON-STATUS of each JSON PARSE which can leave it with a value which no page tells (UXJ032, UXJ033), and what the routines
+/// for byte-stream files leave so ([`of_byte_files`]).
 pub fn untold(program: &Program) -> impl Iterator<Item = &Place> {
     program.blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
         Operation::Markup(m) => match &**m {
@@ -266,7 +267,32 @@ pub fn untold(program: &Program) -> impl Iterator<Item = &Place> {
             _ => None,
         },
         _ => None,
-    })
+    }).chain(of_byte_files(program))
+}
+
+/// [MF] RETURN-CODE and the items after RETURNING which can have a status that is not told (UCA051, UCA053, UCA057, UCA058), and the
+/// arguments which can be one (UCA052, UCA059; design/mf-library-byte-streams.md, design/mf-library-files.md).
+pub fn of_byte_files(program: &Program) -> impl Iterator<Item = &Place> {
+    let of_calls = crate::library::byte_file_calls(program).flat_map(|(e, arguments, returning)| {
+        let status = match returning {
+            Some(crate::Returning::Item(to)) => Some(to),
+            _ => None,
+        };
+        status.into_iter().chain(crate::library::untold_buffer(e, arguments))
+    });
+    program.follows_statuses.then_some(&program.return_code).into_iter().chain(of_calls)
+}
+
+/// [MF] The item which a condition compares with 0 for being equal: of a status which is not 0, and whose number is not told, that
+/// is known (HRCLRHCALL7J).
+pub fn compared_with_zero(condition: &Condition) -> Option<&Place> {
+    let is_zero = |e: &Expression| matches!(e, Expression::Number(n) if n.value == 0);
+    match condition {
+        Condition::Numbers(Expression::Item(p), Relation::Equal | Relation::NotEqual, zero) if is_zero(zero) => Some(p),
+        Condition::Numbers(zero, Relation::Equal | Relation::NotEqual, Expression::Item(p)) if is_zero(zero) => Some(p),
+        Condition::Observed { inner, .. } => compared_with_zero(inner),
+        _ => None,
+    }
 }
 
 /// Why a program ends which uses undefined bytes.
@@ -441,6 +467,13 @@ pub fn called(end: &End) -> Option<Called<'_>> {
 /// which a program contained in this one uses as its own.
 pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     let mut out = Vec::new();
+    if let Some((e, arguments, _)) = crate::library::byte_file_call(program, end) {
+        // What it only gets is not used, but what finds it is.
+        for (p, a) in e.parameters.iter().zip(arguments) {
+            if p.usage == cobaltite_rules::libraries::Usage::Written { inside(&a.place, &mut out) } else { place(&a.place, &mut out) }
+        }
+        return out;
+    }
     let Some(c) = called(end) else { return out };
     if let Some(name) = c.name {
         operand(name, &mut out);
@@ -501,6 +534,10 @@ pub fn refused_calls(programs: &[Program]) -> Vec<(usize, Position, String)> {
 /// [MF] An item of RETURNING which is or has a RELATIVE KEY of [`Program::followed_numbers`] is not told: it keeps its
 /// mark if the program is not called, as with ON EXCEPTION, and loses it where it gets what the program gives back.
 pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
+    // The interpreter, compiled programs and Java forget the marks of what such a routine puts somewhere, and only of that.
+    if crate::library::byte_file_call(program, end).is_some() {
+        return Vec::new();
+    }
     let Some(c) = called(end) else { return Vec::new() };
     let mut out: Vec<&Place> = c.arguments.iter().filter(|(_, by_reference)| *by_reference).map(|(p, _)| *p).collect();
     out.extend(c.returning.filter(|p| !is_number(program, p)));

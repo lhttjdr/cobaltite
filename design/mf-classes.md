@@ -29,7 +29,12 @@ Data which a class gets from another one, and the names of properties. What a us
 - **One function for the commands which execute or translate**, so that they take the same class and refuse with the same text.
 - **`PROPERTY-VALUE` only in an accessor.** Only managed COBOL reserves the word (column MGD of HRLHLHARES01U005), so native programs can have an item of that name, which goes first.
 
+- **An item which a header describes with `AS` is a record of the linkage section** (`described.rs` of cobaltite-semantics), as the `AS` phrase stands in place of that record (HRLHLHDPF602). So `check`, `uses` and the graph take it as any parameter (MFC-012, 013).
+
 ## Refusals
+
+- `AS` in the header of a program or method: `run`, `compile` and `java` refuse it for each item, as only managed COBOL has it (MFC-016). `check` does not tell it. An item which is in the linkage section too is one item, with the description there where the two differ (MFC-022).
+- `OPERATOR-ID`: the three refuse it at the operator, naming its symbol, also in a class for native code (MFC-019, 020, 023). In the analysis it is a unit in its class, as a method is, with an id of its own in the graph (MFC-017, 018, 021).
 
 - At the source of the class: the other class is not before it, its data is private, or it is not in `CLASS-CONTROL` (`run.program.inherited-data`; `check.objects.inherited-data` in check).
 - Java: a group, table or redefinition which a class gets by `WITH DATA`, as a Java field of the other class has no storage which both see.
@@ -37,4 +42,4 @@ Data which a class gets from another one, and the names of properties. What a us
 ## Known limits
 
 - `PROPERTY-ID` and `INDEXER-ID` do not run yet, as managed COBOL does not.
-- `check` does not know the parameters described in the header of a method, a property or an indexer (`USING BY VALUE i AS BINARY-LONG`), and says that they are not defined (MFC-012).
+- An array which a header describes (`OCCURS`, `PARAMS`) is known by its name alone, so `uses` and the graph do not tell where it is used (MFC-014).

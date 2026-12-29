@@ -18,6 +18,18 @@ pub(crate) fn position(node: &Tree) -> Position {
     }
 }
 
+/// Where the last token of a node ends.
+fn end_position(node: &Tree) -> Position {
+    node.end_position().map_or_else(Position::default, |p| Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None })
+}
+
+/// Where the statements of a program end, of which control can come to the end without a GOBACK or EXIT PROGRAM: the last
+/// character of its PROCEDURE DIVISION, or of the program without one.
+pub fn end_of_statements(program: &Rc<Tree>) -> Position {
+    let division = below(program, "procedureDivision");
+    end_position(division.as_ref().unwrap_or(program))
+}
+
 /// Where the text which a COPY statement brought in came from: for each token, by its address, and
 /// for each line of a copybook, the COPY statement which brought it in, with the COPY which brought
 /// that in turn. The text of a copybook comes right after its COPY statement in the tree, and its
@@ -148,7 +160,8 @@ pub(crate) fn has_word(node: &Tree, word: &str) -> bool {
 pub(crate) fn below(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     unit.children().iter().find_map(|c| match c.name()? {
         n if n == name => Some(c.clone()),
-        "sourceUnit" | "factoryDefinition" | "instanceDefinition" | "methodDefinition" => None,
+        "sourceUnit" | "factoryDefinition" | "instanceDefinition" | "methodDefinition" | "propertyDefinition" | "iteratorDefinition"
+        | "operatorDefinition" => None,
         _ => below(c, name),
     })
 }

@@ -204,21 +204,22 @@ IBM 某版本没有的函数：
 - 规则的 `syntax` 中给出的 IBM 版本尚没有的函数（按该版本的 Language Reference）也会被拒绝，例如 `IBM:6.1` 下的 `TRIM`。5.1 具有 5.2 的函数，因为 6.4 的 Migration Guide 说明了 5.1 的变更。
 - 对不在这些版本之中的版本，函数是未知的，每一个都会被拒绝。
 
-对 Micro Focus，同样按 `syntax` 中 `MFLEVEL` 的级别（`syntax = "MF:LEVEL-21"`）处理，函数取自其 Language Reference（`crates/cobaltite-ir/src/functions.rs` 中的 `OF_MF`）。级别和 IBM 的版本一样：`--dialect` 带版本时取它的（例如 `--dialect MF:LEVEL-12`，有 `--rules` 时也一样），否则取 `syntax` 的；源程序中的选项也用它（`FLAGCD`）。一个级别具有其所有产品的函数。任何级别都没有的名称，例如 `CONCATENATE`，与 IBM 一样被拒绝。
+对 Micro Focus，同样按 `syntax` 中 `MFLEVEL` 的级别（`syntax = "MF:LEVEL-21"`）处理，函数取自其 Language Reference（`crates/cobaltite-rules/src/intrinsics.rs` 中的 `OF_MF`）。级别和 IBM 的版本一样：`--dialect` 带版本时取它的（例如 `--dialect MF:LEVEL-12`，有 `--rules` 时也一样），否则取 `syntax` 的；源程序中的选项也用它（`FLAGCD`）。一个级别具有其所有产品的函数。任何级别都没有的名称，例如 `CONCATENATE`，与 IBM 一样被拒绝。
 
 各级别有的函数：
 
 - Net Express 3.0、3.1 和 4.0、Server Express 2.0，以及 Visual COBOL 和 Enterprise Developer 3.0 和 4.0（级别 11 到 19）有相同的 56 个函数（`lrpdf7.htm`、`HRLHLHPDF795`）。
 - 2.2 Update 2 和 2.3（级别 18）增加了 `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID` 和 `UWIDTH`，参数为 UTF-8 文本的字母或字母数字数据（ED22U2 的 ULENGTH，GUID-B1074B5A；ED21、ED22 和 ED22U1 的该页为 404）。它们的表 HRLHLHPDF795 没有列出这些函数，但页面存在，所以 3.0 到 5.0（19、20）也有；6.0 增加了国家字符和 UTF-8 参数（GUID-60E2DD1E）。它们作为尚未执行的函数被拒绝，并给出该页码（[evidence.md](../../evidence/micro-focus.md#mf-pic-u)）；级别 18 以下则作为该级别没有的函数被拒绝。
-- 6.0（21）增加了 `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM`，以及有单独页面但不在表中的 `BOOLEAN-OF-INTEGER` 和 `INTEGER-OF-BOOLEAN`。
+- 6.0（21）增加了 `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F` 和 `TRIM`。
 - 同一级别的 7.0 增加了 `TEST-DATE-YYYYMMDD` 和 `TEST-DAY-YYYYDDD`。
 - 8.0（22）增加了 `COMBINED-DATETIME`、五个 `FORMATTED-` 函数、`INTEGER-OF-FORMATTED-DATE`、`SECONDS-FROM-FORMATTED-TIME`、`SECONDS-PAST-MIDNIGHT`、`TEST-FORMATTED-DATETIME` 和 `UUID4`。
 - 9.0 增加了 `CONTENT-OF`，10.0 和 11.0 的手册没有它，12.0 的又有。
 - Visual COBOL 和 Enterprise Developer 2.1 到 2.3（级别 16 到 18）也有这 56 个（amc.rocketsoftware.co.jp 上 ED21、ED22、ED22U1、ED22U2 和 ED23 的 HRLHLHPDF795），Net Express 5.0、5.0 WS3 和 5.1 WS1 以及 Server Express 5.1（级别 12；其目录 `lhtocc.htm` 和 `lrtocc.htm` 中的“... Function”条目）也一样。
 - Visual COBOL 12.0 属于级别 24（其 Directives 中 `LANGLEVEL` 的“11.0 or later”），它的 87 个函数（“Definitions of Functions”下的“The ... Function”主题）就是 8.0 的那些，`CONTENT-OF` 也在其中。
-- 级别 13 到 15（Net Express 5.1 WS2 到 6.0 SP1、Visual COBOL R1，HRCDRHCDIR4E）按其前后级别都有的 56 个函数处理，因为没有找到它们的函数列表。级别 12 之后才有的函数（例如 `TRIM`）在这些级别被拒绝时，理由是无法确定有没有，而不是说这些级别没有它。
-  - 被存档截断的 Studio Enterprise Edition 6.0 SP1 for UNIX 帮助与此相符：其目录列出 56 个函数页，代码与 Enterprise Developer 2.1 相同，仍完整的 23 页（ABS 到 INTEGER-PART）名称也相同。其函数表（`HRLHLHPDF795`）已丢失，其 MFLEVEL 页只列到级别 12。
-  - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-functions-13-15)。
+- Net Express 6.0（14）及以后各版本都有 `BOOLEAN-OF-INTEGER` 和 `INTEGER-OF-BOOLEAN`（REUZE Developer 6.0d 的 `lhpdf910` 和 `lhpdf911`，HRLHLHPDF910、HRLHLHPDF911），它们有单独的页面，但不在表中。两者都执行；布尔值可以用在哪里，见[位数据项](README.md)的说明。
+- 级别 13 到 15（Net Express 5.1 WS2 到 6.0 SP1、Visual COBOL R1，HRCDRHCDIR4E）有级别 12 和 16 的 56 个函数，没有级别 18 及以后的函数。`TRIM` 在这些级别作为该级别没有的函数被拒绝。
+  - 没有手册说明级别 13 是否有那两个布尔函数，因此在该级别以此为由拒绝。
+  - 依据：[evidence.md](../../evidence/micro-focus.md#mf-functions-13-15)。
 - Object COBOL 4.1（级别 10，它的默认值）有这 56 个中的 53 个，只缺 `YEAR-TO-YYYY`、`DATE-TO-YYYYMMDD` 和 `DAY-TO-YYYYDDD`（`lrpdf7.htm` 的 11.9 节）。级别 10 有 Object COBOL 4.1 的 53 个，因为一个级别具有其所有产品的函数。
 - 级别 9（COBOL 3.1、COBOL Workbench 3.1）也有 1989 年 Addendum 的 42 个；其余 11 个在级别 9 被拒绝（见下文）。
 - 级别 7 和 8 有 1989 年 Addendum 的 42 个函数，其余 11 个被拒绝：Microsoft COBOL 4.5（级别 7，“MF(7)”）完全支持它们（其第一张磁盘的 README.DOC，“Intrinsic Functions”）；Microsoft COBOL 5.0 的帮助默认 `MF "8"`（cobol2.hlp 的主题 MF），列出的正是这 42 个（cobol1.hlp 的主题“Intrinsic Functions”）。
@@ -231,7 +232,7 @@ IBM 某版本没有的函数：
 
 找到这本书之前的查找记录：[evidence.md](../../evidence/micro-focus.md#mf-functions-level-9)。
 
-其他方言同样只认其手册中的函数（`crates/cobaltite-ir/src/functions.rs` 中的 `functions_of`），按 `syntax` 中的方言名称，对 ISO 还按其版本；别的名称被拒绝：方言有用户函数的（ISO 2002 起、GnuCOBOL），作为用户函数拒绝，否则作为该方言没有的函数拒绝。
+其他方言同样只认其手册中的函数（`crates/cobaltite-rules/src/intrinsics.rs` 中的 `functions_of`），按 `syntax` 中的方言名称，对 ISO 还按其版本；别的名称被拒绝：方言有用户函数的（ISO 2002 起、GnuCOBOL），作为用户函数拒绝，否则作为该方言没有的函数拒绝。
 
 COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 COBOL 2002 最终委员会草案的 76 个（`iso/iso-iec-fcd-1989-2001.pdf` 的 15.6 到 15.81）减去其附录 D 第 77 项列为新增的 34 个；COBOL 85 本身没有函数（FIPS PUB 21-2）。各方言如下：
 

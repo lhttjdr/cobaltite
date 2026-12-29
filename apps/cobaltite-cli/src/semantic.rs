@@ -85,6 +85,10 @@ pub fn library_severity(tree: &Rc<Tree>, model: &Model, units: &mut [Unit<serde_
             let is_allowed = cobaltite_lint::Place::of_node(&call.place).is_some_and(|at| suppressions.allows(rule, &at));
             told.tells_library &= severity != cobaltite_lint::Severity::Off && !is_allowed;
         }
+        for (told, set) in unit.addressed.iter_mut().zip(&p.addressed) {
+            let is_allowed = cobaltite_lint::Place::of_node(&set.place).is_some_and(|at| suppressions.allows(rule, &at));
+            told.tells_library &= severity != cobaltite_lint::Severity::Off && !is_allowed;
+        }
     }
     severity
 }
@@ -237,9 +241,17 @@ pub fn layout(p: &Program) -> String {
         let (offset, length, occurs) = match item.layout {
             None => ("?".into(), "?".into(), String::new()),
             Some(l) => (
-                format!("{}{}{}", l.offset, if l.moves { "~" } else { "" }, if l.assumed { "!" } else { "" }),
-                l.size.to_string(),
-                if item.occurs.is_some() { l.occurrences.to_string() } else { String::new() },
+                // After OCCURS UNBOUNDED no place is the last one, and a group with it has no greatest length.
+                match p.is_after_unbounded(id) {
+                    true => "*".into(),
+                    false => format!("{}{}{}", l.offset, if l.moves { "~" } else { "" }, if l.assumed { "!" } else { "" }),
+                },
+                if p.is_unbounded_group(id) { "*".into() } else { l.size.to_string() },
+                match item.occurs {
+                    Some(o) if o.unbounded => "*".into(),
+                    Some(_) => l.occurrences.to_string(),
+                    None => String::new(),
+                },
             ),
         };
         let name = item.name.as_deref().unwrap_or("FILLER");

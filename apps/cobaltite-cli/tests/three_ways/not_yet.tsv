@@ -59,7 +59,7 @@ java	NEXT SENTENCE before an ENTRY	ENTRY within a sentence
 java	NOPARAMCOUNTCHECK	the number of arguments is not checked
 java	NOT ON EXCEPTION	DISPLAY with exceptions
 java	NOT ON SIZE ERROR without	NOT ON SIZE ERROR alone
-java	PERFORM-TYPE other than	the other kinds of PERFORM
+java	not supported in Java yet: PERFORM-TYPE other than	the other kinds of PERFORM with DECLARATIVES, ENTRY and parameterized sections
 java	takes the address of a LINKAGE item	the address of a record in LINKAGE could be kept
 java	RECORD CONTAINS	record lengths other than those of the records
 java	which is not an integer	RETURN-CODE from a number with decimals
@@ -118,10 +118,8 @@ java	there are several programs 	programs of one name, of which run takes the fi
 java	CALL X'AF'	the routine for keys of the screen
 java	CLOSE WINDOW	windows of the screen
 java	not supported in Java: DISPLAY S	the screen
-java	not supported in Java: EXIT SECTION	EXIT SECTION in declaratives and in USE procedures
 java	setting some of the digits of 	a part of a number which Java has as a number, not as characters
 java	as RM/COBOL has it	RM/COBOL
-java	not supported in Java: GO TO	GO TO without a name, which ALTER sets
 java	not supported in Java: LIN	the line of a screen
 java	SET LAST EXCEPTION TO OFF	functions for exceptions
 java	not supported in Java: SORT-RETURN	SORT-RETURN

@@ -101,13 +101,16 @@ not supported: IS-PAID, a boolean data item after the variable-length table ITEM
 
 ## Values which came with a later version
 
-**A program is affected if a version is set which is older than the value.** `dialect = "mf"` or `--dialect MF`, without a version, takes all of these values.
+**A program is affected if a version is set which is older than the value.** `dialect = "mf"` or `--dialect MF`, without a version, takes all values of this table.
 
 | Value | Taken from | In an earlier version |
 | --- | --- | --- |
 | `SSRANGE"3"` | 3.0 (level 19), which brought it | refused |
 | `SSRANGE"2"` | 3.0 (level 19) | refused, or accepted as `UDI073` |
 | `COMP-6"3"` | 2.2 Update 2, and level 18 | refused, or accepted as `UDI074` |
+| `FP-ROUNDING"COBOL370"` | 5.0 (level 20) | refused: up to 4.0 its name is `"COB370"` |
+| `FP-ROUNDING"ISO2002"` | 2.2 Update 2 (level 18) | refused: leave the directive out, which has the same effect |
+| `FP-ROUNDING"ENTCOBOL"`, `"MVS"`, `"OS390"` | level 12 | refused: write `"VSC2"`, which rounds the same |
 
 This program is refused, as `SSRANGE"3"` came after 2.3 Update 2:
 
@@ -165,6 +168,28 @@ rules = { UDI073 = "unguaranteed", UDI074 = "unguaranteed" }
 ```
 
   If the point is accepted, nothing promises that a Micro Focus compiler of that version takes the value.
+
+**`FP-ROUNDING"COB370"` is taken from level 11 to 4.0 only.** From 5.0 on, and without a version, it is refused, as the page of the directive has `"COBOL370"` instead (HRCDRHCDIR8R). This program is refused:
+
+```cobol
+      $SET FP-ROUNDING"COB370"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ROUND.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION.
+           COMPUTE N = +7.6E0
+           DISPLAY N
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ROUND.cbl
+```
+
+- **With 5.0 or later,** write `FP-ROUNDING"COBOL370"`. The program then shows `008`.
+- **With 2.1 to 4.0,** keep the name and set the version, as `--dialect MF:VC-4.0 --rules MF`. The result is the same.
 
 ## COBDIR with several folders
 
@@ -420,10 +445,10 @@ AMOUNT -00120
 - **`DISPSIGN` itself is refused** in two cases. Before 4.0 the directive does not exist: remove it, `DISPLAY` then shows the sign separately. From 4.0 on it needs the value `"COMPAT"` or `"SEP"`: write one of the two.
 - **The data is EBCDIC,** also in the files which the program writes. For ASCII data write `CHARSET"ASCII"` after `DIALECT`. `DISPLAY` of a signed number, also of `COMP`, `COMP-3` and `COMP-5`, then needs `SIGN"EBCDIC"` or `DISPSIGN"SEP"` too, or it is refused (`UDI076`).
 - **With 2.1 to 2.2 Update 1** `COBOL370` to `COBOL372`, `VSC23` and `VSC24` set `STICKY-LINKAGE` without the value which it needs. A program with parameters is refused until `STICKY-LINKAGE"1"` or `"2"` comes after `DIALECT`. The two differ in a parameter which the caller leaves out.
-- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` after `DIALECT`, which changes what the program does: ASCII data, `COMP` cut to its picture, and the end of `PERFORM` as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. `DISPLAY` of a number with a sign is refused there, unless the sign is `SEPARATE`, as neither `SIGN"EBCDIC"` nor `DISPSIGN"SEP"` is translated: move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
+- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME TRUNC` after `DIALECT`, which changes what the program does: ASCII data, and `COMP` cut to its picture. A program with `DECLARATIVES`, `ENTRY` or parameterized sections needs `PERFORM-TYPE"MF"` too: the end of `PERFORM` is then as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. `DISPLAY` of a number with a sign is refused there, unless the sign is `SEPARATE`, as neither `SIGN"EBCDIC"` nor `DISPSIGN"SEP"` is translated: move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
 
 ```
-      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF"
+      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
       $SET TRUNC ARITHMETIC"VSC2" NOINDD NOOUTDD
 ```
 

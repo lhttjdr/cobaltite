@@ -330,6 +330,21 @@ const COMMANDS: &[Form] = &[
     form!(["XCTL"], Xctl, [0x0e, 0x04], [("PROGRAM", Named(8)), ("COMMAREA", Bytes), ("LENGTH", Count), ("CHANNEL", Named(16))], ["PROGRAM"]),
 ];
 
+/// Whether the command puts something into the area of this option (CICS TS 5.3 Application Programming Reference
+/// SC34-7402-00, "data-area").
+fn receives(command: CicsCommand, option: &str) -> bool {
+    use CicsCommand::*;
+    match command {
+        ReadNext | ReadPrevious if option == "RIDFLD" => true,
+        WebExtract => matches!(option, "HOST" | "HTTPMETHOD" | "HTTPVERSION" | "PATH" | "QUERYSTRING" | "REALM"),
+        WebParseUrl => matches!(option, "SCHEMENAME" | "HOST" | "PATH" | "QUERYSTRING"),
+        WebReadFormField | WebReadHttpHeader | WebReadQueryParm => option == "VALUE",
+        WebReadNextFormField | WebReadNextHttpHeader | WebReadNextQueryParm => matches!(option, "FORMFIELD" | "HTTPHEADER" | "QUERYPARM" | "VALUE"),
+        WebReceive => matches!(option, "INTO" | "BODYCHARSET" | "MEDIATYPE" | "STATUSTEXT"),
+        _ => option == "INTO",
+    }
+}
+
 /// The options of WEB EXTRACT and EXTRACT WEB.
 const WEB_EXTRACT: [(&str, Want); 20] = [
     ("WEB", Bare), ("EXTRACT", Bare), ("SCHEME", Out), ("HOST", Bytes), ("HOSTLENGTH", Count), ("HOSTTYPE", Out), ("HTTPMETHOD", Bytes),
@@ -766,7 +781,7 @@ impl Lowerer<'_> {
                     // which it does not support as an error too unless CICSECM has OPTION, which then makes it a comment
                     // or an abend (COBEC1213E, HRCORHCPRE05). No page tells which of the two these are, so they are
                     // refused for Micro Focus, with or without OPTION; IBM takes them as the API reference has them.
-                    if let Some(page) = unlisted_by_enterprise_developer(form.command, option).filter(|_| self.is_micro_focus()) {
+                    if let Some(page) = unlisted_by_enterprise_developer(form.command, option).filter(|_| self.dialect().cics_options_of_enterprise_developer) {
                         return error(node, format!(
                             "not supported: the option {option} of EXEC CICS {name} for Micro Focus, as {page} of Enterprise Developer \
                              does not list it, and no page tells whether its preprocessor takes it as an option which is not valid \
@@ -786,6 +801,11 @@ impl Lowerer<'_> {
                         (Pointer, Some(v)) => CicsValue::Target(self.cics_pointer(v)?),
                         (want, Some(v)) => self.cics_option(want, v, exec)?,
                     };
+                    match &value {
+                        CicsValue::Target(p) => self.unbounded_received(p, node)?,
+                        CicsValue::Area(a) if receives(form.command, option) => self.unbounded_received(&a.place, node)?,
+                        _ => {}
+                    }
                     out.push((option, value));
                 }
             }
@@ -926,6 +946,9 @@ impl Lowerer<'_> {
         let is_map = matches!(form.command, CicsCommand::SendMap | CicsCommand::ReceiveMap);
         if is_map && !given(option) && !given("MAPONLY") {
             let place = self.map_record(&out, suffix, &s)?;
+            if receives(form.command, option) {
+                self.unbounded_received(&place, &s)?;
+            }
             out.push((option, CicsValue::Area(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false })));
         }
         let options = out.into_iter().map(|(name, value)| (name.to_string(), value)).collect();

@@ -432,7 +432,7 @@ impl<'a> Translator<'a> {
     /// The length of a group with an OCCURS DEPENDING ON at its end, after a check of the number of
     /// occurrences, which can have a sign.
     fn markup_length(&mut self, p: &Place, cut: &Cut) -> Result<String> {
-        let count = self.integer(&cut.count)?.argument();
+        let count = self.number(&cut.count)?.code;
         let fixed = self.whole_size(p) - cut.max as usize * cut.stride;
         Ok(format!("{fixed} + {} * Cobol.occurrences({count}, {}, {}, {}, {})", cut.stride, cut.least, cut.max, crate::texts::point_of_count(cut.is_point, cut.least), quoted_text(&p.name)))
     }

@@ -248,8 +248,10 @@ fn functions_of_filled_items() {
         let steps = format!("{fill} DISPLAY 'BEFORE'. {} MOVE 5 TO L. {}", shown(&format!("FUNCTION {f}(L D)")), shown(&format!("FUNCTION {f}(L D)")));
         let checked = [source("STEPS", data, &format!("{steps} STOP RUN."))];
         check(&format!("filled-steps-{f}"), &checked, Dialect::Ibm, &format!("BEFORE\nSE\n{}", lines(&[5])));
+        // The last of them are carried, "and the program continues running" (Enterprise COBOL 6.5 Programming Guide, pp. 837-840):
+        // 18446744073709551615 without its first digit, of which Q has the last 9.
         let unchecked = format!("{fill} MOVE 5 TO L. COMPUTE Q = FUNCTION {f}(L D). DISPLAY Q. MOVE HIGH-VALUES TO LX. COMPUTE Q = FUNCTION {f}(L D). DISPLAY Q. STOP RUN.");
-        check(&format!("filled-steps-unchecked-{f}"), &[source("STEPSEND", data, &unchecked)], Dialect::Ibm, "000000005\nFAILED");
+        check(&format!("filled-steps-unchecked-{f}"), &[source("STEPSEND", data, &unchecked)], Dialect::Ibm, "000000005\n709551615\n");
         // Where the run goes on after a size error, it is refused without ON SIZE ERROR (ARITHMETIC"VSC2", HRCDRHCDIR1A).
         let ignored = format!("$SET ARITHMETIC\"VSC2\"\n{}", source("STEPSMF", data, &unchecked));
         let errors = translated_together(&[ignored], Dialect::MicroFocus).map(|_| ()).unwrap_err();

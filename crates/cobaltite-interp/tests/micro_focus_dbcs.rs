@@ -1146,7 +1146,7 @@ fn nchar2_quoted_dbcs_literal_length_white_paper_6_1_2() {
     }
     let byte_length = source("NCHAR\"2\"", "", data, "    MOVE FUNCTION BYTE-LENGTH(\"日本\") TO L\n    DISPLAY L");
     refused_at("MF:NE-5.1", &byte_length, "BYTE-LENGTH");
-    refused_at("MF:LEVEL-15", &byte_length, "not supported: FUNCTION BYTE-LENGTH, as whether Micro Focus level 15 has it is not known");
+    refused_at("MF:LEVEL-15", &byte_length, "FUNCTION BYTE-LENGTH, which Micro Focus level 15 does not have");
     assert_eq!(run_at(None, &byte_length), b"04\n");
 }
 

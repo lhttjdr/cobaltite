@@ -17,6 +17,7 @@ pub mod undefined;
 pub mod unknown;
 mod bits;
 mod bitwise;
+mod booleans;
 mod calls;
 mod conventions;
 mod cics;
@@ -32,6 +33,7 @@ mod environment;
 pub mod externals;
 pub mod line_endings;
 mod files;
+mod floating_stores;
 mod functions;
 pub mod library;
 mod lower;
@@ -69,7 +71,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
 pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, is_register_code, misplaced, not_of_size, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
-pub use syntax::{copies, Copies};
+pub use syntax::{copies, end_of_statements, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
@@ -79,6 +81,7 @@ pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{file_rules, handled_files, HandledFile, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
+pub use statements::{is_not_all_digits, not_all_digits};
 pub use sql::{declared_uses, declared_uses_among, occurrence, AreasUse, ArrayLen, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
 pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, InProgram, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
@@ -242,6 +245,10 @@ pub struct Program {
     /// Those of `frames` which keep the count of a PERFORM with TIMES whose range can come to it again: the count is
     /// that of each execution of the PERFORM (HRLHLHPDFB01).
     pub count_frames: Vec<usize>,
+    /// The one of `frames` with the counts of all PERFORMs with TIMES, in a program with declaratives: while a GLOBAL one is
+    /// executed for a program in this one, which is as a call of this one, the PERFORMs in it have counts of their own
+    /// (measured with cobc 3.2: CTL-248 of design/cases/control-flow.tsv).
+    pub declared_counts: Option<usize>,
     pub blocks: Vec<Block>,
     /// [MF] HOSTFD (HRCDRHCDIR8S): the file and position of each WRITE and REWRITE, whose implicit MOVE
     /// (FROM) and FILL (FDCLEAR) at that position reach the record area of that file, not as a use of it.
@@ -323,11 +330,21 @@ pub struct Program {
     /// [MF] The relative files whose RELATIVE KEY is followed after READ NEXT or PREVIOUS came to a locked record, see
     /// [`undefined::followed_numbers`].
     pub followed_numbers: Vec<FileId>,
+    /// [MF] How the names of files are mapped which the routines of the library get.
+    pub name_mapping: cobaltite_runtime::files::Mapping,
+    /// [MF] The blocks whose CALL is one of a routine for byte-stream files, by a literal which no program has
+    /// ([`library::follow_statuses`]).
+    pub byte_file_calls: Vec<BlockId>,
+    /// [MF] The run can have such a CALL: what a status of it does not tell is followed in RETURN-CODE
+    /// ([`library::follow_statuses`]).
+    pub follows_statuses: bool,
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
     pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,
     /// What counts only for a run which starts with this program.
     pub as_first: AsFirst,
+    /// It gives a COMP-1 or COMP-2 item a number as MOVE does, so it depends on the rule `run.moved-floats`.
+    pub moves_floats: bool,
     /// [MF] It is the test suite which `cobaltite test` runs: the test runner calls it and its entry points, so it starts no run, and
     /// what it gives back is for the runner, which gets it as the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804,
     /// GUID-338FFB06).
@@ -787,7 +804,7 @@ pub enum End {
     Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
     /// Goes to `first`, and to `then` from the end of the procedure `last`.
     /// `again`: it can be executed within itself, as a parameterized section can perform
-    /// itself, and any procedure with [`Rules::performs_stay`]; so what is active is not left by it.
+    /// itself, and any procedure with `run.performs-left` which says so; so what is active is not left by it.
     Perform { first: BlockId, last: ProcedureId, then: BlockId, again: bool },
     /// USE FOR DEBUGGING: puts the occurrence numbers into these places, and goes to
     /// `first`, and to `then` from the end of the section `last`. After that the
@@ -917,7 +934,7 @@ pub struct TextCall {
     pub function: TextFunction,
     /// Of characters.
     pub arguments: Vec<Given<Operand>>,
-    /// One of `Character`, `ShownNumber` and `ShownArgument`. Those of `Formatted` are
+    /// One of `Character`, `ShownNumber` and `ShownArgument`, and two of `BooleanOfInteger`. Those of `Formatted` are
     /// the date, the seconds and the minutes of the offset. If there are none, it is
     /// the time now.
     pub numbers: Vec<Expression>,
@@ -970,7 +987,7 @@ impl NumberCall {
         match self.function {
             Numval { .. } => &[Found::Numbers, Found::Text, Found::Currency],
             NumvalError { .. } => &[Found::Numbers, Found::Currency, Found::Text],
-            Length | NationalLength | Ord | NumvalFloat { .. } | NumvalFloatError { .. } | StoredLength | IntegerOfFormatted(_)
+            Length | NationalLength | Ord | NumvalFloat { .. } | NumvalFloatError { .. } | StoredLength | OfBoolean | IntegerOfFormatted(_)
             | SecondsOfFormatted(_) | FormattedError(_) => &[Found::Numbers, Found::Text],
             _ => &[Found::Numbers],
         }
@@ -1058,6 +1075,16 @@ pub enum Area {
     /// Storage at this address, which only comes up when the program runs: where an SQLDA
     /// says that a host variable is.
     Address(u64),
+}
+
+impl Operand {
+    /// [GC] Whether a MOVE of this to several items reads it again for each of them: an item without a subscript or reference
+    /// modification, as measured with cobc 3.2 (CALLS-603 to 605 of design/cases/calls.tsv). Where it is and how long, which an
+    /// OCCURS DEPENDING ON can tell, is found again too (CALLS-616, 617). The others are taken once (CALLS-606, 618).
+    pub fn is_read_again(&self, rules: &Rules, to: &[Place]) -> bool {
+        let is_plain = |p: &Place| p.subscripts.is_empty() && p.part.is_none();
+        to.len() > 1 && rules.surroundings == Surroundings::GnuCobol && matches!(self, Operand::Item(p) if is_plain(p))
+    }
 }
 
 impl Place {

@@ -238,6 +238,8 @@ not supported: MOVE ALL to N, as no page tells how many character positions a nu
 
 プログラムがそれを知る必要があるなら、`MOVE` の前に文字を調べてください。
 
+`$SET DE-EDIT"1"` では PICTURE を見ずに数字をそのまま使い、先頭の空白を含むほかの文字があると、プログラムは止まるか拒否されます：`UDI033`。そのときの数を述べるページがないため、どのレベルでも受け入れられません（HRCDRHCDIR2K）。`SCREEN SECTION` の `FROM` や `USING` のある項目も同じで、画面の編集項目を `ACCEPT` で数字項目に入れることは拒否します。そのような `MOVE` では指令を外すか、その前に `$SET DE-EDIT"2"`、後に `$SET DE-EDIT"1"` を書いてください。
+
 ## 数字編集項目の条件名
 
 **レベル 88 の値が数のときは、`SET` でも `IF` でも編集した文字として扱います**（HRLHLHPDF40R）。次のプログラムは `[  7]` を表示します。

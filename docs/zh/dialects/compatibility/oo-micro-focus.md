@@ -125,6 +125,7 @@ OOCTRL 的选项（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR4U）：
   - 在执行任何东西之前拒绝：带 `USING` 或没有 `RETURNING` 的 `GET PROPERTY`；参数不是恰好一个或带 `RETURNING` 的 `SET PROPERTY`；带字面值的 `AS`。
   - 测试 `micro_focus_property_methods_refused_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-abstract-mf`。
 - 属性（GUID-DC9A6B61）或索引器（GUID-3148BD21）的 `GETTER` 和 `SETTER` 之后的 `PROPERTY-VALUE` 是给出或得到的值；`check` 和 `lint` 只在那里认识它，因为只有托管 COBOL 保留这个词（HRLHLHARES01U005）。`run`、`compile` 和 `java` 拒绝 `PROPERTY-ID` 和 `INDEXER-ID` 本身。
+- 头部自己描述的参数和返回项，即 `USING BY VALUE i AS BINARY-LONG`、`RETURNING r AS …`，或名字后面括号中的写法（HRLHLHDPF602、HRLHLHPDFX06）：`check`、`lint`、`uses` 和图在该方法、属性、索引器、迭代器或运算符中认识它们。`run`、`compile` 和 `java` 拒绝它们，因为只有托管 COBOL 才有这种写法：请在 `LINKAGE SECTION` 中描述该项。这三个命令也拒绝含有 `OPERATOR-ID`（HRLHLHPDFX11）的类（[应做什么](../../using/methods.md#operator-id)）。
 - 与超类的 `PRIVATE` 方法同名的方法默认拒绝（[UDT058](../../unspecified-behaviour.md#已登记的点)）：没有页面说明超类中的 `INVOKE SELF` 执行两者中的哪一个（[证据](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
   - `UDT058=unguaranteed` 执行对象所属类的方法，并给出警告。
   - 测试 `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`，以及编译后和 Java 中的 `oo-method-private-mf`。

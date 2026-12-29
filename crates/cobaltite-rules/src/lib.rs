@@ -12,9 +12,11 @@ pub mod directive_files;
 pub mod directive_sets;
 pub mod directives;
 mod file;
+pub mod intrinsics;
 mod kinds;
 mod layers;
 pub mod libraries;
+pub mod of_dialect;
 pub mod options;
 pub mod oracle;
 pub mod oracle_config;
@@ -22,6 +24,7 @@ pub use cobaltite_core::password;
 pub mod probe;
 pub mod releases;
 mod run;
+pub mod run_time_files;
 pub mod unspecified;
 
 use std::collections::BTreeMap;
@@ -31,7 +34,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign};
+pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -131,12 +134,33 @@ pub struct Rules {
     pub sort_table_by_indexes: Option<bool>,
     /// SORT and MERGE of files cannot be in the declaratives nor in a procedure of a SORT or MERGE, and MERGE names a file once.
     pub restricts_sort_places: Option<bool>,
+    /// How long a group with OCCURS UNBOUNDED and the number of its occurrences in it is where it receives something.
+    pub unbounded_receiver: Option<UnboundedReceiver>,
+    /// There is OCCURS UNBOUNDED.
+    pub has_occurs_unbounded: Option<bool>,
+    /// A group with OCCURS UNBOUNDED can be the argument of BYTE-LENGTH too, not only of LENGTH.
+    pub byte_length_takes_unbounded: Option<bool>,
+    /// LENGTH OF an element of a table needs no subscripts, and is the length of one occurrence.
+    pub length_of_element_alone: Option<bool>,
     /// The subscripts of an item are checked together: the place has to be within the table, not each subscript within its own limit.
     pub composite_subscripts: Option<bool>,
     /// INITIALIZE takes the phrases FILLER, VALUE and DEFAULT.
     pub initialize_phrases: Option<bool>,
     /// COLLATING SEQUENCE of SORT and MERGE takes an alphabet which IS EBCDIC.
     pub sort_by_ebcdic_alphabet: Option<bool>,
+    /// The REPOSITORY paragraph lets the word FUNCTION be left out before the intrinsic functions which it names, and the program cannot give
+    /// its own names those of them.
+    pub functions_by_repository: Option<bool>,
+    /// A program can be without a Procedure Division, and does nothing then.
+    pub optional_procedure_division: Option<bool>,
+    /// The first program of a file has the name of the file if it has no PROGRAM-ID.
+    pub programs_named_by_file: Option<bool>,
+    /// VALUE takes FROM and TO, with literals for the elements of a table.
+    pub table_values: Option<bool>,
+    /// An item in a group with COMP or COMP-3, or an edited one with COMP-5, whose picture is no number is DISPLAY.
+    pub texts_in_binary_groups: Option<bool>,
+    /// A level 66 can rename another one before it.
+    pub renames_of_renames: Option<bool>,
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
@@ -520,6 +544,18 @@ pub enum ComputedSubscripts {
     OfIntegers,
 }
 
+/// How long a group with OCCURS UNBOUNDED is which has the number of its occurrences in it and receives something
+/// (`types.unbounded-receiver`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnboundedReceiver {
+    /// No page tells it: a receiver has its greatest length then, and such a group has none. The point URR069.
+    NotTold,
+    /// As that number says.
+    ActualLength,
+    /// As long as what is sent, also over what is behind its storage: refused.
+    BeyondStorage,
+}
+
 /// What CALL does with the figurative constant NULL as an argument
 /// (`calls.null-arguments`). The dialects which have no such rule refuse it by their pages.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -721,7 +757,7 @@ impl Rules {
     /// [MF] Whether qualification with `::` is there, which came with 9.0, level 22 (Cumulative Changes 10.0, p. 22). 8.0 has that
     /// level too, so the product tells it.
     pub fn mf_has_qualification_with_colons(&self) -> bool {
-        !(self.level_of_micro_focus().is_some_and(|l| l < 22) || options::product_before(self, "VC-9.0"))
+        self.dialect().colons != of_dialect::Colons::None
     }
 
     /// [MF] Whether bit data items and bit groups are those of Micro Focus: a picture and a group of up to 64 bits (HRLHLHPDF40G,
@@ -749,7 +785,7 @@ impl Rules {
     /// so in the books up to Server Express 4.0 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of
     /// Server Express 4.0), between which are Net Express 3.0 to 4.0. From Server Express 4.0 SP2 on they are separate (rhcdir53
     /// of it, Net Express and Server Express 5.1 and REUZE Developer 6.0d; HRCDRHCDIR53 of the Remote Development Option and of
-    /// Visual COBOL 5.0 to 11.0). The Japanese HRCDRHCDIR53 of 2.1 to 4.0 has the same point, in the words of the Japanese page
+    /// Visual COBOL 3.0, in English, and 5.0 to 11.0). The Japanese HRCDRHCDIR53 of 2.1 to 4.0 has the same point, in the words of the Japanese page
     /// of Server Express 5.1, whose English original has separate ones, see docs/evidence/micro-focus.md#mf-perform-type-section-ends.
     pub fn mf_section_ends_with_its_last_paragraph(&self) -> bool {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };

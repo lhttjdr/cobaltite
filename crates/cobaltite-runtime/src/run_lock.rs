@@ -258,6 +258,11 @@ impl RunLock {
         self.held.get() != Held::Lost
     }
 
+    /// Whether it is one for this run alone.
+    pub fn is_alone(&self) -> bool {
+        self.held.get() == Held::Alone
+    }
+
     /// Makes it one for this run alone, if no other one has it. Where the system has to give the lock back for that, another run can
     /// come between, and even remove the file, whose lock is worth nothing then: so the byte is looked for again.
     pub fn strengthen(&self) -> io::Result<bool> {
