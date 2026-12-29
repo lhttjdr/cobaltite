@@ -2131,3 +2131,32 @@ Searched: every page and sample with `::` in all folders of `reference/micro-foc
 - Reference modifier in parentheses, `C::S(2:3)`: no. After `::` it is shown for a group and a pointer (`n1::array1(2)(2:5)`, `p1::buff1(3:2)`, SxqxYvQ3NfNo9YB4zwNvCw); after a member GUID-CF8F85BD has only `[offset:length]`, counted from 0. Refused.
 - Literal: `self::"gpa"` (GUID-C5989ABA). After the name of a class a literal is only shown for a method (HRLHLHCLANU045F009), and after an object reference for a property (8m4wJvsnzx4lF9Lvirx8zg of Visual COBOL 11.0). `C::"N"` for an item is refused, `SELF::"N"` runs.
 - Condition-name: only with the name of its item, `ACCOUNT-STATUS::ACCOUNT-ACTIVE` (rlRppUBKNCDXgMM6GkykxA of Visual COBOL 11.0, OwYk6qVkCsqGtjdp2nZbLA of 12.0). After a class or SELF refused.
+
+<a id="gnucobol-library-routines"></a>
+
+## GnuCOBOL: which program a CALL of a library routine finds
+
+cobc takes its own routine whenever the name is on `cobc --list-system`, in capitals. Measured with cobc 3.2.0, `-x`, with `-std=mf` where no other is named; the program shows `start`, calls with an item `abc`, shows `E` in ON EXCEPTION, then the item and `end`.
+
+| CALL | Shown |
+| --- | --- |
+| `"CBL_TOUPPER"`, literal or in an item, with or without ON EXCEPTION | start, ABC end |
+| the same, with a program CBL_TOUPPER which moves `usr`: in the same executable, contained, or as a module in COB_LIBRARY_PATH | start, ABC end |
+| `"CBL_TOUPPER"`, literal and in an item, with a program of that name in the same source, with `-std=default`, `mf`, `ibm` and `cobol2014` | ABC: its own routine each time |
+| the same with an ENTRY of that name in a program called before, with `-std=default`, `mf` and `ibm` (`cobol2014` has no ENTRY) | ABC: its own routine each time |
+| `"cbl_toupper"`, literal or in an item | start, E, abc end |
+| `"CBL_ALLOC_MEM"` and `X"A7"`, not on the list | start, E, abc end |
+| `"C$TOUPPER"`, with `-std=default` | start, ABC end |
+| CALL of a pointer after SET pointer TO ENTRY `"CBL_TOUPPER"` | start, ABC end |
+| CANCEL `"CBL_TOUPPER"` | start, abc end |
+
+<a id="mf-library-name-clash"></a>
+
+## Micro Focus: a program of the user with the name of a library routine
+
+No page found tells which of the two a CALL takes. That names have to be in capitals is in chapters prcblr and fhdire of Server Express 2.0 and prcblr of Object COBOL 4.1.
+
+Searched, local only:
+
+- the pages of CALL and CANCEL and of FOLD-CALL-NAME (HRLHLHPDF804, HRLHLHPDF805, HRCDRHCDIR3F of Visual COBOL 11.0);
+- chapters prcall, prwrit and prprep of Server Express 4.0 SP2, and the chapters on library routines of Server Express 2.0 and Object COBOL 4.1, for the order of the search, precedence and equal names.

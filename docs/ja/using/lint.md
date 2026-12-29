@@ -59,6 +59,7 @@
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | 定数の条件の後の未定義の名前。cobc は警告だけを出す | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | 呼ぶプログラムがすべては分からない `CALL` | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | 分かる範囲で、呼ばれるプログラムのパラメーターに合わないかもしれない引数 | `check` |
+| `CAL003` | `lint.call.library-routine` | warning | check | Cobaltite にないコンパイラのライブラリのルーチンの `CALL`：`ON EXCEPTION` があっても実行はそこで終わる | 各ルーチンのページ（テキストに示す）。[ライブラリのルーチン](library-routines.md) |
 | `PRT001` | `lint.portability.not-all-compilers` | warning | check | すべてのコンパイラーができるわけではないこと：ある種のデータの転記、比較、計算、受け渡し | `check`、各コンパイラーの規則による |
 | `CIC001` | `lint.cics.commarea` | warning | check | 収まらないかもしれない COMMAREA、コンテナー、`START` のデータ | `check` |
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | どこでも定義されていない `EXEC ORACLE IFDEF` と `IFNDEF` の記号 | `check` |

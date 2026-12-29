@@ -305,7 +305,7 @@ Only here are the properties flat.
 | `Table` | an SQL table or view | `name`, `schema` |
 | `Column` | a column of a table | `name` |
 | `Copybook` | a copybook which a COPY statement names | `path` (relative to the project; `<builtin>/...` for one which comes with cobaltite), `found`, `builtin`; for one which was not found, `name` and `library` as written. The reason a COPY did not happen is in `warnings` of the unit in the manifest ([Units](units.md#units-keys-and-the-manifest)) |
-| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`), `page` for `mq` (the page of the IBM MQ reference) |
+| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ; a routine of the compiler's library | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`; `mf-library`, `gc-library`, `ibm-library`, `rm-library`, `acu-library`), `page` for `mq` (the page of the IBM MQ reference) and for a library, there with `book` and `executed` (`true` for those which Cobaltite executes, as `CBL_TOUPPER`, and for `X"AF"`, of which some functions are) |
 | `Container` | a CICS container | `channel`, `name` |
 | `Transaction` | a CICS transaction | `name` |
 
@@ -959,6 +959,9 @@ What the analysis cannot know is said so, never guessed.
 | a file which cannot be parsed to its end | the programs before the place, without a word | the same programs; the unit in the manifest has the error and `incomplete` ([Incomplete units](units.md#incomplete-units)) |
 | a program in which the error is | as if it were whole | `cut: true`, and in `cut` of the unit; an upper layer keeps the whole one of its base |
 | what the parser warns of, such as a line which is not supported | only `check` tells it | in `warnings` of the unit too |
+| `CALL` of a routine of the compiler's library which Cobaltite does not have, as `PC_PRINT_FILE` or `X"91"` | a `Program` with `found: false`, and `not-found` in `unknown` of the statement; nothing for a number | a `Routine` with its page, and `CALLS` |
+| `CALL` of a routine which Cobaltite executes, as `CBL_TOUPPER` or `X"F4"` | the same as above, and `USES` with `update` for each argument `BY REFERENCE` | a `Routine` with `executed: true`; `USES` has `read`, `write` or `update` as the page of the routine tells, and `REACHES` follows it. A program of the name in another file is not looked at for `USES` |
+| `CALL` of a hexadecimal literal | no program | the program or routine it names |
 
 The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias` and `inherited-data` with 23: without it an edge which is not known looks like one that is not there.
 

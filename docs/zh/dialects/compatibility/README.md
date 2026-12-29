@@ -665,6 +665,33 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - 没有任何 COBCH 消息把 `TYPEDEF` 与级别联系起来，因此按示例处理（PM 裁定）。检索记录：[证据](../../evidence/README.md#mf-typedef-level-77)。
 - 测试：`cobaltite-semantics` 的 `micro_focus_typedef_at_level_77_hrlhlhexam02`（原样的 `sample.cpy`），解释器和 Java 的 `typedef_at_level_77_hrlhlhexam02`。
 
+### 编译器库的例程
+
+**对 Cobaltite 没有的库例程的 `CALL` 在第一条语句之前列出，运行到达它时在那里结束，有 `ON EXCEPTION` 时也是如此。** 应该做什么：[编译器库的例程](../../using/library-routines.md)。
+
+| 方言 | 列表 | `run`、编译、Java | `check`、`lint`、图 |
+| --- | --- | --- | --- |
+| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0 和 Object COBOL 4.1 手册以及少数更早手册中的名字和编号，适用于所有版本 | ◐ 执行其中十个，[见下文](#执行的-micro-focus-例程)；`X"AF"`（HRCLRHCALL6W）的部分功能会执行；其余列出但不执行 | ✔ |
+| GnuCOBOL | 3.2 的 `cobc --list-system`，只限大写 | ◐ 列出但不执行，给出的程序同名时也是如此 | ✔ |
+| IBM | Enterprise COBOL 6.4 的 Programming Guide 和 Migration Guide 提到的服务 | ◐ 列出但不执行 | ✔ |
+| RM/COBOL、ACUCOBOL-GT | 其手册中的子程序库 | ✘ 不执行任何 `CALL` | ✔ |
+
+- 其他名字是缺少的程序：执行 `ON EXCEPTION`。
+- 给出的同名程序代替例程，GnuCOBOL 除外。Java 不接受 `[[calls]]`。
+- 尚未支持：Fujitsu 和 Hitachi 的列表，因为还没有从其手册中整理。
+
+#### 执行的 Micro Focus 例程
+
+| 例程 | 页面（Enterprise Developer 7.0） | `run`、编译 | Java | `check`、图 |
+| --- | --- | --- | --- | --- |
+| `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52 | ◐ 大于 127 的字节除外，没有页面说明（`UCA042`），`CHARSET"EBCDIC"` 也除外（HRCLRHCALL13） | ◐ 用字面量 | ✔ |
+| `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_EQ`、`CBL_IMP`、`CBL_NOT` | HRCLRHCALL0E、HRCLRHCALL1E、HRCLRHCALL3I、HRCLRHCALL5H、HRCLRHCALL1T、HRCLRHCALL2Q、HRCLRHCALL3F | ✔ | ◐ 用字面量 | ✔ |
+| `X"F4"`、`X"F5"` | HRCLRHCALL74、HRCLRHCALL75 | ✔ | ◐ 用字面量 | ✔ |
+
+- 状态总是 0，放入 `RETURNING` 的数据项，没有时放入 `RETURN-CODE`（HRCLRHCALL18）；逻辑例程不改变 `RETURN-CODE`（HRCLRHCALL0E）。
+- Java 还拒绝：长度或位置取决于 `OCCURS DEPENDING ON` 的参数，以及超出 `LINKAGE SECTION` 数据项末尾的长度。
+- 每个 `CALL` 都接受 `BY VALUE LENGTH OF item SIZE 4`，与 HRCLRHCALL2C 的写法相同。
+
 ### 程序所用的产品
 
 | 产品 | 版本 | 从中获得的内容 |

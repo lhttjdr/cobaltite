@@ -189,6 +189,7 @@
 | `check.calls.passing` | 需要 BY REFERENCE 却是 BY VALUE，或反过来 |
 | `check.calls.size` | 比形参短的实参 |
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
+| `check.calls.routine` | 对编译器库例程的调用，其页面不允许 |
 | `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
 | `check.files.xml-phrase` | 对 Micro Focus 的 XML 文件的 READ 或 WRITE 带 AT END 或 INVALID KEY |
 | `check.objects.invoked` | INVOKED 的 verb-signature 没有 `<OBJECT>`、`<SELF>`、`<THIS>` 之一，或有不止一个（HRLHLHOOXT08） |
@@ -200,6 +201,7 @@
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
+| `run.call.library-routine` | 对 Cobaltite 没有的编译器库例程的 `CALL` 或 `SET ... TO ENTRY`（[编译器库的例程](library-routines.md)） |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
 | `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 
@@ -284,6 +286,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - `refused_by` 是拒绝它的命令。只有一个命令做不到的内容，就只有那个命令的名字，如 `["java"]`。
 - check 自己发现的错误（例如没有定义的名字）不会重复报告，只是加上 `refused_by`。
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
+- 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
 
 对象 `for` 为每个写出的命令各有一项：
 
@@ -367,6 +370,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - `diagnostics`：
   - 读取源程序时的诊断，与 check 相同；
   - `not-executable`：源程序里无法执行的内容；
+  - `library`：对 Cobaltite 没有的编译器库例程的每个 `CALL` 处的 `warning`（[编译器库的例程](library-routines.md)）；
   - 之后是没有位置的 `info`：`assumed` 指程序的行为依赖于只是假定的规则，`unused` 指输入描述里有、但程序没用到的内容；
   - 没有位置的 `warning`：`not-done` 指 SQL 语句在结果之外要求、但没有执行的内容，如 OpenESQL 的 `SET TRACELEVEL` 的跟踪。
 - `end`：运行如何结束。

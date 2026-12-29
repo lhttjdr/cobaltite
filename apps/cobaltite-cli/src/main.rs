@@ -933,6 +933,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         "FUJITSU" => cobaltite_semantics::Dialect::Fujitsu,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
+    if !o.storage_known {
+        Arc::make_mut(&mut o.rules).stands_in_for = Some(o.syntax.name.to_string());
+    }
     o.extends = vec![o.rules.name.clone()];
     if let Some(all) = given {
         if let Some(s) = all.syntax.as_ref().filter(|_| !has_syntax) {
@@ -1665,9 +1668,18 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     }
     if o.json {
         if show != Show::Lint {
-            let (found, certain) = semantic::call_findings(&shown.placed_units);
-            shown.failed += certain;
-            shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
+            for (k, of_file) in cobaltite_semantics::calls::link(&shown.placed_units).into_iter().enumerate() {
+                for f in of_file {
+                    shown.failed += usize::from(f.certainty == cobaltite_semantics::Certainty::Sure);
+                    let mut found = semantic::json_finding(f.certainty, f.id, &f.text, f.place);
+                    // With --for it has the severity of its rule, and makes the command fail as in lint.
+                    if let Some(severity) = shown.library.get(k).copied().flatten().filter(|_| f.id == cobaltite_semantics::remarks::LIBRARY_ROUTINE) {
+                        found["severity"] = severity.name().into();
+                        shown.failed += usize::from(severity.fails());
+                    }
+                    shown.diagnostics.push(found);
+                }
+            }
         }
         shown.diagnostics.splice(0..0, reading::settings_diagnostics());
         let count = |s: &str| shown.diagnostics.iter().filter(|d| d["severity"] == s).count();
@@ -1707,6 +1719,8 @@ struct Semantic {
     /// For --json: its diagnostics, and its units with places as `json::Paths` gives them.
     diagnostics: Vec<serde_json::Value>,
     placed_units: Vec<cobaltite_semantics::calls::Unit<serde_json::Value>>,
+    /// With `--for`: the severity of the rule for CALLs of routines which Cobaltite does not have.
+    library: Option<cobaltite_lint::Severity>,
     /// The problems which are sure, and the files which could not be parsed.
     failed: usize,
     /// For the calls between the programs of all files, with `check`.
@@ -1724,6 +1738,8 @@ struct Shown {
     units: Vec<Vec<cobaltite_semantics::calls::Unit<String>>>,
     diagnostics: Vec<serde_json::Value>,
     placed_units: Vec<Vec<cobaltite_semantics::calls::Unit<serde_json::Value>>>,
+    /// That of each of these.
+    library: Vec<Option<cobaltite_lint::Severity>>,
     /// For `lint`: what was found in each file which was read, with the file.
     linted: Vec<(PathBuf, lint::File)>,
 }
@@ -1740,6 +1756,7 @@ impl Shown {
         self.diagnostics.extend(found.diagnostics);
         if !found.placed_units.is_empty() {
             self.placed_units.push(found.placed_units);
+            self.library.push(found.library);
         }
         if let Some(l) = found.lint {
             self.linted.push(l);
@@ -1892,6 +1909,9 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
                     None => semantic::json_finding(certainty, id, text, paths.node(file, node)),
                 }));
                 found.placed_units = semantic::units_at(&model, &|n| paths.node(file, n));
+                if !o.asked.is_empty() {
+                    found.library = Some(semantic::library_severity(tree, &model, &mut found.placed_units, &read.lint));
+                }
                 String::new()
             } else {
                 found.units = Some(semantic::units(file, &model));

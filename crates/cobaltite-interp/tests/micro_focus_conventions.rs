@@ -235,7 +235,7 @@ fn returning_address_of_with_1024_uca020_hrlhlhpdf804() {
 /// (iik1742952253329): refused before the run where the CALL has a literal, else where it is executed; with a named 0 they are called.
 #[test]
 fn routines_of_the_run_time_system_with_1024_uca021_iik1742952253329() {
-    for routine in ["SQLADR", "SQLGLM", "CBLTDLI", "AIBTDLI", "MQCONN", "CBLDCRPC", "MFU_ASSERT_FAIL"] {
+    for routine in ["SQLADR", "SQLGLM", "CBLTDLI", "AIBTDLI", "MQCONN", "CBLDCRPC", "MFU_ASSERT_FAIL", "CBL_TOUPPER", "CBL_XOR"] {
         let place = format!("not supported: CALL \"{routine}\", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)");
         let main = program("MAIN", "", DATA, "", &format!("    DISPLAY 'start'\n    CALL '{routine}' USING R A\n    STOP RUN."));
         refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], "", &place, "UCA021", &["unguaranteed"]);

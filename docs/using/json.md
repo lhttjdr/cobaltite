@@ -195,6 +195,7 @@ not by the text.
 | `check.calls.passing` | BY VALUE where BY REFERENCE is expected, or the other way |
 | `check.calls.size` | an argument which is shorter than the parameter |
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
+| `check.calls.routine` | a call of a routine of the library of the compiler which its page does not allow |
 | `check.calls.literal` | a constant as an argument which the compiler does not take or pass so |
 | `check.files.xml-phrase` | AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus |
 | `check.objects.invoked` | a verb-signature of INVOKED without one of `<OBJECT>`, `<SELF>` and `<THIS>`, or with more than one (HRLHLHOOXT08) |
@@ -206,6 +207,7 @@ not by the text.
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
+| `run.call.library-routine` | a `CALL` or `SET ... TO ENTRY` of a routine of the compiler's library which Cobaltite does not have ([library routines](library-routines.md)) |
 | `run.input.unused` | what the description of the input has, and the program did not need |
 | `run.sql.not-done` | what an SQL statement asked for beside its result, and was not done, as a trace |
 
@@ -290,6 +292,7 @@ The parts of the document which matter here, with the texts cut:
 - `refused_by` has the commands which refuse it. What only one of them does not do has only its name, as `["java"]`.
 - An error which check finds itself, as a name which is not defined, is not repeated: it gets `refused_by`.
 - A point which the policy accepts is a warning, as `run` gives it, and refuses nothing.
+- A `CALL` of a [routine of the compiler's library](library-routines.md) which Cobaltite does not have refuses nothing, as the run ends only where it is reached. With `--for` its remark `CAL003` has the severity of the rule in `[lint]`, by default `warning`, and a warning or an error gives the exit code 1.
 
 The object `for` has an entry for each command which was named:
 
@@ -380,7 +383,8 @@ These are the same with and without `--json`. `--json` with another command than
 
 - `version`, `command` (`run`), `files` and `exit` are as in the document of check.
 - `diagnostics`: those of reading the sources, as check gives them, and `not-executable` for what
-  the sources have which cannot be executed. Then, as `info` without a position: `assumed` for the
+  the sources have which cannot be executed. `library`, a `warning` at each `CALL` of a routine of the
+  compiler's library which Cobaltite does not have ([library routines](library-routines.md)). Then, as `info` without a position: `assumed` for the
   rules which what the program does depends on and which are only assumed, `unused` for what the
   description of the input has and the program did not need; and, as `warning` without a position,
   `not-done` for what an SQL statement asked for beside its result and was not done, as the trace of

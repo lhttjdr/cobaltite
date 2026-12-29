@@ -13,6 +13,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{Address, ByValue, End, Operand, Operation, Passing, Place, Returning};
+use cobaltite_rules::libraries::{self, Library};
 use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::ItemId;
 
@@ -291,6 +292,10 @@ impl<'a> World<'a> {
     /// one in those around it, or one which is not in another.
     /// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
     fn find(&self, from: usize, name: &str, is_dynamic: bool) -> Option<usize> {
+        // [GC] Its own routine is before a program of the user, as in `find_program` of cobaltite-ir.
+        if libraries::is_before_programs(self.all[from].1.library, name) {
+            return None;
+        }
         let names = self.all[from].1.rules.program_names;
         let one = |around: Option<usize>| {
             let is_seen = |i: &usize| around.is_none_or(|a| a == from) || self.all[*i].1.is_common;
@@ -461,6 +466,12 @@ impl<'a> Translator<'a> {
                 self.method.line(format!("Cobol.Objects.register({}.KIND);", self.world.classes[k]));
                 return Ok(self.phrase(body(s, "notOnException").as_ref()));
             }
+            // [MF] A routine of the run-time library which is executed (`library.rs`).
+            if let Some(e) = libraries::executed(self.ir.library, called) {
+                self.check_given(called, &call)?;
+                self.call_library(e, &call)?;
+                return Ok(self.phrase(body(s, "notOnException").as_ref()));
+            }
             // [MF] A unit test routine of the Micro Focus Unit Testing Framework, as in the
             // interpreter after a class extension.
             if let Some(routine) = cobaltite_runtime::unit_test::routine(called) {
@@ -507,18 +518,9 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// A CALL of a program which is not among those translated together does what it does in the
-    /// interpreter when no description of the input tells of the program (`call` of cobaltite-interp):
-    /// the items which it gives are checked first, as `check_known` there, since one whose bytes are not
-    /// known (a parameter which the description of the input tells only in part, or what EXEC SQL left)
-    /// ends the run; then the phrase ON EXCEPTION or ON OVERFLOW is done, or else the run ends with
-    /// "there is no program". The calls of IMS (CBLTDLI, AIBTDLI) and of IBM MQ (MQ...), which the interpreter makes
-    /// with a description of the input, are refused, as Java makes neither.
-    fn not_given(&mut self, called: &str, s: &Rc<Tree>, call: &Call<'a>) -> Result<Reach> {
-        let upper = called.trim().to_ascii_uppercase();
-        if matches!(upper.as_str(), "CBLTDLI" | "AIBTDLI") || upper.starts_with("MQ") {
-            return self.no(format!("CALL of {called}, which is not among the given programs"));
-        }
+    /// Before a CALL of a name which no program has: the items which it gives are checked, as `check_known` of the
+    /// interpreter does.
+    fn check_given(&mut self, called: &str, call: &Call<'a>) -> Result<()> {
         let has_sql = self.has_sql();
         // A copy BY CONTENT has the bytes of what it copies; one of a literal is known.
         let given: Vec<&Place> = call
@@ -546,6 +548,27 @@ impl<'a> Translator<'a> {
                 return self.no(format!("CALL of {called}, which is not among the given programs, with {}, which has items which EXEC SQL can leave unknown", place.name));
             }
         }
+        Ok(())
+    }
+
+    /// A CALL of a program which is not among those translated together does what it does in the
+    /// interpreter when no description of the input tells of the program (`call` of cobaltite-interp):
+    /// the items which it gives are checked first, as `check_known` there, since one whose bytes are not
+    /// known (a parameter which the description of the input tells only in part, or what EXEC SQL left)
+    /// ends the run; then the phrase ON EXCEPTION or ON OVERFLOW is done, or else the run ends with
+    /// "there is no program". The calls of IMS (CBLTDLI, AIBTDLI) and of IBM MQ (MQ...), which the interpreter makes
+    /// with a description of the input, are refused, as Java makes neither.
+    fn not_given(&mut self, called: &str, s: &Rc<Tree>, call: &Call<'a>) -> Result<Reach> {
+        let upper = called.trim().to_ascii_uppercase();
+        if matches!(upper.as_str(), "CBLTDLI" | "AIBTDLI") || upper.starts_with("MQ") {
+            return self.no(format!("CALL of {called}, which is not among the given programs"));
+        }
+        self.check_given(called, call)?;
+        // A routine of the library which Cobaltite does not have ends the run, also with ON EXCEPTION (`lacks_routine`).
+        if let Some(text) = self.lacks_routine(called, "CALL") {
+            self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
+            return Ok(Reach::No);
+        }
         // With a description of the input the interpreter looks there next (`call_described`), and ends the run if
         // nothing there tells of the program (`Calls::next` of cobaltite-description, given.rs), also with ON
         // EXCEPTION; Java refuses a description which tells of calls (`calls`), and main reads one whenever it is given.
@@ -561,6 +584,22 @@ impl<'a> Translator<'a> {
         let text = crate::encoded::quoted_text(&cobaltite_runtime::statements::no_program(called));
         self.method.line(format!("throw new IllegalStateException({text});"));
         Ok(Reach::No)
+    }
+
+    /// Why the run ends at a CALL or SET ... TO ENTRY of a name which no program has, as `lacks_routine` of the interpreter,
+    /// with what helps in Java.
+    fn lacks_routine(&self, name: &str, statement: &str) -> Option<String> {
+        let is_given = self.world.all.iter().any(|(_, l)| matches!(l.unit, ir::Unit::Program) && l.name == name);
+        libraries::refused(self.ir.library, name, statement, is_given, libraries::Way::Java)
+    }
+
+    /// The line which does that for a name in an item, if the dialect has a library.
+    fn refuses_routine(&self, called: &str, statement: &str) -> Option<String> {
+        let library = self.ir.library.filter(|l| matches!(l, Library::MicroFocus | Library::GnuCobol | Library::Ibm))?;
+        // Only GnuCOBOL has a routine before a program of the user, which the text says then.
+        let given = self.world.all.iter().filter(|(_, l)| library == Library::GnuCobol && matches!(l.unit, ir::Unit::Program));
+        let given: String = given.map(|(_, l)| format!(", {}", crate::encoded::quoted_text(&l.name))).collect();
+        Some(format!("CobolLibrary.refuse(\"{}\", {called}, \"{statement}\"{given});", library.kind()))
     }
 
     /// Whether an item of a `Cobol.Area` is in this one, which is not in one itself.
@@ -592,6 +631,11 @@ impl<'a> Translator<'a> {
         let Operand::Text(called) = program else { return self.no("WHENEVER ... DO CALL of a program whose name is in an item") };
         let called = &self.name_of_literal(called, "CALL")?;
         let Some(id) = self.world.find(self.id, called, !self.ir.calls_statically) else {
+            // [MF] The routine of the library ends the run when the action is done.
+            if let Some(text) = self.lacks_routine(called, "CALL") {
+                self.method.line(format!("if (true) {{\n    throw new IllegalStateException({});\n}}", crate::encoded::quoted_text(&text)));
+                return Ok(());
+            }
             return self.no(format!("CALL of {called}, which is not among the given programs"));
         };
         let name = &self.world.names[id];
@@ -908,7 +952,9 @@ impl<'a> Translator<'a> {
         // With a description of the input a program which is not among them ends the run, also with ON EXCEPTION, as
         // in `not_given`; the name as the interpreter writes it (`{name:?}`, `CobolSql.debug`).
         let undescribed = (!is_pointer).then(|| {
-            format!("if (CobolDescription.given()) throw new IllegalStateException(\"there is no program \" + CobolSql.debug(Cobol.charsOfUtf8({shown})) + \", and nothing about it in the description of the input\");")
+            // A routine of the library before that, as in `not_given`.
+            let refuses = self.refuses_routine(&shown, "CALL").map_or(String::new(), |line| line + "\n");
+            format!("{refuses}if (CobolDescription.given()) throw new IllegalStateException(\"there is no program \" + CobolSql.debug(Cobol.charsOfUtf8({shown})) + \", and nothing about it in the description of the input\");")
         });
         let reach = match &other {
             Some(_) => {
@@ -1051,6 +1097,11 @@ impl<'a> Translator<'a> {
                         self.called_as(id, !self.ir.calls_statically);
                         Ok(of(self, id))
                     }
+                    None if self.lacks_routine(&shown, "SET ... TO ENTRY").is_some() => {
+                        let text = self.lacks_routine(&shown, "SET ... TO ENTRY").unwrap_or_default();
+                        self.method.line(format!("if (true) {{\n    throw new IllegalStateException({});\n}}", crate::encoded::quoted_text(&text)));
+                        Ok("0L".into())
+                    }
                     None if gnucobol => Ok("0L".into()),
                     None => self.no(format!("the address of {shown}, which is not among the given programs")),
                 }
@@ -1075,10 +1126,15 @@ impl<'a> Translator<'a> {
                     }
                     self.method.close("");
                 }
-                match gnucobol {
-                    true => self.method.line(format!("default -> {address} = 0L;")),
-                    false => self.method.line(format!("default -> throw new IllegalStateException(\"there is no program \" + {called});")),
+                self.method.open("default ->");
+                if let Some(line) = self.refuses_routine(&called, "SET ... TO ENTRY") {
+                    self.method.line(line);
                 }
+                match gnucobol {
+                    true => self.method.line(format!("{address} = 0L;")),
+                    false => self.method.line(format!("throw new IllegalStateException(\"there is no program \" + {called});")),
+                }
+                self.method.close("");
                 self.method.switches -= 1;
                 self.method.close("");
                 Ok(address)

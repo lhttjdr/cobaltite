@@ -4,6 +4,7 @@
 
 use std::io::Write;
 
+use cobaltite_rules::libraries;
 use cobaltite_runtime::connection::Connection;
 use cobaltite_runtime::files;
 use cobaltite_runtime::programs::{self, Named};
@@ -43,10 +44,34 @@ impl Named for ProgramMeta {
 /// character of it end the run with the name of the item; this is for the places after those.
 pub(crate) unsafe fn name_in(ctx: &mut Ctx, ptr: *const u8, len: u64) -> String {
     let name = statements::written(bytes(ptr, len));
-    ctx.decoded_name(&name, |_| "the name of the program".to_string()).trim_matches([' ', '\0']).to_string()
+    // Of the program which makes the CALL, as in the interpreter: the programs of a run can be of several dialects.
+    let library = ctx.meta.programs.get(ctx.running()).and_then(|p| p.library);
+    ctx.called_name(&name, library, |_| "the name of the program".to_string())
 }
 
 impl Ctx {
+    /// The name of a program in these bytes, or the number of a routine of the library, as the interpreter's
+    /// `name_of_program`: without the spaces and NULs around it. Else as [`Ctx::decoded_name`].
+    pub(crate) fn called_name(&mut self, bytes: &[u8], library: Option<libraries::Library>, what: impl FnOnce(&Ctx) -> String) -> String {
+        let read = libraries::called_name(bytes, library, |b| cobaltite_core::util::decode_strict_with(b, self.meta.source_encoding.as_deref()));
+        let name = match read {
+            Ok(name) => name,
+            // It ends the run.
+            Err(_) => self.decoded_name(bytes, what),
+        };
+        name.trim_matches([' ', '\0']).to_string()
+    }
+
+    /// Why the run ends at a CALL or SET ... TO ENTRY of a name which no program has, as the interpreter's
+    /// `lacks_routine`: it is a routine of the library which Cobaltite does not have, and no description answers it.
+    pub(crate) fn lacks_routine(&self, caller: u32, name: &str, statement: &str) -> Option<String> {
+        if self.is_described(caller, name) {
+            return None;
+        }
+        let is_given = self.meta.programs.iter().any(|p| p.unit == crate::UnitMeta::Program && p.name == name);
+        libraries::refused(self.meta.programs[caller as usize].library, name, statement, is_given, libraries::Way::Run)
+    }
+
     /// The characters of a name of a program, file or method in these bytes, in the encoding which
     /// the source is read in, as `cobaltite_ir::Program::name_of_bytes`. Bytes which are no
     /// character of it end the run, as `what` tells, never U+FFFD, which would find another program
@@ -88,7 +113,12 @@ impl Ctx {
     /// Which program a name stands for in program `caller`, as the interpreter's `find`. A name of
     /// several programs ends the run.
     pub(crate) fn find_program(&mut self, caller: u32, name: &str, is_dynamic: bool) -> Option<usize> {
-        let names = self.meta.programs[caller as usize].rules.program_names;
+        let from = &self.meta.programs[caller as usize];
+        // [GC] Its own routine is before a program of the user, as in cobaltite-ir.
+        if libraries::is_before_programs(from.library, name) {
+            return None;
+        }
+        let names = from.rules.program_names;
         match programs::find_program(&self.meta.programs, names, caller as usize, name, is_dynamic) {
             Ok(found) => found,
             Err(text) => self.fail(&text),
@@ -218,7 +248,8 @@ impl Ctx {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, what: u32) -> i32 {
     let name = statements::written(bytes(name, len));
-    let name = ctx.decoded_name(&name, |c| c.text(what).to_string()).trim_matches([' ', '\0']).to_string();
+    let library = ctx.meta.programs[caller as usize].library;
+    let name = ctx.called_name(&name, library, |c| c.text(what).to_string());
     ctx.find_program(caller, &name, is_dynamic).map_or(-1, |id| id as i32)
 }
 

@@ -4380,6 +4380,21 @@ final class Cobol {
             return a.root() == b.root() && first < second + b.size && second < first + a.size;
         }
 
+        /** How many characters there are from its start to the end of the storage which it is in. */
+        final int room() {
+            return rootArea().size - offset();
+        }
+
+        /** So many characters from its start, which can be more than it has, as far as the storage goes which it is in. */
+        final Area reaching(int size) {
+            return new Area(rootArea(), offset() + 1, size);
+        }
+
+        /** How far the start of the second one is behind that of the first one; null if they are not in the same storage. */
+        static Integer distance(Area a, Area b) {
+            return a.root() == b.root() ? b.offset() - a.offset() : null;
+        }
+
         /** The storage which it is in. */
         private char[] root() {
             Area a = this;

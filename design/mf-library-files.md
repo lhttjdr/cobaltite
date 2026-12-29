@@ -1,6 +1,6 @@
 # Library routines of Micro Focus: files, folders and file names
 
-What `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FILE`, `CBL_CREATE_DIR`, `CBL_DELETE_DIR`, `CBL_CHANGE_DIR`, `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR`, `CBL_SPLIT_FILENAME`, `CBL_JOIN_FILENAME` and `CBL_LOCATE_FILE` do. Not yet built: a CALL of them ends with "there is no program". Cases: [cases/mf-library-files.tsv](cases/mf-library-files.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-library-files). The CALL itself: [mf-library-text-logic.md](mf-library-text-logic.md#the-call-of-a-routine).
+What `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FILE`, `CBL_CREATE_DIR`, `CBL_DELETE_DIR`, `CBL_CHANGE_DIR`, `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR`, `CBL_SPLIT_FILENAME`, `CBL_JOIN_FILENAME` and `CBL_LOCATE_FILE` do. Not yet built: a CALL of them is named before the first statement and ends the run where it is reached ([library-routines.md](library-routines.md)). Cases: [cases/mf-library-files.tsv](cases/mf-library-files.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-library-files). The CALL itself: [mf-library-text-logic.md](mf-library-text-logic.md#steps).
 
 ## Purpose and limits
 

@@ -14,6 +14,7 @@ pub mod directives;
 mod file;
 mod kinds;
 mod layers;
+pub mod libraries;
 pub mod options;
 pub mod oracle;
 pub mod oracle_config;
@@ -41,6 +42,9 @@ pub struct Rules {
     /// The release which a rule file of a user adds (`[release]`), as `VC-2.3-U2-OURS`, where these rules are for one: `syntax`
     /// then names the release of `releases/*.toml` from which it comes.
     pub own_release: Option<String>,
+    /// The dialect of the source, as `ACU`, where nobody named the rules and there are none for it, so that these of another
+    /// compiler stand in for it in what only reads a program. The library is then that of the dialect ([`Rules::library`]).
+    pub stands_in_for: Option<String>,
     /// What the rule files say by release, from which the values here were made.
     pub layers: Arc<Layers>,
     /// The operating system the programs were compiled and executed on, where a compiler has other
@@ -786,6 +790,11 @@ impl Rules {
         let mut rules = Rules { syntax: Some(syntax), own_release, ..(**self).clone() };
         layers::for_release(&mut rules, self.release_in_layers());
         Arc::new(rules)
+    }
+
+    /// The library of run-time routines of the compiler.
+    pub fn library(&self) -> Option<libraries::Library> {
+        libraries::Library::of(self.stands_in_for.as_deref().or(self.syntax.as_deref()))
     }
 
     /// The keys of the rules which have no value.

@@ -260,6 +260,16 @@ pub fn warn_as_first(all: &Lowered, sink: &mut Sink) {
     accepted_notices(first.as_first.notices.iter().filter(|n| !of_file().any(|t| t.code == n.code)), &all.sources[0], sink);
 }
 
+/// Names each CALL and SET ... TO ENTRY of a routine of the library which Cobaltite does not have, before the first statement:
+/// the run ends at one which is reached. Not those which the description of the input answers.
+pub fn warn_of_library(all: &Lowered, description: Option<&Description>, sink: &mut Sink) {
+    let is_answered = |p: &Program, name: &str| description.is_some_and(|d| cobaltite_interp::description::given::tells_of(d, name, p.rules.program_names.has_case()));
+    for (program, position, text) in cobaltite_ir::programs::missing_routines(&all.programs, &is_answered) {
+        let line = format!("{}: warning: {text}", all.place(program, &position));
+        sink.warning(&line, "library", ids::RUN_LIBRARY, &text, |paths| crate::json::ir_position(paths, &all.sources[program], &position));
+    }
+}
+
 /// Tells on which rules it depends what the program does.
 pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
     let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
@@ -560,6 +570,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         Err(code) => return Err(code),
     };
     warn_as_first(&all, &mut sink);
+    warn_of_library(&all, described.as_ref().map(Described::description), &mut sink);
     report_assumed(&all, &mut sink);
     if let (true, Some(d)) = (has_described_one, &described) {
         let encoding = all.programs.first().and_then(|p| p.source_encoding.as_deref());

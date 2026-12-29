@@ -201,7 +201,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `Table` | SQL の表またはビュー | `name`、`schema` |
 | `Column` | 表の列 | `name` |
 | `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ。COPY が行われなかった理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)） |
-| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`）、`mq` では `page`（IBM MQ リファレンスのページ） |
+| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し、コンパイラのライブラリのルーチン | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`、`mf-library`、`gc-library`、`ibm-library`、`rm-library`、`acu-library`）、`mq` では `page`（IBM MQ リファレンスのページ）、ライブラリでは `page`、`book`、`executed`（`CBL_TOUPPER` のように Cobaltite が実行するものと、一部の機能を実行する `X"AF"` では `true`） |
 | `Container` | CICS のコンテナ | `channel`、`name` |
 | `Transaction` | CICS のトランザクション | `name` |
 
@@ -612,6 +612,9 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | 最後まで構文解析できないファイル | その位置より前のプログラムだけで、何も示さない | 同じプログラム。マニフェストの単位にエラーと `incomplete`（[不完全な単位](units.md#不完全な単位)） |
 | エラーの位置があるプログラム | 完全なものと区別がない | `cut: true` が付き、単位の `cut` にもある。上層は下層の完全なものを残す |
 | パーサーが警告するもの（対応していない行など） | `check` だけが示す | 単位の `warnings` にもある |
+| Cobaltite にないコンパイラのライブラリのルーチンの `CALL`。`PC_PRINT_FILE` や `X"91"` など | `found: false` の `Program` と、文の `unknown` の `not-found`。番号では何もない | ページを持つ `Routine` と `CALLS` |
+| Cobaltite が実行するルーチンの `CALL`。`CBL_TOUPPER` や `X"F4"` など | 上と同じで、`BY REFERENCE` の引数の `USES` はどれも `update` | `executed: true` の `Routine`。`USES` はルーチンのページのとおり `read`、`write`、`update` で、`REACHES` もそれに従う。別のファイルにある同じ名前のプログラムは `USES` では見ない |
+| 16 進リテラルの `CALL` | プログラムがない | それが指すプログラムまたはルーチン |
 
 形式 21 や 22 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある（`external`、`next-call`、`address` は 22 から、`member`、`alias`、`inherited-data` は 23 から）：見なければ、分からない辺が、ない辺と同じに見える。
 

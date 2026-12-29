@@ -419,6 +419,18 @@ fn mq_parameter(model: &Model, u: &Use) -> Option<(&'static str, crate::mq::Dire
     crate::mq::parameter(model.programs.get(u.program)?, argument)
 }
 
+/// [MF] The same for a call of a routine of the library which is executed, as CBL_TOUPPER: what its page tells, unless a
+/// program or an entry point of the file has its name.
+fn library_direction(model: &Model, u: &Use) -> Option<crate::mq::Direction> {
+    let argument = u.argument.filter(|_| u.access == Access::Any)?;
+    let done = cobaltite_semantics::calls::of_executed_routine(model, u.program, argument)?;
+    Some(match (done.reads, done.writes) {
+        (true, true) => crate::mq::Direction::InputOutput,
+        (false, true) => crate::mq::Direction::Output,
+        _ => crate::mq::Direction::Input,
+    })
+}
+
 /// The items in an argument of a call of the MQI that lie in a known field of the structure it is
 /// passed as (`crate::mq::fields_passed`).
 fn mq_fields(model: &Model, owner: usize, u: &Use) -> Vec<crate::mq::FieldUse> {
@@ -441,7 +453,7 @@ fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize
     for (owner, u) in list {
         let Some(sid) = u.step.and_then(|s| cfg.statement(s)) else { continue };
         let mq = mq_parameter(model, u);
-        let how = mq.map_or_else(|| access(u), |(_, d)| d.access());
+        let how = mq.map(|(_, d)| d).or_else(|| library_direction(model, u)).map_or_else(|| access(u), |d| d.access());
         let entry = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(how).or_insert_with(new);
         entry.implicit &= u.implicit;
         entry.version = None;
@@ -635,12 +647,12 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
         if u.implicit && u.access == Access::Read && filled.get(&u.step).into_iter().flatten().any(|&(o, i)| o == *owner && share_storage(&model.programs[o], i, u.item)) {
             continue;
         }
-        // An argument of the MQI is read, written or both as its parameter's direction says; a
-        // call may still leave it (it ends no earlier write).
-        let (access, by_reference) = match mq_parameter(model, u) {
-            Some((_, crate::mq::Direction::Input)) => (Access::Read, false),
-            Some((_, crate::mq::Direction::Output)) => (Access::Write, false),
-            Some((_, crate::mq::Direction::InputOutput)) => (Access::Update, false),
+        // An argument of the MQI or of a routine of the library is read, written or both as its parameter's direction says;
+        // a call may still leave it (it ends no earlier write).
+        let (access, by_reference) = match mq_parameter(model, u).map(|(_, d)| d).or_else(|| library_direction(model, u)) {
+            Some(crate::mq::Direction::Input) => (Access::Read, false),
+            Some(crate::mq::Direction::Output) => (Access::Write, false),
+            Some(crate::mq::Direction::InputOutput) => (Access::Update, false),
             None => (u.access, u.access == Access::Any && (u.argument.is_some() || u.in_out)),
         };
         let p = &model.programs[*owner];

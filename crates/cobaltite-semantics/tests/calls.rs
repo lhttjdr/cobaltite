@@ -910,3 +910,75 @@ fn unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804() {
     let both = [("MAIN", "", "CALL 'SUB'."), ("SUB", " USING P RETURNING Q", "DISPLAY P. MOVE 1 TO Q.")].map(|(n, u, s)| units_of(&program(n, P, u, s), Dialect::Ibm));
     assert_eq!(link(&both)[0].iter().map(|f| f.text.as_str()).collect::<Vec<_>>(), ["SUB uses its parameter P, which is not given"]);
 }
+
+/// [MF] The routines of the library which are executed: what each does with its arguments (HRCLRHCALL53, HRCLRHCALL52,
+/// HRCLRHCALL0E, HRCLRHCALL3F, HRCLRHCALL74, HRCLRHCALL75) and with the item after RETURNING (HRCLRHCALL18).
+#[test]
+fn arguments_of_library_routines_which_are_executed() {
+    let of = |call: &str, a: usize| {
+        let m = model(&program("MAIN", P, "", call), Dialect::MicroFocus);
+        calls::of_executed_routine(&m, 0, (0, a)).map(|d| (d.reads, d.writes))
+    };
+    let (read, written, changed) = (Some((true, false)), Some((false, true)), Some((true, true)));
+    for name in ["CBL_TOUPPER", "CBL_TOLOWER", "cbl_toupper"] {
+        let call = format!("CALL '{name}' USING W BY VALUE 8 RETURNING A.");
+        assert_eq!([of(&call, 0), of(&call, 1), of(&call, calls::RETURNED)], [changed, read, written], "{name}");
+    }
+    for name in ["CBL_AND", "CBL_OR", "CBL_XOR", "CBL_EQ", "CBL_IMP"] {
+        let call = format!("CALL '{name}' USING A W BY VALUE 4.");
+        assert_eq!([of(&call, 0), of(&call, 1), of(&call, 2)], [read, changed, read], "{name}");
+    }
+    assert_eq!(of("CALL 'CBL_NOT' USING W BY VALUE 8.", 0), changed);
+    assert_eq!([of("CALL X'F4' USING A W.", 0), of("CALL X'F4' USING A W.", 1)], [written, read]);
+    assert_eq!([of("CALL X'F5' USING A W.", 0), of("CALL X'F5' USING A W.", 1)], [read, written]);
+    // Another routine, one which is refused, and a program of the user with the name (HRLHLHPDF804).
+    assert_eq!(of("CALL 'PC_PRINT_FILE' USING W.", 0), None);
+    assert_eq!(of("CALL 'CBL_TOUPPER' USING W.", 0), None);
+    let own = program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING W BY VALUE 8.") + "END PROGRAM MAIN.\n" + &program("CBL_TOUPPER", P, " USING P", "GOBACK.") + "END PROGRAM CBL_TOUPPER.\n";
+    assert_eq!(calls::of_executed_routine(&model(&own, Dialect::MicroFocus), 0, (0, 0)), None);
+    // GnuCOBOL has its own rules.
+    assert_eq!(calls::of_executed_routine(&model(&program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING W BY VALUE 8."), Dialect::GnuCobol), 0, (0, 0)), None);
+}
+
+/// [MF] What check tells of such a CALL before it is refused: the number of the parameters, OMITTED (HRLHLHPDF804), the way
+/// they are passed, the length (HRCLRHCALL53), items which are too short (HRCLRHCALL74), and a result which is lost.
+#[test]
+fn wrong_calls_of_library_routines_which_are_executed() {
+    let of = |call: &str| findings_of(Dialect::MicroFocus, call, P, " USING P", "DISPLAY P.");
+    let one = |call: &str, expected: &str| assert_eq!(of(call), [expected], "{call}");
+    let page = "CALL \"CBL_TOUPPER\"";
+    one("CALL 'CBL_TOUPPER' USING W.", &format!("!{page} with 1 of the 2 parameters of its page: string, BY VALUE length (HRCLRHCALL53); it is refused"));
+    one("CALL 'CBL_TOUPPER' USING W BY VALUE 1 BY VALUE 1.", &format!("!{page} with 3 of the 2 parameters of its page: string, BY VALUE length (HRCLRHCALL53); it is refused"));
+    one("CALL 'CBL_TOUPPER' USING OMITTED BY VALUE 1.", &format!("!{page} with OMITTED for string, which its page does not make optional (HRCLRHCALL53); it is refused"));
+    one("CALL 'CBL_TOUPPER' USING W V.", &format!("!{page} with length BY REFERENCE, which its page has BY VALUE (HRCLRHCALL53); it is refused"));
+    one("CALL 'CBL_TOUPPER' USING W BY VALUE V.", &format!("!{page} with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5 (HRCLRHCALL53); it is refused"));
+    // Items which are taken as text: G1 is X(2), G a group of 4 bytes, W(1:4) a part.
+    for text in ["G1", "G", "W(1:4)", "'abcd'"] {
+        one(&format!("CALL 'CBL_TOUPPER' USING W BY VALUE {text}."), &format!("!{page} with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5 (HRCLRHCALL53); it is refused"));
+    }
+    // X(n) COMP-5 by its size.
+    let of_size = |n: u32| {
+        let main = program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING W BY VALUE N.").replace("LINKAGE SECTION.", &format!("01 N PIC X({n}) COMP-5 VALUE 1.\nLINKAGE SECTION."));
+        link(&[units_of(&main, Dialect::MicroFocus)])[0].len()
+    };
+    assert_eq!((of_size(4), of_size(2)), (0, 1));
+    // RETURNING of what is no number (HRCLRHCALL18), and a text routine with CHARSET"EBCDIC" (HRCLRHCALL13).
+    for text in ["G1", "G", "W(1:4)"] {
+        one(&format!("CALL 'CBL_TOUPPER' USING W BY VALUE 8 RETURNING {text}."), &format!("!{text} after RETURNING of {page}, which is no fixed-point number: the status is one (HRCLRHCALL18); it is refused"));
+    }
+    let ebcdic = |name: &str| {
+        let main = format!("$SET CHARSET\"EBCDIC\"\n{}", program("MAIN", P, "", &format!("CALL '{name}' USING W BY VALUE 8.")));
+        link(&[units_of(&main, Dialect::MicroFocus)])[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(ebcdic("CBL_TOUPPER"), [format!("{page} with CHARSET\"EBCDIC\", with which this routine is not supported (HRCLRHCALL13); it is refused")]);
+    assert_eq!(ebcdic("CBL_NOT"), [] as [&str; 0]);
+    one("CALL X'F4' USING V 'abc'.", "!CALL X\"F4\" with an item for array which is shorter than its 8 bytes (HRCLRHCALL74); it is refused");
+    one("CALL 'CBL_TOUPPER' USING BY CONTENT W BY VALUE 8.", &format!("{page} changes only a copy of W, which is passed for string: what it gives is lost"));
+    // LENGTH OF, also with SIZE, is a length (HRCLRHCALL0E, HRCLRHCALL2C).
+    for right in ["BY VALUE 8", "BY VALUE LENGTH OF W", "BY VALUE LENGTH OF W SIZE 4"] {
+        assert_eq!(of(&format!("CALL 'CBL_TOUPPER' USING W {right}.")), [] as [&str; 0], "{right}");
+    }
+    // A program of the name takes the place of the routine.
+    let files = [units_of(&program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING V."), Dialect::MicroFocus), units_of(&program("CBL_TOUPPER", P, " USING P", "DISPLAY P."), Dialect::MicroFocus)];
+    assert_eq!(link(&files)[0].iter().map(|f| f.text.as_str()).collect::<Vec<_>>(), [] as [&str; 0]);
+}

@@ -1151,6 +1151,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 
 `sets` には、呼び出す側のプログラムのデータ項目、またはそれを囲むプログラムの `GLOBAL` なデータ項目を書きます。それらは `BY REFERENCE` で渡すものの中になければなりません。`sets` にないものは値を保ちます。`return-code` は `RETURN-CODE` に入ります。書かれていなければ、`RETURN-CODE` を設定しないプログラムと同じく 0 です。`CALL` がデータ項目付きの `RETURNING` を持つ場合、`returning` にその値を書き、`return-code` は書きません。そのとき `RETURN-CODE` は設定されないからです。`missing = true` の場合、`ON EXCEPTION` の場合と同じく、そのプログラムは呼び出せません。
 
+番号で呼ぶコンパイラのライブラリのルーチンには、ソースと同じ形で番号を書きます。数字は大文字です：`program = 'X"91"'`。答えが必要な場合は[コンパイラのライブラリのルーチン](../library-routines.md)にあります。
+
 ## メッセージ
 
 [通信モジュール](../../execution/communication.md)を使うプログラムのために、プログラムの開始前から存在するメッセージを書きます：

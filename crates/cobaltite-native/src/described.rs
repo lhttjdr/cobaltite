@@ -446,6 +446,10 @@ pub const RETURNS_ITEM: u32 = 2;
 #[no_mangle]
 pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, returning: u32, returning_name: u32) -> bool {
     let name = crate::programs::name_in(ctx, name, len);
+    // The last which is asked about a name that no program has, with ON EXCEPTION and without.
+    if let Some(text) = ctx.lacks_routine(caller, &name, "CALL") {
+        ctx.fail(&text);
+    }
     let has_case = ctx.meta.programs[caller as usize].rules.program_names.has_case();
     // Only a CALL with RETURNING has a name there.
     let returning_name = if returning == RETURNS_ITEM { ctx.meta.texts[returning_name as usize].clone() } else { String::new() };

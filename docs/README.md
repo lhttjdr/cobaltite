@@ -18,6 +18,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [copybooks](using/copybooks.md): what to set when a copybook of a Micro Focus project is not found: letters, folders, extensions.
 - [input](using/input/README.md): the input of a program for `cobaltite run`, and `EXEC SQL`: Pro*COBOL, an Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL, directives of Micro Focus.
 - [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype, or the first program because of its `RETURNING`.
+- [routines of the compiler's library](using/library-routines.md): what to do when a program calls a routine such as `PC_PRINT_FILE`, `X"91"` or `CEEDAYS` which Cobaltite does not have, and what differs from earlier builds.
 - [status](using/status.md): what to change or set when the item after `GIVING` of `STOP RUN` or `GOBACK` of Micro Focus is refused, and which results of test suites and exit codes of translated Java programs differ from an earlier Cobaltite.
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` of Micro Focus is refused.
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.

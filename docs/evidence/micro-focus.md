@@ -2219,7 +2219,7 @@ The pages tell the parameters, the truth tables, the status, and that the logic 
 - **`CHARSET"EBCDIC"`:** the text, byte-stream and file routines "are not supported" with it (HRCLRHCALL13, HRCLRHCALL04, HRCLRHCALL0A). The logic routines have no such sentence.
 - **`CBL_NOR` and `CBL_NIMP`:** in no manual of Micro Focus. COBOL-IT has them.
 - **Examples:** in Personal COBOL 1.1 `awindow.cbl`, `vwindow.cbl` and `valueset.cbl` (logic routines on 9(9) COMP-5 items and one byte), `chararry.cbl` (case routines). None shows a result.
-- **Not told:** bytes above 127 without NLS, and the second byte of a Shift_JIS character; a length over the end of the item of a case routine; source and target which overlap; a program of the user with the name of a routine.
+- **Not told:** bytes above 127 without NLS, and the second byte of a Shift_JIS character; a length over the end of the item of a case routine; source and target which overlap. Which one a CALL takes if a program of the user has the name of a routine: [searched for all routines](README.md#mf-library-name-clash).
 - **Web, in English:** searched with WebSearch/WebFetch, no browser. A post on characters above 128 and `UPPER-LOWER-MAP` (community.rocketsoftware.com, 9627) is about ACUCOBOL-GT.
 
 <a id="mf-library-byte-streams"></a>

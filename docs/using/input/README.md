@@ -1205,6 +1205,9 @@ be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
 not set it. If the `CALL` has `RETURNING` with an item, `returning` has the value for that, and there is no
 `return-code`, as `RETURN-CODE` is not set then. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
 
+A routine of the compiler's library which is called by number has its number as in the source, with capital digits:
+`program = 'X"91"'`. [Routines of the compiler's library](../library-routines.md) tells when an answer is needed.
+
 ## Messages
 
 For programs with the [communication module](../../execution/communication.md), the messages which are there before

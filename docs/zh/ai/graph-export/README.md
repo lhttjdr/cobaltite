@@ -201,7 +201,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Table` | SQL 表或视图 | `name`、`schema` |
 | `Column` | 表的列 | `name` |
 | `Copybook` | COPY 语句所指的 copybook | `path`（相对项目；cobaltite 自带的为 `<builtin>/...`）、`found`、`builtin`；没找到的还有按原文写的 `name` 和 `library`。COPY 未发生的原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)） |
-| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`），`mq` 时有 `page`（IBM MQ 参考的页面） |
+| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用；编译器库例程 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`；`mf-library`、`gc-library`、`ibm-library`、`rm-library`、`acu-library`），`mq` 时有 `page`（IBM MQ 参考的页面），库例程时有 `page`、`book` 和 `executed`（Cobaltite 执行的例程，如 `CBL_TOUPPER`，以及执行部分功能的 `X"AF"` 为 `true`） |
 | `Container` | CICS 容器 | `channel`、`name` |
 | `Transaction` | CICS 事务 | `name` |
 
@@ -612,6 +612,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 无法解析到结尾的文件 | 出错位置之前的程序，没有任何说明 | 同样的程序；清单中的单元有错误和 `incomplete`（[不完整的单元](units.md#不完整的单元)） |
 | 出错位置所在的程序 | 与完整的程序没有区别 | 带 `cut: true`，并列在单元的 `cut` 中；上层保留底层中完整的程序 |
 | 解析器警告的内容，如不支持的行 | 只有 `check` 说明 | 单元的 `warnings` 中也有 |
+| 对 Cobaltite 没有的编译器库例程的 `CALL`，如 `PC_PRINT_FILE` 或 `X"91"` | `found: false` 的 `Program`，语句的 `unknown` 中有 `not-found`；编号则什么也没有 | 带页面的 `Routine` 和 `CALLS` |
+| 对 Cobaltite 执行的例程的 `CALL`，如 `CBL_TOUPPER` 或 `X"F4"` | 同上，每个 `BY REFERENCE` 参数的 `USES` 为 `update` | 带 `executed: true` 的 `Routine`；`USES` 按例程的页面为 `read`、`write` 或 `update`，`REACHES` 也照此。`USES` 不考虑另一个文件中的同名程序 |
+| 十六进制字面量的 `CALL` | 没有程序 | 它所指的程序或例程 |
 
 格式 21 或 22 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`（`external`、`next-call`、`address` 从 22 起有，`member`、`alias`、`inherited-data` 从 23 起有）：不看它，不可知的边就像不存在的边。
 

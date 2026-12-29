@@ -128,8 +128,8 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
         for b in &p.blocks {
             let End::Call { program: Operand::Text(bytes), arguments, returning, convention, .. } = &b.end else { continue };
             // What else is wrong with the name is told when the CALL is executed.
-            let Ok(name) = p.name_of_bytes(bytes) else { continue };
-            let name = name.trim_matches([' ', '\0']);
+            let Ok(name) = p.called_name(bytes) else { continue };
+            let name = name.as_str();
             let is_dynamic = !p.calls_statically;
             let found = match find_program(programs, i, name, is_dynamic) {
                 Ok(Some(id)) => Some((id, programs[id].has_giving)),
