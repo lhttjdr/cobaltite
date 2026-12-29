@@ -94,30 +94,8 @@ stop run.
 the option nls, as programs do not take the locale here (HRCDRHCDIR4L)
 --- java
 the option nls, as programs do not take the locale here (HRCDRHCDIR4L)
-=== mlt-007 a byte above 127 within the length (HRCLRHCALL53)
---- status stops dialect MF compiled yes java yes
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 t.
-  03 t1 pic x comp-x value 97.
-  03 t2 pic x comp-x value 233.
-01 v1 pic 999.
-01 v2 pic 999.
-procedure division.
-display "start"
-call "CBL_TOUPPER" using t by value 2
-move t1 to v1
-move t2 to v2
-display v1 " " v2
-stop run.
---- out
-start
---- told
-UCA042 unspecified.calls.case-of-byte-above-127-mf
-=== mlt-007-accepted a byte above 127 within the length, accepted (HRCLRHCALL53)
---- status 0 dialect MF compiled yes java yes accept UCA042
+=== mlt-007 a byte above 127 within the length (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -137,8 +115,6 @@ stop run.
 --- out
 start
 065 233
---- told
-UCA042
 === mlt-008 the length 0 changes nothing (HRCLRHCALL53 HRCLRHCALL0E HRCLRHCALL18)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -162,26 +138,8 @@ stop run.
 ab000
 CD
 CD
-=== mlt-009 a length over the end of the item, in its group (HRCLRHCALL53)
---- status stops dialect MF compiled yes java yes
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 g.
-  03 a pic x(2) value "ab".
-  03 b pic x(2) value "cd".
-procedure division.
-display "start"
-call "CBL_TOUPPER" using a by value 3
-display g
-stop run.
---- out
-start
---- told
-UCA043 unspecified.calls.case-length-over-item-mf
-=== mlt-009-accepted a length over the end of the item, in its group, accepted (HRCLRHCALL53)
---- status 0 dialect MF compiled yes java yes accept UCA043
+=== mlt-009 a length over the end of the item, in its group (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -197,8 +155,22 @@ stop run.
 --- out
 start
 ABCd
---- told
-UCA043
+=== mlt-009-lower CBL_TOLOWER over the end of the item, up to the end of the record (HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 a pic x(2) value "AB".
+  03 b pic x(2) value "CD".
+01 n pic s9(9) comp-5 value 4.
+procedure division.
+call "CBL_TOLOWER" using a by value n
+display g
+stop run.
+--- out
+abcd
 === mlt-010 CBL_AND of X"03" and X"05" (HRCLRHCALL1E)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -425,7 +397,7 @@ stop run.
 --- out
 start
 --- told
-not supported: CALL "CBL_OR" with the length 2, more than the 1 bytes from the start of target to the end of the storage which it is in, and no page tells what is there (HRCLRHCALL3I)
+not supported: CALL "CBL_OR" with the length 2, more than the 1 bytes from the start of target to the end of the storage which it is in, and what is behind that storage is not used yet (HRCLRHCALL3I)
 === mlt-022 a logic routine leaves RETURN-CODE (HRCLRHCALL0E)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -738,7 +710,7 @@ stop run.
 --- out
 start
 --- told
-UCA042 unspecified.calls.case-of-byte-above-127-mf
+UCA042 unspecified.calls.case-inside-double-byte-character-mf
 === mlt-035-accepted the second byte of a character of Shift_JIS is a letter, accepted (HRCLRHCALL53 HRCLRHCALL52)
 --- status 0 dialect MF compiled yes java yes encoding Shift_JIS accept UCA042
 identification division.
@@ -789,7 +761,7 @@ stop run.
 --- out
 start
 --- told
-UCA042 unspecified.calls.case-of-byte-above-127-mf
+UCA042 unspecified.calls.case-inside-double-byte-character-mf
 === mlt-035-upper-accepted the same for CBL_TOUPPER, accepted (HRCLRHCALL53 HRCLRHCALL52)
 --- status 0 dialect MF compiled yes java yes encoding Shift_JIS accept UCA042
 identification division.
@@ -816,30 +788,96 @@ start
 131 097 065
 --- told
 UCA042
-=== mlt-036 half-width katakana (HRCLRHCALL53 HRCLRHCALL52)
---- status stops dialect MF compiled yes java yes encoding Shift_JIS
+=== mlt-075 a character of two bytes whose second byte is no letter (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS
 identification division.
 program-id. M.
 data division.
 working-storage section.
 01 t.
-  03 t1 pic x comp-x value 177.
-  03 t2 pic x comp-x value 97.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 131.
+  03 t3 pic x comp-x value 97.
 01 v1 pic 999.
 01 v2 pic 999.
+01 v3 pic 999.
 procedure division.
-display "start"
-call "CBL_TOUPPER" using t by value 2
+call "CBL_TOUPPER" using t by value 3
 move t1 to v1
 move t2 to v2
-display v1 " " v2
+move t3 to v3
+display v1 " " v2 " " v3
 stop run.
 --- out
-start
---- told
-UCA042 unspecified.calls.case-of-byte-above-127-mf
-=== mlt-036-accepted half-width katakana, accepted (HRCLRHCALL53 HRCLRHCALL52)
---- status 0 dialect MF compiled yes java yes encoding Shift_JIS accept UCA042
+131 131 065
+=== mlt-075-same a second byte which is a letter that stays (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+131 065 065
+=== mlt-075-end a first byte at the end of the length (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 97.
+  03 t2 pic x comp-x value 97.
+  03 t3 pic x comp-x value 131.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+065 065 131
+=== mlt-076 the bytes of a character of Shift_JIS in a program in Latin-1, where each is one (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding ISO-8859-1
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+call "CBL_TOLOWER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+131 097 097
+=== mlt-036 half-width katakana (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS
 identification division.
 program-id. M.
 data division.
@@ -859,35 +897,8 @@ stop run.
 --- out
 start
 177 065
---- told
-UCA042
-=== mlt-037 a character of UTF-8 (HRCLRHCALL53)
---- status stops dialect MF compiled yes java yes
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 t.
-  03 t1 pic x comp-x value 195.
-  03 t2 pic x comp-x value 169.
-  03 t3 pic x comp-x value 97.
-01 v1 pic 999.
-01 v2 pic 999.
-01 v3 pic 999.
-procedure division.
-display "start"
-call "CBL_TOUPPER" using t by value 3
-move t1 to v1
-move t2 to v2
-move t3 to v3
-display v1 " " v2 " " v3
-stop run.
---- out
-start
---- told
-UCA042 unspecified.calls.case-of-byte-above-127-mf
-=== mlt-037-accepted a character of UTF-8, accepted (HRCLRHCALL53)
---- status 0 dialect MF compiled yes java yes accept UCA042
+=== mlt-037 a character of UTF-8 (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -910,8 +921,6 @@ stop run.
 --- out
 start
 195 169 065
---- told
-UCA042
 === mlt-038 a byte above 127 behind the length (HRCLRHCALL53)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -1449,7 +1458,7 @@ stop run.
 --- out
 start
 --- told
-not supported: CALL "CBL_TOUPPER" with the length 4, more than the 3 bytes from the start of string to the end of the storage which it is in, and no page tells what is there (HRCLRHCALL53)
+not supported: CALL "CBL_TOUPPER" with the length 4, more than the 3 bytes from the start of string to the end of the storage which it is in, and what is behind that storage is not used yet (HRCLRHCALL53)
 === mlt-062 an item for the bits which is too short (HRCLRHCALL74)
 --- status stops dialect MF compiled no java refused
 identification division.

@@ -137,38 +137,37 @@ final class CobolLibrary {
         int room = a.room();
         if (n.compareTo(BigDecimal.valueOf(room)) > 0) {
             throw refusal(name, page, "with the length " + n.toPlainString() + ", more than the " + room + " bytes from the start of " + parameter
-                + " to the end of the storage which it is in, and no page tells what is there");
+                + " to the end of the storage which it is in, and what is behind that storage is not used yet");
         }
         return n.intValueExact();
     }
 
     /** CBL_TOUPPER and CBL_TOLOWER: `leads` are the bytes which begin a character of two (HRCLRHCALL53, HRCLRHCALL52). */
-    static void inCase(String name, String page, boolean isUpper, Cobol.Area string, Number length, String leads, String beyond, String above) {
+    static void inCase(String name, String page, boolean isUpper, Cobol.Area string, Number length, String leads, String inside) {
         int size = checked(name, page, length, string, "string");
         if (size == 0) {
             return;
         }
-        if (size > string.size()) {
-            point(beyond);
-        }
         Cobol.Area area = string.reaching(size);
         char[] bytes = area.text().toCharArray();
-        boolean isPlain = true;
-        for (char b : bytes) {
-            isPlain &= b < 0x80;
-        }
-        if (!isPlain) {
-            point(above);
-        }
+        boolean hasKept = false;
         for (int i = 0; i < size; i++) {
-            char b = bytes[i];
-            if (!isPlain && leads.indexOf(b) >= 0) {
+            if (leads.indexOf(bytes[i]) >= 0) {
                 i++;
-            } else if (isUpper ? b >= 'a' && b <= 'z' : b >= 'A' && b <= 'Z') {
+                hasKept |= i < size && changes(bytes[i], isUpper);
+            } else if (changes(bytes[i], isUpper)) {
                 bytes[i] ^= 0x20;
             }
         }
+        if (hasKept) {
+            point(inside);
+        }
         area.put(1, size, new String(bytes));
+    }
+
+    /** Only the letters of ASCII change, not a byte above 127 (BKPPPPLIBRS092). */
+    private static boolean changes(char b, boolean isUpper) {
+        return isUpper ? b >= 'a' && b <= 'z' : b >= 'A' && b <= 'Z';
     }
 
     /** CBL_NOT (HRCLRHCALL3F). */

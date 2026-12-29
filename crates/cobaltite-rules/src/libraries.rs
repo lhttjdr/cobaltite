@@ -208,7 +208,7 @@ pub fn executed(library: Option<Library>, name: &str) -> Option<&'static Execute
 
 /// The bytes above 127 which begin a character of two bytes whose second one can be a letter of ASCII, in the encoding of
 /// the source: X"83" of Shift_JIS, as "ア" is X"8341". CBL_TOUPPER and CBL_TOLOWER leave both bytes as they are where a level
-/// accepts such a character (UCA042).
+/// accepts such a letter (UCA042).
 pub fn leads(encoding: Option<&str>) -> Vec<u8> {
     let is_one = |first: u8, second: u8| cobaltite_core::util::decode_strict_with(&[first, second], encoding).is_ok_and(|t| t.chars().count() == 1);
     let letters = || (b'A'..=b'Z').chain(b'a'..=b'z');

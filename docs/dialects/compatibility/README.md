@@ -886,7 +886,7 @@ Not yet:
 
 | Routines | Pages (Enterprise Developer 7.0) | `run`, compiled | Java | `check`, graph |
 | --- | --- | --- | --- | --- |
-| `CBL_TOUPPER`, `CBL_TOLOWER` | HRCLRHCALL53, HRCLRHCALL52 | ◐ but for bytes above 127, which no page settles (`UCA042`), and `CHARSET"EBCDIC"` (HRCLRHCALL13) | ◐ by a literal | ✔ |
+| `CBL_TOUPPER`, `CBL_TOLOWER` | HRCLRHCALL53, HRCLRHCALL52, BKPPPPLIBRS092 | ◐ but for a character of two bytes whose second byte is a letter, which no page settles (`UCA042`), and `CHARSET"EBCDIC"` (HRCLRHCALL13) | ◐ by a literal | ✔ |
 | `CBL_AND`, `CBL_OR`, `CBL_XOR`, `CBL_EQ`, `CBL_IMP`, `CBL_NOT` | HRCLRHCALL0E, HRCLRHCALL1E, HRCLRHCALL3I, HRCLRHCALL5H, HRCLRHCALL1T, HRCLRHCALL2Q, HRCLRHCALL3F | ✔ | ◐ by a literal | ✔ |
 | `X"F4"`, `X"F5"` | HRCLRHCALL74, HRCLRHCALL75 | ✔ | ◐ by a literal | ✔ |
 

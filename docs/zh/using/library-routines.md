@@ -124,7 +124,8 @@ ABCdef
 - **同名的程序或 `[[calls]]` 的回答仍然优先。** 用 `missing = true` 时执行 `ON EXCEPTION`。
 - **在运行之前拒绝，即使运行不会到达该 `CALL`**，`check` 也会报告：参数过少或过多、`OMITTED`、长度 `BY REFERENCE` 或放在不是 4 字节（`P64` 时可为 8 字节）二进制整数的数据项中，以及在 `CHARSET"EBCDIC"` 下使用大小写例程（HRCLRHCALL13）。请按页面的形式书写，如 `using s by value length of s`。带这种 `CALL` 的程序见[下文](#早期构建与现在的结果)。
 - **在 `CALL` 处拒绝**：超出记录末尾的长度，或负的长度。
-- **没有页面说明**大小写例程如何处理大于 127 的字节，如“é”或“ア”（[UCA042](../unspecified-behaviour.md#已登记的点)），如何处理超出数据项末尾的长度（`UCA043`），以及两个参数重叠时的结果（`UCA044`）。遇到时运行结束；`--unspecified UCA042=unguaranteed` 保留这样的字符不变，并给出警告。
+- **大小写例程只改变字母 `a` 到 `z` 和 `A` 到 `Z`。** 大于 127 的字节（如“é”中的）保持不变。例程不核对长度与数据项：更长的长度也会改变数据项之后的字节，直到记录末尾（BKPPPPLIBRS092）。如果只指该数据项，请给出 `length of s`。
+- **没有页面说明**大小写例程如何处理第二个字节是字母的双字节字符，如 Shift_JIS 的“ア”X"8341"（[UCA042](../unspecified-behaviour.md#已登记的点)），以及两个参数重叠时的结果（`UCA044`）。遇到时运行结束；`--unspecified UCA042=unguaranteed` 保留这样的字符不变，并给出警告。
 - **在 Java 中**名字必须是字面量。名字在数据项中时，运行在 `CALL` 处结束。
 
 ## 早期构建与现在的结果
@@ -136,7 +137,7 @@ ABCdef
 | 对 Cobaltite [有的](#cobaltite-有的例程)例程的 `CALL`，带 `ON EXCEPTION` | 不作提示就执行该分支，退出码 0，数据项不变 | 执行例程，不执行该分支。要保留该分支，用 `missing = true` 回答调用 |
 | 同上，没有 `ON EXCEPTION` | `there is no program "CBL_TOUPPER"` | 执行例程 |
 | 对这些例程的、其页面不允许的 `CALL`（如没有长度），带 `ON EXCEPTION` | 执行该分支；没有到达该 `CALL` 时可以运行 | 在运行任何内容之前拒绝：按页面的形式书写 `CALL`，或用 `missing = true` 回答它；Java 只能用前一种 |
-| 对这些例程的 `CALL` 中有大于 127 的字节、长度超出数据项末尾，或两个参数重叠，带 `ON EXCEPTION` | 执行该分支 | 运行在 `CALL` 处结束：`--unspecified UCA042=unguaranteed`（`UCA043`、`UCA044`）接受它，或用 `missing = true` 执行该分支；Java 只能用前一种 |
+| 对这些例程的 `CALL` 中有第二个字节是字母的字符（如 Shift_JIS 的“ア”），或两个参数重叠，带 `ON EXCEPTION` | 执行该分支 | 运行在 `CALL` 处结束：`--unspecified UCA042=unguaranteed`（`UCA044`）接受它，或用 `missing = true` 执行该分支；Java 只能用前一种 |
 | 同上，长度超出记录的末尾 | 执行该分支 | 运行在 `CALL` 处结束：给出数据项的长度，或用 `missing = true`，后者 Java 不接受 |
 | 对 Cobaltite 没有的例程的 `CALL`，带 `ON EXCEPTION`，用字面量或数据项 | 不作提示就执行该分支，退出码 0 | 运行在 `CALL` 处结束 |
 | 同上，没有 `ON EXCEPTION` | `there is no program "PC_PRINT_FILE"` | 同样在那里结束，并指出例程及其页面 |
