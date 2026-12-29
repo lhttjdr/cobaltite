@@ -205,3 +205,4 @@ batch	task	first review	cause of each return
 294	T1021	return	check does not tell two cases the guide names; effects list incomplete; refusals in Java and of X"F4" untested at their place
 294	T1020	pass	code by reading
 294	T0917	return	expected results without support in 7 rows, marks not measured, programs that do not test their title, defects missing
+294	T1049	return	NOBOUND and the composite rule built twice with opposite results (T0967, T0968); guide example untrue; graph does not tell the effect

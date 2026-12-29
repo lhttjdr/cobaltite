@@ -2,7 +2,7 @@
 id: T1049
 title: Tables and SORT: the rows still marked defect after T0980
 short: 表与 SORT：余下的缺陷
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -30,6 +30,7 @@ TABLE-009, 055, 104, 190, 191, 196, 197, 215, 229, 263 to 265 of design/cases/ta
 
 - 2026-12-29 08:43 → 09:05 runtime-engineer (the the joined tree of T0979, T0893, T1014, T0980, T0984, and the review of T0980; no machine)
 - 2026-12-29 09:05 → 09:23 runtime-engineer (the rows of this task; no machine)
+- 2026-12-29 09:25 → (open) runtime-engineer (all six patches on the machine i-0171194f330866786)
 
 ## Result
 
@@ -49,3 +50,34 @@ To look at first on the machine: the Java column of rows 336, 337, 363 to 413 an
 - CHECK sets PARAMCOUNTCHECK too (HRCDRHCDIR8E): not done.
 - INITIALIZE with these phrases for IBM from 6.1, ISO and GnuCOBOL: not done. An EBCDIC alphabet as PROGRAM COLLATING SEQUENCE: not done.
 - Conflict expected with T0989 (JSON): `place_by_items` in ir/lower.rs and java markup.rs (`cut_of`, `slides`, `occurrences`); JSON has to read group lengths by the NOODOSLIDE rule of patch 04.
+
+## Review 1 (RETURN)
+
+**T1049 (patch 06): RETURN.** By reading, plus runs of main's older binary. Nothing of the patch was compiled or run. In run and compiled I found no access outside storage.
+
+**Must fix**
+1. **NOBOUND is built twice, with opposite results.** T0968 (join-directives 03) has `Place.reach`, `bounds_optimized` and MDR-439; this patch has `Subscript.within`, `cuts_subscripts` and TABLE-418.
+   - With `NOBOUND` alone and a subscript that is still outside after its digits are cut, T0968 reads the item behind the table. This patch stops.
+   - HRCDRHCDIR1I: "NOBOUNDOPT must be specified if a program references beyond the end of a table". It does not say what happens otherwise, so stopping (this patch) is the safer reading. MDR-250, MDR-439 and T0968's guide section must then change.
+2. **The composite rule is also built twice.** T0967 has `composite_limit` and `cbl_subscript`; this patch has `Reach::Table`. Keep one, with one set of setting names. I would keep `within`: one check in the runtime serves run and compiled.
+3. **RDW is lost if `within` simply replaces `reach`.** `numbered` gives one table with BOUND no range, and several tables a range from the start of the table. T0968 needs the 4 bytes before the record area. Add that lower end, and rows for one table and a table of tables with RDW.
+4. **Mainframe dialects set NOBOUND** by T0968's test (`DIALECT"ENTCOBOL"`). Here only NOBOUND and NOCHECK do, and the guide does not name the dialects.
+5. **The guide's first example is not true as written.** `B(1 4)` with a literal is refused before the run: "b has no occurrence 4, only 1 to 3" (old binary; `cobaltite-semantics/src/types.rs:1148` is unchanged). The same holds for `E(5)` with NOBOUND NOBOUNDOPT. Write the example with an item, say that literals stay refused, and add a row for each, with its page.
+6. **Graph and lint do not tell the new effect.** With NOBOUND NOBOUNDOPT, `MOVE 1 TO E(I)` can change Z, but the semantics crate is untouched and the rows say graph `yes`. The items of that record need `unknown`, with a test. Old `check` calls E "never used" there.
+7. **SORT USING of a table: its refusal has no test at its place.** TABLE-215 stops at the BS2000 directive. Add a row without the directive that reaches `sort_table` (sorting.rs:104).
+
+**Correct, by reading**
+8. The BOUND rule is the same on the pages of 2.3, 2.3 U2, 11.0 and REUZE 6.0d. BOUNDOPT names USAGE DISPLAY up to 4.0, and later keeps only the PIC 9(3) example. Treating later releases alike for DISPLAY, and stopping for binary, is sound.
+9. Storage: the subscript is limited before it is multiplied, the start and the end are both checked, and parameters are checked against what was passed. Java still checks each subscript, so nothing leaves its array.
+10. INITIALIZE: VALUE, then REPLACING, then DEFAULT, and FILLER, agree with HRLHLHPDF90B, whose 2.3 U2 page has these phrases too. A VALUE clause with several literals is refused, so no occurrence gets a wrong one.
+11. The refusals of LABEL RECORD qualified and of INITIALIZE with pointers have a row at their place. The guide's example is tested, and its three languages say the same.
+
+**Minor or doubtful**
+12. `last_digits` moves the address of the subscript item but keeps `item`. Java may then read the whole item or the wrong digits: look first at TABLE-229 and 419 in Java.
+13. INITIALIZE with these phrases has no row at 2.3, where a group with OCCURS DEPENDING ON is set only up to the count. INITIALIZE of a part, and an alphabet EBCDIC outside SORT, need a test of their message.
+14. Cobol.kg says of a qualified DATA RECORD that "the lowering refuses it", but it is accepted (TABLE-197). files.rs also accepts a wrong qualifier without a check.
+15. TABLE-424 has no `told`, so any error passes. The guide has no example of a table in a table.
+
+**For cases.md:** "Two tasks of a batch touch one directive: compare their rows for the same program before the join."
+
+**A slip of mine:** another agent had replaced my shared scratch file `t.py`, and I started it four times. It rewrites sources, but each time it stopped at its first file, which did not exist there, so it changed nothing.

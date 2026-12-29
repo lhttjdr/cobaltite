@@ -227,6 +227,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- Two tasks of a batch touch one directive or rule: compare their rows for the same program before the join.
 - A panic removed from a command that writes files: what does it write now?
 - A graph format that sits in an unpushed batch: does the next batch change its meaning?
 - A name cut at a digit: search also for `tokens().any(== WORD)` in clauses that hold user names (REF1, RECORD1).

@@ -2,7 +2,7 @@
 id: T1040
 title: Pro*COBOL: the ROWID for CURRENT OF is not kept per runtime context
 short: Pro*COBOL：多个上下文时的 CURRENT OF
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -30,11 +30,14 @@ G = Pro*COBOL Programmer's Guide 10.2, 12-6, 12-7, 5-12. Rows in design/cases/pr
 | fetched in the default context, open without FETCH in another, UPDATE there | SQL-02118, no row; the default one still has its row | PST-329 |
 | COMMIT, ROLLBACK or DROP in another context, or at another AT, than that of a LOB, with the answers (13-3, 13-7, 13-9) | locator, open LOB and unflushed write stay; the end of its own session has the rules as before | PCR-110 |
 | the same at the database | COMMIT of its own context is 0 after LOB CLOSE | PST-330 |
+| a statement which reads a locator got at another connection or in another context (13-3, 13-7) | refused before it runs, with answers and at a database | PCR-111, PST-331 |
+| a cursor in doubt (`ahead_doubt`) in one context | counts in that context only | (in the swap of the context) |
 
 ## Log
 - 2026-12-29 08:58 Table, code, tests and guide written; nothing compiled or run with cargo (javac, rustfmt parse, precheck.py text clean). Waits for the joined tree and a pool machine.
 - 2026-12-29 LOBs by session added (PCR-110, PST-330). The old binary shows the defect: ROLLBACK of the default connection closed the LOB open at DB1 (ISOPEN 0). javac, precheck.py text clean; no cargo.
 - 2026-12-29 On join-sql-294 as ~/.cobaltite/patches/batch294/join-sql/10-t1040.patch; worktree koopa-rs-join-sql2-294 (tree 1d1f51ee9), tests in commands2.txt. Nothing compiled or run with cargo.
+- 2026-12-29 Locators of another session (`Locator::of`, `locators_of_session`) and `ahead_doubt` by context added; first run in the pool: check without warnings, the test of another session's transactions green.
 
 ## Time
 
@@ -43,5 +46,6 @@ Patch: ~/.cobaltite/patches/batch294/t1024/t1040.patch, on t1036.patch.
 - `Session::current_rows` is swapped with the open cursors (`swap_context`, `Contexted`; `swapContext` in Java).
 - Affected: a program with several contexts and a cursor of the same name in more than one; told in docs/using/input/databases.md, CURRENT OF (en, zh, ja).
 - LOBs of the answers: `Session::transactions` by context and AT (`lob::SessionKey`), `Lob::opened_in`, `Locator::written_in`; COMMIT, ROLLBACK, REQUEST and data definition look only at their own session. Rust and Java. Affected: programs with LOBs in several contexts or connections, with the answers; docs/using/input/sql.md (en, zh, ja).
+- A locator of `ALLOCATE` alone belongs to no session; locators in blocks of PL/SQL and in CALL are not looked at.
 
 ## Notes for others

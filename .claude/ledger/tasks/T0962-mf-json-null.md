@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0962-json-indicating
 branch: t0962-json-indicating
 depends: [T0889]
 claims: [crates/cobaltite-ir/src/markup.rs, JSON runtime]
-progress: 15
+progress: 80
 batch: 294
 ---
 
@@ -93,12 +93,19 @@ Also: a registered point for the texts of WITH DETAIL (number, prefix, device, o
   - JSON-STATUS can only be read by the program, so "not told" is a value which S9(9) cannot have (4 bytes X"80"), put by JSON PARSE; the check is at each operation, end and leaf condition that reads the register, as `hostfd` does it for run, compiled and Java.
   - `Element` gets lists for indicators and constants, and the names of the indicators of its group; new codes from UXJ032, one for each vendor.
 
+- 2026-12-29 09:26 Table corrected (86 rows), code for run, compiled and Java, tests, guide (en, zh, ja) written. NOT compiled, not committed. Patch ~/.cobaltite/patches/batch294/t0962.patch, on 2c4b76e1e + T0989.patch + T0988.patch (tree dfade5142). precheck.py text: nothing found. Points UXJ032 to 042.
+- To run: check of the workspace; runtime undefined; interp markup, unspecified_markup; java markup, unspecified (generate first); semantics uses; cli compile; rules (all).
+
 ## Time
 
-- 2026-12-29 09:05 → (open) runtime-engineer
+- 2026-12-29 09:05 → 2026-12-29 09:26 runtime-engineer
 - 2026-12-29 08:26 → 2026-12-29 08:37 runtime-engineer
 
 ## Result
+
+INDICATING, IGNORING, CONVERTING ... NULL and `b1(ALL)` run for Micro Focus as for IBM. What no page tells is a point (UXJ032 to 042) at its default refused. Written, not compiled, not tested.
+
+Affected: IBM programs which ran: JSON-STATUS read after an indicated null (gave 0), an array shorter than its table with INDICATING, the name of the indicator in the text, NAME/SUPPRESS of the indicator, contradictory phrases for one item, ZERO for an alphabetic item at PARSE: all refused now, most can be accepted by policy. Micro Focus: refused before. docs/using/json-null.md (en, zh, ja) has old, new and the remedy, with a tested example.
 
 ## Notes for others
 

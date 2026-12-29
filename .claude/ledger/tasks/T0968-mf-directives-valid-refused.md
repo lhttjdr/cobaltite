@@ -34,11 +34,14 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
   - 2: all 119 pages gone through; 30 directives count from their `$SET` on (`COUNTS_BY_PLACE`, MDR-465 to 504). Still refused within a program, for a task: CASE, FLAG, FLAGAS, SAA, OOCTRL; SWITCH-TYPE and REMAINDER behind the first statement; RETRYLOCK mixed for one file (MDR-487, 490 to 494, 496, 502, `defect`). P64: `refused`.
   - 3: MDR-463 (file record), 464 (19 digits), 497 and 498 (IDXFORMAT at SORT and MERGE).
   - 4: LOCAL-STORAGE has the byte (it is reset from the start values); records of files and EXTERNAL have not, told in the docs.
+- 2026-12-29 09:30 grammar-engineer: joined tree with T0896, T0967, T0968, T0993 written, never compiled: worktree koopa-rs-join-directives-294 (uncommitted, on 6392beb6e), patches and commands in ~/.cobaltite/patches/batch294/join-directives/ (tests.txt).
+  - By meaning: a place with a `Reach` is not under `composite_limit`; with RDW and several subscripts only all together are checked (`BeyondTable::RecordWordOfSeveral`); MDR-449 (NOBOUND), 450 and 451 (RDW) with a table of tables.
+  - `Program::old_next_sentences` of batch 293 is replaced by `settings_at`; MDR-080 and 473 are `ok` in Java too.
 
 ## Time
 - 2026-12-29 06:19 → 06:47 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 06:55 → 06:58 grammar-engineer (writing, 3 min, no machine)
-- 2026-12-29 08:56 → 09:22 grammar-engineer (review 1, 26 min, no machine)
+- 2026-12-29 08:56 → 09:30 grammar-engineer (review 1 and the joined tree, 34 min, no machine)
 
 ## Result
 
