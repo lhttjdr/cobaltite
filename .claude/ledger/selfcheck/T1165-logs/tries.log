@@ -59,6 +59,7 @@ PHC-031 [run] 0 'hello hello hello world\n'
 PHC-032a [run] 0 'world\n' 
 PHC-032b [run] 0 'world\n' 
 PHC-032c [run] 0 'world\n' 
+PHC-032d [run] 0 'N         \n' 
 PHC-033 [run] 0 'hello\nworld\n' 
 PHC-034a [run] 0 'world\n' 
 PHC-034b [run] 0 'world\n' 
@@ -85,7 +86,7 @@ PHC-045c [run] 0 'hello\n'
 PHC-045d [run] 0 'inner\n' 
 PHC-045e [run] 1 '' a.cbl:10:59: P is ambiguous: it has 2 definitions // a.cbl:10:59: P is ambiguous
 PHC-046 [run] 1 '' a.cbl:7:59: not supported: the bytes of SQLCA, as no page settles whether COMP5=YES of Pro*COBOL makes the COMP items which SQLLIB writes (SQLCA, ORACA, SQLDA, SQLCODE) COMP-5, in another order of the bytes (Visual COBOL 12.0, wsr1742952511382 and cpe174295251
-PHC-047 [run] 1 '' a.cbl:10:53: not supported: the host variable SELDSC, as the entry of SQLDNUM is in a copybook of COPY (DSC.cpy: line 2), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not co // a.cbl:10:53: not supported: SELDSC, as it has no SELDI or BNDDI, so it is not an SQLDA of Oracle dynamic SQL Method 4 (Pro*COBOL Programmer's Guide, Figure 11-1 on 11-4)
+PHC-047 [run] 1 '' a.cbl:10:53: not supported: the host variable SELDSC, as the entry of SQLDNUM is in a copybook of COPY (DSC.cpy: line 2), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not co
 PHC-048 [run] 0 'N COMP-5\n' 
 PHC-049 [run] 1 '' a.cbl:8:36: not supported: the host variable P, whose entry is partly in the COPY at a.cbl: line 6 (PICM.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not conta
 --- as the message says

@@ -64,6 +64,7 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 | `question` | each question of `cases.md` that applies | the row that answers it |
 | `cause` | from the second return on, one for each: the common cause of the points returned, not the points | the search that shows no other place has it |
 
+- `control` does not cost one build for each condition: name the test by reading where a row plainly stands at the edge; drop only the doubtful ones, several independent ones in one build (each has other rows), with only those rows run (`COBALTITE_CASES`). 20 minutes at most; what is left is named as read.
 - Each point `P#` is named in the second column of the line that answers it; `gate.py proof` counts them.
 - Then read your own diff once as the reviewer, with the wish to return it: for each new condition, flag, copy or early return, name the program for which it is wrong, and try it.
 - A change after a return is a change like any other: renew the lines it touches. Many returns came from the correction of the one before.

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-c-t1063-slice1
 branch: t1063-slice1-code
 depends: [T0917, T1157]
 claims: [crates/cobaltite-semantics (rules of data descriptions)]
-actual_min: 173
+actual_min: 190
 progress: 90
 batch: 298
 ---
@@ -58,9 +58,12 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
 - 2026-12-30 04:15 → 2026-12-30 05:05 runtime-engineer, code of slice 1 (50 min)
 - 2026-12-30 05:09 → 2026-12-30 05:19 runtime-engineer, round 2 of design and code (10 min)
 - 2026-12-30 05:21 → 2026-12-30 05:30 runtime-engineer, round 2, end (9 min)
-- 2026-12-30 05:32 → (open) runtime-engineer, round 3, four points
+- 2026-12-30 05:32 → 2026-12-30 05:49 runtime-engineer, round 3, four points and the integration cases (17 min)
 
 ## Result
+
+Round 3, tip 931ec003f (main cd678f834 merged in fee9e95dc): the four points; Q2 (CBL_ALLOC_MEM, DAT-681, 682), Q3 (function of the user, DAT-683, not in Java), cases 41, 47 (1), 56 (DAT-684, 685 and unit tests); File Section parameters (DAT-679, 680). precheck against cd678f834 ok in every step, semantics and interp 2450/2450 with the Java registry test. Not run: Oracle suites, the CICS programs of compile, golden, NIST.
+
 
 Round 2, tip 6a6d003ed (design and code together), after the returns of 05:09: READ exemption narrowed (DAT-507 to 509, 566); INITIALIZE (DAT-525, 526; not yet: 637, 638); one point for two constants of a name, UDT077 (DAT-670 to 678); R2 (527); remedy of DAT-502 (528); CONSTANT as a word (529, 542, 639); gap around (543); XD (544). Whole semantics and interp 2448/2448, precheck but for `results`.
 What of round 1 below speaks of FILE STATUS and of PIC X(K) with two constants as open is settled by this.
