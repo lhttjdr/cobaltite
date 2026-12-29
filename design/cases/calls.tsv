@@ -253,7 +253,7 @@ CALLS-253	The first program has USING, and does not use the parameter	status 0, 
 CALLS-254	The first program has USING, and uses the parameter	the run stops, shown: s	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-255	The same length and another type in the callee: the bytes of the argument	status 0, shown: +65	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-256	Literals as arguments: alphanumeric, hexadecimal, BY REFERENCE and BY CONTENT	status 0, shown: ab AB cd	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
-CALLS-257	The status of the run with RETURN-CODE 256 and more: 8 bits under UNIX	status 7, nothing shown	ours: the exit status of a process of Linux has 8 bits, by wait(2); no page tells it	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-257	STOP RUN with RETURN-CODE 263: the system decides how much of it a caller gets	status 7 (Windows: 263), nothing shown	HRLHLHPDFC06 (VC 11.0 ja); POSIX exit(); Microsoft ExitProcess()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-258	STOP RUN in a called program while the caller has a file open	status 0, shown: w	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-259	CALL of another program in a declarative	status 0, shown: D S after	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
 CALLS-260	RETURN-CODE as an argument: the callee has S9(9) COMP	status 0, shown: +000000003	HRLHLHCLANU020 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
