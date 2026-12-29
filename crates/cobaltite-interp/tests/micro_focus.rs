@@ -1403,6 +1403,19 @@ fn system_area_of_addresses() {
     assert_eq!(shown(text(Some(8))), "abcdefgh\n");
     let errors = text(None).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("T after RETURNING, which is not a number and has 8 bytes, more than the 4") && e.contains("(UCA022 ")), "{errors:?}");
+
+    // The same for a part of an item, by the size of the part. Its length has to be known before the run.
+    let part = |part: &str, address| {
+        let main = format!("MOVE ALL '-' TO T MOVE 8 TO R CALL 'SUB' GIVING T{part} DISPLAY T");
+        lowered_as(&source(&main, "GOBACK GIVING K.").replace("01 D PIC", "01 T PIC X(12).\n01 D PIC"), SourceFormat::FREE, address)
+    };
+    assert_eq!(shown(part("(3:8)", Some(8))), "--abcdefgh--\n");
+    let errors = part("(3:8)", None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("T after RETURNING, which is not a number and has 8 bytes, more than the 4") && e.contains("(UCA022 ")), "{errors:?}");
+    for length in ["(3:R)", "(R:)"] {
+        let errors = part(length, Some(8)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported: a part of T after RETURNING whose length is only known when the program is executed")), "{errors:?}");
+    }
 }
 
 /// HRLHLHPDF90B: REPLACING DATA-POINTER and PROGRAM-POINTER is a SET of each such item; the

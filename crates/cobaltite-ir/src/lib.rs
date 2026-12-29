@@ -66,7 +66,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
-pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, holds_returning_subscripts, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
+pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, holds_returning_subscripts, is_little, is_of_type, misplaced, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
@@ -1022,6 +1022,21 @@ impl Place {
     /// Whether where it is, or how long, depends on an OCCURS DEPENDING ON.
     pub fn varies(&self) -> bool {
         self.cut.is_some() || self.slides.is_some()
+    }
+
+    /// How many bytes it has with all occurrences. With reference modification those of the part, if its length is told by
+    /// numbers in the program: None if it is only known when the program is executed.
+    pub fn known_size(&self) -> Option<usize> {
+        let Some(part) = &self.part else { return Some(self.size) };
+        let number = |e: &Expression| match e {
+            Expression::Number(n) => n.to_integer().and_then(|n| usize::try_from(n).ok()),
+            _ => None,
+        };
+        let characters = match &part.length {
+            Some(length) => number(length)?,
+            None => (self.size / part.width + 1).checked_sub(number(&part.start)?)?,
+        };
+        Some(characters * part.width)
     }
 
     pub(crate) fn has_fixed_length(&self) -> bool {

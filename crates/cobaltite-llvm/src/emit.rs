@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
     Advance, Area, BlockId, CicsCommand, Closing, Condition, Convention, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
-    Invoked, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
+    Invoked, Part, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, UnitMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
@@ -325,7 +325,8 @@ pub(crate) struct Gen<'a> {
     /// The place whose first subscripts are the numbers of occurrences which the function of a
     /// statement of JSON or XML gets.
     given_numbers: Option<*const Place>,
-    /// The place whose subscripts were evaluated before, and the occurrences, from 0, which they named: see `place_held`.
+    /// The place whose subscripts were evaluated before, and the occurrences, from 0, which they named, and after them the offset of its
+    /// part, in bytes: see `place_held`.
     held: Option<(*const Place, Vec<String>)>,
     /// Whether arithmetic of binary integers is in the code: see `inline`.
     inlines: bool,
@@ -1128,13 +1129,16 @@ impl<'a> Gen<'a> {
     }
 
     /// The occurrences, from 0, which the subscripts of the item after RETURNING of a CALL name now, for `place_held` when the program has
-    /// come back, as the interpreter's `held_subscripts`; nothing where they are evaluated only then.
+    /// come back, as the interpreter's `held_subscripts`, and after them the offset of its part; nothing where they are evaluated only then.
     fn held_subscripts(&mut self, returning: Option<&Returning>) -> Vec<String> {
         let mut held = Vec::new();
         if let Some(Returning::Item(to)) = returning.filter(|_| cobaltite_ir::holds_returning_subscripts(self.rules())) {
             let name = self.text(&to.name);
             for s in &to.subscripts {
                 held.push(self.occurrence(&s.value, s.max, name));
+            }
+            if let Some(part) = &to.part {
+                held.push(self.part_in(part, &to.size.to_string(), name).0);
             }
         }
         held
@@ -1188,6 +1192,20 @@ impl<'a> Gen<'a> {
         }
         let h = self.evaluate(e);
         self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}"))
+    }
+
+    /// The offset and the length, in bytes, of a part of an item which has `all` bytes.
+    fn part_in(&mut self, part: &Part, all: &str, name: u32) -> (String, String) {
+        let start = self.evaluate(&part.start);
+        let length = match &part.length {
+            Some(l) => self.evaluate(l),
+            None => "0".to_string(),
+        };
+        let slot = self.alloca("i64");
+        let len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {all}, i64 {}, i1 {}, i32 {name}, ptr {slot}", part.width, part.may_be_empty));
+        let from = self.value();
+        self.line(format!("{from} = load i64, ptr {slot}"));
+        (from, len)
     }
 
     /// Where a place is in its area, which starts at `base`; `known` is how many bytes there
@@ -1257,15 +1275,11 @@ impl<'a> Gen<'a> {
             fixed = None;
         }
         if let Some(part) = &p.part {
-            let start = self.evaluate(&part.start);
-            let length = match &part.length {
-                Some(l) => self.evaluate(l),
-                None => "0".to_string(),
+            let from;
+            (from, len) = match held.as_ref().and_then(|all| all.get(count)) {
+                Some(from) => (from.clone(), cobaltite_ir::returned_size(p).to_string()),
+                None => self.part_in(part, &len, name),
             };
-            let slot = self.alloca("i64");
-            len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {len}, i64 {}, i1 {}, i32 {name}, ptr {slot}", part.width, part.may_be_empty));
-            let from = self.value();
-            self.line(format!("{from} = load i64, ptr {slot}"));
             let sum = self.value();
             self.line(format!("{sum} = add i64 {offset}, {from}"));
             offset = sum;
@@ -3898,7 +3912,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {n}"));
                 self.line(format!("store ptr {ptr}, ptr {ps}"));
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
-                self.line(format!("store i64 {}, ptr {ls}", to.size));
+                self.line(format!("store i64 {}, ptr {ls}", cobaltite_ir::returned_size(to)));
                 settled = Some((to, ptr));
                 ((n + 1).to_string(), Some(&Returning::Nothing))
             }
@@ -3976,7 +3990,7 @@ impl<'a> Gen<'a> {
             // The bytes of the system area, which has the size of `to`, as check_returning wants.
             Some(Returning::Item(to)) if is_area => {
                 let a = self.place_held(to, held);
-                self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, to.size));
+                self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, cobaltite_ir::returned_size(to)));
                 settled = Some((to, a.ptr));
             }
             Some(Returning::Item(to)) => {

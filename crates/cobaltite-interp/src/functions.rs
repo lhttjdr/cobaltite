@@ -170,7 +170,7 @@ impl Machine<'_> {
         };
         match &call.part {
             Some(part) => {
-                let range = self.part(part, text.len(), "the result of the function")?;
+                let range = self.part(part, text.len(), "the result of the function", None)?;
                 Ok(text[range].to_vec())
             }
             None => Ok(text),

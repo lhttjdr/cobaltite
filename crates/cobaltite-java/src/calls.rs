@@ -807,11 +807,11 @@ impl<'a> Translator<'a> {
         let area = area_of(there).filter(|_| self.ir.rules.by_value == ByValue::SystemArea);
         if let (Some(size), Some(Returning::Item(to))) = (area, call.returning) {
             // Its type and usage are checked when the program comes back, as the interpreter does.
-            let fits = to.size == size;
+            let fits = cobaltite_ir::returned_size(to) == size;
             return fits && by_value.all(|(a, p)| matches!(a.passing, Passing::Value(_)) == p.is_some());
         }
         let returns_the_same = match (call.returning, &there.returning) {
-            (Some(Returning::Item(to)), Some(from)) => to.size == from.size && to.kind == from.kind,
+            (Some(Returning::Item(to)), Some(from)) => cobaltite_ir::returned_size(to) == from.size && to.kind == from.kind,
             (Some(Returning::Nothing), _) => true,
             // For GnuCOBOL what is after RETURNING gets the RETURN-CODE of the program.
             (Some(Returning::Item(_)), None) => self.ir.rules.passes_integers(),
@@ -1370,6 +1370,13 @@ impl<'a> Translator<'a> {
                 },
                 // Of others the bytes, as the item is described as what was given. A text without the spaces at its
                 // end, as in `take_back`.
+                Some(Returning::Item(a)) if a.part.is_some() => {
+                    let value = if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() };
+                    let bytes = format!("Cobol.pointerBytes({value}, {size}, {little}, \"\")");
+                    let code = self.moved_text(Text::known(bytes, size), a)?;
+                    self.method.line(code + ";");
+                    None
+                }
                 Some(Returning::Item(a)) => {
                     let value = if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() };
                     let bytes = format!("Cobol.pointerBytes({value}, {size}, {little}, \"\")");
@@ -1407,6 +1414,10 @@ impl<'a> Translator<'a> {
                     let from = backs.get(&p.item).cloned();
                     // [MF] The same storage, which the CALL copies: all the bytes come back. Else the value is moved.
                     let code = match to.ir.returning_storage {
+                        Some(_) if a.part.is_some() => {
+                            let text = self.text_left(id, p, &object, from)?;
+                            self.moved_text(Text::known(text, p.size), &a)?
+                        }
                         Some(_) => self.take_back(id, p, &a, &object, from)?,
                         None => self.take_returned(id, p, &a, &object, from)?,
                     };
@@ -1553,24 +1564,35 @@ impl<'a> Translator<'a> {
     }
 
     /// The place with each subscript which is no literal in a local variable, declared here: the occurrence which it is
-    /// now, whatever the program which is called does to the subscripts. One out of range ends the program here.
+    /// now, whatever the program which is called does to the subscripts. One out of range ends the program here. The same for
+    /// where its reference modification starts.
     fn held_place(&mut self, a: &Place) -> Result<Place> {
         let mut a = a.clone();
         for s in &mut a.subscripts {
-            if crate::places::literal(&s.value).is_some() {
-                continue;
+            s.value = self.held_number(&s.value, s.max)?;
+        }
+        if let (Some(size), whole) = (a.known_size(), a.size) {
+            if let Some(part) = &mut a.part {
+                part.start = self.held_number(&part.start, ((whole + part.width).saturating_sub(size) / part.width) as u64)?;
             }
-            let value = self.integer(&s.value)?;
-            let name = self.method.names.add("at");
-            self.method.line(format!("int {name} = Objects.checkIndex({} - 1, {}) + 1;", value.at(ADDITIVE), s.max));
-            // As the places which the IR makes for itself, far from those.
-            let address = usize::MAX - self.temporaries.len();
-            self.temporaries.insert(address, name.clone());
-            let kind = Rc::new(Kind::Number(cobaltite_runtime::Number::counter(9)));
-            let area = ir::Area::Own;
-            s.value = ir::Expression::Item(Place { name, area, address, size: 4, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None });
         }
         Ok(a)
+    }
+
+    /// A number from 1 to `max` in a local variable, declared here, or the literal which it is.
+    fn held_number(&mut self, e: &ir::Expression, max: u64) -> Result<ir::Expression> {
+        if crate::places::literal(e).is_some() {
+            return Ok(e.clone());
+        }
+        let value = self.integer(e)?;
+        let name = self.method.names.add("at");
+        self.method.line(format!("int {name} = Objects.checkIndex({} - 1, {max}) + 1;", value.at(ADDITIVE)));
+        // As the places which the IR makes for itself, far from those.
+        let address = usize::MAX - self.temporaries.len();
+        self.temporaries.insert(address, name.clone());
+        let kind = Rc::new(Kind::Number(cobaltite_runtime::Number::counter(9)));
+        let area = ir::Area::Own;
+        Ok(ir::Expression::Item(Place { name, area, address, size: 4, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None }))
     }
 
     /// A parameter whose address the program uses is where the argument is, and has its address,
@@ -1789,6 +1811,25 @@ impl<'a> Translator<'a> {
             Some(n) => n.decoded(size, &code),
         };
         code.map_or_else(|| self.no(format!("{cobol} as a parameter")), |code| Ok(assigned(&target, &code)))
+    }
+
+    /// The bytes which the program left in the parameter, as a text with the spaces at its end.
+    fn text_left(&mut self, id: usize, p: &Parameter, object: &str, from: Option<String>) -> Result<String> {
+        let interfaces = self.interfaces.clone();
+        let there = interfaces[id].program;
+        let i = &there.items[p.item];
+        let is_kept = from.is_some();
+        let source = from.unwrap_or_else(|| format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")));
+        if i.is_group() || p.is_area {
+            if !p.is_area {
+                self.demands.push((id, p.item, false));
+            }
+            return Ok(if is_kept { source } else { format!("{source}.text()") });
+        }
+        match Format::of_item(&self.ir.rules, there, p.item) {
+            None => Ok(format!("Cobol.pad({source}, {})", p.size)),
+            Some(n) => n.encoded(p.size, &source).map_or_else(|| self.no(format!("{} as a parameter", i.name.as_deref().unwrap_or_default())), Ok),
+        }
     }
 
     /// Gives an item what the program left in the parameter.

@@ -1955,6 +1955,20 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
 - RM/COBOL passes the item as an argument, so it is found before the program runs.
 - The page of ANSI names subscripting and reference modification only. For the address of an item of the `LINKAGE SECTION` which the program changes, none has a rule for Micro Focus where the value comes from the system area. With `RETURNING` in the header of the program the storage of the item is that of the `CALL`: it "is allocated in the activating source unit" (HRLHLHDPF602).
 
+<a id="part-after-returning"></a>
+
+## A part of an item after RETURNING or GIVING of a CALL
+
+`CALL "S" RETURNING T(2:3)`: allowed for Micro Focus and RM/COBOL, not for IBM and GnuCOBOL.
+
+- Micro Focus: reference modification is "allowed anywhere an identifier referencing a data item of the class alphanumeric or national is permitted", unless otherwise specified (HRLHLHCLANU045F005). The rules of `CALL` for identifier-8 exclude a function-identifier and `ANY LENGTH` only, and want the size, type and usage of the value given back (HRLHLHPDF804).
+  - Searched: every page in `reference/micro-focus/`, English and Japanese, for `CALL` with a part after `RETURNING` or `GIVING`, and for a rule on it. There is no example and no prohibition.
+  - Examples for `INVOKE`, in the class library of Personal COBOL 1.1: `base.cbl` line 299, `associtn.cbl` 405 and 412, `behavior.cbl` 657 (`returning lsClassDescription(11:)`), `chararry.cbl` 573 and 1075, `collectn.cbl` 1280 and 1284.
+- IBM: "identifier-5 must not be reference-modified", Enterprise COBOL 6.4 Language Reference, p. 323; the same in 4.2, p. 333, 6.5, COBOL for OS/390 & VM 2.2 and COBOL for Linux on x86 1.2, p. 291.
+- RM/COBOL 12 Language Reference, p. 283: the item is "functionally the same as any of the USING arguments", which can be elementary items (p. 282).
+- GnuCOBOL, cobc 3.2.0, measured with `-std=default`, `mf`, `ibm` and `rm`: "invalid RETURNING field".
+- ISO drafts (FCD 2001, CD 2009, FCD 2010): the rules for reference modification name no exception for `RETURNING` of `CALL`.
+
 <a id="mf-prototypes"></a>
 ## Micro Focus: call prototypes and program prototypes
 

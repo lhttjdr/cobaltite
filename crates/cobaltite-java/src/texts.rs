@@ -3,7 +3,7 @@
 use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
 
-use crate::areas::assigned;
+use crate::areas::{assigned, characters_setter, text_of_number};
 use crate::data::description_of;
 use crate::numbers::{floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
@@ -595,6 +595,12 @@ impl Translator<'_> {
         let old = self.text_of(&Place { part: None, size: whole, ..to.clone() })?;
         let source = if self.is_group(to) { old.full } else { old.code };
         let method = if part.may_be_empty { "replaceOrNone" } else { "replace" };
+        if to.item.is_some_and(|i| crate::data::number_of_item(self.program, i).is_some()) {
+            // Only one whose characters Java has can get others than digits.
+            let own = to.item.filter(|i| self.fields.areas.tested.contains(i)).and_then(|_| text_of_number(&target).zip(characters_setter(&target)));
+            let Some((old, setter)) = own else { return self.no(format!("setting some of the digits of {}", to.name)) };
+            return Ok(format!("{setter}Cobol.{method}({old}, {whole}, {start}, {length}, {}))", text.code));
+        }
         let new = format!("Cobol.{method}({source}, {whole}, {start}, {length}, {})", text.code);
         Ok(self.set_text(to, &target, &new))
     }

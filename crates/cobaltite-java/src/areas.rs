@@ -8,7 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use cobaltite_ir::{Condition, End, Operand, Operation, Place};
+use cobaltite_ir::{Condition, End, Operand, Operation, Place, Returning};
 use cobaltite_runtime::{figurative_bytes, Class, Repr, SignPlace};
 use cobaltite_semantics::{ItemId, Section};
 
@@ -439,6 +439,15 @@ impl Translator<'_> {
                 // A MOVE from a group puts its characters into a number, as they are.
                 numbers.extend(as_characters.iter().filter(|&&i| number_of_item(self.program, i).is_some()));
                 out.extend(as_characters.into_iter().filter(|&i| self.program.items[i].is_group() && self.has_numbers(i)));
+            }
+            // [MF] A part of a number after RETURNING gets characters, which need not be digits.
+            let returning = match &b.end {
+                End::Call { returning, .. } => returning.as_ref(),
+                End::Invoke(i) => Some(&i.returning),
+                _ => None,
+            };
+            if let Some(Returning::Item(Place { item: Some(i), part: Some(_), .. })) = returning {
+                numbers.extend(number_of_item(self.program, *i).map(|_| *i));
             }
             if let End::Branch { condition, .. } = &b.end {
                 tested(condition, &mut numbers);

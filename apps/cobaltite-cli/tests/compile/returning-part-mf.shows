@@ -1,0 +1,8 @@
+-wxyz--- 5
+--wxyz-- 5
+-abcd--- 5
+----abcd
+--------abcd------ 11
+12w xyz78
+123451
+exit Some(0)

@@ -514,6 +514,27 @@ fn subscript_of_the_item_after_returning_ansi_1985_iv_18() {
     }
 }
 
+/// [MF] A part of an item after RETURNING and GIVING of a CALL (HRLHLHPDF804, HRLHLHCLANU045F005): only it is set, and where it starts
+/// counts as before the CALL (ANSI X3.23-1985, 4.3.8, page IV-18). The programs of the tests of `cobaltite compile`, with what they show.
+#[test]
+fn part_of_the_item_after_returning_hrlhlhpdf804() {
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/returning-part-mf.shows", env!("CARGO_MANIFEST_DIR"));
+    let expected: String = std::fs::read_to_string(path).unwrap().lines().filter(|l| !l.starts_with("exit")).map(|l| format!("{l}\n")).collect();
+    assert_eq!(common::interpreted_by(&[fixture("returning-part-mf")], Dialect::MicroFocus), expected);
+    check_groups_by("returning-part-mf", &[vec![fixture("returning-part-mf")]], &[], Dialect::MicroFocus);
+    // What is wrong ends the run before or after the program, as in the interpreter.
+    for (name, shown) in [("returning-part-start-mf", "A\nFAILED"), ("returning-part-type-mf", "A\nCALLED\nFAILED")] {
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), shown, "{name}");
+        check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+    }
+    // Another size is found when it is translated; the call convention 1024 is for native COBOL only (HRCDRHCDIR2M).
+    let size = "not supported in Java: CALL of GIVEPART with BY VALUE or RETURNING where its header has something else";
+    for (name, expected) in [("returning-part-size-mf", size), ("returning-part-1024-mf", cobaltite_java::CALL_CONVENTION_1024)] {
+        let errors = translated_together(&[fixture(name)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == expected), "{name}: {errors:?}");
+    }
+}
+
 /// [MF] ENTRY of Micro Focus (HRLHLHPDF902, HRPGRHPROG03 of Visual COBOL 11.0): the programs with
 /// ENTRY statements of the tests of `cobaltite compile`, which do the same compiled as with `run`, do
 /// the same in Java, and fail with the same messages.

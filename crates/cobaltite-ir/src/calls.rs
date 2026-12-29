@@ -191,8 +191,8 @@ pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Retur
         ByValue::SystemArea if called.returning.is_none() => {
             let (size, _) = system_area(called)?;
             return match returning {
-                Some(Returning::Item(to)) if to.size != size => {
-                    Err(format!("{name} gives back {size} bytes, but {} after RETURNING has {}", to.name, to.size))
+                Some(Returning::Item(to)) if returned_size(to) != size => {
+                    Err(format!("{name} gives back {size} bytes, but {} after RETURNING has {}", to.name, returned_size(to)))
                 }
                 _ => Ok(()),
             };
@@ -200,7 +200,7 @@ pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Retur
         _ => {}
     }
     match (returning, &called.returning) {
-        (Some(Returning::Item(to)), Some(from)) if to.size != from.size || to.kind != from.kind => {
+        (Some(Returning::Item(to)), Some(from)) if returned_size(to) != from.size || to.kind != from.kind => {
             Err(format!("{name} gives back {}, which is not described as {}", from.name, to.name))
         }
         (Some(_), None) => Err(format!("{name} is called with RETURNING, but does not have it")),
@@ -209,10 +209,16 @@ pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Retur
     }
 }
 
+/// The bytes which the item after RETURNING or GIVING of a CALL or INVOKE takes: those of the part with reference modification, whose
+/// length `returning_phrase` wants as a number.
+pub fn returned_size(to: &Place) -> usize {
+    to.known_size().unwrap_or(to.size)
+}
+
 /// Whether the subscripts of the item after RETURNING or GIVING of a CALL count as they are before the program is called, whatever that does
-/// to them: for Micro Focus. "Unless otherwise specified by the rules for a statement, any subscripting and reference modification are
-/// evaluated only once as the first operation of the execution of that statement" (ANSI X3.23-1985, 4.3.8, page IV-18), and HRLHLHPDF804
-/// has no other rule.
+/// to them, and where its reference modification starts: for Micro Focus. "Unless otherwise specified by the rules for a statement, any
+/// subscripting and reference modification are evaluated only once as the first operation of the execution of that statement" (ANSI
+/// X3.23-1985, 4.3.8, page IV-18), and HRLHLHPDF804 has no other rule.
 ///
 /// IBM has one: the item gets the value by the rules of MOVE or SET (Enterprise COBOL 6.4 Language Reference, page 323), and "any length
 /// evaluation, subscripting, or reference-modification associated with a receiving field is evaluated immediately before the data is moved
@@ -746,7 +752,7 @@ impl Lowerer<'_> {
         }
         let to = self.target(&name)?;
         if to.part.is_some() {
-            return error(&name, format!("a part of {} cannot be after RETURNING", to.name));
+            self.check_part_returned(&to, &name, is_first)?;
         }
         if self.rules.passes_integers() && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(&name, format!("{} after RETURNING has to be a number", to.name));
@@ -760,6 +766,24 @@ impl Lowerer<'_> {
         Ok(Returning::Item(to))
     }
 
+    /// Reference modification of the item after GIVING or RETURNING of a CALL.
+    ///
+    /// - Micro Focus: it "is allowed anywhere an identifier referencing a data item of the class alphanumeric or national is permitted",
+    ///   unless otherwise specified (HRLHLHCLANU045F005), and HRLHLHPDF804 does not. The part has to have the size of what is given back,
+    ///   so its length has to be known here, except where the item is the first argument, by the call convention 1024.
+    /// - RM/COBOL: the item is "functionally the same as any of the USING arguments" (Language Reference 12, page 283).
+    /// - IBM: "identifier-5 must not be reference-modified" (Enterprise COBOL 6.4 Language Reference, page 323).
+    /// - GnuCOBOL: cobc 3.2 has "invalid RETURNING field" for it (measured).
+    fn check_part_returned(&self, to: &Place, name: &Rc<Tree>, is_first: bool) -> Result<()> {
+        match self.rules.by_value {
+            ByValue::SystemArea if is_first || to.known_size().is_some() => Ok(()),
+            ByValue::SystemArea => error(name, format!("not supported: a part of {} after RETURNING whose length is only known when the program is executed, as it has to have the size of what is given back (HRLHLHPDF804)", to.name)),
+            ByValue::GivingByReference => Ok(()),
+            ByValue::AsDescribed => error(name, format!("a part of {} cannot be after RETURNING: \"identifier-5 must not be reference-modified\" (Enterprise COBOL 6.4 Language Reference, p. 323)", to.name)),
+            ByValue::Integers => error(name, format!("a part of {} cannot be after RETURNING: cobc 3.2 does not take it", to.name)),
+        }
+    }
+
     /// An item after GIVING or RETURNING of a CALL which is not a number, for Micro Focus with the standard call
     /// convention. HRLHLHPDF804 and HRLHLHDPF602 have no rule for its class: it has the type and usage of what the program
     /// gives back, or is described as the item after RETURNING of its header (HRLHLHPDF620S007, HRLHLHPDF620S008). That it
@@ -771,8 +795,9 @@ impl Lowerer<'_> {
         if to.slides.as_ref().is_some_and(|s| !s.size.is_empty()) {
             return error(name, format!("not supported: {} after RETURNING, as an OCCURS DEPENDING ON in it moves what comes after it", to.name));
         }
-        if to.size > size {
-            let place = format!("not supported: {} after RETURNING, which is not a number and has {} bytes, more than the {size} of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602)", to.name, to.size);
+        let own = returned_size(to);
+        if own > size {
+            let place = format!("not supported: {} after RETURNING, which is not a number and has {own} bytes, more than the {size} of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602)", to.name);
             return error(name, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UCA022", &self.program.settings.rules.unspecified), &place));
         }
         Ok(())

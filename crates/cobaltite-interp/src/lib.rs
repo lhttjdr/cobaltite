@@ -1198,7 +1198,7 @@ impl<'a> Machine<'a> {
             // (HRLHLHPDF620S007).
             Some(Returning::Item(to)) => {
                 let start = self.range(&Place { cut: None, ..to.clone() })?.start;
-                Some(start..start + to.size)
+                Some(start..start + cobaltite_ir::returned_size(to))
             }
             _ => None,
         };
@@ -2147,7 +2147,7 @@ impl<'a> Machine<'a> {
         self.range_at(place, &[])
     }
 
-    /// The same with other values, less one, for the first of the subscripts.
+    /// The same with other values, less one, for the first of the subscripts, and after all of them for the start of the part.
     fn range_at(&self, place: &Place, numbers: &[usize]) -> Result1<Range<usize>> {
         let (start, end) = self.area_at(place.area, place.address)?;
         let (offset, size) = self.within(place, numbers)?;
@@ -2171,12 +2171,16 @@ impl<'a> Machine<'a> {
     }
 
     /// What the subscripts of the item after RETURNING of a CALL are now, less one, for `range_at` when the program has come back; nothing
-    /// where they are evaluated only then.
+    /// where they are evaluated only then. After them the same for the start of its reference modification, which has to be within the item.
     fn held_subscripts(&self, returning: Option<&Returning>) -> Result1<Vec<usize>> {
         match returning {
             Some(Returning::Item(to)) if cobaltite_ir::holds_returning_subscripts(self.rules()) => {
                 let occurrence = |s: &cobaltite_ir::Subscript| statements::occurrence(self.evaluate(&s.value)?.to_integer(), s.max, &to.name).map_err(Problem::Text);
-                to.subscripts.iter().map(occurrence).collect()
+                let mut held = to.subscripts.iter().map(occurrence).collect::<Result1<Vec<_>>>()?;
+                if let Some(part) = &to.part {
+                    held.push(self.part(part, to.size, &to.name, None)?.start / part.width);
+                }
+                Ok(held)
             }
             _ => Ok(Vec::new()),
         }
@@ -2205,7 +2209,7 @@ impl<'a> Machine<'a> {
             size -= self.left_out(&slides.size, &place.name)?;
         }
         if let Some(part) = &place.part {
-            let range = self.part(part, size, &place.name)?;
+            let range = self.part(part, size, &place.name, numbers.get(place.subscripts.len()).copied())?;
             address += range.start;
             size = range.len();
         }
@@ -2222,10 +2226,13 @@ impl<'a> Machine<'a> {
         Ok(all)
     }
 
-    /// What reference modification takes of `all` bytes.
-    fn part(&self, part: &Part, all: usize, name: &str) -> Result1<Range<usize>> {
+    /// What reference modification takes of `all` bytes. `held` is where it starts, less one, if that was found before.
+    fn part(&self, part: &Part, all: usize, name: &str, held: Option<usize>) -> Result1<Range<usize>> {
         let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or(0));
-        let start = integer(&part.start)?;
+        let start = match held {
+            Some(n) => n as i128 + 1,
+            None => integer(&part.start)?,
+        };
         let length = part.length.as_ref().map(integer).transpose()?;
         statements::reference_part(start, length, all, part.width, part.may_be_empty, name).map_err(Problem::Text)
     }
