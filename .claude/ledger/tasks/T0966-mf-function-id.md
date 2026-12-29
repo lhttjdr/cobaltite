@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 8
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t0966
 branch: t0966-function-id
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
-progress: 20
-actual_min: 52
+progress: 35
+actual_min: 116
 commits: [1450d6f6c, 8d48ee950, 167490d7f, 35a2bd201, 355f696a3, 8bd0463bb]
 batch: 297
 ---
@@ -35,6 +35,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-30 00:07 runtime-engineer: 355f696a3, design only: MUF-294 (gate: B REDEFINES A, both parameters), 295 (slice 3, UCA067), 296 to 298 and 301 (slice 1), 299 (gate: longer view, NOBOUNDOPT), 300 (slice 2); SSRANGE"2" in the words of 290. 226 rows, slices 87, 44, 73, 17, 5.
 - 2026-12-30 00:10 runtime-engineer: 8bd0463bb, design only: MUF-302 (message of 290 before 3.0) and 303 (table on the parameter) in slice 1, V REDEFINES R in 282. 228 rows, slices 89, 44, 73, 17, 5.
 - 2026-12-30 00:04 runtime-engineer: loop 2 of slice 1 started; no machine, nothing is compiled.
+- 2026-12-30 01:15 runtime-engineer: slice 1 written, NEVER COMPILED, no test run: patches/batch297/t0966/code-slice1.patch on 8bd0463bb, uncommitted in the worktree.
 
 ## Time
 
@@ -45,9 +46,19 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:36 → 23:43 runtime-engineer (7 min)
 - 2026-12-29 23:45 → 23:49 runtime-engineer (4 min)
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (2 min)
-- 2026-12-30 00:04 → (open) runtime-engineer (code, slice 1)
+- 2026-12-30 00:04 → 01:15 runtime-engineer (code, slice 1; 64 min without the stop by the limit)
 
 ## Result
+
+### Code of slice 1 (on 8bd0463bb, uncommitted; never compiled, no test run)
+
+Patch `/home/demo/.cobaltite/patches/batch297/t0966/code-slice1.patch`, 66 files. Tests: `apps/cobaltite-cli/tests/user_function_cases.rs`, 21 tests for 88 of the 89 rows. The table says ok/refused and yes for 87 rows IN ADVANCE: a row whose test is red after the compile goes back to `defect` or is corrected. Expected results are from the rows.
+
+- Points: UCA079 CALL or CANCEL of a function, UCA080 one name for both, UCA081 no result. Ids `check.functions.name|header|argument|place`. Native meta VERSION 49. Graph FORMAT stays 25 (main has 24).
+- Open rows: MUF-021 has no program: a program contained in a function is a grammar error ("Incomplete parse") without the name of the program, so the refusal of the row cannot be reached; for the design. MUF-298 has a test with `#[ignore]`, waits for UCA072 (T1009).
+- MUF-008: only a reference to a function which is not there is refused; an entry of REPOSITORY without a reference runs as before.
+- A compile must settle: types and borrows of everything, first `user_functions.rs` and `activations.rs`; exhaustive matches on `End::Activate` and `UnitMeta::Function`; `Unspecified.java`, whose three rows are written by hand (`COBALTITE_WRITE_UNSPECIFIED=1` compares); how the parser gives `F (ALL "xy")`, `F (SPACES)`, a prototype, EXEC SQL and CICS in a function (088); the lists of `three_ways`.
+- `precheck.py text main` reads commits only, so on the worktree it says nothing of uncommitted code. It was run on a git tree of the worktree with a wrapper: no finding left. After the commit it has to run again.
 
 ### After Review 3 (167490d7f)
 

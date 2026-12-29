@@ -244,3 +244,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:09	T1118	submit	design	afd600a26b88f9628	round8-design.patch, t1126/design-known.patch	
 2026-12-30 01:10	T1132	submit	design	afdf2ea431642afe1	f80191b6a: FLT-037, 040 to 043	
 2026-12-30 01:10	T1132	pass	design	ae7cd6d706f29783a	f80191b6a, 0bba5235d	
+2026-12-30 01:12	T0922	submit	unit	pm	joined tree unit297 4a5cc9129; logs unit297/6-tests, 7-rest: 143 binaries, 4083 passed, 10 failed; 1.91.1 check ok	
+2026-12-30 01:12	T0913	submit	unit	pm	joined tree unit297 4a5cc9129; logs unit297/6-tests, 7-rest: 143 binaries, 4083 passed, 10 failed; 1.91.1 check ok	
+2026-12-30 01:12	T1133	submit	unit	pm	joined tree unit297 4a5cc9129; logs unit297/6-tests, 7-rest: 143 binaries, 4083 passed, 10 failed; 1.91.1 check ok	
+2026-12-30 01:12	T1136	submit	unit	pm	joined tree unit297 4a5cc9129; logs unit297/6-tests, 7-rest: 143 binaries, 4083 passed, 10 failed; 1.91.1 check ok	
+2026-12-30 01:12	T1138	submit	unit	pm	joined tree unit297 4a5cc9129; logs unit297/6-tests, 7-rest: 143 binaries, 4083 passed, 10 failed; 1.91.1 check ok	
+2026-12-30 01:14	T0966	submit	code	ac6940401f71b0696	t0966/code-slice1.patch, never compiled	

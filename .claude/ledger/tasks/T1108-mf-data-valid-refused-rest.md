@@ -31,7 +31,7 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 - 2026-12-29 23:52 feasibility-checker: A PASS with corrections, C RETURN (full search first); studies/T1108.md, "Checked". No code.
 - 2026-12-29 23:59 internal-designer: design of cause A started
 - 2026-12-30 00:15 internal-designer: design committed (1718df9c9), 72 rows PGA-001 to 072; for the design review. No code.
-- 2026-12-30 00:25 internal-designer: the seven points of review 1 are in the design (05bd46ca8); 99 rows PGA-001 to 099, all tried with `run` of cobaltite.296. The code comes after T0997 (UCA079, rows CALLS-1280 on).
+- 2026-12-30 00:25 internal-designer: the seven points of review 1 are in the design (05bd46ca8); 99 rows PGA-001 to 099, all tried with `run` of cobaltite.296. The code comes after T0997 (UCA082, rows CALLS-1280 on).
 - 2026-12-30 00:32 internal-designer: review 2 answered (1660ec04e, 3c063f6ad); refusal below level 12 in lowering, By::Address/look/judge of T0997 (a5a1cbee9), warning of the run in diagnostics; rows PGA-100 to 106, range now to 119.
 
 ## Time
@@ -67,7 +67,7 @@ Outside the task: none. For the PM: T1108's code has to come after T0997's (`poi
 
 T1108 design review, round 3 (1660ec04e, 3c063f6ad): **RETURN**, for two rows only; the page itself is sound. Only what changed was read; no new trials.
 Closed: the refusal below level 12 (own field, `before_net_express_4`, value and receiver, words). The letters now go by `By::Address`, `pointed`, `look` and `judge`, which fits a5a1cbee9; PGA-079, 080 and 102 agree with it. The warning at the end works with its count, `--json` and first position (`tell`/`take_told`, since `note` counts by the code alone). INVOKE and the graph column of PGA-086 are right.
-1. **PGA-106 fixes the result which T0997 is giving up.** It has NULL with a warning for "SUB" and UCA079 for "sub". By the changed rule "SUB" is the point and "sub" is found. Make it two programs, as the run ends at "SUB": the address of "sub" with `CALL P` runs, and that of "SUB" stops with UCA079 and has no NULL warning. CALLS-1335 and 1336 change too, so take their ids after T0997's commit. The sentence on `"LOWER"` in "Letters of the name" can stay: it fixes no result, as long as `pointed` still gives two names there.
+1. **PGA-106 fixes the result which T0997 is giving up.** It has NULL with a warning for "SUB" and UCA082 for "sub". By the changed rule "SUB" is the point and "sub" is found. Make it two programs, as the run ends at "SUB": the address of "sub" with `CALL P` runs, and that of "SUB" stops with UCA082 and has no NULL warning. CALLS-1335 and 1336 change too, so take their ids after T0997's commit. The sentence on `"LOWER"` in "Letters of the name" can stay: it fixes no result, as long as `pointed` still gives two names there.
 2. **PGA-101 has the wrong words.** The tool splits the name of the rule: the trial of round 2 (IBM, `--strict`) printed "does not have this address of, only Micro Focus". So expect "… (MFLEVEL 11) does not have this address of, which came with 12", not "this addressOf".
 No other sentence or row contradicts the new rule. With these two rows corrected as written, a check of the two lines is enough; no further reading of the page is needed.
 Outside the task: none.
