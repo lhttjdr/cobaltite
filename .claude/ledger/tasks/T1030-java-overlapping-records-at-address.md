@@ -12,8 +12,8 @@ branch: t1030-java-overlap-at-address
 depends: [T1011]
 claims: [crates/cobaltite-java]
 progress: 75
-actual_min: 55
-updated: 2026-12-29 08:58
+actual_min: 59
+updated: 2026-12-29 09:03
 batch: 294
 ---
 
@@ -114,12 +114,14 @@ Decisions asked:
   - Still refused: a floating-point number in a MOVE to several items which can change it; for MF a part of a group of variable length to what can overlap it.
   - Places for T1045: `can_touch`, `is_taken`, `within` in `sent.rs`, `string_by_items` in `strings.rs`.
   - To see on the machine: does it compile; CALLS-560 to 605, NUM-049; whether three_ways/not_yet.tsv lines 56 ("which can overlap") and 58 ("MOVE to several items") still have a program, by the full run.
+- 2026-12-29 09:03 Joined on koopa-rs-join-calls-294 (patches 01 to 05) as `~/.cobaltite/patches/batch294/join-calls/08-t1030.patch`; worktree koopa-rs-t0883-on-calls-294 has the three. Not compiled; tests in tests.txt there.
 
 ## Time
 
 - 2026-12-29 07:45 → 07:50 java-engineer (rows not written yet)
 - 2026-12-29 08:06 → 08:37 java-engineer (4 of these minutes were T1011)
 - 2026-12-29 08:38 → 08:58 java-engineer
+- 2026-12-29 08:59 → 09:03 java-engineer (patches 06 to 08 on join-calls-294)
 
 ## Result
 

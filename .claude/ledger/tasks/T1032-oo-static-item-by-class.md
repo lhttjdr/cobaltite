@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1032-static-item
 branch: t1032-static-item
 depends: [T1026]
 claims: [crates/cobaltite-semantics, crates/cobaltite-graph]
-progress: 85
+progress: 90
 actual_min: 21
 batch: 294
 ---
@@ -50,6 +50,7 @@ design/cases/dataflow.tsv. T1032: DFL-540, 544 to 551 (550 is `defect`: parser, 
 - 5: also a value type; its program had the name PROGRAM, as VALUETYPE-ID was not read (build.rs); DFL-562. 6: methods.md. 7: DFL-563, `checked_add`. 8: README of the graph.
 - Found besides: `C::T(2)` runs by this task, not only by T1038; its test and guide said refused. `C::N` for data of the CLASS-OBJECT or OBJECT paragraph would have taken the copy of the class or object which got the message: refused (nested.rs `one_for_the_class`).
 - The rows DFL-558 to 563 were written after the code.
+- 2026-12-29: joined on batch293 as 05-t1032.patch of ~/.cobaltite/patches/batch294/join-graph (graph format 23, one table), which supersedes the older patches; the test commands are in tests.txt there. Review 3: a method name after OF is told as `member` (DFL-558); tests for `C::N` with N STATIC in OBJECT (refused, DFL-573) and for the id of a VALUETYPE-ID program (DFL-574); a reference modifier or a condition-name after C:: or SELF:: is refused. These rows were written after the code. Nothing compiled or tested yet.
 
 ## Time
 

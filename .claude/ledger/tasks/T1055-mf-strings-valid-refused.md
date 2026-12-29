@@ -23,7 +23,8 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 
 ## Time
 
-- 2026-12-29 08:48 → (open) runtime-engineer
+- 2026-12-29 08:48 → 08:55 runtime-engineer (reading, probes)
+- 2026-12-29 09:02 → (open) runtime-engineer
 
 ## Result
 

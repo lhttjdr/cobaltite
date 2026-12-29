@@ -24,6 +24,7 @@ Found by T0709.
 ## Log
 
 - 2026-12-29 06:33 runtime-engineer: written in the same worktree, uncommitted: RECORD SEQUENTIAL in all releases, FILES-336 to 343, BKFHFHORGSS005 of four editions in reference/ (not in the S3 backup yet). Tested together with T0957.
+- 2026-12-29 09:03 runtime-engineer: the three points of review 1 done, not tested yet; the cases are FILES-360 to 368 now, as the joint tree has 336 to 353. Patch t0958.patch, see T0957.
 
 ## Time
 
@@ -34,7 +35,7 @@ Found by T0709.
 Uncommitted, with T0957; what is left is there.
 
 - ORGANIZATION [IS] RECORD SEQUENTIAL, also without ORGANIZATION, is SEQUENTIAL in every release (Compatibility Guide of COBOL for UNIX 5.0: from 1.2; fhform of Object COBOL 4.1; BKFHFHORGSS004). The directive SEQUENTIAL, which RM sets too, does not change it (fhdfed of Net Express 3.0). GnuCOBOL has it, and BINARY SEQUENTIAL, measured with cobc 3.2.
-- Cases FILES-336 to 343 pass in run, compiled and Java; FILES-343, BINARY SEQUENTIAL of Micro Focus, is `defect`: valid and refused, as HRLHLHDRMF01U904 makes it LINE SEQUENTIAL with RM"ANSI".
+- Cases FILES-360 to 367 (336 to 343 until review 1) passed in run, compiled and Java; FILES-368, RECORD BINARY SEQUENTIAL of GnuCOBOL, has not run yet. FILES-367, BINARY SEQUENTIAL of Micro Focus, is `defect`: valid and refused, as HRLHLHDRMF01U904 makes it LINE SEQUENTIAL with RM"ANSI".
 - BKFHFHORGSS005 is in reference/ (VC 2.3 U2, 8.0, 11.0; ED 2.3 U1), SHA256SUMS, README and editions.tsv; IND-22 and OUT-22 cite it.
 
 Affected: none, main refuses the clause.

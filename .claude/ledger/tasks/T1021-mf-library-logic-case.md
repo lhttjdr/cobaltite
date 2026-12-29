@@ -2,7 +2,7 @@
 id: T1021
 title: Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines
 short: MF 库例程：大小写与位运算
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -10,8 +10,9 @@ owner: runtime-engineer
 worktree: ../koopa-rs-t1021-library-text-logic
 branch: t1021-library-text-logic
 depends: [T1020]
-claims: [crates/cobaltite-runtime, crates/cobaltite-java]
-progress: 20
+claims: [crates/cobaltite-runtime, crates/cobaltite-java, crates/cobaltite-rules, crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-semantics, crates/cobaltite-description, crates/cobaltite-graph, apps/cobaltite-cli]
+progress: 70
+actual_min: 30
 batch: 294
 ---
 
@@ -22,12 +23,19 @@ CBL_TOUPPER, CBL_TOLOWER, CBL_AND, CBL_OR, CBL_XOR, CBL_NOT, CBL_EQ, CBL_IMP, CB
 ## Log
 
 - 2026-12-29 08:17 runtime-engineer: started; worktree has T1020 staged. Rows taken from the researcher's table of 08:15 (57 rows, all points of the review answered).
+- 2026-12-29 09:03 runtime-engineer: code for run, compiled and Java, check, data flow and graph, points UCA042 to UCA044, 76 case programs, docs in three languages, table (66 rows) and page with the six corrections of review 2. Nothing compiled and no cargo test run; the syntax was checked with rustfmt, the programs of the cases with the binary of 00:53 (they parse and lower, but for SIZE after LENGTH OF, which is new), the table with a script against the page list of c9150b6f8. Blocked: needs a pool machine.
 
 ## Time
 
-- 2026-12-29 08:17 → (open) runtime-engineer
+- 2026-12-29 08:17 → 08:20 runtime-engineer (then T1020, second return)
+- 2026-12-29 08:36 → 09:03 runtime-engineer
 
 ## Result
+
+- Patch: `~/.cobaltite/patches/batch294/t1021.patch`, on 6297cc619 with `patches/T1020/main.patch` and `java-calls.patch`. Uncommitted in the worktree (T1020 staged, T1021 on top).
+- Needs commit 2fe904e94 (branch `t0997-mf-research`) before it: `editions.tsv` with the pages of ED 7.0 and VC 12.0, else `design_cases` fails. The patch has its own copy of the table, the page and the evidence section of c9150b6f8: at a conflict take those of the patch.
+- To run first: `cobaltite-rules`, `-runtime`, `-ir`, `-semantics --test calls`, `-interp`, `-java`, then `cobaltite-cli --test library_routines --test library_routines_java`.
+- Not yet: Java with the name in an item, with OCCURS DEPENDING ON, and with a length over the end of a LINKAGE item (refused); RETURN-CODE in the data flow of a CALL (MLT-067); a test of its own for convention 4 (MLT-051).
 
 ## Notes for others
 

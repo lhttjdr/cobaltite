@@ -24,24 +24,29 @@ Found by T0709.
 ## Log
 
 - 2026-12-29 06:33 runtime-engineer: code, tests, docs (en, zh, ja) and cases MFD-32, MFD-33 written, uncommitted, on 5ffa3efb9 (T0708/T0709). Run of the grammar crates, cli, java and golden full: golden passed, 6 tests failed by 4 causes (3 in the cases of T0958; `ENTER` after operands was taken for names, corrected in `verbPhrase`). Rerun on i-08c0835d41f384824, which ends at 06:52; the precheck may need another machine.
+- 2026-12-29 09:03 runtime-engineer: points 1 to 3 of review 1 corrected in the worktree, not compiled and not tested (no machine). Three patches for koopa-rs-join-files-294 in ~/.cobaltite/patches/batch294, in this order: t0708-t0709.patch (that tree lacks T0708 and T0709, on which T0957 rests), t0957.patch, t0958.patch. They apply to that tree as it was at 09:02; VERSION there stays 40.
 
 ## Time
 
 - 2026-12-29 04:54 start (merge of batch292 into 8ee1327a4 first), stopped 04:58
 - 2026-12-29 05:40 → 06:52 runtime-engineer (T0957 and T0958 together)
+- 2026-12-29 08:52 → 09:04 runtime-engineer (review 1 of both, patches)
 
 ## Result
 
 Uncommitted in ../koopa-rs-t0957-mf-small on 5ffa3efb9, kept as refs/keep/t0957-t0958; T0958 is in the same tree.
 
-- `READY TRACE.`, `RESET TRACE.` and `ENTER COBOL.` alone on a line are statements for MF, IBM and GC; the full stop ends an IF before them. With TRACE the first two are refused in run, compile, Java and check. ENTER is a comment for MF and IBM, refused for GC (cobc 3.2 has none). `ENTER` after the operands of a statement was taken for names: `verbPhrase` of Cobol.kg.
-- Cases MFD-32, MFD-33. Guide: docs/using/directives.md, last section (en, zh, ja), its example tested.
+- `READY TRACE.`, `RESET TRACE.` and `ENTER COBOL.` alone on a line are statements for MF, IBM and GC; the full stop ends an IF before them. With TRACE the first two are refused in run, compile, Java and check. ENTER is a comment for MF and IBM, which is new support (main refuses it); GC refuses it as before (cobc 3.2 has none). `ENTER` after the operands of a statement was taken for names: `verbPhrase` of Cobol.kg.
+- The procedure division is found by columns, also behind a tab, with its header on two lines, behind a full stop, and in a copybook (`procedure_after`; test `trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71` in cli `compile`, and the Java test extended).
+- Cases MFD-32 to MFD-38 (IBM 34, GC 35 and 36). Guide: docs/using/directives.md, last section (en, zh, ja), its example tested.
 - Runs on i-08c0835d41f384824: after the last change of the grammar, 111 binaries with 2510 passed (golden full, grammars, parser, semantics, interp, cli guide_directives, file_cases and check_for); later the Java test and design_cases passed. Before it, but not since: cobol, rules, lint, graph, format, the rest of cli `compile` and of java `micro_focus`.
 - Not run: `compile` test `trace_and_enter_on_a_line_of_their_own_…` after its last edit (a comment case of the test was wrong; the cases before it passed), and the precheck. The machine ended at 06:50.
 
-Affected: programs with such a line in an IF which is not ended (it ends there now), with TRACE (they stop now), with ENTER in GC (they stop now). Guide as above.
+Affected: programs with such a line in an IF which is not ended (it ends there now), with TRACE (they stop now). Guide as above.
 
-Next: with a machine, that test; two commits (T0958: files.rs, has_record_sequential, FILES rows, editions, reference/, README tables); precheck against 5ffa3efb9; --clean t0957-mf-small.
+Open: `exec_after` counts columns by characters too, so Pro*COBOL blocks behind a tab in IBM and GC are to be looked at.
+
+Next: with a machine, the tests above and the options dump; two commits (T0958: files.rs, has_record_sequential, FILES rows, editions, reference/, README tables); precheck against 5ffa3efb9; --clean t0957-mf-small.
 
 ## Notes for others
 - 2026-12-29 04:58 stopped before its first edit: the returned points of T0708 and T0709 come first (coordinator); the merge of batch292 is resolved in the worktree. Found: the full stop is lost too with NOTRACE, so an IF before the line goes on (cobc ends it); ENTER has the same defect; EJECT, SKIP and TITLE do not end the IF with cobc -std=ibm and mf either

@@ -17,7 +17,7 @@ batch: 294
 
 ## Brief
 
-BINARY SEQUENTIAL is valid and refused (FILES-343). RECORD DELIMITER IS LINE-SEQUENTIAL is ignored without a word, while HRLHLHPDF209 and GUID-C343BC7C disagree: search by release, then rule or registered point.
+BINARY SEQUENTIAL is valid and refused (FILES-367). RECORD DELIMITER IS LINE-SEQUENTIAL is ignored without a word, while HRLHLHPDF209 and GUID-C343BC7C disagree: search by release, then rule or registered point.
 
 ## Cases
 
@@ -30,7 +30,7 @@ What the pages say:
 
 | id | Situation | Expected | Source | Now |
 | --- | --- | --- | --- | --- |
-| 1 | `ORGANIZATION IS BINARY SEQUENTIAL`; without IS | record sequential: `ab  c   ` without line ends | HRLHLHDRMF01U904; HRLHLHDRMF02IMG | refused (FILES-343) |
+| 1 | `ORGANIZATION IS BINARY SEQUENTIAL`; without IS | record sequential: `ab  c   ` without line ends | HRLHLHDRMF01U904; HRLHLHDRMF02IMG | refused (FILES-367) |
 | 2 | `BINARY SEQUENTIAL` without ORGANIZATION | the same | HRLHLHPDF206IMG (6.0 on, drawn); before it as the grammar takes it | refused |
 | 3 | releases: `MF:COBOL-3.2`, `MF:OC-4.1`, `MF:SX-4.0-SP2`, `MF:VC-2.1`, `MF:VC-5.0`, `MF:VC-6.0`, `MF` | the same in all | compatibility-guide-102 (since 2.0); HRLHLHDRMF01U904 | refused |
 | 4a | `MF:LEVEL-1` to `LEVEL-3` | refused before anything runs; the message names the two pages: it came with language level 2.0 (COBOL/2 1.0), and level 3 ends with 1.5 | compatibility-guide-102; language-reference-81 (levels of the versions: compatibility-guide-84, -85) | refused |
@@ -51,7 +51,7 @@ What the pages say:
 | 18 | `OPEN I-O` with `REWRITE`; `EXTEND`; `EXTERNAL`, also with SEQUENTIAL in the other program | as with SEQUENTIAL | HRLHLHDRMF01U904 | refused |
 | 19 | a sort file (SD) with BINARY SEQUENTIAL; `USING` and `GIVING` files with it | as with SEQUENTIAL | HRLHLHDRMF01U904 | refused |
 | 20 | BINARY before RELATIVE or INDEXED | refused before anything runs: no page has it | HRLHLHPDF206IMG (sequential only) | to look at |
-| 21 | GnuCOBOL | as SEQUENTIAL, unchanged | cobc 3.2 (FILES-342) | runs |
+| 21 | GnuCOBOL | as SEQUENTIAL, unchanged | cobc 3.2 (FILES-366) | runs |
 | 22 | IBM, ISO | unknown to the grammar, unchanged | grammar | refused |
 | 23 | `check`, `check --for run`, graph (organization of the file), FLAG and strict mode | graph names the organization; the `known:` lines of the two specs stay | HRLHLHPDF206IMG, HRLHLHDRMF02IMG | to look at (`cobaltite-graph/src/data.rs:242`) |
 | 24 | RECORD DELIMITER with any name, `MF:LEVEL-1` to `MF:VC-3.0` | no effect | "documentary only": HRLHLHPDF209 (2.1 to 3.0), lhpdf209, lrpdf2 | runs so |

@@ -2,7 +2,7 @@
 id: T1020
 title: Micro Focus library routines we do not have: refused before the run, told by check and lint
 short: MF 库例程缺失时未提示
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 5

@@ -2,7 +2,7 @@
 id: T0967
 title: Micro Focus directives - wrong results without a message: RETURN-CODE by reference, INIT-BY-TYPE, CASE, KEYCHECK
 short: MF 指令：悄悄出错的结果
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 6
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0896-audit-mf-directives
 branch: t0967-mf-directives-results
 depends: [T0896]
 claims: [RETURN-CODE, DEFAULTBYTE, CALL names, KEYCHECK in interp, java, native]
-progress: 60
+progress: 90
 batch: 293
 ---
 
@@ -22,6 +22,9 @@ batch: 293
 ## Log
 - 06:46 on 3140a204a plus this code, not committed: directive_cases, 354 programs in three ways, 2 differed: MDR-328 (the row, its DISPLAY; corrected since, not run again) and MDR-131 in Java. Right in the ways of their rows: 090, 113, 114, 116, 223, 326, 329; 131 in run and compiled.
 - 06:50 the machine ended before the tests of cobaltite-interp ran. Not run: interp, java, llvm, compile, call_cases, the new test the_guide_on_results_..., docs tests, clippy, precheck.
+
+- 09:02 the points of the review, by writing only (nothing compiled, no test run): 1 `keep_links_to_copies` in cobaltite-ir programs.rs, used by java lib.rs and llvm emit.rs: a program is refused only where a copy can reach it (its own CALL, a program in between which passes it on, a CALL whose name is in an item); told in directive-results.md, options.md, option-effects.md (en, zh, ja). 2 tests of both refusals for "1": compile.rs (t0216 cases), java micro_focus.rs, interp mf_run_time_directives.rs, rows MDR-445 to 448. 3 a table of tables cannot be an SQL host array: refused before the run ("O needs 2 subscripts, not 1"; ":R, as it has groups in it, or a table in a table", seen with the binary of main), so `last` never meets `composite_limit`; test `a_table_of_tables_is_no_host_table` (run, compile, java).
+- 09:02 patch ~/.cobaltite/patches/batch294/t0967.patch, whole tree on 3140a204a; it holds t0896-review2.patch too (do not apply both).
 
 State of each defect (the code is in the worktree, uncommitted; the stash ed6eb4bcc is an older part of it, not needed):
 | Defect | State |
@@ -43,10 +46,13 @@ Needs a decision:
 
 - 2026-12-29 06:17 → 06:20, 06:43 → 06:53 runtime-engineer
 - 2026-12-29 06:58 → 07:06: time of the rows of T0896, in that file
+- 2026-12-29 08:55 → 09:02 runtime-engineer (points of review 1)
 
 ## Result
 
 ## Notes for others
+- 2026-12-29 09:02 runtime-engineer, for a41397d589ed4ec25 (koopa-rs-join-directives-294): take t0967.patch, which holds T0896's second round. New rows MDR-445 to 448. Still for the join: a place with T0968's `reach` has to skip `composite_limit` (NOBOUND, run and compiled); the check of RDW per subscript speaks against the composite rule; rows for a table of tables with NOBOUND and with RDW.
+- To run: directive_cases (with the_guide_on_results_...), design_cases, manual_pages, docs_contents, compile, call_cases, cobaltite-interp, cobaltite-java, cobaltite-llvm, clippy, precheck.
 
 ## Notes for others (pm, 2026-12-29)
 Taken in too: defects 17 (INIT-BY-TYPE, MDR-113, 114) and 18 (NOIOCONV with WRITE FROM a number, MDR-223) of T0896. 16 (OLDNEXTSENTENCE in Java) is corrected by T0927.

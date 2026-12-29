@@ -14,7 +14,7 @@ claims: [crates/cobaltite-java/src/sharing.rs]
 progress: 80
 actual_min: 30
 batch: 294
-updated: 2026-12-29 08:13
+updated: 2026-12-29 09:03
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ Finding 5 of the second review of T0883: glob.cbl, ptr2.cbl, ptr2s.cbl make coba
 
 - 2026-12-29 08:05 On batch293, not compiled. `OuterBased` in nest.rs, `owner` and `element_of` is that of T0953; my own arm in `owner` fell away. Mine now: ADDRESS OF a GLOBAL based record in a contained program, and passing it to a parameter whose address is used, refused by name; a part of such a record is read alone, as in its own program. Rows CALLS-505 to 516 with `run` as expected: 505 (numbers, silently wrong before), 506 (nogl.cbl), 507 to 510, pointers in a table, EXTERNAL, redefined, ALLOCATE, of a parameter, SQLADR. Patch: ~/.cobaltite/patches/batch294/t1011-on-t0883-on-batch293.patch.
 - 2026-12-29 08:12 The three points of review 2 done, not compiled: not_yet.tsv has narrower texts (piece_code; ADDRESS OF of the GLOBAL record on its own line; ENTRY not given), CALLS-483, 484 and 507 are `ok` with java `no` as TLK-007. Patch renewed; it rebuilds tree d169f34cd on the T0883 patch. To see in the full three_ways run: whether a program reaches "which is in another program" of SET TO ENTRY, which the old broad line also took.
+- 2026-12-29 09:03 Joined on koopa-rs-join-calls-294 (patches 01 to 05) as `~/.cobaltite/patches/batch294/join-calls/07-t1011.patch`; worktree koopa-rs-t0883-on-calls-294 has the three. Not compiled; tests in tests.txt there.
 
 ## Time
 

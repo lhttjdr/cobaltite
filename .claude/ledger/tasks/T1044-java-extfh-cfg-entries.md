@@ -2,7 +2,7 @@
 id: T1044
 title: Java: IDXFORMAT and KEYCHECK of extfh.cfg are ignored without a message
 short: Java：extfh.cfg 的两个设置被忽略
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2

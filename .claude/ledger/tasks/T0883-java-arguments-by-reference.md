@@ -13,7 +13,7 @@ size: L
 estimate_h: 4
 actual_min: 246
 progress: 95
-updated: 2026-12-29 08:05
+updated: 2026-12-29 09:03
 started: 2026-12-29 02:33
 ---
 
@@ -28,6 +28,7 @@ Defects 3, 4, 5 and 7 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": prog
 ## Cases
 
 design/cases/calls.tsv; new rows there.
+- 2026-12-29 09:03 Joined on koopa-rs-join-calls-294 (patches 01 to 05) as `~/.cobaltite/patches/batch294/join-calls/06-t0883.patch`; worktree koopa-rs-t0883-on-calls-294 has the three. Not compiled; tests in tests.txt there.
 
 ## Time
 

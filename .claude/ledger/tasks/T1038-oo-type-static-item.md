@@ -2,7 +2,7 @@
 id: T1038
 title: Micro Focus classes: run refuses TYPE C::N and C::T(2)
 short: MF 类：带 TYPE 或下标的静态项
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1038-type-static
 branch: t1038-type-static
 depends: [T1032]
 claims: [crates/cobaltite-ir, crates/cobaltite-java]
-progress: 75
+progress: 90
 actual_min: 13
 batch: 294
 ---
@@ -47,6 +47,7 @@ Written before the code. Class C with a STATIC item N (level 88 C1), a table T, 
 
 - Old binary, `run`: all of T1 to T5 are refused ("not supported: TYPE BANK::N", "not supported: SELF::N"), IF BANK::C1 "is not a condition".
 - By reading: in the tree of T1032 `C::T(2)` and `C::A(2:3)` are already lowered, as the resolver now has the name and the IR takes it for a qualification with `::`. So the test of T1032 which expects the refusal of `BANK::T(2)` would fail, and its guide says the same wrong thing. Corrected in the patch of this task.
+- 2026-12-29: joined on batch293 as 06-t1038.patch of ~/.cobaltite/patches/batch294/join-graph (graph format 23, one table), which supersedes the older patches; the test commands are in tests.txt there. Review: `C::T(2)` (GUID-CF8F85BD, items with OCCURS) and `SELF::"N"` (GUID-C5989ABA) have a page and run; `C::"N"`, `C::S(2:3)`, `C::C1`, `SELF::C1` have none and stay refused; the graph is the same for them. A private D::N: the guide has the messages of run (en, zh, ja) and a test. DFL-575 for an inherited N; TYPE D::N and N OF D compiled. T3 and T4 of the cases above are changed by this. Nothing compiled or tested yet.
 
 ## Time
 
@@ -67,7 +68,7 @@ Waits for a machine. Never compiled, no test run; only the syntax check of rustf
 
 To run: `cargo test --locked --no-fail-fast -p cobaltite-semantics --test names --test uses`, `-p cobaltite-interp --test objects`, `-p cobaltite-java --test objects`, `-p cobaltite-cli --test graph_cases --test graph --test with_data`, `-p cobaltite-cli --test compile` (with clang), `-p cobaltite-rules --test manual_pages`; each new test once against the old code; precheck.sh.
 
-Affected (Micro Focus): programs with `TYPE C::N`, `C::T(2)`, `C::"N"`, `SELF::N` or a condition named so, which were refused, run (docs/using/methods.md, en, zh, ja). Graph: `USES` of a STATIC item of another class of the file instead of `member`.
+Affected (Micro Focus): programs with `TYPE C::N`, `C::T(2)`, `SELF::N` or `SELF::"N"`, which were refused, run (docs/using/methods.md, en, zh, ja). Graph: `USES` of a STATIC item of another class of the file instead of `member`.
 
 ## Notes for others
 
