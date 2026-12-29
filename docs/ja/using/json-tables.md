@@ -10,7 +10,7 @@ Micro Focus のプログラムが `JSON GENERATE`、`JSON PARSE`、`XML GENERATE
 
 - 方言 `MF` だけで、`OCCURS 2 TO 5` のように下限が 2 以上の表だけです。
 - これまで動いていたのは、表が集団項目の最後の項目であるプログラムと、指令 `ODOSLIDE` があって表の後にほかの項目があるプログラムです。`ODOSLIDE` がないとき、表の後に項目がある集団項目は、これまで出現の数にかかわらず拒否されていました。
-- 上限を超える数では、これまでどおり実行が終わります。表が集団項目の末尾にあるとき、メッセージは集団項目の名前になります：`the number of occurrences in g is 6, and has to be from 0 to 5`。
+- 上限を超える数では、これまでどおり実行が終わります。表が集団項目の末尾にあるとき、メッセージは集団項目の名前になります：`the number of occurrences in G is 6, and has to be from 2 to 5`。
 - `1 TO` と `0 TO` は出現 0 も受け付けます。`JSON GENERATE` は Micro Focus のチュートリアルのとおり `[]` を書きます。
 
 ## 例
@@ -32,12 +32,14 @@ Micro Focus のプログラムが `JSON GENERATE`、`JSON PARSE`、`XML GENERATE
 
 | 版 | 結果 |
 | --- | --- |
-| 現在 | 実行が `the number of occurrences of t is 1, and has to be from 2 to 5` で終わる |
+| 現在 | 実行が `the number of occurrences in G is 1, and has to be from 2 to 5`（`URR060`）で終わる |
 | 古い版 | `{"g":{"t":["v"]}}` |
 
 ## 対処
 
 項目が実際に取る最小の数を書きます：`occurs 1 to 5`。するとプログラムは `{"g":{"t":["v"]}}` を表示します。領域は常に上限の分があるので変わりません。
+
+`--unspecified URR060=unguaranteed` は[ほかの文](occurs-count.md)に小さい数を使わせますが、ここでは役に立ちません。実行は `the number of occurrences of t is 1, and has to be from 2 to 5` で終わります。
 
 ## 受け取り側が表の使われていない領域にあるとき
 

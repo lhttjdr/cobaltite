@@ -549,21 +549,19 @@ fn item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804() {
 }
 
 /// `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` of a group with items after a table with `OCCURS DEPENDING ON`: nothing is
-/// refused with `NOODOSLIDE`, the default (HRLHLHPDF40F of Enterprise Developer 2.1). With `ODOSLIDE` only Java refuses it, and
-/// a `MOVE` of the group is refused by all three.
+/// refused with `NOODOSLIDE`, the default (HRLHLHPDF40F of Enterprise Developer 2.1), nor is a `MOVE` of the group, which always
+/// has "the maximum number of occurrences" then. With `ODOSLIDE` only Java refuses it.
 #[test]
 fn json_after_a_variable_table_hrlhlhpdf40f() {
     let source = include_str!("compile/json-after-odo-mf.cbl").replace("\r\n", "\n");
     let slides = format!("      $SET ODOSLIDE\n{source}");
     let moved = source.replace("           DISPLAY 'GOES ON'\n", "           MOVE G TO D\n");
+    assert_ne!(moved, source);
     let dir = folder("json-after-odo", &[("P.cbl", &source), ("S.cbl", &slides), ("M.cbl", &moved)]);
     let (all, code) = check(&dir, "run,compile,java", &["P.cbl"]);
     assert_eq!((code, refusals(&all).len()), (Some(0), 0), "{all}");
     let (all, _) = check(&dir, "run,compile,java", &["S.cbl"]);
     assert!(!refusals(&all).is_empty() && refusals(&all).iter().all(|d| d["refused_by"] == json!(["java"])), "{all}");
     let (all, code) = check(&dir, "run,compile,java", &["M.cbl"]);
-    let told = refusals(&all);
-    assert_eq!((code, told.len()), (Some(1), 1), "{all}");
-    assert_eq!(told[0]["refused_by"], json!(["run", "compile", "java"]), "{all}");
-    assert!(told[0]["text"].as_str().unwrap().contains("G, as there is something after an OCCURS DEPENDING ON"), "{all}");
+    assert_eq!((code, refusals(&all).len()), (Some(0), 0), "{all}");
 }

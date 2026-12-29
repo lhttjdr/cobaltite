@@ -10,7 +10,7 @@ Micro Focus 程序在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE` 处停�
 
 - 只有方言 `MF`，并且只有下限为 2 或更大的表，例如 `OCCURS 2 TO 5`。
 - 以前能运行的程序有两种：表是组项的最后一项；或者打开了指令 `ODOSLIDE`，表后面还有其他项。没有 `ODOSLIDE` 时，表后面有其他项的组项以前无论元素个数是多少都被拒绝。
-- 个数超过上限时，和以前一样结束运行。表在组项末尾时，消息里写的是组项：`the number of occurrences in g is 6, and has to be from 0 to 5`。
+- 个数超过上限时，和以前一样结束运行。表在组项末尾时，消息里写的是组项：`the number of occurrences in G is 6, and has to be from 2 to 5`。
 - `1 TO` 和 `0 TO` 也接受 0 个元素：`JSON GENERATE` 写 `[]`，与 Micro Focus 的教程相同。
 
 ## 示例
@@ -32,12 +32,14 @@ Micro Focus 程序在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE` 处停�
 
 | 版本 | 结果 |
 | --- | --- |
-| 现在 | 运行结束，消息为 `the number of occurrences of t is 1, and has to be from 2 to 5` |
+| 现在 | 运行结束，消息为 `the number of occurrences in G is 1, and has to be from 2 to 5`（`URR060`） |
 | 旧版 | `{"g":{"t":["v"]}}` |
 
 ## 怎么办
 
 写出该数据项实际会有的最小个数：`occurs 1 to 5`。程序随后显示 `{"g":{"t":["v"]}}`。存储不变，因为它总是按上限分配。
+
+`--unspecified URR060=unguaranteed` 能让[其他语句](occurs-count.md)使用较小的个数，但在这里不起作用：运行仍会结束，消息为 `the number of occurrences of t is 1, and has to be from 2 to 5`。
 
 ## 接收项位于表的未用存储中
 

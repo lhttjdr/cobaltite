@@ -2723,8 +2723,8 @@ impl<'a> Lowerer<'a> {
     /// The item `id` for a statement which uses the items of a group one by one, as those for JSON and XML do. With
     /// NOODOSLIDE a group with something after an OCCURS DEPENDING ON is all of its room then: such a table always has
     /// "the maximum number of occurrences" and "the position of the data items following the table is not changed"
-    /// (HRLHLHPDF40F of Enterprise Developer 2.1). Other statements refuse the group, whose length the page tells in two
-    /// ways (`slides`). A table in another one needs ODOSLIDE (GUID-C0AA0079 of Visual COBOL 11.0).
+    /// (HRLHLHPDF40F of Enterprise Developer 2.1). Other statements have the same length of the group from `slides`. A table
+    /// in another one needs ODOSLIDE (GUID-C0AA0079 of Visual COBOL 11.0).
     pub(crate) fn place_by_items(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
         let stays = self.after_table() == Some(AfterTable::Stays) && self.program.items[id].renames.is_none();
         let Some(&at) = self.records.get(&self.program.record_of(id)).filter(|_| stays) else {
