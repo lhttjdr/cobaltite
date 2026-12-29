@@ -3,7 +3,7 @@
 //! (`USES`, from `Program::uses`), and which writes may reach which reads (`Definitions`,
 //! `DEFINES_INTO`, `REACHES`), over the control flow between the statements of the blocks.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -329,6 +329,24 @@ pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tr
         _ => None,
     };
     files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
+}
+
+/// [MF] The reason `pointer`, for the storage at an address which is not known.
+pub(crate) fn storage_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let p = &programs[q];
+    let of_step = |s: &cobaltite_semantics::flow::Step| match &s.kind {
+        StepKind::Statement(t) => Some(Rc::as_ptr(t)),
+        _ => None,
+    };
+    let statements: HashSet<*const Tree> = p.flow.steps.iter().filter_map(of_step).collect();
+    let mut out: HashMap<*const Tree, Vec<&'static str>> = HashMap::new();
+    for d in &p.unknown_dereferences {
+        let mut around = std::iter::successors(Some(d.node.clone()), |n| n.parent()).map(|n| Rc::as_ptr(&n));
+        if let Some(at) = around.find(|at| statements.contains(at)) {
+            out.insert(at, vec!["pointer"]);
+        }
+    }
+    out
 }
 
 fn fd_id(prog: &str, file: &str) -> String {

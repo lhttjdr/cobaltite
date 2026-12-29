@@ -180,6 +180,10 @@ struct Finder<'a> {
     /// The prepared statements of dynamic SQL in the file which give no host variable of USING a value.
     only_reads: HashSet<String>,
     arguments: HashMap<*const Tree, ArgumentId>,
+    /// [MF] The names of the pointers which are dereferenced.
+    pointers: HashSet<*const Tree>,
+    /// [MF] By what stands for the storage at the address in a pointer: the pointer.
+    dereferenced: HashMap<*const Tree, Vec<Rc<Tree>>>,
 }
 
 /// Where we are.
@@ -231,7 +235,12 @@ impl<'a> Finder<'a> {
             }
             arguments.extend(call.returned.as_ref().map(|n| (Rc::as_ptr(n), (c, calls::RETURNED))));
         }
-        Finder { model, id, found, files, options, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments }
+        let pointers = p.dereferences.iter().map(|d| &d.pointer).chain(p.unknown_dereferences.iter().map(|d| &d.pointer)).map(Rc::as_ptr).collect();
+        let mut dereferenced: HashMap<*const Tree, Vec<Rc<Tree>>> = HashMap::new();
+        for (node, pointer) in p.dereferences.iter().map(|d| (&d.node, &d.pointer)).chain(p.unknown_dereferences.iter().map(|d| (&d.node, &d.pointer))) {
+            dereferenced.entry(Rc::as_ptr(node)).or_default().push(pointer.clone());
+        }
+        Finder { model, id, found, files, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments }
     }
 
     fn run(&mut self) {
@@ -268,6 +277,17 @@ impl<'a> Finder<'a> {
 
     /// One of the nodes in a node.
     fn visit(&mut self, node: &Rc<Tree>, c: &Rc<Tree>, place: Place) {
+        // [MF] The storage at the address in a pointer (la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0): the pointer is
+        // read, whatever is done with that storage.
+        let is_of_dereference = || node.parent().is_some_and(|n| n.is_node_named("pointerDereference"));
+        if self.pointers.contains(&Rc::as_ptr(c)) || c.is_node_named("typedefName") && is_of_dereference() {
+            return;
+        }
+        for pointer in self.dereferenced.get(&Rc::as_ptr(c)).cloned().unwrap_or_default() {
+            if let Some(Outcome::Resolved(t)) = self.references.get(&Rc::as_ptr(&pointer)) {
+                self.add(*t, Access::Read, &pointer, place.step);
+            }
+        }
         if let Some(&outcome) = self.references.get(&Rc::as_ptr(c)) {
             // Qualifiers only say which item is meant; unless it is an
             // object, of which the property is used.
@@ -275,6 +295,10 @@ impl<'a> Finder<'a> {
                 || member_after(c).is_some_and(|m| matches!(self.references.get(&Rc::as_ptr(&m)), Some(Outcome::Resolved(_) | Outcome::Ambiguous(_))));
             if !only_qualifies || self.is_object(outcome) {
                 self.reference(c, outcome, place);
+            }
+            // DATA at an address, which can be modified.
+            for form in c.children().iter().filter(|_| c.is_node_named("pointerDereference")) {
+                form.children_named("referenceModifier").iter().for_each(|m| self.visit(form, m, place));
             }
             return;
         }

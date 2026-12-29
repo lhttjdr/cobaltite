@@ -172,6 +172,15 @@ pub struct Dereference {
     pub record: ItemId,
 }
 
+/// [MF] A dereference of a pointer whose storage is not known, as the pointer has no type, or the type is of a program
+/// which contains this one, or does not have the name.
+#[derive(Clone, Debug)]
+pub struct UnknownDereference {
+    /// The `pointerDereference`, or the name with `::`.
+    pub node: Rc<Tree>,
+    pub pointer: Rc<Tree>,
+}
+
 #[derive(Debug)]
 pub struct Program {
     pub name: String,
@@ -235,6 +244,8 @@ pub struct Program {
     pub references: Vec<Reference>,
     /// [MF] What stands for the storage at the address in a pointer.
     pub dereferences: Vec<Dereference>,
+    /// [MF] Those of which the storage is not known: each has an issue, and only the pointer is known to be read.
+    pub unknown_dereferences: Vec<UnknownDereference>,
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,

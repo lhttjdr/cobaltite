@@ -318,6 +318,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - READ 和 RETURN 写文件的每个 01 记录，它们共用存储（HRLHLHPDFB02）；
+  - Micro Focus 指针解引用（`P1::X`、`X AT P1`、`DATA AT P1`）中的指针是 `read`，写它所指的存储时也是（la9sNSuv1cVrJ577_SFSKA）；
   - `length`：只用到项的长度；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键）带 `implicit: true`；
   - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
@@ -552,6 +553,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `abend-program`：HANDLE ABEND PROGRAM。任务在任何语句处异常终止时，控制交给该程序；没有到它的边；
   - `handle-label`：HANDLE 点名了程序中没有的段落或节，例如缺少它的 COPY 库：没有到那里的边；
   - `handle-condition`：HANDLE 或 IGNORE CONDITION 点名了手册中任何命令都没有的条件。其后每个不带 RESP 或 NOHANDLE 的命令都有到其标签的边；
+  - `pointer`：Micro Focus 的指针解引用，所指的存储未知，例如无类型指针的 `DATA(1:4) AT P1`，或 TYPEDEF 在外层程序中。指针是 `read`；没有到所指内容的边；
   - `alter`：ALTER 了未知的过程；
   - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
   - `not-found`：被调程序不在项目里的 CALL；
@@ -601,6 +603,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
 | 带标签的 HANDLE CONDITION、AID 或 ABEND | 到标签的边从 HANDLE 出发 | 从 HANDLE 可能有效时每个会这样失败的命令出发；去向未知时，`unknown` 中有 `abend`、`abend-program`、`handle-label` 或 `handle-condition` |
 | 带处理过程的 XML PARSE | 没有为下一个事件返回的边 | 从过程末尾到 XML PARSE 有 `loop`，并有经过它的 `REACHES` |
+| `P1::X`、`X AT P1`、`DATA AT P1`，即指针解引用（Micro Focus） | 没有指针的 `read`；`MOVE 'X' TO DATA(1:4) AT P1` 写入 P1 | 指针是 `read`；所指存储未知时，`unknown` 中有 `pointer` |
 
 格式 21 或 22 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`（`external`、`next-call`、`address` 从 22 起有，`member`、`alias`、`inherited-data` 从 23 起有）：不看它，不可知的边就像不存在的边。
 

@@ -467,6 +467,8 @@ How the edges are made:
     - none of these ends an earlier write: the statement may fail, or not get to the assignment;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
+  - the pointer of a Micro Focus dereference (`P1::X`, `X AT P1`, `DATA AT P1`) is `read`, also where the storage at its address is
+    written (la9sNSuv1cVrJ577_SFSKA);
   - `length`: only the length of the item matters; `any`: its address is used, or a clause of a file names it and the
     statement is not known to read or set it;
   - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file) have
@@ -878,6 +880,8 @@ What the analysis cannot know is said so, never guessed.
   - `handle-label`: a HANDLE names a paragraph or section which the program does not have, as when its copybook is missing: no edge goes there;
   - `handle-condition`: HANDLE or IGNORE CONDITION names a condition which no command of the reference has. Each command after it
     without RESP or NOHANDLE has an edge to its label;
+  - `pointer`: a Micro Focus dereference whose storage is not known, as `DATA(1:4) AT P1` of a pointer without a type, or a
+    TYPEDEF of the containing program. The pointer is `read`; there is no edge to what is there;
   - `alter`: ALTER of a procedure that is not known;
   - `file`: an input-output statement, SORT, MERGE, GENERATE or TERMINATE that names a file, a record or a report which is
     not declared, as when its copybook is missing, or a record name which more than one file has. Its `READS`, `WRITES`,
@@ -942,6 +946,7 @@ What the analysis cannot know is said so, never guessed.
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
 | HANDLE CONDITION, AID or ABEND with a label | the way to the label starts at the HANDLE | it starts at each command which can fail so while the HANDLE may be active; `abend`, `abend-program`, `handle-label` or `handle-condition` in `unknown` where a way is not known |
 | XML PARSE with a processing procedure | no way back for the next event | `loop` from its end to the XML PARSE, and the `REACHES` through it |
+| `P1::X`, `X AT P1`, `DATA AT P1`: a dereference (Micro Focus) | no `read` of the pointer; P1 written by `MOVE 'X' TO DATA(1:4) AT P1` | the pointer is `read`; `pointer` in `unknown` where the storage is not known |
 
 The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias` and `inherited-data` with 23: without it an edge which is not known looks like one that is not there.
 

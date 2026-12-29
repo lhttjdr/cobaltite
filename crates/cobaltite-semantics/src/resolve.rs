@@ -96,11 +96,12 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), unknown_dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
         r.walk(&unit, Place::default());
-        let (references, issues, dereferences) = (r.references, r.issues, r.dereferences);
+        let (references, issues, dereferences, unknown) = (r.references, r.issues, r.dereferences, r.unknown_dereferences);
         let p = &mut model.programs[id];
         p.dereferences.extend(dereferences);
+        p.unknown_dereferences.extend(unknown);
         for old in &mut p.references {
             if let Outcome::Resolved(t @ Target { program: usize::MAX, .. }) = &mut old.outcome {
                 t.program = id;
@@ -161,6 +162,7 @@ struct Resolver<'a> {
     issues: Vec<Issue>,
     /// [MF] What stands for the storage at the address in a pointer.
     dereferences: Vec<Dereference>,
+    unknown_dereferences: Vec<UnknownDereference>,
     /// Undefined names are reported once.
     reported: HashSet<(String, bool)>,
     /// The codes of the characters of the source which the encoding has more than one code for
@@ -450,8 +452,9 @@ impl Resolver<'_> {
         }
         self.dereference_level(node);
         let inner = &qualifiers[..qualifiers.len() - 1];
-        if let Some(record) = self.pointer_record(node, outermost, None) {
-            self.dereference_name(node, name, inner, outermost, record);
+        match self.pointer_record(node, outermost, None) {
+            Some(record) => self.dereference_name(node, name, inner, outermost, record),
+            None => self.dereference_unknown(node, outermost),
         }
         true
     }
@@ -538,7 +541,10 @@ impl Resolver<'_> {
         self.data(name, qualifiers, None);
         self.in_type = outer;
         let found = self.references.last().filter(|r| Rc::ptr_eq(&r.node, name)).map(|r| r.outcome.clone());
-        let Some(Outcome::Resolved(Target { program, definition })) = found else { return };
+        let Some(Outcome::Resolved(Target { program, definition })) = found else {
+            self.dereference_unknown(node, pointer);
+            return;
+        };
         let p = self.program();
         match definition {
             Definition::Item(i) if program == self.id && p.record_of(i) == record => {
@@ -553,8 +559,14 @@ impl Resolver<'_> {
                     name_of(pointer)
                 );
                 self.issues.push(Issue { id: ids::DEREFERENCE_NOT_IN_RECORD, certainty: Certainty::Sure, text, node: node.clone() });
+                self.dereference_unknown(node, pointer);
             }
         }
+    }
+
+    /// A dereference of which the storage is not known: an issue tells why.
+    fn dereference_unknown(&mut self, node: &Rc<Tree>, pointer: &Rc<Tree>) {
+        self.unknown_dereferences.push(UnknownDereference { node: node.clone(), pointer: pointer.clone() });
     }
 
     /// `pointerDereference`: DATA AT pointer, name AT pointer, pointer :: DATA, and pointer AS
@@ -577,11 +589,18 @@ impl Resolver<'_> {
                     text_of(node)
                 );
                 self.issues.push(Issue { id: ids::DEREFERENCE_UNTYPED_DATA, certainty: Certainty::Sure, text, node: node.clone() });
+                self.dereference_unknown(node, &pointer);
                 return;
             }
             _ => self.pointer_record(node, &pointer, coerced.as_ref()),
         };
-        let Some(record) = typed else { return };
+        let Some(record) = typed else {
+            self.dereference_unknown(node, &pointer);
+            for s in name.iter().flat_map(|q| q.children_named("subscript")) {
+                self.walk(&s, place);
+            }
+            return;
+        };
         match name {
             Some(q) => {
                 let Some(dn) = q.child_named("dataName") else { return };
@@ -686,8 +705,9 @@ impl Resolver<'_> {
         let Some(q) = first_below(operand, "qualifiedDataName").filter(|q| !q.has_child("qualifier")) else { return false };
         let Some(dn) = q.child_named("dataName") else { return false };
         self.dereference_level(operand);
-        if let Some(record) = self.pointer_record(operand, &pointer, None) {
-            self.dereference_name(operand, &dn, &[], &pointer, record);
+        match self.pointer_record(operand, &pointer, None) {
+            Some(record) => self.dereference_name(operand, &dn, &[], &pointer, record),
+            None => self.dereference_unknown(operand, &pointer),
         }
         for s in q.children_named("subscript") {
             self.walk(&s, place);

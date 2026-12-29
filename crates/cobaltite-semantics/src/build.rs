@@ -169,6 +169,7 @@ fn program(
         others: Vec::new(),
         references: Vec::new(),
         dereferences: Vec::new(),
+        unknown_dereferences: Vec::new(),
         flow: Flow::default(),
         uses: Vec::new(),
         calls: Vec::new(),
