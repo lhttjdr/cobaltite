@@ -3,7 +3,7 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: blocked
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups

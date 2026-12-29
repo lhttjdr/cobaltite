@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A new kind of unknown bytes: does each CALL which only writes an argument accept them?
 - An allow-list for a proof: does a line excuse by name what it means only for one role or program?
 - A stop which older code already had: does the slice send new programs into it, and does a page give a result there?
 - A refusal by the standard: does an older page of the vendor allow the form and give its result?
@@ -361,3 +362,7 @@ Every line comes from a review return. Go through the common part and the part o
 - A check written before a statement: a guard before it (`K > 0 AND T(K)`), and an earlier error in the same statement: which one does `run` tell?
 - A check on the text of a statement: which other meanings has the character (`:` in JSON_OBJECT, `:=`, `..`)? Is there a node of the grammar for it?
 - A rule for odd bytes of a number: also SORT and MERGE keys, and a comparison with the same description and with another scale.
+- Addresses or numbers which are never used again: after how many do they run out, with 4 bytes, in a loop which frees?
+- A size check relaxed for CALL: also the CALL by a name in an item, and items with OCCURS DEPENDING ON, which have a path of their own in Java.
+- A value which is held for later: its bytes with kind and length, not a number; and do the checks on the original item (shared storage) still see it?
+- A rule by the section of an item (LINKAGE): what do parameters of sections and DECLARE items have? They are `Section::Block`.

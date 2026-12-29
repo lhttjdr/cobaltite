@@ -2,7 +2,7 @@
 id: T1133
 title: Java: a COMP-3 item with an even number of digits has a spare half byte, which run reads as one more digit and Java stops at
 short: Java：COMP-3 偶数位的多余半字节
-state: blocked
+state: review
 priority: high
 size: M
 estimate_h: 8

@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1017-on-296
 branch: t1017-on-296
 depends: []
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 70
+progress: 85
+actual_min: 68
 batch: 297
 ---
 
@@ -27,12 +28,30 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 
 - 2026-12-29 21:12 pm: not in batch 296 (its patch batch294/t1017.patch was never joined). Batch 297: bring it onto main 6ca964923, renumber the rows, compile.
 
+- 2026-12-29 22:33 runtime-engineer: on main (base 5d6c02abe = 6ca964923 and a ledger commit), uncommitted in ../koopa-rs-t1017-on-296, never compiled, no test run. Patch, commands: ~/.cobaltite/patches/batch297/t1017/ (`t1017.patch`, `tomorrow.sh <machine> first`, then `rest`; `tests-for.txt` is the output of tools/dev/tests-for.py 5d6c02abe). precheck.py text and notes: clean.
+  - Merge: SSRANGE sets `part_checks` and `checks_bounds`; graph FORMAT 25; dfl460-465 of T1017 are now dfl794-799; lint DAT014; library-refusals.txt has 48 lines.
+  - Found by reading and corrected: Java refused a part of a LINKAGE item with an unknown length as an argument (`CALL "T" USING L(I:N)`, which main translates): the parameter is now the storage from there on (`Cobol.shareFrom`; LKP-078, 099). `BY CONTENT L(3:4)` was cut to the size of the item (LKP-097); with a length which only the run knows the copy has the size of the item, and a part beyond it stops (LKP-098). Parts which can overlap (URR061, LKP-094) and RETURNING behind the storage (LKP-095, 096).
+  - Not looked at: speed was only read, not measured. In Java, records which such a part is of are areas now, also where the part stays inside the item.
+  - T1118: when both are joined, drop the explicit `calledWithout` check in `Cobol.behind`; `Area.storage(root)` of T1118 tells it (`CalledWithout`), at the same moment, with the same words and the right line. Both touch calls.rs, sent.rs, statements.rs, strings.rs and texts.rs of cobaltite-java, in other places.
+
+- 2026-12-29 22:46 runtime-engineer: points 1 to 8 of the review corrected by reading, on refs/join297/1 (83106ab44), uncommitted in the worktree, never compiled, no test run. ~/.cobaltite/patches/batch297/t1017/: `t1017.patch` (on 83106ab44), `tomorrow.sh <machine> first`, then `rest`; `t1017-on-5d6c02abe.patch` is the state which was reviewed. precheck.py text and notes against 83106ab44: clean. No id of the joined tree is taken twice.
+  - 1: `fits` lets a part through as `shared_storage` does (LKP-101). 2: `L(1:N)` of a group with OCCURS DEPENDING ON, read and set (LKP-102, 103). 3: internal error. 4: `piece_behind` finds the piece in the program which has the record, or refuses as an internal error (LKP-104, 105 for 6).
+  - 5: LKP-031, 108 (SSRANGE in one source), 064, 084, 088 (DFHCOMMAREA(1:EIBCALEN), test in cics.rs; Java has no EXEC CICS), 079 (a part is refused as host variable of Pro*COBOL, 7-3; test in sql/cases.rs). Still without a test: 067 to 070 (other dialects, LINKCHECK) and 109 (parameters of the first program, split from 088).
+  - 7: sections with parameters know the end of the storage in Java; a part as their argument too (LKP-106, 107). 8: guide says old result and new result.
+  - T1118: the `calledWithout` check of `Cobol.behind` is dropped.
+
+- 2026-12-29 22:51 runtime-engineer: second review, ~/.cobaltite/patches/batch297/t1017/on-join2.patch on refs/join297/2 (78df6b241), staged in the worktree, never compiled. Parameters of sections stop at the item (LKP-106, 107). Passed whole to a program they go on (LKP-110, 111): only this reaches what Java has for sections (`sections_pass_behind`, `passes_pointed` of `find_behind`), the rest of it is out. An argument of a section with OCCURS DEPENDING ON is refused in Java with its own message (LKP-112, 113). precheck.py text and notes: clean.
+
 ## Time
 - 2026-12-29 08:27 → 08:55 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 09:39 → 09:52 grammar-engineer (docs, tests, patch, 13 min, no machine)
-- 2026-12-29 22:15 → (open) runtime-engineer (onto main 6ca964923, no machine)
+- 2026-12-29 22:15 → 22:33 runtime-engineer (onto main 6ca964923, no machine, 18 min)
+- 2026-12-29 22:38 → 22:46 runtime-engineer (points 1 to 8 of the review, onto refs/join297/1, no machine, 8 min)
+- 2026-12-29 22:49 → 22:51 runtime-engineer (second review, onto refs/join297/2, no machine, 2 min)
 
 ## Result
+
+Waits for a machine: nothing is compiled. Not yet: Java alone without the callers (LKP-093), Java with less behind the part than the parameter has (LKP-100, stops at the CALL), BY CONTENT with an unknown length beyond the item (LKP-098), HRLHLHEXAM04 as it is (LKP-001).
 
 ## Notes for others
 
@@ -56,3 +75,38 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 12. **LKP-001:** cite an edition that already has `link-size` (ED 10.0 ja) and use its program unchanged. In `run`, `no` means "refused as not yet"; rows not tried are `read` or `not looked at`.
 13. **Guide:** programs that stopped now run, and literals change from error to warning. Name the page in docs/using and its tested example.
 14. **For cases.md:** "A directive given without its value: what does it mean in each release?" and "A message page cited for a rule: is it about this construct, or about a neighbour (table, reference modification)?"
+- 2026-12-29 22:40 pm: first review of the code by reading, before the compile.
+
+## Review 2 (RETURN)
+
+T1017 code review: RETURN. By reading only; nothing was compiled or tested, so compile, tests, `hashes.tsv` and precheck are still open.
+No fault found by reading in run, compiled code (inline paths only without a part), rules and settings, check, graph, or the en/zh/ja guide. Other dialects are untouched. The faults are in Java and in missing rows. Paths are under /home/demo/Workspaces/koopa-rs-t1017-on-296.
+
+To correct here, found by reading (what .296 shows is named):
+1. crates/cobaltite-java/src/calls.rs:1088 (`fits`, used at 1123): a CALL by a name in an item still needs `p.size <= a.place.size`. Example: `call s using l(1:n)`, L PIC X(2), N = 4, S = "T", K of T PIC X(4). Run and compiled go on; Java makes `case "T" -> throw … cannot be called here` (seen in the code .296 generates; `fits` is not changed by the diff). `shared_storage` was relaxed, `fits` was not. LKP-078/099 have only a literal name, LKP-091 only a whole item. Not in Known limits.
+2. crates/cobaltite-java/src/pointers.rs:413 (`based_part` gives None with `cut` or `slides`), then texts.rs:238 and 320: a LINKAGE group L with `T OCCURS 1 TO 5 DEPENDING ON C`, `L(1:N)` beyond the present length. Run and compiled go on to the end of the argument; Java stops at the item (.296 generates `substring(0, 1 + occurrences)`). No row (LKP-089 has the ODO only in the argument), not in Known limits. Correct it, or refuse it at translation and tell it.
+3. crates/cobaltite-java/src/texts.rs:405: I found no usual program that reaches this refusal (`with_part` refuses such texts before; only a literal length of 2^30 or more is left). Remove it or make it an internal error.
+4. pointers.rs:136 (`piece_behind`): `unwrap_or_else` hides a failed `piece_code` and takes the size of the argument, so Java would stop at the item where run goes on. A fallback which hides a gap: refuse with the reason, or find the piece.
+5. Rows without a test: LKP-031 (SSRANGE"2" in only one of caller and callee) is part of the rule and easy. DFHCOMMAREA(1:EIBCALEN) and host variable `:L(1:N)` are usual programs; test them or say in the row why not. The rest of 064, 067-070, 079, 084, 088 are marked no-test/read too.
+
+Doubts, not proved:
+6. For 4: a contained program which passes a GLOBAL WORKING-STORAGE item of the outer one may get there, as `piece_of` searches the records of the inner program. My trial was refused by .296 for another reason. Add a row.
+7. crates/cobaltite-java/src/sections.rs:329: a section with parameters given `L(1:N)`: `argument.size < size` is refused, and `shareWith` (last line of `shared_with`) has no end of storage. No row; my trial did not parse.
+8. Wording: "Older versions of Cobaltite …" and "are a warning now" in the guide are history; name the old and the new result without it.
+
+Not for this task (already in .296, not made worse):
+9. Lint: `SET ADDRESS OF L TO ADDRESS OF A`, then `DISPLAY L(1:N)` reading into the neighbour B: false DAT001 "B is given a value, but it is never used" (seen with .296). `arguments_before` covers only arguments of CALL; by reading, graph does not name the neighbours either. C 4, M 2, R 8, G 2, U 8 = 44 points (M and G are my estimate, not counted).
+
+Proposed line for cases.md: "A size check relaxed for CALL: also the CALL by a name in an item, and items with OCCURS DEPENDING ON, which have a path of their own in Java."
+
+## Review 3 (RETURN)
+
+T1017 second review (78df6b241, join297): RETURN, for point 7 only. By reading; the commit was not compiled. Trials used cobaltite.296.
+Points 1, 2, 3, 4, 5, 6 and 8 are met: `fits`, OCCURS DEPENDING ON, the internal error in `part_of`, `piece_behind` without a fallback, LKP-031/064/079/084/088 and 101-105, 108, and the guide in en, zh and ja. LKP-067 to 070 and 109 stay `no-test`, marked so.
+1. **Confirmed by reading, LKP-106 and 107 will be red in run, compiled and Java.** A parameter of a section has `Section::Block`, not Linkage (crates/cobaltite-semantics/src/build.rs:335, 1185). `can_leave_item` (crates/cobaltite-ir/src/operands.rs:372) and `beyond` (crates/cobaltite-semantics/src/parts.rs:18) ask for Linkage. So `h(1:n)` in `p section (reference h as td)` still stops with "H(1:10) is not within its 1 characters": .296 says this for the program of LKP-106, and nothing in the commit changes it. LKP-107 stops there too, before it shows `fghij`.
+   To correct: decide whether the rule holds for BY REFERENCE parameters of sections. If yes, add them (`is_by_reference_local`) in both places, so that check, lint and graph follow; VALUE parameters and DECLARE items stay out. If no, make both rows stops at the item, and correct design/mf-linkage-parts.md (Decisions, "sections with parameters"). The purpose there says "only items of LINKAGE", which contradicts it today.
+2. **Missing row, same place:** the section passes `h` whole to a program with `K(1:N)` beyond it (`call "T" using h n`). Until 1 is corrected, only this reaches `sections_go_beyond` (crates/cobaltite-java/src/pointers.rs:148) and the `pointed` part of `find_behind` (sharing.rs:594). By reading it is right; no row tests it.
+3. **Minor, by reading:** crates/cobaltite-java/src/sections.rs:333 refuses every argument with `cut`. A LINKAGE group with OCCURS DEPENDING ON, `perform p(reference l(1:n))`, is refused with "which is shorter than the parameter", which is not the reason. Correct the message, or let it through as CALL does now.
+No other break found in `piece_behind`, `find_behind`, `fits`, `shareFrom`, `behind` with `inUse`, `moved_beyond` or `reached`. After 1, the next check is the tests, not a third reading.
+Proposed line for cases.md: "A rule by the section of an item (LINKAGE): what do parameters of sections and DECLARE items have? They are `Section::Block`."
+- 2026-12-29 23:00 pm: on-join2.patch read, joined (refs/join297/3). Waits for the compile.

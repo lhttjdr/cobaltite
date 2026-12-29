@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms

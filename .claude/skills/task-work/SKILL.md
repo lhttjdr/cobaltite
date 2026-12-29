@@ -33,7 +33,7 @@ For a task that changes behaviour, write a table into the task file ("## Cases")
 - Valid programs that look like the refused ones and must still run; programs that run on main today and would stop.
 - What no page and no measurement settles: refused, at which place, before anything runs.
 
-The PM sends the table to `rules-reviewer` for a short look while you write the code. Each line becomes a test. With the code, the table goes into `design/cases/<area>.tsv` and the change of the design into `design/<area>.md` of the repository (format: `design/README.md`): the task file is no archive. Measure what a real Oracle or cobc can answer before the code, not after the review.
+Hand the design and the table back to the PM and stop: product code starts after `rules-reviewer` passed them. Changed after the pass, they are reviewed again. Each line becomes a test. With the code, the table goes into `design/cases/<area>.tsv` and the change of the design into `design/<area>.md` of the repository (format: `design/README.md`): the task file is no archive. Measure what a real Oracle or cobc can answer before the code, not after the review.
 
 ## Code, then test
 
@@ -44,13 +44,14 @@ Builds, checks and tests run in the pool, never on the development machine (user
 
 ## Before you report
 
-- No review of code that was not compiled and run: name the commit, the commands and the counts, and one test per line of the case table. Without a machine the task waits as `blocked`; it does not go to review.
+- The code review comes before the compiler: hand over the patch with one test per line of the case table, checked by reading. After its pass, compile and run; report the commands, the counts and which row each test covers.
+- A red test: compare page, design and code, and report which of them is wrong. Do not bend the code or the expected result until it is green. The PM sends it back to the design or the code (ledger README, "Stages").
 - Run `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh` with everything committed (another base than main as its argument, for a branch cut from a batch). It finds what reviews returned again and again: refusals without a test, `_` in the matches of the IR, warnings, docs in one language, totals of the inventory. A finding is corrected, not explained. Its last block (commit, steps, counts) goes into the report; without it there is no review.
 - Check the diff as the reviewer will ("Before reporting" in `.claude/rules/testing.md`). A review return costs more than the check.
 - A new "no page says" refusal or point needs the full search first: skill `evidence-search`.
 - A refusal that stops programs which run right on main today: say so explicitly.
 - A setting that users must know, or a change that stops or alters existing programs: the user guide (`docs/using/`, en, zh, ja) says in the same patch who is affected, the message they see, and what to set, with an example to copy. A test runs the examples (COBOL, TOML and commands) and checks the quoted messages. The compatibility notes and evidence files are not enough.
-- Report as soon as the code is committed and its related tests pass. The review starts while other tests run.
+- Report at the end of each loop (design, code, unit test) and wait for its pass before the next.
 - The Playwright browser is one for all agents, and the user watches it: open your own tab, close only that one. Never call `browser_close`.
 
 ## End

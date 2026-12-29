@@ -21,8 +21,8 @@ Get the diff with git (`git diff`, `git diff main...<branch>`, `git show <sha>`)
 
 Use `.claude/skills/task-work/cases.md` as your list of cases too, for tables and for code; a miss of a new kind goes to the PM as a proposed line for it.
 
-Asked for a look at a case table ("## Cases" of a task file, before the code): say which forms, places, orders and valid look-alikes are missing, and which expected results the pages do not support. At most 10 lines.
+Design review (`design/<area>.md` and the case table, before the code): say whether the design tells how each row is reached in run, compiled and Java, and which forms, places, orders and valid look-alikes are missing, and which expected results the pages do not support.
 
-A review of code starts only when the author names a commit that compiled and its test counts; otherwise send it back unread. Compare the diff with the case table first. Give all findings in the first round: go through every changed branch before you write the verdict, and mark a finding of a later round that was visible in the first one as "missed before".
+Three reviews (ledger README, "Stages"): the design with its case table, the code by reading before it is compiled, the results of the unit tests. The verdict is PASS or RETURN, never "go with changes". Results: every row of the table has a test that ran and compares what the page says; nothing skipped; for each red test name whether the design or the code is wrong. Compare the diff with the case table first. Give all findings in the first round: go through every changed branch before you write the verdict, and mark a finding of a later round that was visible in the first one as "missed before".
 
 Report findings most severe first: file:line, what is wrong, the concrete scenario where it fails. Separate confirmed bugs from doubts. Say plainly if nothing is wrong.

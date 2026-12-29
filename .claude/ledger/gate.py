@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""The three loops of a task: design, code, test. Each ends only by a pass of its review. Rule: README "Stages".
+
+gate.py submit <task> <design|code|test> <who> "<what: file, patch, commit, counts>"   work handed to its review
+gate.py pass   <task> <design|code|test> <who> "<what was read>"                       review passed
+gate.py return <task> <design|code|test> <who> "<reason>" [design|code]                 review returned; for test: where the fault is
+gate.py list [batch]      stage of each task in work, and what the PM has to do next
+gate.py check <batch>     exit 1 when a task of the batch has not passed all three
+"""
+import glob, os, re, sys, time
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+GATES = ['design', 'code', 'test']; LOG = 'gates.tsv'
+
+def tasks():
+    for f in sorted(glob.glob('tasks/T*.md')):
+        s = open(f, encoding='utf8').read()
+        g = lambda k: (re.search(rf'^{k}:[ \t]*(.*)$', s, re.M) or ['', ''])[1].strip()
+        yield g('id'), g('state'), g('batch'), g('short') or g('title')[:50]
+
+def events():
+    if not os.path.exists(LOG): return []
+    return [l.rstrip('\n').split('\t') for l in open(LOG, encoding='utf8') if l[:2] == '20']
+
+def status(task, ev):
+    """Of each gate: open, submitted, passed or returned; the number of returns; who submitted last."""
+    st = {g: 'open' for g in GATES}; back = dict.fromkeys(GATES, 0); by = dict.fromkeys(GATES, '')
+    for _, t, verb, gate, who, what, *to in ev:
+        if t != task: continue
+        at = GATES.index(gate)
+        if verb == 'submit':
+            st[gate] = 'submitted'; by[gate] = who
+            for g in GATES[at + 1:]: st[g] = 'open'        # what follows rests on what is now changed
+        elif verb == 'pass': st[gate] = 'passed'
+        else:
+            back[gate] += 1; st[gate] = 'returned'
+            if to and to[0] in GATES[:at]:
+                st[to[0]] = 'returned'
+                for g in GATES[GATES.index(to[0]) + 1:]: st[g] = 'open'
+    return st, back, by
+
+def record(verb, task, gate, who, what, to=''):
+    ev = events(); st, back, by = status(task, ev); at = GATES.index(gate)
+    if task not in {t[0] for t in tasks()}: sys.exit(f'no open task {task}')
+    for g in GATES[:at]:
+        if st[g] != 'passed': sys.exit(f'{task}: {gate} cannot be {verb}ed, {g} is {st[g]}')
+    if verb != 'submit':
+        if st[gate] != 'submitted': sys.exit(f'{task}: {gate} was not submitted (it is {st[gate]})')
+        if who == by[gate]: sys.exit(f'{task}: the author cannot review the own work')
+        if verb == 'pass' and who == 'pm' and gate != 'test': sys.exit('the PM does not pass design or code: a reviewer does')
+    if verb == 'return' and gate == 'test' and to not in ('design', 'code'):
+        sys.exit('a test return names where the fault is: design or code')
+    new = not os.path.exists(LOG)
+    with open(LOG, 'a', encoding='utf8') as f:
+        if new: f.write('time\ttask\tverb\tgate\twho\twhat\tback to\n')
+        f.write('\t'.join([time.strftime('%Y-%m-%d %H:%M'), task, verb, gate, who, ' '.join(what.split()), to]) + '\n')
+    n = back[gate] + (verb == 'return')
+    print(task, gate, verb, f'(returns of {gate}: {n})' + (' : PM finds the cause before the next round' if verb == 'return' and n > 1 else ''))
+
+def listing(batch):
+    ev = events(); red = 0; seen = {e[1] for e in ev}
+    for i, state, b, short in tasks():
+        if (batch and b != batch) or state in ('merged', 'dropped') or (state == 'planned' and i not in seen): continue
+        st, back, by = status(i, ev)
+        cur = next((g for g in GATES if st[g] != 'passed'), None)
+        do = 'ready for the batch' if not cur else {'open': f'author: {cur}', 'returned': f'author corrects {cur}',
+              'submitted': f'PM: get the {cur} reviewed'}[st[cur]]
+        if cur and back[cur] > 1: do += f' ({back[cur]} returns: find the cause)'
+        red += bool(cur); print(i, ' '.join(f'{g}={st[g]}' for g in GATES), '|', do, '|', short)
+    print(red, 'tasks not through all three'); return red
+
+a = sys.argv[1:]
+if not a: sys.exit(__doc__)
+if a[0] == 'list': listing(a[1] if len(a) > 1 else '')
+elif a[0] == 'check': sys.exit(bool(listing(a[1])))
+elif a[0] in ('submit', 'pass', 'return') and len(a) >= 5 and a[2] in GATES: record(*a[:5], *a[5:6])
+else: sys.exit(__doc__)

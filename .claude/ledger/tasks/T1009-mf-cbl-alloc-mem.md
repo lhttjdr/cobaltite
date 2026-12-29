@@ -11,8 +11,12 @@ worktree: ../koopa-rs-t1009-alloc-mem
 branch: t1009-alloc-mem
 depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
-progress: 0
+progress: 70
 batch: 297
+actual_min: 37
+started: 2026-12-29 22:15
+commits: [fe4fc3049, 507ad680f]
+updated: 2026-12-29 22:58
 ---
 
 ## Brief
@@ -22,10 +26,37 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 ## Log
 
 - 2026-12-29 22:18 pm: step 1: case table, reviewed before the code.
+- 2026-12-29 22:26 runtime-engineer: step 1 committed, fe4fc3049: 94 cases MLM-001 to 094, design page, evidence. progress 20: step 1 of table, code, tests, docs. Checked: precheck.py text, and ids and columns of the table by a script; the test design_cases not run (no machine). The binary of Dec 29 00:53 was used for `run` and `java` of small programs.
+- 2026-12-29 22:58 runtime-engineer: step 2 written, **no Rust of it was ever compiled and no Rust test ran**. Review points and missing rows: 507ad680f (docs only). Code, tests, guide, compatibility tables: `~/.cobaltite/patches/batch297/t1009/code.patch` on 507ad680f, also uncommitted in the worktree. progress 70: what is left is compiling, the tests and what they show. Checked on this machine: precheck.py text; rustfmt reads each file; javac takes the runtime, and address reuse, joining and 157 with a full heap (-Xmx64m) work in a small Java program; `check` of the build of 2026-12-29 00:53 takes the syntax of 118 of the 125 case programs (the last seven were not tried with it).
+  - Tomorrow, on a pool machine, in this order:
+    1. `cargo check --locked --workspace --tests` (expect type errors), then `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified` (Unspecified.java was made by a script).
+    2. `cargo test --locked --no-fail-fast -p cobaltite-runtime -- pointer memory`; `-p cobaltite-rules` (libraries, unspecified, docs_contents, manual_pages, design_cases).
+    3. `COBALTITE_CASES=<ids of apps/cobaltite-cli/tests/library_memory_cases.txt> cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines --test library_routines_java` (native options have to be there: grep Skipped).
+    4. `cargo test --locked --no-fail-fast -p cobaltite-java --test pointers --test objects`; `-p cobaltite-interp --test objects --test pointers`; `-p cobaltite-semantics`.
+    5. The rest of `python3 tools/dev/tests-for.py main`, `results_of_run` of three_ways for `Changed-results`, `tools/dev/precheck.sh main`.
+  - Expected values to look at first: mlm-003 (exit status 0 though RETURN-CODE of sub2 was 157), mlm-100 in Java (CBL_READ_FILE into memory which is not known), the name FIRST-NODE in the message of the guide.
+  - `Meta::VERSION` is 48: another task of the batch can have the same number.
 
 ## Time
 
+- 2026-12-29 22:15 → 2026-12-29 22:26 runtime-engineer (11 min, step 1, no machine)
+- 2026-12-29 22:32 → 2026-12-29 22:58 runtime-engineer (26 min, step 2 without a machine)
+
 ## Result
+
+Step 1 (table before the code): fe4fc3049 in t1009-alloc-mem. design/mf-library-memory.md, design/cases/mf-library-memory.tsv, docs/evidence/micro-focus.md#mf-alloc-mem.
+
+- Nine new points, UCA069 to UCA077 (066 to 068 are used by T0886 and CHAIN; nothing registered yet). Only size 0 (069) and the frees (075, 076) are covered by the PM decision; the other six are new: reserved bits, shared over 64000, contents before a write, pointer after a failure, pointer below level 01, INITIAL program.
+- Java: HRLHLHEXAM04 stays refused, as a called program with a LINKAGE record that gets an address is refused in crates/cobaltite-java/src/lib.rs ("each call of Micro Focus unlinks"). First programs run.
+- To look at in the review: MLM-025 (level 01), 042 (contents), 068 (shared over CANCEL rests on the HP manual), 073 (HRLHLHPDF907 against HRLHLHPDF805).
+- Found, not part of this: ALLOCATE without INITIALIZED gives zeros in the dialect MF (docs/dialects/compatibility/execution.md), but GUID-EE81BF4C (ED 11.0 ja) calls the contents undefined.
+
+Step 2 (code, not built): design/mf-library-memory.md has the parts. New: crates/cobaltite-runtime/src/memory.rs, apps/cobaltite-cli/tests/library_memory_cases.txt (125 cases). UCA069 to UCA077 registered in calls.toml, Unspecified.java, inventory and docs.
+
+- Rows without a test: MLM-002 and 051 (wait for T1017), 075, 076, 080, 091 to 093 (data flow of the addresses). MLM-062 is tested in run only. MLM-030 without its P64 part.
+- MLM-063 cannot be reached: MFU_GET_FILE is refused.
+- ALLOCATE without INITIALIZED stays with zeros (line in found.md): it would change programs which run today.
+- The states `ok` in the table are what the tests are to show; none of them ran.
 
 ## Notes for others
 
@@ -201,3 +232,61 @@ The examples in ~/.cobaltite/patches/examples/micro-focus.tsv name CBL_TOLOWER a
 ### PM, 2026-12-29
 
 The list of the missing routines is done: T1020 (told, not silent), T1021 to T1023 (the common ones). This task keeps CBL_ALLOC_MEM and CBL_FREE_MEM and comes after T1020.
+- 2026-12-29 22:31 pm: table in review. Decided: the Java refusal of called programs whose LINKAGE record gets an address is a task of its own.
+
+## Review 1 (PASS)
+
+T1009 case table fe4fc3049: **GO WITH CHANGES** (points 1 to 6 before the code). I read the pages. Nothing was built; I ran two small ALLOCATE programs with target/debug/cobaltite of Dec 29 00:53.
+
+**Must change**
+1. MLM-034 cannot pass as designed. "An address is never given twice" uses up 4-byte addresses after 4 GiB in total. ALLOCATE/FREE of 1 MiB, 5000 times, dialect MF without a platform, ends today with "there are no more addresses for P". 100000 times 1 MiB is 97 GiB, and a valid long-running loop stops the same way. Decide on reuse of freed addresses (then MLM-058, 060, 072 change) or state the limit; have rows for 4 and 8 bytes.
+2. MLM-031 has the wrong limit. Each block counts as the next power of two (`room_for`, runtime `pointer.rs`): three blocks of 300,000,000 bytes give NULL at the third, though they are under 1 GiB together. Count real bytes, or write the real limit in row and design.
+3. MLM-025: the source is wrong. HP does ask ("Must be an 01-level data item", On Exit, system-reference-1-82), and so does Object COBOL 4.1 (prconc 14.3.2). Only prcblr of SE 2.0 is silent (I did not read the Japanese one of SE 4.0 SP2). Correct the row, the design ("older chapters do not ask") and the evidence.
+4. MLM-039: "no page tells it" is wrong. Bit 1 is "fixed": "no effect on UNIX, OS/2 or Windows" (HP), "DOS only" (prconc 4.1). Later pages only say "Must be set to zero". The point can stay, but source and message must say this; `unguaranteed` then rests on a page.
+5. MLM-073: add CBL_FREE_MEM by the caller after the INITIAL program ended (is that the "next use", UCA077, or status 0?), and GOBACK beside EXIT PROGRAM.
+6. MLM-055 in Java: the called program puts a LINKAGE record on the pointer, which MLM-079 refuses. The row must say so. Check 065 to 074 for the same.
+
+**The four questions**
+- 025: a point is right. ED 7.0, VC 12.0, SE 5.1, OC 4.1 and HP demand level 01; none tells what happens else. I found no page or example with a lower one: HRLHLHEXAM04, base.cbl and persist.cbl all have 01. It will stop real programs (`03 next-ptr`), so message and guide need the way out: allocate into an 01, then SET.
+- 042: supported ("not initialized to any value") and in line with unknown-contents.md. Keep it.
+- 068: right, and better supported than cited: prconc of Object COBOL 4.1 also has shared memory "owned by the COBOL run-unit". Cite it.
+- 073: a point is right. HRLHLHPDF805 has the program canceled; "does not free any memory" (HRLHLHPDF907) may mean only the program's own memory (last rule of 805). That favours "freed", but no page says it.
+
+**Missing rows**
+- NODYNAM: CANCEL is ignored (HRCDRHCDIR8O), so the memory stays. A table (OCCURS) on the memory with a subscript, inside and over the end.
+- UCA072: WRITE, or CBL_WRITE_FILE, of a record whose FILLER is not filled; CBL_READ_FILE into the memory, also a short read.
+- `ADDRESS OF` a WORKING-STORAGE item, or one below 01, for CBL_ALLOC_MEM: as BY CONTENT (HRLHLHPDF804), so the address is lost. Look-alike of 026.
+- MLM-037: several shared blocks together over the limit; the sister page HRCLRHCALL1C speaks of the "maximum total size".
+
+**Doubt:** Java takes `char[]`, 2 GB for 1 GiB: is a full heap 157 or a crash? **For cases.md:** "Addresses or numbers never used again: how many until they run out, with 4 bytes, in a loop which frees?"
+- 2026-12-29 22:59 pm: a trial join on refs/join297/3 has 8 conflicts (Cobol.java storage(), java unknown.rs known_text with text_if_there of T1118, lists): the author joins after the review.
+
+## Review 2 (RETURN)
+
+T1009 code, first review by reading only (uncommitted on 507ad680f; nothing compiled or run): **RETURN**. Table points 1 to 6 are met in code and design, except as named below.
+
+**Confirmed by reading**
+1. `interp/src/lib.rs:1190` and `llvm/src/emit.rs:3731`: all arguments must be known before `library_call`, also those which the routine only writes. Java skips these (`calls.rs`, `written`); run and compiled do not. So these stop:
+   - a second CBL_ALLOC_MEM with the same pointer after 157 or 181 (smaller size, try again), if it was not NULL before;
+   - CBL_READ_FILE into new memory.
+   Your cases mlm-008 (third CALL) and mlm-100 should be red in both.
+2. `ir/src/library.rs:45` (`can_allocate`): `MOVE "CBL_ALLOC_MEM" TO NM. CALL NM` is refused at the CALL with UCA072, after earlier output. `has_text` looks only at the initial storage, and the literal of a MOVE is not there (seen with `cobaltite ir`). A usual, valid CALL. Search the literals of the operations too, or follow whenever a Micro Focus program calls by an item. Only VALUE is tested (mlm-009-item).
+3. `CobolLibrary.allocate` with `Cobol.notKnown` (`Cobol.java`, after `unknownChar`): `String.repeat` makes a second copy outside the `catch (OutOfMemoryError)`. A heap with room for the array only crashes instead of giving 157; exactly 1 GiB always does (UTF-16 length limit of `repeat`). Use `Arrays.fill` on the array. MLM-102 tests only a failing first array.
+4. `Cobol.java:14418` (`malloc`): `Addresses.allocate` without the pointer size, so `limit` stays unset if no ALLOCATE or CBL_ALLOC_MEM ran before. A `malloc`/`dealloc` loop with 4 bytes ends in Java after 4 GiB, but goes on in run and compiled. Set the limit at the start of the run.
+
+**Rows marked `ok` or `unsettled` which claim more than their tests**
+- MLM-044: READ INTO, ACCEPT, FETCH. MLM-099: WRITE, and the filled record. MLM-100: the short read at the end of the file. MLM-060: freed by CANCEL. MLM-061: GETMAIN. MLM-024: a pointer in LINKAGE. Add the cases or split the rows.
+- MLM-062: compiled and Java are only `read`, though both have new code for it.
+- MLM-075, 076, 080, 091 to 093: no test, and neither table nor design gives a reason. 076 is still `defect`.
+
+**Docs**
+- Guide (en, zh, ja), "Each use of memory which is gone stops the run": not so with 4-byte addresses once they are given again. Say it there, as execution.md does.
+- The guide does say who is affected (unreached branch, ALLOCATE loop, sizes), with an example; zh and ja match.
+
+**Small**
+- After `join_gone` the order is by address, so "the one gone longest ago first" no longer holds (`pointer.rs`, design, execution.md).
+- `interp/src/library.rs`: `can_allocate` runs at each CALL, and searches all storage for a name in an item. Compute it once.
+- `CobolLibrary.java`: the new code stands between `point` and its comment.
+
+**No fault found in:** a block in use is never given again; FREE and `dealloc` by origin; CANCEL, contained and INITIAL programs in all three ways; ON EXCEPTION; RETURNING; refusals of a literal CALL before output; UCA069 to 077 at the default, and at `unguaranteed` where the point has it (076 has none).
+**Next:** correct 1 to 4 with a case each, compile, then send commit and counts. **For cases.md:** "A new kind of unknown bytes: does each CALL which only writes an argument accept them?"

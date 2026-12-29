@@ -1,0 +1,16 @@
+time	task	verb	gate	who	what	back to
+2026-12-29 23:02	T1009	submit	design	a5cee3df765e500a6	table after go with changes	
+2026-12-29 23:02	T1009	pass	design	a12fa72fa16d51a21	points 1 to 6 of the table met in design and code	
+2026-12-29 23:02	T1009	submit	code	a5cee3df765e500a6	uncommitted on 507ad680f	
+2026-12-29 23:02	T1009	return	code	a12fa72fa16d51a21	4 defects, rows without a test, guide	
+2026-12-29 23:02	T0922	submit	design	runtime-engineer	table and design, before this rule	
+2026-12-29 23:02	T0922	pass	design	rules-reviewer of round 2	review 2: all twelve points met, table and code read together	
+2026-12-29 23:02	T0922	submit	code	runtime-engineer	a9fb86c36, rebased; ids only	
+2026-12-29 23:02	T0922	pass	code	rules-reviewer of round 2	review 2	
+2026-12-29 23:02	T1118	submit	design	a5998962d6c1dd601	refs/join297/3, last correction: one rule for looks before a statement	
+2026-12-29 23:02	T1133	submit	design	a5998962d6c1dd601	refs/join297/3, additions after the pass	
+2026-12-29 23:02	T0886	submit	design	a70b0296274df26c6	refs/join297/3, table after go with changes	
+2026-12-29 23:02	T0913	submit	design	a01d6238451c6b543	refs/join297/3, table after its review	
+2026-12-29 23:02	T1017	submit	design	a0b3be8e0af3100eb	refs/join297/3, table after its return	
+2026-12-29 23:02	T1126	submit	design	a607cd9c0f37f8700	first table	
+2026-12-29 23:02	T1126	return	design	af29aa955037cd918	go with changes	

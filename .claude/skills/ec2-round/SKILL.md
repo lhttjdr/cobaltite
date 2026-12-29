@@ -20,7 +20,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 
 ## 2. Batch
 
-- Tasks are tested and pass the self-check, are reviewed and corrected. A task returned late leaves the batch; the full run does not wait for it.
+- Only tasks which passed design, code and test review (`python3 -I gate.py check <batch>` in the ledger); a tree joined earlier for compiling needs the first two. A task returned late leaves the batch; the full run does not wait for it.
 - Merge the commits into one tree, run the whole workspace once as soon as it compiles, and give out all failures together.
 - A red test whose only difference is an empty `there.cobaltite-writes` is the race of T0875 until that is merged: run it again alone.
 - After the last merge, a `docs-writer` checks README and docs of the merged tree as one (`.claude/rules/git-and-merging.md`, "Docs of the whole"). Its corrections go in before the full test; without its report nothing is pushed.

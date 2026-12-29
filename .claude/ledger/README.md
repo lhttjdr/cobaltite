@@ -9,6 +9,7 @@ Shared by the PM and every agent so that they work in step. Absolute path, reach
 | `network.md`, `network-aov.svg`, `network-aoe.svg` | generated | AOV, AOE and critical path of the open high tasks, built with the board. Frontmatter: `depends` (must be finished before), `after` (only an order: same files), `short` (plain Chinese name) |
 | `tasks/T####-<slug>.md` | PM creates; the owner agent updates | One task: brief, claims, log, result |
 | `ec2.md` | Anyone using the EC2 box | Who is using the build machine right now |
+| `gates.tsv` | `gate.py`, PM only | Each hand-over, pass and return of the three loops ("Stages") |
 | `estimates.md` | PM only | Sizes, calibration factors, throughput, history of estimate vs actual, retrospectives |
 
 ## Task file
@@ -95,6 +96,24 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 - (e) Before the fast-forward of a batch, merge-tester commits the ledger changes of the main checkout; if it did not,
   the board owner commits them right after the push.
 
+## Stages (user, 2026-12-29)
+
+Three loops, in this order. The PM owns them: hands work to its review, records each step with `gate.py`, and lets nothing into the next loop without a pass.
+
+| Loop | Work | Review | Passed when |
+| --- | --- | --- | --- |
+| 1 design | Author: internal design (`design/<area>.md`) and case table, no product code | `rules-reviewer`, by reading | Nothing is left to change |
+| 2 code | Author: product code, tests, docs after the passed design; not compiled yet | `rules-reviewer`, against the design and each row of the table | Nothing is left to change |
+| 3 test | Compile and unit tests of the task in the pool | Result review: `rules-reviewer`, or the PM when every row ran green | Every row of the table has a test that ran, counts are as expected, nothing skipped, and expected results come from the page |
+
+- "Go with changes" is a return: the changed work is read again. The next round reads the points and all that changed.
+- A review is by somebody other than the author. The PM passes neither design nor code.
+- A red test is not simply corrected. Page, design and code are compared first, and the fault is named: the design is wrong or silent → back to loop 1; the code or the test does not follow the design → back to loop 2. Then forward again through each review. A slip which only the compiler finds (type, import, name) is corrected in loop 3 and told in the result.
+- A change of the design after its pass reopens loops 2 and 3; a change of the code reopens loop 3.
+- The second return of one loop: before the next round the PM finds the cause (brief, missing page, task too large, author) and changes that.
+- `python3 -I gate.py list <batch>` after each report: what it names as "PM" is done in the same turn. `gate.py check <batch>` is green before the full test of a batch. Joined trees may be compiled earlier only from tasks which passed loop 2.
+- Research, docs or tools without product behaviour: loop 1 is the brief, passed by a reviewer together with the work.
+
 ## Convergence (user, 2026-12-29: tasks were added faster than closed)
 
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
@@ -106,7 +125,7 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 - Cheap (under half an hour while the author has the place open): corrected at once, whatever its class.
 - A and what is not corrected at once stand in `found.md` with class and cause. The PM goes through the list at each batch: no A may be left when a batch closes, and any line met a second time becomes an A at once (column "Met": the tasks which met it).
 - A wrong result is never closed as a note only: it stays open in `found.md` or a task, and is counted in the reports.
-- A review has two rounds. The second looks only at the points of the first and at what the corrections changed. What it finds beyond them goes to `found.md`, unless the change itself brought a wrong result.
+- A loop ends only by a pass ("Stages"), not after a number of rounds. A finding outside the task goes to `found.md`, unless the change brought a wrong result.
 - A batch has at most about 25 tasks of one or two areas, and closes when its trees are green. Written code waits for a compile at most half a day: new code is not written while older code has never been compiled.
 - The constraint (compiling and testing in the pool) decides the order: the run of the batch goes first, then trees that close the most tasks per hour; agents wait for a machine rather than write more. At most 5 runs on a machine (`pool-run.sh`).
 - `burn.py` draws all tasks against closed ones (`burn.svg`); every regular report gives added, closed and open of the last 24 hours from it.
