@@ -2,7 +2,7 @@
 id: T0964
 title: Micro Focus - registered points which vendor examples settle or narrow
 short: MF 示例已说明的未定点
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -146,3 +146,16 @@ T0964 slice 1, round 2, state 537dad15a: **RETURN**, for point 1; 2 is small. By
 **The stage behind `Replacing` holds:** the marks travel like `ReplacementData`; prefixes of an outer COPY and the order of General Rules for Format 1 come out right.
 **537dad15a holds:** `replaces_entry` limits the host-variable refusal to OLDCOPY entries; OLC-072 and 073 as `defect` fit the table rules. The ten points of round 1 are answered.
 Outside the task: the same run with rc 0 after a missing copybook, without OLDCOPY (already in the task log).
+
+## Review 3 (RETURN)
+
+T0964 slice 1 (OLDCOPY), 39f6cf077: **RETURN**. The mechanism holds; four texts tell the user something wrong. Points 1 to 3 are gaps in the design too, so they go back there. By reading, plus the printed remedies tried with main's older binary (`/tmp/claude-1000/s/880630107846/scratchpad/t0964cr`). OLDCOPY itself was not run by me.
+1. **PREFIXING, SUFFIXING, JOINING: a defect, not only a limit.** `old_copy.rs` `refusal()`: R1, R2, R3 and R5 (R6 too) print `REPLACING ==05 ZZOLD== BY == ==`, a name the copybook does not have. Tried: "not understood". REPLACING beside PREFIXING: "Could not parse". R11 also says REPLACING there. The same holds inside a copybook whose outer COPY has the phrase.
+   The worktree has an uncommitted correction (`other_names`, OLC-099, guide in three languages). By reading it covers this point; it needs a design pass, tests and a commit.
+2. **R1, R2, R3, R5, R6 when the member begins with a level and FILLER, or a level alone** (not in the correction). `of_member` is `None`, so only NOOLDCOPY is told. `05 X COPY F05.` with `05 FILLER PIC X(5).`: following that gives "not understood" (tried). It needs R11's words about the level-number and FILLER, and a row.
+3. **R8 with REPLACING names a phrase that may not exist.** `01 X COPY PICM REPLACING ==X(5)== BY ==X(6)==.` with member `PIC X(5).`: the message says "leave out the phrase which takes the level-number and the data-name away", but there is none. The same with REPLACING on an outer COPY. Only OLC-053, where the phrase exists, is tested. Add a row.
+4. **`docs/ja/using/copybooks.md:274` and `:324` say the reverse.** 「最初の記述項が `01 name COPY member` … に置き換わり」 and 「最後の列が記述項に置き換わります」 read as "is replaced by" (the ja docs use it so in `input/README.md:1676`). `option-effects.md` in ja is right.
+5. **Small, guide in all three languages:** "Everywhere else `COPY` is as without the directive" contradicts the table's first row: `05 X COPY PICM.` is refused with OLDCOPY and runs without it. Say "outside data description entries".
+**No fault found in:** programs without OLDCOPY (no marks, one item read ahead); stage order, nested marks, SOURCEFORMAT, `$IF`; R1 to R11 each reached by a test in run, compiled and Java; UDI031 at the default and both other levels; `copied_at` / `replaces_entry`; the core change; check, lint, graph. The five design changes made while coding are sound.
+**Doubt, not a reason for the return:** OLC-036 says "each release", its test takes 8.
+Outside the slice: nothing new.

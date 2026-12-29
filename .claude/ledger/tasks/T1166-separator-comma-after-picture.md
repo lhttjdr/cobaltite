@@ -2,7 +2,7 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,9 @@ worktree: ../koopa-rs-comma298
 branch: comma298
 depends: [T1157]
 claims: []
-progress: 75
+progress: 90
 batch: 298
+commits: [5d44eeff6, 5c6f9e4da, 1a1d342a4]
 ---
 
 ## Brief
@@ -178,9 +179,16 @@ Japanese, section:
 - 2026-12-30 00:52 → 2026-12-30 01:09 internal-designer (design)
 - 2026-12-30 01:17 → 2026-12-30 01:22 internal-designer (design, return 1; the start is that of the first trial file)
 - 2026-12-30 01:26 internal-designer (design, return 2; end, the start was not noted)
-- 2026-12-30 01:45 → (open) runtime-engineer (code)
+- 2026-12-30 01:45 → 2026-12-30 02:47 runtime-engineer (code; about 10 min of it for the review points of T1157) (62 min)
 
 ## Result
+
+- On `comma298`: 5d44eeff6 (merge of t1157-blank with c5ff6e98f), 5c6f9e4da (code, tests, docs), 1a1d342a4 (inventory line).
+- Rows: `data_cases` runs DAT-580 to 599, 640, 641, 643, 644, 646 to 653, 656 to 662; DAT-642 in `options.rs::a_space_before_the_period_of_a_picture_udt076`; DAT-645 (`unsettled`) in `a_double_byte_space_behind_a_picture_hrlhlhclanu904`; FML-120 to 123 in `format.rs::a_space_beside_the_end_of_a_picture_hrlhlhclanu904`. DAT-654 and 655 stay `defect` without a test (T1167).
+- Suites: core, grammars, parser, backend, semantics, rules, interp whole; cli and java as named; golden full: 3916 passed, 0 failed; golden 510 + 459 + 2 files, 0 differ. `results_of_run`: the 19 programs of T1157, none more. three_ways: 552 programs, 0 differ.
+- Corrected in the design: `PictureEnd` is given to every parse and not with the decimal point (a source which is no program is read again as a copybook); FML-122: an entry keeps its lines. DAT-584: Java `not yet`, as it translates no RM/COBOL, so the row is `defect`.
+- `PIC S99, .` in the test of T1157 was `PIC S99,.` by a slip of the test; both are tested now.
+- Not run: NIST, whole three_ways, Oracle, MQ (batch).
 
 ## Notes for others
 

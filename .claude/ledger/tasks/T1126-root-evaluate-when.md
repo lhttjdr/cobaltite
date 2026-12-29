@@ -2,7 +2,7 @@
 id: T1126
 title: Root 4: subscripts and senders are found when the page says: each operation says once or late (held.rs of T1046)
 short: 根源：下标求值时机不统一
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -15,8 +15,8 @@ progress: 95
 batch: 297
 commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98, 7c05b004f, 3bee8f855, 42597097f, a743dbf69]
 started: 2026-12-29
-updated: 2026-12-30 02:42
-actual_min: 247
+updated: 2026-12-30 02:46
+actual_min: 249
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ actual_min: 247
 Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 
 ## Log
+- 2026-12-30 02:46 runtime-engineer 2: design-review-late-rows.md, points 1 to 4 done (page, table, guide, 291b/c with ISO:1985); rows9: all green. The difference to the first hand-in is since-first-hand-in.patch.
 - 2026-12-30 02:42 runtime-engineer 2: code of part (a) finished and handed in, see Result.
 - 2026-12-30 PM: WHN-180 stays (MF, BYTE-MODE-MOVE with several receivers: not yet).
 - 2026-12-30 PM: K2 stands: a part longer than the copy stops at the copy. Cases 5, 6, 7 of it/B297.md are to be corrected to that.
@@ -52,6 +53,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:42 → 2026-12-29 23:45 runtime-engineer, 3 min (design, WHN-177; start estimated)
 - 2026-12-29 23:49 → 2026-12-30 00:33 runtime-engineer, 44 min (code of part (a), loop 2; session ended, end taken from the file times)
 - 2026-12-30 00:43 → 2026-12-30 02:42 runtime-engineer 2, 119 min (code of part (a), taken over)
+- 2026-12-30 02:44 → 2026-12-30 02:46 runtime-engineer 2, 2 min (review of the late rows)
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (designer), 2 min (K2, K10)
 - 2026-12-30 00:05 → 2026-12-30 00:06 runtime-engineer (designer), 2 min (K2, ways out)
 - 2026-12-30 00:08 → 2026-12-30 00:14 runtime-engineer (designer), 6 min (CORRESPONDING, fill)
@@ -299,3 +301,15 @@ T1126 part (a), b5e289f98: **PASS**. I read only `git diff ccbe17a0d b5e289f98`;
 With the earlier rounds, part (a) of the design is complete, and I know of nothing the coder would have to guess. WHN-180 stays accepted as "not yet".
 
 For the batch, as said before: section 6 points to CALLS-1100 to 1112 and to the rule in calls.md, which are on branch t1133-java-usings. Join both in one batch.
+
+## Review 8 (RETURN)
+
+T1126 part (a), code: **RETURN** (points 1 to 3; 4 and 5 in the same round). I read the diff and ran only the old binary 296 (`run`, `ir`, Java); the new code was not run. Points 1 and 3 also go back to the design.
+1. **MF with BYTE-MODE-MOVE: a program that is right today stops, with no real overlap through a CALL.** `MOVE P TO M1 G`: P PIC 9(4) = 1234 in WORKING-STORAGE, G a group redefining it from byte 2, M1 PIC 9(4) an unrelated LINKAGE item. 296 gives `1111zz`. New: `can_share(P, M1)` (`cobaltite-ir/src/held.rs:27`) copies P, and `Allows::Copy` (`shared.rs:83`, `refused_copy`) stops at G. Design section 9 and the guide limit WHN-180 to a CALL or address that puts G within P; there is no row for this shape. Same for P in LINKAGE and M1 in WORKING-STORAGE.
+2. **The size check of a copy looks at the whole item, so a valid short parameter stops.** `cobaltite-interp/src/lib.rs:2013` calls `range(part: None)` before it compares sizes, and `cobaltite-llvm/src/emit.rs:2092` does the same with `place`. Case: `MOVE LC(FUNCTION NUMVAL(Q(1:N))) TO M G`, all but G in LINKAGE, Q PIC X(10) called with 2 bytes, N = 2. 296 gives 33 in MF, IBM and ISO 1985; new: "Q goes up to byte 10, but the program was called with something of 2 bytes". Java's `copyFits` has no such look, so the ways differ. Take the start from the part, and add a row.
+3. **The guide tells a stop that does not happen.** `move-subscripts.md`, "A part behind the end of its item" (en, zh, ja): "`MOVE L(1:N) TO M G` stops before `M` is changed". For the program of WHN-181, `ir` (296, MF and IBM) shows one operation, `M, G := L(1:N)`, and the patch does not change that grouping: no copy, no stop. By the same grouping, the stops of WHN-186 and 187 are wrong too. I report it although the rows wait, because the text ships now. The function-argument case (185, 188) stays.
+4. **`other-results.md:13` (en, zh, ja) is wrong for GC.** It says for all dialects that a MOVE which changes "the sender itself" gives all receivers the old sender. GC reads a plain item again (WHN-130: G5 = 11352).
+5. **Guide, "These stop too":** the WHN-180 line does not say that the program ran before and gave `11111 `, nor that its remedy gives another result. No case runs the remedies for WHN-180 and 173, and `the_guide` does not compare the quoted messages.
+**No finding, by reading:** order of the hold and the first operation; `check_turns`; CORRESPONDING groups; IBM fill in run, compiled and Java; `can_share` against `can_touch`; Java parts and one value per function (GC STRING is refused before it matters); refusals 091, 173 and 180 have a test at their place. A MOVE without LINKAGE gets no copy unless a receiver can change its sender; with a LINKAGE receiver before another kind it does (the root of point 1).
+**Not checked:** `results_of_run`, any test run. The guide was edited at 02:45, after code.patch (02:42): in the patch the 173 and 291 lines lack `ISO:1985` and the reason. Make a new patch.
+**Outside the task:** nothing.
