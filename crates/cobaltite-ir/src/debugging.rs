@@ -518,7 +518,9 @@ impl Lowerer<'_> {
         not_here(m)
     }
 
-    /// Where an item is which the statement names, as its operations have it: INITIALIZE holds the subscripts which it changes.
+    /// Where an item is which the statement names, as its operations have it. "If the reference to a data item that causes the debugging section to
+    /// be executed is subscripted or indexed, the occurrence number of each level is entered in DEBUG-SUB-1" (HRLHLHDEBU0A; ANSI X3.23-1985, XV-8,
+    /// rule 14): INITIALIZE has found it before it changed the subscript.
     fn place_found(&self, node: &Rc<Tree>) -> Result<Place> {
         let mut place = self.place(node, Length::Sent)?;
         if let Some(held) = &self.now_held {
@@ -562,7 +564,7 @@ impl Lowerer<'_> {
         let condition = self.condition_name(&m.node);
         let place = match condition {
             Some(c) => self.conditional_variable_shown(&m.node, c, Length::Sent)?,
-            None => self.place(&m.node, Length::Sent)?,
+            None => self.place_found(&m.node)?,
         };
         let mut text = self.program.items[m.item].name_node.as_ref().map_or(String::new(), |n| self.spelled(n));
         // Those of a condition name are not for the item.
@@ -570,7 +572,10 @@ impl Lowerer<'_> {
         for q in qualifiers.iter().flat_map(|q| cobaltite_semantics::qualifier_names(q)) {
             text += &format!(" OF {}", self.name_of_qualifier(m.item, &q));
         }
-        let subscripts = self.subscripts(&name.subscripts)?;
+        let mut subscripts = self.subscripts(&name.subscripts)?;
+        if let Some(held) = &self.now_held {
+            subscripts.iter_mut().for_each(|e| held.give_number(e));
+        }
         if subscripts.len() > 3 {
             return error(&m.node, "not supported: USE FOR DEBUGGING for items with more than three subscripts");
         }

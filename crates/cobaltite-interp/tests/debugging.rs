@@ -226,17 +226,6 @@ A    31 Ab     02|
     assert_eq!(outcome(&text, Dialect::Iso1985, false), "X02\nY\nZ\nL\n");
 }
 
-/// INITIALIZE holds the K which it changes (ANSI X3.23-1985, IV-18 and VI-93), and the item which is told is still the first one of those named which
-/// it sets: E (K) before E (J). As everywhere, its subscript is that of after the statement. See WHN-206 of design/cases/evaluate-when.tsv.
-#[test]
-fn the_first_item_which_initialize_sets_x3_23_1985_iv_18() {
-    let data = "01 TB VALUE '13542'. 02 E PIC 9 OCCURS 5.\n01 K PIC 9 VALUE 3.\n01 J PIC 9 VALUE 4.";
-    let section = "DA SECTION. USE FOR DEBUGGING ON E.\nDP. DISPLAY 'D' DEBUG-NAME (1:2) DEBUG-SUB-1 DEBUG-CONTENTS (1:1) '|'.";
-    let text = program(MODE, data, section, "M1. INITIALIZE K E (K) E (J) REPLACING NUMERIC BY 2.\n DISPLAY K TB. STOP RUN.");
-    assert_eq!(outcome(&text, Dialect::Iso1985, true), "DE +00023|\n213222\n");
-    assert_eq!(outcome(&text, Dialect::GnuCobol, true), "DE +00022|\n212522\n");
-}
-
 /// What the section does itself does not change what the phrases go by. With cobc it
 /// does: there the first one displays E.
 #[test]

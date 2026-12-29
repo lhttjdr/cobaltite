@@ -253,7 +253,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 同上，且 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` 或 `SET` 改变了后面某个接收项的下标，如 `K` 为 0 时的 `ADD 1 TO K SN(K)`，或 `DIVIDE 7 BY 2 GIVING Q REMAINDER SN(Q)` | 按原来的下标检查接收项：`a subscript of SN is 0, and has to be from 1 to 9`，或改变了所给字节之外的内容 | 使用新下标的接收项，与 `cobaltite run` 相同；如果它超出所给字节，运行结束 | 在描述中给出足够的字节 |
 | 同上，有 `rest = "unknown"`，且 `SET` 改变了这样的下标，如 `SET K TN(K) UP BY 1` | 检查原来下标的项是否已知，而不检查新下标的项 | 检查新下标的项，与 `cobaltite run` 相同：`TN is used, but what is in it is not known` | 在描述中给出这些字节 |
 | 同上，使用 `GC`，且 `MOVE`、`ADD` 或 `SUBTRACT CORRESPONDING` 改变了自己的组的下标 | 改变了所给字节之外的内容 | `Y goes up to byte 6, but the program was called with something of 4 bytes` | 在描述中给出足够的字节 |
-| 同上，且 `INITIALIZE` 改变了自己后面某个项的下标，如 `INITIALIZE I X OF HE(I) REPLACING NUMERIC DATA BY 1` | 按原来的下标检查该项：`I` 为 0 时以 `a subscript of X is 0, and has to be from 1 to 4` 结束，或改变了所给字节之外的内容 | 使用 `cobaltite run` 所设置的项；如果它超出所给字节，则为 `X goes up to byte 9, but the program was called with something of 4 bytes` | 在描述中给出足够的字节 |
+| 同上且使用 `GC`，`INITIALIZE` 改变了自己后面某个项的下标，如 `INITIALIZE I X OF HE(I) REPLACING NUMERIC DATA BY 1` | 按原来的下标检查该项：`I` 为 0 时以 `a subscript of X is 0, and has to be from 1 to 4` 结束，或改变了所给字节之外的内容。对其他方言，[该消息是正确的](move-subscripts.md#initialize)，`cobaltite run` 也给出它 | 使用 `cobaltite run` 所设置的项；如果它超出所给字节，则为 `X goes up to byte 9, but the program was called with something of 4 bytes` | 在描述中给出足够的字节 |
 | 一条语句先改变一个数据项，再把它用作下标，然后使用调用时没有给出的参数，如 `I` 原来为 0 时的 `MOVE 1 TO I E(I) T` | `a subscript of E is 0, and has to be from 1 to 3` | `T is used, but the program was called without it` | 给出该参数 |
 | 第一个程序有 `USING`，[输入描述](input/README.md)中有 `rest = "unknown"`，一个比较使用了内容未知的字节，而下一个比较使用没有给出的参数，如 `IF X = TN(2) AND U = 1` | `U is used, but the program was called without it` | `TN is used, but what is in it is not known`：先检查操作数的内容 | 在描述中给出这些字节 |
 | 同上，且 `PERFORM VARYING ... FROM` 或 `BY` 使用了内容未知的数据项 | `'' is not a number`，或关于其字符的其他消息 | `TN is used, but what is in it is not known` | 在描述中给出这些字节 |
@@ -273,7 +273,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="where-run-stops-and-java-goes-on"></a>
 ### run 停止而 Java 继续之处
 
-**有内容未知的字节时，`run` 可能停在 Java 继续运行之处，或给出另一条消息。这一点尚未改正：Java 是正确的。编译后的程序不接受这样的描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。** [输入描述](input/README.md)中有 `rest = "unknown"` 时，以及在 `CBL_ALLOC_MEM` 新分配的内存中（`MF`），字节内容未知。这时 `run` 在一次计算开始之前就查找其中的所有位置，包括执行不到的位置，并按原来的下标查找接收项。有多个项的 `SET` 和 `INITIALIZE` 逐项执行，因此在设置前一项之后才查找后一项。没有这样的字节时，`run` 与 Java 相同。
+**有内容未知的字节时，`run` 可能停在 Java 继续运行之处，或给出另一条消息。这一点尚未改正：Java 是正确的。编译后的程序不接受这样的描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。** [输入描述](input/README.md)中有 `rest = "unknown"` 时，以及在 `CBL_ALLOC_MEM` 新分配的内存中（`MF`），字节内容未知。这时 `run` 在一次计算开始之前就查找其中的所有位置，包括执行不到的位置，并按原来的下标查找接收项。有多个项的 `SET` 逐项执行，因此在设置前一项之后才查找后一项。`GC` 的 `INITIALIZE` 也是如此；对其他方言，它的下标在设置第一个项之前确定。没有这样的字节时，`run` 与 Java 相同。
 
 `K` 为 0，`X` 是 `PIC 9` 且内容为字符 `z`，只有 `TN(1)` 已知，`U` 是没有给出的参数：
 

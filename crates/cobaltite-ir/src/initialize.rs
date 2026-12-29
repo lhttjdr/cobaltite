@@ -73,6 +73,10 @@ impl Lowerer<'_> {
                     found.changes(p, of_copy.or(p.item));
                 }
             }
+            // The section of USE FOR DEBUGGING for an item which the statement names finds it once more, behind the statement.
+            if self.mentions.is_some() {
+                found.uses_all_at_the_end();
+            }
             if let Some(held) = self.hold_found(found, s)? {
                 let places = steps.iter_mut().map(Step::places).flat_map(|(from, to)| from.into_iter().chain(to));
                 places.for_each(|p| held.give(p));

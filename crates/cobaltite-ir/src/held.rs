@@ -130,6 +130,11 @@ impl Found {
         self.changed.push(Place { item, ..p.clone() });
     }
 
+    /// Each number is used once more behind the last receiver.
+    pub(crate) fn uses_all_at_the_end(&mut self) {
+        self.all.iter_mut().for_each(|(_, last)| *last = self.changed.len());
+    }
+
     /// The first item which one of the numbers uses after it was changed.
     pub(crate) fn found_again(&self) -> Option<Place> {
         self.all.iter().find_map(|(e, last)| of_expression(e).into_iter().find(|u| self.changed[..*last].iter().any(|c| can_share(u, c))))
@@ -139,10 +144,12 @@ impl Found {
 impl NowHeld {
     /// Lets a place use what is held.
     pub(crate) fn give(&self, p: &mut Place) {
-        for e in numbers_of(p) {
-            if let Some((_, now)) = self.0.iter().find(|(then, _)| is_same(then, e)) {
-                *e = now.clone();
-            }
+        numbers_of(p).for_each(|e| self.give_number(e));
+    }
+
+    pub(crate) fn give_number(&self, e: &mut Expression) {
+        if let Some((_, now)) = self.0.iter().find(|(then, _)| is_same(then, e)) {
+            *e = now.clone();
         }
     }
 }

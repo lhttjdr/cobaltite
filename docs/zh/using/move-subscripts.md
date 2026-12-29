@@ -106,9 +106,9 @@
 | --- | --- | --- |
 | `INITIALIZE K N(K)`：多个项，其中一个是后面某项的下标 | 新的 `K` 所指的 `N` | 语句执行前的 `K` 所指的 `N` |
 | `INITIALIZE G(I) REPLACING NUMERIC BY V`，其中 `I` 位于 `G(I)` 的存储中；`BY V(I)` 也一样 | 第一次改变之后的项属于另一个表元素 | 全部属于同一个表元素 |
-| `MF`：这样的组含有位数据项、指针或对象引用，或使用 `FASTINIT` | 同上，或运行停止 | 全部属于同一个表元素 |
+| `MF`：这样的组含有位数据项、指针或对象引用，或使用 `FASTINIT`；`VALUE` 且 `BY` 之后为数据项；`NCHAR BY` 字母数字字面量；使用指令 `COMP` 时 `NUMERIC BY` 数字 | 同上，或运行停止 | 全部属于同一个表元素 |
 | 以上任何一种，只有新的下标无效 | 运行停止 | 可以运行 |
-| 以上任何一种，会用到语句执行前的下标而它无效：为 0、超出表、超出过短参数的末尾，或该项还没有数值（在 `ISO:1985` 中即为 0） | 用新的下标运行 | **运行停止**在这条 `INITIALIZE` |
+| 以上任何一种，会用到语句执行前的下标而它无效：为 0、超出表、超出过短参数的末尾，该项还没有数值（在 `ISO:1985` 中即为 0），或该项的内容未知 | 用新的下标运行 | **运行停止**在这条 `INITIALIZE` |
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -134,6 +134,7 @@
 ```
 
 - 同一个组内也是如此：先写 `INITIALIZE A(I) REPLACING NUMERIC BY V`，再写 `INITIALIZE B(I) REPLACING NUMERIC BY V`。
+- `MF`：如果 `K` 位于 [`CBL_ALLOC_MEM`](library-routines.md) 新分配、尚未放入任何内容的内存中，`INITIALIZE K N(K)` 现在以 [`UCA072`](../unspecified-behaviour.md#已登记的点) 停止，因为在设置 `K` 之前要先读取它。上面的两条语句在这种情况下也可以运行。对于[输入描述](input/README.md)中有 `rest = "unknown"` 的参数也是如此：`K is used, but what is in it is not known`。
 - 使用 Micro Focus 的 `FASTINIT` 时，现在只改变语句执行前所指的那个表元素。以前的结果改变了两个元素的各一部分，没有替代写法。
 - 有两处错误的语句现在可能报告另一处：没有有效数值的下标先于超出范围的出现次数报告。
 

@@ -54,10 +54,8 @@ enum Ends {
     With(&'static str),
     /// As X, whose character `z` is no number: Java does not name the item.
     NoNumber,
-    /// As the interpreter does, whatever that is.
-    AsRun,
 }
-use Ends::{AsRun, NoNumber, Well, With};
+use Ends::{NoNumber, Well, With};
 
 /// What gives the expected result.
 #[derive(Clone, Copy, PartialEq)]
@@ -116,7 +114,6 @@ fn java_ends(theirs: &str, expected: &str, ends: Ends, source: &str) {
         Well => assert_eq!(theirs, expected, "{source}"),
         With(text) => assert!(theirs.starts_with(&format!("{expected}FAILED")) && theirs.contains(text), "Java shows {theirs}, not {expected} and {text}: {source}"),
         NoNumber => java_ends(theirs, expected, With("'z' is not a number"), source),
-        AsRun => unreachable!("it is asked with what the interpreter does"),
     }
 }
 
@@ -138,12 +135,6 @@ fn rows_of(what: &str, dialects: &[Dialect], program: impl Fn(&str, &str) -> Str
             let sources: Vec<String> = these.iter().map(|(s, _)| s.clone()).collect();
             let shown = shown_with(&format!("{what}-{dialect:?}-{n}"), toml, &sources, dialect);
             for ((source, (_, _, expected, ends, by)), theirs) in these.iter().zip(&shown) {
-                if let AsRun = ends {
-                    let (ours, why) = interpreted_with(source, toml, dialect);
-                    let is_same = why.as_ref().map_or(*theirs == ours, |why| theirs.starts_with(&format!("{ours}FAILED")) && theirs.contains(why.split(" (").next().unwrap()));
-                    assert!(is_same, "{dialect:?}: Java shows {theirs}, and the interpreter {ours} and {why:?}: {source}");
-                    continue;
-                }
                 let expected = format!("{expected}{}", if matches!(ends, Well) { "after\n" } else { "" });
                 if *by == Run {
                     let (ours, why) = interpreted_with(source, toml, dialect);
@@ -151,7 +142,7 @@ fn rows_of(what: &str, dialects: &[Dialect], program: impl Fn(&str, &str) -> Str
                     match ends {
                         Well => assert_eq!(why, None, "{dialect:?}: {source}"),
                         With(text) => assert!(why.as_ref().is_some_and(|w| w.contains(text)), "{dialect:?}: the interpreter tells {why:?}: {source}"),
-                        NoNumber | AsRun => unreachable!("the interpreter names the item"),
+                        NoNumber => unreachable!("the interpreter names the item"),
                     }
                 }
                 java_ends(theirs, &expected, *ends, &format!("{dialect:?}: {source}"));
@@ -381,7 +372,18 @@ fn looks_at_each_operation() {
         ],
     );
     let others = [Dialect::MicroFocus, Dialect::Ibm, Dialect::Iso1985];
-    rows_of("looks-each-others", &others, with_parm, &[(FOUR, one, "", AsRun, Run), (TWO, four, "", AsRun, Run), (FOUR, q, "", AsRun, Run), (FOUR, six, "", AsRun, Run)]);
+    // INITIALIZE finds its subscripts before it sets the first item (ANSI X3.23-1985, IV-18; HRLHLHPDF90B).
+    rows_of(
+        "looks-each-others",
+        &others,
+        with_parm,
+        &[
+            (FOUR, one, "", With("a subscript of X is 0, and has to be from 1 to 4"), Run),
+            (TWO, four, "442\n", Well, Run),
+            (FOUR, q, "", With("a subscript of CX is 0, and has to be from 1 to 9"), Run),
+            (FOUR, six, "6q2\n", Well, Run),
+        ],
+    );
 }
 
 /// CALLS-1246: a status whose number is not told is known not to be 0 (UCA053, HRCLRHCALL7J), also at a place which need not be found.

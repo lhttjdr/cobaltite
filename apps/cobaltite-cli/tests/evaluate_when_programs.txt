@@ -3500,6 +3500,103 @@ format = 1
 parm = '13'
 --- told
 but the program was called with something of 4 bytes
+=== WHN-264a MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 sz pic x(4) comp-5 value 5.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+01 v pic 9 value 2.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+linkage section.
+01 k pic 9.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value sz f returning rc
+set address of k to p
+display "before"
+initialize k c(k) replacing numeric by v
+display k t
+stop run.
+end program M.
+--- told
+(UCA072 
+--- out
+before
+=== WHN-264b MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 sz pic x(4) comp-5 value 5.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+01 v pic 9 value 2.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+linkage section.
+01 k pic 9.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value sz f returning rc
+set address of k to p
+initialize k replacing numeric by v
+initialize c(k) replacing numeric by v
+display k t
+stop run.
+end program M.
+--- out
+212542
+=== WHN-264c MF
+--- compiled not supported in compiled programs: 
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+linkage section.
+01 k pic 9.
+procedure division using k.
+initialize k c(k) replacing numeric by 2
+display k t
+goback.
+--- input
+format = 1
+[[parameters]]
+name = 'K'
+rest = 'unknown'
+--- told
+K is used, but what is in it is not known
+=== WHN-268 MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 sz pic x(4) comp-5 value 5.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+01 v pic 9 value 2.
+01 k pic 9 value 3.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value sz f returning rc
+set address of t to p
+initialize k c(k) replacing numeric by v
+display k c(3)
+display c(2)
+stop run.
+end program M.
+--- told
+(UCA072 
+--- out
+22
 === WHN-270a MF IBM GC
 01 k pic 9 value 0.
 linkage section.

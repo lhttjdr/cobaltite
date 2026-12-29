@@ -444,6 +444,63 @@ fn check_and_the_graph_of_initialize_hrlhlhpdf90b() {
     assert!(of_move.len() == 1 && read.len() == 1 && of_move[0].1 == read[0].0, "{of_move:?} {read:?}");
 }
 
+/// WHN-263, 265 to 267 and 269: the section of USE FOR DEBUGGING gets the occurrence of the reference which caused it, and what is in it then: "the occurrence
+/// number of each level is entered in DEBUG-SUB-1, DEBUG-SUB-2, DEBUG-SUB-3" (HRLHLHDEBU0A; ANSI X3.23-1985, XV-8, rule 14, and XV-7, rule 7: once
+/// for a statement). INITIALIZE has found that occurrence before it changed the subscript. GnuCOBOL: measured with cobc 3.2.
+#[test]
+fn the_debugging_section_gets_what_initialize_has_set_hrlhlhdebu0a() {
+    const ONCE: &[&str] = &["MF", "ISO:1985"];
+    const GC: &[&str] = &["GC"];
+    // The row, the dialects, the item with a section, the statement, what the section shows and what stands in the items then.
+    let all: &[(&str, &[&str], &str, &str, &str, &str)] = &[
+        ("263", ONCE, "c", "initialize k c(k) replacing numeric by 2", "+0003       2", "2 4 13242 123456"),
+        ("263 all", ONCE, "all references of c", "initialize k c(k) replacing numeric by 2", "+0003       2", "2 4 13242 123456"),
+        ("263 without REPLACING", ONCE, "c", "initialize k c(k)", "+0003       0", "0 4 13042 123456"),
+        ("265 first", ONCE, "c", "initialize k c(k) c(j) replacing numeric by 2", "+0003       2", "2 4 13222 123456"),
+        ("265 second", ONCE, "c", "initialize c(j) k c(k) replacing numeric by 2", "+0004       2", "2 4 13222 123456"),
+        ("266", ONCE, "c", "initialize c(k) k replacing numeric by 2", "+0003       2", "2 4 13242 123456"),
+        ("266 more", ONCE, "c", "initialize k c(k + 1) replacing numeric by 2", "+0004       2", "2 4 13522 123456"),
+        ("267", ONCE, "ge", "initialize ge(i) replacing numeric by 2", "+0001       2", "3 4 13542 223456"),
+        ("267 two subscripts", ONCE, "ee", "initialize k j ee(k j) replacing numeric by 2", "+0003 +0004 2", "2 2 13542 123456"),
+        ("269", GC, "c", "initialize k c(k) replacing numeric by 2", "+0002       2", "2 4 12542 123456"),
+        ("269 last", GC, "c", "initialize c(k) k replacing numeric by 2", "+0002       3", "2 4 13242 123456"),
+    ];
+    let folder = Folder::new("initialize-debugging");
+    for (row, dialects, item, statement, section, items) in all {
+        let source = format!(
+            "identification division.\nprogram-id. M.\nenvironment division.\nconfiguration section.\nsource-computer. X with debugging mode.\ndata division.\nworking-storage section.\n\
+             01 t value \"13542\".\n   02 c pic 9 occurs 5.\n01 k pic 9 value 3.\n01 j pic 9 value 4.\n01 g value \"123456\".\n   02 ge occurs 3.\n      03 a pic 9.\n      03 b pic 9.\n\
+             01 r redefines g.\n   02 i pic 9.\n01 e.\n   02 e1 occurs 3.\n      03 ee pic 9 occurs 4.\nprocedure division.\ndeclaratives.\ntold section.\n    use for debugging on {item}.\ntold-1.\n    \
+             display \"[\" debug-sub-1 \" \" debug-sub-2 \" \" debug-contents(1:1) \"]\".\nend declaratives.\nmain-part section.\nmain-1.\n    {statement}\n    display k \" \" j \" \" t \" \" g\n    goback.\n"
+        );
+        fs::write(folder.0.join("m.cbl"), &source).unwrap();
+        for dialect in *dialects {
+            let options = options(dialect, None);
+            let (told, without) = (format!("[{section}]\n{items}\n"), format!("{items}\n"));
+            let shows = |way: &str, o: Output, expected: &str| assert!(o.status.success() && text(&o.stdout) == *expected, "WHN-{row} {dialect}, {way}: {}", shown(&o));
+            shows("run", folder.cobaltite("run", &[&options[..], &["--debugging".to_string()]].concat()), &told);
+            shows("run without --debugging", folder.cobaltite("run", &options), &without);
+            // Java leaves the sections out.
+            shows("java", folder.java(&options), &without);
+            match native::options() {
+                Ok(native) => {
+                    let made = folder.cobaltite("compile", &[&options[..], native, &["-o".to_string(), "program".to_string()]].concat());
+                    assert!(made.status.success(), "{}", shown(&made));
+                    let mut program = Command::new(folder.0.join("program"));
+                    program.env("COBALTITE_DEBUGGING", "1");
+                    shows("compiled", folder.executed(program), &told);
+                }
+                Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            }
+        }
+    }
+    // WHN-269: without REPLACING K is 0 with GnuCOBOL when C(K) is found.
+    let source = fs::read_to_string(folder.0.join("m.cbl")).unwrap().replace("initialize c(k) k replacing numeric by 2", "initialize k c(k)");
+    fs::write(folder.0.join("m.cbl"), source).unwrap();
+    let o = folder.cobaltite("run", &options("GC", None));
+    assert!(!o.status.success() && text(&o.stderr).contains("a subscript of C is 0, and has to be from 1 to 5"), "{}", shown(&o));
+}
+
 /// WHN-255: REPLACING NCHAR by an alphanumeric literal is a MOVE of its own for each item, which gets it with a DBCS space (HRLHLHEDBC0Y).
 #[test]
 fn initialize_of_nchar_items_finds_its_subscript_once_hrlhlhedbc0w_hrlhlhedbc0y() {

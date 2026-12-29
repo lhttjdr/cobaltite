@@ -372,8 +372,19 @@ It has four parts. **The operations are listed first, and only what one of them 
 - **Only the places are compared at the end, never the contents.** `INITIALIZE GE(2) REPLACING NUMERIC BY A(2)` sends what an earlier item of the same statement got. The pages call that undefined (ANSI VI-93, rule 7; HRLHLHPDF90B), it is URR061 for MF and IBM, and ISO 1985 and RM/COBOL run it (WHN-214). So `check_turns` compares for INITIALIZE only the subscripts and the reference modification of what is sent and of what receives, from the first operation on. The branch of MOVE, which compares contents, would refuse this program with an internal error.
 - **The contents of an item after BY are those at the turn of each item**, as in a series of MOVE statements.
 - **The number of occurrences is that at the turn** of its identifier-1 (WHN-237). It is looked at behind what is held, so a subscript without a valid number is told first (WHN-207). The general rule names subscripting and reference modification, and HRLHLHPDF40F and ANSI VI-28 have the number "at the start of the operation". So it is for the pairs of CORRESPONDING too (WHN-194).
+- **A subscript is read, what is set is not.** One whose contents are not known stops the run where it is held (WHN-264), and an item which the statement sets is known behind it, its neighbours not (WHN-268).
 - **What no operation uses is not evaluated**, as an item after BY whose category no item has (WHN-243), an identifier-1 of which nothing is set (WHN-250), or a parameter which is OMITTED in the subscript of such an item (WHN-251). The result is the same whatever the subscript is, so these programs run on.
 - **Two items of LINKAGE which only might be one are held**, as in section 3, and the result is right in both cases (WHN-232 to 234). Nothing is refused, so no point is needed.
+
+### USE FOR DEBUGGING
+
+**The section for an item gets the occurrence which the INITIALIZE has set, and what is in it when control passes to the section (MF, ISO 1985).** "If the reference to a data item that causes the debugging section to be executed is subscripted or indexed, the occurrence number of each level is entered in DEBUG-SUB-1" (ANSI X3.23-1985, XV-8, rule 14; HRLHLHDEBU0A). The subscripts of the reference are those of before the statement.
+
+- `debug_one` and `first_of` in `debugging.rs` find the item by `place_found`, which gives it the held numbers, and DEBUG-SUB-1 to 3 get these (WHN-263, 265, 267).
+- The section is one more use behind the last receiver. So where the statement names an item which has a section, each number is held which any receiver changes (WHN-266, 267). A program without such a section holds nothing more. No new stop comes from it: each number is used by a step anyway.
+- One section for the statement, for the reference which is set first (WHN-265).
+- GnuCOBOL holds nothing, and cobc 3.2 tells the item of the new subscript (WHN-269).
+- IBM has the sections for procedures only, and RM/COBOL none.
 
 ### Java
 
@@ -399,7 +410,7 @@ No program is newly refused before the run. `Changed-results:` lines go into the
 | A group whose subscript, or the subscript of the item after BY, is in the group, with an item after BY (MF, IBM, ISO 1985, RM); with bit items, pointers or object references after REPLACING, FASTINIT, VALUE with an item after BY, NCHAR by an alphanumeric literal, or COMP (MF) | the items after the first change went to, or came from, another occurrence | one occurrence | 200, 201, 223 to 225, 228, 230, 231, 233, 247, 255, 259, 261 |
 | Several identifier-1, one of which is the subscript or position of a later one or of the item after BY | the new subscript | that of before the statement | 204, 206, 210, 211, 215, 216, 219, 221, 226, 227, 235, 237 to 240, 253, 254 |
 | Either, where the new subscript, position or length was not valid | the run stopped | runs | 205, 217, 220, 222, 229, 256, 259, 260 |
-| Either, where the subscript of before is used and not valid: 0, beyond the table, behind the end of a parameter which is too short, or an item which has no number yet (0 in ISO 1985) | ran with the new one | **the run stops** at the INITIALIZE | 207 to 209, 252, 262 |
+| Either, where the subscript of before is used and not valid: 0, beyond the table, behind the end of a parameter which is too short, an item which has no number yet (0 in ISO 1985), or one whose contents are not known, as in new memory of CBL_ALLOC_MEM (UCA072) | ran with the new one | **the run stops** at the INITIALIZE | 207 to 209, 252, 262, 264 |
 | Java: REPLACING by a literal of an item in a table | javac refused the class, or the translation was refused | as `run` | 206, 244 to 246 |
 
 **The guide.** With the code, in en, zh and ja:
@@ -436,10 +447,11 @@ It shows `2 13242` with MF, IBM, ISO 1985 and RM, and `2 12542` with GC and befo
 - **GnuCOBOL is not yet as cobc 3.2**, which finds the subscript again for each item. Only DISPLAY numbers next to each other which are set to zero without REPLACING are one there (measured with 12 layouts). `run` is right with an item after BY (WHN-241), and wrong with a literal (WHN-242).
 - **GnuCOBOL in Java:** nothing is held there, and the looks at each item stand before its operation, so Java goes on where `run` does ([calls.md](calls.md)).
 - ISO 2002 and later do not run. The draft of 2010 (14.9.19, rule 3) has "a separate INITIALIZE statement" for each identifier-1, which would be another answer for several of them.
+- USE FOR DEBUGGING ON ALL REFERENCES OF an item of which the INITIALIZE sets nothing: its subscript is not held, so the section gets the item of the new subscript. Not yet.
 - A function as the item after BY is refused today, and stays so.
 
 ### Tests
 
-- The programs of the rows are in `evaluate_when_programs.txt`, as for the other statements. WHN-248 is a test of its own, with `check --json --for run,compile,java` and `analyze`, and so is WHN-255, whose source is in Shift_JIS.
+- The programs of the rows are in `evaluate_when_programs.txt`, as for the other statements. WHN-263, 265 to 267 and 269 have a test which runs with `--debugging`. WHN-248 is a test of its own, with `check --json --for run,compile,java` and `analyze`, and so is WHN-255, whose source is in Shift_JIS.
 - Unit tests in `when.rs`: the answer for INITIALIZE in each dialect which runs; the number of operations of WHN-203, 212, 213, 243, 250 and 251, which is one for each item or group set; the check of the finished list for a `Point` and a `SetObject` which find a changed subscript again, as no program reaches it.
 - These pass through the changed code and stay as they are: NUM-099, 100, 238, 304, 311, 430, 549 and 572, CALLS-510, MDR-117 to 119, 556 and 557, the rows TABLE with INITIALIZE, `initialize_of_micro_focus` and `initialize_hrlhlhpdf90b` in `cobaltite-interp`.

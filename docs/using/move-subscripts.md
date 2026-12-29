@@ -104,9 +104,9 @@ Affected is a statement which changes, by itself, the subscript, the position or
 | --- | --- | --- |
 | `INITIALIZE K N(K)`: several items, one of which is the subscript of a later one | `N` of the new `K` | `N` of the `K` of before |
 | `INITIALIZE G(I) REPLACING NUMERIC BY V`, with `I` in the storage of `G(I)`; `BY V(I)` too | The items after the first change were those of another occurrence | All are of one occurrence |
-| `MF`: such a group with bit items, pointers or object references, or with `FASTINIT` | The same, or the run stopped | All are of one occurrence |
+| `MF`: such a group with bit items, pointers or object references, or with `FASTINIT`; `VALUE` with an item after `BY`; `NCHAR BY` an alphanumeric literal; `NUMERIC BY` a number with the directive `COMP` | The same, or the run stopped | All are of one occurrence |
 | Any of these, where only the new subscript was not valid | The run stopped | It runs |
-| Any of these, where the subscript of before is used and not valid: 0, beyond the table, behind the end of a parameter which is too short, or an item which has no number yet (0 with `ISO:1985`) | It ran with the new one | **The run stops** at the `INITIALIZE` |
+| Any of these, where the subscript of before is used and not valid: 0, beyond the table, behind the end of a parameter which is too short, an item which has no number yet (0 with `ISO:1985`), or one whose contents are not known | It ran with the new one | **The run stops** at the `INITIALIZE` |
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -132,6 +132,7 @@ For the result of before, write one `INITIALIZE` for each item. In place of the 
 ```
 
 - Within one group it is the same: `INITIALIZE A(I) REPLACING NUMERIC BY V`, then `INITIALIZE B(I) REPLACING NUMERIC BY V`.
+- `MF`: with `K` in new memory of [`CBL_ALLOC_MEM`](library-routines.md) which nothing was put into, `INITIALIZE K N(K)` now stops with [`UCA072`](../unspecified-behaviour.md#registered-points), as `K` is read before it is set. The two statements above run there too. The same holds for a parameter of which the [description of the input](input/README.md) has `rest = "unknown"`: `K is used, but what is in it is not known`.
 - With `FASTINIT` of Micro Focus only the occurrence of before the statement is changed now. There is no other way to write the old result, which changed parts of two.
 - A statement with two faults can name the other one now: a subscript without a valid number is told before a number of occurrences which is out of range.
 
