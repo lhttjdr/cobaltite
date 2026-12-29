@@ -27,6 +27,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 - What it is: design/reads.md, design/cases/reads.tsv (RDS-001 to 006). `cobaltite run` with COBALTITE_READS=<file> lowers and writes what each statement uses, without running; tests/reads.rs compares that with the USES of the graph. Lists: tests/reads/any.tsv (parts without an answer in `access`), tests/reads/not-lowered.tsv, and flow/known.tsv, which has a ninth column `reads`.
 - First run: `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast -p cobaltite-cli --test reads --test flow_trace --test graph_cases -- --nocapture`; `-p cobaltite-semantics`; `-p cobaltite-interp --test recording`; precheck. Expected red at first: not-lowered.tsv (taken from an older binary, without the refused programs of tests/compile) and any.tsv (7 lines by reading) need correction, and each difference found becomes a line of known.tsv with its cause.
 - The reads of T0881 and T0924 are lines of flow/known.tsv already; a line with `reads` is added only where the first run finds more.
+- 2026-12-29 16:02 Moved onto main with T0880 (71a5ff7b3 + t0880-t0987-on-main.patch); the patch t1123-reads.patch goes on top of that one. tests/reads.rs takes COBALTITE_CASES now. Still never compiled.
 
 ## Time
 

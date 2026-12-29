@@ -2,7 +2,7 @@
 id: T1124
 title: Root 5: which length of a group with OCCURS DEPENDING ON counts is a required argument of one function, in ir and Java
 short: 根源：变长表长度各处各选
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 6
@@ -65,8 +65,12 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 5. Joins T1114, the DLI line 
   - Refused before the run: 075, 090, 109, 176 from 6.0.
   - Conflict to settle first: MDV-022 and 079 to 084 in mf-directive-values.tsv still say UDI014; MDV-163 and the PM's decision say they count. The new rows are only in ~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv.
   - Left: E is written (was: tests for the no-test rows; review points 5, 7, rest of 8 and 9), F (ODOOSVS of T1000), results_of_run.
+- 2026-12-29 16:01 main 71a5ff7b3 (batch 295) taken into 9673592cd with `git merge --no-commit`, D, C2 and E on top; nothing committed, nothing compiled. Patch against main: ~/.cobaltite/patches/batch296/t1124-on-71a5ff7b3.patch (applies on main and gives the tree of the worktree). The merge is open there; the work of before is also in the stash f51ab9351 (T1124-D-C2-E).
+  - Settled: tables, cases, tests and guide are the union (TABLE-538, 539 as on main); statements.rs and lower.rs have both changes; floating_stores.rs, new on main, asks with Length::Sent; length.rs has its line in tests-for.tsv.
+  - Tests for 12-30: ~/.cobaltite/patches/batch296/t1124-tests.txt, then results_of_run (COBALTITE_RUN_RESULTS=1): programs changed by B and C2 need `Changed-results:`.
 
 ## Time
+- 2026-12-29 15:58 → 2026-12-29 16:01 runtime-engineer (main with batch 295 taken in, no machine)
 - 2026-12-29 14:58 → 15:14 runtime-engineer (C2 and E, code only; F designed)
 - 2026-12-29 14:45 → 2026-12-29 14:58 runtime-engineer (C on the machine, then D)
 - 2026-12-29 14:27 → 2026-12-29 14:45 runtime-engineer (A and B on the machine; C written)

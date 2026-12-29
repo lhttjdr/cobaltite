@@ -51,7 +51,11 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 - 2026-12-29 15:36: slice 1, first part: ~/.cobaltite/patches/batch296/t1125-slice1-numbers-probe.patch (independent of the review patch; not compiled). The probe of T1117 in three_ways/generated.rs: all statements and 45 more, with a zoned or packed number that is unset, or has letters, spaces, LOW-VALUES. The 45 forms were tried with run of the old binary in MF, IBM and GC: all accepted, 65 of 135 stop with letters. Not written: `Number` in checks.rs, the notes of llvm, the settling in Java. Order for these: run the probe (`COBALTITE_THREE_WAYS='generated::*'`), correct what it finds; for run, a number which is read is already compared as a read (`Defined`), so `Number` adds something only for Java and llvm, and what Java would refuse has to be counted first.
 
+- 2026-12-29 15:59: main 71a5ff7b3 (batch 295) merged into fc9b49957 plus the review patch, not committed (MERGE_HEAD is set in the worktree, all in the index); nothing compiled. Patches against main in ~/.cobaltite/patches/batch296/: t1125-on-main-71a5ff7b3.patch, then t1125-slice1-numbers-probe.patch (its row is TWC-044 now). At the first run: sql.rs numbers_and_names…#b03cd3f0 in differences.tsv has another hash, as its programs changed; results.tsv is that of main, so changed results of run need `Changed-results:` in the commit.
+
 ## Time
+
+- 2026-12-29 15:57 → 2026-12-29 15:59 runtime-engineer (main with batch 295 taken in, no machine)
 
 - 2026-12-29 15:13 → 2026-12-29 15:36 runtime-engineer (corrections of review 2; slice 1: only the probe)
 

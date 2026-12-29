@@ -232,3 +232,10 @@ On a machine, in this order (`tools/dev/pool-run.sh <machine> <worktree> '<comma
 - **Merge:** no ids to renumber. STF-036 is settled (XXXX, one character after the other); STF-070, 107, 108, 250 have URR061. `--- not yet` words for NUM-529, 580 to 582. One notation of the dialect in arithmetic_cases.txt. tests-for.tsv has a line for crates/cobaltite-ir/src/shared.rs.
 - **Green on the merge of 61de52956:** check without warnings; arithmetic, call, strings, directive, file, control, data and table cases, three_ways; rules (design_cases, docs_contents, manual_pages, unspecified); semantics (uses, names, types); interp (micro_focus, micro_focus_bits); java (unspecified, micro_focus): 608 passed, 0 failed. The other tests of tests-for.py ran green on the merge of 82e4e6451.
 - **Still to run:** `tools/dev/precheck.sh <base>` on the machine after the final commit of 295 is merged; on the merge of 82e4e6451 all its steps but the tests were ok, and those which failed are green now.
+
+## With main 71a5ff7b3 (2026-12-29, not committed, not compiled)
+
+- The merge stands uncommitted in the worktree; patch against main `~/.cobaltite/patches/batch296/t1045-t1081-t1082-on-main-71a5ff7b3.patch`, tests `~/.cobaltite/patches/batch296/t1045-tests.txt`. The branch is at 7b8820c6e.
+- Seven files conflicted: six with lists or tables (URR061, URR068 and URR069), the union; `operations()` of crates/cobaltite-java/src/statements.rs leaves out both the checks of shared storage and those of DE-EDIT"1".
+- Not marked by git: `numbers_into_floats` in crates/cobaltite-ir/src/lower.rs names every operation; `Shares` was added.
+- To look at in the run: rows of main whose operands share storage meet URR061 now, also the pinned results of run (`three_ways`).

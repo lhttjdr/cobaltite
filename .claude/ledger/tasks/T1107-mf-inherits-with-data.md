@@ -34,6 +34,12 @@ The class library source of PCW 1.1: intrnsic.cbl declares STORAGEREQUIREMENTS, 
 
 - 2026-12-29 14:14 Second return, one point: written, uncommitted in the worktree on 43fef2fa8, not compiled, not run (no machine, as told). LOCAL-STORAGE moves and is refused to methods only in format 2 of 17.4 (class body); in format 1 (CLASS-OBJECT) it stays with the class, for all methods. MFC-019 corrected, MFC-029 new, MFC-024 without a page for format 1. Main's built program shows 6, 7, 8 for the format 1 program, as the new test expects. Patch: ~/.cobaltite/patches/batch295/t1107-format1-local-storage.patch; its test commands: t1107-format1-tests.sh beside it. Waits for batch 296.
 
+- 2026-12-29 16:02 Main 71a5ff7b3 merged in the worktree, not committed, **not compiled, not run**. Patch against main, with the correction of the second return: `~/.cobaltite/patches/batch296/t1107-on-main-71a5ff7b3.patch` (applies, gives the same tree); test commands beside it, `t1107-tests.sh`.
+  - 16 conflicts, all lists, tables, docs and one Java function: both sides kept; for NUM-362 the case of this branch, as the operator runs now.
+  - Main has MFC-012 to 023 for other cases: the rows of this task are MFC-031 to 047 (old number + 18; MFC-012 is main's). 024 to 030 stay free, as T1033 plans MFC-030. Numbers named above are the old ones.
+  - VERSION is 47 (main 46); if another task of the batch raises it too, one raise above main is enough for the batch.
+  - `git stash` stack: the correction is 4bd7cd18, not `stash@{0}`.
+
 ## Evidence
 
 - Object-Oriented Programming 11.4, 11.4.1, 11.4.2 (opclap): the PROCEDURE DIVISION of a class initializes its class object. 18.3.1 (opfwin): STORAGEREQUIREMENTS. 17.4, 17.5 (lrooxt). Class library source of Personal COBOL 1.1 (picx.cbl, picx32.cbl, intrnsic.cbl).
@@ -53,6 +59,7 @@ The class library source of PCW 1.1: intrnsic.cbl declares STORAGEREQUIREMENTS, 
 
 - 2026-12-29 13:15 → 2026-12-29 14:02 grammar-engineer (corrections, with the waits; T1118 beside it)
 - 2026-12-29 14:12 → 2026-12-29 14:14 grammar-engineer (second return)
+- 2026-12-29 15:58 → 2026-12-29 16:02 grammar-engineer (merge of main)
 
 ## Result
 

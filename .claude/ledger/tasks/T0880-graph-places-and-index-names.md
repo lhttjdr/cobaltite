@@ -40,6 +40,7 @@ design/cases/dataflow.tsv.
 - 2026-12-29 12:35 red on 569d9b11d itself, corrected in batch295: check_for json_after_a_variable_table, compile json-range-mf, guide_directives `starting`. The same lines are taken over here, so that they merge without a conflict.
 - 2026-12-29 12:35 to go on: a machine, `bash ~/.cobaltite/patches/batch295/t0880-tree/second-run.sh t2` (has the id of the old machine and writes to the scratchpad), then commits, precheck. Tree as a patch on b810e5993: ~/.cobaltite/patches/batch295/t0880-tree/all-after-review-points.patch
 - 2026-12-29 13:29 runtime-engineer: committed dee7a0a71 on t0880-tree-295, base b810e5993, with T1059, T1031, T0987, T1029. Runs on i-0b8a0116242c19232: 13 + 17 + 5 + 2 min. Found by them and corrected: ODOOSVS did not set ODOSLIDE for check; Java did not translate characters, functions and SET to a RETURN-CODE of untold size, and refuses PERFORM VARYING RETURN-CODE; a write of a group with DEPENDING ON still ended all elements; MOVE T(1) TO T(2) read all of T.
+- 2026-12-29 16:02 main 71a5ff7b3 merged into 11f3d870c in ../koopa-rs-t0880-tree: merge in progress, not committed, not compiled. Patch against main: ~/.cobaltite/patches/batch296/t0880-t0987-on-main.patch. Tests: ~/.cobaltite/patches/batch296/t0880-t1123-tests.txt, and the class library (pcw), as pointers and RETURN-CODE changed. Rows TLK-015 to 027 of T1029 are TLK-030 to 042 now, main has the old numbers. New: MDR-577 (DE-EDIT"1" with a RETURN-CODE of untold size), found by the merge.
 
 ## Time
 

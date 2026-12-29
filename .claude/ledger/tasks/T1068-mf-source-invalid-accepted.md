@@ -67,6 +67,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
   - scan: `check` tells now EXEC SQL in a copybook of COPY (GUID-0499C071), rightly; the error paragraphs of the corpus are members of EXEC SQL INCLUDE. Whether check.txt stays as it is shows the run.
   - every_jvm: -XX:-UsePerfData in arithmetic_cases.rs, as in the batch.
   - docs/using/replace.md (en, zh, ja): "Long lines in free format", test a_long_line_of_free_format_is_refused_hrlhlhintr01u008.
+- 2026-12-29 16:02 main 71a5ff7b3 taken in, not committed (MERGE_HEAD stays in the worktree), nothing compiled. Result as patch on main: ~/.cobaltite/patches/batch296/t1068-on-main-71a5ff7b3.patch (tree 7d305b600). Conflicts: docs/evidence/micro-focus.md (union), compile.rs (both `mod` lines), DAT-195 and DAT-284 in data_cases.txt and data-descriptions.tsv (main's; both files now equal main). Every line which one side added since both merge bases is in the result, but for DAT-195 and the 2 places of compile.rs changed on purpose. Tests of 12-30: ~/.cobaltite/patches/batch296/t1068-tests-12-30.txt.
 
 ## Time
 
