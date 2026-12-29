@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0968-mf-directives-refused
 branch: t0968-mf-directives-refused
 depends: [T0896]
 claims: [directives in crates/cobaltite-grammars, cobaltite-rules]
-progress: 70
+progress: 80
 batch: 294
 ---
 
@@ -29,10 +29,16 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
   - Next, with a machine: check --tests of the workspace; COBALTITE_WRITE_OPTIONS_DUMP=1 for tests/options_dump/hashes.tsv (new fields and the COMP-6 and missing-for-update rules) and read its diff; rules, parser, semantics, interp, java, native; cli directive_cases, file_cases, guide_directives, design_cases; manual_pages, docs_contents; golden full (Directives.kg); NIST sample; syntax_diagram_overview; precheck; commit.
 - 06:48 coordinator: defects 21 to 23 are T0993, defect 19 is T0994; the side of the null bytes of COMP-6"1" is searched on the web too. Waits for a machine.
 - 06:59 grammar-engineer: COMP-6"1" with the bytes of compatibility-guide-32 written (untested, uncommitted): up to 10 digits the number fills the bytes of RM/COBOL; from 11 digits a null byte before the item (`null_byte_before`, layout and start values). MDR-433 now a result, new MDR-443 (null byte) and 444. Refused, as the page does not have them: 11 digits or more with OCCURS or as the record of a file, and more than 18 digits. The evidence section is the one of 9e6393163; mine is taken out.
+- 2026-12-29 09:22 grammar-engineer: the three points of review 1 are written, never compiled or tested; ~/.cobaltite/patches/batch294/t0968.patch (all of the task, on 3140a204a).
+  - 1: a redefinition of the item alone has no null byte; one of another kind of item, and a group which starts with such an item and redefines one alone, are refused (MDR-460 to 462, model test).
+  - 2: all 119 pages gone through; 30 directives count from their `$SET` on (`COUNTS_BY_PLACE`, MDR-465 to 504). Still refused within a program, for a task: CASE, FLAG, FLAGAS, SAA, OOCTRL; SWITCH-TYPE and REMAINDER behind the first statement; RETRYLOCK mixed for one file (MDR-487, 490 to 494, 496, 502, `defect`). P64: `refused`.
+  - 3: MDR-463 (file record), 464 (19 digits), 497 and 498 (IDXFORMAT at SORT and MERGE).
+  - 4: LOCAL-STORAGE has the byte (it is reset from the start values); records of files and EXTERNAL have not, told in the docs.
 
 ## Time
 - 2026-12-29 06:19 → 06:47 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 06:55 → 06:58 grammar-engineer (writing, 3 min, no machine)
+- 2026-12-29 08:56 → 09:22 grammar-engineer (review 1, 26 min, no machine)
 
 ## Result
 

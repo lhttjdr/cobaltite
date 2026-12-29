@@ -11,8 +11,8 @@ depends: [T0870, T0911]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
-progress: 30
-actual_min: 30
+progress: 50
+actual_min: 56
 ---
 
 ## Brief
@@ -69,11 +69,13 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 04:10 → 2026-12-29 04:14 procobol-engineer
 - 2026-12-29 08:16 (time counted in T0911)
 - 2026-12-29 08:20 → 2026-12-29 08:55 procobol-engineer (08:21 to 08:33 were T0911)
+- 2026-12-29 08:55 → 2026-12-29 09:20 procobol-engineer
 
 ## Log
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
 - 2026-12-29 08:16 Cases C22 to C32 for a NUMBER of 39 or 40 digits, with the form proposed and three questions. No code. Stopped for the review of the case table
 - 2026-12-29 08:55 Table corrected (C18 to C38), first step written: PHV-009, PHV-217 to PHV-227. Not built, not run, not committed: no machine. Patch ~/.cobaltite/patches/batch294/t0912/t0912-step1-on-t0911-review3.patch, on T0911's tree
+- 2026-12-29 09:20 Points of the last review for step 1 done (all rows checked before anything is set, USQ128). m8 to m11 ran at Oracle (oci-8 to oci-11.txt): PHV-214, 221, 222 settled, a block rounds where a fetch cuts (PHV-232), new defect PHV-231. Step 1 joined on tree 1d1f51ee9: join-sql/11-t0912.patch, commands3.txt. No Rust compiled, no COBOL program run at a database
 
 ## Result
 
@@ -83,12 +85,15 @@ First step (C18, C22, C23, C27, C28, C30 to C36), only checked by javac, a rustf
 3. At the database, run, compiled and Java: `oracle.rs` with hostcut, hostlong, hostlong-ansi, hostlong-method4, refused long-*.
 4. `design/probes/procobol-sqlca/m9.py` as the other probes: output to oci-9.txt, README table; settles PHV-221, the DISPLAY of PHV-222, C24 to C26, C29, C37, C38.
 
-No changed result: a DECIMAL of an SQLDA is rounded at its scale as before (11-14; PHV-228, unsettled).
-Left: C01 to C17, C19 to C21, C24 to C26, C29, C37, C38.
+Changed results: a DECIMAL of an SQLDA whose format has fewer decimals than the number stops with USQ128 (PHV-228); a block rounds COMP-3 and DISPLAY.
+Step 4 is done. Measured and used by step 2 (oci-9, oci-10): a double is sent with 15 digits, half away from zero; a double fetched is not always the nearest; STRING has X'00' right after its text; texts into numbers have their codes.
+Left: C01 to C17, C19 to C21, C24 to C26, C29, PHV-231, and points 6 to 8 of T0911 (last review).
 
 - From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.
 
 ## Notes for others
+
+- USQ128 is taken (DECIMAL of an SQLDA). A client which fetched rows ahead still gives them after COMMIT for a FOR UPDATE cursor (oci-8.txt), against 3-16; nothing ahead is fetched here, so the page holds.
 
 - 2026-12-29 pm: web search for USQ115 to USQ119, FOR 0, P in PICTURE, PST084/096: `~/.cobaltite/patches/batch292/web-search-procobol.md`. FOR 0 processes no rows (Precompilers 21, 9.7), P entry lacks PCB-00209; the rest stays as registered. What T0911 does not take is done here.
 

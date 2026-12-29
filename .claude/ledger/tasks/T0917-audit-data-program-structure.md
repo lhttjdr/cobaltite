@@ -18,13 +18,13 @@ progress: 50
 Method: tasks/T0872-audit-other-areas.md, "How an audit is done". Lists design/open-forms/data-description.txt (about 310 forms) and program-structure.txt (about 330). Forms go off the list when rows name them (design/README.md, "Forms").
 
 ## Cases
-Table design/cases/data-descriptions.tsv (branch, uncommitted), rows DAT-001 to DAT-323: 170 ok, 77 defect, 75 refused, 1 unsettled (DAT-087). Which rows had a test before was not looked for. Programs in apps/cobaltite-cli/tests/data_cases.txt; made by /home/demo/.cobaltite/t0917/gen.py from rows1.py to rows5.py there: change the rows there, not the files.
+Table design/cases/data-descriptions.tsv (branch, uncommitted), rows DAT-001 to DAT-361: 175 ok, 113 defect, 68 refused, 5 unsettled (DAT-054, 087, 088, 151, 326). Rows of review 1: 324 to 361. Which rows had a test before was not looked for. Programs in apps/cobaltite-cli/tests/data_cases.txt; made by /home/demo/.cobaltite/t0917/gen.py from rows1.py to rows6.py there: change the rows there, not the files.
 
 ## Defects
 Seen with the binary of main of 00:53. The diff from it to batch293 (6392beb6e) in semantics, ir and grammars was read: only DAT-302 (`**`, B-AND, B-OR, B-XOR in level 78) is changed by it and stands as ok, by reading. Still to be run on batch293. Pages: Enterprise Developer 2.1 en unless named. S = silent wrong result, F = what the page forbids is executed without a word, V = valid code refused, M = message.
 
 1. **S, BLANK WHEN ZERO with asterisks** (DAT-108; HRLHLHPDF404: the asterisks override). Zero in `PIC **** BLANK WHEN ZERO` shows `[    ]`, page `[****]`; run, compiled, Java. Runtime `edit.rs` (`zero_fill`, `edit_by_symbols`), Cobol.java about 3566.
-2. **S, a pointer without VALUE is not NULL** (DAT-054; HRLHLHPDF40R, the sentence has only the mark ISO2002: weigh it). `IF P = NULL` is false at the start.
+2. **S, SET TO TRUE of a JUSTIFIED item** (DAT-324; HRLHLHPDFC03 places the literal by the rules of VALUE, where JUSTIFIED does not count, HRLHLHPDF40R). `E PIC X(4) JUST`, 88 EE "AB": `SET EE TO TRUE` gives `[  AB]`, page `[AB  ]`, and `IF EE` is false after it. Run, compiled, Java.
 3. **F, with an effect on the result**: MOVE to a CONSTANT item (DAT-273, GUID-7F6B6B3B ED 10.0 ja; CONSTANT at level 02: 274); REDEFINES past other storage (121, HRLHLHPDF40K); level 78 with LENGTH OF a group not complete, gives the full 4 (211), or of a later name (212; both HRLHLHPDF40R); PICTURE of a group is dropped (186, HRLHLHPDF40G); OCCURS 5 TO 2 (199) and DEPENDING ON an item with decimals (200, HRLHLHPDF40F).
 4. **F, the other rules of the pages**, each a check in semantics and a refusal of the three ways:
    - USAGE (HRLHLHPDF40Q): 023, 052, 062, 063, 064, 065, 073, 074, 075. SIGN (HRLHLHPDF40M): 099, 321. JUSTIFIED (HRLHLHPDF40B): 103, 104, 105. BLANK WHEN ZERO: 109.
@@ -33,7 +33,10 @@ Seen with the binary of main of 00:53. The diff from it to batch293 (6392beb6e) 
 5. **V, common code first**: level 78 with LENGTH OF or START OF a qualified or subscripted name does not parse (203, 206, 298, 299; HRLHLHPDF40R); USAGE of a group with nonnumeric items in it (051, HRLHLHPDF40Q); no PICTURE, only VALUE (188, HRLHLHPDF402); an item after a variable table without ODOSLIDE (195, HRLHLHPDF40F), with it only in Java (196); level 88 of COMP-1 (173); SET TO FALSE (166, 167; known in the docs, see T0988); INITIALIZE to VALUE in the Linkage Section (284, HRLHLHPDF90B); ANY LENGTH (260, HRLHLHPDF403).
 6. **V, rarer**: table VALUE FROM (156 to 160); external floating-point (151 to 153, HRLHLHPDF40G); FLOAT-SHORT, FLOAT-LONG (028, 031); RENAMES of a level 66 (130); Thread-Local-Storage (252); LENGTH OF a floating-point literal (303, ED 7.0 en); control literals `C""` (309, VC 12.0 en); USAGE BIT only in run (077, 268).
 7. **M, "the length of X is not known"** where the usage or clause is not supported (067 to 070, 233, 261 to 263, 267, 278 to 281): it has to name the usage.
-8. **S, `analyze --dialect MF` with sources and no project** (not a row): lengths by other rules, S9(1) COMP 2 bytes, page and `layout` 1; right with a cobaltite.toml. The cause was not looked for in batch293.
+8. **Crash, `java` and `check --for java`: RENAMES of a level 77** (DAT-355; HRLHLHPDF40L, MF allows it): panic in `crates/cobaltite-java/src/places.rs:114`, "no entry found for key"; `check --json` gives no JSON. Run and compiled are right.
+9. **V, found by review 1**: numeric VALUE of an edited item (328; corrected by T0916); a table DEPENDING ON in an element of another one, the group as a whole (361; its elements work, 327); NEXT less START OF an item before it (207); a literal N of two bytes in Java (310); ANY LENGTH in an outermost program from 7.0 on (353). "Not yet" rows are defects too: 067 to 070, 269, 270, 277, 311 to 313.
+10. **F, found by review 1**: 329 to 335, 337, 356 to 358. On `MF:VC-2.1`, what later editions added: 338 to 343, 345 to 347, 349 (level 78 with parentheses, SIZE OF, LENGTH OF a literal, EXCLUSIVE OR, AND NOT, DATE-COMPILED; BINARY (n); POINTER-32; POINTER TO; CONSTANT).
+11. **S, `analyze --dialect MF` with sources and no project** (not a row): lengths by other rules, S9(1) COMP 2 bytes, page and `layout` 1; right with a cobaltite.toml. The cause was not looked for in batch293.
 
 ## Time
 - 2026-12-29 08:16 → 2026-12-29 09:05 runtime-engineer (49 min)
@@ -45,6 +48,11 @@ Seen with the binary of main of 00:53. The diff from it to batch293 (6392beb6e) 
 
 ## Result
 Not finished: needs a machine, then a commit. To run: cargo check --tests of cobaltite-cli (warnings); `-p cobaltite-cli --test data_cases`; `-p cobaltite-rules --test design_cases --test every_form --test manual_pages`; precheck. Then program-structure.txt.
+
+For T1061 (wrong results): DAT-324 (new), DAT-355 (new, crash in Java and check); DAT-054 leaves it, it is unsettled and needs a registered point.
+For T1062 (valid, refused): DAT-207, 310, 328 (T0916), 353, 361; 067 to 070, 269, 270, 277, 311, 312, 313.
+For T1063 (forbidden, executed): DAT-329 to 335, 337, 356 to 358; by release (MF:VC-2.1) 338 to 343, 345 to 347, 349.
+For a registered point (no task yet): DAT-054, DAT-088, DAT-151.
 
 ## Review 1 (RETURN)
 
@@ -85,3 +93,7 @@ T0917, first half (DAT-001 to 323): **RETURN**. I read all 77 defect rows, DAT-0
 **Open list**: all 267 forms taken off have a row naming them, and a word check found their keywords in the programs. Only `N DBCS-character-1 ...` rests on a bad row (point 6).
 
 For cases.md: "an item or level 88 declared in a case program and never used: was its check dropped because the result was wrong?"
+
+### Answer to review 1 (2026-12-29 09:22)
+All 17 points done, in rows6.py. 1: 291 without E, 324 new. 2, 3, 4: unsettled; 325 has the settled half of 054. 5: 0001. 6: option `--encoding` in the case file, 310 holds in run and compiled. 7: design page, Decisions. 8: 302 has no program and only `yes` for the interpreter test which exists; its forms are back on the open list until it is run on batch293. 9: defect with `no`. 10 to 13: corrected. 14: 328. 15: 329 to 335, 337. 16: 338 to 352, case option `--dialect MF:VC-2.1`. 17: 326, 354 to 360; Local-Storage in a nested program stands in program-structure.tsv.
+Forms on the open list: 69.
