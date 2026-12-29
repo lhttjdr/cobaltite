@@ -6,6 +6,9 @@
 //! respective data item", and that of what is sent once, before the first (HRLHLHPDFA02; Enterprise COBOL 6.4 Language Reference,
 //! p. 401; ANSI X3.23-1985, VI-103). GnuCOBOL reads a plain item again for each receiver, and finds any other once: measured with cobc 3.2.
 //!
+//! INITIALIZE finds the subscripts and the reference modification of all its operands once, before it sets the first item (ANSI X3.23-1985, IV-18
+//! and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 67 and 352; HRLHLHPDF90B; RM/COBOL 12 Language Reference, PDF pp. 195 and 350).
+//!
 //! A case starts with `=== <id> <dialects>`; `WHN-026a` and `WHN-026b` are two programs of one row. Then: `--- java <words>` where the
 //! translation to Java refuses it with these words, `--- java stops <words>` where it stops as `run` does, in its own words, or `--- java
 //! defect` where Java does something else, not yet as `run`, `--- compiled <words>` where compiling refuses it, and `--- waits <for what>` where it cannot run before that is there. Then the program, without its divisions if it has none, and behind
@@ -344,7 +347,8 @@ fn the_guide() {
     ]
     .map(|page| page.replace('\r', "").split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>());
     assert!(examples[0] == examples[1] && examples[0] == examples[2]);
-    let [program, instead, pairs, each_pair, stops, goes_on] = &examples[0][..] else { panic!("{examples:?}") };
+    // Those of INITIALIZE are in `initialize_in_the_guide_hrlhlhpdf90b`.
+    let [program, instead, pairs, each_pair, _, _, stops, goes_on] = &examples[0][..] else { panic!("{examples:?}") };
     let put = |program: &str, statement: &str, instead: &str| {
         assert_eq!(program.matches(statement).count(), 1);
         program.replace(statement, instead)
@@ -369,6 +373,100 @@ fn the_guide() {
             assert!(!o.status.success() && o.stdout.is_empty() && text(&o.stderr).contains("(URR061 "), "{dialect}, {way}: {}", shown(&o));
         }
     }
+}
+
+/// INITIALIZE in the guide, the same program in the three languages: the result (WHN-249), and the statements instead of it for the result of before,
+/// also with a K for which it stops now, 0 and without a value (WHN-207 to 209, 252 and 258).
+#[test]
+fn initialize_in_the_guide_hrlhlhpdf90b() {
+    let examples = [
+        include_str!("../../../docs/using/move-subscripts.md"),
+        include_str!("../../../docs/zh/using/move-subscripts.md"),
+        include_str!("../../../docs/ja/using/move-subscripts.md"),
+    ]
+    .map(|page| {
+        let page = page.replace('\r', "");
+        let part = page.split("<a id=\"initialize\"></a>").nth(1).unwrap().split("<a id=").next().unwrap().to_string();
+        part.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>()
+    });
+    assert!(examples[0] == examples[1] && examples[0] == examples[2]);
+    let [program, instead] = &examples[0][..] else { panic!("{examples:?}") };
+    let program = program.replace("PROGRAM-ID. RESETS.", "PROGRAM-ID. M.");
+    let statement = "           INITIALIZE K N(K) REPLACING NUMERIC BY 2\n";
+    assert_eq!((program.matches(statement).count(), program.matches("K PIC 9 VALUE 3.").count()), (1, 1));
+    let instead = program.replace(statement, instead);
+    let folder = Folder::new("guide-initialize");
+    for dialect in ["IBM", "ISO:1985", "MF", "RM", "GC"] {
+        let options = ["--dialect".to_string(), dialect.to_string()];
+        let is_left_out = |way: &str, o: &Output| way == "java" && dialect == "RM" && text(&o.stderr).contains("not supported in Java");
+        for (source, shows) in [(&program, if dialect == "GC" { "2 12542\n" } else { "2 13242\n" }), (&instead, "2 12542\n")] {
+            for (way, o) in folder.ways(source, &options) {
+                assert!(is_left_out(way, &o) || o.status.success() && text(&o.stdout) == shows, "{dialect}, {way}: {}", shown(&o));
+            }
+        }
+        for k in ["K PIC 9 VALUE 0.", "K PIC 9."] {
+            let with = |source: &str| source.replace("K PIC 9 VALUE 3.", k);
+            for (way, o) in folder.ways(&with(&program), &options) {
+                assert!(is_left_out(way, &o) || o.status.success() == (dialect == "GC"), "{dialect}, {way}, {k}: {}", shown(&o));
+            }
+            for (way, o) in folder.ways(&with(&instead), &options) {
+                assert!(is_left_out(way, &o) || o.status.success() && text(&o.stdout) == "2 12542\n", "{dialect}, {way}, {k}: {}", shown(&o));
+            }
+        }
+    }
+}
+
+/// WHN-248: `check`, `lint` and the graph say nothing new of `INITIALIZE K C(K)`, and the K which it reads is that of the MOVE before it.
+#[test]
+fn check_and_the_graph_of_initialize_hrlhlhpdf90b() {
+    let folder = Folder::new("initialize-graph");
+    let source = "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 t value \"13542\".\n   02 c pic 9 occurs 5.\n01 k pic 9.\n01 v pic 9 value 2.\n\
+                  procedure division.\nmove 1 to k\ninitialize k c(k) replacing numeric by v\ndisplay k t\ngoback.\n";
+    let project = folder.0.join("project");
+    fs::create_dir_all(project.join("src")).unwrap();
+    fs::write(project.join("cobaltite.toml"), "[project]\nname = \"case\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    fs::write(project.join("src/m.cbl"), source).unwrap();
+    let command = |all: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(all).current_dir(&project).output().unwrap();
+    let o = command(&["check", "--json", "--for", "run,compile,java", "--format", "FREE", "--dialect", "MF", "src/m.cbl"]);
+    let json: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+    assert_eq!(json["diagnostics"].as_array().unwrap().len(), 0, "{json}");
+    assert_eq!(["run", "compile", "java"].map(|way| json["for"][way]["refused"].as_u64().unwrap()), [0, 0, 0], "{json}");
+    let o = command(&["analyze", "--compress", "none", "--project", ".", "-o", "out"]);
+    assert!(o.status.success(), "{}", shown(&o));
+    let graph = fs::read_to_string(project.join("out/graph.ndjson")).unwrap();
+    let edges: Vec<serde_json::Value> = graph.lines().map(|l| serde_json::from_str(l).unwrap()).filter(|e: &serde_json::Value| e["type"] == "relationship").collect();
+    let ends = |label: &str, from: &str, to: &str| {
+        let is = |e: &serde_json::Value, end: &str, id: &str| e[end]["id"].as_str().unwrap().starts_with(id);
+        edges.iter().filter(|e| e["label"] == label && is(e, "start", from) && is(e, "end", to)).map(|e| (e["start"]["id"].clone(), e["end"]["id"].clone())).collect::<Vec<_>>()
+    };
+    let of_move = ends("DEFINES_INTO", "statement:M//#1", "definitions:M/K");
+    let read = ends("REACHES", "definitions:M/K", "statement:M//#2");
+    assert!(of_move.len() == 1 && read.len() == 1 && of_move[0].1 == read[0].0, "{of_move:?} {read:?}");
+}
+
+/// WHN-255: REPLACING NCHAR by an alphanumeric literal is a MOVE of its own for each item, which gets it with a DBCS space (HRLHLHEDBC0Y).
+#[test]
+fn initialize_of_nchar_items_finds_its_subscript_once_hrlhlhedbc0w_hrlhlhedbc0y() {
+    let folder = Folder::new("initialize-nchar");
+    let head = "$set nchar\"2\"\nidentification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 g.\n   02 ge occurs 3.\n      03 a pic 9.\n      03 na pic n(2).\n\
+                01 r redefines g.\n   02 i pic 9.\n01 rx redefines g pic x(15).\nprocedure division.\nmove all \"1\" to rx\ninitialize ge(i) replacing numeric by 2 nchar by \"";
+    let source = [head.as_bytes(), b"\x82\xa0", b"\"\ndisplay rx\ngoback.\n"].concat();
+    fs::write(folder.0.join("m.cbl"), &source).unwrap();
+    let options = [options("MF", None), ["--encoding", "Shift_JIS"].map(String::from).to_vec()].concat();
+    let expected = [&b"2\x82\xa0\x81\x40"[..], b"1111111111\n"].concat();
+    let ran = folder.cobaltite("run", &options);
+    assert!(ran.status.success() && ran.stdout == expected, "{:?} {}", ran.stdout, shown(&ran));
+    match native::options() {
+        Ok(native) => {
+            let made = folder.cobaltite("compile", &[&options[..], native, &["-o".to_string(), "program".to_string()]].concat());
+            assert!(made.status.success(), "{}", shown(&made));
+            let ran = folder.executed(Command::new(folder.0.join("program")));
+            assert!(ran.status.success() && ran.stdout == expected, "{:?} {}", ran.stdout, shown(&ran));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let java = folder.java(&options);
+    assert!(!java.status.success() && text(&java.stderr).contains("DBCS"), "{}", shown(&java));
 }
 
 /// The messages which the guide quotes are those of the cases, whose programs run what the guide says to write too: WHN-298, 173 and 185.

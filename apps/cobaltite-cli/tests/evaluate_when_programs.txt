@@ -2282,6 +2282,1224 @@ move corresponding a to he(i)
 display t
 --- out
 773456
+=== WHN-200 MF IBM ISO:1985 RM
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+01 v pic 9 value 2.
+procedure division.
+initialize ge(i) replacing numeric by v
+display g
+--- out
+223456
+=== WHN-201 MF IBM ISO:1985 RM
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+procedure division.
+initialize ge(1) replacing numeric by n(i)
+display g
+--- out
+333456
+=== WHN-202 MF IBM ISO:1985 RM
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+procedure division.
+initialize ge(i) replacing numeric by 2
+display g
+--- out
+223456
+=== WHN-203 MF IBM ISO:1985 RM
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+procedure division.
+initialize ge(i)
+display g
+--- out
+003456
+=== WHN-204 MF IBM ISO:1985 RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 1.
+01 v pic 9 value 2.
+procedure division.
+initialize k c(k) replacing numeric by v
+display k t
+--- out
+223542
+=== WHN-205 MF IBM ISO:1985 RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 1.
+procedure division.
+initialize k c(k)
+display k t
+--- out
+003542
+=== WHN-206 MF IBM ISO:1985 RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 3.
+procedure division.
+initialize k c(k) replacing numeric by 2
+display k t
+--- out
+213242
+=== WHN-207a MF IBM ISO:1985 RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 0.
+procedure division.
+initialize k c(k) replacing numeric by 2
+display k t
+--- told
+a subscript of C is 0, and has to be from 1 to 5
+=== WHN-207b MF RM
+--- java stops is not a number
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 nn pic 9 value 9.
+01 od value "12345".
+   02 e pic 9 occurs 1 to 5 depending on nn.
+01 kn pic 9.
+procedure division.
+initialize od kn c(kn)
+display t
+--- told
+KN does not have a valid number in it
+=== WHN-208 MF
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 kn pic 9.
+01 v pic 9 value 2.
+procedure division.
+initialize kn c(kn) replacing numeric by v
+display kn t
+--- told
+(error 163, COBRT163
+=== WHN-209 IBM
+--- java stops is not a number
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 kn pic 9.
+01 v pic 9 value 2.
+procedure division.
+initialize kn c(kn) replacing numeric by v
+display kn t
+--- told
+KN does not have a valid number in it
+=== WHN-210 MF IBM ISO:1985 RM
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+01 k pic 9 value 1.
+01 m pic 9 value 9.
+procedure division.
+initialize k m replacing numeric by n(k)
+display k m
+--- out
+33
+=== WHN-211 MF IBM ISO:1985 RM
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+01 k pic 9 value 1.
+01 o1 value "99".
+   02 oa pic 9.
+   02 ob pic 9.
+procedure division.
+initialize k o1 replacing numeric by n(k)
+display k o1
+--- out
+333
+=== WHN-212 MF IBM ISO:1985 RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 1.
+01 v pic 9 value 2.
+procedure division.
+initialize c(k) k replacing numeric by v
+display k t
+--- out
+223542
+=== WHN-213a MF IBM ISO:1985 RM
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+01 v pic 9 value 2.
+01 j pic 9 value 2.
+procedure division.
+initialize ge(j) replacing numeric by v
+display g
+--- out
+122256
+=== WHN-213b MF IBM ISO:1985 RM
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+01 j pic 9 value 2.
+procedure division.
+initialize ge(j) replacing numeric by n(j)
+display g
+--- out
+124456
+=== WHN-214a ISO:1985 RM
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+procedure division.
+initialize ge(2) replacing numeric by a(2)
+display g
+--- out
+123356
+=== WHN-214b MF IBM
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+procedure division.
+initialize ge(2) replacing numeric by a(2)
+display g
+--- told
+(URR061 
+--- unguaranteed URR061
+123356
+=== WHN-215 MF IBM ISO:1985 RM
+01 e value "123456789".
+   02 e1 occurs 3.
+      03 ee pic 9 occurs 3.
+01 i2 pic 9 value 1.
+01 j2 pic 9 value 3.
+01 v pic 9 value 2.
+procedure division.
+initialize i2 j2 ee(i2 j2) replacing numeric by v
+display e
+--- out
+122456789
+=== WHN-216 MF IBM ISO:1985 RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 1.
+01 v pic 9 value 2.
+procedure division.
+initialize k c(k + 1) replacing numeric by v
+display k t
+--- out
+212542
+=== WHN-217 MF IBM ISO:1985 RM
+01 s pic x(5) value "13542".
+01 k pic 9 value 1.
+procedure division.
+initialize k s(k:2)
+display k s
+--- out
+0  542
+=== WHN-218 MF IBM ISO:1985 RM
+01 x pic x(7) value "2abcdef".
+01 xr redefines x.
+   02 p pic 9.
+procedure division.
+initialize x(p:3)
+display x
+--- out
+2   def
+=== WHN-219 MF IBM ISO:1985
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 3.
+01 v pic 9 value 2.
+procedure division.
+initialize k c(function max(k 2)) replacing numeric by v
+display k t
+--- out
+213242
+=== WHN-220 MF IBM
+01 x pic x value "3".
+01 t value "13542".
+   02 c pic 9 occurs 5.
+procedure division.
+initialize x c(function numval(x))
+display "[" x "]" t
+--- out
+[ ]13042
+=== WHN-221 MF RM
+01 k pic 9(19) value 3.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 v pic 9 value 2.
+procedure division.
+initialize k c(k) replacing numeric by v
+display t
+--- out
+13242
+=== WHN-222 MF ISO:1985
+01 k pic 9p value 30.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 v pic 9 value 2.
+procedure division.
+initialize k c(k / 10) replacing numeric by v
+display t
+--- out
+13242
+=== WHN-223a MF
+01 f value "21135566".
+   02 fe occurs 2.
+      03 fi occurs 2.
+         04 filler pic x.
+         04 fa pic 9.
+01 fr redefines f.
+   02 filler pic xx.
+   02 i pic 9.
+procedure division.
+initialize fe(i)
+display f
+--- out
+20205566
+=== WHN-223b MF
+--- java initialize fe(l)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f value "21135566".
+   02 fe occurs 2.
+      03 fi occurs 2.
+         04 filler pic x.
+         04 fa pic 9.
+01 fr redefines f.
+   02 filler pic xx.
+   02 i pic 9.
+procedure division.
+call "S" using f i
+display f
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 f.
+   02 fe occurs 2.
+      03 fi occurs 2.
+         04 filler pic x.
+         04 fa pic 9.
+01 l pic 9.
+procedure division using f l.
+initialize fe(l)
+goback.
+end program S.
+--- out
+20205566
+=== WHN-224 MF
+--- java INITIALIZE with an item after BY of a table whose first element FASTINIT copies to the others
+01 f value "21135566".
+   02 fe occurs 2.
+      03 fi occurs 2.
+         04 filler pic x.
+         04 fa pic 9.
+01 fr redefines f.
+   02 filler pic xx.
+   02 i pic 9.
+01 v pic 9 value 7.
+procedure division.
+initialize fe(i) replacing numeric by v
+display f
+--- out
+27275566
+=== WHN-225 MF
+$set nop64
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 pt pointer.
+01 r redefines g.
+   02 i pic 9.
+01 q pointer.
+01 k pic 9.
+01 x1 pic x.
+procedure division.
+initialize g move 1 to i set q to address of x1
+initialize ge(i) replacing numeric by 3 data-pointer by q
+perform varying k from 1 by 1 until k > 3
+    if pt(k) = null display "n" with no advancing else display "s" with no advancing end-if
+end-perform
+display a(1) a(2) a(3)
+--- out
+snn300
+=== WHN-226 MF
+01 pp.
+   02 p pointer occurs 3.
+01 q pointer.
+01 x1 pic x.
+01 x2 pic x.
+01 k pic 9 value 1.
+procedure division.
+set p(1) to address of x1 set p(2) to null set p(3) to address of x2
+initialize k q replacing numeric by 3 data-pointer by p(k)
+if q = address of x1 display "one" end-if
+if q = address of x2 display "three" end-if
+--- out
+one
+=== WHN-227 MF
+01 pp.
+   02 p pointer occurs 3.
+01 q pointer.
+01 x1 pic x.
+01 x2 pic x.
+01 k pic 9 value 1.
+procedure division.
+set p(1) p(2) p(3) q to address of x1
+initialize q k p(k + 1)
+if p(1) = null display "1 null" end-if
+if p(2) = null display "2 null" end-if
+if p(3) = null display "3 null" end-if
+--- out
+2 null
+=== WHN-228 MF
+$set nop64
+identification division.
+program-id. M.
+class-control.
+    ch is class "chararry".
+data division.
+working-storage section.
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 o usage object reference.
+01 r redefines g.
+   02 i pic 9.
+01 n usage object reference.
+01 k pic 9.
+procedure division.
+set o(1) to ch set o(2) to ch set o(3) to ch set n to nil
+move 1 to a(1) a(2) a(3)
+initialize ge(i) replacing numeric by 3 object-reference by n
+perform varying k from 1 by 1 until k > 3
+    if o(k) = null display "n" with no advancing else display "s" with no advancing end-if
+end-perform
+display a(1) a(2) a(3)
+goback.
+--- out
+nss311
+=== WHN-229 MF
+--- compiled has USAGE BIT
+--- java USAGE BIT
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 1(8) usage bit.
+01 r redefines g.
+   02 i pic 9.
+01 bs.
+   02 bb pic 1(8) usage bit occurs 3.
+01 v pic 9 value 2.
+procedure division.
+move 7 to a(1) a(2) a(3) move b"11111111" to b(1) b(2) b(3)
+move 2 to i
+initialize ge(i - 1)
+display a(1) a(2) a(3) " " b(1) " " b(2) " " b(3)
+--- out
+077 00000000 11111111 11111111
+=== WHN-230a MF
+--- compiled has USAGE BIT
+--- java USAGE BIT
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 1(8) usage bit.
+01 r redefines g.
+   02 i pic 9.
+01 bs.
+   02 bb pic 1(8) usage bit occurs 3.
+01 v pic 9 value 2.
+procedure division.
+move 7 to a(1) a(2) a(3) move b"11111111" to b(1) b(2) b(3)
+move 1 to i
+initialize ge(i) replacing numeric by 2 boolean by b"00000000"
+display a(1) a(2) a(3) " " b(1) " " b(2) " " b(3)
+--- out
+277 00000000 11111111 11111111
+=== WHN-230b MF
+--- compiled has USAGE BIT
+--- java USAGE BIT
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 1(8) usage bit.
+01 r redefines g.
+   02 i pic 9.
+01 bs.
+   02 bb pic 1(8) usage bit occurs 3.
+01 v pic 9 value 2.
+procedure division.
+move 7 to a(1) a(2) a(3) move b"11111111" to b(1) b(2) b(3)
+move 1 to i
+move b"00000000" to bb(2)
+initialize ge(i) replacing numeric by v boolean by bb(2)
+display a(1) a(2) a(3) " " b(1) " " b(2) " " b(3)
+--- out
+277 00000000 11111111 11111111
+=== WHN-231 MF
+--- compiled M with the directive COMP without a value
+--- java the directive COMP
+$set comp
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9(4) comp.
+01 r redefines g.
+   02 i pic 9.
+procedure division.
+move 1 to a(1) a(2) a(3) b(1) b(2) b(3)
+initialize ge(i) replacing numeric by 2
+display a(1) b(1) a(2) b(2) a(3) b(3)
+--- out
+200021000110001
+=== WHN-232 MF IBM ISO:1985
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 y pic 9.
+01 x pic 9 value 2.
+01 v pic 9 value 2.
+procedure division.
+call "S" using g x v
+display g x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 l pic 9.
+01 w pic 9.
+procedure division using g l w.
+initialize ge(l) replacing numeric by w
+goback.
+end program S.
+--- out
+1222562
+=== WHN-233 MF IBM ISO:1985
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 y pic 9.
+01 x pic 9 value 2.
+01 v pic 9 value 2.
+procedure division.
+call "S" using g y v
+display g x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 l pic 9.
+01 w pic 9.
+procedure division using g l w.
+initialize ge(l) replacing numeric by w
+goback.
+end program S.
+--- out
+2234562
+=== WHN-234 MF IBM ISO:1985
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 y pic 9.
+01 x pic 9 value 2.
+01 v pic 9 value 2.
+procedure division.
+call "S" using g v
+display g x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 l pic 9 value 3.
+linkage section.
+01 g.
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 w pic 9.
+procedure division using g w.
+initialize ge(l) replacing numeric by w
+goback.
+end program S.
+--- out
+1234222
+=== WHN-235 MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 3.
+01 v pic 9 value 2.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division using t.
+initialize i c(i) replacing numeric by v
+display i t
+goback.
+--- input
+format = 1
+[[parameters]]
+name = 'T'
+value = '13542'
+--- out
+213242
+=== WHN-236a MF IBM ISO:1985
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 3.
+01 v pic 9 value 2.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division using t.
+initialize i c(i) replacing numeric by v
+display i t
+goback.
+--- told
+T is used, but the program was called without it
+=== WHN-236b MF IBM ISO:1985
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 v pic 9 value 2.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+linkage section.
+01 z pic 9.
+procedure division using z.
+initialize i c(i) z replacing numeric by v
+display i t
+goback.
+--- told
+Z is used, but the program was called without it
+=== WHN-237a MF:VC-2.3-U2 RM
+--- java initialize k c(k) gg replacing numeric by 2
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 4.
+01 gg value "12345".
+   02 e pic 9 occurs 1 to 5 depending on k.
+procedure division.
+initialize k c(k) gg replacing numeric by 2
+move 5 to k
+display t " " gg
+--- out
+13522 22345
+=== WHN-237b MF
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 4.
+01 gg value "12345".
+   02 e pic 9 occurs 1 to 5 depending on k.
+procedure division.
+initialize k c(k) gg replacing numeric by 2
+move 5 to k
+display t " " gg
+--- out
+13522 22222
+=== WHN-238 MF IBM ISO:1985 RM
+01 w value "1455455".
+   02 i pic 9.
+   02 r occurs 2.
+      03 l pic 9.
+      03 e pic 9 occurs 2.
+01 v pic 9 value 2.
+procedure division.
+initialize i r(i) replacing numeric by v
+display w
+--- out
+2222455
+=== WHN-239 MF IBM ISO:1985 RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 2.
+procedure division.
+initialize k c(k) replacing numeric by c(3)
+display k t
+--- out
+515542
+=== WHN-240a ISO:1985 RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 3.
+procedure division.
+initialize k c(k) replacing numeric by c(3)
+display k t
+--- out
+513542
+=== WHN-240b MF IBM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 3.
+procedure division.
+initialize k c(k) replacing numeric by c(3)
+display k t
+--- told
+(URR061 
+--- unguaranteed URR061
+513542
+=== WHN-241a GC
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+01 v pic 9 value 2.
+procedure division.
+initialize ge(i) replacing numeric by v
+display g
+--- out
+223256
+=== WHN-241b GC
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+procedure division.
+initialize ge(1) replacing numeric by n(i)
+display g
+--- out
+353456
+=== WHN-241c GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 1.
+01 v pic 9 value 2.
+procedure division.
+initialize k c(k) replacing numeric by v
+display k t
+--- out
+212542
+=== WHN-241d GC
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+01 k pic 9 value 1.
+01 m pic 9 value 9.
+procedure division.
+initialize k m replacing numeric by n(k)
+display k m
+--- out
+35
+=== WHN-241e GC
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+procedure division.
+initialize ge(i)
+display g
+--- out
+003456
+=== WHN-242 GC
+--- waits INITIALIZE of GnuCOBOL which finds the subscript again for each item
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+procedure division.
+initialize ge(i) replacing numeric by 2
+display g
+--- out
+223256
+=== WHN-243 MF IBM ISO:1985 RM
+01 gg.
+   02 gk pic 9.
+   02 gm pic 9.
+01 tx value "abcde".
+   02 cx pic x occurs 5.
+procedure division.
+initialize gg replacing numeric by 0 alphanumeric by cx(gk)
+display gg
+--- out
+00
+=== WHN-244a MF IBM
+01 z.
+   02 zg occurs 3.
+      03 ze pic z9.
+01 k pic 9 value 1.
+procedure division.
+move spaces to z
+initialize ze(k) replacing numeric-edited by 5
+display "[" z "]"
+--- out
+[ 5    ]
+=== WHN-244b MF IBM GC
+01 z.
+   02 zg occurs 3.
+      03 ze pic z9.
+01 k pic 9 value 2.
+procedure division.
+move spaces to z
+initialize ze(k)
+display "[" z "]"
+--- out
+[   0  ]
+=== WHN-244c MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z value spaces.
+   02 yg occurs 3.
+      03 ye pic z9.
+01 k pic 9 value 3.
+procedure division.
+call "S" using z k
+display "[" z "]"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 z.
+   02 zg occurs 3.
+      03 ze pic z9.
+01 l pic 9.
+procedure division using z l.
+initialize ze(1) replacing numeric-edited by 5
+initialize ze(l)
+goback.
+end program S.
+--- out
+[ 5   0]
+=== WHN-244d MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z global value spaces.
+   02 zg occurs 3.
+      03 ze pic z9.
+01 k global pic 9 value 3.
+procedure division.
+call "S"
+display "[" z "]"
+goback.
+identification division.
+program-id. S.
+procedure division.
+initialize ze(1) replacing numeric-edited by 5
+initialize ze(k)
+goback.
+end program S.
+end program M.
+--- out
+[ 5   0]
+=== WHN-244e MF IBM
+01 z.
+   02 zg occurs 2.
+      03 zh occurs 3.
+         04 ze pic z9.
+01 k pic 9 value 1.
+01 j pic 9 value 2.
+procedure division.
+move spaces to z
+initialize ze(k j) replacing numeric-edited by 5
+initialize ze(j k)
+display "[" z "]"
+--- out
+[   5   0    ]
+=== WHN-245a MF IBM ISO:1985
+01 q value "111111".
+   02 qg occurs 3.
+      03 qh.
+         04 qa pic 9.
+         04 qb pic 9.
+01 k pic 9 value 2.
+procedure division.
+initialize qh(k) replacing numeric by 7
+display q
+--- out
+117711
+=== WHN-245b MF IBM ISO:1985
+01 q value "11111111".
+   02 qg occurs 2.
+      03 qa pic 9.
+      03 qb pic 9 occurs 3.
+01 k pic 9 value 2.
+procedure division.
+initialize qg(k) replacing numeric by 7
+display q
+--- out
+11117777
+=== WHN-246a MF IBM ISO:1985
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 3.
+procedure division.
+initialize c(k) replacing numeric by 2
+display t
+--- out
+13242
+=== WHN-246b MF IBM ISO:1985
+--- java INITIALIZE BR REPLACING, as it has OCCURS or REDEFINES
+01 q value "1111".
+   02 qg occurs 2.
+      03 b pic 99.
+      03 br redefines b pic xx.
+01 k pic 9 value 2.
+procedure division.
+initialize br(k) replacing alphanumeric by "z"
+display q
+--- out
+11z 
+=== WHN-247 MF
+--- java initialize ge(i) numeric to value
+01 g.
+   02 ge occurs 3.
+      03 a pic 9 value 3.
+      03 b pic x.
+01 r redefines g.
+   02 i pic 9.
+01 z pic x value "z".
+procedure division.
+move "1b2c3d" to g
+initialize ge(i) numeric to value replacing alphanumeric by z
+display g
+--- out
+3z2c3d
+=== WHN-249a MF IBM ISO:1985 RM
+01 k pic 9 value 3.
+01 all-n value "13542".
+   02 n pic 9 occurs 5.
+procedure division.
+initialize k n(k) replacing numeric by 2
+display k " " all-n
+--- out
+2 13242
+=== WHN-249b GC
+01 k pic 9 value 3.
+01 all-n value "13542".
+   02 n pic 9 occurs 5.
+procedure division.
+initialize k n(k) replacing numeric by 2
+display k " " all-n
+--- out
+2 12542
+=== WHN-249c MF IBM ISO:1985 RM GC
+01 k pic 9 value 3.
+01 all-n value "13542".
+   02 n pic 9 occurs 5.
+procedure division.
+initialize k replacing numeric by 2
+initialize n(k) replacing numeric by 2
+display k " " all-n
+--- out
+2 12542
+=== WHN-250 MF IBM ISO:1985 RM
+01 kn pic 9.
+01 tx value "abcde".
+   02 cx pic x occurs 5.
+procedure division.
+initialize kn cx(kn) replacing numeric by 3
+display kn tx
+--- out
+3abcde
+=== WHN-251 MF IBM
+--- java CALL with OMITTED or NULL
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value "12".
+   02 a pic 9.
+   02 b pic 9.
+procedure division.
+call "S" using g omitted
+display g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 tx value "abcde".
+   02 cx pic x occurs 5.
+linkage section.
+01 g.
+   02 a pic 9.
+   02 b pic 9.
+01 lk pic 9.
+procedure division using g lk.
+initialize g replacing numeric by 7 alphanumeric by cx(lk)
+goback.
+end program S.
+--- out
+77
+=== WHN-252a ISO:1985
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 kn pic 9.
+01 v pic 9 value 2.
+procedure division.
+initialize kn c(kn) replacing numeric by v
+display kn t
+--- told
+a subscript of C is 0, and has to be from 1 to 5
+=== WHN-252b RM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 kn pic 9.
+01 v pic 9 value 2.
+procedure division.
+initialize kn c(kn) replacing numeric by v
+display kn t
+--- told
+KN does not have a valid number in it
+=== WHN-253 MF
+01 k pic 9 value 1.
+01 xs value "abcde".
+   02 xe pic x occurs 5.
+01 q pointer.
+procedure division.
+initialize k q replacing numeric by 3 data-pointer by address of xe(k)
+if q = address of xe(1) display "one" end-if
+if q = address of xe(3) display "three" end-if
+--- out
+one
+=== WHN-254 MF
+identification division.
+program-id. M.
+class-control.
+    ch is class "chararry".
+data division.
+working-storage section.
+01 oo.
+   02 o usage object reference occurs 3.
+01 n usage object reference.
+01 k pic 9 value 1.
+procedure division.
+set o(1) to ch set o(2) to nil set o(3) to nil set n to nil
+initialize k n replacing numeric by 3 object-reference by o(k)
+if n = null display "null" else display "one" end-if
+goback.
+--- out
+one
+=== WHN-256 MF IBM ISO:1985 RM
+01 s pic x(5) value "13542".
+01 k pic 9 value 3.
+procedure division.
+initialize k s(1:k)
+display k s
+--- out
+0   42
+=== WHN-257a MF IBM ISO:1985 RM
+01 s pic x(5) value "13542".
+01 k pic 9 value 0.
+procedure division.
+initialize k s(1:k)
+display k s
+--- told
+(1:0) is not within its 5 characters
+=== WHN-257b MF IBM ISO:1985 RM
+01 s pic x(5) value "13542".
+01 k pic 9 value 0.
+procedure division.
+initialize s(1:k)
+display k s
+--- told
+(1:0) is not within its 5 characters
+=== WHN-258a MF IBM ISO:1985 RM GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 k pic 9 value 0.
+01 v pic 9 value 2.
+procedure division.
+initialize k replacing numeric by v
+initialize c(k) replacing numeric by v
+display k t
+--- out
+212542
+=== WHN-258b MF IBM ISO:1985 RM GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 kn pic 9.
+01 v pic 9 value 2.
+procedure division.
+initialize kn replacing numeric by v
+initialize c(kn) replacing numeric by v
+display kn t
+--- out
+212542
+=== WHN-258c MF IBM ISO:1985 RM GC
+01 g value "123456".
+   02 ge occurs 3.
+      03 a pic 9.
+      03 b pic 9.
+01 r redefines g.
+   02 i pic 9.
+01 v pic 9 value 2.
+procedure division.
+initialize a(i) replacing numeric by v
+initialize b(i) replacing numeric by v
+display g
+--- out
+223256
+=== WHN-259a MF
+--- compiled has USAGE BIT
+--- java USAGE BIT
+01 g.
+   02 ge occurs 3.
+      03 b1 pic 1(8) usage bit.
+      03 b2 pic 1(8) usage bit.
+01 r redefines g.
+   02 i pic x comp-x.
+procedure division.
+move b"11111111" to b1(1) b1(2) b1(3) b2(1) b2(2) b2(3) move 1 to i
+initialize ge(i)
+display b1(1) " " b2(1) " " b1(2) " " b2(2) " " b1(3) " " b2(3)
+--- out
+00000000 00000000 11111111 11111111 11111111 11111111
+=== WHN-259b MF
+--- compiled has USAGE BIT
+--- java USAGE BIT
+01 g.
+   02 ge occurs 3.
+      03 b1 pic 1(8) usage bit.
+      03 b2 pic 1(8) usage bit.
+01 r redefines g.
+   02 i pic x comp-x.
+procedure division.
+move b"11111111" to b1(1) b1(2) b1(3) b2(1) b2(2) b2(3) move 1 to i
+initialize ge(i) replacing boolean by b"00000010"
+display b1(1) " " b2(1) " " b1(2) " " b2(2) " " b1(3) " " b2(3)
+--- out
+00000010 00000010 11111111 11111111 11111111 11111111
+=== WHN-260 MF
+$set nop64
+01 g.
+   02 ge occurs 3.
+      03 p1 pointer.
+      03 p2 pointer.
+01 r redefines g.
+   02 i pic x comp-x.
+01 q pointer.
+01 k pic 9.
+01 x pic x.
+procedure division.
+perform varying k from 1 by 1 until k > 3 set p1(k) p2(k) to address of x end-perform
+move 1 to i set q to null
+initialize ge(i) replacing data-pointer by q
+perform varying k from 1 by 1 until k > 3
+    if p1(k) = null display "n" with no advancing else display "s" with no advancing end-if
+    if p2(k) = null display "n" with no advancing else display "s" with no advancing end-if
+end-perform
+display "."
+--- out
+nnssss.
+=== WHN-261 MF
+01 f value "2a1b3c4d5e6f".
+   02 fe occurs 2.
+      03 fi occurs 3.
+         04 filler pic x.
+         04 fa pic x.
+01 fr redefines f.
+   02 filler pic xx.
+   02 i pic 9.
+procedure division.
+initialize fe(i)
+display f
+--- out
+2 2 2 4d5e6f
+=== WHN-262 MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 5.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 he occurs 5.
+      03 x pic 9.
+procedure division using p.
+initialize i x of he(i) replacing numeric by 1
+display i
+goback.
+--- input
+format = 1
+parm = '13'
+--- told
+but the program was called with something of 4 bytes
 === WHN-270a MF IBM GC
 01 k pic 9 value 0.
 linkage section.

@@ -169,11 +169,12 @@ impl<'a> Translator<'a> {
 
     /// Whether the statement can keep numbers.
     fn holds(s: &Rc<Tree>) -> bool {
-        matches!(s.name().unwrap_or_default(), "moveStatement" | "stringStatement" | "unstringStatement" | "inspectStatement" | "addStatement" | "subtractStatement")
+        matches!(s.name().unwrap_or_default(), "moveStatement" | "stringStatement" | "unstringStatement" | "inspectStatement" | "addStatement" | "subtractStatement" | "initializeStatement")
     }
 
     /// Before the part `n` of a statement: the looks at its places. Where one of them needs what the part keeps, that is declared first
-    /// ([`known`]).
+    /// ([`known`]). All those of INITIALIZE stand behind what it keeps, without
+    /// asking for each of its operations, which can be 100000.
     pub(crate) fn begin_part(&mut self, s: &Rc<Tree>, n: usize, part: &[&'a Operation], ends: Vec<&'a End>) -> Result<()> {
         let (held, all_others): (Vec<_>, Vec<_>) = written(part).into_iter().partition(|o| Self::holds(s) && is_number_held(o));
         // Each of the others can have its looks before itself: here stand those of the first one.
@@ -190,7 +191,8 @@ impl<'a> Translator<'a> {
             places.iter().any(|p| known(s, &all, number, Which::Sent, p, Look::Place) == Known::Filled)
         };
         // A later part always stands where its places are known.
-        if n == 0 && (held.is_empty() || !all_others.iter().any(|o| is_filled(o))) {
+        let is_initialize = s.is_node_named("initializeStatement");
+        if n == 0 && (held.is_empty() || !is_initialize && !all_others.iter().any(|o| is_filled(o))) {
             self.looks_before(s, &Looks { operations: [held, rest].concat(), ends })?;
         } else {
             self.looks_before(s, &Looks { operations: held, ends: Vec::new() })?;
@@ -263,7 +265,7 @@ impl<'a> Translator<'a> {
                 };
                 (value.kind.name().to_string(), value.code)
             }
-            Expression::Item(p) if s.is_node_named("moveStatement") => match number_of(p).map(storage) {
+            Expression::Item(p) if s.is_node_named("moveStatement") || s.is_node_named("initializeStatement") => match number_of(p).map(storage) {
                 // The digits which its field has, in the type which the variable has as an item of this kind.
                 Some(n) => {
                     let Some((kind, _)) = self.field_type_of(&n, to) else { return self.no(format!("the PICTURE of {}", p.name)) };

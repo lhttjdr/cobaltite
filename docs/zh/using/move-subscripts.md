@@ -1,8 +1,8 @@
-# `MOVE` 改变自己的下标时
+# `MOVE` 或 `INITIALIZE` 改变自己的下标时
 
 本文是英文版 [`docs/using/move-subscripts.md`](../../using/move-subscripts.md) 的翻译，以英文版为准。
 
-程序在向多个数据项 `MOVE` 之后，或在带 `CORRESPONDING` 的 `MOVE`、`ADD`、`SUBTRACT` 之后，结果与旧版 Cobaltite 不同，或在该处停止时，应该知道什么。
+程序在向多个数据项 `MOVE` 之后，或在带 `CORRESPONDING` 的 `MOVE`、`ADD`、`SUBTRACT` 之后，或在 `INITIALIZE` 之后，结果与旧版 Cobaltite 不同，或在该处停止时，应该知道什么。
 
 相关：[`STRING`、`UNSTRING` 和 `INSPECT`](string-subscripts.md) · [共用存储的操作数](overlapping-operands.md) · [其他不同的结果](other-results.md) · [文档目录](../README.md#文档目录)
 
@@ -10,11 +10,12 @@
 
 ## 哪些程序受影响
 
-只有 `MOVE` 自己改变了决定发送项位置的内容或发送项本身，并且其后还有另一种类的接收项时才受影响：
+`MOVE` 自己改变了决定发送项位置的内容或发送项本身，并且其后还有另一种类的接收项时，受影响：
 
 - `MOVE N(I) TO I SHOWN`，其中 `I` 是数字项，`SHOWN` 是组、编辑项或国家字符项。
 - Micro Focus 使用 `TRUNC"ACU"` 时，还有 `MOVE A TO B N(B)`，其中 `B` 是 `COMP-5`：`N(B)` 用新的 `B` 确定。
 - 带 `CORRESPONDING` 的 `MOVE`、`ADD` 或 `SUBTRACT`，其第一对改变了某个组的下标：见[下文](#corresponding)。
+- 改变自己操作数下标的 `INITIALIZE`：见[下文](#initialize)。
 
 | 方言 | 发送项 | 来源 |
 | --- | --- | --- |
@@ -90,6 +91,51 @@
            MOVE FIRST-N OF NEW-ONES TO FIRST-N OF PLACE-OF(I)
            MOVE SECOND-N OF NEW-ONES TO SECOND-N OF PLACE-OF(I)
 ```
+
+<a id="initialize"></a>
+## `INITIALIZE`
+
+**`INITIALIZE` 在设置第一个项之前，一次性求出所有操作数的下标和引用修改（`MF`、`IBM`、`ISO:1985`、`RM`）。** 旧版 Cobaltite 对后面的项会重新求值。`GC` 不变。
+
+- 来源：X3.23-1985 IV-18 和 VI-93；Enterprise COBOL 6.4 Language Reference 第 67、352 页；RM/COBOL 12 Language Reference PDF 第 195、350 页；Micro Focus 为 HRLHLHPDF90B。该页没有说明 `BY` 后面的项，因此以标准为准。
+- `BY` 后面的项的内容仍是轮到每个项时的内容，只有它的位置是一次求出的。
+
+受影响的是自己改变了某个项或 `BY` 后面的项的下标、位置或长度的语句：
+
+| 语句 | 以前 | 现在 |
+| --- | --- | --- |
+| `INITIALIZE K N(K)`：多个项，其中一个是后面某项的下标 | 新的 `K` 所指的 `N` | 语句执行前的 `K` 所指的 `N` |
+| `INITIALIZE G(I) REPLACING NUMERIC BY V`，其中 `I` 位于 `G(I)` 的存储中；`BY V(I)` 也一样 | 第一次改变之后的项属于另一个表元素 | 全部属于同一个表元素 |
+| `MF`：这样的组含有位数据项、指针或对象引用，或使用 `FASTINIT` | 同上，或运行停止 | 全部属于同一个表元素 |
+| 以上任何一种，只有新的下标无效 | 运行停止 | 可以运行 |
+| 以上任何一种，会用到语句执行前的下标而它无效：为 0、超出表、超出过短参数的末尾，或该项还没有数值（在 `ISO:1985` 中即为 0） | 用新的下标运行 | **运行停止**在这条 `INITIALIZE` |
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RESETS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  K PIC 9 VALUE 3.
+       01  ALL-N VALUE "13542".
+           05  N PIC 9 OCCURS 5 TIMES.
+       PROCEDURE DIVISION.
+           INITIALIZE K N(K) REPLACING NUMERIC BY 2
+           DISPLAY K " " ALL-N
+           GOBACK.
+```
+
+`IBM`、`ISO:1985`、`MF` 和 `RM` 显示 `2 13242`：设置的是 `N(3)`。旧版与 `GC` 一样显示 `2 12542`。
+
+要得到以前的结果，请为每个项各写一条 `INITIALIZE`。用下面的语句代替上面的 `INITIALIZE`，所有方言都显示 `2 12542`，即使 `K` 之前为 0 或没有值：
+
+```cobol
+           INITIALIZE K REPLACING NUMERIC BY 2
+           INITIALIZE N(K) REPLACING NUMERIC BY 2
+```
+
+- 同一个组内也是如此：先写 `INITIALIZE A(I) REPLACING NUMERIC BY V`，再写 `INITIALIZE B(I) REPLACING NUMERIC BY V`。
+- 使用 Micro Focus 的 `FASTINIT` 时，现在只改变语句执行前所指的那个表元素。以前的结果改变了两个元素的各一部分，没有替代写法。
+- 有两处错误的语句现在可能报告另一处：没有有效数值的下标先于超出范围的出现次数报告。
 
 <a id="what-stops-now"></a>
 ## 现在会停止的程序

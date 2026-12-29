@@ -739,7 +739,8 @@ impl<'a> Translator<'a> {
     /// division comes after its divisor is known not to be zero.
     pub(crate) fn turns_of(&self, s: &Rc<Tree>) -> Vec<Turn<'a>> {
         let mut out: Vec<Turn<'a>> = Vec::new();
-        if !has_own_looks(s) || !self.can_look() {
+        // INITIALIZE holds what an earlier one of several receivers can change, and with GnuCOBOL has one receiver in each operation.
+        if !has_own_looks(s) || s.is_node_named("initializeStatement") || !self.can_look() {
             return out;
         }
         let all = self.operations(s);

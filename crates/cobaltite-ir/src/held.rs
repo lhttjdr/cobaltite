@@ -86,6 +86,67 @@ pub(crate) struct Sender {
     held: Place,
 }
 
+/// The subscripts, starts and lengths which an INITIALIZE finds once, and what it changes, in the order of its operations.
+#[derive(Debug, Default)]
+pub(crate) struct Found {
+    changed: Vec<Place>,
+    /// Each with the number of the places in `changed` which come before its last use.
+    all: Vec<(Expression, usize)>,
+}
+
+/// Those of them which are held, before and after that.
+pub(crate) struct NowHeld(Vec<(Expression, Expression)>);
+
+/// The numbers of the subscripts and of the reference modification of a place, but for constants.
+fn numbers_of(p: &mut Place) -> impl Iterator<Item = &mut Expression> {
+    let part = p.part.iter_mut().flat_map(|p| std::iter::once(&mut p.start).chain(&mut p.length));
+    p.subscripts.iter_mut().map(|s| &mut s.value).chain(part).filter(|e| !matches!(e, Expression::Number(_)))
+}
+
+/// Whether two numbers are written alike.
+fn is_same(a: &Expression, b: &Expression) -> bool {
+    let is_plain = |p: &Place| p.subscripts.is_empty() && p.cut.is_none() && p.slides.is_none() && p.part.is_none();
+    match (a, b) {
+        // An INITIALIZE can have 100000 items with the same subscript.
+        (Expression::Item(p), Expression::Item(q)) if is_plain(p) && is_plain(q) => (p.area, p.address, p.size, p.item, &p.kind) == (q.area, q.address, q.size, q.item, &q.kind),
+        (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b) && format!("{a:?}") == format!("{b:?}"),
+    }
+}
+
+impl Found {
+    /// A place which is found now.
+    pub(crate) fn uses(&mut self, p: &Place) {
+        for e in numbers_of(&mut p.clone()) {
+            match self.all.iter_mut().find(|(of, _)| is_same(of, e)) {
+                Some((_, last)) => *last = self.changed.len(),
+                None => self.all.push((e.clone(), self.changed.len())),
+            }
+        }
+    }
+
+    /// A receiver: it is found, and then changed. `item`: the one which it belongs to.
+    pub(crate) fn changes(&mut self, p: &Place, item: Option<cobaltite_semantics::ItemId>) {
+        self.uses(p);
+        self.changed.push(Place { item, ..p.clone() });
+    }
+
+    /// The first item which one of the numbers uses after it was changed.
+    pub(crate) fn found_again(&self) -> Option<Place> {
+        self.all.iter().find_map(|(e, last)| of_expression(e).into_iter().find(|u| self.changed[..*last].iter().any(|c| can_share(u, c))))
+    }
+}
+
+impl NowHeld {
+    /// Lets a place use what is held.
+    pub(crate) fn give(&self, p: &mut Place) {
+        for e in numbers_of(p) {
+            if let Some((_, now)) = self.0.iter().find(|(then, _)| is_same(then, e)) {
+                *e = now.clone();
+            }
+        }
+    }
+}
+
 /// The item of a table with the subscript ALL, as long as all its occurrences: `checks.rs` has only the first one.
 fn all_of(e: &Every) -> Place {
     let more: usize = e.tables.iter().map(|t| t.stride * (t.max.max(1) as usize - 1)).sum();
@@ -348,7 +409,7 @@ impl Lowerer<'_> {
 
     /// The check of the operands (`check_shared`) looks where they are, so it comes after what is held for that, which changes no
     /// item of the program. Called before the first operation of the statement that does.
-    fn check_after_held(&mut self) {
+    pub(crate) fn check_after_held(&mut self) {
         if let Some(at) = &mut self.shared_at {
             *at = (self.current, self.blocks[self.current].operations.len());
         }
@@ -696,6 +757,19 @@ impl Lowerer<'_> {
             held.push((then, subscript.value.clone()));
         }
         Ok(())
+    }
+
+    /// Holds each of the numbers which something before its last use can change, in the order of their first use. `None` if there is none.
+    pub(crate) fn hold_found(&mut self, found: Found, s: &Tree) -> Result<Option<NowHeld>> {
+        let Found { changed, all } = found;
+        let before = (self.current, self.blocks[self.current].operations.len());
+        let mut held = Vec::new();
+        for (then, last) in all {
+            let mut now = then.clone();
+            self.hold_value(&mut now, &changed[..last], s)?;
+            held.push((then, now));
+        }
+        Ok((before != (self.current, self.blocks[self.current].operations.len())).then_some(NowHeld(held)))
     }
 
     fn hold_cut(&mut self, cut: &mut Cut, changed: &[Place], s: &Tree) -> Result<()> {

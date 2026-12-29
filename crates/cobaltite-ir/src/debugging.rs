@@ -510,12 +510,21 @@ impl Lowerer<'_> {
         };
         for c in changed {
             for (node, has_modifier) in std::iter::once(&(m.node.clone(), m.has_modifier)).chain(&m.again) {
-                if is_same(c, &self.place(node, Length::Sent)?) {
+                if is_same(c, &self.place_found(node)?) {
                     return Ok(Mention { node: node.clone(), has_modifier: *has_modifier, ..m.clone() });
                 }
             }
         }
         not_here(m)
+    }
+
+    /// Where an item is which the statement names, as its operations have it: INITIALIZE holds the subscripts which it changes.
+    fn place_found(&self, node: &Rc<Tree>) -> Result<Place> {
+        let mut place = self.place(node, Length::Sent)?;
+        if let Some(held) = &self.now_held {
+            held.give(&mut place);
+        }
+        Ok(place)
     }
 
     /// The places in an item which are changed by what was added for a statement.

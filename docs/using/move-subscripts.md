@@ -1,6 +1,6 @@
-# When a `MOVE` changes its own subscripts
+# When a `MOVE` or `INITIALIZE` changes its own subscripts
 
-What to know when a program gives another result after `MOVE` to several items, or after `MOVE`, `ADD` or `SUBTRACT` with `CORRESPONDING`, than with an older version of Cobaltite, or stops there.
+What to know when a program gives another result after `MOVE` to several items, or after `MOVE`, `ADD` or `SUBTRACT` with `CORRESPONDING`, or after `INITIALIZE`, than with an older version of Cobaltite, or stops there.
 
 Related: [`STRING`, `UNSTRING` and `INSPECT`](string-subscripts.md) · [operands which share storage](overlapping-operands.md) · [other results which differ](other-results.md) · [all docs](../README.md)
 
@@ -8,11 +8,12 @@ Related: [`STRING`, `UNSTRING` and `INSPECT`](string-subscripts.md) · [operands
 
 ## Who is affected
 
-Only a `MOVE` which changes, by itself, what tells where its sender is, or the sender itself, and has a receiver of another kind behind that:
+A `MOVE` which changes, by itself, what tells where its sender is, or the sender itself, and has a receiver of another kind behind that:
 
 - `MOVE N(I) TO I SHOWN`, where `I` is a number and `SHOWN` a group, an edited or a national item.
 - With `TRUNC"ACU"` of Micro Focus also `MOVE A TO B N(B)`, where `B` is `COMP-5`: `N(B)` is found with the new `B`.
 - `MOVE`, `ADD` or `SUBTRACT` with `CORRESPONDING` whose first pair changes the subscript of a group: [below](#corresponding).
+- `INITIALIZE` which changes the subscript of one of its own operands: [below](#initialize).
 
 | Dialect | What is sent | Source |
 | --- | --- | --- |
@@ -88,6 +89,51 @@ To get the result of before, write one statement for each pair. In place of the 
            MOVE FIRST-N OF NEW-ONES TO FIRST-N OF PLACE-OF(I)
            MOVE SECOND-N OF NEW-ONES TO SECOND-N OF PLACE-OF(I)
 ```
+
+<a id="initialize"></a>
+## `INITIALIZE`
+
+**`INITIALIZE` finds the subscripts and the reference modification of all its operands once, before it sets the first item (`MF`, `IBM`, `ISO:1985`, `RM`).** Older versions of Cobaltite found them again for later items. `GC` is unchanged.
+
+- Source: X3.23-1985, IV-18 and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 67 and 352; RM/COBOL 12 Language Reference, PDF pp. 195 and 350; for Micro Focus HRLHLHPDF90B. For the item after `BY` that page says nothing, so the standard counts.
+- What is in the item after `BY` is still that of the turn of each item. Only where it is, is found once.
+
+Affected is a statement which changes, by itself, the subscript, the position or the length of one of its items or of the item after `BY`:
+
+| Statement | Before | Now |
+| --- | --- | --- |
+| `INITIALIZE K N(K)`: several items, one of which is the subscript of a later one | `N` of the new `K` | `N` of the `K` of before |
+| `INITIALIZE G(I) REPLACING NUMERIC BY V`, with `I` in the storage of `G(I)`; `BY V(I)` too | The items after the first change were those of another occurrence | All are of one occurrence |
+| `MF`: such a group with bit items, pointers or object references, or with `FASTINIT` | The same, or the run stopped | All are of one occurrence |
+| Any of these, where only the new subscript was not valid | The run stopped | It runs |
+| Any of these, where the subscript of before is used and not valid: 0, beyond the table, behind the end of a parameter which is too short, or an item which has no number yet (0 with `ISO:1985`) | It ran with the new one | **The run stops** at the `INITIALIZE` |
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RESETS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  K PIC 9 VALUE 3.
+       01  ALL-N VALUE "13542".
+           05  N PIC 9 OCCURS 5 TIMES.
+       PROCEDURE DIVISION.
+           INITIALIZE K N(K) REPLACING NUMERIC BY 2
+           DISPLAY K " " ALL-N
+           GOBACK.
+```
+
+With `IBM`, `ISO:1985`, `MF` and `RM` it shows `2 13242`: `N(3)` is set. An older version showed `2 12542`, as `GC` does.
+
+For the result of before, write one `INITIALIZE` for each item. In place of the `INITIALIZE` above, this shows `2 12542` with every dialect, also where `K` is 0 or has no value before:
+
+```cobol
+           INITIALIZE K REPLACING NUMERIC BY 2
+           INITIALIZE N(K) REPLACING NUMERIC BY 2
+```
+
+- Within one group it is the same: `INITIALIZE A(I) REPLACING NUMERIC BY V`, then `INITIALIZE B(I) REPLACING NUMERIC BY V`.
+- With `FASTINIT` of Micro Focus only the occurrence of before the statement is changed now. There is no other way to write the old result, which changed parts of two.
+- A statement with two faults can name the other one now: a subscript without a valid number is told before a number of occurrences which is out of range.
 
 <a id="what-stops-now"></a>
 ## What stops now

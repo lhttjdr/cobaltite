@@ -41,6 +41,7 @@ mod files;
 mod floating_stores;
 mod functions;
 pub mod held;
+mod initialize;
 pub mod library;
 mod length;
 mod lower;
