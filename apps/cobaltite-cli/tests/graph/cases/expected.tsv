@@ -1702,9 +1702,13 @@ ok	DFL815	unknown M1.2:linkage-memory
 ok	DFL815	told QD=linkage-memory
 ok	DFL815	told QA=
 ok	DFL815	told Q=
+ok	DFL816	unknown
+ok	DFL816	told QD=
 ok	DFL817	among M1.2=linkage-memory
 ok	DFL817	told QD=linkage-memory
 ok	DFL817	told QA=
+ok	DFL818	unknown
+ok	DFL818	told QD=
 ok	DFL819	unknown M1.1:linkage-memory T1.1:linkage-memory
 ok	DFL819	told B=linkage-memory
 ok	DFL819	told Z=linkage-memory

@@ -225,7 +225,7 @@ pub(crate) fn summary(
         if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
             call["returning"] = json!({"data": id, "first": first});
         }
-        if given::is_kept(p.library(), c) {
+        if given::is_kept(c) {
             call["kept"] = json!(true);
         }
         calls.push(call);

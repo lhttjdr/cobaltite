@@ -140,7 +140,11 @@ mf/dfl783	this compiler does not have the communication module of COBOL 85
 mf/dfl784	this compiler does not have the communication module of COBOL 85
 mf/dfl788	this compiler does not have the communication module of COBOL 85
 mf/dfl789	this compiler does not have the communication module of COBOL 85
+<<<<<<< ours
 mf/dfl821	DFL821 is not a class in the CLASS-CONTROL paragraph
 mf/dfl835	not supported: F is not a program
+=======
+mf/dfl835	not supported yet: the function F has P(1:N), which can go beyond P
+>>>>>>> theirs
 rm/dfl600	it is not known how RM executes this: there is no rule for r
 rm/dfl601	it is not known how RM executes this: there is no rule for r

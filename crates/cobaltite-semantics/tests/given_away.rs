@@ -483,3 +483,30 @@ fn literal_parts_of_a_group_of_variable_length_hrlhlhpdf40f_hrlhlhexam04() {
     assert_eq!(national("(3:3)"), [UNUSED]);
     assert_eq!(national("(4:5)"), unless(UNUSED, "B, which T gets"));
 }
+
+/// LKP-131, 139, 142 and 146 (HRCLRHCALL53, HRCLRHCALL1E, HRCLRHCALL3K, HRCLRHCALL1I): a routine of the library which stays in its argument
+/// gets nothing else: with a number of bytes which is known before the run and not more than the item, or as more is refused.
+#[test]
+fn routines_which_stay_in_their_argument_hrclrhcall53_hrclrhcall1e_hrclrhcall3k_hrclrhcall1i() {
+    let unused = "QD is given a value, but it is never used";
+    let data = "WORKING-STORAGE SECTION.\n01 Q.\n 05 QA PIC X VALUE 'q'.\n 05 QD PIC X.\n01 S.\n 05 SA PIC XX VALUE 's'.\n 05 SB PIC X.\n78 ONE VALUE 1.\n01 N PIC X(4) COMP-5 VALUE 2.\n\
+                01 H PIC X(4) COMP-5 VALUE 0.\n01 O PIC X(8) COMP-X VALUE 0.\n01 C PIC X(4) COMP-X VALUE 1.\n01 FL PIC X COMP-X VALUE 0.\n01 DETAILS.\n 05 DA PIC X(16).\n 05 DD PIC X.\n01 V.\n 05 C9 PIC 9 VALUE 1.\n 05 E PIC X OCCURS 1 TO 5 DEPENDING ON C9.";
+    let of = |names: &[&str], procedure: &str, files: &[&str]| told(names, &[&[program("MAIN", data, "", &format!("{procedure} GOBACK.")).as_str()][..], files].concat());
+    // LKP-131: also where another source can leave its item.
+    assert_eq!(of(&["QD"], "MOVE 'v' TO QD CALL 'CBL_TOUPPER' USING QA BY VALUE 1 DISPLAY QA", &[&t()]), [unused]);
+    // LKP-139.
+    for length in ["LENGTH OF QA", "ONE", "1"] {
+        assert_eq!(of(&["QD"], &format!("MOVE 'v' TO QD CALL 'CBL_TOUPPER' USING QA BY VALUE {length} DISPLAY QA"), &[]), [unused], "{length}");
+    }
+    assert_eq!(of(&["QD"], "MOVE 'v' TO QD CALL 'CBL_TOUPPER' USING QA BY VALUE LENGTH OF Q DISPLAY QA", &[]), unless(unused, "QA, which CBL_TOUPPER gets"));
+    assert_eq!(of(&["QD"], "MOVE 'v' TO QD CALL 'CBL_TOUPPER' USING QA BY VALUE LENGTH OF V DISPLAY QA", &[]), unless(unused, "QA, which CBL_TOUPPER gets"));
+    // LKP-142: the number is compared with each of the two.
+    let (qd, sb) = ("QD is used, but never given a value", "SB is used, but never given a value");
+    assert_eq!(of(&["QD", "SB"], "CALL 'CBL_AND' USING SA QA BY VALUE 2 DISPLAY QD SB", &[]), [unless(qd, "QA, which CBL_AND gets")[0].as_str(), sb]);
+    // LKP-146.
+    assert_eq!(of(&["QD"], "MOVE 'v' TO QD CALL 'CBL_READ_FILE' USING H O C FL QA DISPLAY QA", &[]), [unused]);
+    assert_eq!(of(&["DD"], "MOVE 'v' TO DD CALL 'CBL_CHECK_FILE_EXIST' USING S DA DISPLAY DA", &[]), ["DD is given a value, but it is never used"]);
+    // A program of the user with the name is called instead of the routine.
+    let own = program("CBL_TOUPPER", "LINKAGE SECTION.\n01 K PIC X.\n01 N PIC X(4) COMP-5.", " USING K BY VALUE N", "DISPLAY K(1:N) GOBACK.");
+    assert_eq!(of(&["QD"], "MOVE 'v' TO QD CALL 'CBL_TOUPPER' USING QA BY VALUE 1 DISPLAY QA", &[&own]), unless(unused, "QA, which CBL_TOUPPER gets"));
+}

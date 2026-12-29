@@ -80,6 +80,9 @@ pub struct Call<P = Rc<Tree>> {
     /// [MF] They are the literal 128, with which it only gives the size of the file in file-offset: it reads neither that nor
     /// byte-count (HRCLRHCALL3K).
     pub(crate) asks_size: bool,
+    /// [MF] The arguments, by their places, in which the routine of the library that it names is proved to stay, by the table of
+    /// `cobaltite_rules::libraries`. `None` if the table does not have the routine, or if the run refuses the CALL.
+    pub(crate) stays_in: Option<Vec<usize>>,
 }
 
 /// A program whose address SET ... TO ENTRY takes.
@@ -353,6 +356,7 @@ impl Unit {
             keeps_offset: c.keeps_offset,
             asks_size: c.asks_size,
             misused: c.misused.clone(),
+            stays_in: c.stays_in.clone(),
         };
         let pending = |r: &Pending| Pending {
             place: place(&r.place),
@@ -444,7 +448,9 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
             let text = text_of(&literal).to_ascii_uppercase();
             matches!(text.trim(), "128" | "X\"80\"" | "X'80'" | "H\"80\"" | "H'80'")
         });
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, step });
+        let is_refused = misused.iter().any(|m| m.certainty == Certainty::Sure);
+        let stays_in = to.first().filter(|_| !is_refused).zip(arguments.as_deref()).and_then(|(name, all)| crate::given::stays_in(model, p.library(), &targets, name, all));
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, stays_in, step });
     }
     out
 }
@@ -602,7 +608,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, asks_size: false, step })
+    Some(Call { by_cics: true, stays_in: None, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, asks_size: false, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -2271,7 +2277,7 @@ impl<'a, P: Clone> Linker<'a, P> {
     fn can_leave(&self) -> bool {
         let goes_out = |f: usize, u: usize, c: &Call<P>| {
             let is_out = c.to.is_empty() || c.to.iter().any(|name| !self.is_there(f, u, c.by_cics, name));
-            !c.is_transaction && is_out && !given::is_kept(self.files[f][u].library, c)
+            !c.is_transaction && is_out && !given::is_kept(c)
         };
         let of = |f: usize, u: usize, unit: &Unit<P>| unit.can_leave || unit.gives_storage_around_items && unit.calls.iter().any(|c| goes_out(f, u, c));
         self.files.iter().enumerate().any(|(f, units)| units.iter().enumerate().any(|(u, unit)| of(f, u, unit)))

@@ -5,12 +5,13 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::libraries::Library;
+use cobaltite_rules::libraries::{self, AddressUse, Library};
 
 use crate::calls::{named, resolved, text_in, Argument, Call, Passing};
-use crate::syntax::{first_below, is_unit, name_of};
+use crate::syntax::{first_below, is_unit, name_of, text_of};
+use crate::types::{characters_in, integer};
 use crate::uses::{invoke_phrase, is_function, is_sent_to, keywords_before, measures, member_after, name_of_function, VALUES};
-use crate::{first_there, Access, Certainty, Definition, ItemId, Model, Outcome, Program, ProgramId, Section, Target};
+use crate::{first_there, Access, Definition, ItemId, Model, Outcome, Program, ProgramId, Section, Target};
 
 /// An item whose storage a statement of a program gives away.
 #[derive(Clone, Debug)]
@@ -21,7 +22,7 @@ pub struct Given {
     /// The name in the statement.
     pub place: Rc<Tree>,
     pub to: Receiver,
-    /// The routine of the library which is proved to stay in the item ([`kept`]). Nothing is given away then, unless a program among
+    /// The routine of the library which is proved to stay in the item, or which only sets its address ([`stays_in`], [`sets_address`]). Nothing is given away then, unless a program among
     /// the sources has that name.
     pub kept_by: Option<String>,
 }
@@ -52,29 +53,79 @@ pub struct Way {
     pub(crate) kept_by: Option<String>,
 }
 
-/// What the table of the library routines tells of the arguments of a routine: for each whether the run is proved to stay in the item.
-/// `None` for a routine which it does not have. The table (`Executed::parameters` of `cobaltite_rules::libraries`) does not tell yet
-/// which argument is used behind its item or has its address given out, so that is not known of any routine.
-fn stays_in_arguments(_library: Option<Library>, _name: &str) -> Option<Vec<bool>> {
-    None
+/// The arguments of a CALL, by their places, in which the routine `name` of the library is proved to stay, by the table of
+/// `cobaltite_rules::libraries`: its address is not given out, and it uses no more bytes than the item has, which for a number of bytes
+/// has to be known before the run. `None` if the table does not have the routine.
+pub(crate) fn stays_in(model: &Model, library: Option<Library>, targets: &HashMap<*const Tree, Target>, name: &str, arguments: &[Argument]) -> Option<Vec<usize>> {
+    libraries::parameters(library, name)?;
+    let stays = |a: usize| {
+        let of = libraries::gives_address(library, name, a).zip(libraries::reaches_behind(library, name, a));
+        match of {
+            Some((false, None)) => true,
+            Some((false, Some(count))) if count.size.is_none() => {
+                let bytes = arguments.get(count.argument).and_then(|n| number_before_the_run(model, targets, &n.place));
+                bytes.zip(bytes_of(model, targets, &arguments[a].place)).is_some_and(|(bytes, all)| bytes <= all)
+            }
+            _ => false,
+        }
+    };
+    Some((0..arguments.len()).filter(|&a| stays(a)).collect())
 }
 
-/// The arguments of a CALL in which a routine of the library is proved to stay, by their places. `None` if the table does not have the
-/// routine, and for a CALL which does not fit its page: the run refuses that one.
-fn kept<P>(library: Option<Library>, call: &Call<P>) -> Option<Vec<usize>> {
-    let [name] = &call.to[..] else { return None };
-    if call.by_cics || call.misused.iter().any(|m| m.certainty == Certainty::Sure) {
+/// The number in an argument if it is known before the run: a literal, a constant of level 78, or LENGTH OF an item whose size does not
+/// vary.
+fn number_before_the_run(model: &Model, targets: &HashMap<*const Tree, Target>, place: &Rc<Tree>) -> Option<u64> {
+    if let Some(of) = place.child_named("lengthOf") {
+        return bytes_of(model, targets, &of);
+    }
+    if let Some(literal) = place.child_named("literal") {
+        return text_of(&literal).trim().parse().ok();
+    }
+    match named(targets, &place.child_named("identifier")?)?.1 {
+        Target { program, definition: Definition::Constant(i) } => model.programs[program].constants[i].value.trim().parse().ok(),
+        _ => None,
+    }
+}
+
+/// The bytes of the item which a node names, or of the part of it, if they are always the same.
+fn bytes_of(model: &Model, targets: &HashMap<*const Tree, Target>, node: &Rc<Tree>) -> Option<u64> {
+    let (_, Target { program, definition: Definition::Item(i) }) = named(targets, node)? else { return None };
+    let p = &model.programs[program];
+    // Of a table without a subscript it is not told here, nor of characters of two bytes with a part.
+    if p.is_unbounded(i) || crate::calls::varies(p, i) || p.items[i].occurs.is_some() && first_below(node, "subscript").is_none() {
         return None;
     }
-    let stays = stays_in_arguments(library, name)?;
-    Some((0..stays.len()).filter(|&a| stays[a]).collect())
+    let size = p.items[i].layout?.size;
+    let Some(part) = first_below(node, "referenceModifier") else { return Some(size) };
+    let bounds = part.children_named("arithmeticExpression");
+    let [start, length] = bounds.as_slice() else { return None };
+    let (start, length) = (integer(start)?, integer(length)?);
+    let is_within = characters_in(p, i) == Some(size) && start > 0 && start.saturating_add(length) <= size + 1;
+    is_within.then_some(length)
+}
+
+/// The routine of the library which gives the item of `ADDRESS OF` an address, or ends the one it has, if the node is such an argument of a
+/// CALL which fits the page of the routine: then nothing is given away ([`Given::kept_by`]).
+fn sets_address(p: &Program, node: &Rc<Tree>) -> Option<String> {
+    let place = node.ancestor("arg")?;
+    p.calls.iter().find_map(|call| {
+        let a = call.arguments.iter().flatten().position(|a| Rc::ptr_eq(&a.place, &place))?;
+        let name = call.to.first().filter(|_| call.stays_in.is_some())?;
+        let of = libraries::parameters(p.library(), name)?.get(a)?.address;
+        matches!(of, AddressUse::Given | AddressUse::Ended).then(|| name.clone())
+    })
+}
+
+/// The arguments of a CALL in which a routine of the library is proved to stay.
+fn kept<P>(call: &Call<P>) -> Option<&Vec<usize>> {
+    call.stays_in.as_ref().filter(|_| call.to.len() == 1 && !call.by_cics)
 }
 
 /// Whether a routine of the library which a CALL goes to is proved to stay in all of its arguments.
-pub fn is_kept<P>(library: Option<Library>, call: &Call<P>) -> bool {
+pub fn is_kept<P>(call: &Call<P>) -> bool {
     let is_given = |a: &Argument<P>| a.passing == Passing::Reference && !a.is_omitted;
     let mut given = call.arguments.iter().flatten().enumerate().filter(|(_, a)| is_given(a));
-    kept(library, call).is_some_and(|kept| given.all(|(a, _)| kept.contains(&a)))
+    kept(call).is_some_and(|kept| given.all(|(a, _)| kept.contains(&a)))
 }
 
 /// For each program: what it gives away, in the order of its text, and whether something in it can leave an item of LINKAGE: a part, or
@@ -117,10 +168,8 @@ pub(crate) fn find(model: &Model) -> Vec<(Vec<Given>, bool)> {
                 "invokeStatement" => *can_leave = true,
                 "managedArguments" => *can_leave |= !is_after_item(&node, &targets),
                 "functionName" => *can_leave |= is_of_user(p, &node),
-                // The table of the library routines ([`stays_in_arguments`]) has to tell here too, as argument 1 of CBL_ALLOC_MEM gets an
-                // address and that of CBL_FREE_MEM ends one. It does not yet, so the address counts as given away.
                 _ if is_of_program(&node) || gets_address(&node) || is_compared(&node) => {}
-                _ => gives.extend(item_named(&targets, &node).map(|(owner, item, place)| Given { owner, item, place, to: Receiver::Address, kept_by: None })),
+                _ => gives.extend(item_named(&targets, &node).map(|(owner, item, place)| Given { owner, item, place, to: Receiver::Address, kept_by: sets_address(p, &node) })),
             }
         }
         if gives.len() > 1 {
@@ -146,13 +195,13 @@ fn item_named(targets: &HashMap<*const Tree, Target>, node: &Rc<Tree>) -> Option
 /// The arguments of CALL by reference, its item after RETURNING, and the COMMAREA of LINK and XCTL. START and RETURN pass a copy.
 fn of_calls(p: &Program, targets: &HashMap<*const Tree, Target>, out: &mut Vec<Given>) {
     for call in p.calls.iter().filter(|c| !c.is_transaction) {
-        let kept = kept(p.library(), call).unwrap_or_default();
+        let kept = kept(call);
         for (a, argument) in call.arguments.iter().flatten().enumerate() {
             let name = match call.by_cics {
                 true => argument.place.child_named("cobolWord").filter(|w| targets.contains_key(&Rc::as_ptr(w))),
                 false => argument.name.clone().filter(|n| is_the_item(n, &argument.place)),
             };
-            let kept_by = call.to.first().filter(|_| kept.contains(&a)).cloned();
+            let kept_by = call.to.first().filter(|_| kept.is_some_and(|k| k.contains(&a))).cloned();
             let found = name.and_then(|n| item_named(targets, &n));
             out.extend(found.map(|(owner, item, place)| Given { owner, item, place, to: Receiver::Programs(call.to.clone()), kept_by }));
         }
