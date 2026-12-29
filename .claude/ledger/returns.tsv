@@ -207,3 +207,5 @@ batch	task	first review	cause of each return
 294	T0917	return	expected results without support in 7 rows, marks not measured, programs that do not test their title, defects missing
 294	T1049	return	NOBOUND and the composite rule built twice with opposite results (T0967, T0968); guide example untrue; graph does not tell the effect
 294	T0895	return	expected results of 7 rows without support of the cited page, rows that pass on any error, settings from outside the source missing
+294	T1060	return	Oracle's own sample has tabs in a block and fits stops of 8; we would refuse it; remedy misleads
+294	T0998	return	message cites a page the release lacks; rows only in run

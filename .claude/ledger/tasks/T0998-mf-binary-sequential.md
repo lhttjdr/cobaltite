@@ -2,7 +2,7 @@
 id: T0998
 title: Micro Focus - ORGANIZATION BINARY SEQUENTIAL is refused; RECORD DELIMITER is ignored
 short: MF：BINARY SEQUENTIAL 等文件写法
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -108,3 +108,8 @@ Row 4: at levels 1 to 9 BINARY SEQUENTIAL is refused, the message says that no b
 
 ## Confirmed (pm, 2026-12-29 07:06)
 Row 4: runs at levels 4 to 9 (compatibility-guide-102, language-reference-81), refused at 1 to 3. Row 33: the same registered point as RECORD DELIMITER IS LINE-SEQUENTIAL.
+
+
+## Review 1
+
+Return, small; points under **T0998** in `tasks/T1060-exec-after-tab-columns.md`, last review.

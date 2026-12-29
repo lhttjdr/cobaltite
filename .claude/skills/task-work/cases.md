@@ -164,6 +164,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A point about the source text (tabs, columns): search the vendor's samples for the bytes themselves, in every edition, not only for the word.
 - A refusal for one item of a row: also with an item before it, and in the second row of a host table.
 - The formats of the session can change by a comment before ALTER SESSION, EXECUTE IMMEDIATE or a database procedure.
 - A COMMIT that fails (deferred constraint, ORA-02091) has ended the transaction too.
