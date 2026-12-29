@@ -219,6 +219,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_n_literal`、`cbl_n_item`、`cbl_n_binary`、`cbl_n_negate`、`cbl_n_decimal`、`cbl_not_a_number` | 数値。 |
 | `cbl_arithmetic`、`cbl_computed`、`cbl_store`、`cbl_compute_start`、`cbl_compute_end` | 算術文。`ON SIZE ERROR` を含みます。 |
 | `cbl_limited_division`、`cbl_whole_quotient`、`cbl_remainder`、`cbl_puts_remainder` | `DIVIDE … REMAINDER`。 |
+| `cbl_area_kept` | 直前の `WRITE` がレコード領域を変えなかったかどうか。変えなかったなら、Micro Focus の `FDCLEAR` は領域をクリアしません。 |
 | `cbl_outcome`、`cbl_succeed` | 直前の文が失敗したかどうか。`ON SIZE ERROR`、`AT END` などのためのものです。 |
 | `cbl_occurrence`、`cbl_bad_occurrence`、`cbl_occurrences`、`cbl_part`、`cbl_beyond_parameter`、`cbl_missing_parameter` | 場所。 |
 | `cbl_order`、`cbl_order_floating`、`cbl_compare`、`cbl_class`、`cbl_characters`、`cbl_switch`、`cbl_target` | 条件と `GO TO … DEPENDING ON`。`cbl_compare` は照合順序のためにプログラムを受け取ります。 |

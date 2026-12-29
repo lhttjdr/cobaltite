@@ -326,6 +326,7 @@ impl<'a> Machine<'a> {
             files::Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
+        self.is_area_kept = files::leaves_record_area(status);
         if let Some(place) = &file.status {
             let range = self.range(place)?;
             self.defines(&range);

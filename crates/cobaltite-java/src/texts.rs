@@ -1051,7 +1051,7 @@ impl Translator<'_> {
             // [MF] HOST-NUMCOMPARE (HRCDRHCDIR8T) and the other checks of the IR which stop the program where the
             // characters of a numeric item of USAGE DISPLAY are not a valid number.
             Condition::Fail(text) => Test::simple(format!("Cobol.fail({})", crate::encoded::quoted_text(text)), negated),
-            Condition::Failed | Condition::Succeeded => return self.no("this condition"),
+            Condition::Failed | Condition::Succeeded | Condition::AreaKept => return self.no("this condition"),
             Condition::Like(..) => return self.no("the LIKE condition of RM/COBOL"),
             Condition::Omitted(_) => return self.no("the omitted-argument condition (HRLHLHPDF60L)"),
             Condition::InstanceOf { .. } => return self.no("the instance-of condition (HRLHLHPDF60M)"),

@@ -219,6 +219,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_n_literal`、`cbl_n_item`、`cbl_n_binary`、`cbl_n_negate`、`cbl_n_decimal`、`cbl_not_a_number` | 数字。 |
 | `cbl_arithmetic`、`cbl_computed`、`cbl_store`、`cbl_compute_start`、`cbl_compute_end` | 算术语句，带 `ON SIZE ERROR`。 |
 | `cbl_limited_division`、`cbl_whole_quotient`、`cbl_remainder`、`cbl_puts_remainder` | `DIVIDE … REMAINDER`。 |
+| `cbl_area_kept` | 上一条 `WRITE` 是否没有改变记录区；如果没有，Micro Focus 的 `FDCLEAR` 就不清空它。 |
 | `cbl_outcome`、`cbl_succeed` | 上一条语句是否失败，用于 `ON SIZE ERROR`、`AT END` 等。 |
 | `cbl_occurrence`、`cbl_bad_occurrence`、`cbl_occurrences`、`cbl_part`、`cbl_beyond_parameter`、`cbl_missing_parameter` | 位置。 |
 | `cbl_order`、`cbl_order_floating`、`cbl_compare`、`cbl_class`、`cbl_characters`、`cbl_switch`、`cbl_target` | 条件，以及 `GO TO … DEPENDING ON`。`cbl_compare` 接受程序，以使用其排序序列。 |

@@ -1069,7 +1069,7 @@ fn typedef_at_level_77_hrlhlhexam02() {
 }
 
 /// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
-/// after one which fails; not for a file with SAME RECORD AREA.
+/// after one for a closed file; not for a file with SAME RECORD AREA.
 #[test]
 fn record_cleared_after_write() {
     let program = |id: &str, set: &str, same: &str| {
@@ -1100,7 +1100,7 @@ fn declare() {
 }
 
 /// FDCLEAR for files with keys: the record area is cleared right after the WRITE, before
-/// INVALID KEY, NOT INVALID KEY and the declaratives, also when the key was invalid.
+/// INVALID KEY, NOT INVALID KEY and the declaratives, but not when the key was invalid (HRLHLHPDFC0E).
 #[test]
 fn record_cleared_after_write_with_keys() {
     let program = |id: &str, organization: &str, status: &str, procedure: &str| {

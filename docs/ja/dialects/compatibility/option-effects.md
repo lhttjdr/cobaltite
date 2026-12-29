@@ -70,7 +70,7 @@
     - `"BS2000"` と `"BS2000-OFFLOAD"`：`NOANS85`、`BS2000`、`ISO2002`、`FLAG"BS2000"` での `FLAGAS"S"`、`SWITCH-TYPE"3"` または `"2"`。
     - `"SAA1"` と `"SAA2"`：`COMS85`、`FLAGCD"W"`、`NESTCALL`、`NOCOBOLDIR`、`ODOOSVS`（`"SAA1"` はさらに `NOANS85`）。
     - `NESTCALL`、`NOCOBOLDIR`、`SWITCH-TYPE"2"` は理由なしに拒否しており、調べていません。どれも、理由があって拒否する指令（`ODOOSVS`、`BS2000`）と一緒にしか出てこないからです。
-- Micro Focus の `FDCLEAR`（HRCDRHCDIR35）：プログラムより前に設定すると、`FDCLEAR` または `FDCLEAR"1"` は、`WRITE` のたびにファイルのレコード領域を `DEFAULTBYTE` のバイトで埋めます。ページが除外している `SAME RECORD AREA` のファイルは除きます。最初の `OPEN` の後にも領域をクリアする `FDCLEAR"2"` は拒否します。それがファイルの最初の `OPEN` なのか実行の最初の `OPEN` なのか、ページに書かれていないからです。`FDCLEAR"3"` も拒否します。どのファイルが印刷ファイルなのか書かれていないからです。ここにあるコピーで数字付きのこのページがあるのは Visual COBOL 11.0 だけです。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1（cyadir）の `FDCLEAR` には数字がなく、印刷ファイルが何かを述べるページもほかにありません。`ASSIGN-PRINTER`（HRCDRHCDIR1E）や `FILETYPE"11"` のメインフレーム印刷ファイル（HRCDRHCDIR37、Object COBOL 4.1 の fhexfh）がそれだとは書かれていません。
+- Micro Focus の `FDCLEAR`（HRCDRHCDIR35）：プログラムより前に設定すると、`FDCLEAR` または `FDCLEAR"1"` は、`WRITE` のたびにファイルのレコード領域を `DEFAULTBYTE` のバイトで埋めます。ページが除外している `SAME RECORD AREA` のファイルは除きます。キーが無効な `WRITE` と、順ファイルの境界を超える `WRITE`（状態 34）は、領域を変えません（HRLHLHPDFC0E）。ほかの失敗（48 や 9/007 など）で領域をクリアするのは私たちの解釈で、それらを挙げたページはありません。最初の `OPEN` の後にも領域をクリアする `FDCLEAR"2"` は拒否します。それがファイルの最初の `OPEN` なのか実行の最初の `OPEN` なのか、ページに書かれていないからです。`FDCLEAR"3"` も拒否します。どのファイルが印刷ファイルなのか書かれていないからです。ここにあるコピーで数字付きのこのページがあるのは Visual COBOL 11.0 だけです。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1（cyadir）の `FDCLEAR` には数字がなく、印刷ファイルが何かを述べるページもほかにありません。`ASSIGN-PRINTER`（HRCDRHCDIR1E）や `FILETYPE"11"` のメインフレーム印刷ファイル（HRCDRHCDIR37、Object COBOL 4.1 の fhexfh）がそれだとは書かれていません。
 - 厳格モードでは、Micro Focus の指令 `COBOL370`、`ENTCOBOL`、`MVS`、`OS390`、`SAA`、`ISO2002`、`BS2000`、`XOPEN` は、予約語一覧表（HRLHLHARES01U005）の列 `C370`、`ENT`、`MVS`、`OS390`、`SAA`、`I2`、`BS`、`XO` の語を予約します。`OSVS`、`DOSVS`、`VSC2` がそれぞれの語を予約するのと同じです。レベルのない `COBOL370` と `SAA` はレベル 2 です（HRCDRHCDIR8L、97）。
   - 対応する `DIALECT` が拒否されるかどうかにかかわらず、予約語はそのページのとおりに設定されます（HRCDRHCDIRB0 から BC）：`DIALECT"MF"` のページには `MVS`、`ISO2002`、`BS2000` がないので、これらはそのままです。
   - `XOPEN` のレベルは 3 と 4 で（HRCDRHCDIR7E）、列 `XO` のレベルは 1 と 2 ですが、この列のどの語も両方のレベルを持ち、Net Express 4.0 のこの列（lrares）にはレベルがないので、レベルは予約語を変えません。`XOPEN` は厳格モードかどうかにかかわらず、すぐに `RTNCODE-SIZE"4"` も設定します（HRCDRHCDIR7E）。3 と 4 以外のレベルは拒否します。
@@ -437,7 +437,7 @@ cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の�
 | `"ENTCOBOL"` での `PRESERVECASE`：2.3 までの省略値（HRCDRHCDIRC9） | `XML GENERATE` の名前は大文字と小文字を保ちます。`DIALECT` の前か後に `NOPRESERVECASE` があれば別です。 |
 | `CHARSET"EBCDIC"`（HRCDRHCDIR1Q） | 単独で与えたときと同じです。 |
 | `cobaltite java` の場合 | `CHARSET"EBCDIC"`、`MAPNAME`、`PERFORM-TYPE`、`NOTRUNC` と、同じ名前の方言の `ARITHMETIC"ENTCOBOL"`、`"OS390"` を拒否します。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` を書き、この 2 つの方言では `ARITHMETIC"VSC2"` も書けば変換します。 |
-| `FDCLEAR`（HRCDRHCDIR35）と `DEFAULTBYTE"0"` | `WRITE` のたびにレコード領域は `LOW-VALUES` になります。 |
+| `FDCLEAR`（HRCDRHCDIR35）と `DEFAULTBYTE"0"` | `WRITE` のたびにレコード領域は `LOW-VALUES` になります。キーが無効なときは除きます。 |
 | `HOSTFD`（HRCDRHCDIR8S）、ページにあるバージョンで | 単独で指定したときと同じです。レコード領域はファイルが開いている間だけあります。 |
 | `FCDCAT` | 省いています。上を参照。 |
 

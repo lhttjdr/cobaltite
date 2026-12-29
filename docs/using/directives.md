@@ -2,7 +2,7 @@
 
 What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, because a directive is missing whose default the manuals do not settle, or because of a file of directives which may count.
 
-Also here: a record which gets another length by a directive, [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu).
+Also here: a record which gets another length by a directive, [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu), and [the record after a `WRITE` with `FDCLEAR`](#the-record-after-a-write-with-fdclear).
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
@@ -489,3 +489,50 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## The record after a WRITE with FDCLEAR
+
+**A program is affected if it has `FDCLEAR` or `DIALECT"ENTCOBOL"`, and uses the record after a `WRITE` which failed. After an invalid key the record is still there. Older versions of Cobaltite cleared it.** After any other `WRITE` the record area holds the byte of `DEFAULTBYTE`: a space by default, x"00" with `DIALECT"ENTCOBOL"`. The page of `WRITE` says that a `WRITE` which fails so leaves the record area unaffected (HRLHLHPDFC0E). This program is not refused:
+
+```cobol
+      $SET FDCLEAR
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat" ORGANIZATION INDEXED
+               ACCESS DYNAMIC RECORD KEY PART.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD.
+          05 PART PIC X(3).
+          05 ITEM PIC X(5).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT STOCK
+           MOVE "A01BOLTS" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           MOVE "A01SCREW" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           CLOSE STOCK
+           STOP RUN.
+       ADD-RECORD.
+           WRITE STOCK-RECORD
+               INVALID KEY DISPLAY "not added: [" STOCK-RECORD "]"
+               NOT INVALID KEY DISPLAY "added: [" STOCK-RECORD "]"
+           END-WRITE.
+```
+
+```
+cobaltite run --dialect MF ADDS.cbl
+```
+
+```
+added: [        ]
+not added: [A01SCREW]
+```
+
+- **Who sees it:** the statements of `INVALID KEY`, a `USE` procedure for errors, and what follows the `WRITE` in a program with `FILE STATUS`. Older versions showed `not added: [        ]` here.
+- **What to check:** a program which takes the record for empty after such a failure. Move spaces to it in `INVALID KEY`.
+- **Other failures,** such as a `WRITE` to a file which is not open (status 48) or on a full disk (9/007), clear the record as before. This is our reading, as no page names them.

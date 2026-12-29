@@ -73,6 +73,7 @@ The causes of `known.tsv`, each not yet right in the graph:
 
 | Cause | What the graph lacks |
 | --- | --- |
+| `handlers` | That the program of HANDLE ABEND PROGRAM is entered again after HANDLE ABEND RESET, with the COMMAREA as it left it |
 | `index-names` | Index-names |
 | `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
 | `later-call` | What one call of a program leaves for the next: in its parameters. The program that calls it has these edges, from CALL to CALL |

@@ -46,6 +46,7 @@ declare void @cbl_store(ptr, i32, i32, ptr, i64, i1 zeroext, i1 zeroext, i32)
 declare zeroext i1 @cbl_compute_start(ptr, i1 zeroext)
 declare void @cbl_compute_end(ptr, i1 zeroext)
 declare i32 @cbl_outcome(ptr)
+declare zeroext i1 @cbl_area_kept(ptr)
 declare void @cbl_succeed(ptr)
 declare i32 @cbl_limited_division(ptr, i32, i32, i32, i32, i1 zeroext, i1 zeroext, ptr, ptr)
 declare i32 @cbl_whole_quotient(ptr, i32, i32)
@@ -1793,6 +1794,7 @@ impl<'a> Gen<'a> {
                 };
                 self.call("i1", "cbl_class", &format!("ptr %ctx, i32 {kind}, ptr {}, i64 {}, i32 {class}", a.ptr, a.len))
             }
+            Condition::AreaKept => self.call("i1", "cbl_area_kept", "ptr %ctx"),
             Condition::Failed | Condition::Succeeded => {
                 let outcome = self.call("i32", "cbl_outcome", "ptr %ctx");
                 let v = self.value();

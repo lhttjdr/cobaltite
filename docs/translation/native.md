@@ -467,6 +467,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_n_literal`, `cbl_n_item`, `cbl_n_binary`, `cbl_n_negate`, `cbl_n_decimal`, `cbl_not_a_number` | Numbers. |
 | `cbl_arithmetic`, `cbl_computed`, `cbl_store`, `cbl_compute_start`, `cbl_compute_end` | Arithmetic statements, with `ON SIZE ERROR`. |
 | `cbl_limited_division`, `cbl_whole_quotient`, `cbl_remainder`, `cbl_puts_remainder` | `DIVIDE … REMAINDER`. |
+| `cbl_area_kept` | Whether the last `WRITE` left the record area as it is, so that `FDCLEAR` of Micro Focus does not clear it. |
 | `cbl_outcome`, `cbl_succeed` | Whether the last statement failed, for `ON SIZE ERROR`, `AT END` and the like. |
 | `cbl_occurrence`, `cbl_bad_occurrence`, `cbl_occurrences`, `cbl_part`, `cbl_beyond_parameter`, `cbl_missing_parameter` | Places. |
 | `cbl_order`, `cbl_order_floating`, `cbl_compare`, `cbl_class`, `cbl_characters`, `cbl_switch`, `cbl_target` | Conditions, and `GO TO … DEPENDING ON`. `cbl_compare` takes the program, for its collating sequence. |

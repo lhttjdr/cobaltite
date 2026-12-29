@@ -2154,7 +2154,7 @@ fn numeric_sign() {
 }
 
 /// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
-/// after one which fails; not for a file with SAME RECORD AREA, nor after REWRITE.
+/// after one for a closed file; not for a file with SAME RECORD AREA, nor after REWRITE.
 #[test]
 fn record_cleared_after_write() {
     let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-fdclear", std::process::id()));

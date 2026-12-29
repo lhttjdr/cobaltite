@@ -4,7 +4,7 @@
 
 Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少一个手册未能确定其默认值的指令，或因有一个可能起作用的指令文件而拒绝程序时，应该修改或设置什么。
 
-本文还说明因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)。
+本文还说明因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)；以及[使用 `FDCLEAR` 时 `WRITE` 之后的记录](#使用-fdclear-时-write-之后的记录)。
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
@@ -491,3 +491,50 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## 使用 FDCLEAR 时 WRITE 之后的记录
+
+**如果程序有 `FDCLEAR` 或 `DIALECT"ENTCOBOL"`，并且在 `WRITE` 失败之后使用记录，就会受影响。键无效时，记录仍然保留。旧版本的 Cobaltite 会清空它。** 其他任何 `WRITE` 之后，记录区都是 `DEFAULTBYTE` 的字节：默认是空格，使用 `DIALECT"ENTCOBOL"` 时是 x"00"。`WRITE` 的页面说，这样失败的 `WRITE` 不影响记录区（HRLHLHPDFC0E）。下面的程序不会被拒绝：
+
+```cobol
+      $SET FDCLEAR
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat" ORGANIZATION INDEXED
+               ACCESS DYNAMIC RECORD KEY PART.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD.
+          05 PART PIC X(3).
+          05 ITEM PIC X(5).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT STOCK
+           MOVE "A01BOLTS" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           MOVE "A01SCREW" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           CLOSE STOCK
+           STOP RUN.
+       ADD-RECORD.
+           WRITE STOCK-RECORD
+               INVALID KEY DISPLAY "not added: [" STOCK-RECORD "]"
+               NOT INVALID KEY DISPLAY "added: [" STOCK-RECORD "]"
+           END-WRITE.
+```
+
+```
+cobaltite run --dialect MF ADDS.cbl
+```
+
+```
+added: [        ]
+not added: [A01SCREW]
+```
+
+- **哪里能看到：** `INVALID KEY` 的语句、处理错误的 `USE` 过程，以及带有 `FILE STATUS` 的程序中 `WRITE` 之后的语句。旧版本在这里显示 `not added: [        ]`。
+- **要检查什么：** 程序是否认为这样失败之后记录是空的。如果是，请在 `INVALID KEY` 中把空格传送给记录。
+- **其他失败，** 例如对未打开的文件执行 `WRITE`（状态 48）或磁盘已满（9/007），仍像以前一样清空记录。这是我们的理解，没有页面提到这些情况。

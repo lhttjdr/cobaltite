@@ -1220,6 +1220,9 @@ pub enum Condition {
     Failed,
     /// After a READ: not the same as not failed, as there can be errors.
     Succeeded,
+    /// [MF] After a WRITE: whether it left the record area as it is
+    /// ([`cobaltite_runtime::files::leaves_record_area`]), so that FDCLEAR does not clear it.
+    AreaKept,
     /// How the last SQL statement ended.
     Sql(SqlOutcome),
     /// Stops the program with this text: what the condition gives is not known.

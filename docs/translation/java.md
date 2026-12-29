@@ -1212,8 +1212,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 ### Files and reports
 
 - **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
-  of `DEFAULTBYTE` after each `write`, also one which fails, and for a file with keys before `INVALID KEY`,
-  `NOT INVALID KEY` and the declaratives (`clear_record`). A record which is only used by
+  of `DEFAULTBYTE` after each `write`, for a file with keys before `INVALID KEY`,
+  `NOT INVALID KEY` and the declaratives (`clear_record`). A `write` with an invalid key, or beyond the boundaries of the
+  file, leaves it as it is (`leavesRecordArea()`). A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field if it is a group or plain text, for which the `MOVE` changes
   no characters. A number, an edited or a `JUSTIFIED` record has its field, and is moved by the rules of `MOVE`.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,
