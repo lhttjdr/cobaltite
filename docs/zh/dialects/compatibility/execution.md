@@ -254,7 +254,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - `ON SIZE ERROR` 和其他短语以语句本身为准。对 cobc 而言，调试用节中的错误也算在它们头上。
 - `WRITE` 和 `DELETE` 的 `INVALID KEY` 短语中的语句与其他地方一样计入。
 
-`DEBUG-SUB-1` 和 `DEBUG-CONTENTS` 在语句之后取值。对于 `INITIALIZE`，它们属于该语句所设置的元素，即使语句改变了下标：`K` 为 3 时，`INITIALIZE K E(K) REPLACING NUMERIC BY 2` 对 `E` 给出 `+0003` 和 `2`（HRLHLHDEBU0A；X3.23-1985 XV-8 规则 14）；对 GnuCOBOL 则属于新下标所指的元素，与 cobc 3.2 相同。如果其他语句改变了自己的下标，使其不再位于表内，例如 `MOVE T (I) TO I` 可能做到的那样，程序会出错终止。
+`DEBUG-SUB-1` 和 `DEBUG-CONTENTS` 在语句之后取值。对于 `INITIALIZE`，它们属于该语句所设置的元素，即使语句改变了下标：`K` 为 3 时，`INITIALIZE K E(K) REPLACING NUMERIC BY 2` 对 `E` 给出 `+0003` 和 `2`（HRLHLHDEBU0A；X3.23-1985 XV-8 规则 14）；对 GnuCOBOL 则属于新下标所指的元素，与 cobc 3.2 相同。对于 `ALL REFERENCES OF` 一个 `INITIALIZE` 没有设置任何内容的项，尚未如此，例如 `INITIALIZE K CX(K) REPLACING NUMERIC BY 2` 中的字母数字项 `CX(K)`：它得到新下标所指的元素，因为没有别处需要之前的下标。如果其他语句改变了自己的下标，使其不再位于表内，例如 `MOVE T (I) TO I` 可能做到的那样，程序会出错终止。
 
 字符采用 ASCII，对 IBM 也是如此。因此没有 `COLLATING SEQUENCE` 时的顺序为 ASCII 的顺序，`ALPHABET` 子句中的数字是 ASCII 字符的编号。
 

@@ -135,6 +135,7 @@
 
 - 同一个组内也是如此：先写 `INITIALIZE A(I) REPLACING NUMERIC BY V`，再写 `INITIALIZE B(I) REPLACING NUMERIC BY V`。
 - `MF`：如果 `K` 位于 [`CBL_ALLOC_MEM`](library-routines.md) 新分配、尚未放入任何内容的内存中，`INITIALIZE K N(K)` 现在以 [`UCA072`](../unspecified-behaviour.md#已登记的点) 停止，因为在设置 `K` 之前要先读取它。上面的两条语句在这种情况下也可以运行。对于[输入描述](input/README.md)中有 `rest = "unknown"` 的参数也是如此：`K is used, but what is in it is not known`。
+- 使用 `--debugging` 的 `MF` 和 `ISO:1985`：对于这样的项（包括 `INITIALIZE N(K) K`，以及 `I` 位于其中的 `G(I)`），`USE FOR DEBUGGING` 的节以前得到新下标所指元素的 `DEBUG-SUB-1` 和 `DEBUG-CONTENTS`，现在得到所设置的那个元素的。
 - 使用 Micro Focus 的 `FASTINIT` 时，现在只改变语句执行前所指的那个表元素。以前的结果改变了两个元素的各一部分，没有替代写法。
 - 有两处错误的语句现在可能报告另一处：没有有效数值的下标先于超出范围的出现次数报告。
 

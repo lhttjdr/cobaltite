@@ -135,6 +135,7 @@
 
 - 同じ集団項目の中でも同じです。`INITIALIZE A(I) REPLACING NUMERIC BY V` の後に `INITIALIZE B(I) REPLACING NUMERIC BY V` と書きます。
 - `MF`：`K` が [`CBL_ALLOC_MEM`](library-routines.md) の新しいメモリーにあり、まだ何も入れていないとき、`INITIALIZE K N(K)` は [`UCA072`](../unspecified-behaviour.md#登録済みの点) で止まります。`K` を設定する前に読むためです。上の 2 つの文なら、この場合も実行できます。[入力の記述](input/README.md)に `rest = "unknown"` があるパラメーターでも同じで、`K is used, but what is in it is not known` となります。
+- `--debugging` を使う `MF` と `ISO:1985`：このような項目（`INITIALIZE N(K) K` や、`I` を中に持つ `G(I)` も含む）に対する `USE FOR DEBUGGING` の節は、以前は新しい添字の要素の `DEBUG-SUB-1` と `DEBUG-CONTENTS` を受け取っていました。今は、設定された要素のものを受け取ります。
 - Micro Focus の `FASTINIT` では、文の実行前の添字が指す要素だけが変わります。以前の結果は 2 つの要素の一部ずつを変えたもので、別の書き方はありません。
 - 誤りが 2 つある文では、報告される誤りが変わることがあります。有効な数値のない添字は、範囲外の反復回数より先に報告されます。
 

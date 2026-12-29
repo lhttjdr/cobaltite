@@ -254,7 +254,7 @@ Micro Focus では、含まれるプログラムごとに自分の `RETURN-CODE`
 - `ON SIZE ERROR` その他の句は、文そのものに従います。cobc ではデバッグ用の節の中のエラーもそれらに数えられます。
 - `WRITE` と `DELETE` の `INVALID KEY` 句の中の文は、他の場所と同じように数えられます。
 
-`DEBUG-SUB-1` と `DEBUG-CONTENTS` は文の後で取得されます。`INITIALIZE` では、文が添字を変えたときも、設定した要素のものです。`K` が 3 のとき、`INITIALIZE K E(K) REPLACING NUMERIC BY 2` は `E` について `+0003` と `2` になります（HRLHLHDEBU0A、X3.23-1985 XV-8 規則 14）。GnuCOBOL では、cobc 3.2 と同じく新しい添字の要素のものです。ほかの文が自分の添字を変えてそれが表の範囲外になった場合、たとえば `MOVE T (I) TO I` でそうなりうる場合、プログラムはエラーで終了します。
+`DEBUG-SUB-1` と `DEBUG-CONTENTS` は文の後で取得されます。`INITIALIZE` では、文が添字を変えたときも、設定した要素のものです。`K` が 3 のとき、`INITIALIZE K E(K) REPLACING NUMERIC BY 2` は `E` について `+0003` と `2` になります（HRLHLHDEBU0A、X3.23-1985 XV-8 規則 14）。GnuCOBOL では、cobc 3.2 と同じく新しい添字の要素のものです。`INITIALIZE` が何も設定しない項目に対する `ALL REFERENCES OF` は、まだそうなっていません。たとえば `INITIALIZE K CX(K) REPLACING NUMERIC BY 2` の英数字項目 `CX(K)` では、前の添字をほかに必要とするものがないため、新しい添字の要素のものになります。ほかの文が自分の添字を変えてそれが表の範囲外になった場合、たとえば `MOVE T (I) TO I` でそうなりうる場合、プログラムはエラーで終了します。
 
 文字は IBM でも ASCII です。したがって `COLLATING SEQUENCE` がない場合の順序は ASCII のものであり、`ALPHABET` 句の数値は ASCII 文字の番号です。
 

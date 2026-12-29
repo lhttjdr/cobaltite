@@ -460,8 +460,8 @@ fn the_debugging_section_gets_what_initialize_has_set_hrlhlhdebu0a() {
         ("265 second", ONCE, "c", "initialize c(j) k c(k) replacing numeric by 2", "+0004       2", "2 4 13222 123456"),
         ("266", ONCE, "c", "initialize c(k) k replacing numeric by 2", "+0003       2", "2 4 13242 123456"),
         ("266 more", ONCE, "c", "initialize k c(k + 1) replacing numeric by 2", "+0004       2", "2 4 13522 123456"),
-        ("267", ONCE, "ge", "initialize ge(i) replacing numeric by 2", "+0001       2", "3 4 13542 223456"),
-        ("267 two subscripts", ONCE, "ee", "initialize k j ee(k j) replacing numeric by 2", "+0003 +0004 2", "2 2 13542 123456"),
+        ("266 group", ONCE, "ge", "initialize ge(i) replacing numeric by 2", "+0001       2", "3 4 13542 223456"),
+        ("263 two subscripts", ONCE, "ee", "initialize k j ee(k j) replacing numeric by 2", "+0003 +0004 2", "2 2 13542 123456"),
         ("269", GC, "c", "initialize k c(k) replacing numeric by 2", "+0002       2", "2 4 12542 123456"),
         ("269 last", GC, "c", "initialize c(k) k replacing numeric by 2", "+0002       3", "2 4 13242 123456"),
     ];
@@ -494,8 +494,19 @@ fn the_debugging_section_gets_what_initialize_has_set_hrlhlhdebu0a() {
             }
         }
     }
-    // WHN-269: without REPLACING K is 0 with GnuCOBOL when C(K) is found.
-    let source = fs::read_to_string(folder.0.join("m.cbl")).unwrap().replace("initialize c(k) k replacing numeric by 2", "initialize k c(k)");
+    // WHN-267, not yet: nothing of CX is set, so nothing is held, and the section gets CX of the new K, "+0002       b". The page wants "+0003       c".
+    // Who makes it right takes this away.
+    let source = fs::read_to_string(folder.0.join("m.cbl")).unwrap();
+    let source = source.replace("01 k pic 9 value 3.", "01 tx value \"abcde\".\n   02 cx pic x occurs 5.\n01 k pic 9 value 3.").replace("on c.", "on all references of cx.");
+    let not_set = source.replace("initialize c(k) k replacing numeric by 2", "initialize k cx(k) replacing numeric by 2");
+    assert!(not_set.contains("all references of cx.") && not_set.contains("initialize k cx(k)"));
+    fs::write(folder.0.join("m.cbl"), not_set).unwrap();
+    for dialect in ONCE {
+        let o = folder.cobaltite("run", &[&options(dialect, None)[..], &["--debugging".to_string()]].concat());
+        assert!(o.status.success() && text(&o.stdout) == "[+0002       b]\n2 4 13542 123456\n", "WHN-267 {dialect}: {}", shown(&o));
+    }
+    // WHN-269: without REPLACING K is 0 with GnuCOBOL when C(K) is found. That the run stops there is ours: cobc 3.2 does so with -debug only.
+    let source = fs::read_to_string(folder.0.join("m.cbl")).unwrap().replace("initialize k cx(k) replacing numeric by 2", "initialize k c(k)");
     fs::write(folder.0.join("m.cbl"), source).unwrap();
     let o = folder.cobaltite("run", &options("GC", None));
     assert!(!o.status.success() && text(&o.stderr).contains("a subscript of C is 0, and has to be from 1 to 5"), "{}", shown(&o));

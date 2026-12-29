@@ -380,8 +380,8 @@ It has four parts. **The operations are listed first, and only what one of them 
 
 **The section for an item gets the occurrence which the INITIALIZE has set, and what is in it when control passes to the section (MF, ISO 1985).** "If the reference to a data item that causes the debugging section to be executed is subscripted or indexed, the occurrence number of each level is entered in DEBUG-SUB-1" (ANSI X3.23-1985, XV-8, rule 14; HRLHLHDEBU0A). The subscripts of the reference are those of before the statement.
 
-- `debug_one` and `first_of` in `debugging.rs` find the item by `place_found`, which gives it the held numbers, and DEBUG-SUB-1 to 3 get these (WHN-263, 265, 267).
-- The section is one more use behind the last receiver. So where the statement names an item which has a section, each number is held which any receiver changes (WHN-266, 267). A program without such a section holds nothing more. No new stop comes from it: each number is used by a step anyway.
+- `debug_one` and `first_of` in `debugging.rs` find the item by `place_found`, which gives it the held numbers, and DEBUG-SUB-1 to 3 get these (WHN-263, 265).
+- The section is one more use behind the last receiver. So where the statement names an item which has a section, each number is held which any receiver changes (WHN-266). A program without such a section holds nothing more. No new stop comes from it: each number is used by a step anyway.
 - One section for the statement, for the reference which is set first (WHN-265).
 - GnuCOBOL holds nothing, and cobc 3.2 tells the item of the new subscript (WHN-269).
 - IBM has the sections for procedures only, and RM/COBOL none.
@@ -411,6 +411,7 @@ No program is newly refused before the run. `Changed-results:` lines go into the
 | Several identifier-1, one of which is the subscript or position of a later one or of the item after BY | the new subscript | that of before the statement | 204, 206, 210, 211, 215, 216, 219, 221, 226, 227, 235, 237 to 240, 253, 254 |
 | Either, where the new subscript, position or length was not valid | the run stopped | runs | 205, 217, 220, 222, 229, 256, 259, 260 |
 | Either, where the subscript of before is used and not valid: 0, beyond the table, behind the end of a parameter which is too short, an item which has no number yet (0 in ISO 1985), or one whose contents are not known, as in new memory of CBL_ALLOC_MEM (UCA072) | ran with the new one | **the run stops** at the INITIALIZE | 207 to 209, 252, 262, 264 |
+| USE FOR DEBUGGING, with `--debugging`, for an item whose subscript the INITIALIZE changes, by a later item or in its own group too (MF, ISO 1985) | the section got the occurrence of the new subscript | that of the reference | 263, 265, 266 |
 | Java: REPLACING by a literal of an item in a table | javac refused the class, or the translation was refused | as `run` | 206, 244 to 246 |
 
 **The guide.** With the code, in en, zh and ja:
@@ -447,7 +448,7 @@ It shows `2 13242` with MF, IBM, ISO 1985 and RM, and `2 12542` with GC and befo
 - **GnuCOBOL is not yet as cobc 3.2**, which finds the subscript again for each item. Only DISPLAY numbers next to each other which are set to zero without REPLACING are one there (measured with 12 layouts). `run` is right with an item after BY (WHN-241), and wrong with a literal (WHN-242).
 - **GnuCOBOL in Java:** nothing is held there, and the looks at each item stand before its operation, so Java goes on where `run` does ([calls.md](calls.md)).
 - ISO 2002 and later do not run. The draft of 2010 (14.9.19, rule 3) has "a separate INITIALIZE statement" for each identifier-1, which would be another answer for several of them.
-- USE FOR DEBUGGING ON ALL REFERENCES OF an item of which the INITIALIZE sets nothing: its subscript is not held, so the section gets the item of the new subscript. Not yet.
+- USE FOR DEBUGGING ON ALL REFERENCES OF an item of which the INITIALIZE sets nothing: its subscript is not held, so the section gets the item of the new subscript (WHN-267). Not yet.
 - A function as the item after BY is refused today, and stays so.
 
 ### Tests

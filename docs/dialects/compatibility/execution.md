@@ -321,7 +321,7 @@ cobc 3.2 does, as it must be a mistake:
   counts for them.
 - The statements in an `INVALID KEY` phrase of `WRITE` and `DELETE` count as everywhere else.
 
-`DEBUG-SUB-1` and `DEBUG-CONTENTS` are taken after the statement. Those of `INITIALIZE` are of the occurrence which it has set, also where it changes the subscript: with 3 in `K`, `INITIALIZE K E(K) REPLACING NUMERIC BY 2` gives `+0003` and `2` for `E` (HRLHLHDEBU0A; X3.23-1985, XV-8, rule 14); with GnuCOBOL they are those of the new subscript, as with cobc 3.2. If another statement changes its own subscript so that this is
+`DEBUG-SUB-1` and `DEBUG-CONTENTS` are taken after the statement. Those of `INITIALIZE` are of the occurrence which it has set, also where it changes the subscript: with 3 in `K`, `INITIALIZE K E(K) REPLACING NUMERIC BY 2` gives `+0003` and `2` for `E` (HRLHLHDEBU0A; X3.23-1985, XV-8, rule 14); with GnuCOBOL they are those of the new subscript, as with cobc 3.2. Not yet so for `ALL REFERENCES OF` an item of which the `INITIALIZE` sets nothing, as an alphanumeric `CX(K)` in `INITIALIZE K CX(K) REPLACING NUMERIC BY 2`: it gets those of the new subscript, as nothing else needs the one of before. If another statement changes its own subscript so that this is
 not in the table any more, as `MOVE T (I) TO I` can, this ends the program with an error.
 
 Characters are in ASCII, also for IBM. So the order without a `COLLATING SEQUENCE` is that of ASCII,
