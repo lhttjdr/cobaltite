@@ -12,7 +12,7 @@ branch:
 depends: [T1133]
 claims: []
 progress: 0
-batch: 299
+batch:
 ---
 
 ## Brief
@@ -33,3 +33,13 @@ Programs stop where cobc goes on. The design is written: ~/.cobaltite/patches/ba
 - 2026-12-30 04:28 pm: takes over a line of found.md: next | 2026-12-29 | GnuCOBOL, ADD and SUBTRACT of a BINARY-LONG UNSIGNED over 2147483647, no phrase | cobc 3.2 takes it as a negative number: SUBTRACT always, ADD for receivers of fewer than 10 digits (zoned, odd COMP-3, COMP-6); run adds the unsigned value. T1133 follows cobc only for a COMP-3 receiver whose unused half byte is not zero (NUM-642) | cobc 3.2, ~/.cobaltite/patches/batch297/t1133/gc | T1133 | 2
 - 2026-12-30 04:28 pm: takes over a line of found.md: next | 2026-12-29 | GnuCOBOL, ADD and SUBTRACT to a COMP-3 receiver with P at the end, half byte zero | cobc 3.2 cuts the amount to the places of the item first: SUBTRACT 1 from 9(4)P with X"02345F" leaves it as it is, run gives X"02344F" | cobc 3.2, ~/.cobaltite/patches/batch297/t1133/gc/gc-p.txt | T1133
 - 2026-12-30 04:28 pm: takes over a line of found.md: C | 2026-12-30 | GC, `MOVE N TO N` of an unsigned COMP-3 with X"02345C", also between two items of one description | run gives 02345F, cobc 3.2 keeps 02345C (its -debug stops); Java keeps C, so it differs from run (by reading) | measured | T1133 | 1 | with T1168
+
+## Review of the design, 2026-12-30 08:30 (af7242a2a37f9db9a, RETURN)
+
+Programs: selfcheck/T1168-logs. Points: selfcheck/T1168-points.md. The rule holds (1784 lines, 0 differ).
+1. The found lines of COMP-3 arithmetic (ADD 1.5 ROUNDED, SUBTRACT 2147483648) are a task of their own (PM); the page says so.
+2. Java, negative POINTER in S99 COMP-3: keep the sign (X"005D"), `countedPacked` for negatives, a row in three ways.
+3. STF-419: cobc takes the low 4 bytes as the position; do it or refuse, with a test.
+4. UNSTRING with one item as POINTER and TALLYING: cobc 06, run 09; order and a row.
+5. DISPLAY of 9P COMP X"7F": cobc 70, run 1270; take it in.
+6. Renew on main in a worktree; name NUM-691; write selfcheck T1168-design.tsv; STF-420 do it or give the reason.

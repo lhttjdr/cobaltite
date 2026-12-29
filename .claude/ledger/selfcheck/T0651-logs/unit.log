@@ -1,0 +1,53 @@
+# unit runs: u2 (whole two_runs, interp, runtime, cases), u3, u4 (after the last correction)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 20.99s
+42 of 1122 cases (COBALTITE_CASES)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 16.48s
+test result: ok. 109 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 101.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.42s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 163 filtered out; finished in 6.58s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.55s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+test result: ok. 240 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 2.18s
+test result: ok. 282 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.35s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.79s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+run results: 46632 programs, 45110 of them in the list, 8 changed, 1 vary by the list, in 107 s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 120.23s
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 43.50s
+---- u3
+pool-run: took i-0e680b7631d9b4582 (2 other runs there)
+pool-run: t0651-exclusive starts from the build of 7690be59b
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 163 filtered out; finished in 7.79s
+---- u4
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 36.19s
+test lock_mode_and_sharing_between_runs_hrlhlhpdf209_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test hard_links_are_one_file_between_runs_hrlhlhpdfa07 ... ok
+test marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07 ... ok
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 20.82s
+test results_of_run has been running for over 60 seconds
+run results: 46672 programs, 45126 of them in the list, 12 changed, 1 vary by the list, in 178 s
+test results_of_run ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 196.60s
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.06s
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s

@@ -1,0 +1,28 @@
+---
+id: T1171
+title: check of a folder is red for a copybook that is only a part of an entry
+short: check：只有半条描述的 COPY 文件报错
+state: planned
+priority: high
+size: S
+estimate_h: 1
+owner: grammar-engineer
+worktree:
+branch:
+depends: []
+claims: []
+progress: 0
+batch: 299
+---
+
+## Brief
+
+One rule: a copybook which cannot be read alone is no fault of the project. `check` of a folder with NAMEPIC.cpy (only `PIC X(20).`) ends with 1, "Could not parse NAMEPIC.cpy", also with -I and as a project; the program with it is right (case 57 of it/B298.md). source-units.md says that nothing is told of a .cpy.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others

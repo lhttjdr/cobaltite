@@ -2,7 +2,7 @@
 id: T1170
 title: "MF: clauses on a group of a screen: BLANK WHEN ZERO is refused, JUSTIFIED ignored without a word"
 short: MF 画面：组项目的 BLANK WHEN ZERO 被忽略
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,8 +11,9 @@ worktree: ../koopa-rs-t1170-screen-group
 branch: t1170-screen-group
 depends: []
 claims: []
-progress: 90
-batch: 298
+progress: 100
+actual_min: 137
+batch: 299
 ---
 
 ## Brief
@@ -24,10 +25,15 @@ Corrected by the points of the review (2026-12-30 05:36, selfcheck/T1170-points.
 ## Log
 - 2026-12-30 05:31 runtime-engineer: started; read the points, the pages of the Screen Section (ED 2.1 en, HRLHLHPDF501 to 50Y) and the code
 - 2026-12-30 06:11 runtime-engineer: rows DAT-690 to 709, design, code, guide and evidence written; decision on BLANK SCREEN by the page (501, 505); found on the way: HRLHLHPDF506 has the zero shown in the current field, main showed blanks (corrected). Tests of tests-for.py green but for three corrections; results_of_run: 3 programs changed, all meant. Mutants for `control` run now. progress 80 (left: control, last tests, precheck, commit)
+- 2026-12-30 07:48 runtime-engineer: P14 to P16 and both reviews answered in one round: BLANK SCREEN first and once, one remedy each, rows DAT-690 to 729, search. Commits 71cd09054, 7ba2e5bbe. progress 100 (rows, docs, controls, self-check done)
 
 ## Time
-- 2026-12-30 05:31 → (open) runtime-engineer
+- 2026-12-30 05:31 → 2026-12-30 07:48 runtime-engineer (137 min)
 
 ## Result
+- Commits 71cd09054, 7ba2e5bbe in t1170-screen-group. Rows DAT-690 to 729 (DAT-457 changed), design/data-descriptions.md, guide other-results.md, screens.md, numbers.md, json.md, unspecified-behaviour.md, evidence.
+- Points USC051 (BELL, ERASE, BLANK LINE at a group) and USC052 (SIGN).
+- Self-check: selfcheck/T1170-design.tsv, T1170-code.tsv; logs in selfcheck/T1170-logs. One condition (is_number) turns no test red, told there.
+- Not changed, found: GnuCOBOL drops JUSTIFIED and SIGN of a screen group (DAT-728, 729, defect); the word JUSTIFY in CONTROL does nothing, at an item too (HRLHLHPDF509); LINE and COLUMN of a group are only the place of its entry, not looked at against HRLHLHPDF501.
 
 ## Notes for others

@@ -1,0 +1,39 @@
+r029-MF.cbl: : error: 41:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r030-MF.cbl: : error: 41:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r031-MF.cbl: : error: 34:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r032-MF.cbl: :34:14: D1 is ambiguous: it has 2 definitions|:34:14: D1 is ambiguous|
+r033-MF.cbl: : error: 34:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r034-MF.cbl: : error: 28:39: Incomplete parse. Last successful match: cobolWord < justAName < dataName < sumClause < reportGroupDescriptionEntry < reportSection < body < dataDivision 
+r035-MF.cbl: : error: 21:39: Incomplete parse. Last successful match: cobolWord < justAName < dataName < sumClause < reportGroupDescriptionEntry < reportSection < body < dataDivision 
+r036-MF.cbl: : error: 47:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r037-MF.cbl: : error: 45:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r038-IBM.cbl: : error: 30:39: Incomplete parse. Last successful match: cobolWord < justAName < dataName < sumClause < reportGroupDescriptionEntry < reportSection < body < dataDivision 
+r039-GC.cbl: : error: 36:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r041-MF.cbl: : error: 34:20: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r042-MF.cbl: : error: 34:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r043-ISO1985.cbl: : error: 31:39: Incomplete parse. Last successful match: cobolWord < justAName < dataName < sumClause < reportGroupDescriptionEntry < reportSection < body < dataDivision 
+r044-GC.cbl: : error: 22:39: Incomplete parse. Last successful match: cobolWord < justAName < dataName < sumClause < reportGroupDescriptionEntry < reportSection < body < dataDivision 
+r045-GC.cbl: :34:26: FT OF R1 is not defined|:32:1: not supported: declaratives. use before reporting ft of r1. dp. display "us...|:34:5: not supported: use before reporting ft of r1.
+r046-MF.cbl: : error: 36:40: Incomplete parse. Last successful match: cobolWord < justAName < dataName < sumClause < reportGroupDescriptionEntry < reportSection < body < dataDivision 
+r047-MF.cbl: : error: 43:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r048-MF.cbl: 77|T1 0005 |R2 0005 |T2 0005 |
+r049-MF.cbl: 77|
+r050-IBM.cbl: 77|R1 0005 |T1 0005 |R2 0005 |T2 0005 |
+r051-IBM.cbl: :36:10: S OF FT is not defined|:36:10: S is not defined|
+r052-MF.cbl: : error: 45:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r053-MF.cbl: : error: 38:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r054-MF.cbl: : error: 51:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r055-MF.cbl: :32:26: FT OF R2 is not defined|:30:1: not supported: declaratives. use before reporting ft of r2. dp. display "us...|:32:5: not supported: use before reporting ft of r2.
+r056-MF.cbl: : error: 44:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r057-MF.cbl: : error: 40:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r058-MF.cbl: :47:10: S OF LN is not defined|:48:10: S OF LN OF R1 is not defined|:49:10: S OF R1 is not defined|:47:10: S is not defined|:48:10: S is not defined|:49:10: S is not defi
+r059-MF.cbl: :35:13: V OF D1 is not defined|:35:13: V is not defined|
+r060-MF.cbl: :35:13: S OF D1 is not defined|:35:13: S is not defined|
+r061-GC.cbl: :33:29: S1 OF FC is not defined|:33:29: S1 is not defined|
+r062-GC.cbl: :26:29: S1 OF R1 is not defined|:26:29: S1 is not defined|
+r063-MF.cbl: : error: 42:29: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < programDefinition < sour
+r064-MF.cbl: : error: 34:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r065-MF.cbl: : error: 50:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilation
+r066-MF.cbl: :35:13: S OF R1 OF FT is not defined|:35:13: S is not defined|
+r067-GC.cbl: :38:10: S OF FT is not defined|:38:10: S is not defined|
+r068-MF.cbl: :10:16: R1 is ambiguous: it has 2 definitions|:10:16: R1 is ambiguous|:35:14: R1 is ambiguous|:38:15: R1 is ambiguous|

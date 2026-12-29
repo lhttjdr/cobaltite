@@ -812,3 +812,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 05:27 pm: i-0572c386aee9afbd6 replaces i-0a6b7f36b5ba4dcc1, which reaches 3 hours at 05:42 and gets no new runs.
 - 2026-12-30 05:28 pm: second part of batch 297 pushed (cd678f834). Shared machines go on for batch 298.
 - 2026-12-30 05:33 pm: i-0a6b7f36b5ba4dcc1 ended (idle, 11 minutes before its 3 hours).
+- 2026-12-30 07:06 pm: i-0f95da1d02370edf1 ended by itself, i-0e680b7631d9b4582 in its place; 07:13: i-02a29dca452c0b2a3 gets no new runs.
+- 2026-12-30 07:23 pm: i-0c6e802920288795a, third shared machine: five tasks of 298 build at once.
+- 2026-12-30 07:29 pm: cut: batch 298 is pushed with T1063, T1137, T1132 (all through); T0997, T1108, T1165, T1169, T1170 go to 299.
+- 2026-12-30 08:01 pm: i-0572c386aee9afbd6 (ends 08:26) gets no new runs; places for the full test of 298.
+- 2026-12-30 08:17 pm: full test of batch 298 (b2407d84e) on 3 machines; one shared machine for the others.

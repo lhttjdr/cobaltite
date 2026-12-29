@@ -1,0 +1,23 @@
+pool-run: took i-0e680b7631d9b4582 (3 other runs there)
+pool-run: t1170-screen-group starts from the build of 7690be59b
+MUTANT not-in-turn 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+MUTANT words 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505 control window_syntax_when_run_bkuiuiwnsys003f002
+MUTANT nearest 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505 control window_syntax_when_run_bkuiuiwnsys003f002
+MUTANT blank-line-form 6 results; red: DAT-704 DAT-706 DAT-746 data_cases
+MUTANT elementary 6 results; red: NONE
+MUTANT around-skip 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+MUTANT colours-of 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+MUTANT first-only-mf 5 results; red: groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501
+ M apps/cobaltite-cli/tests/data_cases.rs
+ M apps/cobaltite-cli/tests/data_cases.txt
+ M crates/cobaltite-description/src/screens.rs
+ M crates/cobaltite-interp/tests/screens.rs
+ M crates/cobaltite-ir/src/screens.rs
+ M crates/cobaltite-runtime/src/screen/program.rs
+ M design/cases/data-descriptions.tsv
+ M design/data-descriptions.md
+ M docs/ja/using/other-results.md
+ M docs/using/other-results.md
+ M docs/zh/using/other-results.md
+pool-run: sccache: Compile requests 127 Cache hits 59 Cache misses 26 Non-cacheable calls 40 
+DONE

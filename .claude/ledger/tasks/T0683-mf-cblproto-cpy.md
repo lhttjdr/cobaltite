@@ -8,6 +8,7 @@ owner: runtime-engineer
 size: S
 estimate_h: 0.5
 depends: [T0679]
+batch: 299
 ---
 
 ## Brief

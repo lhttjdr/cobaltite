@@ -1,0 +1,5 @@
+error: component download failed for clippy-x86_64-unknown-linux-gnu: could not rename 'downloaded' file from '/home/ubuntu/.rustup/downloads/b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7.partial' to '/home/ubuntu/.rustup/downloads/b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7': No such file or directory (os error 2): No such file or directory (os error 2)
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.06s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+end 0
