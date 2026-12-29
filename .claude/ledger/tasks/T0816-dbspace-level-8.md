@@ -2,17 +2,17 @@
 id: T0816
 title: Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives NODBSPACE, the code takes DBSPACE
 short: DBSPACE
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.3
-progress: 0
+progress: 100
 worktree: ../koopa-rs-t0651-exclusive
 branch: t0651-exclusive
 depends: [T0813]
 claims: [default of DBSPACE]
-commits: []
+commits: [6cebff899]
 batch: 299
 ---
 
@@ -24,13 +24,15 @@ Compare the default of DBSPACE with the pages of each level up to 11 (B2433-9004
 
 - 2026-12-29 12:06 → 12:07 runtime-engineer, read only; put aside for T1115
 
-- 2026-12-30 08:41 → (open) runtime-engineer
+- 2026-12-30 08:41 → 2026-12-30 08:55 runtime-engineer
 
 ## Log
 
 - 2026-12-27 pm: created from the report of T0813.
 
 ## Result
+
+- 2026-12-30 08:55: commit 6cebff899 on 9514ea08c (T0651). Rows MDV-190 to 198; precheck ok; self-check whole, logs in selfcheck/T0816-logs. The first unit run had one red test, a set in the list of the test itself, corrected; the log is that of the run on the commit.
 
 ## Notes for others
 - 2026-12-27 10:45 manual-researcher: the user keeps the helps, so DBSPACE at level 8 may use the 5.0 help, named as what it is: "COBOL On-line Reference Version 1.3.01", (C) Micro Focus and Microsoft 1992, read in a third party's copy (tasks/T0813, "Sources").

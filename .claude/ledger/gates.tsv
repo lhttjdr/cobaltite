@@ -576,3 +576,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 08:50	B299	submit	itdesign	a4c388e5200c0d562	it/B299.md, 23 cases	
 2026-12-30 08:52	B299	return	itdesign	ae7cd6d706f29783a	5 points; one join defect found (T0997 x T1161)	
 2026-12-30 08:52	B299	submit	itdesign	a4c388e5200c0d562	25 cases, six corrections	
+2026-12-30 08:53	B299	pass	itdesign	ae7cd6d706f29783a	25 cases at 20d7b87db	
+2026-12-30 08:55	T0816	submit	design	af2f71f4b6c4f86fb	small: 6cebff899	
+2026-12-30 08:56	T0651	submit	design	af2f71f4b6c4f86fb	small: 9514ea08c	
