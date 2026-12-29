@@ -252,8 +252,6 @@ java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_are
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#72069a8f	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#76d03cee	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#fa325558	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
-java errors	apps/cobaltite-cli/tests/compile/oo-dictkeys-mf.cbl#aa56a9f7	a message has another position: run names the end of the method which the class library called, Java the INVOKE, which is right
-java errors	apps/cobaltite-cli/tests/compile/oo-iterators-mf.cbl#34d19b54	a message has another position: run names the end of the method which the class library called, Java the INVOKE, which is right
 java errors	apps/cobaltite-cli/tests/compile/giving-part-type-mf.cbl#4ecdbd6c	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#19615b79	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#387d77ce	a message has another position: Java names the CALL, not the GOBACK GIVING

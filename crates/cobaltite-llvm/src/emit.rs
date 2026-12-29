@@ -3592,6 +3592,10 @@ impl<'a> Gen<'a> {
         let again = self.label();
         self.line(format!("br label %{again}"));
         self.start(&again);
+        // The method which was executed left its own position.
+        let position = self.position.clone();
+        let position = self.t.position(&position, &self.sources[self.program]);
+        self.line(format!("call void @cbl_at(ptr %ctx, i32 {position})"));
         let (kind, target, target_len, target_name) = match &invoke.target {
             Invoked::Class(c) if !is_class(c) && !is_compiled_library(c) => return self.unsupported(&format!("INVOKE of {c}, a class of the class library")),
             Invoked::Object(p) => {

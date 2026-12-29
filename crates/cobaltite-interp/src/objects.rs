@@ -806,7 +806,7 @@ impl<'a> Machine<'a> {
             object: None,
             local: base,
             saved: Default::default(),
-            again: Some(invoke),
+            again: Some(self.block),
             given_null: Vec::new(),
             first_returned: None,
             held: Vec::new(),
@@ -1554,7 +1554,7 @@ impl<'a> Machine<'a> {
                 return wrong(finalize_parameters(&what, removed));
             }
             let entry = self.enter_method(method, e, invoke, Vec::new(), Vec::new(), false)?;
-            self.current.again = Some(invoke);
+            self.current.again = Some(self.block);
             return Ok(entry);
         }
     }
@@ -2454,7 +2454,7 @@ impl<'a> Machine<'a> {
         self.check_addresses(m, parameters.len(), "a signal")?;
         self.signalling.last_mut().expect("a signal is being sent").is_waiting = true;
         let entered = self.enter_method(m, d.receiver, invoke, parameters, copies, false)?;
-        self.current.again = Some(invoke);
+        self.current.again = Some(self.block);
         Ok(entered)
     }
 }

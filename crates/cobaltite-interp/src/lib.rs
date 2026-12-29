@@ -362,7 +362,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -446,9 +446,9 @@ struct Frame<'a> {
     local: usize,
     /// What [`Operation::SaveFrame`] kept, with the frame and how many PERFORMs were active: the bytes, then who wrote each.
     saved: KeptFrames,
-    /// [MF] The INVOKE to execute again when this frame, the initialization of a class,
-    /// comes back (11.4.2).
-    again: Option<&'a cobaltite_ir::Invoke>,
+    /// [MF] The block of the caller whose INVOKE is executed again when this frame, the initialization of a class
+    /// or a method which the class library asked, comes back.
+    again: Option<BlockId>,
     /// [MF] With the call convention 1024: where the object reference after RETURNING of the CALL is, which is no item to
     /// give something back to, see `Machine::returned_at`.
     first_returned: Option<Range<usize>>,
@@ -524,6 +524,10 @@ struct Machine<'a> {
     /// Control just came back from what was performed, or from a SORT. This leaves an
     /// independent segment as it was.
     is_back: bool,
+    /// The block whose end is executed: for [`Frame::again`] while an INVOKE enters a method.
+    block: BlockId,
+    /// The INVOKE at the end of the block which comes next is executed again, without what is before it.
+    repeats: bool,
     /// What GIVING of GOBACK put into the system area, if the program which runs first
     /// ended so: then it is what the run gives back, and not RETURN-CODE.
     given: Option<&'a Place>,
@@ -674,9 +678,11 @@ impl<'a> Machine<'a> {
             if self.has_given_back {
                 self.after_tpreturn(block).map_err(|(p, position)| p.at(id, position))?;
             }
+            // The INVOKE which waited for a method, with its own position for what it tells and not that of the method's end.
+            let repeats = std::mem::take(&mut self.repeats);
             // [MF] SPZERO is compiled into each statement (HRCDRHCDIR64: Phase Both, $SET Any), so it is set again
             // after anything which can run other statements.
-            for (operation, position) in &block.operations {
+            for (operation, position) in block.operations.iter().filter(|_| !repeats) {
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
                 self.memory.at(id, self.callers.len(), position);
                 let done = self.operation(operation, position);
@@ -686,11 +692,15 @@ impl<'a> Machine<'a> {
             }
             cobaltite_runtime::set_spaces_zero(block.spaces_zero);
             self.memory.at(id, self.callers.len(), &block.end_position);
-            let next = self.next(at, &block.end);
+            self.block = at;
+            let next = match &block.end {
+                End::Invoke(invoke) if repeats => self.invoke_again(invoke).and_then(|then| self.after_invoke(then)),
+                end => self.next(at, end),
+            };
             unspecified::place(id, &block.end_position);
             match next.map_err(|p| self.failed_inside.take().unwrap_or_else(|| p.at(id, &block.end_position)))? {
                 Some(next) => {
-                    if self.current.program == id && !std::mem::take(&mut self.is_back) {
+                    if self.current.program == id && !std::mem::take(&mut self.is_back) && !self.repeats {
                         self.renew_segment(block.segment, next);
                     }
                     at = next;
@@ -1534,8 +1544,9 @@ impl<'a> Machine<'a> {
         if self.programs[left.program].is_initial {
             self.unload(left.program)?;
         }
-        if let Some(invoke) = left.again {
-            return self.invoke_again(invoke).map(Some);
+        if let Some(block) = left.again {
+            self.repeats = true;
+            return Ok(Some(block));
         }
         Ok(Some(left.then))
     }
@@ -1586,6 +1597,15 @@ impl<'a> Machine<'a> {
             }
         }
         Ok(())
+    }
+
+    /// Where the run goes on after INVOKE, `then`, unless the INVOKE ends it.
+    fn after_invoke(&mut self, then: BlockId) -> Result1<Option<BlockId>> {
+        if self.is_stopping {
+            self.stops_service()?;
+            return Ok(None);
+        }
+        Ok(Some(then))
     }
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
@@ -1715,12 +1735,8 @@ impl<'a> Machine<'a> {
                 return Ok(Some(then));
             }
             End::Invoke(ref invoke) => {
-                let next = self.invoke(invoke)?;
-                if self.is_stopping {
-                    self.stops_service()?;
-                    return Ok(None);
-                }
-                next
+                let then = self.invoke(invoke)?;
+                return self.after_invoke(then);
             }
             End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() && !self.programs[self.current.program].is_suite => or,
             End::Leave { ref given, or } => {

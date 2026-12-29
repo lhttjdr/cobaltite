@@ -358,6 +358,20 @@ fn item_after_returning_of_invoke_is_found_once_ansi_1985_iv_18() {
     }
 }
 
+/// [MF] An error of an INVOKE which goes on after the initialization of a class or a method in COBOL which the class library called has the
+/// position of the INVOKE, in Java as in the interpreter, and not that of the end of the method.
+#[test]
+fn position_of_an_invoke_which_goes_on_after_a_method_opfwcl() {
+    for (name, line) in [("init", 15), ("sort", 24), ("finalize", 25), ("signal", 31)] {
+        let name = format!("invoke-again-position-{name}-mf");
+        let at = format!("{}:{line}:5: ", common::source_name(0));
+        let interpreted = common::interpreted_failure(&[fixture(&name)], Dialect::MicroFocus);
+        assert!(interpreted.starts_with(&at), "{name}: {interpreted}");
+        let failures = java_failures(&name, &[vec![fixture(&name)]], Dialect::MicroFocus).replace("\r\n", "\n");
+        assert!(failures.contains(&format!("{interpreted}\n")), "{name}: {interpreted}, but Java tells {failures}");
+    }
+}
+
 /// The same item after USING and RETURNING of an INVOKE (HRLHLHDPF602): one storage in Java too, but not for object
 /// references, which are copied where the method uses the parameter only before it sets what it returns, and else refused.
 #[test]

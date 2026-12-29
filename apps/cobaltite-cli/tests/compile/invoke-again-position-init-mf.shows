@@ -1,0 +1,4 @@
+A
+initialized
+invoke-again-position-init-mf.cbl:15:12: the class object of late does not understand "missing", so Base stops the run
+!not reached
