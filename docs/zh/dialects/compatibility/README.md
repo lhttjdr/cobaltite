@@ -713,7 +713,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 | 方言 | 列表 | `run`、编译、Java | `check`、`lint`、图 |
 | --- | --- | --- | --- |
-| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0 和 Object COBOL 4.1 手册以及少数更早手册中的名字和编号，适用于所有版本 | ◐ 执行其中十个，[见下文](#执行的-micro-focus-例程)；`X"AF"`（HRCLRHCALL6W）的部分功能会执行；其余列出但不执行 | ✔ |
+| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0 和 Object COBOL 4.1 手册以及少数更早手册中的名字和编号，适用于所有版本 | ◐ 执行其中 28 个，[见下文](#执行的-micro-focus-例程)；`X"AF"`（HRCLRHCALL6W）的部分功能会执行；其余列出但不执行 | ✔ |
 | GnuCOBOL | 3.2 的 `cobc --list-system`，只限大写 | ◐ 列出但不执行，给出的程序同名时也是如此 | ✔ |
 | IBM | Enterprise COBOL 6.4 的 Programming Guide 和 Migration Guide 提到的服务 | ◐ 列出但不执行 | ✔ |
 | RM/COBOL、ACUCOBOL-GT | 其手册中的子程序库 | ✘ 不执行任何 `CALL` | ✔ |
@@ -729,8 +729,12 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52、BKPPPPLIBRS092 | ◐ 第二个字节是字母的双字节字符除外，没有页面说明（`UCA042`），`CHARSET"EBCDIC"` 也除外（HRCLRHCALL13） | ◐ 用字面量 | ✔ |
 | `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_EQ`、`CBL_IMP`、`CBL_NOT` | HRCLRHCALL0E、HRCLRHCALL1E、HRCLRHCALL3I、HRCLRHCALL5H、HRCLRHCALL1T、HRCLRHCALL2Q、HRCLRHCALL3F | ✔ | ◐ 用字面量 | ✔ |
 | `X"F4"`、`X"F5"` | HRCLRHCALL74、HRCLRHCALL75 | ✔ | ◐ 用字面量 | ✔ |
+| `CBL_CREATE_FILE`、`CBL_OPEN_FILE`、`CBL_READ_FILE`、`CBL_WRITE_FILE`、`CBL_CLOSE_FILE`、`CBL_FLUSH_FILE` | HRCLRHCALL1O、HRCLRHCALL3G、HRCLRHCALL3K、HRCLRHCALL57、HRCLRHCALL1K、HRCLRHCALL25、HRCLRHCALL7J | ◐ 库（`.lbr`）中的文件、字节锁、`CHARSET"EBCDIC"`（HRCLRHCALL04）以及没有页面说明的情况（`UCA051` 到 `UCA056`）除外 | ◐ 用字面量 | ✔ |
+| `CBL_CHECK_FILE_EXIST`、`CBL_COPY_FILE`、`CBL_DELETE_FILE`、`CBL_RENAME_FILE` | HRCLRHCALL1I、HRCLRHCALL1M、HRCLRHCALL1S、HRCLRHCALL3R、HRCLRHCALL7J | ◐ 库（`.lbr`）中的文件、数据存储 URL、`CHARSET"EBCDIC"`（HRCLRHCALL0A）以及没有页面说明的情况（`UCA057`、`UCA059`、`UCA060`）除外 | ◐ 用字面量 | ✔ |
+| `CBL_CREATE_DIR`、`CBL_DELETE_DIR`、`CBL_CHANGE_DIR`、`CBL_READ_DIR`、`CBL_GET_CURRENT_DIR` | HRCLRHCALL1N、HRCLRHCALL1R、HRCLRHCALL1H、fhdire（Server Express 4.0 SP2）、HRCLRHCALL2C | ◐ `CHARSET"EBCDIC"`（HRCLRHCALL0A）以及没有页面说明的情况（`UCA057`、`UCA058`、`UCA060`、`UCA061`）除外 | ◐ 用字面量 | ✔ |
+| `CBL_SPLIT_FILENAME`、`CBL_JOIN_FILENAME`、`CBL_LOCATE_FILE` | HRCLRHCALL4D、HRCLRHCALL2S、HRCLRHCALL2T | ◐ 库（`.lbr`）中的文件、`CHARSET"EBCDIC"`（HRCLRHCALL0A）以及没有页面说明的情况（`UCA061` 到 `UCA065`）除外 | ◐ 用字面量 | ✔ |
 
-- 状态总是 0，放入 `RETURNING` 的数据项，没有时放入 `RETURN-CODE`（HRCLRHCALL18）；逻辑例程不改变 `RETURN-CODE`（HRCLRHCALL0E）。
+- 状态放入 `RETURNING` 的数据项，没有时放入 `RETURN-CODE`（HRCLRHCALL18）：字节流文件、整个文件和文件夹的例程给出文件状态（HRCLRHCALL7J），`CBL_GET_CURRENT_DIR` 和处理名字的例程有自己的编号，其他例程给出 0。逻辑例程不改变 `RETURN-CODE`（HRCLRHCALL0E）。
 - Java 还拒绝：长度或位置取决于 `OCCURS DEPENDING ON` 的参数，以及超出 `LINKAGE SECTION` 数据项末尾的长度。
 - 每个 `CALL` 都接受 `BY VALUE LENGTH OF item SIZE 4`，与 HRCLRHCALL2C 的写法相同。
 

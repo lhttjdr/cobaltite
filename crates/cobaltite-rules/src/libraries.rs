@@ -59,6 +59,26 @@ pub enum Does {
     Pack,
     /// X"F5": the other way.
     Unpack,
+    /// The byte-stream files (design/mf-library-byte-streams.md).
+    CreateFile,
+    OpenFile,
+    ReadFile,
+    WriteFile,
+    CloseFile,
+    FlushFile,
+    /// Files, folders and names of files (design/mf-library-files.md).
+    CheckFile,
+    CopyFile,
+    DeleteFile,
+    RenameFile,
+    CreateDir,
+    DeleteDir,
+    ChangeDir,
+    ReadDir,
+    CurrentDir,
+    SplitName,
+    JoinName,
+    LocateFile,
 }
 
 /// A parameter as its page has it.
@@ -76,7 +96,7 @@ pub enum Usage {
     /// What it had counts for what it gets.
     Changed,
     Written,
-    /// The number of bytes, BY VALUE.
+    /// The number of bytes, or another number, BY VALUE.
     Length,
 }
 
@@ -136,7 +156,51 @@ const fn logic(name: &'static str, page: &'static str, does: Does) -> Executed {
     Executed { routine: of_micro_focus(name, page), does, parameters: OF_LOGIC, sets_return_code: false }
 }
 
-static EXECUTED: [Executed; 10] = [
+const HANDLE: Parameter = of_bytes("file-handle", Usage::Read, 4);
+const OF_OPEN: &[Parameter] = &[
+    parameter("filename", Usage::Read),
+    of_bytes("access-mode", Usage::Read, 1),
+    of_bytes("deny-mode", Usage::Read, 1),
+    of_bytes("device", Usage::Read, 1),
+    of_bytes("file-handle", Usage::Written, 4),
+];
+/// The offset gets the size of the file where flags is 128; the rest of the buffer stays behind the bytes which were read.
+const OF_READ: &[Parameter] =
+    &[HANDLE, of_bytes("file-offset", Usage::Changed, 8), of_bytes("byte-count", Usage::Read, 4), of_bytes("flags", Usage::Read, 1), parameter("buffer", Usage::Written)];
+const OF_WRITE: &[Parameter] =
+    &[HANDLE, of_bytes("file-offset", Usage::Read, 8), of_bytes("byte-count", Usage::Read, 4), of_bytes("flags", Usage::Read, 1), parameter("buffer", Usage::Read)];
+const OF_HANDLE: &[Parameter] = &[HANDLE];
+
+const OF_CHECK: &[Parameter] = &[parameter("filename", Usage::Read), of_bytes("file-details", Usage::Written, 16)];
+const OF_COPY: &[Parameter] = &[parameter("filename1", Usage::Read), parameter("filename2", Usage::Read)];
+const OF_DELETE: &[Parameter] = &[parameter("filename", Usage::Read)];
+const OF_RENAME: &[Parameter] = &[parameter("old-filename", Usage::Read), parameter("new-filename", Usage::Read)];
+const OF_DIR: &[Parameter] = &[parameter("pathname", Usage::Read)];
+const OF_READ_DIR: &[Parameter] = &[parameter("path-name", Usage::Written), of_bytes("path-name-length", Usage::Read, 1)];
+const OF_CURRENT_DIR: &[Parameter] = &[parameter("flags", Usage::Length), parameter("name-length", Usage::Length), parameter("directory-name", Usage::Written)];
+/// The group has 24 bytes; one of 23, as an older example declares it, is asked at the CALL (UCA065).
+const SPLIT_JOIN: Parameter = of_bytes("sj-param", Usage::Changed, 23);
+const OF_SPLIT: &[Parameter] = &[SPLIT_JOIN, parameter("split-buffer", Usage::Changed)];
+const OF_JOIN: &[Parameter] = &[
+    SPLIT_JOIN,
+    parameter("join-buffer", Usage::Written),
+    parameter("path-buffer", Usage::Read),
+    parameter("basename-buffer", Usage::Read),
+    parameter("extension-buffer", Usage::Read),
+];
+const OF_LOCATE: &[Parameter] = &[
+    parameter("user-file-spec", Usage::Read),
+    of_bytes("user-mode", Usage::Read, 1),
+    of_bytes("actual-file-spec", Usage::Changed, 3),
+    of_bytes("exist-flag", Usage::Written, 1),
+    of_bytes("path-flag", Usage::Changed, 1),
+];
+
+const fn file(name: &'static str, page: &'static str, does: Does, parameters: &'static [Parameter]) -> Executed {
+    Executed { routine: of_micro_focus(name, page), does, parameters, sets_return_code: true }
+}
+
+static EXECUTED: [Executed; 28] = [
     text("CBL_TOUPPER", "HRCLRHCALL53", Does::Upper),
     text("CBL_TOLOWER", "HRCLRHCALL52", Does::Lower),
     logic("CBL_AND", "HRCLRHCALL1E", Does::And),
@@ -147,12 +211,60 @@ static EXECUTED: [Executed; 10] = [
     Executed { parameters: OF_NOT, ..logic("CBL_NOT", "HRCLRHCALL3F", Does::Not) },
     Executed { routine: of_micro_focus("X\"F4\"", "HRCLRHCALL74"), does: Does::Pack, parameters: OF_PACK, sets_return_code: true },
     Executed { routine: of_micro_focus("X\"F5\"", "HRCLRHCALL75"), does: Does::Unpack, parameters: OF_UNPACK, sets_return_code: true },
+    file("CBL_CREATE_FILE", "HRCLRHCALL1O", Does::CreateFile, OF_OPEN),
+    file("CBL_OPEN_FILE", "HRCLRHCALL3G", Does::OpenFile, OF_OPEN),
+    file("CBL_READ_FILE", "HRCLRHCALL3K", Does::ReadFile, OF_READ),
+    file("CBL_WRITE_FILE", "HRCLRHCALL57", Does::WriteFile, OF_WRITE),
+    file("CBL_CLOSE_FILE", "HRCLRHCALL1K", Does::CloseFile, OF_HANDLE),
+    file("CBL_FLUSH_FILE", "HRCLRHCALL25", Does::FlushFile, OF_HANDLE),
+    file("CBL_CHECK_FILE_EXIST", "HRCLRHCALL1I", Does::CheckFile, OF_CHECK),
+    file("CBL_COPY_FILE", "HRCLRHCALL1M", Does::CopyFile, OF_COPY),
+    file("CBL_DELETE_FILE", "HRCLRHCALL1S", Does::DeleteFile, OF_DELETE),
+    file("CBL_RENAME_FILE", "HRCLRHCALL3R", Does::RenameFile, OF_RENAME),
+    file("CBL_CREATE_DIR", "HRCLRHCALL1N", Does::CreateDir, OF_DIR),
+    file("CBL_DELETE_DIR", "HRCLRHCALL1R", Does::DeleteDir, OF_DIR),
+    file("CBL_CHANGE_DIR", "HRCLRHCALL1H", Does::ChangeDir, OF_DIR),
+    Executed {
+        routine: Routine { book: "Server Express 4.0 SP2", ..of_micro_focus("CBL_READ_DIR", "fhdire") },
+        ..file("CBL_READ_DIR", "fhdire", Does::ReadDir, OF_READ_DIR)
+    },
+    file("CBL_GET_CURRENT_DIR", "HRCLRHCALL2C", Does::CurrentDir, OF_CURRENT_DIR),
+    file("CBL_SPLIT_FILENAME", "HRCLRHCALL4D", Does::SplitName, OF_SPLIT),
+    file("CBL_JOIN_FILENAME", "HRCLRHCALL2S", Does::JoinName, OF_JOIN),
+    file("CBL_LOCATE_FILE", "HRCLRHCALL2T", Does::LocateFile, OF_LOCATE),
 ];
 
 impl Does {
     /// CBL_TOUPPER and CBL_TOLOWER, which "are not supported when CHARSET"EBCDIC" is in effect" (HRCLRHCALL13).
     pub fn is_text(self) -> bool {
         matches!(self, Does::Upper | Does::Lower)
+    }
+
+    /// The routines for files, folders and their names: `cobaltite_runtime::byte_files` executes them, and their status can be one
+    /// which is not told.
+    pub fn is_file(self) -> bool {
+        self.is_byte_stream() || self.is_whole_file()
+    }
+
+    /// Whole files, folders and names (HRCLRHCALL0A).
+    pub fn is_whole_file(self) -> bool {
+        use Does::*;
+        matches!(self, CheckFile | CopyFile | DeleteFile | RenameFile | CreateDir | DeleteDir | ChangeDir | ReadDir | CurrentDir | SplitName | JoinName | LocateFile)
+    }
+
+    /// The routines for byte-stream files.
+    pub fn is_byte_stream(self) -> bool {
+        matches!(self, Does::CreateFile | Does::OpenFile | Does::ReadFile | Does::WriteFile | Does::CloseFile | Does::FlushFile)
+    }
+
+    /// The page which has the routine as "not supported when CHARSET"EBCDIC" is in effect".
+    pub fn not_with_ebcdic(self) -> Option<&'static str> {
+        match self {
+            _ if self.is_text() => Some("HRCLRHCALL13"),
+            _ if self.is_byte_stream() => Some("HRCLRHCALL04"),
+            _ if self.is_whole_file() => Some("HRCLRHCALL0A"),
+            _ => None,
+        }
     }
 }
 
@@ -334,6 +446,36 @@ pub fn called_name<E>(bytes: &[u8], library: Option<Library>, decode: impl FnOnc
     }
 }
 
+/// The number of a routine which the EBCDIC bytes of a name in an item can be: one byte from X"80" on, with the spaces
+/// and NULs of EBCDIC around it.
+fn number_in_ebcdic(bytes: &[u8], library: Option<Library>) -> Option<String> {
+    let is_around = |b: &&u8| **b == 0x40 || **b == 0;
+    let mut inside = bytes.iter().skip_while(is_around);
+    let number = inside.next().filter(|n| **n >= 0x80)?;
+    let is_alone = inside.all(|b| *b == 0x40 || *b == 0);
+    (is_alone && library.is_some_and(Library::has_numbers)).then(|| format!("X\"{number:02X}\""))
+}
+
+/// As [`called_name`], for the name in an item of a program whose data are EBCDIC: `bytes` are those of the item, and
+/// `decode` reads them as characters. X"91" is the letter j there, so it is the name j (prnals 8.11 of Server Express
+/// 2.0), and only a byte which is no character is the number at once; see [`listed_in_ebcdic`] for the others.
+pub fn called_name_in_ebcdic<E>(bytes: &[u8], library: Option<Library>, decode: impl FnOnce() -> Result<String, E>) -> Result<String, E> {
+    decode().or_else(|e| number_in_ebcdic(bytes, library).ok_or(e))
+}
+
+/// The number on the list which the name in an item of EBCDIC data can be as well as the letter: `X"91"` for the byte of
+/// the letter j. It is asked when nothing has the name of the letter.
+pub fn listed_in_ebcdic(bytes: &[u8], library: Option<Library>) -> Option<String> {
+    number_in_ebcdic(bytes, library).filter(|n| routine(library, n).is_some() || executed(library, n).is_some())
+}
+
+/// Why the run ends at a `statement` of the name in an item of EBCDIC data, whose byte is the `number` of a routine and the
+/// `letter`, if nothing answers either of them.
+pub fn refused_in_ebcdic(library: Option<Library>, number: &str, letter: &str, statement: &str) -> Option<String> {
+    let text = refused(library, number, statement, false, Way::Run)?;
+    Some(format!("{text}. In an item with EBCDIC data the byte is also the letter {letter}: a given program of that name takes its place, or [[calls]] with program = '{letter}'"))
+}
+
 /// Whether Cobaltite has some functions of the routine, for a CALL of the literal: X"AF" (HRCLRHCALL6W). The statement
 /// itself refuses the others, so that it is no CALL of a routine which is not there.
 pub fn has_functions(name: &str) -> bool {
@@ -442,8 +584,9 @@ mod tests {
             let name = e.routine.name;
             assert!(routine(MF, name).is_none(), "{name}");
             assert_eq!(executed(MF, &format!("{} ", name.to_lowercase())), Some(e));
-            // Only for Micro Focus: GnuCOBOL has them too, and Cobaltite not its.
-            assert!(executed(GC, name).is_none() && routine(GC, name).is_some(), "{name}");
+            // Only for Micro Focus: GnuCOBOL has most of them too, and Cobaltite not its.
+            let is_of_both = !matches!(name, "CBL_READ_DIR" | "CBL_SPLIT_FILENAME" | "CBL_JOIN_FILENAME" | "CBL_LOCATE_FILE");
+            assert!(executed(GC, name).is_none() && routine(GC, name).is_some() == is_of_both, "{name}");
             assert!(refused(MF, name, "CALL", false, Way::Run).is_none() && warned(MF, name, "CALL", false).is_none(), "{name}");
             let set = refused(MF, name, "SET ... TO ENTRY", false, Way::Run).unwrap();
             assert!(set.contains("executes only for a CALL of its name. So there is no address to give"), "{set}");
@@ -477,6 +620,14 @@ mod tests {
         assert_eq!(fault("CBL_NOT", &[item, by(Passed::Value, Some(2), Some(false))]), Some(Fault::Length));
         assert_eq!(fault("X\"F4\"", &[item, item]), Some(Fault::Size));
         assert_eq!(fault("X\"F4\"", &[item, by(Passed::Reference, None, None)]), None);
+        // HRCLRHCALL3G, HRCLRHCALL3K and HRCLRHCALL1K: the name and the buffer have any size, the numbers have theirs.
+        let of = |size| by(Passed::Reference, Some(size), None);
+        assert_eq!(fault("CBL_OPEN_FILE", &[of(1), of(1), of(1), of(1), of(4)]), None);
+        assert_eq!(fault("CBL_CREATE_FILE", &[of(1), of(1), of(1), of(1), of(2)]), Some(Fault::Size));
+        assert_eq!(fault("CBL_READ_FILE", &[of(4), of(4), of(4), of(1), of(9)]), Some(Fault::Size));
+        assert_eq!(fault("CBL_WRITE_FILE", &[of(4), of(8), of(2), of(1), of(9)]), Some(Fault::Size));
+        assert_eq!(fault("CBL_CLOSE_FILE", &[length]), Some(Fault::Passing));
+        assert_eq!(fault("CBL_FLUSH_FILE", &[]), Some(Fault::TooFew));
         assert!(is_length(4, None) && is_length(8, Some(8)) && !is_length(8, Some(4)) && !is_length(2, Some(8)));
     }
 
@@ -507,6 +658,23 @@ mod tests {
         assert_eq!(called_name(&[0x99], MF, utf8), Ok("X\"99\"".to_string()));
         assert!(called_name(&[0x99, 0x41], MF, utf8).is_err());
         assert!(called_name(&[0x91], Some(Library::Ibm), utf8).is_err());
+    }
+
+    /// CHARSET"EBCDIC": the letters j, x and V are X"91", X"A7" and X"E5" (prnals 8.11 of Server Express 2.0), numbers of
+    /// prcblr of Object COBOL 4.1, HRCLRHCALL6Q and HRCLRHCALL73.
+    #[test]
+    fn numbers_in_ebcdic() {
+        let read = |text: &str| -> Result<String, ()> { Ok(text.to_string()) };
+        assert_eq!(called_name_in_ebcdic(&[0x91], MF, || read("j")), Ok("j".to_string()));
+        assert_eq!(called_name_in_ebcdic(&[0xAF, 0x40], MF, || Err(())), Ok("X\"AF\"".to_string()));
+        assert_eq!(called_name_in_ebcdic(&[0xAF, 0xAF], MF, || Err(())), Err(()));
+        assert_eq!(called_name_in_ebcdic(&[0xAF], Some(Library::Ibm), || Err(())), Err(()));
+        for (bytes, number) in [(&[0x91][..], Some("X\"91\"")), (&[0xE5, 0x40, 0x40], Some("X\"E5\"")), (&[0, 0xA7], Some("X\"A7\"")), (&[0x91, 0x91], None), (&[0x99], None), (&[0x31], None), (&[0x40], None)] {
+            assert_eq!(listed_in_ebcdic(bytes, MF).as_deref(), number, "{bytes:?}");
+        }
+        assert_eq!(listed_in_ebcdic(&[0x91], Some(Library::Ibm)), None);
+        let text = refused_in_ebcdic(MF, "X\"91\"", "j", "CALL").unwrap();
+        assert!(text.starts_with("not supported: CALL X\"91\", a routine of the Micro Focus library (prcblr, Object COBOL 4.1)") && text.ends_with("[[calls]] with program = 'j'"), "{text}");
     }
 
     /// PC_FIND_DRIVES: "only available in the DOS, Windows and OS/2 environments", fhdire of Object COBOL 4.1.20.

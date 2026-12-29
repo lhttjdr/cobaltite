@@ -8,6 +8,7 @@
 
 use cobaltite_rules::unspecified::registry;
 
+use super::xopen::{inform, send, tpcall, tx, tx_set, unchanged, with_x_areas, CLEAR};
 use super::{fixed, shown, Place, RUN};
 
 const MCF_AREAS: &str = "\
@@ -111,12 +112,17 @@ const MCF_AREAS: &str = "\
 01 SHORT16 PIC X(16) VALUE SPACES.
 ";
 
+/// The areas of the X/Open calls are there only in a program which uses them.
+fn with_x(procedure: &str, program: String) -> String {
+    if procedure.contains(CLEAR) { with_x_areas(program) } else { program }
+}
+
 fn mhp_main(procedure: &str) -> String {
-    fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MHPMAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{MCF_AREAS}PROCEDURE DIVISION.\n{procedure}    STOP RUN.\n"))
+    with_x(procedure, fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MHPMAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{MCF_AREAS}PROCEDURE DIVISION.\n{procedure}    STOP RUN.\n")))
 }
 
 fn mhp_service(name: &str, procedure: &str) -> String {
-    fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{MCF_AREAS}PROCEDURE DIVISION.\n{procedure}    EXIT PROGRAM.\n"))
+    with_x(procedure, fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{MCF_AREAS}PROCEDURE DIVISION.\n{procedure}    EXIT PROGRAM.\n")))
 }
 
 fn mhp_service_params(name: &str, procedure: &str) -> String {
@@ -850,6 +856,24 @@ fn check_point(p: &Place, code: &str, description: &str, main: &str, services: &
         assert!(messages.contains(&format!("({code} {}, {}: ", point.name, point.class)), "{place} {level}:\n{messages}");
         assert!(messages.contains(&format!("web searches){asked}; no level accepts it")), "{place} {level}:\n{messages}");
     }
+}
+
+/// A point which `unguaranteed` accepts: refused by default and at `measured`, after BEFORE is shown; else the program goes on
+/// with a warning, shows `shown` and ends well.
+fn check_accepted_point(p: &Place, code: &str, description: &str, main: &str, services: &[(&str, String)], place: &str, shown: &str) {
+    let point = registry().point(code).unwrap();
+    for (level, asked) in [("", ""), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
+        let rule = format!("{code}={level}");
+        let options: Vec<&str> = if level.is_empty() { vec![] } else { vec!["--unspecified", rule.as_str()] };
+        let (exit, out, messages) = run_mcf(p, &options, description, main, services);
+        assert!(exit != 0 && out == "BEFORE\n", "{place} {level}: {exit} {out}\n{messages}");
+        assert!(messages.contains(place) && messages.contains(&format!("({code} {}, {}: ", point.name, point.class)), "{place} {level}: {messages}");
+        assert!(messages.contains(&format!("web searches){asked}; [unspecified] in cobaltite.toml or --unspecified {code}=<level> accepts it with unguaranteed")), "{place} {level}: {messages}");
+    }
+    let rule = format!("{code}=unguaranteed");
+    let (exit, out, messages) = run_mcf(p, &["--unspecified", &rule], description, main, services);
+    assert_eq!((exit, out), (0, format!("BEFORE\n{shown}")), "{place}: {messages}");
+    assert!(messages.contains(&format!("warning: {code} {}", point.name)) && messages.contains("as-in-spp is used, which no manual guarantees"), "{place}: {messages}");
 }
 
 /// Where CBLDCMCF breaks a rule of its pages which no status code is given for: UTP001, UTP004
@@ -1768,4 +1792,149 @@ fn mcf_main_programs_in_an_spp_service_program_utp007_pcbl0030_pcbl0077_pcbl0081
             assert!(messages.contains(&format!("web searches){asked}; no level accepts it")), "{code} {level}: {messages}");
         }
     }
+}
+
+const RPC_OPEN: &str = "    MOVE 'OPEN    ' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA\n";
+const MCF_OPEN: &str = "    MOVE 'OPEN    ' TO OC-CODE\n    CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE\n";
+const MAIN_LOOP: &str = "    MOVE 'MAINLOOP' TO ON-CODE\n    CALL 'CBLDCMCF' USING MCF-ONE\n";
+
+/// The calls of TX and TPCALL in an MHP which have a status for it, the last three of TX with a wrong value too, and what they show.
+fn x_calls_of_an_mhp() -> (String, String) {
+    let calls = [
+        CLEAR.to_string(),
+        inform(),
+        tx("TXCLOSE"),
+        tx("TXCOMMIT"),
+        tx("TXROLLBACK"),
+        tx_set("TXSETCOMMITRET", "COMMIT-RETURN", 0),
+        tx_set("TXSETCOMMITRET", "COMMIT-RETURN", 2),
+        tx_set("TXSETTIMEOUT", "TRANSACTION-TIMEOUT", -1),
+        tx_set("TXSETTRANCTL", "TRANSACTION-CONTROL", 1),
+        send("X_OCTET", "", 5),
+        tpcall("GREET", "GREET"),
+        tpcall("NONE", "NONE"),
+    ];
+    let shown = "TXINFORM -005 +000 +000 +000 0\nTXCLOSE -005\nTXCOMMIT -005\nTXROLLBACK -005\nTXSETCOMMITRET 0 -005\nTXSETCOMMITRET 2 -005\nTXSETTIMEOUT -1 -005\nTXSETTRANCTL 1 -005\n";
+    (calls.concat(), format!("{shown}{}{}", unchanged("GREET", 9), unchanged("NONE", 9)))
+}
+
+const GREET: &str = "[[opentp1.xatmi-services]]\ngroup = \"XG\"\nname = \"GREET\"\naccepts = [\"ALL\"]\nanswer = \"HELLO\"\n";
+
+/// Table 4-2 has no place in an MHP for the calls of TX, but TXBEGIN outside a transaction, nor for TPCALL (PCBL0163). They give
+/// TX-PROTOCOL-ERROR, the status for a call in a wrong context (PCBL0180 to PCBL0188), and TPEPROTO (PCBL0168), and change
+/// nothing: the transaction of the message goes on and is committed with the message which SEND puts out. It is so in the service
+/// program with and without the transaction attribute and in the main program, before and after MAINLOOP. A service program of an
+/// SPP which the MHP calls is no MHP: there they are what they are in every branch.
+#[test]
+fn tx_and_tpcall_in_an_mhp_pcbl0163_pcbl0168_pcbl0180_pcbl0181_pcbl0182_pcbl0183_pcbl0185_pcbl0186_pcbl0187_pcbl0188() {
+    let p = Place::new("mcf-tx");
+    const NOW: &str = "now = 2026-12-28T03:04:05+09:00\n";
+    let (calls, shown) = x_calls_of_an_mhp();
+    let sends = format!("{SEND_SETUP}    MOVE 'TERM1' TO M2-P\n    MOVE 5 TO M3-U\n    MOVE 'HELLO' TO M3-W\n    CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-ID3\n    DISPLAY 'SEND ' MF-STATUS\n");
+    let to_spp = "    MOVE 'CALL' TO RPC-CODE\n    MOVE 'S' TO RPC-SERVICE\n    MOVE 'G' TO RPC-GROUP\n    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN RPC-OUT\n    DISPLAY 'RPC ' RPC-STATUS\n";
+    let messages_of = |rest: &str| format!("{}{}{}{GREET}{rest}", term("TERM1", ""), app("SVAPP", "SV", "noans", ""), msg("SVAPP", "TERM1", "A", ""));
+    let main = format!("{RPC_OPEN}{calls}{MCF_OPEN}{MAIN_LOOP}    DISPLAY 'LOOP ' ON-STATUS\n{calls}");
+
+    let spp = with_x_areas(spp_service("SVSPP", &format!("{CLEAR}{}", inform())));
+    let description = desc_with(NOW, &("trn-expiration-time = 180\n".to_string() + &messages_of("[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nprogram = \"SVSPP\"\n")));
+    let service = format!("{RECV}{calls}{}{to_spp}{sends}", tx("TXBEGIN"));
+    let (code, out, messages) = run_mcf(&p, &[], &description, &main, &[("SV", mhp_service("SV", &service)), ("SVSPP", spp)]);
+    let expected = format!("{shown}{shown}TXBEGIN -005\nTXINFORM +001 +000 +000 +180 0\nRPC 00000\nSEND 00000\nLOOP 00000\n{shown}");
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+    assert!(messages.contains("OpenTP1: MCF SEND to TERM1, 5 bytes: HELLO"), "{messages}");
+
+    // Without the transaction attribute.
+    let plain = desc_with(NOW, &messages_of("")).replacen("atomic-update = true", "atomic-update = false", 1);
+    let (code, out, messages) = run_with(&p, &[], &plain, &main, &[("SV", &format!("{RECV}{calls}{sends}"))]);
+    assert_eq!((code, out.as_str()), (0, format!("{shown}{shown}SEND 00000\nLOOP 00000\n{shown}").as_str()), "{messages}");
+    assert!(messages.contains("OpenTP1: MCF SEND to TERM1, 5 bytes: HELLO"), "{messages}");
+}
+
+/// Of the calls which table 4-2 does not allow in an MHP, TXOPEN has no status for a wrong context (UTP025; PCBL0163,
+/// PCBL0184). TXBEGIN outside a transaction is allowed by the table and forbidden by its page (UTP032; PCBL0163, PCBL0180, and
+/// table 5-7, PROG0195). TXOPEN is refused at every level; TXBEGIN is executed as in an SPP at `unguaranteed`.
+#[test]
+fn txopen_and_txbegin_in_an_mhp_utp025_utp032_pcbl0163_pcbl0180_pcbl0184_prog0195() {
+    let p = Place::new("mcf-tx-points");
+    let description = desc_with("now = 2026-12-28T03:04:05+09:00\n", &format!("{}{}{}", term("TERM1", ""), app("SVAPP", "SV", "noans", ""), msg("SVAPP", "TERM1", "A", "")));
+    let plain = description.replacen("atomic-update = true", "atomic-update = false", 1);
+    let before = "    DISPLAY 'BEFORE'\n";
+    let of = |name: &str| format!("{CLEAR}{before}{}", tx(name));
+    let to_service = format!("{RPC_OPEN}{MCF_OPEN}{MAIN_LOOP}");
+    let open = "CALL 'TXOPEN' (PCBL0184) in an MHP, where table 4-2 of the manual does not allow it (PCBL0163)";
+    let begin = "CALL 'TXBEGIN' (PCBL0180) in an MHP outside a transaction";
+    check_point(&p, "UTP025", &description, &format!("{RPC_OPEN}{}", of("TXOPEN")), &[("SV", "")], open, "BEFORE\n");
+    check_point(&p, "UTP025", &plain, &to_service, &[("SV", &of("TXOPEN"))], open, "BEFORE\n");
+    // Without the transaction attribute nothing opened TX, so that TXBEGIN has its status for that, as in an SPP.
+    check_accepted_point(&p, "UTP032", &plain, &to_service, &[("SV", mhp_service("SV", &of("TXBEGIN")))], begin, "TXBEGIN -005\n");
+    // In the main program, before and after MAINLOOP: the calls in the transaction are those of an SPP until it ends, also in
+    // the next one of a chain; outside it they have the status of an MHP.
+    let inside = |last: &str| format!("{}{}{}", tx("TXBEGIN"), inform(), tx(last));
+    let chain = format!("{}{}{}{}{}", tx_set("TXSETTRANCTL", "TRANSACTION-CONTROL", 1), tx("TXCOMMIT"), tx_set("TXSETTRANCTL", "TRANSACTION-CONTROL", 0), tx("TXCOMMIT"), tx("TXCOMMIT"));
+    let main = format!("{RPC_OPEN}{CLEAR}{before}{}{}{MCF_OPEN}{MAIN_LOOP}{}{chain}", inside("TXCOMMIT"), tx("TXROLLBACK"), tx("TXBEGIN"));
+    let timed = description.replacen("[opentp1]\n", "[opentp1]\ntrn-expiration-time = 180\n", 1);
+    let shown = "TXBEGIN +000\nTXINFORM +001 +000 +000 +180 0\nTXCOMMIT +000\nTXROLLBACK -005\nTXBEGIN +000\nTXSETTRANCTL 1 +000\nTXCOMMIT +000\nTXSETTRANCTL 0 +000\nTXCOMMIT +000\nTXCOMMIT -005\n";
+    check_accepted_point(&p, "UTP032", &timed, &main, &[("SV", mhp_service("SV", RECV))], begin, shown);
+    check_point(&p, "UTP025", &description, &to_service, &[("SV", &of("TXOPEN"))], open, "BEFORE\n");
+}
+
+/// A service program of an SPP which the service program of an MHP called: the guide forbids it the calls of transaction control
+/// (PROG0059, PROG0112), and the pages of the calls allow them in every SPP (PCBL0139, PCBL0145, PCBL0180, PCBL0185); of an SPP
+/// which such an SPP called no page tells. The main program of an MHP can begin a transaction (3.7.1 (5), PROG0112). BEGIN, U-ROLL, TXBEGIN and TXROLLBACK are refused where they
+/// would do something (UTP034), and executed as in every SPP at `unguaranteed`. The others have a status for it, and a call where they only tell something is executed.
+#[test]
+fn transaction_control_in_an_spp_below_an_mhp_utp034_pcbl0139_pcbl0145_pcbl0163_pcbl0180_pcbl0185_prog0059_prog0112() {
+    let p = Place::new("mcf-below");
+    let services = "[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nprogram = \"SVSPP\"\n[[opentp1.services]]\ngroup = \"H\"\nname = \"S\"\nprogram = \"SVLOW\"\n";
+    let description = desc_with("now = 2026-12-28T03:04:05+09:00\n", &format!("{}{}{}{services}", term("TERM1", ""), app("SVAPP", "SV", "noans", ""), msg("SVAPP", "TERM1", "A", "")));
+    let plain = desc(services);
+    let trn = |code: &str| format!("    MOVE '{code}' TO TRN-CODE\n    CALL 'CBLDCTRN' USING TRN-AREA\n    DISPLAY '{code} ' TRN-STATUS\n");
+    let calls = |group: &str, c: i32| format!("    MOVE 'CALL' TO RPC-CODE\n    MOVE 'S' TO RPC-SERVICE\n    MOVE '{group}' TO RPC-GROUP\n    MOVE {c} TO RPC-C\n    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN RPC-OUT\n    DISPLAY 'RPC ' RPC-STATUS\n");
+    let to_loop = format!("{RPC_OPEN}{MCF_OPEN}{MAIN_LOOP}");
+    let own = |mhp: &str, spp: &str, low: &str| {
+        let below = |name: &str, procedure: &str| with_x_areas(spp_service(name, &format!("{CLEAR}{procedure}")));
+        [("SV", mhp_service("SV", mhp)), ("SVSPP", below("SVSPP", spp)), ("SVLOW", below("SVLOW", low))]
+    };
+    let before = "    DISPLAY 'BEFORE'\n";
+    let of_service = |c: i32| format!("{RECV}{}", calls("G", c));
+    let (direct, further) = ("an SPP which the service program of an MHP called", "an SPP which was called by an SPP below an MHP, where no page tells whether it is forbidden");
+    // Joined to the transaction of the MHP, outside it (C = 32), and below another SPP.
+    let cases = [
+        (to_loop.clone(), of_service(0), trn("U-ROLL"), String::new(), "CALL 'CBLDCTRN' with the request code 'U-ROLL' (PCBL0145)", "U-ROLL 00000\n"),
+        (to_loop.clone(), of_service(0), tx("TXROLLBACK"), String::new(), "CALL 'TXROLLBACK' (PCBL0185)", "TXROLLBACK +000\n"),
+        (to_loop.clone(), of_service(32), trn("BEGIN") + &trn("U-ROLL"), String::new(), "CALL 'CBLDCTRN' with the request code 'BEGIN' (PCBL0139)", "BEGIN 00000\nU-ROLL 00000\n"),
+        (to_loop.clone(), of_service(32), tx("TXBEGIN") + &tx("TXCOMMIT"), String::new(), "CALL 'TXBEGIN' (PCBL0180)", "TXBEGIN +000\nTXCOMMIT +000\n"),
+        (to_loop.clone(), of_service(0), calls("H", 0), trn("U-ROLL"), "CALL 'CBLDCTRN' with the request code 'U-ROLL' (PCBL0145)", "U-ROLL 00000\nRPC 00000\n"),
+    ];
+    for (main, mhp, spp, low, call, shown) in &cases {
+        let place = format!("{call} in a service program of {}", if low.is_empty() { direct } else { further });
+        let (spp, low) = if low.is_empty() { (format!("{before}{spp}"), String::new()) } else { (spp.clone(), format!("{before}{low}")) };
+        check_accepted_point(&p, "UTP034", &description, main, &own(mhp, &spp, &low), &place, &format!("{shown}RPC 00000\n"));
+    }
+
+    // What the pages give a status for, or what only tells something, is as in every SPP.
+    let others = [trn("INFO"), trn("BEGIN"), trn("U-COMMIT"), trn("C-COMMIT"), trn("C-ROLL")].concat();
+    let shown = "INFO 00001\nBEGIN 00905\nU-COMMIT 00905\nC-COMMIT 00905\nC-ROLL 00905\nRPC 00000\n";
+    let (code, out, messages) = run_mcf(&p, &[], &description, &to_loop, &own(&of_service(0), &others, ""));
+    assert_eq!((code, out.as_str()), (0, shown), "{messages}");
+    let (code, out, messages) = run_mcf(&p, &[], &description, &to_loop, &own(&of_service(0), &format!("{}{}", tx("TXBEGIN"), tx("TXCOMMIT")), ""));
+    assert_eq!((code, out.as_str()), (0, "TXBEGIN -005\nTXCOMMIT -005\nRPC 00000\n"), "{messages}");
+    let (code, out, messages) = run_mcf(&p, &[], &description, &to_loop, &own(&of_service(32), &format!("{}{}", trn("INFO"), trn("U-ROLL")), ""));
+    assert_eq!((code, out.as_str()), (0, "INFO 00000\nU-ROLL 00905\nRPC 00000\n"), "{messages}");
+
+    // The client is a SUP, or the main program of an MHP before MAINLOOP, also through another SPP: nothing of it is refused.
+    let main = format!("{RPC_OPEN}{}{}{}{}", calls("G", 0), trn("BEGIN"), calls("G", 0), trn("U-ROLL"));
+    let controls = format!("{}{}", trn("BEGIN"), trn("U-ROLL"));
+    let (alone, joined) = ("BEGIN 00000\nU-ROLL 00000\nRPC 00000\n", "BEGIN 00905\nU-ROLL 00000\nRPC 00000\n");
+    for (kind, description) in [("SUP", &plain), ("MHP", &description)] {
+        let (code, out, messages) = run_mcf(&p, &[], description, &main, &own("", &controls, ""));
+        assert_eq!((code, out), (0, format!("{alone}BEGIN 00000\n{joined}U-ROLL 00000\n")), "{kind}: {messages}");
+        let (code, out, messages) = run_mcf(&p, &[], description, &main, &own("", &calls("H", 0), &controls));
+        assert_eq!((code, out), (0, format!("{alone}RPC 00000\nBEGIN 00000\n{joined}RPC 00000\nU-ROLL 00000\n")), "{kind}, through an SPP: {messages}");
+    }
+
+    // The main program of an MHP after MAINLOOP, whose service program has ended (3.7.1 (5), PROG0112).
+    let after = format!("{to_loop}{}", calls("G", 0));
+    let (code, out, messages) = run_mcf(&p, &[], &description, &after, &own(RECV, &controls, ""));
+    assert_eq!((code, out.as_str()), (0, alone), "{messages}");
 }

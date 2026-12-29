@@ -384,6 +384,7 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     if errors.is_empty() && agree_on_files(&mut out) {
         errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]), p.rewrites_lines)));
     }
+    crate::library::follow_statuses(&mut out);
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
 
@@ -396,6 +397,7 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
         // Only the first program of the run starts it, see [`crate::undefined::not_first`].
         out[before.max(1)..].iter_mut().for_each(crate::undefined::not_first);
     }
+    crate::library::follow_statuses(&mut out);
     out
 }
 
@@ -845,6 +847,9 @@ fn program<'a>(
         global_storage: Vec::new(),
         addresses_linkage: false,
         followed_numbers: Vec::new(),
+        name_mapping: l.mapping_of_micro_focus(false, false),
+        byte_file_calls: Vec::new(),
+        follows_statuses: false,
         unspecified_notices: l.unspecified_notices(),
         as_first: l.as_first.take(),
         is_suite,

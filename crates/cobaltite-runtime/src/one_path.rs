@@ -272,7 +272,7 @@ pub(crate) enum Elsewhere {
 }
 
 /// What the names of the files with the locks have after that of the data.
-const LOCK: &str = ".cobaltite-lock";
+pub(crate) const LOCK: &str = ".cobaltite-lock";
 const SHARED: &str = ".cobaltite-shared";
 /// Sequential files which write and which others can have open too.
 const WRITES: &str = ".cobaltite-writes";
@@ -398,6 +398,11 @@ pub(crate) fn warn_without_records(name: &str, path: &Path, is_alone: bool, plac
     }
 }
 
+/// Whether a COBOL OPEN has the file at `path` in this run: for the routines for byte-stream files.
+pub(crate) fn is_open(path: &Path) -> bool {
+    OPEN.with_borrow(|open| open.all.iter().any(|h| is_same(&h.path, path) != Some(false)))
+}
+
 /// Tells, once for each file, if something else has the name of the file of changes beside the relative or indexed file `name`. Where the file
 /// is shared [`warn_without_records`] tells more.
 pub(crate) fn warn_foreign(name: &str, path: &Path) {
@@ -418,6 +423,11 @@ pub(crate) fn warn_foreign(name: &str, path: &Path) {
 pub(crate) fn refused_by_side_file(name: &str, path: &Path, mode: OpenMode, is_keyed: bool, can_apply: bool) -> Result<(), String> {
     if path.as_os_str().is_empty() || path.is_dir() {
         return Ok(());
+    }
+    if crate::byte_files::has_open(path) {
+        // "You must not use byte-stream I/O and COBOL I/O on the same file" (fhbyte of Server Express 2.0); no value is recorded.
+        let place = format!("not supported: OPEN {} of the file {name} ({}), which a routine for byte-stream files has open in this run", shown(mode), path.display());
+        crate::running::decide("UCA056", &Policy::default()).noted().map_err(|r| r.with(&place))?;
     }
     let place = run_lock::beside(path, RECORDS);
     let why = match unreadable_text(&place) {
@@ -454,6 +464,34 @@ fn state_text(state: SideState, place: &Path) -> Option<String> {
         SideState::Broken => format!("the changes in {place} cannot be read: a full entry has a wrong checksum, or the bytes are not entries"),
         SideState::Pending => format!("{place} has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them"),
     })
+}
+
+/// Before a routine of Micro Focus has the file at `path` whole or its bytes: what to say if a run which was ended has left changes beside it
+/// which are not in it, as [`refused_by_side_file`] for OPEN. `is_alone`: this run has the lock on the file alone and changes it. What is beside
+/// it and is in the data already goes then, as the data will no longer fit it.
+pub(crate) fn left_beside(path: &Path, is_alone: bool) -> Option<String> {
+    let place = run_lock::beside(path, RECORDS);
+    if let Some(why) = unreadable_text(&place) {
+        return Some(format!("of the file {}: {why}; nothing was changed", path.display()));
+    }
+    let why = match run_records::side_state(&place, path) {
+        SideState::Current => {
+            if is_alone && run_records::is_side_file(&place) {
+                let _ = std::fs::remove_file(&place);
+            }
+            return None;
+        }
+        SideState::Pending => "has changes of Micro Focus programs which are not in the data file yet",
+        SideState::Later => "is of a later version of Cobaltite and can have changes which are not in the file yet",
+        SideState::Differs => "has changes for a data file of another length or checksum, so it is not known whether they are in it",
+        SideState::Broken => "has changes which cannot be read",
+    };
+    Some(format!("of the file {}: {} {why}; nothing was changed", path.display(), place.display()))
+}
+
+/// The mark of one which reads and lets nobody write, see [`marked`]. `Err`: another run writes.
+pub(crate) fn mark_of_reader(path: &Path) -> Result<Option<RunLock>, ()> {
+    marked(path, READS, false, &[WRITES, FOR_READERS])
 }
 
 /// Why two relative or indexed files of different records cannot be open together between runs.
@@ -715,7 +753,7 @@ fn are_one(a: Identity, b: Identity) -> Option<bool> {
 }
 
 /// Whether two paths are of one file which is there, whatever they look like: also two hard links. `None` if that is not known.
-fn is_same(a: &Path, b: &Path) -> Option<bool> {
+pub(crate) fn is_same(a: &Path, b: &Path) -> Option<bool> {
     if matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b) {
         return Some(true);
     }
@@ -786,7 +824,7 @@ impl Apart {
             return Ok(run_lock::wait(&place, run_lock::TRIES)?.map(|lock| Apart { lock, _mark: None }));
         }
         let run_lock::Taken::Lock(lock) = run_lock::take(&place, false, run_lock::TRIES)? else { return Ok(None) };
-        Ok(marked(path, READS, false, &[WRITES, FOR_READERS]).ok().map(|mark| Apart { lock, _mark: mark }))
+        Ok(mark_of_reader(path).ok().map(|mark| Apart { lock, _mark: mark }))
     }
 
     /// Whether this run has the file alone now, before its first update.

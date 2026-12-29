@@ -200,6 +200,20 @@ pub fn library() -> &'static str {
     })
 }
 
+/// The source of the class `CobolByteFiles`: `cobaltite_runtime::byte_files` in Java.
+pub fn byte_files() -> &'static str {
+    use cobaltite_rules::unspecified::{registry, Policy};
+    static SOURCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SOURCE.get_or_init(|| {
+        let refusal = registry().decide("UCA056", &Policy::default()).noted().expect_err("it has no value").with("");
+        let quoted = crate::encoded::quoted_text(&refusal);
+        include_str!("CobolByteFiles.java").replace("\"@uca056@\"", &quoted)
+    })
+}
+
+/// The source of the class `CobolWholeFiles`: `cobaltite_runtime::whole_files` in Java, which `CobolByteFiles` calls.
+pub const WHOLE_FILES: &str = include_str!("CobolWholeFiles.java");
+
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
@@ -225,6 +239,8 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_library), "CobolLibrary", library()),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
+        (uses(|c| c.uses_files), "CobolByteFiles", byte_files()),
+        (uses(|c| c.uses_files), "CobolWholeFiles", WHOLE_FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
         (uses(|c| c.uses_sort), "CobolSort", SORT),
         // CobolDescription puts numbers into hexadecimal floating point too, which needs Functions.
@@ -1048,7 +1064,7 @@ impl<'a> Translator<'a> {
         let uses_library = uses("CobolLibrary.");
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
         // COMMIT and ROLLBACK of a program without files.
-        let calls_files = uses("CobolFile.");
+        let calls_files = uses("CobolFile.") || uses("CobolByteFiles.");
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));

@@ -73,6 +73,21 @@ pub struct Call<P = Rc<Tree>> {
     /// [MF] What is wrong with it, by the ID of the rule, if it is of a routine which Cobaltite executes
     /// ([`libraries::executed`]), as far as the text tells it.
     pub misused: Vec<Misused>,
+    /// [MF] The flags of a CBL_READ_FILE are a literal other than 128, so that it does not change its file-offset (HRCLRHCALL3K).
+    pub(crate) keeps_offset: bool,
+}
+
+/// A program whose address SET ... TO ENTRY takes.
+#[derive(Clone, Debug)]
+pub struct Addressed<P = Rc<Tree>> {
+    /// As [`Call::to`]; for a name in an item also those which [`Call::candidates`] would have.
+    pub names: Vec<String>,
+    /// The name as it is written.
+    pub text: String,
+    /// The word ENTRY with the name.
+    pub place: P,
+    /// As [`Call::tells_library`].
+    pub tells_library: bool,
 }
 
 /// What [`link`] tells of a CALL of a routine which is executed, if no program has the name.
@@ -283,6 +298,7 @@ pub struct Unit<P = Rc<Tree>> {
     /// Empty for what cannot be called.
     pub entries: Vec<Entry>,
     pub calls: Vec<Call<P>>,
+    pub addressed: Vec<Addressed<P>>,
     pub pending: Vec<Pending<P>>,
 }
 
@@ -321,6 +337,7 @@ impl Unit {
             passes_current: c.passes_current,
             step: c.step,
             tells_library: c.tells_library,
+            keeps_offset: c.keeps_offset,
             misused: c.misused.clone(),
         };
         let pending = |r: &Pending| Pending {
@@ -342,6 +359,7 @@ impl Unit {
             is_complete: self.is_complete,
             entries: self.entries.clone(),
             calls: self.calls.iter().map(call).collect(),
+            addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), tells_library: a.tells_library }).collect(),
             pending: self.pending.iter().map(pending).collect(),
         }
     }
@@ -400,7 +418,11 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let has_returning = p.settings.passes_returning && call.has_child("giving");
         let shared = shared(model, &targets, arguments.as_deref().unwrap_or_default(), returned.as_ref());
         let misused = misused(model, p, &targets, &to, arguments.as_deref(), &call);
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, step });
+        let keeps_offset = arguments.as_ref().and_then(|a| a.get(3)).is_some_and(|flags| {
+            let text = flags.text.to_ascii_uppercase();
+            flags.place.child_named("literal").is_some() && !text.contains("80") && !text.contains("128")
+        });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, step });
     }
     out
 }
@@ -410,8 +432,8 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
     let (Some(e), Some(arguments)) = (to.first().and_then(|name| libraries::executed(p.library(), name)), arguments) else { return Vec::new() };
     let name = libraries::shown(e.routine.name);
     let certain = |id, text: String| vec![Misused { id, certainty: Certainty::Sure, text: format!("{text}; it is refused") }];
-    if e.does.is_text() && p.settings.rules.storage.ebcdic == Some(true) {
-        return certain(ids::CALLS_ROUTINE, format!("CALL {name} with CHARSET\"EBCDIC\", with which this routine is not supported (HRCLRHCALL13)"));
+    if let Some(page) = e.does.not_with_ebcdic().filter(|_| p.settings.rules.storage.ebcdic == Some(true)) {
+        return certain(ids::CALLS_ROUTINE, format!("CALL {name} with CHARSET\"EBCDIC\", with which this routine is not supported ({page})"));
     }
     let address = p.settings.rules.storage.address;
     // An item, and whether it is taken as text: a group, characters, or a part of any item.
@@ -459,13 +481,33 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
             return certain(ids::CALLS_ROUTINE, format!("{} after RETURNING of CALL {name}, which is no fixed-point number: the status is one (HRCLRHCALL18)", text_of(&node)));
         }
     }
-    // BY CONTENT passes a copy (HRLHLHPDF804).
-    let lost = e.parameters.iter().zip(arguments).filter(|(q, a)| matches!(q.usage, libraries::Usage::Changed | libraries::Usage::Written) && a.name.is_none());
-    lost.map(|(q, a)| {
-        let text = format!("CALL {} changes only a copy of {}, which is passed for {}: what it gives is lost", libraries::shown(e.routine.name), a.text, q.name);
-        Misused { id: crate::remarks::ARGUMENTS, certainty: Certainty::Remark, text }
-    })
-    .collect()
+    // BY CONTENT passes a copy (HRLHLHPDF804). The offset of CBL_READ_FILE is given back only with flags 128, for which a program asks by
+    // an item (HRCLRHCALL3K).
+    let is_changed = |usage| matches!(usage, libraries::Usage::Changed | libraries::Usage::Written) && !(e.does.is_byte_stream() && usage == libraries::Usage::Changed);
+    let lost = e.parameters.iter().zip(arguments).filter(|(q, a)| is_changed(q.usage) && a.name.is_none());
+    let mut out: Vec<Misused> = lost
+        .map(|(q, a)| {
+            let text = format!("CALL {name} changes only a copy of {}, which is passed for {}: what it gives is lost", a.text, q.name);
+            Misused { id: crate::remarks::ARGUMENTS, certainty: Certainty::Remark, text }
+        })
+        .collect();
+    // The numbers of the routines for byte-stream files are COMP-X, and the handle COMP-5 (HRCLRHCALL3G, HRCLRHCALL3K): others are taken by
+    // their bytes, as "0" by X"30". So are the flags of one byte of the routines for whole files; their groups are no numbers.
+    if e.does.is_file() {
+        for (q, a) in e.parameters.iter().zip(arguments).filter(|(q, _)| e.does.is_byte_stream() || q.bytes == Some(1)) {
+            let (Some(bytes), Some(node)) = (q.bytes, a.place.child_named("identifier")) else { continue };
+            let Some(i) = item(&node) else { continue };
+            let wanted = if q.name == "file-handle" { Usage::NativeBinary } else { Usage::CompX };
+            let is_byte = bytes == 1 && matches!(i.usage, Usage::Binary | Usage::NativeBinary | Usage::CompX);
+            if is_text(&node, i) || i.usage != wanted && !is_byte {
+                let picture = if bytes == 1 { "X".to_string() } else { format!("X({bytes})") };
+                let of = if wanted == Usage::NativeBinary { "COMP-5" } else { "COMP-X" };
+                let text = format!("{}, which is passed for {} of CALL {name}, is not {picture} {of}: the routine takes its bytes as they are ({})", a.text, q.name, e.routine.page);
+                out.push(Misused { id: crate::remarks::ARGUMENTS, certainty: Certainty::Remark, text });
+            }
+        }
+    }
+    out
 }
 
 /// What the names in a program are.
@@ -509,7 +551,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -1273,24 +1315,7 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) ->
             let name = call.place.child_named("cobolWord").filter(|_| !call.text.contains('(')).ok_or_else(unnamed)?;
             *targets.get(&Rc::as_ptr(&name)).ok_or_else(unnamed)?
         } else {
-            let identifier = call.place.child_named("identifier").ok_or_else(unnamed)?;
-            if first_below(&identifier, "referenceModifier").is_some() {
-                return Err(format!("{} is part of an item", call.text));
-            }
-            let target = named(&targets, &identifier).ok_or_else(unnamed)?.1;
-            // An entry of a table of names.
-            if first_below(&identifier, "subscript").is_some() {
-                let Definition::Item(i) = target.definition else { return Err(unnamed()) };
-                let p = &model.programs[id];
-                if target.program != id {
-                    return Err(format!("{} is in a program around this one", call.text));
-                }
-                if !p.flow.complete || !p.gaps.is_empty() {
-                    return Err("the flow of the program is not known in full".to_string());
-                }
-                return names_of(table_values(p, &targets, &identifier, i, &mut HashSet::new()));
-            }
-            target
+            return in_item(model, id, &targets, &call.place, &call.text);
         };
         let (names, why) = values(&model.programs, id, target)?;
         let mut names: Vec<String> = names.into_iter().map(name).collect();
@@ -1313,6 +1338,68 @@ pub(crate) fn written_name(literal: &str) -> Option<String> {
         None => text_in(literal.strip_prefix(['Z', 'z']).unwrap_or(literal).trim_start()),
     };
     text.map(|t| t.trim_matches([' ', '\0']).to_string())
+}
+
+/// The programs which the item in `place`, written as `text`, can name.
+fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>, place: &Rc<Tree>, text: &str) -> Found {
+    let unnamed = || format!("{text} is not the name of an item");
+    let identifier = place.child_named("identifier").ok_or_else(unnamed)?;
+    if first_below(&identifier, "referenceModifier").is_some() {
+        return Err(format!("{text} is part of an item"));
+    }
+    let target = named(targets, &identifier).ok_or_else(unnamed)?.1;
+    // An entry of a table of names.
+    if first_below(&identifier, "subscript").is_some() {
+        let Definition::Item(i) = target.definition else { return Err(unnamed()) };
+        let p = &model.programs[id];
+        if target.program != id {
+            return Err(format!("{text} is in a program around this one"));
+        }
+        if !p.flow.complete || !p.gaps.is_empty() {
+            return Err("the flow of the program is not known in full".to_string());
+        }
+        return names_of(table_values(p, targets, &identifier, i, &mut HashSet::new()));
+    }
+    // A constant is its literal, also one written as X"91" or X"4142".
+    if let Definition::Constant(c) = target.definition {
+        let value = &model.programs[target.program].constants[c].value;
+        if let Some(name) = hexadecimal(value).and_then(|_| name_in(&model.programs[id], value)) {
+            return Ok((vec![name], None));
+        }
+    }
+    let (names, why) = values(&model.programs, id, target)?;
+    let mut names: Vec<String> = names.into_iter().map(|n| n.trim_matches([' ', '\0']).to_uppercase()).collect();
+    names.sort();
+    names.dedup();
+    Ok((names, why))
+}
+
+/// The programs whose address SET ... TO ENTRY takes, as far as their names are known. Needs [`Program::uses`].
+pub(crate) fn addressed(model: &Model, id: ProgramId) -> Vec<Addressed> {
+    let p = &model.programs[id];
+    let targets = resolved(p);
+    let mut out = Vec::new();
+    for s in &p.flow.steps {
+        let StepKind::Statement(statement) = &s.kind else { continue };
+        let Some(place) = statement.child_named("setStatement").and_then(|s| first_below(&s, "entry")) else { continue };
+        let Some(name) = place.child_named("literal").or_else(|| place.child_named("identifier")) else { continue };
+        let text = text_of(&name);
+        let names = match place.child_named("literal") {
+            Some(_) => name_in(p, &text).into_iter().collect(),
+            None => in_item(model, id, &targets, &place, &text).map(|(names, _)| names).unwrap_or_default(),
+        };
+        out.push(Addressed { names, text, place, tells_library: true });
+    }
+    out
+}
+
+/// The number of a routine of the library, as X"91", if the literal `text` is written as one: the byte stands for the
+/// routine, not for a character, whatever the characters of the program are.
+pub fn number_of_routine(text: &str, library: Option<Library>) -> Option<u8> {
+    let [n @ 0x80..=0xFF] = hexadecimal(text)?[..] else { return None };
+    let name = format!("X\"{n:02X}\"");
+    let is_there = library.is_some_and(Library::has_numbers) && (libraries::routine(library, &name).is_some() || libraries::executed(library, &name).is_some());
+    is_there.then_some(n)
 }
 
 /// What is in a literal, as it is written.
@@ -1511,13 +1598,24 @@ fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId
         };
         if at == leaf { fit(&whole) } else { slice(&whole, at) }
     };
+    // Why the literal `text` gives no name: with EBCDIC the byte of a number is also a letter, whose program the CALL finds.
+    let no_name = |text: &str| match number_of_routine(text, p.library()).filter(|_| p.settings.rules.storage.ebcdic == Some(true)) {
+        Some(n) => format!("X\"{n:02X}\", which is the number of a routine of the library and a letter of EBCDIC"),
+        None => String::new(),
+    };
     let mut why: Option<String> = None;
     let mut out: Vec<String> = Vec::new();
     for &a in &chain {
         if let Some(v) = &p.items[a].value {
             match literal(v, a) {
                 Some(t) => out.push(t),
-                None => first(&mut why, || format!("the VALUE of {} is not an alphanumeric literal", p.items[a].name.as_deref().unwrap_or("FILLER"))),
+                None => first(&mut why, || {
+                    let of = p.items[a].name.as_deref().unwrap_or("FILLER");
+                    match no_name(v) {
+                        n if n.is_empty() => format!("the VALUE of {of} is not an alphanumeric literal"),
+                        n => format!("the VALUE of {of} is {n}"),
+                    }
+                }),
             }
         }
     }
@@ -1534,7 +1632,10 @@ fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId
                     let text = text_of(&l);
                     match literal(&text, at) {
                         Some(t) => out.push(t),
-                        None => first(&mut why, || format!("{target} is given {text}, which is not an alphanumeric literal")),
+                        None => first(&mut why, || match no_name(&text) {
+                            n if n.is_empty() => format!("{target} is given {text}, which is not an alphanumeric literal"),
+                            n => format!("{target} is given {n}"),
+                        }),
                     }
                     continue;
                 }
@@ -1658,6 +1759,7 @@ pub fn summarize(model: &Model) -> Vec<Unit> {
             is_complete: p.flow.complete && p.gaps.is_empty(),
             entries: p.entries.clone(),
             calls: p.calls.clone(),
+            addressed: p.addressed.clone(),
             pending: p.pending.clone(),
         }
     };
@@ -1878,7 +1980,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             };
         }
         let unit = self.unit(id);
-        Unit { parent: None, library: unit.library, is_common: unit.is_common, is_complete: unit.is_complete, entries: vec![entry], calls: Vec::new(), pending: Vec::new() }
+        Unit { parent: None, library: unit.library, is_common: unit.is_common, is_complete: unit.is_complete, entries: vec![entry], calls: Vec::new(), addressed: Vec::new(), pending: Vec::new() }
     }
 
     fn unit(&self, (f, u, _): EntryId) -> &'a Unit<P> {
@@ -1973,10 +2075,16 @@ impl<'a, P: Clone> Linker<'a, P> {
         if a == RETURNED {
             return Some(Does { writes: true, ..Default::default() });
         }
-        let usage = e.parameters.get(a)?.usage;
+        let usage = match e.parameters.get(a)?.usage {
+            // The offset gets the size of the file only where flags is 128 (HRCLRHCALL3K), which a literal tells.
+            libraries::Usage::Changed if e.does == libraries::Does::ReadFile && call.keeps_offset => libraries::Usage::Read,
+            usage => usage,
+        };
         let reads = usage != libraries::Usage::Written;
         let writes = matches!(usage, libraries::Usage::Changed | libraries::Usage::Written);
-        Some(Does { reads, writes, needs: reads, is_needed: reads, takes: reads, extent: e.parameters[a].bytes.unwrap_or(0), is_guess: false })
+        // CBL_LOCATE_FILE reads the path-flag only with user-mode 2 (HRCLRHCALL2T).
+        let needs = reads && e.parameters[a].name != "path-flag";
+        Some(Does { reads, writes, needs, is_needed: needs, takes: reads, extent: e.parameters[a].bytes.unwrap_or(0), is_guess: false })
     }
 
     /// What each program does with its parameters, also through others.
@@ -2018,7 +2126,7 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     fn findings(&self, f: usize, u: usize) -> Vec<Finding<P>> {
         let unit = &self.files[f][u];
-        let mut out = Vec::new();
+        let mut out: Vec<Finding<P>> = unit.addressed.iter().filter(|a| a.tells_library).flat_map(|a| self.lacking(f, u, &a.names, &a.text, "SET ... TO ENTRY", &a.place)).collect();
         for call in &unit.calls {
             out.extend(self.of_library(f, u, call));
             for name in &call.to {
@@ -2053,28 +2161,36 @@ impl<'a, P: Clone> Linker<'a, P> {
         out
     }
 
+    /// The routines of the library among `names`, written as `text` in a CALL or SET ... TO ENTRY, which Cobaltite does not
+    /// have, as far as no program of the files has the name.
+    fn lacking(&self, f: usize, u: usize, names: &[String], text: &str, statement: &str, place: &P) -> Vec<Finding<P>> {
+        let library = self.files[f][u].library;
+        // The case of a literal is as it is written; that of a name in an item is not known here.
+        let written = written_name(text);
+        let told = names.iter().filter_map(|name| {
+            let name = written.as_ref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
+            let is_given = self.find(f, u, false, &name.to_uppercase()).is_some();
+            if is_given && !libraries::is_before_programs(library, name) {
+                return None;
+            }
+            let text = libraries::warned(library, name, statement, is_given)?;
+            Some(Finding { id: crate::remarks::LIBRARY_ROUTINE, place: place.clone(), certainty: Certainty::Remark, text })
+        });
+        told.collect()
+    }
+
     /// What there is to say of a CALL of routines of the library which Cobaltite does not have: those it goes to, or can go
     /// to, as far as no program of the files has the name. And what is wrong with one of a routine which it executes.
     fn of_library(&self, f: usize, u: usize, call: &Call<P>) -> Vec<Finding<P>> {
         if call.by_cics {
             return Vec::new();
         }
-        let library = self.files[f][u].library;
         let names = if call.to.is_empty() { &call.candidates } else { &call.to };
-        // The case of a literal is as it is written; that of a name in an item is not known here.
-        let written = written_name(&call.text);
-        let told = names.iter().filter_map(|name| {
-            let name = written.as_ref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
-            let is_given = self.find(f, u, false, &name.to_uppercase()).is_some();
-            if !call.tells_library || is_given && !libraries::is_before_programs(library, name) || !call.to.is_empty() && libraries::has_functions(name) {
-                return None;
-            }
-            let text = libraries::warned(library, name, "CALL", is_given)?;
-            Some(Finding { id: crate::remarks::LIBRARY_ROUTINE, place: call.place.clone(), certainty: Certainty::Remark, text })
-        });
+        let is_refused_there = !call.to.is_empty() && call.to.iter().any(|name| libraries::has_functions(name));
+        let told = if call.tells_library && !is_refused_there { self.lacking(f, u, names, &call.text, "CALL", &call.place) } else { Vec::new() };
         let is_given = call.to.iter().any(|name| self.find(f, u, false, name).is_some());
         let misused = call.misused.iter().filter(|_| !is_given);
-        told.chain(misused.map(|m| Finding { id: m.id, place: call.place.clone(), certainty: m.certainty, text: m.text.clone() })).collect()
+        told.into_iter().chain(misused.map(|m| Finding { id: m.id, place: call.place.clone(), certainty: m.certainty, text: m.text.clone() })).collect()
     }
 
     /// Whether the arguments of a call fit the parameters.

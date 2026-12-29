@@ -716,6 +716,11 @@ pub(crate) fn side_state(side: &Path, data: &Path) -> SideState {
     }
 }
 
+/// Whether the file at `side` is one of these, of any version, and not something of others which has the name.
+pub(crate) fn is_side_file(side: &Path) -> bool {
+    std::fs::metadata(side).is_ok_and(|m| m.is_file()) && File::open(side).and_then(|f| read_start(&f)).is_ok_and(|start| is_ours(&start) || start.starts_with(FAMILY))
+}
+
 /// Whether a file which begins so has only what is told here. Nothing, or a part of [`MAGIC`] where the disk was full, is as a new one.
 fn is_ours(start: &[u8]) -> bool {
     MAGIC.starts_with(start)

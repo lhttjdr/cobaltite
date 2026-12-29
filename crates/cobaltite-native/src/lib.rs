@@ -474,6 +474,8 @@ impl Ctx {
     }
 
     fn close_all(&mut self) -> io::Result<()> {
+        // [MF] The files of CBL_OPEN_FILE and CBL_CREATE_FILE (HRCLRHCALL1K).
+        cobaltite_runtime::byte_files::close_all();
         let mut result = self.end_displayed();
         for (c, f) in self.files.iter_mut().zip(&self.meta.files) {
             if c.opened.is_on_pipe() {
@@ -570,6 +572,11 @@ pub unsafe extern "C" fn cbl_fail_number(ctx: *mut Ctx, text: u32, n: u64) -> ! 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) -> ! {
     let ctx = &mut *ctx;
+    // [MF] What a routine did not tell of its status would leave the run here (UCA051, UCA053).
+    let told = ctx.undefined.check_read(ptr, len as usize, "RETURN-CODE", ctx.policy());
+    if let Err(text) = told {
+        ctx.fail(&text);
+    }
     ctx.stopped_for_runner(kind, ptr, len);
     // The run ends as it should: what it did with DL/I is committed.
     if let Err(text) = ctx.dli_ends() {
@@ -1539,18 +1546,23 @@ impl Ctx {
     /// UNIX.
     fn located(&mut self, file: u32, areas: &Areas, creating: bool) -> Result<Result<PathBuf, files::Device>, files::Status> {
         let (bytes, name) = self.assigned_name(file, areas);
-        let mapping = self.meta.files[file as usize].mapping;
+        let of_file = &self.meta.files[file as usize];
+        let (mapping, whose) = (of_file.mapping, format!("the file {}", of_file.name));
+        self.located_name(&bytes, name, mapping, &whose, creating)
+    }
+
+    /// The same for the bytes of a name, whose characters are `name`; `whose` is what it is the name of.
+    pub(crate) fn located_name(&mut self, bytes: &[u8], name: String, mapping: files::Mapping, whose: &str, creating: bool) -> Result<Result<PathBuf, files::Device>, files::Status> {
         if let Some(path) = self.described_file(&name) {
             return Ok(Ok(path));
         }
-        let file_name = &self.meta.files[file as usize].name;
         // The value of a variable which the program has set is in the encoding of the source too, as
         // in the interpreter.
         let refused = std::cell::RefCell::new(None);
         let value = |n: &[u8]| {
             let decode = |bytes: &[u8]| {
                 let n = self.shown_os_name(n);
-                self.name_in_source(bytes, &format!("the value of the environment variable {n}, which gives the file {file_name}"))
+                self.name_in_source(bytes, &format!("the value of the environment variable {n}, which gives {whose}"))
             };
             self.changed.os_value(n, decode).unwrap_or_else(|why| {
                 refused.borrow_mut().get_or_insert(why);
@@ -1565,7 +1577,7 @@ impl Ctx {
         let shown = |b: &[u8]| self.shown_os_name(b);
         let policy = &self.meta.programs[self.running()].unspecified;
         let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy };
-        let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(&bytes, &name), mapping, &value, &names, creating);
+        let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             self.fail(&why);
         }

@@ -220,6 +220,21 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA042` | `unspecified.calls.case-inside-double-byte-character-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA051` | `unspecified.calls.status-of-read-over-the-end-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA052` | `unspecified.calls.buffer-after-size-of-file-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA053` | `unspecified.calls.number-of-failure-of-byte-stream-routine-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA054` | `unspecified.calls.write-behind-the-end-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA055` | `unspecified.calls.value-of-byte-stream-routine-mf` | undefined | MF | refuse |
+| `UCA056` | `unspecified.calls.byte-stream-and-cobol-open-mf` | undefined | MF | refuse |
+| `UCA057` | `unspecified.calls.number-of-failure-of-file-routine-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA058` | `unspecified.calls.number-of-other-failure-of-file-routine-mf` | unknown | MF | refuse |
+| `UCA059` | `unspecified.calls.details-of-missing-file-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA060` | `unspecified.calls.file-for-which-routine-tells-nothing-mf` | undefined | MF | refuse |
+| `UCA061` | `unspecified.calls.value-of-filename-routine-mf` | undefined | MF | refuse |
+| `UCA062` | `unspecified.calls.split-of-file-in-root-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA063` | `unspecified.calls.split-with-separators-of-windows-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA064` | `unspecified.calls.join-with-path-of-one-letter-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -650,6 +665,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UTP029` | `unspecified.opentp1.tpnochange-other-reply` | unknown | OPENTP1 | refuse |
 | `UTP030` | `unspecified.opentp1.mcf-order` | unknown | OPENTP1 | refuse |
 | `UTP031` | `unspecified.opentp1.mcf-item-value` | unknown | OPENTP1 | refuse |
+| `UTP032` | `unspecified.opentp1.txbegin-in-mhp` | unknown | OPENTP1 | refuse, unguaranteed |
+| `UTP033` | `unspecified.opentp1.txinform-other-branch-rolls-back` | unknown | OPENTP1 | refuse |
+| `UTP034` | `unspecified.opentp1.transaction-control-below-mhp` | unknown | OPENTP1 | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -728,6 +746,25 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 默认在 `CALL` 处拒绝，不改变任何内容。其他大于 127 的字节不属于这个点：它们保持不变，周围的字母改变。没有给出编码或为 UTF-8 时，无从得知字符从哪里开始：在不是 UTF-8 的字节中，大于 127 的字节之后每个会改变的字母都属于这个点。
   - `unguaranteed` 保留该双字节字符不变，并给出警告。编译后的程序和 Java 相同。
 - `UCA044`（MF）：逻辑例程、`X"F4"` 或 `X"F5"` 的两个参数重叠，但不是同一存储。没有页面说明例程读取它先前已改变的字节时得到什么。`unguaranteed` 从左起逐字节处理。
+- `UCA051` 到 `UCA056`（MF）：字节流文件的例程，`CBL_CREATE_FILE` 到 `CBL_FLUSH_FILE`。处理办法见[库例程](using/library-routines.md#字节流文件)。检索记录见[证据](../evidence/micro-focus.md#mf-library-byte-streams)。
+  - `UCA051`：从文件之内开始并越过文件末尾的 `CBL_READ_FILE` 的状态。末尾之前的字节会给出（HRCLRHCALL7C）；没有页面说明状态。`unguaranteed`：0。
+  - `UCA052`：标志为 128 的 `CBL_READ_FILE` 给出文件大小之后的缓冲区（HRCLRHCALL3K）。`unguaranteed`：与调用之前相同。
+  - `UCA053`：没有页面给出编号的失败的编号：句柄没有打开或不是为此打开；没有权限；是文件夹；文件夹不存在；没有名字（HRCLRHCALL7J）。它不是 0，所以与 0 比较不是未定点。`unguaranteed`：文字相符的运行时错误的 9/nnn。
+  - `UCA054`：`CBL_WRITE_FILE` 在文件末尾之后写入字节（HRCLRHCALL57）。`unguaranteed`：原末尾与这些字节之间是 x"00"。
+  - `UCA055`：页面没有的值，例如 access-mode 2 时的 deny-mode 1，或大于缓冲区的 byte-count（HRCLRHCALL3G、HRCLRHCALL3K）。没有级别接受它。
+  - `UCA056`：同一次运行中，这样的例程和 COBOL 的 `OPEN` 同时打开同一个文件（Server Express 2.0 的 fhbyte）。没有级别接受它。
+  - `UCA051` 到 `UCA053` 在程序查看状态或缓冲区时询问，在运行结束时也会为运行的状态询问。查看之前有了新值就不再询问。其余的在 `CALL` 处询问，此时文件还没有被触及。编译的程序和 Java 也是如此。
+- `UCA057` 到 `UCA065`（MF）：文件、文件夹和文件名的例程，`CBL_CHECK_FILE_EXIST` 到 `CBL_LOCATE_FILE`。处理办法见[库例程](using/library-routines.md#文件文件夹和名字)。检索记录见[证据](../evidence/micro-focus.md#mf-library-files)。
+  - `UCA057`：没有页面给出编号的失败的编号：缺少文件夹、没有权限、该是文件的地方是文件夹、磁盘已满、没有名字（HRCLRHCALL7J）。它不是 0，所以与 0 比较不是未定点。`unguaranteed`：文字相符的运行时错误的 9/nnn。
+  - `UCA058`：没有运行时错误与之相符的失败的编号：要创建的文件夹已存在，要删除的文件夹不为空或不是文件夹，或当前文件夹太长，放不进 `CBL_READ_DIR` 的数据项。与 0 比较不是未定点。没有级别给出编号。
+  - `UCA059`：对不存在的文件使用 `CBL_CHECK_FILE_EXIST` 之后的详细信息（HRCLRHCALL1I）。`unguaranteed`：与调用之前相同。
+  - `UCA060`：没有页面说明结果的文件或文件夹：通配符、对文件夹使用 `CBL_CHECK_FILE_EXIST`、把文件复制到它自己、重命名为已有的名字或移到其他文件夹（HRCLRHCALL3R）、本次运行或另一个运行已打开的文件、用 `CBL_DELETE_DIR` 删除当前文件夹。没有级别接受它。
+  - `UCA061`：页面中没有的值：组的长度不是 24、超出数据项的长度或偏移量、保留的 user-mode、之前没有调用就使用 user-mode 2、非法的名字（HRCLRHCALL4D、HRCLRHCALL2S、HRCLRHCALL2T、fhdire）。没有级别接受它。
+  - `UCA062`：`CBL_SPLIT_FILENAME` 对根目录中的文件（如 `/file.ext`）给出的路径（HRCLRHCALL4D）。`unguaranteed`：分隔符，一个字节。
+  - `UCA063`：在 Linux 和 UNIX 上，`CBL_SPLIT_FILENAME` 的名字中的反斜杠或冒号；它们在那里是名字的字符（HRCLRHCALL4D）。`unguaranteed`：按页面的说法，它们是分隔符。
+  - `UCA064`：在没有驱动器的 Linux 和 UNIX 上，`CBL_JOIN_FILENAME` 的路径只有一个字母（HRCLRHCALL2S）。`unguaranteed`：它是文件夹，不加冒号。
+  - `UCA065`：拆分和组合使用 23 字节的组，如较早的示例所写（Server Express 2.0 的 fhdire）。`unguaranteed`：最后一项得到它仅有的一个字节。
+  - `UCA057` 到 `UCA059` 在程序查看状态或详细信息时询问，运行结束时对运行的状态也是如此。其他的在 `CALL` 处询问，在文件改变之前。编译的程序和 Java 也是如此。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
@@ -873,10 +910,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - TAM：`UTP017` 也用于检索范围内有其他事务添加或删除的记录时。`UTP019`，用于另一类表的请求码。`UTP020`，在同一事务中删除之后向已满的表添加。`UTP021`，事务中有无应答的 RPC。`UTP023`，键中有 X"80" 以上的字节，仅在有符号和无符号的字节得到不同记录时。
   - 两者：`UTP013`，页面不允许、又没有给出状态码的值。`UTP022`，根以外的分支 `U-ROLL` 之后的访问。
   - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-file-points)。测试：`points_of_dam_and_tam_are_refused_at_every_level_utp012_to_utp023_pcbl0043_pcbl0044_pcbl0046_pcbl0134_pcbl0137_prog0151_prog0156` 和 `order_of_a_hash_table_utp018_pcbl0134_prog0153`（`apps/cobaltite-cli/tests/opentp1.rs`）。
-- `UTP024` 至 `UTP029`（日立 OpenTP1）：XATMI 和 TX 的页面（3000-3-D55-A0）以及手引（3000-3-D51-A0）禁止却没有给出状态，或没有定论的情况。没有级别能接受它们。运行在执行调用的任何部分之前停止；只有 `UTP029`，服务由服务程序执行时，是在它之后，因为有了应答才知道类型。
-  - TX：`UTP024`，在一个进程中既用 `CBLDCTRN` 又用 TX。`UTP025`，事务中的 `TXOPEN`。
+- `UTP024` 至 `UTP029`、`UTP032` 和 `UTP033`（日立 OpenTP1）：XATMI 和 TX 的页面（3000-3-D55-A0）以及手引（3000-3-D51-A0）禁止却没有给出状态，或没有定论的情况。只有 `UTP032` 可以在 `unguaranteed` 下接受。运行在执行调用的任何部分之前停止；只有 `UTP029`，服务由服务程序执行时，是在它之后，因为有了应答才知道类型。
+  - TX：`UTP024`，在一个进程中既用 `CBLDCTRN` 又用 TX。`UTP025`，事务中或 MHP 中的 `TXOPEN`。`UTP032`，MHP 中事务外的 `TXBEGIN`，表 4-2 允许而 `TXBEGIN` 的页面禁止；`unguaranteed` 像在 SPP 中一样执行它以及其事务中的 TX 调用（`as-in-spp`），并给出警告。`UTP033`，别的分支使事务只能回滚后，在分支中的 `TXINFORM`。
   - XATMI：`UTP026`，`LEN` 为 0 的 X_OCTET 记录，送往 `void` 的服务时除外。`UTP027`，在 `CBLDCRPC` 调用的服务程序中的 `TPSVCSTART` 和 `TPRETURN`。`UTP028`，在服务程序所调用的程序中的 `TPRETURN`，以及在它之后除结束服务程序以外的任何处理。`UTP029`，指定 `TPNOCHANGE`，而应答是别的类型，并且没有数据或带 `TPFAIL`。
-  - 查找记录见[证据](evidence/README.md#hitachi-opentp1-xatmi-points)。测试：`points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`)。
+  - 查找记录见[证据](evidence/README.md#hitachi-opentp1-xatmi-points)。测试：`points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_utp033_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`)。
+- `UTP034`（日立 OpenTP1）：在由 MHP 的服务程序调用的 SPP，或由这样的 SPP 调用的 SPP 的服务程序中，开始事务或使事务回滚的调用：`CBLDCTRN` 的 `BEGIN` 和 `U-ROLL`、`TXBEGIN`、`TXROLLBACK`。手引说 MHP 调用的 SPP 不能使用事务控制的调用（PROG0059、PROG0112），而各调用的页面允许在所有 SPP 中使用（PCBL0139、PCBL0145、PCBL0163、PCBL0180、PCBL0185）。手引的规则是否也适用于该 SPP 再调用的 SPP，没有页面说明。MHP 的主程序调用的 SPP 不在此列：主程序自己可以开始事务（PROG0112），这些调用在那里照常执行。默认不执行调用的任何部分；`unguaranteed` 像在所有 SPP 中一样执行它（`as-in-spp`），并给出警告。
+  - 与在所有 SPP 中一样有状态的调用给出该状态，如分支中的 `U-COMMIT`（00905）。`INFO` 和 `TXINFORM` 不控制任何东西，照常执行。
+  - 查找记录见[证据](evidence/README.md#hitachi-opentp1-xatmi-points)。测试：`transaction_control_in_an_spp_below_an_mhp_utp034_pcbl0139_pcbl0145_pcbl0163_pcbl0180_pcbl0185_prog0059_prog0112`（`apps/cobaltite-cli/tests/mcf/mod.rs`）。
 - `UTP030` 和 `UTP031`（日立 OpenTP1）：TP1/NET/TCP/IP 上的 `CBLDCMCF` 页面（3000-3-D55-A0 的 PCBL0077、PCBL0078、PCBL0081、PCBL0082、PCBL0096、PCBL0097；3000-3-D70-50）为程序规定、却没有给出违规状态码的规则：`OPEN`、`MAINLOOP` 和 `CLOSE` 的调用顺序（`UTP030`），以及 `CLOSE` 和 `COMMIT` 的数据名 C、`TEMPGET` 和 `TEMPPUT` 的数据名 M7、RECEIVE、SEND、REPLY、TEMPGET 和 TEMPPUT 页面要求为空格或 0 的其他数据名（`UTP031`）。没有级别能接受它们，调用的任何部分都不执行。
   - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-mcf-points)。测试：`points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097`（`apps/cobaltite-cli/tests/mcf/mod.rs`）。
 - `UNC019`（MF 2.1 到 2.3 及 17 以下的级别）：DBCS 数据项的 88 级条件名，在因后面的 `$SET DBSPACE` 或 `NODBSPACE` 而与其条目处设置不同的语句中使用。后面的 `$SET` 中的指令对其后编译的部分有效（HHBUCHCOMP08），而没有页面说明 88 级的值的 DBCS 空格取条目处的还是语句处的。
@@ -1566,7 +1606,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 | `UDT` | 65 | 6 undefined、59 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 50 | 7 undefined、43 unknown | 1 个 GnuCOBOL |
-| `UCA` | 35 | 5 undefined、1 unspecified、29 unknown | 无 |
+| `UCA` | 50 | 9 undefined、1 unspecified、40 unknown | 无 |
 | `UCB` | 15 | 15 unknown | 无 |
 | `UDI` | 78 | 5 undefined、73 unknown | 无 |
 | `USC` | 47 | 47 unknown | 14 个 GnuCOBOL |
@@ -1576,7 +1616,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |
-| `UTP` | 29 | 12 undefined、17 unknown | 无 |
+| `UTP` | 32 | 12 undefined、20 unknown | 无 |
 | `USR` | 10 | 1 undefined、9 unknown | 无 |
 | `UPL` | 2 | 1 undefined、1 unknown | Oracle Free |
 

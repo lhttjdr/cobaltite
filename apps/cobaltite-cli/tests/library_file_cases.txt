@@ -1,0 +1,5441 @@
+=== mlf-001 CBL_CHECK_FILE_EXIST of a file of 1234 bytes (HRCLRHCALL1I HRCLRHCALL18)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+01 big pic x(1234) value all "x".
+procedure division.
+move 1234 to cnt
+call "CBL_CREATE_FILE" using a three z z h
+call "CBL_WRITE_FILE" using h off cnt z big
+call "CBL_CLOSE_FILE" using h
+move 7 to return-code
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+move d-size to n
+display n
+if d-year > 2020 and d-month > 0 and d-month < 13 and d-day > 0 and d-day < 32 and d-hours < 24 and d-minutes < 60 and d-seconds < 61 and d-hundredths < 100 display "date" end-if
+call "CBL_DELETE_FILE" using a
+move 0 to return-code stop run.
+--- out
+00000
+0000001234
+date
+=== mlf-003 CBL_CHECK_FILE_EXIST of a missing file (HRCLRHCALL7J HRERRHRERR0F)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+14605
+=== mlf-005 the details of a missing file (HRCLRHCALL1I)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CHECK_FILE_EXIST" using a d
+if return-code not = 0 display "failed" end-if
+move d-size to n
+display n
+move 0 to return-code stop run.
+--- out
+failed
+--- told
+UCA059
+=== mlf-005-accepted the same, accepted (HRCLRHCALL1I)
+--- status 0 dialect MF compiled yes java yes accept UCA059
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+move 77 to d-size
+call "CBL_CHECK_FILE_EXIST" using a d
+if return-code not = 0 display "failed" end-if
+move d-size to n
+display n
+move 0 to return-code stop run.
+--- out
+failed
+0000000077
+=== mlf-005-new new details after it are known (HRCLRHCALL1I)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CHECK_FILE_EXIST" using a d
+move all "0" to d
+display d
+move 0 to return-code stop run.
+--- out
+0000000000000000
+=== mlf-006 CBL_CHECK_FILE_EXIST of a folder (HRCLRHCALL1I)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+display "start"
+call "CBL_CHECK_FILE_EXIST" using "dir" d
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-006-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA060
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+display "start"
+call "CBL_CHECK_FILE_EXIST" using "dir" d
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-009 a name ends at a space and at x"00", and is in quotation marks (HRCLRHCALL0A)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CHECK_FILE_EXIST" using "a.dat   xyz" d
+move return-code to rc display rc
+move low-values to b
+move "a.dat" to b(1:5)
+call "CBL_CHECK_FILE_EXIST" using b d
+move return-code to rc display rc
+move '"b c.dat" x' to b
+call "CBL_COPY_FILE" using a b
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using b d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using b
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using b d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using a
+move 0 to return-code stop run.
+--- out
+00000
+00000
+00000
+00000
+00000
+14605
+=== mlf-010-check CBL_CHECK_FILE_EXIST with a wildcard (HRCLRHCALL1I HRCLRHCALL1M HRCLRHCALL1S HRCLRHCALL3R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_CHECK_FILE_EXIST" using "*.dat" d
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-010-copy CBL_COPY_FILE with a wildcard (HRCLRHCALL1I HRCLRHCALL1M HRCLRHCALL1S HRCLRHCALL3R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_COPY_FILE" using "a.dat" "b?.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-010-delete CBL_DELETE_FILE with a wildcard (HRCLRHCALL1I HRCLRHCALL1M HRCLRHCALL1S HRCLRHCALL3R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_DELETE_FILE" using "a.d*"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-010-create-dir CBL_CREATE_DIR with a wildcard, of which its page says nothing (HRCLRHCALL1N)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_CREATE_DIR" using "x*"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-010-delete-dir CBL_DELETE_DIR with a wildcard, of which its page says nothing (HRCLRHCALL1R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_DELETE_DIR" using "x*"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-010-change-dir CBL_CHANGE_DIR with a wildcard, of which its page says nothing (HRCLRHCALL1H)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_CHANGE_DIR" using "x*"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-010-delete-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA060
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_DELETE_FILE" using "a.d*"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-010-rename CBL_RENAME_FILE with a wildcard (HRCLRHCALL1I HRCLRHCALL1M HRCLRHCALL1S HRCLRHCALL3R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_RENAME_FILE" using "?.dat" "b.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-011 CBL_COPY_FILE (HRCLRHCALL1M)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_DELETE_FILE" using b
+call "CBL_COPY_FILE" using a b
+move return-code to rc display rc
+move all "." to buf call "CBL_OPEN_FILE" using b three z z h call "CBL_READ_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h display buf
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using a
+call "CBL_DELETE_FILE" using b
+move 0 to return-code stop run.
+--- out
+00000
+HELLOWORLD
+00000
+=== mlf-012 CBL_COPY_FILE onto a longer file which exists (HRCLRHCALL1M fhdire)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using b three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+move 5 to cnt
+move "abcde" to buf
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_COPY_FILE" using a b
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using b d
+move d-size to n
+display n
+move all "." to buf call "CBL_OPEN_FILE" using b three z z h call "CBL_READ_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h display buf
+call "CBL_DELETE_FILE" using a
+call "CBL_DELETE_FILE" using b
+move 0 to return-code stop run.
+--- out
+00000
+0000000005
+abcde.....
+=== mlf-014 CBL_COPY_FILE of a missing file makes none (HRCLRHCALL7J HRERRHRERR0F)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_DELETE_FILE" using b
+call "CBL_COPY_FILE" using a b
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using b d
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+14605
+14605
+=== mlf-015 CBL_COPY_FILE of a file onto itself (HRCLRHCALL1M)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_COPY_FILE" using "a.dat" "a.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-015-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA060
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_COPY_FILE" using "a.dat" "a.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-015-two the same by two names (HRCLRHCALL1M)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_COPY_FILE" using "a.dat" "./a.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-016 CBL_DELETE_FILE (HRCLRHCALL1S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_DELETE_FILE" using a
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+00000
+14605
+=== mlf-017 CBL_DELETE_FILE of a missing file, as the example looks at it (HRCLRHCALL7J)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 st pic x(2) comp-x.
+01 redefines st.
+03 st1 pic x.
+03 st2 pic x comp-x.
+procedure division.
+call "CBL_DELETE_FILE" using "nonexist.txt"
+move return-code to st
+move st2 to rc
+display st1 rc
+move 0 to return-code stop run.
+--- out
+900013
+=== mlf-018 CBL_DELETE_FILE of a file which CBL_CREATE_FILE has open (HRCLRHCALL1S)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h
+display "start"
+call "CBL_DELETE_FILE" using a
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-018-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA060
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h
+display "start"
+call "CBL_DELETE_FILE" using a
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-018-ren CBL_RENAME_FILE of a file which OPEN has open (HRCLRHCALL3R HRCLRHCALL1M)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 r pic x(5).
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+procedure division.
+call "CBL_DELETE_FILE" using b
+open output f
+display "start"
+call "CBL_RENAME_FILE" using a b
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-018-copy CBL_COPY_FILE of a file which OPEN has open (HRCLRHCALL3R HRCLRHCALL1M)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 r pic x(5).
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+procedure division.
+call "CBL_DELETE_FILE" using b
+open output f
+display "start"
+call "CBL_COPY_FILE" using a b
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-018-onto CBL_COPY_FILE onto a file which OPEN has open (HRCLRHCALL1M)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 r pic x(5).
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+procedure division.
+call "CBL_COPY_FILE" using "m.cbl" "b.dat"
+open output f
+display "start"
+call "CBL_COPY_FILE" using b a
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-019 CBL_RENAME_FILE (HRCLRHCALL3R)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_DELETE_FILE" using b
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_RENAME_FILE" using a b
+move return-code to rc display rc
+move all "." to buf call "CBL_OPEN_FILE" using b three z z h call "CBL_READ_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h display buf
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using b
+move 0 to return-code stop run.
+--- out
+00000
+HELLOWORLD
+14605
+=== mlf-020 CBL_RENAME_FILE with a folder in the old name only (HRCLRHCALL3R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_RENAME_FILE" using "./a.dat" "b.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-020-new CBL_RENAME_FILE with a folder in the new name only: the current directory is assumed for the old one (HRCLRHCALL3R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_RENAME_FILE" using "a.dat" "./b.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-020-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA060
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_RENAME_FILE" using "./a.dat" "b.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-020-same the same folder in both (HRCLRHCALL3R)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_DELETE_FILE" using b
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_RENAME_FILE" using "./a.dat" "./b.dat"
+move return-code to rc display rc
+move all "." to buf call "CBL_OPEN_FILE" using b three z z h call "CBL_READ_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h display buf
+call "CBL_DELETE_FILE" using b
+move 0 to return-code stop run.
+--- out
+00000
+HELLOWORLD
+=== mlf-021 CBL_RENAME_FILE to a name which exists (HRCLRHCALL3R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CREATE_FILE" using b three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_RENAME_FILE" using a b
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-021-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA060
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CREATE_FILE" using b three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_RENAME_FILE" using a b
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-022 CBL_CREATE_DIR and CBL_DELETE_DIR (HRCLRHCALL1N HRCLRHCALL1R)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_DIR" using "dir "
+move return-code to rc display rc
+move "dir/a.dat" to a
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+call "CBL_DELETE_DIR" using "dir"
+if return-code not = 0 display "failed" end-if
+call "CBL_DELETE_FILE" using a
+call "CBL_DELETE_DIR" using "dir"
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using a d
+if return-code not = 0 display "failed" end-if
+move 0 to return-code stop run.
+--- out
+00000
+00000
+failed
+00000
+failed
+=== mlf-023 CBL_CREATE_DIR without the folder above it (HRCLRHCALL1N)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_DIR" using "no/dir"
+if return-code not = 0 display "failed" end-if
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+--- told
+UCA057
+=== mlf-023-accepted the same, accepted (HRERRHRERR0B)
+--- status 0 dialect MF compiled yes java yes accept UCA057
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_DIR" using "no/dir"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+14601
+=== mlf-024 CBL_CREATE_DIR of a folder which is there (HRCLRHCALL1N)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+call "CBL_CREATE_DIR" using "dir"
+if return-code not = 0 display "failed" end-if
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+--- told
+UCA058
+=== mlf-024-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA058
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+call "CBL_CREATE_DIR" using "dir"
+if return-code not = 0 display "failed" end-if
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+--- told
+UCA058
+=== mlf-024-file CBL_CREATE_DIR where a file is (HRCLRHCALL1N)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CREATE_DIR" using a
+if return-code not = 0 display "failed" end-if
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+--- told
+UCA058
+=== mlf-025 CBL_DELETE_DIR of a folder with a file (HRCLRHCALL1R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+move "dir/a.dat" to a
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_DELETE_DIR" using "dir"
+if return-code not = 0 display "failed" end-if
+call "CBL_CHECK_FILE_EXIST" using a d
+if return-code = 0 display "there" end-if
+call "CBL_DELETE_DIR" using "dir"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+there
+--- told
+UCA058
+=== mlf-025-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA058
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+move "dir/a.dat" to a
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_DELETE_DIR" using "dir"
+if return-code not = 0 display "failed" end-if
+call "CBL_CHECK_FILE_EXIST" using a d
+if return-code = 0 display "there" end-if
+call "CBL_DELETE_DIR" using "dir"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+there
+--- told
+UCA058
+=== mlf-025-file CBL_DELETE_DIR of a file (HRCLRHCALL1R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_DELETE_DIR" using a
+if return-code not = 0 display "failed" end-if
+call "CBL_CHECK_FILE_EXIST" using a d
+if return-code = 0 display "there" end-if
+call "CBL_DELETE_DIR" using a
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+there
+--- told
+UCA058
+=== mlf-026 CBL_CHANGE_DIR counts for each name after it, in the caller too (HRCLRHCALL1H)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+call "SUB"
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CHANGE_DIR" using ".."
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+move "dir/a.dat" to a
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using a
+call "CBL_DELETE_DIR" using "dir"
+move return-code to rc display rc
+move 0 to return-code stop run.
+end program M.
+program-id. SUB.
+data division.
+working-storage section.
+01 rc pic 9(5).
+procedure division.
+call "CBL_CHANGE_DIR" using z"dir"
+move return-code to rc display rc
+move 0 to return-code
+exit program.
+end program SUB.
+--- out
+00000
+00000
+14605
+00000
+00000
+=== mlf-027 CBL_CHANGE_DIR to a missing folder (HRCLRHCALL1H)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CHANGE_DIR" using "no"
+if return-code not = 0 display "failed" end-if
+call "CBL_CHECK_FILE_EXIST" using a d
+if return-code = 0 display "there" end-if
+call "CBL_CHANGE_DIR" using "no"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+there
+--- told
+UCA057
+=== mlf-027-accepted the same, accepted (HRERRHRERR0B)
+--- status 0 dialect MF compiled yes java yes accept UCA057
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CHANGE_DIR" using "no"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+14601
+=== mlf-027-file CBL_CHANGE_DIR to a file (HRCLRHCALL1H)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CHANGE_DIR" using a
+if return-code not = 0 display "failed" end-if
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+--- told
+UCA058
+=== mlf-028 names of folders end at a space and at x"00" (HRCLRHCALL1H HRCLRHCALL1N HRCLRHCALL1R)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_DIR" using z"dir"
+move return-code to rc display rc
+call "CBL_CHANGE_DIR" using "dir  xyz"
+move return-code to rc display rc
+call "CBL_CHANGE_DIR" using z".."
+move return-code to rc display rc
+call "CBL_DELETE_DIR" using z"dir"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+00000
+00000
+00000
+00000
+=== mlf-030 CBL_READ_DIR with too small a length (fhdire)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+move all "?" to a
+call "CBL_READ_DIR" using a z
+if return-code not = 0 display "failed" end-if
+display a
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+????????????????????
+--- told
+UCA058
+=== mlf-030-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA058
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+move all "?" to a
+call "CBL_READ_DIR" using a z
+if return-code not = 0 display "failed" end-if
+display a
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+????????????????????
+--- told
+UCA058
+=== mlf-030-item CBL_READ_DIR with a length larger than the item (fhdire)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+move 21 to z
+call "CBL_READ_DIR" using a z
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-065 CBL_GET_CURRENT_DIR with flags (HRCLRHCALL2C)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+move all "?" to a
+call "CBL_GET_CURRENT_DIR" using by value 1 size 4 by value 20 size 4 by reference a
+move return-code to rc display rc
+display a
+move 0 to return-code stop run.
+--- out
+00129
+????????????????????
+=== mlf-033 CBL_GET_CURRENT_DIR with too small a length (HRCLRHCALL2C)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+move all "?" to a
+call "CBL_GET_CURRENT_DIR" using by value 0 size 4 by value 0 size 4 by reference a
+move return-code to rc display rc
+display a
+move 0 to return-code stop run.
+--- out
+00128
+????????????????????
+=== mlf-093 a name-length larger than the item (HRCLRHCALL2C)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_GET_CURRENT_DIR" using by value 0 size 4 by value 21 size 4 by reference a
+move 0 to return-code stop run.
+--- out
+start
+--- told
+with name-length 21, and directory-name has 20 bytes (
+=== mlf-035 CBL_DELETE_FILE and CBL_COPY_FILE of a folder (HRERRHRERR0N)
+--- status 0 dialect MF compiled yes java yes accept UCA057
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+call "CBL_DELETE_FILE" using "dir"
+move return-code to rc display rc
+call "CBL_COPY_FILE" using "dir" b
+move return-code to rc display rc
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_COPY_FILE" using a "dir"
+move return-code to rc display rc
+call "CBL_RENAME_FILE" using "dir" b
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+14613
+14613
+14613
+14613
+=== mlf-036 RETURNING gets the status, and RETURN-CODE stays (HRCLRHCALL18)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 st pic s9(9) comp-5.
+procedure division.
+move 7 to return-code
+call "CBL_DELETE_FILE" using "none" returning st
+move return-code to rc display rc
+move st to rc
+display rc
+move 0 to return-code stop run.
+--- out
+00007
+14605
+=== mlf-080 CBL_COPY_FILE and CBL_RENAME_FILE into a missing folder (HRCLRHCALL7J HRERRHRERR0B)
+--- status 0 dialect MF compiled yes java yes accept UCA057
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_COPY_FILE" using a "no/b.dat"
+move return-code to rc display rc
+call "CBL_RENAME_FILE" using "no/a.dat" "no/b.dat"
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+14601
+14601
+00000
+=== mlf-080-look the same, not accepted (HRCLRHCALL7J)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_COPY_FILE" using a "no/b.dat"
+if return-code not = 0 display "failed" end-if
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+--- told
+UCA057
+=== mlf-081 CBL_DELETE_DIR of the current folder (HRCLRHCALL1R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_DELETE_DIR" using "."
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-081-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA060
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_DELETE_DIR" using "."
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-081-changed the same after CBL_CHANGE_DIR (HRCLRHCALL1R)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+call "CBL_CHANGE_DIR" using "dir"
+display "start"
+call "CBL_DELETE_DIR" using "../dir"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA060
+=== mlf-084 the name ends with the literal or the item (HRCLRHCALL7J)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+01 g.
+03 n5 pic x(5) value "a.dat".
+03 n6 pic x(3) value "xyz".
+01 n9 pic x(9) value "--a.dat--".
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CHECK_FILE_EXIST" using "a.dat" d
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using n5 d
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using n9(3:5) d
+move return-code to rc display rc
+call "SUB" using n5
+call "CBL_DELETE_FILE" using a
+move 0 to return-code stop run.
+end program M.
+program-id. SUB.
+data division.
+working-storage section.
+01 rc pic 9(5).
+01 d pic x(16).
+linkage section.
+01 l pic x(5).
+procedure division using l.
+call "CBL_CHECK_FILE_EXIST" using l d
+move return-code to rc display rc
+exit program.
+end program SUB.
+--- out
+00000
+00000
+00000
+00000
+=== mlf-085 a name of spaces (HRERRHRERR22)
+--- status 0 dialect MF compiled yes java yes accept UCA057
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+move spaces to a
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+call "CBL_COPY_FILE" using a b
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using a
+move return-code to rc display rc
+call "CBL_RENAME_FILE" using a b
+move return-code to rc display rc
+call "CBL_CREATE_DIR" using a
+move return-code to rc display rc
+call "CBL_DELETE_DIR" using a
+move return-code to rc display rc
+call "CBL_CHANGE_DIR" using a
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+14696
+14696
+14696
+14696
+14696
+14696
+14696
+=== mlf-085-look the same, not accepted (HRCLRHCALL7J)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+move spaces to a
+call "CBL_DELETE_FILE" using a
+if return-code not = 0 display "failed" end-if
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+failed
+--- told
+UCA057
+=== mlf-087 the name of the routine in lower case (HHMXCHMIXL19)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "cbl_delete_file" using "none"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+14605
+=== mlf-087-item the name of the routine in an item (HRCLRHCALL79 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java stops
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 r pic x(20) value "CBL_DELETE_FILE".
+procedure division.
+display "start"
+call r using "none"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+start
+14605
+--- java out
+start
+--- java
+executes in Java only for a CALL with its name in a literal
+=== mlf-088 a program with the name of a routine comes first (HRLHLHPDF804 HRCLRHCALL18)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_DELETE_FILE" using a
+move return-code to rc display rc
+move 0 to return-code stop run.
+end program M.
+program-id. CBL_DELETE_FILE.
+procedure division.
+display "mine"
+move 4 to return-code
+exit program.
+end program CBL_DELETE_FILE.
+--- out
+mine
+00004
+=== mlf-089 NOT ON EXCEPTION is performed with a missing file (HRLHLHPDF804 HRCLRHCALL7J)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_DELETE_FILE" using "none" on exception display "E" end-display not on exception display "N" end-display end-call
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+N
+14605
+=== mlf-090 RETURN-CODE is 0 after a call which succeeds (HRCLRHCALL18)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+move 7 to return-code
+call "CBL_DELETE_FILE" using a
+move return-code to rc display rc
+move 7 to return-code
+move 0 to return-code stop run.
+--- out
+00000
+=== mlf-090-convention a call convention whose bit 2 is set (HHMXCHMIXL19)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+call-convention 4 is c4.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+move 7 to return-code
+call c4 "CBL_DELETE_FILE" using a
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+--- told
+CALL-CONVENTION 4 IS C4, as of the call conventions only 0 and 1024 are supported here
+=== mlf-091-few an argument too few (HRCLRHCALL1M)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_COPY_FILE" using a
+move 0 to return-code stop run.
+--- out
+--- told
+with 1 of the 2 parameters of its page
+=== mlf-091-many an argument too many (HRCLRHCALL1S)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_DELETE_FILE" using a b
+move 0 to return-code stop run.
+--- out
+--- told
+CALL "CBL_DELETE_FILE" with 2 of the 1 parameters of its page
+=== mlf-091-omitted OMITTED (HRCLRHCALL1M)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_COPY_FILE" using a omitted
+move 0 to return-code stop run.
+--- out
+--- told
+CALL "CBL_COPY_FILE" with OMITTED for filename2
+=== mlf-092 file-details of 14 bytes (HRCLRHCALL1I)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d14 pic x(14).
+procedure division.
+display "start"
+call "CBL_CHECK_FILE_EXIST" using a d14
+move 0 to return-code stop run.
+--- out
+--- told
+with an item for file-details which is shorter than its 16 bytes
+=== mlf-094 CHARSET"EBCDIC" (HRCLRHCALL0A)
+--- status stops dialect MF compiled no java refused
+$set charset"EBCDIC"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_DELETE_FILE" using a
+move 0 to return-code stop run.
+--- out
+--- told
+with CHARSET"EBCDIC", with which this routine is not supported (HRCLRHCALL0A)
+--- java
+EBCDIC data (CHARSET"EBCDIC")
+=== mlf-095 a datastore URL (HRCLRHCALL1I HRCLRHCALL1M)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_DELETE_FILE" using "sql://server/store/a.dat"
+move 0 to return-code stop run.
+--- out
+start
+--- told
+of a datastore URL, which is not done yet (
+=== mlf-096 the other routines of the chapter (HRCLRHCALL0A)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_FILENAME_MAX_LENGTH"
+move 0 to return-code stop run.
+--- out
+start
+--- warned
+CALL "CBL_FILENAME_MAX_LENGTH"
+--- told
+CALL "CBL_FILENAME_MAX_LENGTH"
+=== mlf-100 CBL_GET_CURRENT_DIR with LENGTH OF ... SIZE 4 and with items (HRCLRHCALL2C)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 st pic s9(9) comp-5.
+01 fl pic x(4) comp-5 value 0.
+01 nl pic x(4) comp-5 value 300.
+01 e pic x(300).
+01 e2 pic x(300).
+procedure division.
+move 7 to return-code
+call "CBL_GET_CURRENT_DIR" using by value 0 size 4 by value length of e size 4 by reference e returning st
+move return-code to rc display rc
+move st to rc
+display rc
+call "CBL_GET_CURRENT_DIR" using by value fl by value nl by reference e2 returning st
+move st to rc
+display rc
+if e = e2 and e not = spaces display "same" end-if
+move 0 to return-code stop run.
+--- out
+00007
+00000
+00000
+same
+=== mlf-062 a file which the description does not name (docs/using/input/README.md)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+display "start"
+call "CBL_CHECK_FILE_EXIST" using a d
+move 0 to return-code stop run.
+--- input
+format = 1
+--- out
+start
+--- told
+the description of the input does not tell where the file a.dat is
+=== mlf-062-delete a file which the description does not name (docs/using/input/README.md)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+display "start"
+call "CBL_DELETE_FILE" using a
+move 0 to return-code stop run.
+--- input
+format = 1
+--- out
+start
+--- told
+the description of the input does not tell where the file a.dat is
+=== mlf-062-made what a routine makes has to be named too (docs/using/input/README.md)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_COPY_FILE" using a b
+move 0 to return-code stop run.
+--- input
+format = 1
+
+[files]
+'a.dat' = 'x.dat'
+--- out
+start
+--- told
+the description of the input does not tell where the file b.dat is
+=== mlf-062-new a new name has to be named too (docs/using/input/README.md)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+display "start"
+call "CBL_RENAME_FILE" using a b
+move 0 to return-code stop run.
+--- input
+format = 1
+
+[files]
+'a.dat' = 'x.dat'
+--- out
+start
+--- told
+the description of the input does not tell where the file b.dat is
+=== mlf-062-named files which it names, in quotation marks (docs/using/input/README.md)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_DELETE_FILE" using b
+call "CBL_COPY_FILE" using a b
+move return-code to rc display rc
+call "CBL_CHECK_FILE_EXIST" using '"c.dat"' d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using b
+move return-code to rc display rc
+call "CBL_RENAME_FILE" using a b
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using b
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- input
+format = 1
+
+[files]
+'a.dat' = 'x.dat'
+'b.dat' = 'y.dat'
+'c.dat' = 'y.dat'
+--- out
+00000
+00000
+00000
+00000
+00000
+=== mlf-062-others other files are those of the system (docs/using/input/README.md)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CHECK_FILE_EXIST" using a d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using a
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- input
+format = 1
+other-files = "environment"
+--- out
+00000
+00000
+=== mlf-063-create CBL_CREATE_DIR with a description (docs/using/input/README.md)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_CREATE_DIR" using "dir"
+move 0 to return-code stop run.
+--- input
+format = 1
+--- out
+start
+--- told
+which makes, removes or changes a folder: `files` in the description of the input (--input) names none
+=== mlf-063-delete CBL_DELETE_DIR with a description (docs/using/input/README.md)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_DELETE_DIR" using "dir"
+move 0 to return-code stop run.
+--- input
+format = 1
+--- out
+start
+--- told
+which makes, removes or changes a folder: `files` in the description of the input (--input) names none
+=== mlf-063-change CBL_CHANGE_DIR with a description (docs/using/input/README.md)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+display "start"
+call "CBL_CHANGE_DIR" using "dir"
+move 0 to return-code stop run.
+--- input
+format = 1
+--- out
+start
+--- told
+which makes, removes or changes a folder: `files` in the description of the input (--input) names none
+=== mlf-063-current the routines which only tell the folder run (docs/using/input/README.md)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 e pic x(300).
+procedure division.
+call "CBL_GET_CURRENT_DIR" using by value 0 size 4 by value 300 size 4 by reference e
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- input
+format = 1
+--- out
+00000
+=== mlf-063-others folders are those of the system then (docs/using/input/README.md)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+move return-code to rc display rc
+call "CBL_CHANGE_DIR" using "dir"
+move return-code to rc display rc
+call "CBL_CHANGE_DIR" using ".."
+move return-code to rc display rc
+call "CBL_DELETE_DIR" using "dir"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- input
+format = 1
+other-files = "environment"
+--- out
+00000
+00000
+00000
+00000
+=== mlf-063-place a path of the description stays after CBL_CHANGE_DIR (docs/using/input/README.md)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 d.
+03 d-size pic x(8) comp-x.
+03 d-day pic x comp-x.
+03 d-month pic x comp-x.
+03 d-year pic x(2) comp-x.
+03 d-hours pic x comp-x.
+03 d-minutes pic x comp-x.
+03 d-seconds pic x comp-x.
+03 d-hundredths pic x comp-x.
+procedure division.
+call "CBL_CREATE_DIR" using "dir"
+call "CBL_CHANGE_DIR" using "dir"
+call "CBL_CREATE_FILE" using a three z z h call "CBL_WRITE_FILE" using h off cnt z buf call "CBL_CLOSE_FILE" using h
+call "CBL_CHECK_FILE_EXIST" using "../x.dat" d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using a
+call "CBL_CHANGE_DIR" using ".."
+call "CBL_DELETE_DIR" using "dir"
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- input
+format = 1
+other-files = "environment"
+
+[files]
+'a.dat' = 'x.dat'
+--- out
+00000
+00000
+=== mlf-037 CBL_SPLIT_FILENAME (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "/dir/file.ext" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+display sb "|"
+move 0 to return-code stop run.
+--- out
+00000
+01 04 06 04 11 03 13 01 00
+/dir/file.ext           |
+=== mlf-039 a file in the root (HRCLRHCALL4D)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "/file.ext" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+--- told
+UCA062
+=== mlf-039-accepted the same, accepted (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes accept UCA062
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "/file.ext" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 01 02 04 07 03 09 01 00
+=== mlf-040 in capitals (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move 1 to f1
+move "/dir/file.ext" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+display sb "|"
+move 0 to return-code stop run.
+--- out
+00000
+01 04 06 04 11 03 13 01 00
+/DIR/FILE.EXT           |
+=== mlf-041 the last period decides (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "a.b.c" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 00 01 03 05 01 05 00 00
+=== mlf-041-path periods in the path do not count (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "/a.b/c" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 04 06 01 07 00 06 01 00
+=== mlf-042 an extension of nothing (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "file." to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 00 01 04 05 01 05 00 00
+=== mlf-042-none no extension (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "file" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 00 01 04 05 00 04 00 00
+=== mlf-044 a wildcard in the basename (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "/d/*.c" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 02 04 01 06 01 06 01 01
+=== mlf-044-path a wildcard in the path (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "/d?/a" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 03 05 01 06 00 05 01 02
+=== mlf-045 quotation marks which it does not need (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move '"abc.d"' to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+display sb "|"
+move 0 to return-code stop run.
+--- out
+00000
+01 00 01 03 05 01 05 00 00
+abc.d                   |
+=== mlf-046 names of spaces (HRCLRHCALL4D)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move spaces to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-046-null a name with x"00" in it (HRCLRHCALL4D)
+--- status stops dialect MF compiled yes java yes accept UCA061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move z"a.b" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-046-ends a name which x"00" ends, with bit 1 of flag1 (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move 2 to f1
+move low-values to sb
+move "/a b/c.d" to sb(1:8)
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 04 06 01 08 01 08 01 04
+=== mlf-046-join a join of nothing (HRCLRHCALL2S)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move 0 to p-l b-l e-l
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-046-locate a name of spaces for CBL_LOCATE_FILE (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move spaces to nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-054 a length of the group which is not 24 (HRCLRHCALL4D HRCLRHCALL2S)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move "a" to sb
+move 23 to sj-len
+call "CBL_SPLIT_FILENAME" using sj sb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-054-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move "a" to sb
+move 23 to sj-len
+call "CBL_SPLIT_FILENAME" using sj sb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-054-join the same for a join (HRCLRHCALL2S)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move 25 to sj-len
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-054-buffer a length larger than the buffer (HRCLRHCALL4D)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move "a" to sb
+move 25 to s-l
+call "CBL_SPLIT_FILENAME" using sj sb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+with cblte-sj-split-buf-len 25, more than the 24 bytes of split-buffer
+=== mlf-054-join-buffer the same for a join (HRCLRHCALL2S)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move 25 to j-l
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+with cblte-sj-join-buf-len 25, more than the 24 bytes of join-buffer
+=== mlf-054-offset a part outside of its buffer (HRCLRHCALL2S)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move 2 to e-o
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+with offset 2 and length 3 of the extension, whose buffer has 3 bytes
+=== mlf-077 a backslash on a system where it is a character (HRCLRHCALL4D)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "a\b.c" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+--- told
+UCA063
+=== mlf-077-accepted the same, accepted (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes accept UCA063
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "a\b.c" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 01 03 01 05 01 05 02 00
+=== mlf-077-colon a colon, accepted (HRCLRHCALL4D)
+--- status 0 dialect MF compiled yes java yes accept UCA063
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "a:b.c" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+move 0 to return-code stop run.
+--- out
+00000
+01 02 03 01 05 01 05 02 00
+=== mlf-079 a group of 23 bytes (HRCLRHCALL4D fhdire)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+display "start"
+move "/d/a.b" to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA065
+=== mlf-079-accepted the same, accepted (HRCLRHCALL4D fhdire)
+--- status 0 dialect MF compiled yes java yes accept UCA065
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+01 whole.
+03 sj23 pic x(23).
+03 behind pic x value "?".
+procedure division.
+move sj to sj23
+move "/d/a.b" to sb
+call "CBL_SPLIT_FILENAME" using sj23 sb
+move return-code to rc display rc
+move sj23 to sj
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+display behind
+move 0 to return-code stop run.
+--- out
+00000
+01 02 04 01 06 01 06 01 00
+?
+=== mlf-047 CBL_JOIN_FILENAME (HRCLRHCALL0B HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move t-l to rc
+display rc
+move 0 to return-code stop run.
+--- out
+00000
+/path/basename.ext      |
+00018
+=== mlf-048 a path which ends with a slash (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "/path/" to pb
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+/path/basename.ext      |
+=== mlf-048-backslash a path which ends with a backslash (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "d\" to pb
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+d\basename.ext          |
+=== mlf-048-colon a path which ends with a colon (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "c:" to pb
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+c:basename.ext          |
+=== mlf-049 parts which x"00" ends (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move 2 to f1
+move low-values to pb bb
+move "/p q" to pb(1:4)
+move "x" to pb(6:1)
+move "a" to bb(1:1)
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb(1:10)
+if jb(11:) = low-values display "nulls" end-if
+move 0 to return-code stop run.
+--- out
+00000
+/p q/a.ext
+nulls
+=== mlf-050 in capitals (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move 1 to f1
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+/PATH/BASENAME.EXT      |
+=== mlf-051 the extension "." (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "." to eb
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+/path/basename.         |
+=== mlf-052 too small a buffer (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move 17 to j-l
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00001
+????????????????????????|
+=== mlf-074 a name with a space, split and joined (HRCLRHCALL4D HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move '"/a b/c.d"' to sb
+call "CBL_SPLIT_FILENAME" using sj sb
+move return-code to rc display rc
+move p-o to q1 move p-l to q2 move b-o to q3 move b-l to q4 move e-o to q5 move e-l to q6 move t-l to q7 move c-l to q8 move f2 to q9 display q
+display sb "|"
+call "CBL_JOIN_FILENAME" using sj jb sb sb sb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+01 04 06 01 08 01 08 01 04
+/a b/c.d                |
+00000
+/a b/c.d                |
+=== mlf-075 the join buffer is that of the path (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+call "CBL_JOIN_FILENAME" using sj pb pb bb eb
+move return-code to rc display rc
+display pb "|"
+move 0 to return-code stop run.
+--- out
+00000
+/path/basename.ext      |
+=== mlf-076 an empty path (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move 0 to p-l
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+basename.ext            |
+=== mlf-076-base an empty basename (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move spaces to bb
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+/path.ext               |
+=== mlf-078 a path of one letter (HRCLRHCALL2S)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "c" to pb
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+--- told
+UCA064
+=== mlf-078-accepted the same, accepted (HRCLRHCALL2S)
+--- status 0 dialect MF compiled yes java yes accept UCA064
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sj.
+03 sj-len pic x(2) comp-x value 24.
+03 f1 pic x comp-x value 0.
+03 f2 pic x comp-x value 0.
+03 p-o pic x(2) comp-x value 1.
+03 p-l pic x(2) comp-x value 24.
+03 b-o pic x(2) comp-x value 1.
+03 b-l pic x(2) comp-x value 24.
+03 e-o pic x(2) comp-x value 1.
+03 e-l pic x(2) comp-x value 3.
+03 t-l pic x(2) comp-x value 0.
+03 s-l pic x(2) comp-x value 24.
+03 j-l pic x(2) comp-x value 24.
+03 c-l pic x(2) comp-x value 0.
+01 sb pic x(24).
+01 jb pic x(24) value all "?".
+01 pb pic x(24) value "/path".
+01 bb pic x(24) value "basename".
+01 eb pic x(3) value "ext".
+01 rc pic 9(5).
+01 q.
+03 q1 pic 99b.
+03 q2 pic 99b.
+03 q3 pic 99b.
+03 q4 pic 99b.
+03 q5 pic 99b.
+03 q6 pic 99b.
+03 q7 pic 99b.
+03 q8 pic 99b.
+03 q9 pic 99.
+procedure division.
+move "c" to pb
+call "CBL_JOIN_FILENAME" using sj jb pb bb eb
+move return-code to rc display rc
+display jb "|"
+move 0 to return-code stop run.
+--- out
+00000
+c/basename.ext          |
+=== mlf-055 CBL_LOCATE_FILE of a file without a variable (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+call "CBL_CREATE_FILE" using nm three z z h call "CBL_CLOSE_FILE" using h
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+call "CBL_DELETE_FILE" using nm
+move 0 to return-code stop run.
+--- out
+00000
+30 a.dat               |
+=== mlf-055-none the same without the file (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+call "CBL_DELETE_FILE" using nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+move 0 to return-code stop run.
+--- out
+00000
+00 a.dat               |
+=== mlf-056 a file in the second folder of a variable (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+call "CBL_CREATE_DIR" using "one" call "CBL_CREATE_DIR" using "two"
+display "DATA" upon environment-name display "one:two" upon environment-value
+call "CBL_CREATE_FILE" using "two/a.dat" three z z h call "CBL_CLOSE_FILE" using h
+move "$DATA/a.dat" to nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+call "CBL_DELETE_FILE" using "two/a.dat"
+call "CBL_DELETE_DIR" using "one" call "CBL_DELETE_DIR" using "two"
+move 0 to return-code stop run.
+--- out
+00000
+32 two/a.dat           |
+=== mlf-057 a file in none of them (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "DATA" upon environment-name display "one:two" upon environment-value
+move "$DATA/a.dat" to nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+move 0 to return-code stop run.
+--- out
+00000
+01 one/a.dat           |
+=== mlf-058 one folder after the other (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "DATA" upon environment-name display "one:two" upon environment-value
+move "$DATA/a.dat" to nm
+move 1 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+move 2 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+00000
+01 one/a.dat           |
+00000
+02 two/a.dat           |
+00002
+=== mlf-059 a variable which is not set (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+move "$NOVARIABLE9/a.dat" to nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+display af-name
+move 0 to return-code stop run.
+--- out
+00001
+????????????????????
+=== mlf-060 too small a buffer (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+move 4 to af-len
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+display af-name
+move 0 to return-code stop run.
+--- out
+00003
+????????????????????
+=== mlf-060-item a length larger than the buffer (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move 21 to af-len
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+with buffer-len 21, more than the 20 bytes of buffer
+=== mlf-061 a file in a library (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move "a.lbr/b.int" to nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+of a file in a library (.lbr), which is not done yet (
+=== mlf-067 names which x"00" ends (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+move 129 to um
+move low-values to nm
+move "a b.dat" to nm(1:7)
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+display af-name(1:7)
+if af-name(8:) = low-values display "nulls" end-if
+move 0 to return-code stop run.
+--- out
+00000
+a b.dat
+nulls
+=== mlf-068 user-mode 3 (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move 3 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-068-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move 3 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-068-bits a reserved bit of user-mode (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move 4 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+with user-mode 4 (
+=== mlf-069 a name with a space in quotation marks (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+01 d pic x(16).
+procedure division.
+move '"a b.dat"' to nm
+call "CBL_CREATE_FILE" using nm three z z h call "CBL_CLOSE_FILE" using h
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+call "CBL_CHECK_FILE_EXIST" using af-name d
+move return-code to rc display rc
+call "CBL_DELETE_FILE" using af-name
+move 0 to return-code stop run.
+--- out
+00000
+30 "a b.dat"           |
+00000
+=== mlf-070 user-mode 1 without a variable (HRCLRHCALL2T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+move 1 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+move 2 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+00000
+00 a.dat               |
+00002
+=== mlf-071 user-mode 2 without a call before it (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move 2 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-071-accepted the same, for which no level has a value
+--- status stops dialect MF compiled yes java yes accept UCA061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move 2 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-071-flag a path-flag which no call gave (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+display "DATA" upon environment-name display "one:two" upon environment-value
+move "$DATA/a.dat" to nm
+move 1 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 2 to pf um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+UCA061
+=== mlf-071-dollar a $ inside of the name (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move "a$DATA" to nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+of a name with a $ which does not begin it
+=== mlf-071-empty an empty path in the variable (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+display "DATA" upon environment-name
+display "one::two" upon environment-value
+move "$DATA/a.dat" to nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+of a variable with an empty path
+=== mlf-072 a variable which the description does not have (docs/using/input/README.md)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+display "start"
+move "$DATA/a.dat" to nm
+move 1 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move 0 to return-code stop run.
+--- input
+format = 1
+--- out
+start
+--- told
+does not tell what the environment variable DATA is
+=== mlf-072-false one which it says is not set (docs/using/input/README.md)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+move "$DATA/a.dat" to nm
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- input
+format = 1
+environment = { DATA = false }
+--- out
+00001
+=== mlf-072-text one which it has (docs/using/input/README.md)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+procedure division.
+move "$DATA/a.dat" to nm
+move 1 to um
+call "CBL_LOCATE_FILE" using nm um af ex pf
+move return-code to rc display rc
+move ex to e9 move pf to p9 display e9 p9 " " af-name "|"
+move 0 to return-code stop run.
+--- input
+format = 1
+environment = { DATA = "one:two" }
+--- out
+00000
+01 one/a.dat           |
+=== mlf-073 an error of the system for which no status is told (HRCLRHCALL2T)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 um pic x comp-x value 0.
+01 af.
+03 af-len pic x(2) comp-x value 20.
+03 af-name pic x(20) value all "?".
+01 ex pic x comp-x value 9.
+01 pf pic x comp-x value 0.
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 rc pic 9(5).
+01 e9 pic 9.
+01 p9 pic 9.
+01 long pic x(300).
+procedure division.
+display "start"
+move all "a" to long
+call "CBL_LOCATE_FILE" using long um af ex pf
+move 0 to return-code stop run.
+--- out
+start
+--- told
+which the system ended with an error for which no status is told

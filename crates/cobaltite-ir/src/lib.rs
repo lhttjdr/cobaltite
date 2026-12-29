@@ -327,6 +327,14 @@ pub struct Program {
     /// [MF] The relative files whose RELATIVE KEY is followed after READ NEXT or PREVIOUS came to a locked record, see
     /// [`undefined::followed_numbers`].
     pub followed_numbers: Vec<FileId>,
+    /// [MF] How the names of files are mapped which the routines of the library get.
+    pub name_mapping: cobaltite_runtime::files::Mapping,
+    /// [MF] The blocks whose CALL is one of a routine for byte-stream files, by a literal which no program has
+    /// ([`library::follow_statuses`]).
+    pub byte_file_calls: Vec<BlockId>,
+    /// [MF] The run can have such a CALL: what a status of it does not tell is followed in RETURN-CODE
+    /// ([`library::follow_statuses`]).
+    pub follows_statuses: bool,
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
     pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,

@@ -27,7 +27,7 @@ use library::{cases, cobaltite, differs, folder, shown, warns, work, WARNING};
 fn library_cases() {
     let work = work("library-cases");
     let cases = cases();
-    assert!(cases.len() > 180, "{} cases", cases.len());
+    assert!(cases.len() > 420, "{} cases", cases.len());
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -179,6 +179,31 @@ fn check_tells_them() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// CHARSET"EBCDIC": X"91" in an item is the number of a routine (prcblr of Object COBOL 4.1) and the letter j (prnals 8.11
+/// of Server Express 2.0). check does not know which program is called, and says why, by VALUE and by MOVE. A constant is
+/// its literal, the number.
+#[test]
+fn check_tells_a_number_in_an_ebcdic_item() {
+    let work = work("library-check-ebcdic");
+    let source = "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 n pic x value x\"91\".\n01 o pic x(8).\n78 k value x\"91\".\n01 p usage procedure-pointer.\nprocedure division.\nmove x\"E5\" to o\ncall n\ncall o\ncall k\nset p to entry k\nstop run.\n";
+    let of = |source: &str, rule: &str| {
+        fs::write(work.join("m.cbl"), source).unwrap();
+        let (all, _) = document(&work, &[&["check", "--json"][..], &MF, &["m.cbl"]].concat());
+        told(&all, rule).iter().map(|f| f.3.to_string()).collect::<Vec<_>>()
+    };
+    let ebcdic = format!("$set charset\"ebcdic\"\n{source}");
+    let [of_value, of_move] = &of(&ebcdic, "CAL001")[..] else { panic!("two CALLs of an item") };
+    assert!(of_value.ends_with("the VALUE of N is X\"91\", which is the number of a routine of the library and a letter of EBCDIC"), "{of_value}");
+    assert!(of_move.ends_with("O is given X\"E5\", which is the number of a routine of the library and a letter of EBCDIC"), "{of_move}");
+    // Without the directive it is no letter.
+    assert!(of(source, "CAL001").iter().all(|w| !w.contains("EBCDIC")));
+    for source in [&ebcdic, source] {
+        let constants = of(source, RULE);
+        assert!(constants.len() == 2 && constants.iter().any(|t| t.starts_with("CALL X\"91\"")) && constants.iter().any(|t| t.starts_with("SET ... TO ENTRY X\"91\"")), "{constants:?}");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A program of the user with the name of a routine which Cobaltite has.
 const OWN_TOUPPER: &str = "identification division.\nprogram-id. CBL_TOUPPER.\nprocedure division.\ndisplay \"own\"\ngoback.\n";
 
@@ -192,7 +217,7 @@ fn examples_of_the_guide_on_library_routines() {
     let all = blocks("using/library-routines.md");
     assert_eq!(all, blocks("zh/using/library-routines.md"));
     assert_eq!(all, blocks("ja/using/library-routines.md"));
-    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty] = &all[..] else { panic!("{} blocks", all.len()) };
+    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty, bytes, shown_of_bytes, files, shown_of_files] = &all[..] else { panic!("{} blocks", all.len()) };
     let work = work("library-guide");
     let write = |name: &str, block: &str| fs::write(work.join(name), block.split_once('\n').unwrap().1).unwrap();
     write("PRINTIT.cbl", program);
@@ -234,6 +259,21 @@ fn examples_of_the_guide_on_library_routines() {
     assert!(!out.status.success() && out.stdout.is_empty() && String::from_utf8_lossy(&out.stderr).lines().any(|l| l == told_of_faulty), "{}", shown(&out));
     let out = run(&["--input", "no-texts.toml", "FAULTY.cbl"]);
     assert_eq!((String::from_utf8_lossy(&out.stdout).trim_end(), out.status.code()), ("start", Some(0)), "{}", shown(&out));
+    // Byte-stream files (HRCLRHCALL3K, HRCLRHCALL7C): the status of a read over the end is UCA051, asked where it is looked at.
+    write("BYTES.cbl", bytes);
+    let shown_of_bytes = shown_of_bytes.split_once('\n').unwrap().1;
+    let out = run(&["BYTES.cbl"]);
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stdout) == *shown_of_bytes && shown(&out).contains("UCA051"), "{}", shown(&out));
+    let out = run(&["--unspecified", "UCA051=unguaranteed", "BYTES.cbl"]);
+    assert!(out.status.success() && String::from_utf8_lossy(&out.stdout).starts_with(shown_of_bytes) && shown(&out).contains("UCA051"), "{}", shown(&out));
+    // Whole files and folders (HRCLRHCALL7J, HRCLRHCALL1N): the number for a missing folder is UCA057, asked where it is looked at.
+    write("FILES.cbl", files);
+    let shown_of_files = shown_of_files.split_once('\n').unwrap().1;
+    let out = run(&["FILES.cbl"]);
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stdout) == *shown_of_files && shown(&out).contains("UCA057"), "{}", shown(&out));
+    let out = run(&["--unspecified", "UCA057=unguaranteed", "FILES.cbl"]);
+    let displayed = String::from_utf8_lossy(&out.stdout);
+    assert!(displayed.starts_with(shown_of_files) && displayed.contains("14601") && shown(&out).contains("UCA057"), "{}", shown(&out));
     // Compiled, the description comes from COBALTITE_INPUT.
     match native::options() {
         Err(why) => eprintln!("Skipped: compiled programs: {why}."),
@@ -357,6 +397,63 @@ fn lint_rule_cal003() {
     fs::write(work.join("m.cbl"), SEVERAL.replacen("end-call\n", "end-call *> cobaltite-lint: allow CAL003\n", 1)).unwrap();
     let (all, _) = lint(&[]);
     assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [10, 11], "{all}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// Line 11: a literal; 12: an item whose value is known; 13: a number; 14: a routine which is executed only for a CALL
+/// (HRCLRHCALL53); 15: a name on no list; 16: an item whose value is not known.
+const ADDRESSES: &str = "identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value \"PC_PRINT_FILE\".
+01 u pic x(20).
+01 p usage procedure-pointer.
+01 q usage procedure-pointer.
+procedure division.
+accept u
+set p q to entry \"PC_PRINT_FILE\"
+set p to entry n
+set p to entry x\"91\"
+set p to entry \"CBL_TOUPPER\"
+set p to entry \"CBL_MYPROG\"
+set p to entry u
+stop run.
+";
+
+/// SET ... TO ENTRY of a routine in `check`, `lint` and `check --for`, with the words of `run` (HRCLRHCALL5R; X"91": prcblr
+/// of Object COBOL 4.1); a program of the name in another file takes its place, and a comment or the setting turns it off.
+#[test]
+fn check_and_lint_tell_set_to_entry() {
+    let work = work("library-addresses");
+    fs::write(work.join("m.cbl"), ADDRESSES).unwrap();
+    let ask = |command: &str, more: &[&str]| document(&work, &[&[command, "--json"][..], &MF, more, &["m.cbl"]].concat());
+    let (all, code) = ask("check", &[]);
+    let found = told(&all, RULE);
+    assert_eq!(found.iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [11, 12, 13, 14].map(|line| ("info", "remark", line)), "{all}");
+    for (f, text) in found.iter().zip([
+        "SET ... TO ENTRY \"PC_PRINT_FILE\": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached",
+        "SET ... TO ENTRY \"PC_PRINT_FILE\": a routine",
+        "SET ... TO ENTRY X\"91\": a routine of the Micro Focus library (prcblr, Object COBOL 4.1)",
+        "SET ... TO ENTRY \"CBL_TOUPPER\": a routine of the Micro Focus library (HRCLRHCALL53, Enterprise Developer 11.0), which Cobaltite executes only for a CALL of its name",
+    ]) {
+        assert!(f.3.starts_with(text) && !f.3.contains("ON EXCEPTION"), "{all}");
+    }
+    assert_eq!(code, Some(0), "{all}");
+    let (all, code) = ask("lint", &[]);
+    assert_eq!(told(&all, RULE).iter().map(|f| (f.0, f.1, f.2)).collect::<Vec<_>>(), [11, 12, 13, 14].map(|line| ("warning", "lint", line)), "{all}");
+    assert_eq!(code, Some(1), "{all}");
+    assert!(told(&ask("lint", &["--rule", "CAL003=off"]).0, RULE).is_empty());
+    let (all, code) = ask("check", &["--for", "run"]);
+    assert_eq!((told(&all, RULE).iter().map(|f| (f.0, f.2)).collect::<Vec<_>>(), code), ([11, 12, 13, 14].map(|line| ("warning", line)).to_vec(), Some(1)), "{all}");
+    fs::write(work.join("p.cbl"), "identification division.\nprogram-id. PC_PRINT_FILE.\nprocedure division.\ngoback.\n").unwrap();
+    let (all, _) = ask("check", &["p.cbl"]);
+    assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [13, 14], "{all}");
+    fs::write(work.join("m.cbl"), ADDRESSES.replacen("entry x\"91\"", "entry x\"91\" *> cobaltite-lint: allow CAL003", 1)).unwrap();
+    for (command, more) in [("lint", &[][..]), ("check", &["--for", "run"])] {
+        let (all, _) = ask(command, more);
+        assert_eq!(told(&all, RULE).iter().map(|f| f.2).collect::<Vec<_>>(), [11, 12, 14], "{command}: {all}");
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

@@ -1111,6 +1111,17 @@ final class Cobol {
         return trimmedEnd(nameIn(chars, "the name to which the file " + file + " is assigned", encoding));
     }
 
+    /**
+     * [MF] The folder which CBL_CHANGE_DIR made the current one of the run unit (HRCLRHCALL1H), or null, as `current_folder` of
+     * cobaltite-runtime: Java cannot change that of the process. The paths of the description of the input stay relative to that.
+     */
+    static java.nio.file.Path folder;
+
+    /** Where a path which the program names is. */
+    static java.nio.file.Path at(java.nio.file.Path path) {
+        return folder == null || path.toString().isEmpty() ? path : folder.resolve(path);
+    }
+
     /** Whether the machine has Windows, whatever platform the rules tell. */
     static boolean onWindows() {
         return System.getProperty("os.name", "").startsWith("Windows");
@@ -1303,6 +1314,17 @@ final class Cobol {
                     + " (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; unset the variable, or compile with NOCOBFSTATCONV");
         }
 
+        /** The value which the description of the input tells, null for a variable which is not set, as `variable_in` of cobaltite_description. */
+        static String described(String name) {
+            for (java.util.Map.Entry<String, String> e : describedEnvironment.entrySet()) {
+                if (key(e.getKey()).equals(key(name))) {
+                    return e.getValue();
+                }
+            }
+            throw new IllegalStateException("the description of the input does not tell what the environment variable " + name + " is: give its text in"
+                    + " `environment`, or `false` for one which is not set, as `environment = { \"" + name + "\" = false }`");
+        }
+
         /** For a new run unit in the same Java: no variable was set. */
         static void startAgain() {
             chosen = null;
@@ -1460,6 +1482,24 @@ final class Cobol {
         }
         throw new IllegalStateException("not supported: " + what + ": bytes X'" + hex + "' at offset " + bad[0] + " are no character of " + label
                 + ", the encoding in which the source is read");
+    }
+
+    /**
+     * Which of these bytes start a character of the encoding, as `character_starts_with` of cobaltite-core. Only in Shift_JIS a byte of
+     * ASCII can be the second one of a character; for the others only such bytes are told rightly, which are all that is asked for.
+     */
+    static boolean[] characterStarts(String bytes, String decoder) {
+        boolean[] starts = new boolean[bytes.length()];
+        for (int i = 0; i < starts.length; i++) {
+            starts[i] = true;
+            if (decoder.equals("Shift_JIS") && bytes.charAt(i) > 0x80 && i + 1 < starts.length) {
+                StringBuilder one = new StringBuilder();
+                if (shiftJisName(bytes.substring(i, i + 2), one) == null && one.length() == 1) {
+                    i++;
+                }
+            }
+        }
+        return starts;
     }
 
     private static int byteOfName(String chars, int i) {
@@ -4738,9 +4778,54 @@ final class Cobol {
         usedPart(area.root(), from, from + Math.min(length, area.size), name);
     }
 
+    /**
+     * [MF] What a routine for byte-stream files left in `area` is the point `code` (UCA051 to UCA053), as `mark_point` of
+     * `cobaltite_runtime::undefined`: `decision` is `-` and the refusal, or `+` and the warning. With `isFailure` it is a status which
+     * is not 0, so that a comparison with 0 is known.
+     */
+    static void untold(Area area, String code, String decision, boolean isFailure) {
+        defines(area);
+        String[] point = {code, decision.startsWith("-") ? "refuse" : "accept", decision.substring(1), isFailure ? "failure" : ""};
+        undefined.add(new Undefined(area.root(), area.offset(), area.offset() + area.size, "", "", point));
+    }
+
+    /** [MF] A RETURN-CODE went from one program to another, with what {@link #untold} tells of it; from null: a number which is known. */
+    static void passes(Area from, Area to) {
+        List<String[]> points = new ArrayList<>();
+        for (Undefined u : undefined) {
+            if (from != null && u.all == from.root() && u.point != null) {
+                points.add(u.point);
+            }
+        }
+        defines(to);
+        points.forEach(p -> undefined.add(new Undefined(to.root(), to.offset(), to.offset() + to.size, "", "", p)));
+    }
+
+    /** The number which goes to the system, if the marks of it do not end the run. */
+    static int told(int code, Area marks) {
+        used(marks, "RETURN-CODE");
+        return code;
+    }
+
+    /** As {@link #defined}, for a comparison with 0. */
+    static boolean definedWithZero(Area area, String name) {
+        int from = area.offset();
+        boolean isKnown = undefined.stream().filter(u -> u.all == area.root() && u.from < from + area.size && from < u.to)
+            .allMatch(u -> u.point != null && u.point.length > 3 && u.point[3].equals("failure"));
+        return isKnown || defined(area, name);
+    }
+
     private static void usedPart(char[] all, int from, int to, String name) {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
+                if (u.point != null && u.point.length > 3) {
+                    // [MF] What a routine for byte-stream files does not tell (UCA051 to UCA053).
+                    if (u.point[1].equals("refuse")) {
+                        throw new IllegalStateException(u.point[2]);
+                    }
+                    noted(u.point[2]);
+                    continue;
+                }
                 if (u.point != null) {
                     // [MF] HOSTFD: nothing has filled these bytes since the file was opened (HRCDRHCDIR8S), UFI040, or they
                     // are after the record which READ gave (HRLHLHPDFB02), UFI041. Or it is a RELATIVE KEY after a locked record: UFI037.
@@ -11884,7 +11969,7 @@ final class Cobol {
                 throw fail("not supported: " + q(method) + " of a Filename whose name is not of UTF-8, which the system does not take here");
             }
             try {
-                return java.nio.file.Files.readAttributes(java.nio.file.Paths.get(path), java.nio.file.attribute.BasicFileAttributes.class);
+                return java.nio.file.Files.readAttributes(Cobol.at(java.nio.file.Paths.get(path)), java.nio.file.attribute.BasicFileAttributes.class);
             } catch (java.nio.file.NoSuchFileException e) {
                 return null;
             } catch (java.io.IOException | java.nio.file.InvalidPathException e) {

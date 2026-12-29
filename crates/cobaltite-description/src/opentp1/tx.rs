@@ -3,7 +3,7 @@
 //! PROG0198). Their status is TX-STATUS, the last parameter. The transactions are those of CBLDCTRN
 //! ([`super::Session`]), so that CBLDCRPC, CBLDCLCK, CBLDCDAM and CBLDCTAM join them.
 
-use super::{before_open, begin_transaction, end_transaction, long_at, refusal, registry, set_long_at, sql_keeps, stop, too_short, Arguments, Around, Program, Session, State};
+use super::{accepted, before_open, begin_transaction, end_transaction, long_at, refusal, registry, set_long_at, sql_keeps, stop, too_short, Arguments, Around, Program, Session, State};
 
 /// What a process has set by the calls of TX.
 #[derive(Clone, Debug, Default)]
@@ -14,6 +14,9 @@ pub(super) struct Tx {
     chained: bool,
     /// transaction_timeout as TXSETTIMEOUT set it.
     timeout: Option<i32>,
+    /// The transaction which TXBEGIN began in the main program of an MHP, where a level accepts UTP032: the calls of TX in it
+    /// are those of an SPP.
+    in_mhp: Option<u64>,
     /// A call was made, so that CBLDCTRN cannot be used.
     pub(super) used: bool,
 }
@@ -80,7 +83,26 @@ pub(super) fn execute(p: &Program, what: &str, args: &mut dyn Arguments, session
         }
         return stop(before_open(what, policy));
     }
+    let begun_in_mhp = session.in_transaction && session.tx.in_mhp == Some(session.transaction);
+    let is_mhp = session.is_mhp(around.opentp1) && !begun_in_mhp;
     let status = match p.name {
+        "TXOPEN" if is_mhp => {
+            return stop(refusal(registry().decide("UTP025", policy), format!("{what} in an MHP, where table 4-2 of the manual does not allow it (PCBL0163)")));
+        }
+        "TXBEGIN" if is_mhp && !session.in_transaction => {
+            // "as-in-spp"
+            accepted(registry().decide("UTP032", policy), format!("{what} in an MHP outside a transaction"))?;
+            if is_open(what, session, around)? {
+                begin_transaction(session);
+                session.tx.in_mhp = Some(session.transaction);
+                OK
+            } else {
+                PROTOCOL_ERROR
+            }
+        }
+        // Table 4-2 has no place in an MHP for the others (PCBL0163), and the status for a call "適切でないコンテクストで" is on the
+        // page of each. The state table of X/Open has it for every call from a state without an entry.
+        _ if is_mhp => PROTOCOL_ERROR,
         "TXOPEN" if session.in_transaction => {
             return stop(refusal(registry().decide("UTP025", policy), format!("{what} in a transaction, where table 4-2 of the manual does not allow it (PCBL0163)")));
         }
@@ -97,6 +119,7 @@ pub(super) fn execute(p: &Program, what: &str, args: &mut dyn Arguments, session
         _ if !is_open(what, session, around)? => PROTOCOL_ERROR,
         "TXBEGIN" if session.in_transaction => PROTOCOL_ERROR,
         "TXBEGIN" => {
+            session.controls_below_mhp(what, policy)?;
             begin_transaction(session);
             OK
         }
@@ -105,13 +128,20 @@ pub(super) fn execute(p: &Program, what: &str, args: &mut dyn Arguments, session
         "TXROLLBACK" if !session.in_transaction || session.branch && session.tx.chained => PROTOCOL_ERROR,
         // A branch other than the root only makes it roll back, and stays in it (PCBL0185).
         "TXROLLBACK" if session.branch => {
-            (session.rollback_only, session.branch_rolled_back) = (true, true);
+            session.controls_below_mhp(what, policy)?;
+            session.can_only_roll_back();
+            session.branch_rolled_back = true;
             OK
         }
         "TXCOMMIT" | "TXROLLBACK" => {
             sql_keeps(what, session, around)?;
             let chained = session.tx.chained;
-            if end_transaction(session, around, p.name == "TXCOMMIT", chained)? { ROLLBACK } else { OK }
+            let rolled_back = end_transaction(session, around, p.name == "TXCOMMIT", chained)?;
+            // The next one of a chain is as the one before it.
+            if begun_in_mhp && chained {
+                session.tx.in_mhp = Some(session.transaction);
+            }
+            if rolled_back { ROLLBACK } else { OK }
         }
         "TXINFORM" => inform(what, args, session, around)?,
         // Only a return after the second phase is there: 1, TX-COMMIT-DECISION-LOGGED, changes nothing (PCBL0186).
@@ -149,6 +179,9 @@ pub(super) fn mixed(what: &str, other: &str, policy: &super::Policy) -> String {
 /// transaction and 16 for the branch.
 fn inform(what: &str, args: &mut dyn Arguments, session: &Session, around: &Around) -> Result<i32, String> {
     let inside = session.in_transaction;
+    if inside && session.others_roll_back {
+        return stop(refusal(registry().decide("UTP033", around.policy), format!("{what} in a branch of a transaction which another branch made only roll back")));
+    }
     let timeout = match session.tx.timeout.or(around.opentp1.trn_expiration_time) {
         Some(n) => n,
         None if around.opentp1.xatmi.services.is_empty() => 0,

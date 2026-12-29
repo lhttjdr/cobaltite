@@ -184,6 +184,7 @@ fn program(
         flow: Flow::default(),
         uses: Vec::new(),
         calls: Vec::new(),
+        addressed: Vec::new(),
         entries: Vec::new(),
         pending: Vec::new(),
         prototyped: HashMap::new(),

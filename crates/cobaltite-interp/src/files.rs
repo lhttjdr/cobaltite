@@ -233,6 +233,11 @@ impl<'a> Machine<'a> {
         // Its characters are those of the encoding of the source, as those of a literal (T0261): bytes of no
         // character are refused.
         let name = self.name_in_source(bytes, &format!("the name to which the file {} is assigned", file.name))?;
+        self.located_name(bytes, name, file.mapping, &format!("the file {}", file.name), creating)
+    }
+
+    /// The same for the bytes of a name, whose characters are `name`; `whose` is what it is the name of.
+    pub(crate) fn located_name(&self, bytes: &[u8], name: String, mapping: files::Mapping, whose: &str, creating: bool) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
         let described = match &self.described {
             Some(d) => d.file(&name).map_err(Problem::Text)?,
             None => None,
@@ -248,9 +253,8 @@ impl<'a> Machine<'a> {
                 program.name_of_bytes(bytes).map_err(|why| {
                     let n = shown_os_name(n, |n| program.name_of_bytes(n));
                     format!(
-                        "not supported: the value of the environment variable {n}, which gives the file {}: {why}, the \
-                         encoding in which the source is read",
-                        file.name
+                        "not supported: the value of the environment variable {n}, which gives {whose}: {why}, the \
+                         encoding in which the source is read"
                     )
                 })
             };
@@ -266,7 +270,7 @@ impl<'a> Machine<'a> {
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
         let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &program.unspecified };
-        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &names, creating);
+        let located = files::assigned_os_path(&os_name(bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             return Err(Problem::Text(why));
         }

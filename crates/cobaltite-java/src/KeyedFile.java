@@ -1575,6 +1575,9 @@ final class KeyedFile extends CobolFile {
                     warnForeign(path);
                 }
                 warnOfRmCobol();
+                if (!isMissing) {
+                    warnForeign(path);
+                }
             }
         } finally {
             // It is not open, or there is no file.
@@ -1599,6 +1602,7 @@ final class KeyedFile extends CobolFile {
         Stamp now = null;
         try {
             path = path();
+            refuseFolderName(path, newMode == Mode.OUTPUT || newMode != Mode.INPUT && isOptional(true));
             refuseOfRmCobol();
             look(newMode, false);
             if (isLockedAt(path, OpenMode.valueOf(newMode.name()))) {

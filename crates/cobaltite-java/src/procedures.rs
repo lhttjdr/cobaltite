@@ -1270,7 +1270,8 @@ impl Translator<'_> {
             out.push("        Cobol.configurationOfJvm();".into());
         }
         let class = &self.class;
-        let has_files = self.has_files();
+        // [MF] Those which a routine for byte-stream files has open are closed at the end of the run too (HRCLRHCALL1K).
+        let has_files = self.has_files() || self.world.all.iter().any(|(_, l)| cobaltite_ir::library::byte_file_calls(l).next().is_some());
         let gives = crate::calls::gives(self.ir);
         // What others call, as they find it: an entryCallback can call the program which runs.
         let instance = match self.has_program_object() {
@@ -1339,8 +1340,10 @@ impl Translator<'_> {
         }
         // The system gets the system area as a number, or RETURN-CODE.
         let code = match gives {
+            // It is taken before its marks are asked for.
+            true if self.ir.follows_statuses && self.uses_return_code => Some(format!("Cobol.told((int) program.systemArea(), program.{})", crate::library::AREA_MARKS)),
             true => Some("(int) program.systemArea()".to_string()),
-            false => self.uses_return_code.then(|| format!("{}program.returnCode", self.cast_of_code())),
+            false => self.uses_return_code.then(|| self.code_told("program.", format!("{}program.returnCode", self.cast_of_code()))),
         };
         // Of STOP RUN that of the program which has it, also where this one has none: any program of the run can name
         // RETURN-CODE, or [MF] have GIVING after STOP RUN (HRLHLHPDFC06).

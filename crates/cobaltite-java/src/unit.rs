@@ -102,7 +102,11 @@ pub(crate) fn driver(world: &crate::calls::World, uses_files: bool) -> crate::Cl
     };
     // What the call gives back: the system area, else RETURN-CODE (HRLHLHPDF907).
     let cast = if program.return_code.size == 8 { "(int) " } else { "" };
-    let code = if crate::calls::gives(program) { "(int) program.systemArea()".to_string() } else { format!("{cast}program.returnCode") };
+    let marks = |code: String, marks: &str| if program.follows_statuses { format!("Cobol.told({code}, program.{marks})") } else { code };
+    let code = match crate::calls::gives(program) {
+        true => marks("(int) program.systemArea()".to_string(), crate::library::AREA_MARKS),
+        false => marks(format!("{cast}program.returnCode"), crate::library::CODE_MARKS),
+    };
     let end = if uses_files { "CobolFile::closeAll" } else { "() -> { }" };
     // [MF] The file handler configuration file, as in the main of a program (HRFLRHEXFH0P). The program itself refuses
     // the variable COBFSTATCONV before its first statement (HRCDRHCDIR1W).

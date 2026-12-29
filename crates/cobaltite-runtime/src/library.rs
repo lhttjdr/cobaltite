@@ -162,6 +162,7 @@ fn logic(does: Does, source: u8, target: u8) -> u8 {
         Does::Eq => !(source ^ target),
         Does::Imp => !source | target,
         Does::Upper | Does::Lower | Does::Not | Does::Pack | Does::Unpack => unreachable!("it has no source and target"),
+        _ => unreachable!("see `byte_files`"),
     }
 }
 

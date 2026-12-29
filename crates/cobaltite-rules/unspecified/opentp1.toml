@@ -3,8 +3,8 @@
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
 # Each is a rule which a page states for the program, with no status code for breaking it, or
-# something which no page tells of. No allowed source may be measured for OpenTP1, and but for UTP018 no
-# choice is recorded, so every level refuses.
+# something which no page tells of. No allowed source may be measured for OpenTP1, and but for UTP018,
+# UTP032 and UTP034 no choice is recorded, so every level refuses.
 
 [UTP001]
 name = "unspecified.opentp1.call-before-open"
@@ -169,7 +169,7 @@ searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0180-0188,
 name = "unspecified.opentp1.txopen-in-transaction"
 class = "unknown"
 scope = "OPENTP1"
-what = "TXOPEN in a transaction, where table 4-2 does not allow it (PCBL0163), while its page lets it be repeated until TXCLOSE (PCBL0184) and the state table of X/Open allows it"
+what = "TXOPEN in a transaction or in an MHP, where table 4-2 does not allow it (PCBL0163), while its page has no status for a wrong context, lets it be repeated until TXCLOSE (PCBL0184), and the state table of X/Open allows it in a transaction"
 searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0163, PCBL0184, PROG0195-0197; tx_open of the C reference; table 7-1 of the TX specification of X/Open; web searches"
 
 [UTP026]
@@ -213,6 +213,37 @@ class = "unknown"
 scope = "OPENTP1"
 what = "a value which the TCP/IP pages of CBLDCMCF ask for and give no status code for: data name C of CBLDCMCF('CLOSE   ') not 0 (PCBL0077), data name C of CBLDCMCF('COMMIT  ') not LOW-VALUE (PCBL0078), data name M7 of CBLDCMCF('TEMPGET ') or ('TEMPPUT ') not '1' or '2' and data name G of TEMPGET above 32008 (format 1) or 32006 (format 2) and of TEMPPUT not 0 (PCBL0096, PCBL0097), the data names of RECEIVE, SEND, REPLY, TEMPGET and TEMPPUT which their TCP/IP pages ask to be spaces or 0 (TCPI0069, TCPI0071, TCPI0073)"
 searched = "docs/evidence/README.md#hitachi-opentp1-mcf-points: PCBL0077, PCBL0078, PCBL0096, PCBL0097, TCPI0069, TCPI0071, TCPI0073; web searches"
+
+[UTP032]
+name = "unspecified.opentp1.txbegin-in-mhp"
+class = "unknown"
+scope = "OPENTP1"
+what = "TXBEGIN in the main program of an MHP, or in an MHP without the transaction attribute: table 4-2 allows it (PCBL0163), as does the list of the guide (PROG0024), and the page of TXBEGIN says that an MHP cannot call it (PCBL0180), as does table 5-7 of the guide (PROG0195)"
+values = ["as-in-spp"]
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0163, PCBL0180, PROG0024, PROG0059, PROG0112, PROG0195; tx_begin of the C reference; the TX specification of X/Open; web searches"
+
+[UTP032.unguaranteed]
+value = "as-in-spp"
+why = "table 4-2 and the list of the guide allow the call outside a transaction (PCBL0163, PROG0024), and the page of TXBEGIN says what it does (PCBL0180): it is executed as in an SPP, and so are the calls of TX in the transaction which it begins, until that ends; whether OpenTP1 executes them in an MHP is not told"
+
+[UTP033]
+name = "unspecified.opentp1.txinform-other-branch-rolls-back"
+class = "unknown"
+scope = "OPENTP1"
+what = "TRANSACTION-STATE which TXINFORM gives in a branch, where another branch has made the transaction only roll back: it is the state of the current transaction (PCBL0183), but the mark is one of the branch, which the root branch is told of (PCBL0185, PROG0060)"
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0145, PCBL0183, PCBL0185, PROG0059, PROG0060; tx_info of the C reference; the TX specification of X/Open; the example of PCBL0211; web searches"
+
+[UTP034]
+name = "unspecified.opentp1.transaction-control-below-mhp"
+class = "unknown"
+scope = "OPENTP1"
+what = "CBLDCTRN('BEGIN   '), CBLDCTRN('U-ROLL  '), TXBEGIN or TXROLLBACK in a service program of an SPP which the service program of an MHP called, or which such an SPP called: the guide says that an SPP which an MHP calls cannot use the calls of transaction control (PROG0059, PROG0112), and the pages of the calls allow them in every SPP (PCBL0139, PCBL0145, PCBL0163, PCBL0180, PCBL0185) and give no status for it; no page tells whether the guide's rule holds for an SPP which that SPP calls"
+values = ["as-in-spp"]
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0139, PCBL0145, PCBL0163, PCBL0180, PCBL0185, PROG0059, PROG0112; dc_trn_begin and dc_trn_unchained_rollback of the C reference; web searches"
+
+[UTP034.unguaranteed]
+value = "as-in-spp"
+why = "the pages of the calls say what they do in a service program of an SPP and do not except one below an MHP (PCBL0139, PCBL0145, PCBL0180, PCBL0185): they are executed as in every SPP; what OpenTP1 does with a call which the guide forbids there is not told"
 
 [retired]
 UTP014 = "data names H, I, J and K of CBLDCDAM('STAT') which are not spaces before the call: 01612 is for a wrong value in them and for no spaces in them, so for each value which is not spaces (PCBL0046; T0609)"

@@ -126,7 +126,7 @@ impl<'a> World<'a> {
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<(usize, Error)>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "CobolLibrary", "Unspecified", "Factory", "Instance"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "CobolLibrary", "CobolByteFiles", "CobolWholeFiles", "Unspecified", "Factory", "Instance"]);
         names::JAVA_LANG.iter().chain(&names::IMPORTED).for_each(|n| classes.reserve(n));
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
@@ -143,6 +143,8 @@ impl<'a> World<'a> {
             });
             let is_code = |p: &&Place| p.item.is_none() && p.name == "RETURN-CODE";
             out.uses_return_code |= crate::data::places(lowered).iter().any(is_code);
+            // [MF] The status of a routine for byte-stream files goes to the system too (HRCLRHCALL18).
+            out.uses_return_code |= lowered.follows_statuses;
             // For GnuCOBOL RETURNING of a CALL can get the RETURN-CODE of the program.
             let gets_code = |b: &ir::Block| matches!(b.end, End::Call { returning: Some(Returning::Item(_)), .. });
             out.uses_return_code |= lowered.rules.passes_integers() && lowered.blocks.iter().any(gets_code);
@@ -1670,10 +1672,24 @@ impl<'a> Translator<'a> {
                 let code = assigned(&self.path(&to)?, &self.stored_any(value, &to, false)?);
                 self.method.line(code + ";");
             }
+            // [MF] What a routine did not tell of the RETURN-CODE goes with it, or is asked where it is stored (UCA051, UCA053).
+            if to.ir.follows_statuses && self.ir.follows_statuses && is_outer {
+                let marks = if gives { crate::library::AREA_MARKS } else { crate::library::CODE_MARKS };
+                match call.returning {
+                    None => {
+                        self.uses_return_code = true;
+                        self.method.line(format!("Cobol.passes({object}.{marks}, {});", crate::library::CODE_MARKS));
+                    }
+                    Some(_) => self.method.line(format!("Cobol.used({object}.{marks}, \"RETURN-CODE\");")),
+                }
+            }
         }
         if self.world.uses_return_code && is_outer && call.returning.is_none() && !gives {
             self.uses_return_code = true;
             self.method.line(format!("returnCode = {};", return_code_in_area(to.ir, &format!("{object}.returnCode"))));
+            if to.ir.follows_statuses && self.ir.follows_statuses {
+                self.method.line(format!("Cobol.passes({object}.{0}, {0});", crate::library::CODE_MARKS));
+            }
         }
         if let (Some(Returning::Item(a)), Some(p)) = (returning, &to.returning) {
             if p.name.is_some() {

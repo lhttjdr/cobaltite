@@ -90,10 +90,10 @@ repeat = true
 
 ## 在运行之前找出它们
 
-- `check` 以提示报告每一个，`lint` 以警告报告：规则 `CAL003`，`lint.call.library-routine`（[lint](lint.md)）。
+- `check` 以提示报告每一个 `CALL` 或 `SET ... TO ENTRY`，`lint` 以警告报告：规则 `CAL003`，`lint.call.library-routine`（[lint](lint.md)）。
 - `check --for run` 使用该规则的严重程度，警告或错误时退出码为 1。`[lint]` 中的 `rules = { CAL003 = "info" }` 或注释 `cobaltite-lint: allow CAL003` 可以改变它。
 - `analyze` 的图中有带例程页面的 `Routine`。
-- 数据项中的名字只在其值已知时报告。否则运行在 `CALL` 处结束，之前没有警告。
+- 数据项中的名字只在其值已知时报告。否则运行在 `CALL` 处结束，之前没有警告。使用 `CHARSET"EBCDIC"` 时，数据项中的字节 `X"91"` 同时也是字母 `j`：先取名为 `j` 的程序，或 `[[calls]]` 中对 `j` 的回答。都没有时，运行在 `CALL` 处结束，有 `ON EXCEPTION` 也一样。字面量或常量 `X"91"` 总是编号，`"j"` 总是名字。
 
 ## Cobaltite 有的例程
 
@@ -104,6 +104,10 @@ repeat = true
 | `CBL_TOUPPER`, `CBL_TOLOWER` | HRCLRHCALL53, HRCLRHCALL52 | 改变数据项开头若干字节的大小写，字节数由长度给出 |
 | `CBL_AND`, `CBL_OR`, `CBL_XOR`, `CBL_EQ`, `CBL_IMP`, `CBL_NOT` | HRCLRHCALL0E | 对两个数据项按位运算，或把一个数据项按位取反；`RETURN-CODE` 保持不变 |
 | `X"F4"`, `X"F5"` | HRCLRHCALL74, HRCLRHCALL75 | 把八个字节合成一个字节的各位，以及反向操作 |
+| `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL_CLOSE_FILE`, `CBL_FLUSH_FILE` | HRCLRHCALL1O, HRCLRHCALL3G, HRCLRHCALL3K, HRCLRHCALL57, HRCLRHCALL1K, HRCLRHCALL25 | 按偏移量和字节数读写文件：[字节流文件](#字节流文件) |
+| `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FILE` | HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL1S, HRCLRHCALL3R | 给出文件的大小和日期，复制、删除和重命名文件：[文件、文件夹和名字](#文件文件夹和名字) |
+| `CBL_CREATE_DIR`, `CBL_DELETE_DIR`, `CBL_CHANGE_DIR`, `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR` | HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H, fhdire (Server Express 4.0 SP2), HRCLRHCALL2C | 创建、删除和切换文件夹，并给出当前文件夹 |
+| `CBL_SPLIT_FILENAME`, `CBL_JOIN_FILENAME`, `CBL_LOCATE_FILE` | HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T | 拆开文件名，组成文件名，并按环境变量查找文件 |
 
 ```cobol
 identification division.
@@ -136,6 +140,7 @@ ABCdef
 | --- | --- | --- |
 | 对 Cobaltite [有的](#cobaltite-有的例程)例程的 `CALL`，带 `ON EXCEPTION` | 不作提示就执行该分支，退出码 0，数据项不变 | 执行例程，不执行该分支。要保留该分支，用 `missing = true` 回答调用 |
 | 同上，没有 `ON EXCEPTION` | `there is no program "CBL_TOUPPER"` | 执行例程 |
+| 对 `CBL_DELETE_FILE`、`CBL_RENAME_FILE`、`CBL_COPY_FILE`、`CBL_CREATE_FILE`、`CBL_WRITE_FILE` 或文件夹例程的 `CALL`，带 `ON EXCEPTION` | 执行该分支，文件不变 | 真正删除、重命名、替换、清空或写入文件，或创建、删除文件夹（`CBL_CREATE_FILE` 会清空已有的文件）：请在单独的文件夹中运行这样的程序，或使用 `--input`，这样它只能使用其中写出的文件 |
 | 对这些例程的、其页面不允许的 `CALL`（如没有长度），带 `ON EXCEPTION` | 执行该分支；没有到达该 `CALL` 时可以运行 | 在运行任何内容之前拒绝：按页面的形式书写 `CALL`，或用 `missing = true` 回答它；Java 只能用前一种 |
 | 对这些例程的 `CALL` 中有第二个字节是字母的字符（如 Shift_JIS 的“ア”），或两个参数重叠，带 `ON EXCEPTION` | 执行该分支 | 运行在 `CALL` 处结束：`--unspecified UCA042=unguaranteed`（`UCA044`）接受它，或用 `missing = true` 执行该分支；Java 只能用前一种 |
 | 同上，长度超出记录的末尾 | 执行该分支 | 运行在 `CALL` 处结束：给出数据项的长度，或用 `missing = true`，后者 Java 不接受 |
@@ -144,6 +149,7 @@ ABCdef
 | `CALL` 在没有到达的分支或段落中 | 可以运行 | 可以运行，并有警告 |
 | 对例程的 `SET ... TO ENTRY` | Micro Focus：`there is no program`，Java 在翻译时拒绝；GnuCOBOL：空地址 | 运行在那里结束，并指出例程 |
 | `CALL X"91"` 和其他编号 | 关于 UTF-8 字符的消息；Shift_JIS 源程序中的 `X"A7"` 和 `X"B0"` 则执行 `ON EXCEPTION` | 运行在那里结束，并指出编号及其页面 |
+| `CHARSET"EBCDIC"`：`CALL` 内容为 `X"91"` 或 `"j"` 的数据项，或字面量、常量 `X"91"`，且没有程序 `j`；其他编号相同，如 `X"E5"` 和 `V` | 不加说明地走 `ON EXCEPTION`，退出码 0，或报告 `there is no program "j"` | 运行在 `CALL` 处结束并给出编号。对数据项，请提供程序 `j` 或为 `j` 回答该调用；对字面量和常量，请为 `X"91"` 回答。`missing = true` 走该分支 |
 | `CANCEL X"91"` | 运行结束 | 什么也不做，与任何没有调用过的程序一样 |
 | GnuCOBOL：给出的程序与例程同名 | 被调用 | 运行在 `CALL` 处结束：请给程序换个名字，或回答调用 |
 | `cobaltite test` 的测试用例到达对 Cobaltite 没有的例程的 `CALL` | 有 `ON EXCEPTION` 时通过；没有时只有该测试用例出错 | 整个测试运行在那里以退出码 42 结束并指出该测试用例，与所有不支持的内容相同：随测试套件给出一个同名程序 |
@@ -170,3 +176,100 @@ FAULTY.cbl:9:5: not supported: CALL "CBL_TOUPPER" with 1 of the 2 parameters of 
 ```
 
 `X"41"` 是名字 `A`，不是编号：与以前一样是缺少的程序。
+
+## 字节流文件
+
+**这些例程使用系统的文件，或[输入描述](input/README.md)中的文件，与 `OPEN` 相同。** 名字在空格或 `x"00"` 处结束，也可以放在引号中，并经过文件名映射（`dd_NAME`）。文件一直打开，直到 `CBL_CLOSE_FILE` 或运行结束。
+
+下面这个文件的最后一块比 `byte-count` 短。字节会给出，但没有页面说明状态：
+
+```cobol
+identification division.
+program-id. BYTES.
+data division.
+working-storage section.
+01 file-name pic x(20) value "bytes.dat".
+01 access-mode pic x comp-x value 3.
+01 deny-mode pic x comp-x value 0.
+01 device pic x comp-x value 0.
+01 file-handle pic x(4) comp-5.
+01 file-offset pic x(8) comp-x value 0.
+01 byte-count pic x(4) comp-x value 5.
+01 flags pic x comp-x value 0.
+01 buffer pic x(10) value "HELLO".
+procedure division.
+call "CBL_CREATE_FILE" using file-name access-mode deny-mode device file-handle
+if return-code not = 0 display "no file" stop run end-if
+call "CBL_WRITE_FILE" using file-handle file-offset byte-count flags buffer
+move 128 to flags
+call "CBL_READ_FILE" using file-handle file-offset byte-count flags buffer
+if file-offset = 5 display "size 5" end-if
+move 0 to flags file-offset
+move 10 to byte-count
+move all "." to buffer
+call "CBL_READ_FILE" using file-handle file-offset byte-count flags buffer
+display buffer
+display return-code
+call "CBL_CLOSE_FILE" using file-handle
+stop run.
+```
+
+```
+size 5
+HELLO.....
+```
+
+- **运行在 `display return-code` 处停止**，在显示 `HELLO` 之后：越过文件末尾的读取的状态是未定点 [UCA051](../unspecified-behaviour.md#已登记的点)。请先用标志 128 取得大小，读取的字节不要多于剩下的字节。或用 `--unspecified UCA051=unguaranteed` 接受它：状态为 0，并给出警告。
+- **`STOP RUN` 也会查看它**，因为 `RETURN-CODE` 是运行的状态。`MOVE 0 TO RETURN-CODE` 或对这类例程的下一次 `CALL` 会给它新值。
+- **状态**是 0，或由两个字节组成的文件状态：在文件末尾为 12592（1/0），文件不存在为 14605（9/013），文件被其他打开占用为 14657（9/065）。其他失败没有页面给出编号：`IF RETURN-CODE NOT = 0` 可以运行，查看编号则是 `UCA053`。
+- **标志 128 之后**缓冲区的内容没有说明：查看之前请先给它赋值，或读入数据（`UCA052`）。
+- **使用 `--input` 时**，描述中没有的文件会使运行结束，除非其中有 `other-files = "environment"`。
+- **尚未支持：**库（`.lbr`）中的文件，以及字节锁（`CBL_GET_RECORD_LOCK` 和另外两个例程）。
+- **两次运行**只有在都以 deny-mode 1 或 3 读取时才能同时使用一个文件。deny-mode 允许更多时，第二次运行被拒绝，并说明原因。
+
+## 文件、文件夹和名字
+
+**这些例程使用系统的文件和文件夹，`CBL_COPY_FILE` 会替换已有的目标文件。** 使用[输入描述](input/README.md)时，只有其中写出的文件。文件的名字与 `OPEN` 的名字一样经过文件名映射，文件夹的名字不经过。
+
+文件不存在时有编号；其他失败没有页面给出编号：
+
+```cobol
+identification division.
+program-id. FILES.
+data division.
+working-storage section.
+01 old-name pic x(20) value "old.txt".
+01 new-name pic x(20) value "new.txt".
+procedure division.
+call "CBL_DELETE_FILE" using old-name
+if return-code = 14605 display "no such file" end-if
+call "CBL_COPY_FILE" using old-name new-name
+if return-code not = 0 display "not copied" end-if
+call "CBL_CREATE_DIR" using "no/folder"
+if return-code not = 0 display "no folder" end-if
+display return-code
+stop run.
+```
+
+```
+no such file
+not copied
+no folder
+```
+
+- **运行在 `display return-code` 处停止：** 缺少文件夹时给出哪个编号是未定点 [UCA057](../unspecified-behaviour.md#已登记的点)。对多数程序来说 `IF RETURN-CODE NOT = 0` 就够了。`--unspecified UCA057=unguaranteed` 给出相符的运行时错误的编号（这里是 14601，即 9/009），并给出警告。
+- **状态**：成功为 0；文件不存在为 14605（9/013）；复制到只读文件为 14629（9/037）。`STOP RUN` 也会查看它：请在之前写 `MOVE 0 TO RETURN-CODE`。
+- **`CBL_CHANGE_DIR`** 为程序之后使用的每个名字改变文件夹，包括 `OPEN`、例程以及 `OPEN` 启动的命令。已打开的文件和输入描述中的路径不变。
+- **`CBL_CHECK_FILE_EXIST`** 给出最后一次修改的时间。文件不存在时，没有页面说明其详细信息的内容（`UCA059`）。
+- **`CBL_JOIN_FILENAME`** 插入“/”，在 Windows 上插入“\”。它不给带空格的名字加引号，而 `OPEN` 需要引号。
+- **在 `CALL` 处拒绝，且不改变任何文件**（`UCA060`、`UCA061`），因为没有页面说明结果：带 `*` 或 `?` 的名字（文件夹也是）、对文件夹使用 `CBL_CHECK_FILE_EXIST`、重命名为已有的名字或移到其他文件夹（只有一个名字带文件夹时也是）、运行已打开的文件、把文件复制到它自己、用 `CBL_DELETE_DIR` 删除当前文件夹，以及页面中没有的值。
+- **使用 `--input` 时**，描述中没有的文件会使运行结束，例程要创建的文件也是如此。`CBL_CREATE_DIR`、`CBL_DELETE_DIR` 和 `CBL_CHANGE_DIR` 只有在写了 `other-files = "environment"` 时才能运行。
+- **另一次运行已打开的文件**不会被删除、重命名或复制：运行结束，并说明原因（`UCA060`）。其他运行只读取的文件可以复制。
+- **已结束的运行在文件旁留下的更改**（在 `<name>.cobaltite-records` 中）：每个得到该文件的例程都会在做任何事之前以 `nothing was changed` 结束运行。不要删除它旁边的文件。处理方法取决于消息：
+  - `has changes of Micro Focus programs which are not in the data file yet`：在带有其 `SELECT` 的 Micro Focus 程序中以 `I-O` 打开该文件再关闭，更改就会写入文件。
+  - `is of a later version of Cobaltite and can have changes which are not in the file yet`：用那个版本做同样的操作。
+  - `cannot be read, and it can have changes which are not in the file yet`：给运行程序的用户读写旁边那个文件的权限。
+  - `has changes which cannot be read` 或 `has changes for a data file of another length or checksum, so it is not known whether they are in it`：两个文件之一已损坏或被其他东西改动，没有程序能应用这些更改。请从同一份备份恢复这两个文件。
+- **中途失败的复制**（例如磁盘已满）会使目标文件为空，或只有源文件的一部分；原来的内容已丢失。如果旧内容重要，请先复制到新的名字。
+- **以“/”结尾的名字**绝不是文件的名字：对 `"a.dat/"` 使用 `CBL_DELETE_FILE` 会失败，`a.dat` 保持不变。用这个名称 `OPEN` 时，每种方式的状态都是 30。早期构建生成的 Java 程序会打开 `a.dat`，`OPEN OUTPUT` 还会清空它。如果指的是文件，请去掉“/”。
+- **尚未支持：**库（`.lbr`）中的文件，以及数据存储 URL（`sql://`）。

@@ -713,7 +713,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 | 方言 | 一覧 | `run`、コンパイル、Java | `check`、`lint`、グラフ |
 | --- | --- | --- | --- |
-| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0、Object COBOL 4.1 のマニュアルと、少数はさらに古いマニュアルにある名前と番号。すべてのバージョンに使う | ◐ 10 個を実行する。[下記](#実行する-micro-focus-のルーチン)を参照。`X"AF"`（HRCLRHCALL6W）は一部の機能を実行する。ほかは示すが実行しない | ✔ |
+| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0、Object COBOL 4.1 のマニュアルと、少数はさらに古いマニュアルにある名前と番号。すべてのバージョンに使う | ◐ 28 個を実行する。[下記](#実行する-micro-focus-のルーチン)を参照。`X"AF"`（HRCLRHCALL6W）は一部の機能を実行する。ほかは示すが実行しない | ✔ |
 | GnuCOBOL | 3.2 の `cobc --list-system`。大文字だけ | ◐ 示すが実行しない。与えられたプログラムが同じ名前でも同じ | ✔ |
 | IBM | Enterprise COBOL 6.4 の Programming Guide と Migration Guide が挙げるサービス | ◐ 示すが実行しない | ✔ |
 | RM/COBOL、ACUCOBOL-GT | マニュアルのサブプログラム ライブラリ | ✘ `CALL` は実行しない | ✔ |
@@ -729,8 +729,12 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52、BKPPPPLIBRS092 | ◐ どのページも述べない、2 バイト目が英字である 2 バイト文字（`UCA042`）と、`CHARSET"EBCDIC"`（HRCLRHCALL13）を除く | ◐ リテラルで | ✔ |
 | `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_EQ`、`CBL_IMP`、`CBL_NOT` | HRCLRHCALL0E、HRCLRHCALL1E、HRCLRHCALL3I、HRCLRHCALL5H、HRCLRHCALL1T、HRCLRHCALL2Q、HRCLRHCALL3F | ✔ | ◐ リテラルで | ✔ |
 | `X"F4"`、`X"F5"` | HRCLRHCALL74、HRCLRHCALL75 | ✔ | ◐ リテラルで | ✔ |
+| `CBL_CREATE_FILE`、`CBL_OPEN_FILE`、`CBL_READ_FILE`、`CBL_WRITE_FILE`、`CBL_CLOSE_FILE`、`CBL_FLUSH_FILE` | HRCLRHCALL1O、HRCLRHCALL3G、HRCLRHCALL3K、HRCLRHCALL57、HRCLRHCALL1K、HRCLRHCALL25、HRCLRHCALL7J | ◐ ライブラリ（`.lbr`）の中のファイル、バイトのロック、`CHARSET"EBCDIC"`（HRCLRHCALL04）と、どのページも述べないこと（`UCA051` から `UCA056`）を除く | ◐ リテラルで | ✔ |
+| `CBL_CHECK_FILE_EXIST`、`CBL_COPY_FILE`、`CBL_DELETE_FILE`、`CBL_RENAME_FILE` | HRCLRHCALL1I、HRCLRHCALL1M、HRCLRHCALL1S、HRCLRHCALL3R、HRCLRHCALL7J | ◐ ライブラリ（`.lbr`）の中のファイル、データストアの URL、`CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA057`、`UCA059`、`UCA060`）を除く | ◐ リテラルで | ✔ |
+| `CBL_CREATE_DIR`、`CBL_DELETE_DIR`、`CBL_CHANGE_DIR`、`CBL_READ_DIR`、`CBL_GET_CURRENT_DIR` | HRCLRHCALL1N、HRCLRHCALL1R、HRCLRHCALL1H、fhdire（Server Express 4.0 SP2）、HRCLRHCALL2C | ◐ `CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA057`、`UCA058`、`UCA060`、`UCA061`）を除く | ◐ リテラルで | ✔ |
+| `CBL_SPLIT_FILENAME`、`CBL_JOIN_FILENAME`、`CBL_LOCATE_FILE` | HRCLRHCALL4D、HRCLRHCALL2S、HRCLRHCALL2T | ◐ ライブラリ（`.lbr`）の中のファイル、`CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA061` から `UCA065`）を除く | ◐ リテラルで | ✔ |
 
-- 状態は常に 0 で、`RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
+- 状態は `RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。バイトストリームファイル、ファイル全体、フォルダーのルーチンではファイル状態（HRCLRHCALL7J）、`CBL_GET_CURRENT_DIR` と名前のルーチンでは独自の番号、ほかでは 0 です。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
 - Java がさらに拒否するもの：長さや位置が `OCCURS DEPENDING ON` で決まる引数と、`LINKAGE SECTION` の項目の終わりを越える長さ。
 - `BY VALUE LENGTH OF item SIZE 4` は、HRCLRHCALL2C の書き方のとおり、どの `CALL` でも受け付けます。
 
