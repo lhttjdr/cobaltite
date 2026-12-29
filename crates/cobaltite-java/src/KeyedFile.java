@@ -1038,7 +1038,8 @@ final class KeyedFile extends CobolFile {
             // As no file.
         }
         if (!Arrays.equals(start, RunRecords.HEADER)) {
-            if (start.length > 0 && newMode != Mode.INPUT) {
+            // Something else with the name stays: the OPEN tells it, see `warnWithoutRecords`.
+            if (start.length > 0 && newMode != Mode.INPUT && !RunRecords.isForeign(sidePath)) {
                 try {
                     Files.deleteIfExists(sidePath);
                 } catch (IOException e) {
@@ -1564,6 +1565,9 @@ final class KeyedFile extends CobolFile {
                     warnUnlocked();
                 }
                 warnWithoutRecords();
+                if (!isMissing) {
+                    warnForeign(path);
+                }
                 warnOfRmCobol();
             }
         } finally {
@@ -1668,7 +1672,10 @@ final class KeyedFile extends CobolFile {
         if (newMode == Mode.OUTPUT) {
             // It empties the file: changes which were kept beside the old one have nothing to be applied to.
             try {
-                Files.deleteIfExists(RunLock.beside(path, ".cobaltite-records"));
+                Path side = RunLock.beside(path, ".cobaltite-records");
+                if (!RunRecords.isForeign(side)) {
+                    Files.deleteIfExists(side);
+                }
             } catch (IOException e) {
                 // The file stays without the changes of the new one.
             }

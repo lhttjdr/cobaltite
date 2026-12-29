@@ -494,6 +494,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
   - 运行从第一次使用文件起占有它，直到运行结束，提交或回滚之后也是如此。没有任何页面说明两个系统使用同一个文件的情况，所以没有对应的状态码，运行也不等待。请让这些运行依次执行，或让每个运行使用文件的副本。
   - 锁加在数据旁边的 `<名称>.cobaltite-lock` 上，与运行之间隔离 Micro Focus 程序的文件所用的锁相同：另一个运行中与之不相容的 OPEN，状态为 9/065（HRLHLHPDFA07）。无论运行怎样结束，系统都会释放它。锁按名称区分：同一文件的两个硬链接不会被看作一个文件。
   - 其他方言的程序在另一个运行中把该文件作为 COBOL 文件使用时，不检查这个锁。请不要同时运行。
+  - 被终止的运行留在 `<name>.cobaltite-records` 中的 Micro Focus 相对文件或索引文件的修改，不在数据文件中。第一个使用这种 DAM 文件或 TAM 表的调用会被拒绝，消息含 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`。请先在 Micro Focus 的程序中以 `I-O` 打开该文件并关闭它，这样修改就写入数据文件。更高版本的 `<name>.cobaltite-records`，或不能读取的，与 `OPEN` 时一样被拒绝。
   - 如果数据旁边无法创建文件，运行会在没有锁的情况下继续，更新时给出警告。
 - **CBLDCDAM**（PCBL0039 至 PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT，以及用于不可恢复文件的 STRT 和 END。
   - 可恢复的文件只能在事务中改动；事务之外只能不加锁地参照 READ，其他都得 01600（PROG0143）。
@@ -930,6 +931,8 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 - 使用 `I-O` 时，该运行独占文件，并给出警告：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。如果另一个运行打开着该文件，`OPEN` 被拒绝，消息中有 `and no locks for records can be had at`。
 - 使用 `INPUT` 和 `EXTEND`，以及对 `LINE SEQUENTIAL` 文件使用 `I-O` 时，该运行与其他运行一起继续，并给出警告：`warning: the file F (data) is open without the locks between runs`。这时 `READ` 可能给出另一个运行正在写入的记录的一部分，或旧的记录。
 - 如果消息中有 `is of a later version of Cobaltite and can have changes which are not in the file yet`（任何文件、任何方言都可能出现），请用那个版本打开文件。不要删除 `<name>.cobaltite-records`，否则其中的修改会丢失。
+- 如果消息中有 `cannot be read, and it can have changes which are not in the file yet`（任何文件、任何方言都可能出现），说明运行程序的用户无权读取 `<name>.cobaltite-records`。没有它，程序会读到旧记录，所以任何 `OPEN` 都不打开该文件。请给该用户读写它的权限，或以创建它的用户运行程序。不要删除它。
+- 运行独占的相对文件或索引文件不需要记录锁，所以即使该名称被其他东西占用，也照常打开。那个文件既不会被修改，也不会被删除。Micro Focus 的程序会警告：`warning: ...data.cobaltite-records, beside the file F (data), ` 和 `is not a file of changes of Cobaltite, and stays as it is`。给它换个名称，警告就不再出现。
 
 另一个运行以 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`（或 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`）用 `I-O` 打开着的相对文件或索引文件，也能与它一起打开，并对记录加锁。两个运行对记录的描述不同时，后打开的以退出码 3 结束，消息以 `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` 开头。[带有键记录](../indexed-files.md)的索引文件则对键不同的运行给出 39。以 `I-O` 打开的文件在另一个运行旁边只有 `SHARING` 而没有 `LOCK MODE` 子句时，是点 `UFI033`：默认拒绝，`unguaranteed` 使它不锁定任何记录。运行留下的旁文件如果描述记录的方式不同，会被拒绝，消息含 `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`。另一个运行以 `I-O` 打开着顺序文件，而 `SORT` 通过 `USING` 读取它时，仍以退出码 3 结束，消息为 `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`。
 

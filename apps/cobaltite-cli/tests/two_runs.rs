@@ -2843,6 +2843,108 @@ fn a_read_of_a_keyed_file_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrh
     });
 }
 
+/// Something else has the name of the file of changes beside a relative or indexed file: no OPEN of any mode removes it or changes it, the data file has what the
+/// run wrote, and a run of Micro Focus tells it once. One which shares the file tells that it has no locks for records (HRLHLHPDFA07).
+#[test]
+fn something_else_with_the_name_of_the_changes_stays_hrlhlhpdfa07() {
+    const FOREIGN: &str = "data.cobaltite-records, beside the file F (data), is not a file of changes of Cobaltite, and stays as it is";
+    assert!(["", "zh/", "ja/"].map(guide).iter().all(|text| text.contains("`is not a file of changes of Cobaltite, and stays as it is`")));
+    let place = Place::new("foreign");
+    let mut all = Vec::new();
+    for way in ways() {
+        for org in [INDEXED_IN_ORDER, RELATIVE_IN_ORDER] {
+            MODES.iter().for_each(|mode| all.push((way, org, "MF", "", *mode)));
+            ["I-O", "OUTPUT"].iter().for_each(|mode| all.push((way, org, "MF", "$SET AUTOLOCK", *mode)));
+            ["I-O", "OUTPUT"].iter().for_each(|mode| all.push((way, org, "GC", "", *mode)));
+        }
+    }
+    let kinds = [(INDEXED_IN_ORDER, "MF"), (RELATIVE_IN_ORDER, "MF"), (INDEXED_IN_ORDER, "GC"), (RELATIVE_IN_ORDER, "GC")];
+    let data = kinds.map(|(org, dialect)| made(&place, org, dialect));
+    parallel::each(&all, || (), |_, &(way, org, dialect, head, mode)| {
+        let what = format!("{way:?} {dialect} {head} {org} {mode}");
+        let there = &data[kinds.iter().position(|k| *k == (org, dialect)).unwrap()];
+        let folder = place.data(&format!("data-{way:?}-{dialect}-{}-{mode}-{}", &org[..3], !head.is_empty()), Some(there));
+        fs::write(folder.join("data.cobaltite-records"), "text").unwrap();
+        let then = match mode {
+            "I-O" => "READ F MOVE 'new' TO V REWRITE R PERFORM TELL",
+            "INPUT" => "READ F PERFORM TELL",
+            _ => "MOVE '003new' TO R MOVE 3 TO N WRITE R PERFORM TELL",
+        };
+        let (code, out, errors) = Program::new("foreign", &opening(head, org, mode, then), dialect, way).ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(0), "00\n00\n00\n"), "{what}: {errors}");
+        let warnings: Vec<&str> = errors.lines().filter(|l| l.starts_with("warning: ")).collect();
+        match (dialect, head, mode) {
+            ("GC", ..) => assert!(warnings.is_empty(), "{what}: {errors}"),
+            (_, "$SET AUTOLOCK", "I-O") => assert!(warnings.len() == 1 && warnings[0].contains(": no locks for records can be had at "), "{what}: {errors}"),
+            _ => assert!(warnings.len() == 1 && warnings[0].ends_with(FOREIGN), "{what}: {errors}"),
+        }
+        let bytes = fs::read(folder.join("data")).unwrap();
+        assert_eq!(bytes.windows(3).any(|w| w == b"new"), mode != "INPUT", "{what}");
+        assert_eq!(fs::read(folder.join("data.cobaltite-records")).unwrap(), b"text", "{what}");
+        assert_eq!(names(&folder), ["data", "data.cobaltite-records"], "{what}");
+    });
+}
+
+/// A file of changes which this run may not read can have changes which are not in the data file: no OPEN of any mode, organization and dialect opens the
+/// file, and both stay as they are, so that no old record is read (HRLHLHPDFA07). With the permission the next run finds the changes.
+#[cfg(unix)]
+#[test]
+fn changes_which_cannot_be_read_refuse_the_open_hrlhlhpdfa07() {
+    use std::os::unix::fs::PermissionsExt;
+    const UNREADABLE: &str = "cannot be read, and it can have changes which are not in the file yet";
+    assert!(["", "zh/", "ja/"].map(guide).iter().all(|text| text.contains(&format!("`{UNREADABLE}`"))));
+    let place = Place::new("unreadable");
+    let may_read = |path: &Path, may: bool| fs::set_permissions(path, fs::Permissions::from_mode(if may { 0o644 } else { 0 })).unwrap();
+    let probe = place.0.join("probe");
+    fs::write(&probe, "text").unwrap();
+    may_read(&probe, false);
+    if fs::read(&probe).is_ok() {
+        eprintln!("Skipped: the user of the tests may read every file.");
+        return;
+    }
+    let orgs = [INDEXED_IN_ORDER, RELATIVE_IN_ORDER, "SEQUENTIAL"];
+    let mut all = Vec::new();
+    for way in ways() {
+        for org in orgs {
+            MODES.iter().for_each(|mode| all.push((way, org, "MF", "", *mode)));
+            all.push((way, org, "MF", "$SET AUTOLOCK", "I-O"));
+            all.push((way, org, "MF", "$SET AUTOLOCK", "INPUT"));
+            ["INPUT", "I-O"].iter().for_each(|mode| all.push((way, org, "GC", "", *mode)));
+        }
+    }
+    let kinds: Vec<_> = ["MF", "GC"].iter().flat_map(|dialect| orgs.map(|org| (org, *dialect))).collect();
+    let data: Vec<Vec<u8>> = kinds.iter().map(|(org, dialect)| made(&place, org, dialect)).collect();
+    parallel::each(&all, || (), |_, &(way, org, dialect, head, mode)| {
+        let what = format!("{way:?} {dialect} {head} {org} {mode}");
+        let there = &data[kinds.iter().position(|k| *k == (org, dialect)).unwrap()];
+        let folder = place.data(&format!("data-{way:?}-{dialect}-{}-{mode}-{}", &org[..3], !head.is_empty()), Some(there));
+        let side = folder.join("data.cobaltite-records");
+        fs::write(&side, "cobrec1\n\0\0\0\0\0\0\0\x01").unwrap();
+        may_read(&side, false);
+        let (code, out, errors) = Program::new("unreadable", &opening(head, org, mode, "CONTINUE"), dialect, way).ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+        assert!(errors.contains(&format!("not supported: OPEN {mode} of the file F (data): ")) && errors.contains(&format!("data.cobaltite-records {UNREADABLE}: ")), "{what}: {errors}");
+        assert_eq!(names(&folder), ["data", "data.cobaltite-records"], "{what}");
+        may_read(&side, true);
+        assert_eq!((&fs::read(folder.join("data")).unwrap(), fs::read(&side).unwrap().as_slice()), (there, &b"cobrec1\n\0\0\0\0\0\0\0\x01"[..]), "{what}");
+    });
+    // The changes of a killed run.
+    parallel::each(&ways(), || (), |_, &way| {
+        for (org, there) in [(INDEXED, &data[0]), (RELATIVE, &data[1])] {
+            let writes = opening("$SET AUTOLOCK", org, "I-O", "MOVE '003new' TO R MOVE '003' TO K MOVE 3 TO N WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
+            let reads = Program::new("reads", &opening("", org, "I-O", "MOVE '003' TO K MOVE 3 TO N READ F PERFORM TELL DISPLAY R"), "MF", way);
+            let folder = place.data(&format!("data-killed-{}-{way:?}", &org[..3]), Some(there));
+            Program::new("writes", &writes, "MF", way).having(&folder).kill();
+            let side = folder.join("data.cobaltite-records");
+            may_read(&side, false);
+            let (code, out, errors) = reads.ran(&folder);
+            assert!((code, out.as_str()) == (Some(3), "") && errors.contains(UNREADABLE), "{org} {way:?}: {out} {errors}");
+            may_read(&side, true);
+            assert_eq!(reads.shown(&folder), "00\n00\n003new\n00\n", "{org} {way:?}");
+        }
+    });
+}
+
 /// A run which is killed keeps what it wrote before: the change is in the side file beside the data, a half entry at its end is cut off, and the
 /// next run reads it, writes the data file and removes the side file (HRLHLHPDFA07).
 #[test]

@@ -665,6 +665,30 @@ pub(crate) enum SideState {
     Broken,
 }
 
+/// Why the file `path`, which is there, cannot be read: what it has is not known then. `None` also where nothing is there, or where the folder cannot be
+/// looked into, as the data beside it cannot be opened then.
+pub(crate) fn unreadable(path: &Path) -> Option<io::Error> {
+    for tried in 1.. {
+        // A pipe would wait for one who writes.
+        if !std::fs::metadata(path).is_ok_and(|m| m.is_file()) {
+            return None;
+        }
+        match File::open(path).and_then(|file| read_start(&file)) {
+            Ok(_) => return None,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return None,
+            // Windows does not open a file which its last user has removed while another run still has it.
+            Err(_) if cfg!(windows) && tried < TRIES => std::thread::sleep(PAUSE),
+            Err(e) => return Some(e),
+        }
+    }
+    unreachable!("ends at the last try")
+}
+
+/// Whether the file `path` is there and is none of these: something else has the name. It is left as it is.
+pub(crate) fn is_foreign(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| m.is_file()) && File::open(path).and_then(|file| read_start(&file)).is_ok_and(|start| !is_ours(&start) && !start.starts_with(FAMILY))
+}
+
 pub(crate) fn side_state(side: &Path, data: &Path) -> SideState {
     if !std::fs::metadata(side).is_ok_and(|m| m.is_file()) {
         return SideState::Current;
