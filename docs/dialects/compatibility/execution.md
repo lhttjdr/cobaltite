@@ -526,7 +526,7 @@ GnuCOBOL, measured with cobc 3.2:
 - Other statements which store a number set the half byte to zero.
 - In a key of `SORT` or `MERGE` the half byte counts as one more digit, 10 to 15 for `A` to `F`.
 - A comparison leaves it out: with a zoned or binary item, a literal or an expression, and of two packed items without decimals and of up to 18 digits.
-- Not yet: a comparison of two packed items of which one has a digit there, with decimals or `P` in one of them, more than 18 digits, or both `COMP-6` with the same odd number of digits; and of a packed item with `ABS`, `MAX`, `MIN`, `MEAN` or `MEDIAN` of one. `P * 1` and `P + 0` count as `P`. cobc 3.2 counts it for some of these. The run stops at the comparison ([what to do](../../using/numbers.md#with-gnucobol)).
+- Not yet: a comparison of two packed items of which one has a digit there, with decimals or `P` in one of them, more than 18 digits, or both `COMP-6` with the same odd number of digits; and of a packed item with `ABS`, `MAX`, `MIN`, `MEAN` or `MEDIAN` of one. `P * 1` and `P + 0` count as `P`. cobc 3.2 counts it for some of these. The run stops at the comparison; where such a function takes a table whose items have such a half byte with the subscript `ALL`, as `MAX(T(ALL))`, the program is refused before the run ([what to do](../../using/numbers.md#with-gnucobol)).
 
 ## Pointers
 

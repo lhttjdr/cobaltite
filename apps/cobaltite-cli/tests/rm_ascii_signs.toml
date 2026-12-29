@@ -1,0 +1,8 @@
+# RM/COBOL with the signs of SIGN"ASCII" in digits, the only ones which Java has: for the cases of `arithmetic_cases.txt` with
+# `dialect RM+rm_ascii_signs.toml` and for `policy_of_file.rs`. The signs of RM/COBOL itself are in `RM.toml`.
+format = 1
+name = "RM with ASCII signs"
+extends = ["RM"]
+
+[storage]
+embedded-sign = "ascii"

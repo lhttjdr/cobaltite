@@ -338,7 +338,7 @@ not supported: moving zero with the sign of a negative number to or from a numer
 | `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の、文字や集団項目への `MOVE` | 符号なしの最後の 2、4、9、18 桁：`BINARY-LONG` の -12 は `000000012`、2147483647 は `147483647` になりました。集団項目へはそのバイト | 受取り側は数字項目か数字編集項目でなければならないので（HRLHLHPDFA02）、実行の前に拒否します | 下のように、先に編集項目へ `MOVE` する |
 | 4.0 以降の、`PIC X(8)` の `COMP-X` や `COMP-5` の文字への `MOVE`、文字との比較 | 18 桁で実行しました。さらに古い版の `MOVE` は 20 桁です | 18 桁か 19 桁かが決まらないので、実行の前に拒否します（[UAR021](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 18 桁です | 先に 20 桁の `DISPLAY` の項目へ `MOVE` する |
 | 桁数が偶数の `COMP-3` で、最初の半バイトがゼロでないもの。たとえば `PIC 9(4)` の `X"12345F"` | `run` では 12345 になり、Java では止まりました | その数を読むところでプログラムが止まります（[UAR020](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 2345 です | データを直すか、項目を 1 桁多く記述する |
-| IBM と ISO 1985 での同じもの。RM/COBOL では桁数が奇数の `COMP-6` も | `run` では 12345 になり、Java では止まりました。`COMP-6` は何も言わずにその桁を返しました | その数を読むところでプログラムが止まり、IBM と ISO 1985 では `NUMERIC` を検査するところでも止まります（[UAR027](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 2345 です | データを直すか、項目を 1 桁多く記述する。[下を参照](#ゼロでない使わない半バイト) |
+| IBM と ISO 1985 での同じもの。RM/COBOL では桁数が奇数の `COMP-6` も | `run` では 12345 になり、Java では IBM と ISO 1985 で止まりました。RM/COBOL は、方言どおりの符号のままでは Java に翻訳できません。`COMP-6` は何も言わずにその桁を返しました | その数を読むところでプログラムが止まり、IBM と ISO 1985 では `NUMERIC` を検査するところでも止まります（[UAR027](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 2345 です | データを直すか、項目を 1 桁多く記述する。[下を参照](#ゼロでない使わない半バイト) |
 | GnuCOBOL での同じもの。下の例を参照 | `run` では 12345 になり、`ADD` でその半バイトをゼロにしました。Java では止まりました | cobc 3.2 と同じ 2345 です。桁数を超える `ADD` と `SUBTRACT` は繰り上がった数字をその半バイトに残し、より長い `COMP-3` への `MOVE` はそれも移します | 和が大きすぎることがあれば `ON SIZE ERROR` を使うか、項目を 1 桁多く記述する |
 | 同じで GnuCOBOL、二つのパック項目の比較 | `run` は 12345 として比較し、`COMP-6` では `PICTURE` の桁で比較しました。Java では止まりました | cobc 3.2 と同じく 2345 として比較します。小数や `P` があるとき、18 桁を超えるとき、桁数が同じ奇数の `COMP-6` どうしのときは、cobc 3.2 の動作が異なるため、比較のところでプログラムが止まります | `DISPLAY` 項目と比較する。[下を参照](#gnucobol-の場合) |
 | 同じで GnuCOBOL、`SORT` や `MERGE` のキー | `COMP-3` では半バイトを数えましたが、桁数を超える `ADD` の後と `COMP-6` では数えませんでした。`A` ～ `F` ではプログラムが止まりました | cobc 3.2 と同じく、キーのもう 1 桁として数えます。`A` ～ `F` は 10 ～ 15 です。9999 に 1 を足したものは 9999 の後になります | 別の順序が必要なら、1 桁多いキーか `DISPLAY` 項目を使う |
@@ -445,7 +445,7 @@ not supported: reading a COMP-3 item whose first half byte, which none of its di
 - 一方の `PICTURE` に小数か `P` がある。たとえば `N` と `PIC 9(5)V99 COMP-3`。
 - 一方が 18 桁を超える。
 - 両方が `COMP-6` で、桁数が同じ奇数である。
-- パック項目を、パック項目の `FUNCTION ABS`、`MAX`、`MIN`、`MEAN`、`MEDIAN` と比較する。`FUNCTION MAX(T(ALL))` のように、そのような半バイトを持つ表の項目に添字 `ALL` を使うと、内容にかかわらず実行の前に拒否します（NUM-678）。結果を先に `DISPLAY` 項目へ `MOVE` してください。
+- パック項目を、パック項目の `FUNCTION ABS`、`MAX`、`MIN`、`MEAN`、`MEDIAN` と比較する。`FUNCTION MAX(T(ALL))` のように、そのような半バイトを持つ表の項目に添字 `ALL` を使うと、内容にかかわらず実行の前に拒否します（NUM-678、680～685）。結果を先に `DISPLAY` 項目へ `MOVE` してください。
 
 メッセージ：
 

@@ -805,7 +805,9 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   items with decimals, or others for which it is not yet done, are compared. What becomes of such a half byte is told by `main`, or by `run` of the first program which Java code starts.
   Limit: that rule stays for the JVM. After a GnuCOBOL program, one of IBM or Micro Focus started with `run` in the same JVM leaves the half byte out
   too, without a message: start it with its `main`, or in a JVM of its own.
-  Tests: NUM-594 to NUM-679 in `arithmetic_cases`, `unused_half_byte_without_main_uar020_uar027` in `programs.rs`.
+  UAR022 stays too: after a program of Micro Focus, one of another dialect in the same JVM, also with its `main`, keeps the sign of a
+  negative number cut to zero and can stop at UAR022: run it in a JVM of its own.
+  Tests: NUM-594 to NUM-690 in `arithmetic_cases`, `unused_half_byte_without_main_uar020_uar027` in `programs.rs`.
 - **CALL with fewer arguments than parameters** (`missing.rs`): the program runs, and the run ends where it uses a parameter
   without an argument, with the words of the interpreter (HRLHLHPDF620S001, HRLHLHPDF804).
   - The caller sets the field `argumentsGiven` of the program, and `Cobol.given` checks it: before MOVE, SET, DISPLAY,

@@ -9,7 +9,8 @@
 //! - `refused`: the translation is refused, not yet done, with nothing written and the words of `--- not yet` (`not_yet/mod.rs`).
 //!
 //! After them the line can have `dialect IBM` or `dialect GC`, instead of MF. The pages of such a case are told with their book in full,
-//! and those of GC can be a measurement with cobc 3.2.
+//! and those of GC can be a measurement, `cobc 3.2, measured`, with more after a colon or a word. `dialect RM+rm_ascii_signs.toml`
+//! is the dialect with a rule file of this folder.
 //!
 //! What the case has is `--- out`, what is shown, and `--- told`, words of the message where the program stops (with
 //! `--- out` before it) or is refused (without). A case with `--- unsettled` is one which no page
@@ -170,7 +171,12 @@ fn row(case: &Case) -> String {
     };
     // Where none can do it yet, the test runs the refusal of `run`.
     let [run, compiled, java] = [0, 1, 2].map(|way| if case.ways[way] == "refused" && (way > 0 || state != "refused") { "no" } else { "yes" });
-    let (id, source) = (&case.id, if case.dialect == "MF" { source(pages) } else { pages.to_string() });
+    let source = match pages.strip_prefix("cobc 3.2, measured") {
+        Some(more) => format!("measured: apps/cobaltite-cli/tests/arithmetic_cases.txt (cobc 3.2{more})"),
+        None if case.dialect == "MF" => source(pages),
+        None => pages.to_string(),
+    };
+    let id = &case.id;
     format!("{id}\t{title}\t{}\t{source}\t{run}\t{compiled}\t{java}\tapps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases\t{state}", expected.trim_end())
 }
 
@@ -236,7 +242,12 @@ impl Runtimes {
 /// `level`: a point which is accepted, `UAR013=unguaranteed`.
 fn cobaltite(command: &str, dialect: &str, folder: &Path, level: Option<&str>) -> Command {
     let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    // With a rule file: Java has only the signs of SIGN"ASCII" in digits.
+    let (dialect, rules) = dialect.split_once('+').map_or((dialect, None), |(dialect, rules)| (dialect, Some(rules)));
     c.arg(command).args(["--format", "FREE", "--dialect", dialect, "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
+    if let Some(rules) = rules {
+        c.arg("--rules").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(rules));
+    }
     if let Some(level) = level {
         level.split(' ').for_each(|l| {
             c.args(["--unspecified", l]);

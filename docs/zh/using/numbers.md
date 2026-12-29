@@ -338,7 +338,7 @@ not supported: moving zero with the sign of a negative number to or from a numer
 | 把 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 或 `BINARY-DOUBLE` `MOVE` 到字符项或组项 | 最后 2、4、9 或 18 位，不带符号：`BINARY-LONG` 的 -12 得到 `000000012`，2147483647 得到 `147483647`。到组项时是它的字节 | 在运行之前拒绝，因为接收项必须是数字项或数字编辑项（HRLHLHPDFA02） | 先 `MOVE` 到编辑项，见下文 |
 | 从 4.0 起，把 `PIC X(8)` 的 `COMP-X` 或 `COMP-5` `MOVE` 到字符项，或与字符比较 | 按 18 位运行，更早的版本 `MOVE` 时是 20 位 | 在运行之前拒绝：18 位还是 19 位（[UAR021](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 18 位 | 先 `MOVE` 到 20 位的 `DISPLAY` 项 |
 | 位数为偶数的 `COMP-3`，第一个半字节不为零，例如 `PIC 9(4)` 中的 `X"12345F"` | `run` 得到 12345，Java 停止 | 程序在读取该数字处停止（[UAR020](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 2345 | 改正数据，或把该项多描述一位 |
-| IBM 和 ISO 1985 中的同一情况；RM/COBOL 还包括位数为奇数的 `COMP-6` | `run` 得到 12345，Java 停止；`COMP-6` 不加提示地给出各位数字 | 程序在读取该数字处停止，IBM 和 ISO 1985 在做 `NUMERIC` 测试处也停止（[UAR027](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 2345 | 改正数据，或把该项多描述一位，[见下文](#不为零的未使用半字节) |
+| IBM 和 ISO 1985 中的同一情况；RM/COBOL 还包括位数为奇数的 `COMP-6` | `run` 得到 12345；Java 对 IBM 和 ISO 1985 停止，而使用方言自身符号的 RM/COBOL 不能翻译成 Java；`COMP-6` 不加提示地给出各位数字 | 程序在读取该数字处停止，IBM 和 ISO 1985 在做 `NUMERIC` 测试处也停止（[UAR027](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 2345 | 改正数据，或把该项多描述一位，[见下文](#不为零的未使用半字节) |
 | GnuCOBOL 中的同一情况，见下面的例子 | `run` 得到 12345，并在 `ADD` 中把该半字节置零；Java 停止 | 2345，与 cobc 3.2 相同。超出图片的 `ADD` 和 `SUBTRACT` 把进位的数字留在该半字节中，`MOVE` 到更长的 `COMP-3` 时会带上它 | 和可能过大时：使用 `ON SIZE ERROR`，或把该项多描述一位 |
 | 同上，GnuCOBOL 中比较两个压缩项 | `run` 按 12345 比较，`COMP-6` 则按图片的各位比较；Java 停止 | 按 2345 比较，与 cobc 3.2 相同。带小数、带 `P`、超过 18 位，或两个位数相同且为奇数的 `COMP-6` 项，程序在比较处停止，因为 cobc 3.2 在这些情况下做法不同 | 与 `DISPLAY` 项比较，[见下文](#使用-gnucobol-时) |
 | 同上，GnuCOBOL 中作 `SORT` 或 `MERGE` 的键 | `COMP-3` 计入该半字节，但超出图片的 `ADD` 之后不计入，`COMP-6` 也不计入；其中是 `A` 到 `F` 时程序停止 | 它作为键的多一位数字计入，`A` 到 `F` 为 10 到 15，与 cobc 3.2 相同：9999 加 1 排在 9999 之后 | 需要其他顺序时，用多一位的键，或 `DISPLAY` 项 |
@@ -445,7 +445,7 @@ not supported: reading a COMP-3 item whose first half byte, which none of its di
 - 其中一个的 `PICTURE` 带小数或 `P`，例如 `N` 与 `PIC 9(5)V99 COMP-3`；
 - 其中一个超过 18 位；
 - 两者都是 `COMP-6`，位数相同且为奇数；
-- 压缩项与某个压缩项的 `FUNCTION ABS`、`MAX`、`MIN`、`MEAN` 或 `MEDIAN` 比较。如果表的各项有这样的半字节，而且使用下标 `ALL`，如 `FUNCTION MAX(T(ALL))`，则无论内容如何都在运行之前拒绝（NUM-678）：请先把结果 `MOVE` 到 `DISPLAY` 项。
+- 压缩项与某个压缩项的 `FUNCTION ABS`、`MAX`、`MIN`、`MEAN` 或 `MEDIAN` 比较。如果表的各项有这样的半字节，而且使用下标 `ALL`，如 `FUNCTION MAX(T(ALL))`，则无论内容如何都在运行之前拒绝（NUM-678、680 至 685）：请先把结果 `MOVE` 到 `DISPLAY` 项。
 
 消息是：
 

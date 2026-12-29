@@ -4269,9 +4269,15 @@ final class Cobol {
      * (HRLHLHDPF60RS005), and an unused half byte of COMP-3 which is not zero is UAR020. The main method sets it.
      */
     static void microFocusNumbers(String[] half, String[] zero) {
+        decideNumbers(half, zero);
+        unusedHalfIsNumeric = false;
+        leavesOutUnusedHalf = false;
+    }
+
+    /** Only what is decided at the points; how the numbers of the run are read stays as the main method told it. */
+    private static void decideNumbers(String[] half, String[] zero) {
         unusedHalf = half;
         negativeZeroEdited = zero;
-        leavesOutUnusedHalf = false;
     }
 
     /**
@@ -4293,13 +4299,13 @@ final class Cobol {
             return null;
         }
         String[][] before = {unusedHalf, negativeZeroEdited};
-        microFocusNumbers(half, zero);
+        decideNumbers(half, zero);
         return before;
     }
 
     static void pointsOfNumbersAgain(String[][] before) {
         if (before != null) {
-            microFocusNumbers(before[0], before[1]);
+            decideNumbers(before[0], before[1]);
         }
     }
 

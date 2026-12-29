@@ -7654,7 +7654,8 @@ group
 passed
 bytes
 === NUM-610 RM/COBOL: COMP-3 with X"12345F" and COMP-6 with X"1234" are read: no page tells their value (RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage and COMPUTATIONAL-6 Usage, docs/evidence/README.md#unused-half-byte-of-packed-items)
---- run right compiled right java right dialect RM
+--- run right compiled right java refused dialect RM
+--- not yet (java) signs in digits other than those of SIGN"ASCII"
 01 g.
    02 n pic 9(4) comp-3.
 01 h.
@@ -8220,7 +8221,8 @@ add 1 to n display v
 2345
 12346
 === NUM-636 RM/COBOL: IS NUMERIC of COMP-3 with X"12345F" and of COMP-6 with X"1234" is told, without the point (RM/COBOL 12 Language Reference, Class Condition)
---- run right compiled right java right dialect RM
+--- run right compiled right java refused dialect RM
+--- not yet (java) signs in digits other than those of SIGN"ASCII"
 01 g.
    02 n pic 9(4) comp-3.
 01 h.
@@ -8234,7 +8236,8 @@ if m is numeric display "comp-6" end-if
 comp-3
 comp-6
 === NUM-637 RM/COBOL: with the half byte A they are not NUMERIC (RM/COBOL 12 Language Reference, Class Condition)
---- run right compiled right java right dialect RM
+--- run right compiled right java refused dialect RM
+--- not yet (java) signs in digits other than those of SIGN"ASCII"
 01 g.
    02 n pic 9(4) comp-3.
 01 h.
@@ -9107,7 +9110,7 @@ sum function
 abs of a zoned item
 max
 zoned
-=== NUM-678 COMP-3 compared with MAX of a COMP-3 table of 4 digits with the subscript ALL: refused before the run, as cobc does not compile it (cobc 3.2, measured)
+=== NUM-678 COMP-3 compared with MAX of a COMP-3 table of 4 digits with the subscript ALL: refused before the run, as cobc does not compile it (cobc 3.2, measured: it does not compile the subscript ALL)
 --- run right compiled right java right dialect GC
 01 n pic 9(4) comp-3 value 5.
 01 g.
@@ -9133,3 +9136,161 @@ if n < function sum(t(all)) display "sum" end-if
 zoned
 5 digits
 sum
+=== NUM-680 MAX with SUM of one COMP-3 table and then a second table, both with the subscript ALL, compared with COMP-3: refused before the run for the second one, which MAX copies (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if n = function max(function sum(t(all)) u(all)) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-681 The table with ALL as the second argument of MAX, after a zoned item: refused before the run (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 d pic 9(4) value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if n = function max(d u(all)) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-682 MAX, on the left, of a table of 5 digits and then one of 4, both with ALL: refused before the run for the one of 4 digits (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+01 i.
+   02 v pic 9(5) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if function max(v(all) u(all)) = n display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-683 MIN of MAX of the table with ALL: refused before the run, as MIN copies the copy (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if n = function min(function max(u(all)) 9) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-684 MAX of a COMP-3 item compared with MAX of the table with ALL: refused before the run (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 d pic 9(4) value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if function max(d n) = function max(d u(all)) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-685 EVALUATE of COMP-3 with MEDIAN of the table with ALL in WHEN: refused before the run (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+evaluate n when function median(u(all)) display "same" when other display "other" end-evaluate
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-686 The table with ALL only where its items are computed with, in SUM within MAX and in MAX within INTEGER: these run (GnuCOBOL 3.2 does not compile the subscript ALL; Enterprise COBOL 6.5 Language Reference, INTEGER, MAX and SUM, for the values)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+if n = function max(function sum(t(all)) 5) display "sum in max" end-if
+if n = function integer(function max(u(all))) display "max in integer" end-if
+--- out
+sum in max
+max in integer
+=== NUM-687 COMP-3 with a digit in the half byte compared with MAX of SUM of a table with ALL and a COMP-3 item: the run stops at the comparison, as for MAX of the item alone (cobc 3.2, measured with MAX of the item alone: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+01 i.
+   02 v pic 9(5) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if t(1) = function max(function sum(u(all)) v(1)) display "same" else display "other" end-if
+move x"12345F" to g(1:3)
+if t(1) = function max(function sum(u(all)) v(1)) display "same" else display "other" end-if
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+other
+=== NUM-688 RM/COBOL with the signs of SIGN"ASCII", by a rule file: COMP-3 with X"12345F" and COMP-6 with X"1234" are read: no page tells their value (RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage and COMPUTATIONAL-6 Usage, docs/evidence/README.md#unused-half-byte-of-packed-items)
+--- run right compiled right java right dialect RM+rm_ascii_signs.toml
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+01 z pic 9(5).
+procedure division.
+display "S"
+move x"1234" to h
+move m to z display z
+move x"12345F" to g
+move n to z display z
+if n = 2345 display "same" end-if
+--- told
+(UAR027 
+--- out
+S
+--- unguaranteed UAR027
+S
+00234
+02345
+same
+=== NUM-689 RM/COBOL with the signs of SIGN"ASCII", by a rule file: IS NUMERIC of COMP-3 with X"12345F" and of COMP-6 with X"1234" is told, without the point (RM/COBOL 12 Language Reference, Class Condition)
+--- run right compiled right java right dialect RM+rm_ascii_signs.toml
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+procedure division.
+move x"12345F" to g
+move x"1234" to h
+if n is numeric display "comp-3" end-if
+if m is numeric display "comp-6" end-if
+--- out
+comp-3
+comp-6
+=== NUM-690 RM/COBOL with the signs of SIGN"ASCII", by a rule file: with the half byte A they are not NUMERIC (RM/COBOL 12 Language Reference, Class Condition)
+--- run right compiled right java right dialect RM+rm_ascii_signs.toml
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+procedure division.
+move x"A2345F" to g
+move x"A234" to h
+if n is not numeric display "comp-3" end-if
+if m is not numeric display "comp-6" end-if
+--- out
+comp-3
+comp-6

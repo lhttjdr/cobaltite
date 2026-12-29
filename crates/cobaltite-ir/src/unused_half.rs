@@ -31,16 +31,23 @@ fn kept(e: &Expression) -> &Expression {
     }
 }
 
+/// A packed item of a comparison.
+struct Source<'e> {
+    place: &'e Place,
+    /// It stands for all items of a table, by the subscript ALL.
+    is_every: bool,
+}
+
 /// The packed items which cobc compares with their bytes, and whether a function copied them.
-fn sources(e: &Expression) -> (Vec<&Place>, bool) {
+fn sources(e: &Expression) -> (Vec<Source<'_>>, bool) {
     use NumberFunction::{Absolute, Maximum, Mean, Median, Minimum};
+    let source = |place, is_every| packed(place).map(|_| Source { place, is_every }).into_iter().collect::<Vec<_>>();
     match kept(e) {
-        Expression::Item(p) => (packed(p).map(|_| p).into_iter().collect(), false),
+        Expression::Item(p) => (source(p, false), false),
         Expression::Function(f) if matches!(f.function, Absolute | Maximum | Minimum | Mean | Median) => {
             let of_argument = |g| match g {
                 Given::One(e) => sources(e).0,
-                // With the subscript ALL: none of them has such a half byte (`every`), but the other side of the comparison can.
-                Given::Every(e) => packed(&e.place).map(|_| &e.place).into_iter().collect(),
+                Given::Every(e) => source(&e.place, true),
             };
             (f.numbers.iter().flat_map(of_argument).collect(), true)
         }
@@ -48,35 +55,30 @@ fn sources(e: &Expression) -> (Vec<&Place>, bool) {
     }
 }
 
-/// An item with the subscript ALL which has such a half byte, in one of those functions.
-fn every(e: &Expression) -> Option<&Place> {
-    let Expression::Function(f) = kept(e) else { return None };
-    f.numbers.iter().find_map(|g| match g {
-        Given::One(e) => every(e),
-        Given::Every(e) => packed(&e.place).filter(|n| n.has_unused_half()).map(|_| &e.place),
-    })
-}
-
-/// Why a comparison is refused before the run: one of its [`compared`] items stands for all of a table (cobc 3.2 does not compile the subscript
-/// ALL, so nothing tells what it does with their half bytes).
-pub(crate) fn refused(a: &Expression, b: &Expression) -> Option<String> {
-    let places = compared(a, b);
-    let p = [a, b].into_iter().filter_map(every).find(|p| places.iter().any(|q| std::ptr::eq(*p, *q)))?;
-    Some(format!(
-        "not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of {} with the subscript ALL, a packed item with an unused half byte: \
-         cobc 3.2 does not compile it, so nothing tells whether that half byte counts",
-        p.name
-    ))
-}
-
-/// The items of a comparison of two numbers whose unused half byte has to be zero.
-pub fn compared<'e>(a: &'e Expression, b: &'e Expression) -> Vec<&'e Place> {
+/// The items of a comparison of two numbers whose unused half byte cobc may count.
+fn counted<'e>(a: &'e Expression, b: &'e Expression) -> Vec<Source<'e>> {
     let ((x, is_copy), (y, is_other_copy)) = (sources(a), sources(b));
     if x.is_empty() || y.is_empty() {
         return Vec::new();
     }
-    if !is_copy && !is_other_copy && !packed(x[0]).zip(packed(y[0])).is_some_and(|(n, m)| n.can_be_refused_compared(m)) {
+    if !is_copy && !is_other_copy && !packed(x[0].place).zip(packed(y[0].place)).is_some_and(|(n, m)| n.can_be_refused_compared(m)) {
         return Vec::new();
     }
-    x.into_iter().chain(y).filter(|p| packed(p).is_some_and(Number::has_unused_half)).collect()
+    x.into_iter().chain(y).filter(|s| packed(s.place).is_some_and(Number::has_unused_half)).collect()
+}
+
+/// Why a comparison is refused before the run: one of its [`counted`] items stands for all of a table (cobc 3.2 does not compile the subscript
+/// ALL, so nothing tells what it does with their half bytes).
+pub(crate) fn refused(a: &Expression, b: &Expression) -> Option<String> {
+    let first = counted(a, b).into_iter().find(|s| s.is_every)?;
+    Some(format!(
+        "not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of {} with the subscript ALL, a packed item with an unused half byte: \
+         cobc 3.2 does not compile it, so nothing tells whether that half byte counts",
+        first.place.name
+    ))
+}
+
+/// The items of a comparison of two numbers whose unused half byte has to be zero. None has the subscript ALL: see [`refused`].
+pub fn compared<'e>(a: &'e Expression, b: &'e Expression) -> Vec<&'e Place> {
+    counted(a, b).into_iter().map(|s| s.place).collect()
 }

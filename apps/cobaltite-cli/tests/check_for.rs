@@ -79,6 +79,85 @@ fn a_number_in_the_element_of_its_table_hrlhlhpdf40f() {
     }
 }
 
+/// The graph of `text` in GnuCOBOL or another dialect, line by line; analyze reads a project, in a folder of its own.
+fn graph_of(name: &str, dialect: &str, text: &str) -> Vec<String> {
+    let toml = format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n");
+    let dir = folder(name, &[("P.cbl", text), ("cobaltite.toml", toml.as_str())]);
+    let made = cobaltite(&dir, &["analyze", "--compress", "none", "-o", "graph"]);
+    assert_eq!(made.status.code(), Some(0), "{dialect}: {}", String::from_utf8_lossy(&made.stderr));
+    let graph = std::fs::read_to_string(dir.join("graph/graph.ndjson")).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    graph.lines().map(str::to_string).collect()
+}
+
+/// cobc 3.2 does not compile the subscript ALL, so nothing tells whether the unused half byte of the items counts in a comparison with a packed
+/// number: run, compile and java refuse it before the run, and check tells it for each of them. check alone and lint say nothing, and the
+/// graph is that of a comparison with one element.
+#[test]
+fn a_refused_comparison_with_all_gnucobol() {
+    let program = |compared: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9(4) COMP-3 VALUE 1.\n01 T.\n   02 U PIC 9(4) COMP-3 OCCURS 3 VALUE 1.\n\
+             PROCEDURE DIVISION.\n    IF N = {compared}\n        DISPLAY 'SAME'\n    END-IF\n    GOBACK.\n"
+        )
+    };
+    for compared in ["FUNCTION MAX(U(ALL))", "FUNCTION MIN(9 FUNCTION MAX(U(ALL)))"] {
+        let dir = folder("half-all", &[("P.cbl", &program(compared))]);
+        let options = ["--format", "free", "--dialect", "gc", "P.cbl"];
+        for command in ["check", "lint"] {
+            let out = cobaltite(&dir, &[&[command][..], &options].concat());
+            assert_eq!((out.status.code(), out.stdout.len(), out.stderr.len()), (Some(0), 0, 0), "{command} {compared}: {}", String::from_utf8_lossy(&out.stdout));
+        }
+        let (all, code) = document(&dir, &[&["check", "--json", "--for", "run,compile,java"][..], &options].concat());
+        assert_eq!(code, Some(1), "{compared}: {all}");
+        let told = refusals(&all);
+        for command in ["run", "compile", "java"] {
+            let is_told = |d: &&&Value| {
+                let text = d["text"].as_str().unwrap();
+                d["refused_by"].as_array().unwrap().contains(&json!(command)) && text.contains("MEAN or MEDIAN of U with the subscript ALL") && d["position"]["line"] == 9
+            };
+            assert_eq!(told.iter().filter(is_told).count(), 1, "{command} {compared}: {all}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        // Without the statement, whose text and columns differ, but not what it uses.
+        let one = compared.replace("ALL", "1");
+        let [of_all, of_one] = [("half-all-graph", compared), ("half-one-graph", one.as_str())]
+            .map(|(name, compared)| graph_of(name, "gc", &program(compared)).into_iter().filter(|l| !l.contains(r#""verb":"IF""#)).collect::<Vec<_>>());
+        assert_eq!(of_all, of_one, "{compared}");
+        assert!(of_all.iter().any(|l| l.contains(r#""label":"USES""#) && l.contains("data:P/T.U") && l.contains(r#""access":"read""#)), "{compared}: {of_all:#?}");
+    }
+}
+
+/// A digit in the half byte of COMP-3 which no digit uses (UAR020, HRLHLHCLANU942; UAR027, Enterprise COBOL 6.5 Programming Guide, PDF pp. 451
+/// and 464) is found where the program runs: check, lint and the graph read no contents and say the same as for a half byte of zero. Java
+/// refuses RM/COBOL for its signs in digits, whatever is in the item.
+#[test]
+fn contents_of_an_unused_half_byte_are_not_told_uar020_uar027() {
+    let program = |bytes: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n   02 N PIC 9(4) COMP-3.\n01 Z PIC 9(5).\n\
+             PROCEDURE DIVISION.\n    MOVE X'{bytes}' TO G\n    IF N IS NUMERIC DISPLAY 'NUMERIC' END-IF\n    MOVE N TO Z\n    DISPLAY Z\n    STOP RUN.\n"
+        )
+    };
+    for dialect in ["gc", "ibm", "mf", "rm"] {
+        for bytes in ["12345F", "02345F"] {
+            let dir = folder(&format!("half-{dialect}"), &[("P.cbl", &program(bytes))]);
+            let options = ["--format", "free", "--dialect", dialect, "P.cbl"];
+            for command in ["check", "lint"] {
+                let out = cobaltite(&dir, &[&[command][..], &options].concat());
+                assert_eq!((out.status.code(), out.stdout.len(), out.stderr.len()), (Some(0), 0, 0), "{dialect} {command}: {}", String::from_utf8_lossy(&out.stdout));
+            }
+            let (all, _) = document(&dir, &[&["check", "--json", "--for", "run,compile,java"][..], &options].concat());
+            let told: Vec<(&Value, bool)> = refusals(&all).into_iter().map(|d| (&d["refused_by"], d["text"].as_str().unwrap().contains("signs in digits other than those of SIGN\"ASCII\""))).collect();
+            let of_java = json!(["java"]);
+            assert_eq!(told, if dialect == "rm" { vec![(&of_java, true)] } else { Vec::new() }, "{dialect} {bytes}: {all}");
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+        let [digit, zero] = ["12345F", "02345F"].map(|bytes| graph_of(&format!("half-graph-{dialect}"), dialect, &program(bytes)));
+        assert_eq!(digit.into_iter().map(|l| l.replace("12345F", "02345F")).collect::<Vec<_>>(), zero, "{dialect}");
+    }
+}
+
 /// ODOSLIDE: "data-name-1 must have a fixed location" (HRLHLHPDF40F). An element of a table whose elements differ in length has none, also with a subscript and
 /// in another record; one of a table whose elements are all of one length has.
 #[test]

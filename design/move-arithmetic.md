@@ -65,6 +65,22 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 2. Bytes that are no number end the run with error 163.
 3. The digits are compared with the text as characters, the shorter side extended with spaces.
 
+### A comparison of packed items (GnuCOBOL)
+
+One rule for `run`, compiled programs and Java, `cobaltite_ir::unused_half`. It starts from the items which cobc compares with their bytes, found once for each side; every later step takes this list and does not search the expression again.
+
+1. `sources` goes through a side: `* 1`, `1 *`, `/ 1`, `+ 0`, `0 +` and `- 0` are dropped. A packed item gives itself. ABS, MAX, MIN, MEAN and MEDIAN give what each of their arguments gives, in this way, all arguments and not the first one. Anything else gives nothing: another function, as SUM or INTEGER, computes with its arguments, so nothing within it counts.
+2. Each item found keeps whether it has the subscript ALL.
+3. Where one side gives nothing, the half byte is left out. So it is for two items, neither from a function, which are integers of up to 18 digits, but not both COMP-6 with the same odd number of digits.
+4. Else the items with an unused half byte count. If one of them has the subscript ALL, the program is refused before the run, with the name of the first such item (NUM-678, 680 to 685). Otherwise a digit in the half byte of one ends the run at the comparison, after both sides were read (NUM-687).
+
+An item with ALL and no unused half byte (`PIC 9(5) COMP-3`) is in the list, as it makes the half byte of the other side count, and refuses nothing by itself (NUM-679, 682).
+
+Check, lint and graph:
+
+- `check --for run,compile,java` tells the refusal of the subscript ALL, for each command, as it lowers the program as they do. `check` alone and `lint` say nothing of it and end with 0: they tell what is wrong in the source, not what is not yet done. The graph has the same nodes and uses as for a comparison with one element (`check_for.rs::a_refused_comparison_with_all_gnucobol`).
+- What depends on the contents, a digit in the half byte, none of them tells: they read no contents (`check_for.rs::contents_of_an_unused_half_byte_are_not_told_uar020_uar027`).
+
 ## Decisions
 
 - **The register has 40 digits and is truncated, not rounded** (HRLHLPDF603S005): `1 / 3 * 3` is below 1.
@@ -135,8 +151,9 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | `COMP-3` or `COMP-6` whose unused half byte is a digit but not zero, read or tested for NUMERIC (not tested: RM) | at the statement | UAR020 for MF, UAR027 for IBM, RM and ISO 1985 |
 | The same for GC, ADD or SUBTRACT of a single number to an item with P at the end of its PICTURE; there also a sum past the picture with ON SIZE ERROR | at the statement, not yet (`Fault::UnusedHalfWithP`, NUM-645 to 649) | cobc 3.2 counts the half byte for some amounts only (measured) |
 | The same for GC, a comparison of two packed items of which one has a digit there, with decimals or P in one of them, over 18 digits, or both COMP-6 with the same odd number of digits; and of a packed item with ABS, MAX, MIN, MEAN or MEDIAN of one | at the statement, not yet (`Fault::UnusedHalfCompared`, `cobaltite_ir::unused_half`, NUM-651, 652, 670 to 673, 675, 676) | cobc 3.2 counts it over 18 digits, between such COMP-6, with decimals and with a copy by such a function, drops `* 1` and `/ 1`, and `+ 0` in some programs only; for COMP-3 and COMP-6 with other scales it does neither (measured) |
-| The same for GC, a packed item compared with one of these functions of a packed table with the subscript ALL whose items have an unused half byte | when lowered (`unused_half::refused`, NUM-678) | cobc 3.2 does not compile the subscript ALL |
+| The same for GC, where one of the items which such a comparison looks at (below) has the subscript ALL and an unused half byte | when lowered (`unused_half::refused`, NUM-678, 680 to 685) | cobc 3.2 does not compile the subscript ALL |
 | The same for GC otherwise | nothing is refused: read without the half byte, also in a comparison with an item which is not packed, a literal or an expression (NUM-656, 677), and of two packed integers of up to 18 digits (NUM-650, 653 to 655, 674; all pairs measured); MOVE to a packed item and ADD or SUBTRACT of a single number treat it as cobc 3.2 (`Number::moved_with_half`, `Number::add_with_half`); a key of SORT or MERGE counts it as one more digit (`Number::order_of_keys`, NUM-657 to 663) | measured |
+| RM/COBOL, any program, in Java alone | when translated: Java has only the signs of SIGN"ASCII" in digits, the dialect has those of EBCDIC (`embedded-sign`) | not yet; with a rule file which has `embedded-sign = "ascii"` it is translated and does as `run` (NUM-610, 636, 637 without, NUM-688 to 690 with it) |
 | An unused half byte of A to F, read | at the statement, not for GC | no valid number |
 | `X(8)` of `COMP-X` or `COMP-5` moved to or compared with characters, from 4.0 on | before the run | UAR021 |
 | Zero with the sign of a negative number, moved to an edited item which shows signs or from one | at the statement | UAR022 |

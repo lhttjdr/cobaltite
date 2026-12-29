@@ -397,6 +397,45 @@ fn numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005() {
     }
 }
 
+/// UAR027 for RM/COBOL decides only what becomes of the half byte when the number is read: NUMERIC is true in each file, whatever level it
+/// has (RM/COBOL 12 Language Reference, Class Condition). Each program is the first of a run, as no CALL of RM/COBOL is executed (URR042).
+/// With the signs of SIGN"ASCII" in digits, as Java has no others; the items have none.
+#[test]
+fn numeric_of_rm_with_another_level_uar027() {
+    let program = |name: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n    05 N PIC 9(4) COMP-3.\n01 E PIC 9(5).\nPROCEDURE DIVISION.\n    MOVE X'12345F' TO G\n    \
+             IF N IS NUMERIC DISPLAY '{name} NUMERIC' ELSE DISPLAY '{name} NOT' END-IF\n    MOVE N TO E\n    DISPLAY E\n    STOP RUN.\n"
+        )
+    };
+    let f = Folder::new("rm-uar027", &[("A.cbl", &program("M")), ("sub/B.cbl", &program("P"))]);
+    for (first, below) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        f.levels("rm", "UAR027", first, below);
+        let toml = std::fs::read_to_string(f.0.join("cobaltite.toml")).unwrap().replace("dialect = \"rm\"\n", "dialect = \"rm\"\nrules = [\"rm_ascii_signs.toml\"]\n");
+        assert!(toml.contains("rm_ascii_signs"));
+        f.write("cobaltite.toml", &toml);
+        f.write("rm_ascii_signs.toml", include_str!("rm_ascii_signs.toml"));
+        for (name, level, sources) in [("M", first, ["A.cbl", "sub/B.cbl"]), ("P", below, ["sub/B.cbl", "A.cbl"])] {
+            let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat()), f.java(&sources, name)];
+            match compile_options() {
+                Ok(options) => {
+                    let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat());
+                    assert!(o.status.success(), "{name} {level}: {}", shown(&o));
+                    all.push(f.output(&mut Command::new(f.0.join("program"))));
+                }
+                Err(why) => eprintln!("Skipped: {why}."),
+            }
+            let accepts = level == "unguaranteed";
+            let expected = format!("{name} NUMERIC\n{}", if accepts { "02345\n" } else { "" });
+            for o in all {
+                let errors = text(&o.stderr);
+                assert_eq!((o.status.success(), text(&o.stdout)), (accepts, expected.clone()), "{name} {level}: {}", shown(&o));
+                assert_eq!((errors.contains("(UAR027 unspecified."), errors.contains("warning: UAR027 ")), (!accepts, accepts), "{name} {level}: {}", shown(&o));
+            }
+        }
+    }
+}
+
 /// UFI055 at OPEN in a folder which is not there, and UFI009 at REWRITE of a line by a shorter one, in a program of `sub`: of a file of its
 /// own, and of an EXTERNAL one which A.cbl has too (HRERRHRERR0B, HRLHLPDF613U907, HRLHLHPDFB05).
 #[test]
