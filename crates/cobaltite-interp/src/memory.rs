@@ -548,7 +548,9 @@ impl Memory {
     /// What the end of a block which calls passes.
     #[inline]
     pub(crate) fn passes(&self, depth: usize, end: &cobaltite_ir::End) {
-        if let (Some(r), Some(called)) = (&self.recorder, cobaltite_ir::undefined::called(end)) {
+        // Without a recorder nothing is worked out: a run comes here at the end of each block.
+        let Some(r) = &self.recorder else { return };
+        if let Some(called) = cobaltite_ir::undefined::called(end) {
             if let Some(level) = r.borrow_mut().levels.get_mut(depth) {
                 let by_reference = called.arguments.iter().filter(|(_, is_reference)| *is_reference).map(|(place, _)| *place);
                 level.passed = by_reference.chain(called.returning).map(key).collect();
