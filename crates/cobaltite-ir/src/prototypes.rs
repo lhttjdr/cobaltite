@@ -39,8 +39,8 @@ pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
         });
         fail(at.unwrap_or_default(), format!("not understood: {}{}", n.text(), n.advice()));
     }
-    for g in &p.gaps {
-        fail(position(g), format!("something is missing here: {}", text_of(g)));
+    for e in crate::syntax::errors_of_gaps(p) {
+        fail(e.position, e.text);
     }
     for i in p.issues.iter().filter(|i| i.certainty == Certainty::Sure) {
         fail(position(&i.node), i.text.clone());

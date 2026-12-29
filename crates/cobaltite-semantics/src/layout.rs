@@ -78,6 +78,13 @@ impl Layouter<'_> {
     /// Lays out an item at `offset`. The sizes of its parts are worked out
     /// (and problems reported) even if the offset is not known.
     fn place(&mut self, id: ItemId, offset: Option<u64>, moves: bool) -> Option<u64> {
+        // The COPY in its entry, which was not done, can bring PICTURE, USAGE, OCCURS and others. That is told of the COPY.
+        if self.p.items[id].lacks_clauses {
+            if self.p.items[id].is_group() {
+                self.group(id, offset, moves);
+            }
+            return None;
+        }
         // A dynamic-length item has a length which varies at run time, from zero to its LIMIT (Enterprise COBOL 6.4
         // Language Reference, pp. 195-196; ISO/IEC 1989:2014, 13.18.19), and so has a group which holds one (p. 177).
         // Its picture is not its length, so it has none here, and the groups above it neither.
@@ -648,6 +655,9 @@ impl Layouter<'_> {
     /// byte, on which the bits of a group with ALIGNED in it depend.
     fn packed_bits(&self, id: ItemId, first: u64) -> Option<u64> {
         let item = &self.p.items[id];
+        if item.lacks_clauses {
+            return None;
+        }
         if self.rules.has_micro_focus_bits() {
             self.rules.storage.bit.filter(|b| *b == Bits::Packed)?;
             // Where the items after a table are does not depend on DEPENDING ON here, see `moves_others`.

@@ -18,7 +18,7 @@
 | 所选方言之外的语法（`--strict`） | dialect | 否：由方言检查决定 |
 | 失败的 COPY、REPLACE 和指令 | preprocessing | 否 |
 | 错误的程序（`Certainty::Sure`）：未定义的名字、错误的类型和长度、参数不匹配 | problem | 否：总是错误，不能抑制 |
-| Cobaltite 无法判断的（`Certainty::Unsure`）：缺少的 copybook、尚未支持的语法 | uncertain | 否：这是关于 Cobaltite 的，不是关于程序的 |
+| Cobaltite 无法判断的（`Certainty::Unsure`）：缺少或没有读取的 copybook（[副本](copybooks.md#没有完成的-copy-会让程序停下)）、尚未支持的语法 | uncertain | 否：这是关于 Cobaltite 的，不是关于程序的 |
 | 能编译但什么也不做的（`Certainty::Remark`） | remark | 是：每种都有下面的规则代码 |
 
 因此：

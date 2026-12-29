@@ -9,7 +9,7 @@ use std::sync::Arc;
 use cobaltite_cobol::sources::ReplacementData;
 use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_cobol::{is_built_in, library_folders, locate_in_library, next_to_the_program, CobolProject, FirstFolder};
-use cobaltite_core::data::{DialectUse, NodeName};
+use cobaltite_core::data::DialectUse;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
 use cobaltite_core::trees::Tree;
@@ -18,6 +18,7 @@ use cobaltite_core::{Data, Position, Replaced, Tag};
 use cobaltite_cobol::sources::ReplacingPhrase;
 use cobaltite_grammars::dialects::{as_directive, CopyRenaming, Dialect, Platform};
 
+use super::includes_in_comments::{include_in_comment, IncludeInComment};
 use super::places::Places;
 use super::replacing::{all_phrases_from, phrases_for_joining, refused_operand, PhrasesOf, RenameNames, Renaming};
 use super::statement::{self, Line};
@@ -343,27 +344,11 @@ impl CopyInclude {
                 let Some(replaced) = replaced(&statement) else { return false };
                 (statement, replaced)
             }
-            // A comment line, whose text from column 8 on is one token. The Language References have
-            // ++INCLUDE begin in column 8 (HRLHLHCOMP0I of Visual COBOL 11.0, HETE0En8QamYlmViTKEfDA of 12.0;
-            // lrcomp of Object COBOL 4.1 and Mainframe Express 2.5), the pages of PANVALET in area A or B
-            // (HRCDRHCDIR93, J4cMXaAKOg3eOwXUuYa1dg of 12.0; cyadir of Object COBOL 4.1): column 8 is
-            // taken, another column of the comment is refused.
-            Data::Token(t) if t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::PROGRAM_TEXT_AREA) && t.start().column() == 8 => {
+            // A comment line with ++INCLUDE.
+            Data::Token(t) => {
                 let t = t.clone();
-                let text = t.text();
-                let trimmed = text.trim_start();
-                let is_include = trimmed.strip_prefix("++INCLUDE").is_some_and(|r| r.starts_with([' ', '\t']));
-                if !is_include || w.panvalet != Some(2) || w.no_panvalet_in_comments {
-                    return false;
-                }
-                let include = Tree::new(Data::Start(NodeName::new("Directives", "include")));
-                include.add_child(Tree::new(Data::Token(t.clone())));
-                let mf = Tree::new(Data::Start(NodeName::new("Directives", "mf")));
-                mf.add_child(include.clone());
-                let directive = Tree::new(Data::Start(NodeName::new("Directives", "directive")));
-                directive.add_child(mf);
+                let Some(IncludeInComment { directive, include, column }) = include_in_comment(d, &w) else { return false };
                 *d = Data::Tree(directive);
-                let column = 8 + text.len() - trimmed.len();
                 if column != 8 {
                     self.problems.push(Problem::new(format!(
                         "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"

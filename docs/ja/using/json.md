@@ -69,7 +69,7 @@
 | `syntax` | `error` | ファイルを解析できなかったとき | 構文解析器のエラーと "Could not parse FILE" |
 | `syntax` | `warning` | いいえ | 構文解析器の警告 |
 | `dialect` | `error` | はい | `--strict` が見つけ、check が問題として数えるもの |
-| `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど |
+| `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど。`--preprocess` がないときは、読まなかった文があるファイルごとに 1 件（[コピーブック](copybooks.md#処理されなかった-copy-はプログラムを止める)） |
 | `problem` | `error` | はい | 確かな問題 |
 | `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
 | `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`） |
@@ -102,7 +102,7 @@
 | `check.syntax.warning` | 構文解析器の警告 |
 | `check.syntax.unparsable` | ファイルを解析できない |
 | `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
-| `check.preprocessing.problem` | 前処理の問題。copybook が見つからないなど |
+| `check.preprocessing.problem` | 前処理の問題。copybook が見つからない、`COPY`、`REPLACE`、`EXEC SQL INCLUDE` 文を読んでいないなど |
 | `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
 | `check.source.lone-cr` | 行を終えない CR で、同じ行のその後に文字があるもの |
 | `check.dialect.strict` | 方言にない構文（--strict） |

@@ -603,8 +603,11 @@ fn strict_warns_about_the_syntax_of_others() {
         let settings = cobaltite_api::ParserSettings { strict, dialect, preprocessing, directives_folder, ..Default::default() };
         let r = b.parse(&ParseRequest { path: path.clone(), settings }).unwrap();
         assert!(r.valid_input);
+        // Without preprocessing both parsers of the backend tell that REC was not read (HRLHLHCOMP02), here that of the desktop.
+        let is_not_read = |m: &&cobaltite_api::Message| m.text.contains("COPY REC. in line 6 was not read, so what it brings in is not known here");
+        assert_eq!(r.messages.iter().filter(is_not_read).count(), usize::from(!preprocessing), "{:?}", r.messages);
         let place = |m: &cobaltite_api::Message| (m.line.unwrap(), m.resource.as_ref().is_some_and(|r| r.ends_with("REC.cpy")));
-        r.messages.iter().map(place).collect::<Vec<_>>()
+        r.messages.iter().filter(|m| !is_not_read(m)).map(place).collect::<Vec<_>>()
     };
     assert_eq!(warnings(true, Dialect::Ibm, true), [(1, true), (7, false)]);
     assert_eq!(warnings(true, Dialect::Ibm, false), [(7, false)]);

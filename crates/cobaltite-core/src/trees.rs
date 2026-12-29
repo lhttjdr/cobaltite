@@ -568,6 +568,17 @@ fn index_of(i: usize) -> i32 {
     i32::try_from(i).expect("fewer children than i32::MAX")
 }
 
+/// Whether a node is a COPY statement whose text is not in the program, or a REPLACE which was not done. COPY RESOURCE
+/// of ACUCOBOL-GT brings no text into the program (p. 2-15 of its Reference Manual of 8.1.3), and REPLACE OFF alone
+/// changes nothing.
+pub fn is_left(node: &Tree) -> bool {
+    match node.name() {
+        Some("copyStatement") => !node.is_applied() && !node.has_child("copyResource"),
+        Some("replaceStatement") => !node.is_applied() && !node.has_child("off"),
+        _ => false,
+    }
+}
+
 /// The name and the value, with its quotes, in the `constant` node of `$SET CONSTANT`: `NAME "value"`, `NAME(1)` and
 /// `(NAME(1))` (HRCDRHCDIR24).
 pub fn constant_of_directive(node: &Rc<Tree>) -> Option<(Rc<Tree>, String)> {

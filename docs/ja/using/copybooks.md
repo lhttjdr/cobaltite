@@ -19,9 +19,70 @@
 | `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` は、コピーブックのパスや COBCPY では探さない | [フォルダーの付いた名前](#フォルダーの付いた名前) |
 | `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` に `"LOWER"` も `"UPPER"` もないか、別の値がある | [値を書く](#foldcopyname-を設定する) |
 | `… and … are both candidates …` または `it is … by one reading and … by the other …` | 2 つのファイルが当てはまり、Micro Focus がどちらを取るかをマニュアルが述べていない | プログラムに拡張子を書く、`COPYEXT` を短くする、または一方のファイルを除く |
-| `run` が `something is missing here: COPY …` と報告し、コピーブックについてのメッセージがない | コピーブックをまったく読んでいない | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
+| `run` が `something is missing here: COPY …` と報告し、コピーブックについてのメッセージがない | コピーブックをまったく読んでおらず、[それがないとプログラムは実行されない](#処理されなかった-copy-はプログラムを止める) | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
+| `run` が `something is missing here: COPY …` と報告し、その前にコピーブックについてのメッセージがある | コピーブックを探したが、使わなかった | コピーブックについてのメッセージに従って直す |
+| `check` が `… was not read, so what … in is not known here` と報告する | コピーブックをまったく読んでいないので、一部の結果が不確か | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
 
 プロジェクトで見つからないコピーブックをすべて一覧にするには、`cobaltite export --project . -o out` を実行し、`out/missing-copybooks.csv` を開きます。
+
+## 処理されなかった COPY はプログラムを止める
+
+**`COPY` の内容がプログラムにないとき、その `COPY` がどこにあっても、プログラムは実行されません**。どの方言でも、`run`、`compile`、`java`、`test` は何かを実行する前に拒否します。内容がなければ別のプログラムになるからです。下の例では、項目の `VALUE` がなくなります。処理されなかった `REPLACE` も同じです。
+
+**例。** `STATE.cbl` は、項目の `VALUE` をコピーブックに置いています。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-STATE PIC X(4) COPY "VAL.CPY".
+       PROCEDURE DIVISION.
+           DISPLAY ORDER-STATE.
+           GOBACK.
+```
+
+同じフォルダーの `VAL.CPY`：
+
+```cobol
+           VALUE "GOOD".
+```
+
+`--preprocess` がないとコピーブックは読まれず、プログラムは拒否されます。
+
+```
+cobaltite run --dialect MF STATE.cbl
+```
+
+```
+STATE.cbl:5:32: something is missing here: COPY "VAL.CPY". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+```
+
+付けると、プログラムは `GOOD` を表示します。
+
+```
+cobaltite run --dialect MF --preprocess STATE.cbl
+```
+
+**影響を受けるプログラム。** 次のプログラムは、これまで内容がないまま実行されていましたが、今は止まります。
+
+| プログラム | これまでの結果 | 対処 |
+| --- | --- | --- |
+| 上の例のように、データ記述項の句の後に `COPY` があり、`--preprocess` なし、または `expand = false` で実行するもの | `VALUE` や `OCCURS` など、コピーブックの内容がない項目 | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
+| 同じプログラムで `--preprocess` があるが、コピーブックが見つからない、自分自身を複写する、または拒否されるもの | 同じ結果と、コピーブックについてのメッセージ | そのメッセージに従って直す |
+| PROCEDURE DIVISION の文の外に `REPLACE` があり、`--preprocess` なしで実行するもの | `REPLACE` の前のままのテキスト | `--preprocess` を付ける。何も変えない `REPLACE` なら取り除く。`REPLACE OFF` だけではプログラムは止まらない |
+| `PANVALET"2"` で注釈行に `++INCLUDE` があり、`--preprocess` なしで実行するもの | そのファイルがないプログラム | `--preprocess` を付ける。ただの注釈なら `NOPANVALET-INCLUDES-IN-COMMENTS` を設定する |
+
+**`check` と `lint` は続行し、読まなかったものがあることをファイルごとに 1 回だけ報告します。** コピーブックによって変わりうる結果は、問題（problem）ではなく「不確か」（uncertain）になります。確かな問題が残らなければ終了状態は 0 です。`check --json --for` は、プログラムを実行できないので 1 で終わります。
+
+| このような `COPY` や `REPLACE` があるプログラムでの結果 | 報告のしかた |
+| --- | --- |
+| 記述項にその `COPY` がある項目の長さ | 報告しない |
+| 定義されていない名前 | 不確か：コピーブックにあるかもしれない |
+| レベル 01 のないレベル 05 など、記述項の順序の誤りが `COPY` の前にある | 問題、終了状態は 1 |
+| 同じ誤りが `COPY` の後にある | 不確か |
+| 集団項目の `PICTURE` や長さのない項目が、`COPY` の前または後にある | 不確か |
+| 一度も使われない項目（`DAT010`）など、プログラム全体が必要なもの | 報告しない |
 
 ## 大文字と小文字のどちらで探すか
 

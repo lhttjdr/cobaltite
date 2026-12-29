@@ -36,7 +36,7 @@ mf/dfl216	not supported: ENTRY with a calling convention, USING, or RE
 mf/dfl274	not supported: SK = K1 K2
 mf/dfl275	SK is not in all records of S1
 mf/dfl278	not supported: reading a file with LINAGE
-mf/dfl286	not supported: COPY "dfl286.cpy" REPLACING ==:V:== BY ==X==.
+mf/dfl286	something is missing here: COPY "dfl286.cpy" REPLACING ==:V:== BY ==X==.
 mf/dfl290	not supported: the records of F1 are longer than those of S1
 mf/dfl294	not supported: the records of F1 are longer than those of S1
 mf/dfl295	not supported: the records of F1 are longer than those of S1

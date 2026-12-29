@@ -18,7 +18,7 @@
 | 選んだ方言にない構文（`--strict`） | dialect | いいえ：方言のチェックが決める |
 | 失敗した COPY、REPLACE、指令 | preprocessing | いいえ |
 | 誤ったプログラム（`Certainty::Sure`）：未定義の名前、誤った型や長さ、引数の不一致 | problem | いいえ：常にエラーで、抑止できない |
-| Cobaltite が判断できないもの（`Certainty::Unsure`）：見つからない copybook、未対応の構文 | uncertain | いいえ：プログラムではなく Cobaltite についてのもの |
+| Cobaltite が判断できないもの（`Certainty::Unsure`）：見つからない、または読んでいない copybook（[コピーブック](copybooks.md#処理されなかった-copy-はプログラムを止める)）、未対応の構文 | uncertain | いいえ：プログラムではなく Cobaltite についてのもの |
 | コンパイルできるが何もしないもの（`Certainty::Remark`） | remark | はい：それぞれ下のルールのコードを持つ |
 
 したがって：

@@ -50,6 +50,7 @@ pub fn with_index_names(model: &Model) -> Option<Model> {
                 points_to: None,
                 copy_of: None,
                 incomplete: false,
+                lacks_clauses: false,
                 after_gap: false,
                 layout: None,
             };

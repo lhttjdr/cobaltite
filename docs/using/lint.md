@@ -22,7 +22,7 @@ What `check` reports keeps its kind and severity. Only what is legal but doubtfu
 | Syntax outside the chosen dialect (`--strict`) | dialect | no: the dialect checker decides |
 | COPY, REPLACE and directives which fail | preprocessing | no |
 | A program which is wrong (`Certainty::Sure`): undefined names, wrong types and lengths, argument mismatches | problem | no: always an error, never suppressed |
-| What Cobaltite cannot decide (`Certainty::Unsure`): a missing copybook, syntax not supported yet | uncertain | no: it is about Cobaltite, not the program |
+| What Cobaltite cannot decide (`Certainty::Unsure`): a missing copybook or one which was not read ([copybooks](copybooks.md#a-copy-which-is-not-done-stops-the-program)), syntax not supported yet | uncertain | no: it is about Cobaltite, not the program |
 | What compiles but does nothing (`Certainty::Remark`) | remark | yes: each gets a rule code below |
 
 So:

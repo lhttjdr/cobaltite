@@ -2649,10 +2649,14 @@ fn copybooks() {
     assert_eq!(shown("DISPLAY 'x' GOBACK\nCOPY EMPTY.\n."), "x\n");
     assert_eq!(shown("REPLACE ==SHOW== BY ==DISPLAY==.\nSHOW 'x'.\nREPLACE OFF.\nDISPLAY 'y'."), "x\ny\n");
 
-    let refused = |text: &str| Err(vec![format!("not supported: {text}")]);
-    assert_eq!(lowered("COPY MISSING.\nSTOP RUN.", true).map(|_| ()), refused("COPY MISSING."));
-    assert_eq!(lowered("COPY SHOWS.\nSTOP RUN.", false).map(|_| ()), refused("COPY SHOWS."));
-    assert_eq!(lowered("REPLACE OFF.\nSTOP RUN.", false).map(|_| ()), refused("REPLACE OFF."));
+    // One which is left in the text is something missing (HRLHLHCOMP02, HRLHLHCOMP03); REPLACE OFF alone changes nothing.
+    let missing = |text: &str| Err(vec![format!("something is missing here: {text}")]);
+    let not_read = "(its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)";
+    let not_done = "(it was not done: that needs --preprocess, or a project without expand = false)";
+    assert_eq!(lowered("COPY MISSING.\nSTOP RUN.", true).map(|_| ()), missing(&format!("COPY MISSING. {not_read}")));
+    assert_eq!(lowered("COPY SHOWS.\nSTOP RUN.", false).map(|_| ()), missing(&format!("COPY SHOWS. {not_read}")));
+    assert_eq!(lowered("REPLACE ==A== BY ==B==.\nSTOP RUN.", false).map(|_| ()), missing(&format!("REPLACE ==A== BY ==B==. {not_done}")));
+    assert_eq!(lowered("REPLACE OFF.\nSTOP RUN.", false).map(|_| ()), Err(vec!["not supported: REPLACE OFF.".to_string()]));
     std::fs::remove_dir_all(&folder).unwrap();
 }
 

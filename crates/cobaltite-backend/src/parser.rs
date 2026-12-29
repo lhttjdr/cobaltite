@@ -381,7 +381,12 @@ impl Parser for GrammarParser {
         if let Some(read) = &opts.read {
             source_bytes.add(Some(path), read.codes.clone());
         }
-        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, preprocessing: Vec::new(), told, loc, source_bytes }
+        // As `CobolParser` tells them without preprocessing.
+        let not_read = tree.as_ref().filter(|_| !opts.executing).and_then(cobaltite_parser::preprocessing::statements_not_read);
+        let preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
+        let mut warnings = warnings;
+        warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
+        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }
     }
 }
 

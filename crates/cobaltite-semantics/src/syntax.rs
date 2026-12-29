@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{is_left, Tree};
 use cobaltite_rules::unspecified::{registry, Decision};
 
 pub(crate) fn counts(t: &TokenRef) -> bool {
@@ -408,6 +408,23 @@ pub(crate) fn says(node: &Tree, word: &str) -> bool {
 /// its Reference Manual of 8.1.3).
 pub fn is_copied(copy: &Tree) -> bool {
     copy.is_applied() || copy.has_child("copyResource")
+}
+
+/// The COPY and REPLACE statements in a node which were left in the text ([`is_left`]), in their order, but not those of a
+/// unit in it, which are its own, nor those in a sentence, which the statements around them refuse.
+pub(crate) fn left_below(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    fn walk(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+        for c in node.children() {
+            if is_left(&c) {
+                out.push(c.clone());
+            } else if !is_unit(&c) && !c.is_node_named("sentence") {
+                walk(&c, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(node, &mut out);
+    out
 }
 
 /// Text which the grammar skipped without giving it a node.

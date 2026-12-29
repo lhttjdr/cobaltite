@@ -31,7 +31,7 @@ fn quoted() -> Vec<Vec<String>> {
     let of = |page: &str| -> Vec<Vec<String>> {
         let page = page.replace('\r', "");
         let table = page.split("\n\n").find(|p| p.contains("| `Missing copybook")).unwrap();
-        let first = |row: &str| row.split(" | ").next().unwrap().split('`').skip(1).step_by(2).filter(|q| *q != "run").map(String::from).collect();
+        let first = |row: &str| row.split(" | ").next().unwrap().split('`').skip(1).step_by(2).filter(|q| !matches!(*q, "run" | "check")).map(String::from).collect();
         table.lines().skip(2).map(first).collect()
     };
     let [english, chinese, japanese] = PAGES.map(of);
@@ -79,9 +79,16 @@ impl Folder {
     fn tells(&self, command: &str, message: &str) {
         let (code, out, errors) = self.command("", &command.replace(" check ", " run "));
         assert!(code != Some(0) && out.is_empty(), "{command}: {code:?} {out} {errors}");
+        self.has((code, out, errors), code, message);
+    }
+
+    /// What a command gave has this exit status and this message.
+    #[track_caller]
+    fn has(&self, (code, out, errors): (Option<i32>, String, String), status: Option<i32>, message: &str) {
+        assert_eq!(code, status, "{out}{errors}");
         let mut rest = errors.as_str();
         for piece in message.split('…').map(str::trim).filter(|p| !p.is_empty()) {
-            rest = rest.split_once(piece).unwrap_or_else(|| panic!("{command}: {piece}: {errors}")).1;
+            rest = rest.split_once(piece).unwrap_or_else(|| panic!("{piece}: {errors}")).1;
         }
     }
 }
@@ -257,7 +264,7 @@ fn extensions_and_the_complete_project_hrcdrhcdir27() {
 #[test]
 fn the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d() {
     let rows = quoted();
-    assert_eq!(rows.len(), 8, "{rows:?}");
+    assert_eq!(rows.len(), 10, "{rows:?}");
     let f = project("messages");
     let copy = |statement: &str| f.write("src/PROG.cbl", &program(&format!("           COPY {statement}.\n")));
     let alone = "cobaltite check --dialect MF --rules unix.toml --preprocess -I copy src/PROG.cbl";
@@ -290,7 +297,14 @@ fn the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d() {
     f.tells(&alone.replace("--dialect MF --rules unix.toml", "--dialect MF:SX-2.2 --rules MF").replace("-I copy", "-I copy --cobcpy other"), &rows[6][1]);
 
     copy("\"custrec\"");
-    f.tells(&alone.replace("--preprocess ", ""), &rows[7][0]);
+    let not_read = alone.replace("--preprocess ", "");
+    f.tells(&not_read, &rows[7][0]);
+    let (_, _, errors) = f.command("", &not_read.replace(" check ", " run "));
+    assert!(!errors.contains("preprocessing: "), "{errors}");
+    f.has(f.command("", &not_read), Some(0), &rows[9][0]);
+    copy("nowhere");
+    f.tells(alone, &format!("preprocessing: Missing copybook nowhere … {}", rows[8][0]));
+    copy("\"custrec\"");
 
     f.write("cobaltite.toml", &settings(""));
     copy("custrec");
@@ -302,4 +316,82 @@ fn the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d() {
     assert_eq!(code, Some(0), "{errors}");
     let missing = std::fs::read_to_string(f.0.join("out/missing-copybooks.csv")).unwrap();
     assert!(missing.lines().count() == 2 && missing.to_lowercase().contains("custrec"), "{missing}");
+}
+
+/// The program of the guide whose copybook has the VALUE of an item (HRLHLHCOMP02): refused without `--preprocess`, with the message
+/// quoted, by every command which runs programs, and `GOOD` with it. Then the other programs of its two tables: who is affected, with
+/// each remedy, and what `check` and `lint` tell.
+#[test]
+fn a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcdir93() {
+    let f = Folder::new("left");
+    let state = with("ORDER-STATE PIC X(4) COPY");
+    f.write("STATE.cbl", &state);
+    f.write("VAL.CPY", &with("           VALUE \"GOOD\"."));
+    let commands: Vec<String> = examples().into_iter().filter(|e| e.starts_with("cobaltite run ")).map(|c| c.trim().to_string()).collect();
+    let [refused, runs] = &commands[..] else { panic!("{commands:?}") };
+    let message = with("STATE.cbl:5:32: something is missing here");
+    for command in [refused.clone(), refused.replace(" run ", " compile ") + " -o made", refused.replace(" run ", " java ") + " -o made"] {
+        let (code, out, errors) = f.command("", &command);
+        assert!(code == Some(1) && out.is_empty() && errors == message, "{command}: {code:?} {out}{errors}");
+    }
+    let good = |command: &str, shown: &str| {
+        let (code, out, errors) = f.command("", command);
+        assert!(code == Some(0) && out.trim() == shown, "{command}: {code:?} {out}{errors}");
+    };
+    good(runs, "GOOD");
+    // In a project: `expand = false`, and without it.
+    f.write("cobaltite.toml", "[project]\nsources = [\".\"]\n\n[source]\ndialect = \"mf\"\n\n[copybooks]\nexpand = false\n");
+    let project = "cobaltite run --project . STATE.cbl";
+    f.tells(project, message.trim());
+    f.write("cobaltite.toml", "[project]\nsources = [\".\"]\n\n[source]\ndialect = \"mf\"\n");
+    good(project, "GOOD");
+    f.remove("cobaltite.toml");
+
+    // The copybook is missing, copies itself, or is refused.
+    for (copy, why) in [("\"NO.CPY\"", "Missing copybook"), ("\"SELF.CPY\"", "Recursive inclusion of copybook"), ("\"VAL.CPY\" REPLACING ==== BY ==A==", "not supported: COPY")] {
+        f.write("SELF.CPY", "           VALUE \"GOOD\" COPY \"SELF.CPY\".\n");
+        f.write("STATE.cbl", &state.replace("\"VAL.CPY\"", copy));
+        f.tells(runs, &format!("preprocessing: {why} … something is missing here: COPY"));
+    }
+
+    // REPLACE, and REPLACE OFF alone.
+    let replacing = |statement: &str| state.replace("       01 ORDER", &format!("           {statement}\n       01 ORDER")).replace("COPY \"VAL.CPY\"", "VALUE \"GOOD\"");
+    f.write("STATE.cbl", &replacing("REPLACE ==GOOD-X== BY ==X==."));
+    f.tells(refused, "something is missing here: REPLACE ==GOOD-X== BY ==X==.");
+    good(runs, "GOOD");
+    f.write("STATE.cbl", &replacing("REPLACE OFF."));
+    good(refused, "GOOD");
+
+    // ++INCLUDE in a comment line.
+    f.write("STATE.cbl", &replacing("").replace("           \n", "      *++INCLUDE MORE\n"));
+    f.write("MORE.cpy", "       01 MORE PIC X.\n");
+    let with_directives = |command: &str, given: &str| command.replace("--dialect MF", &format!("--dialect MF --directives {given}"));
+    f.tells(&with_directives(refused, "PANVALET(2)"), "not supported: ++INCLUDE MORE");
+    good(&with_directives(runs, "PANVALET(2)"), "GOOD");
+    good(&with_directives(refused, "PANVALET(2),NOPANVALET-INCLUDES-IN-COMMENTS"), "GOOD");
+
+    // The table of `check` and `lint`: what is told, or `None`, and the exit status.
+    let program = |data: &str, name: &str| state.replace("       01 ORDER-STATE PIC X(4) COPY \"VAL.CPY\".\n", data).replace("ORDER-STATE", name);
+    let copy = "       01 A PIC X COPY \"VAL.CPY\".\n";
+    let (wrong, group) = ("           05 B PIC X.\n", "       01 G PIC X.\n           05 B PIC X.\n");
+    for command in ["check", "lint"] {
+        let given = refused.replace(" run ", &format!(" {command} "));
+        let told = |source: String, status: i32, text: Option<&str>, not: &str| {
+            f.write("STATE.cbl", &source);
+            let (code, out, errors) = f.command("", &given);
+            let all = out + &errors;
+            assert!(code == Some(status) && text.is_none_or(|t| all.contains(t)) && !all.contains(not) && all.matches("not known here").count() == 1, "{given}: {code:?}\n{source}{all}");
+        };
+        told(program("       01 A COPY \"VAL.CPY\".\n", "A"), 0, None, "the length of A");
+        told(program(copy, "NOPE"), 0, Some("uncertain: NOPE is not defined"), "problem: ");
+        told(program(&format!("{wrong}{copy}"), "A"), 1, Some("problem: level 05 item without a level 01 item"), "uncertain: level");
+        told(program(&format!("{copy}       77 C PIC X.\n{wrong}"), "A"), 0, Some("uncertain: level 05 item without a level 01 item"), "problem: ");
+        for data in [format!("{copy}{group}"), format!("{group}{copy}")] {
+            told(program(&data, "A"), 0, Some("uncertain: G cannot have a PICTURE clause"), "problem: ");
+        }
+        told(program(&format!("{copy}       01 UNUSED PIC X.\n"), "A"), 0, None, "DAT010");
+    }
+    f.write("STATE.cbl", &state);
+    let (code, _, _) = f.command("", &refused.replace(" run ", " check --json --for run "));
+    assert_eq!(code, Some(1));
 }

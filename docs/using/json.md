@@ -73,7 +73,7 @@ How the kinds map to severities:
 | `syntax` | `error` | yes, when the file could not be parsed | the parser's errors, and "Could not parse FILE" |
 | `syntax` | `warning` | no | the parser's warnings |
 | `dialect` | `error` | yes | what `--strict` finds which check counts as problems |
-| `preprocessing` | `warning` | no | the preprocessor's problems, such as a missing copybook |
+| `preprocessing` | `warning` | no | the preprocessor's problems, such as a missing copybook; without `--preprocess`, one for a file with statements which were not read ([copybooks](copybooks.md#a-copy-which-is-not-done-stops-the-program)) |
 | `problem` | `error` | yes | a certain problem |
 | `not-executable` | `error` | yes | what cannot be executed, compiled or translated: from `run`, and from `check` with `--for` |
 | `not-executable` | `warning` | no | what ends a run only if it gets there: from `check` with `--for run` or `compile` (`run.program.shared-name`) |
@@ -108,7 +108,7 @@ not by the text.
 | `check.syntax.warning` | a warning of the parser |
 | `check.syntax.unparsable` | the file could not be parsed |
 | `check.syntax.skipped` | a clause which the grammar does not know, and skips |
-| `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook |
+| `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook, or `COPY`, `REPLACE` and `EXEC SQL INCLUDE` statements which were not read |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
 | `check.source.lone-cr` | a CR which ends no line, with text after it on its line |
 | `check.dialect.strict` | syntax which the dialect does not have (--strict) |

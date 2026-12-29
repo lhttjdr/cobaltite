@@ -125,7 +125,10 @@ fn tokens_tree_outline_and_metrics() {
     let r = parse(&b, &cobol85("SM401M.CBL"), &ParserSettings::default());
     check_consistency(&r);
     assert_eq!(r.name, "SM401M.CBL");
-    assert!(r.messages.is_empty(), "{:?}", r.messages);
+    // Without preprocessing its COPY is not done, which is all there is to tell (HRLHLHCOMP02).
+    let [not_read] = &r.messages[..] else { panic!("{:?}", r.messages) };
+    assert_eq!(not_read.severity, Severity::Warning);
+    assert!(not_read.text.starts_with("COPY KSM41 REPLACING \"PIG\" BY \"HORSE\". in line 25 was not read, so what it brings in is not known here"), "{not_read:?}");
     assert_eq!((r.metrics.loc, r.metrics.sloc, r.metrics.cloc), (33, 24, 8));
 
     let tree = r.tree.as_ref().unwrap();
@@ -454,7 +457,8 @@ fn batch_parsing_with_custom_columns() {
             &CancelFlag::new(),
         )
         .unwrap();
-    assert_eq!((summary.total, summary.ok, summary.errors), (3, 2, 1));
+    // The warning is that the COPY of SM401M is not done without preprocessing.
+    assert_eq!((summary.total, summary.ok, summary.warnings, summary.errors), (3, 1, 1, 1));
     let sm = rows.iter().find(|r| r.name == "SM401M.CBL").unwrap();
     assert_eq!(sm.custom, vec![Some("SM401M".to_string()), Some("3".to_string())]);
     assert_eq!(sm.metrics.tokens, 66);

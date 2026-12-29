@@ -69,7 +69,7 @@
 | `syntax` | `error` | 文件无法解析时计入 | 解析器的错误，以及 "Could not parse FILE" |
 | `syntax` | `warning` | 否 | 解析器的警告 |
 | `dialect` | `error` | 是 | `--strict` 发现的、check 算作问题的内容 |
-| `preprocessing` | `warning` | 否 | 预处理的问题，例如找不到 copybook |
+| `preprocessing` | `warning` | 否 | 预处理的问题，例如找不到 copybook；没有 `--preprocess` 时，每个含有未读取语句的文件报告一条（[副本](copybooks.md#没有完成的-copy-会让程序停下)） |
 | `problem` | `error` | 是 | 确定的问题 |
 | `not-executable` | `error` | 是 | 不能执行、编译或翻译的内容：由 `run` 给出，`check` 在有 `--for` 时也给出 |
 | `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`） |
@@ -102,7 +102,7 @@
 | `check.syntax.warning` | 解析器的警告 |
 | `check.syntax.unparsable` | 文件无法解析 |
 | `check.syntax.skipped` | 语法不认识、被跳过的子句 |
-| `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook |
+| `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook，或者没有读取 `COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 语句 |
 | `check.encoding.bytes` | 源程序、copybook 或成员中不是其编码字符的字节 |
 | `check.source.lone-cr` | 不结束行的 CR，其后同一行还有文字 |
 | `check.dialect.strict` | 方言没有的语法（--strict） |

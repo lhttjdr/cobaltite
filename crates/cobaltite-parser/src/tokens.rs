@@ -16,7 +16,7 @@ use cobaltite_grammars::dialects::Dialect;
 use cobaltite_grammars::tokens::directive_parser;
 
 use crate::bad_bytes::SharedCodes;
-use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
+use crate::preprocessing::{CopyInclude, IncludesInComments, Replace, SqlInclude};
 
 /// Builds the token source for COBOL text (`CobolTokens.getNewSource`):
 ///
@@ -34,7 +34,7 @@ use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 /// of words which are continued on the next line.)
 ///
 /// The bracketed stages are only there when the project preprocesses the
-/// file. `file` is used for copybook lookup and as the resource name of
+/// file; without it Micro Focus has `IncludesInComments` in the place of the first two. `file` is used for copybook lookup and as the resource name of
 /// positions (its canonical path, as in Java); `None` gives positions
 /// without a resource. `grammars` must hold the grammars of
 /// [`cobaltite_grammars::build_grammars`].
@@ -133,6 +133,11 @@ pub fn cobol_tokens_with_codes(
     let joins_literals = dialect.is_some_and(|d| d.joins_closed_literals());
     let words_of_micro_focus = dialect.is_some_and(|d| d.has_text_words_of_micro_focus());
     if !preprocessing {
+        // [MF] ++INCLUDE in a comment line, which is not done here, so that the program is refused. The formatter leaves comments as they are.
+        let comments: Box<dyn Source> = match dialect.filter(|d| !reading.as_written && d.follows_directives_in_source()) {
+            Some(d) => Box::new(IncludesInComments::new(comments, d)),
+            None => comments,
+        };
         return words(Box::new(ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments))))).joining_closed_literals(joins_literals)));
     }
 

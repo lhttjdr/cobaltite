@@ -338,6 +338,7 @@ fn program(
     p.names_of_files(before);
     p.external_names_differ();
     p.record_areas(unit);
+    p.left_in_text();
     p
 }
 
@@ -378,6 +379,16 @@ fn pictures(settings: &Settings) -> PictureSettings {
 }
 
 impl Program {
+    /// The COPY and REPLACE statements left in the text which nothing above came to, as in an FD, a report or a screen, so
+    /// that no place of the grammar is forgotten. After all others, as `gaps` tells what is certain by its order.
+    fn left_in_text(&mut self) {
+        for left in left_below(&self.node) {
+            if !self.gaps.iter().any(|g| Rc::ptr_eq(g, &left)) {
+                self.gaps.push(left);
+            }
+        }
+    }
+
     /// The records of a file share their storage ([MF] HRLHLHPDFB02), and those of the files in one SAME RECORD AREA clause
     /// too (HRLHLHPDF20A). SAME AREA without RECORD is about the space of the files, not of the records.
     fn record_areas(&mut self, unit: &Rc<Tree>) {
@@ -554,6 +565,7 @@ impl Program {
                 points_to: None,
                 copy_of: None,
                 incomplete: false,
+                lacks_clauses: false,
                 after_gap: false,
                 layout: None,
             };
@@ -571,8 +583,7 @@ impl Program {
         }
         for c in node.children() {
             match c.name().unwrap_or_default() {
-                "copyStatement" if is_copied(&c) => {}
-                "copyStatement" => self.gaps.push(c.clone()),
+                "copyStatement" | "replaceStatement" => self.gaps.extend(is_left(&c).then(|| c.clone())),
                 _ if is_skipped_text(&c) => self.gaps.push(c.clone()),
                 "decimalIsComma" => self.pictures.decimal_point_is_comma = true,
                 "numericSignIs" => {
@@ -844,6 +855,7 @@ fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
             points_to: None,
             copy_of: None,
             incomplete: false,
+            lacks_clauses: false,
             after_gap: false,
             layout: None,
         };
@@ -1232,7 +1244,10 @@ impl DataBuilder<'_> {
                 // [MF] An XD of the XML syntax describes its file as an FD does, with the records after it
                 // (HRLHLHXMLS02); they are not records of the file of an FD before it.
                 "fdFileDescriptionEntry" | "sdFileDescriptionEntry" | "xdFileDescriptionEntry" => self.file_description(&c),
-                "dataDescriptionEntry" => self.entry(&c),
+                "dataDescriptionEntry" => {
+                    self.entry(&c);
+                    self.gaps_of_entry(&c);
+                }
                 "constantEntry" => self.constant(&c),
                 "communicationDescriptionEntry" => {
                     for n in all_below(&c, "cdName") {
@@ -1256,8 +1271,11 @@ impl DataBuilder<'_> {
                         self.p.other(&n, "screen item");
                     }
                 }
-                "copyStatement" if is_copied(&c) => {}
-                "copyStatement" => self.gap(&c),
+                "copyStatement" | "replaceStatement" => {
+                    if is_left(&c) {
+                        self.gap(&c);
+                    }
+                }
                 _ if is_skipped_text(&c) => self.gap(&c),
                 "execSQLStatement" => {
                     if says(&c, "SQLCA") || says(&c, "SQLDA") {
@@ -1353,6 +1371,7 @@ impl DataBuilder<'_> {
                 points_to: None,
                 copy_of: None,
                 incomplete: false,
+                lacks_clauses: false,
                 after_gap: false,
                 layout: None,
             };
@@ -1399,6 +1418,19 @@ impl DataBuilder<'_> {
             self.p.items[i].incomplete = true;
         }
         self.after_gap = true;
+    }
+
+    /// A COPY behind the clauses of an entry which was not done. The entry itself was looked at before, so that what is
+    /// wrong in it is certain. The copybook can have more clauses for its item, and more entries.
+    fn gaps_of_entry(&mut self, entry: &Rc<Tree>) {
+        let left = left_below(entry);
+        if left.is_empty() {
+            return;
+        }
+        for item in self.p.items.iter_mut().filter(|i| Rc::ptr_eq(&i.node, entry)) {
+            (item.incomplete, item.lacks_clauses) = (true, true);
+        }
+        left.iter().for_each(|c| self.gap(c));
     }
 
     fn file_description(&mut self, node: &Rc<Tree>) {
@@ -1887,6 +1919,7 @@ impl DataBuilder<'_> {
         // Not for SAME AS.
         to.external |= from.external && from.node.has_child("typedefClause");
         to.incomplete |= from.incomplete;
+        to.lacks_clauses |= from.lacks_clauses;
 
         for item in items {
             if let Some(name) = item.name.clone() {
@@ -2082,6 +2115,7 @@ impl DataBuilder<'_> {
             points_to: None,
             copy_of: None,
             incomplete: false,
+            lacks_clauses: false,
             after_gap: false,
             layout: None,
         };
@@ -2344,6 +2378,7 @@ impl DataBuilder<'_> {
             points_to: None,
             copy_of: None,
             incomplete: false,
+            lacks_clauses: false,
             after_gap: std::mem::take(&mut self.after_gap) && parent.is_some(),
             layout: None,
         }

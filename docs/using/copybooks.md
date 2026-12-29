@@ -17,9 +17,70 @@ Related: [where copybooks are looked for, by dialect, with the evidence](../dial
 | `only … is there, which is not taken: a name with a folder is looked for only in that folder …` | `COPY "sub/custrec.cpy"` is not looked for in the copybook paths or COBCPY | [A name with a folder](#a-name-with-a-folder) |
 | `not supported: the option FOLDCOPYNAME, as it needs a value, …` | `FOLDCOPYNAME` without `"LOWER"` or `"UPPER"`, or with another value | [Write the value](#set-foldcopyname) |
 | `… and … are both candidates …` or `it is … by one reading and … by the other …` | Two files fit, and the manuals do not tell which one Micro Focus takes | Write the extension in the program, shorten `COPYEXT`, or remove one of the files |
-| `something is missing here: COPY …` from `run`, and no message about the copybook | Copybooks are not read at all | Give `--preprocess`; in a project remove `expand = false` |
+| `something is missing here: COPY …` from `run`, and no message about the copybook | Copybooks are not read at all, and [the program does not run without them](#a-copy-which-is-not-done-stops-the-program) | Give `--preprocess`; in a project remove `expand = false` |
+| `something is missing here: COPY …` from `run`, behind a message about the copybook | The copybook was looked for and not taken | Correct what the message about the copybook says |
+| `… was not read, so what … in is not known here` from `check` | Copybooks are not read at all, so some findings are uncertain | Give `--preprocess`; in a project remove `expand = false` |
 
 To list all copybooks of a project which are not found, run `cobaltite export --project . -o out` and open `out/missing-copybooks.csv`.
+
+## A COPY which is not done stops the program
+
+**A program with a `COPY` whose text is not there does not run, wherever the `COPY` stands**: `run`, `compile`, `java` and `test` refuse it before anything is executed, in every dialect. It would be another program: here the item without its `VALUE`. The same holds for a `REPLACE` which was not done.
+
+**Example.** `STATE.cbl` has the `VALUE` of an item in a copybook:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STATE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-STATE PIC X(4) COPY "VAL.CPY".
+       PROCEDURE DIVISION.
+           DISPLAY ORDER-STATE.
+           GOBACK.
+```
+
+`VAL.CPY`, next to it:
+
+```cobol
+           VALUE "GOOD".
+```
+
+Without `--preprocess` copybooks are not read, and the program is refused:
+
+```
+cobaltite run --dialect MF STATE.cbl
+```
+
+```
+STATE.cbl:5:32: something is missing here: COPY "VAL.CPY". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+```
+
+With it, the program shows `GOOD`:
+
+```
+cobaltite run --dialect MF --preprocess STATE.cbl
+```
+
+**Who is affected.** These programs ran without the text and now stop:
+
+| Program | It gave | What to do |
+| --- | --- | --- |
+| `COPY` behind a clause of a data description entry, as above, run without `--preprocess` or with `expand = false` | the item without what the copybook has, such as its `VALUE` or `OCCURS` | give `--preprocess`; in a project remove `expand = false` |
+| the same with `--preprocess`, where the copybook is not found, copies itself or is refused | the same, with a message about the copybook | what that message says |
+| `REPLACE` outside the sentences of the PROCEDURE DIVISION, run without `--preprocess` | the text as it was before `REPLACE` | give `--preprocess`, or take the `REPLACE` out where it changes nothing. `REPLACE OFF` alone does not stop a program |
+| `++INCLUDE` in a comment line with `PANVALET"2"`, run without `--preprocess` | the program without the file | give `--preprocess`, or set `NOPANVALET-INCLUDES-IN-COMMENTS` where it is only a comment |
+
+**`check` and `lint` go on, and tell once for each file that something was not read.** What the copybook could change is then uncertain and not a problem. With no certain problem left the exit status is 0; `check --json --for` ends with 1, as the program cannot run.
+
+| Finding, in a program with such a `COPY` or `REPLACE` | Told as |
+| --- | --- |
+| the length of the item with the `COPY` in its entry | not told |
+| a name which is not defined | uncertain: it may be in the copybook |
+| a mistake in the order of the entries, such as a level 05 without a level 01, before the `COPY` | problem, exit status 1 |
+| the same behind the `COPY` | uncertain |
+| a `PICTURE` of a group, or an item without a length, before or behind the `COPY` | uncertain |
+| an item which is never used (`DAT010`), and others which need the whole program | not told |
 
 ## Which letters are looked for
 
