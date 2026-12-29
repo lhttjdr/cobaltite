@@ -973,7 +973,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`connect_reset_with_changes_through_odbc_usq058`（crates/cobaltite-interp/tests/sql、PostgreSQL を使う。両レベル、行がコミットされていないこと、行のない UPDATE のあとの RESET はこの点でないこと）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ059`：OpenESQL の SQLCODE -19701 または -19702 のあとの SQLERRMC のテキスト。ページはそれぞれに 2 つのテキスト、"NULL connection name" または "Connection name not found"、"Connection name not found" または "Attempt to close non-existent connection" を示し（hqm1742952528237）、どちらがいつ来るかは書いていません。SQLERRM、SQLERRML、SQLERRMC を読むプログラムがここに来ます。SQLCA 全体を転記するか渡すだけのプログラムは続行し、コピーの中でそのテキストを参照するところで止まります（[SQLCA 全体](using/input/sql.md#sqlca-全体)）。
+`USQ059`：OpenESQL の SQLCODE -19701 または -19702 のあとの SQLERRMC のテキスト。ページはそれぞれに 2 つのテキスト、"NULL connection name" または "Connection name not found"、"Connection name not found" または "Attempt to close non-existent connection" を示し（hqm1742952528237）、どちらがいつ来るかは書いていません。プログラムは、その後で SQLERRM、SQLERRML、SQLERRMC を参照するところでこの点に来て終わります。SQLCA のコピーの中で参照しても同じです。それまでは続行します（[SQLCA 全体](using/input/sql.md#sqlca-全体)）。
 
 - `measured`：Micro Focus（スコープ `MF`）には測ってよい情報源がないので、拒否します。
 - `unguaranteed`：値 `by-statement`。接続のない文は "NULL connection name"、接続のない CONNECT RESET と DISCONNECT は "Attempt to close non-existent connection" です。
@@ -1032,7 +1032,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`scrollable_cursors_through_odbc_wyi1742952484157`（crates/cobaltite-interp/tests/sql、PostgreSQL で、`SCROLL` を既定、`measured`、`unguaranteed` で）、`scroll_and_optimistic_options_through_odbc_vrs1742952484075`（crates/cobaltite-description、両方の選択）、`option_of_the_driver_of_openesql_vrs1742952484075`（crates/cobaltite-rules）。
 - 検索の記録は [evidence.md](evidence/sql.md#openesql-cursor-options-t0539) にあります。
 
-`USQ076`：Pro*COBOL のプログラムが SQLERRD(5)（解析エラーのオフセット）を参照し、その値をガイドが決めていない場合です。ガイドはオフセットを "the SQL statement" の中で数え、解析エラーのない文の後は 0 とします（Programmer's Guide 19、8.3.3.4 "Parse Error Offset"、p. 8-7 と 8-8）。これで決まるところでは Cobaltite が SQLERRD(5) を設定し、次の 3 つの場合にこの点を判断します。拒否のときは、その文の後の SQLERRD(5) は不明です。プログラムは続行し、それを参照するところで終わります。SQLCA 全体のコピーの中で参照する場合も同じです。コンパイルしたプログラムはそれを区別できないため、SQLERRD(5) を参照するなら、その文で終わります。SQLCA を転記するか渡すだけなら続行します（[SQLCA 全体](using/input/sql.md#sqlca-全体)）。3 つの場合：
+`USQ076`：Pro*COBOL のプログラムが SQLERRD(5)（解析エラーのオフセット）を参照し、その値をガイドが決めていない場合です。ガイドはオフセットを "the SQL statement" の中で数え、解析エラーのない文の後は 0 とします（Programmer's Guide 19、8.3.3.4 "Parse Error Offset"、p. 8-7 と 8-8）。これで決まるところでは Cobaltite が SQLERRD(5) を設定し、次の 3 つの場合にこの点を判断します。拒否のときは、その文の後の SQLERRD(5) は不明です。プログラムは続行し、それを参照するところで終わります。SQLCA 全体のコピーの中で参照する場合も同じです。`run`、コンパイルしたプログラム、Java で同じです（[SQLCA 全体](using/input/sql.md#sqlca-全体)）。3 つの場合：
 
 - Oracle が解析するとガイドが書いていない文："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2、8-20）と、`USQ028` のその他の文（CLOSE、DESCRIBE、LOB の文など）。そのとき Oracle または SQLLIB が SQLERRD(5) を設定するかは分かりません。
 - データベースが、プログラムにある文そのものではない別のテキストでオフセットを返す解析エラー。たとえばホスト変数がバインド変数として送られた場合です。プリコンパイラが Oracle に送るテキストはどのガイドにもなく、ODPI-C のオフセットはクライアントが送ったテキストのバイトで数えます。
@@ -1042,7 +1042,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - この点に当たらないもの：SQLERRD(5) を参照しないプログラム。値が分かるところでは設定し、それ以外はそのままにします。応答では、`parse-offset` のないエラーは SQLERRD(5) を参照するプログラムを拒否します（[SQL](using/input/sql.md)）。
 - テスト：`sqlerrd5_parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-interp/tests/sql/cases.rs、Java ランタイムも実行：`parse-offset` のある応答とない応答、FETCH、CLOSE、COMMIT をデフォルトのレベル、`measured`、`unguaranteed` で、OPEN、書き込みだけ、MODE=ORACLE と ANSI、参照するところでの終了）、`sqlerrd5_through_the_sqlca_8_3_3_4_usq076`（同じファイル：MOVE SQLCA の後にコピーを参照。Java は未対応で、MOVE で終わります）、`parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`parse_error_offset_in_sqlerrd5_8_3_3_4`（apps/cobaltite-cli/tests/oracle.rs、データベースで `run` と Java：静的な DELETE と EXECUTE IMMEDIATE の ORA-00942、バインド変数のある DELETE（その後に SQLERRD(5) を参照すると拒否）、CONNECT と COMMIT）、`parse_error_offset_without_offset_8_3_3_4_usq076`（同じファイル：ホスト表の INSERT と PL/SQL インタープリターが実行するブロック、つまりオフセットのないエラーを、デフォルトのレベル、`measured`、`unguaranteed` で）。
 - 拒否された文の後、ファイルの文はそのファイルの記憶域だけを使います。OPEN、WRITE、CLOSE は続行し、プログラムは SQLERRD(5) を読む所で終わります。WRITE ... ADVANCING SQLERRD(5) LINES でも同じです。`USQ035` の後も同じです（`file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076`、crates/cobaltite-interp/tests/sql/cases.rs。Java ランタイムも実行します）。そのバイトを RELATIVE KEY、RECORD VARYING DEPENDING ON の項目、ASSIGN TO DYNAMIC の項目として使うと、それを読むファイルの文でプログラムが終わります（`file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076`、同じファイル）。ほかのファイルの文、READ、REWRITE、DELETE、START、SORT、RELEASE、RETURN と報告書の行も続行します（`file_statements_go_on_while_a_parameter_is_not_known`、同じファイル）。
-- EXEC SQL INCLUDE SQLCA だけでは SQLERRD(5) の参照になりません。それだけのコンパイル済みプログラムは続行し、SQLERRD(5) を参照するものはデフォルトのレベルと `measured` でその文で止まります（`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`、apps/cobaltite-cli/tests/compile.rs）。
+- EXEC SQL INCLUDE SQLCA だけでは SQLERRD(5) の参照になりません。それだけのプログラムは続行し、SQLERRD(5) を参照するものはデフォルトのレベルと `measured` でそこで終わります。コンパイルしたものも同じです（`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`、apps/cobaltite-cli/tests/compile.rs）。
 - Java では、Java ランタイムが別のテキストで送った文（ラップするブロック、バイトで送るバインド変数、LONG 列のある問合せ）のエラーの後、プログラムが SQLERRD(5) を参照すると "not supported in Java yet" で拒否します。
 - 調査記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
@@ -1142,7 +1142,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 - `USQ081`：切り詰めたテキストやバイナリ値の標識変数（The SQLCA Data Structure、Visual COBOL 12.0 の iaf1742952518103、11.0 の GUID-54084BF1）。
 - `USQ082`：ASCII でなく切り詰めるテキスト。文字がまるごと収まらないことがあります。
-- `USQ083`：そのような切り詰めの後の `SQLERRMC`。メッセージはドライバーのものですが（fne1742952527671）、値を切り詰めたのはドライバーではなく Cobaltite です。
+- `USQ083`：そのような切り詰めの後の `SQLERRMC`。メッセージはドライバーのものですが（fne1742952527671）、値を切り詰めたのはドライバーではなく Cobaltite です。プログラムはそのテキストを参照するところで終わります。
 - `USQ084`：ほかの SQLCODE や警告と重なる切り詰め。2 行の `SELECT INTO` の +1、`21000`、`SQLWARN4` などです。
 - `USQ085` と `USQ086`：ホスト テーブルへの `SELECT INTO` が、処理する要素より多い行、または少ないが 0 でない行を見つけるもの（SELECT INTO、HRDBRHESQL0T）。
 - `USQ087`：ホスト テーブルの要素のあるセットでのドライバーのエラー。それより前のセットは実行済みです（`PARAMARRAY`、HRDBRHSQLO0V）。エラーはドライバーがそのセットを実行して初めて出るためです。

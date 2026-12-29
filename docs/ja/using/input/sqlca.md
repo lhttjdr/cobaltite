@@ -20,7 +20,7 @@ ORACA=YES では、各文の後に ORACA が埋められます（8-17 から 8-2
 - ORASTXTC には `CALL "SQLGLS"` が返すバイトが最大 70 入り、ORASTXTL はテキスト全体のバイト数です（19, 8.4.5.8, 8-22：「At most, the first 70 characters of text are saved」、入る先は Figure 8-3 の PIC X(70)）。
   - したがって、エンコーディングで二つのコードを持つ文字はソースのコードを保ち、テキストは文字の前で切られます。インタープリタ、コンパイル済みプログラム、Java で同じです。
   - そのバイトが分からないとき、または NLS_LANG の文字セットにない文字があるときは、SQLGLS のように拒否せず、フィールドが不明になります：文は実行され、それを読むプログラムが止まります。そのような文字が 70 バイトより後にあるときは ORASTXTL だけが不明です。それらを含む ORASTXT と ORACA 全体も不明です（テスト `oraca_groups_with_orastxtc_not_known_8_22`）。Java もそこで止まりますが、グループではなくフィールドの名前を示します（Java は未対応）。
-  - テスト：`orastxtc_holds_the_bytes_which_sqlgls_gives_8_22` と `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、tests/compile/sql-oracle-orastxtc-sjis.cbl（cobaltite-cli、コンパイルしても `run` と同じ）、`oraca_text_not_known_stops_a_compiled_program_8_22`（cobaltite-cli tests/compile.rs：コンパイル済みプログラムはその文で止まります）。
+  - テスト：`orastxtc_holds_the_bytes_which_sqlgls_gives_8_22` と `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22`（cobaltite-interp tests/sql/cases.rs、Java でも実行）、tests/compile/sql-oracle-orastxtc-sjis.cbl（cobaltite-cli、コンパイルしても `run` と同じ）、`oraca_text_not_known_stops_a_compiled_program_8_22`（cobaltite-cli tests/compile.rs：コンパイル済みプログラムは続行し、参照するところで終わります）。
 - CONNECT、FETCH、COMMIT、ROLLBACK は Pro\*COBOL が解析するので、テキストは保存されません（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN と、そのほか Oracle に送られる文は保存します。方法 2 と 3 のサンプルは、EXECUTE や OPEN が失敗した後に準備した文のテキストを表示します（9-11 から 9-17）。CLOSE、DESCRIBE などについては Oracle が解析するかどうかをマニュアルが述べていないので、その後のテキストのフィールドは不明になります。
 - ORASFNMC はソースファイルの名前（フォルダーなし）で最大 70 バイト、ORASFNML は格納したバイト数です（19, 8.4.5.9, 8-23：「At most, the first 70 characters are stored」）。ORASLNR は `EXEC SQL` が始まる行です（マニュアルでは「at (or near)」、8-20）。
   - バイトは名前のソースのエンコーディングでのバイトで、リテラルと同じく、文字の前で切ります。SQLLIB が ORACA を埋めるときに名前を持つのは Pro\*COBOL が生成したプログラムだけなので、NLS_LANG は関係しません。どのバイトかはガイドに書かれていません。インタプリタ、コンパイルしたプログラム、Java は同じです。
@@ -30,7 +30,7 @@ ORACA=YES では、各文の後に ORACA が埋められます（8-17 から 8-2
 - ORACCHF、ORADBGF、ORAHCHF は SQLLIB に自己検査をさせるだけなので、ここでは何もしません。
 - ORACAID と ORACABC はプログラムの値のままです。SQLLIB がいつ設定するかをマニュアルが述べていないためです。
 
-コンパイルしたプログラムではバイトを不明と印せないので、そこでこれらのフィールドを読むプログラムは、そのフィールドが不明になるところで理由を示して止まります。
+値が不明なフィールドの扱いは、`run`、コンパイルしたプログラム、Java で同じです。文の後も続行し、そのフィールドを参照するところで、理由を示して終わります（[SQLCA 全体](sql.md#sqlca-全体)）。
 
 ## 警告と切り詰めたテキスト
 

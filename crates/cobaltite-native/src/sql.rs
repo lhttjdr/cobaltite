@@ -191,8 +191,8 @@ impl Memory for Storage<'_> {
     }
 
     fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
-        // Only what `cobaltite_ir::unknown::can_arise` tells is followed by the code, so that it could not tell
-        // the program which looks at the place.
+        // Host variables: the code follows only what `cobaltite_ir::unknown::can_arise` tells, and could not tell the program
+        // which looks at one.
         Err(Wrong::Text(format!("not supported in a compiled program: {} would not be known, as it comes from {why}", self.name(p))))
     }
 
@@ -299,10 +299,8 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
     let outcome = [SqlOutcome::NotFound, SqlOutcome::Error, SqlOutcome::Warning][outcome as usize];
     match ctx.described.as_ref().map(|d| d.sql.ended_if_known(outcome)) {
         Some(Ok(ended)) => ended,
-        // No compiled program reaches this: how a statement ended is not known only where an answer is known in part, which
-        // a compiled program refuses, and after GET DIAGNOSTICS of OpenESQL where the statement before it met a condition,
-        // which needs a connection through ODBC, for which this crate has no driver.
-        Some(Err(why)) => ctx.fail(&format!("internal error: {why}")),
+        // WHENEVER SQLWARNING after a block which gave a longer text than its host variable holds.
+        Some(Err(why)) => ctx.fail(&why),
         None => false,
     }
 }

@@ -178,18 +178,18 @@ declare void @cbl_perform(ptr, i32, i32, i32)
 declare void @cbl_perform_again(ptr, i32, i32, i32)
 declare i32 @cbl_return(ptr, i32, i32)
 declare zeroext i1 @cbl_string_start(ptr, i1 zeroext, i64, i32, ptr, i64, i32)
-declare zeroext i1 @cbl_string_item(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, ptr, i64)
+declare zeroext i1 @cbl_string_item(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, ptr, i64, i32)
 declare void @cbl_string_pointer(ptr, i32, ptr, i64, i32)
-declare zeroext i1 @cbl_unstring_start(ptr, i1 zeroext, ptr, i64, i32, ptr, i64, i32)
+declare zeroext i1 @cbl_unstring_start(ptr, i1 zeroext, ptr, i64, i32, ptr, i64, i32, i32)
 declare void @cbl_unstring_delimiter(ptr, i32, i32, ptr, i64, i1 zeroext)
 declare zeroext i1 @cbl_unstring_more(ptr)
 declare void @cbl_unstring_field(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_unstring_end(ptr)
 declare void @cbl_unstring_count(ptr, i32, i32, ptr, i64, i32)
-declare void @cbl_inspect_start(ptr, i32, ptr, i64)
+declare void @cbl_inspect_start(ptr, i32, ptr, i64, i32)
 declare void @cbl_inspect_operand(ptr, i32, i32, i32, ptr, i64)
 declare void @cbl_inspect_phrase(ptr, i32)
-declare void @cbl_inspect_search(ptr, i32)
+declare void @cbl_inspect_search(ptr, i32, i1 zeroext)
 declare void @cbl_inspect_tallied(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_inspect_put(ptr, i1 zeroext, i32, ptr, i64, i32)
 declare zeroext i1 @cbl_switch(ptr, i32)
@@ -1881,7 +1881,8 @@ impl<'a> Gen<'a> {
     fn operation_as_is(&mut self, operation: &Operation) {
         let program = self.program;
         self.check_known_in(operation);
-        let moves_not_known = self.follows_not_known && cobaltite_ir::unknown::moved(operation, &self.programs[program]).is_some();
+        // MOVE of an item, or of a function which moves the characters of its argument.
+        let moves_not_known = self.follows_not_known && !cobaltite_ir::unknown::moved_on(operation, &self.programs[program]).is_empty();
         match operation {
             Operation::Move { from, to } => {
                 let (tag, id, ptr, len, name) = self.source(from);
@@ -1891,7 +1892,10 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_move_rewrites(ptr %ctx, i1 {fixed})"));
                 let carries = self.carry_take(from, to, &ptr, &len);
                 if moves_not_known {
-                    self.line(format!("call void @cbl_not_known_take(ptr %ctx, ptr {ptr}, i64 {len})"));
+                    self.line(match from {
+                        Operand::Function(_) => format!("call void @cbl_not_known_take_result(ptr %ctx, i32 {id})"),
+                        _ => format!("call void @cbl_not_known_take(ptr %ctx, ptr {ptr}, i64 {len})"),
+                    });
                 }
                 for t in to {
                     let a = self.place(t);
@@ -1906,8 +1910,8 @@ impl<'a> Gen<'a> {
                         self.carry_put(t, &a.ptr, &a.len);
                     }
                     if moves_not_known {
-                        let is_count = matches!(from, Operand::Item(p) if cobaltite_ir::unknown::moves_count(&self.programs[program], p, t));
-                        self.line(format!("call void @cbl_not_known_put(ptr %ctx, ptr {}, i64 {}, i1 {is_count})", a.ptr, a.len));
+                        let is_number = matches!(from, Operand::Item(p) if cobaltite_ir::unknown::moves_number(&self.programs[program], p, t));
+                        self.line(format!("call void @cbl_not_known_put(ptr %ctx, ptr {}, i64 {}, i1 {is_number})", a.ptr, a.len));
                     }
                 }
             }
@@ -2144,7 +2148,7 @@ impl<'a> Gen<'a> {
                 for (phrase, _) in phrases {
                     self.inspect_phrase(phrase);
                 }
-                self.line(format!("call void @cbl_inspect_search(ptr %ctx, i32 {program})"));
+                self.line(format!("call void @cbl_inspect_search(ptr %ctx, i32 {program}, i1 false)"));
                 for (n, (_, counter)) in phrases.iter().enumerate() {
                     let c = self.counter(Some(counter));
                     self.line(format!("call void @cbl_inspect_tallied(ptr %ctx, i32 {n}, {c})"));
@@ -2156,7 +2160,7 @@ impl<'a> Gen<'a> {
                     self.inspect_phrase(phrase);
                     self.inspect_operand(4, by);
                 }
-                self.line(format!("call void @cbl_inspect_search(ptr %ctx, i32 {program})"));
+                self.line(format!("call void @cbl_inspect_search(ptr %ctx, i32 {program}, i1 true)"));
                 let c = self.counter(Some(item));
                 self.line(format!("call void @cbl_inspect_put(ptr %ctx, i1 false, {c})"));
             }
@@ -2501,6 +2505,10 @@ impl<'a> Gen<'a> {
                 return self.call("i32", "cbl_as_stored", &format!("ptr %ctx, i32 {kind}, ptr {}, i64 {}", a.ptr, a.len));
             }
             _ => {
+                if let Some(p) = cobaltite_ir::unknown::moved_by_function(f).filter(|_| self.follows_not_known) {
+                    let (a, name) = (self.place(p), self.text(&p.name));
+                    self.line(format!("call void @cbl_not_known_argument(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+                }
                 self.line("call void @cbl_call_begin(ptr %ctx)");
                 let mut inner = None;
                 if f.function == TextFunction::ShownNumber {
@@ -2689,12 +2697,12 @@ impl<'a> Gen<'a> {
         self.line(format!("br i1 {go}, label %{body}, label %{end}"));
         self.start(&body);
         for (item, delimiter) in items {
-            let item = self.operand(item);
+            let (tag, id, ptr, len, name) = self.source(item);
             let delimiter = match delimiter {
                 Some(d) => self.operand(d),
                 None => format!("i32 {}, i32 0, ptr null, i64 0", NONE as i32),
             };
-            let fits = self.call("i1", "cbl_string_item", &format!("ptr %ctx, {item}, {delimiter}, ptr {}, i64 {}", a.ptr, a.len));
+            let fits = self.call("i1", "cbl_string_item", &format!("ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, {delimiter}, ptr {}, i64 {}, i32 {name}", a.ptr, a.len));
             let next = self.label();
             self.line(format!("br i1 {fits}, label %{next}, label %{last}"));
             self.start(&next);
@@ -2713,7 +2721,8 @@ impl<'a> Gen<'a> {
         let a = self.place(from);
         let national = from.kind.is_wide();
         let p = self.counter(pointer);
-        let go = self.call("i1", "cbl_unstring_start", &format!("ptr %ctx, i1 {national}, ptr {}, i64 {}, {p}", a.ptr, a.len));
+        let name = self.text(&from.name);
+        let go = self.call("i1", "cbl_unstring_start", &format!("ptr %ctx, i1 {national}, ptr {}, i64 {}, {p}, i32 {name}", a.ptr, a.len));
         let (body, last, end) = (self.label(), self.label(), self.label());
         self.line(format!("br i1 {go}, label %{body}, label %{end}"));
         self.start(&body);
@@ -2748,8 +2757,8 @@ impl<'a> Gen<'a> {
 
     fn inspect_start(&mut self, item: &Place) {
         let a = self.place(item);
-        let kind = self.t.kind(&item.kind);
-        self.line(format!("call void @cbl_inspect_start(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+        let (kind, name) = (self.t.kind(&item.kind), self.text(&item.name));
+        self.line(format!("call void @cbl_inspect_start(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
     }
 
     /// See `cbl_inspect_operand`.

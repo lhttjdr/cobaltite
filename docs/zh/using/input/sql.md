@@ -88,10 +88,11 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 
 整体移动 SQLCA（`MOVE SQLCA TO SAVED`）或把它传给另一个程序（`CALL "ERR" USING SQLCA`）的程序会继续执行，即使某条语句之后其中有字段的值未知。只有在查看该字段的地方才停止。
 
-- 在 run 和 Java 中，该字段的字节带有标记，副本和得到 SQLCA 的程序中也一样。查看它们会结束程序："S-ROWS is used, but what is in it is not known, as it comes from ..."。
-- 编译后的程序对 Pro*COBOL 的 `SQLERRD(3)` 同样加标记。其他字段不加标记：它继续执行，该字段保持语句之前的内容。
+- 在 `run`、编译后的程序和 Java 中，该字段的字节都带有标记，副本和得到 SQLCA 的程序中也一样。查看它们会结束程序："S-ROWS is used, but what is in it is not known, as it comes from ..."。
+- 移动 SQLCA 或 ORACA 中的数字字段本身（`MOVE SQLERRD(5) TO WHERE-AT`）不算查看：程序在查看目标数据项的地方结束。`STRING`、`UNSTRING`、`INSPECT` 以及 `TRIM`、`UPPER-CASE`、`LOWER-CASE`、`REVERSE` 也把未知的字符原样传下去，只有在必须比较这样的字符，或要把它变成数字时才算查看。在 Java 中，程序就在这些语句和函数处结束。
+- 动态语句的文本中含有这样的字符时，编译后的程序在该语句处结束。`run` 和 Java 继续执行，该语句做了什么则是未知的。
+- COMPUTE 等算术语句存入的结果是已知的。发生 ON SIZE ERROR 时数据项保持原样：原来未知的，仍然未知。
 - 以存储区的任何名称使用该字段，以及以其他方式使用 SQLCA（如 `DISPLAY SQLCA` 或 `IF SQLCA = ...`），都算查看。`INITIALIZE SQLCA` 和 `LENGTH OF SQLCA` 不算。
-- 编译后的程序自己在任何地方查看其他字段之一时，在该 SQL 语句处就停止，不会走到复制。
 - 屏幕的 DISPLAY 和 ACCEPT、EXEC CICS、EXEC DLI、INVOKE，以及用于 JSON、XML 和消息的语句，只有在它们读取的数据项含有带标记的字节时才结束程序，如 `EXEC CICS RETURN ... COMMAREA(SQLCA)`。使用其他数据项时继续执行。Java 对 INVOKE、JSON 和 XML 的处理相同；其余语句它不翻译。
 - LINK 和 XCTL 把 COMMAREA 的标记交给它们启动的程序。对于 INVOKE，每个实参都必须已知，方法只写入的实参也一样：请先给它赋值。
 - CICS 任务以 RETURN 或 GOBACK 结束时，如果还有待启动的 START，则 CWA 和用 LOAD 加 HOLD 装入的内容不能含有带标记的字节，因为下一个任务会得到它们的副本，即使它从不查看。运行以 "the CWA is used, but what is in it is not known, as it comes from ..." 或 "what LOAD loaded of TABLE1 is used, ..." 结束。请在任务结束前给那里的字段赋值，如 `MOVE 0 TO CWA-ROWS`。
@@ -108,8 +109,60 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 | Pro*COBOL | `SQLERRMC`、`SQLERRML` | 手册没有给出文本的那些版本的 ORA-01405（`USQ017`） |
 | Pro*COBOL | `SQLERRD(5)` | `USQ076` 的各种情况 |
 | Pro*COBOL | `SQLSTATE`、`SQLWARN` | [块给出更长的文本](#块给出的文本) |
-| 经 ODBC 的 OpenESQL | `SQLSTATE` | OpenESQL 自身的错误，如 -19701（hqm1742952528237） |
+| 经 ODBC 的 OpenESQL | `SQLSTATE` | OpenESQL 自身的错误，如 -19701（hqm1742952528237），以及动态语句丢弃了行之后的 +1（ezh1742952515167） |
 | 经 ODBC 的 OpenESQL | `SQLERRMC`、`SQLERRML` | -19701 和 -19702（`USQ059`），以及值被截断（`USQ083`） |
+
+**编译后的程序。** 它们与 `run` 在同一处结束。对 `SQLERRD(3)` 以外的字段，没有这条规则的版本做法不同：
+
+| 编译后的程序 | 这样的版本 | 现在 |
+| --- | --- | --- |
+| 写有该字段，但没有执行到查看处 | 在 SQL 语句处停止 | 继续执行 |
+| 查看该字段 | 在 SQL 语句处停止 | 在查看处结束，之前显示的内容保留 |
+| 在 SQLCA 的副本中，或在得到 SQLCA 的程序中查看该字段 | 用该字段在语句之前的内容继续执行 | 在查看处结束 |
+
+对经 ODBC 的 OpenESQL，前两行也适用于 `run`，涉及 `SQLSTATE` 和 `SQLERRMC`。查看其中之一的程序现在是在语句执行之后才结束。这对更改数据并返回行的动态语句有影响，例如对 `INSERT ... RETURNING` 执行 `EXECUTE IMMEDIATE`：它以 SQLCODE +1 结束，而 +1 没有对应的 SQLSTATE。使用 AUTOCOMMIT 时，程序在查看处结束时更改已经提交；不使用时，因为运行失败，更改会回滚。
+
+- 动态语句之后先查看 SQLCODE，为 +1 时不要查看 SQLSTATE。这样写会继续执行：
+
+```cobol
+           EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC
+           IF SQLCODE = 1
+               DISPLAY "ROWS DISCARDED"
+           ELSE
+               DISPLAY "SQLSTATE " SQLSTATE
+           END-IF
+```
+
+- 如果程序必须在更改之前停止，请使用指令 `SQL(TESTSQLSTATE)`：语句在驱动程序执行之前就被拒绝。使用它时 `WHENEVER` 依据 SQLSTATE（[指令](openesql.md)）。
+
+测试：`dynamic_sql_through_odbc_jmt1742952515913`。
+
+对表中最后一种情况，只在该字段的值已知时查看它，或按下文给出使其已知的内容。以下是使用 Pro\*COBOL 的 SQLCA 副本的例子：
+
+```cobol
+       01 SAVED-SQLCA.
+           05 FILLER PIC X(112).
+           05 SAVED-OFFSET PIC S9(9) COMP-5.
+           05 FILLER PIC X(20).
+```
+
+```cobol
+           EXEC SQL COMMIT END-EXEC
+           IF SQLCODE NOT = 0
+               DISPLAY "FAILED AT " SQLERRD(5)
+           END-IF
+           MOVE SQLCA TO SAVED-SQLCA
+           DISPLAY "COMMITTED"
+           DISPLAY "OFFSET " SAVED-OFFSET
+```
+
+COMMIT 没有出错时不进入 `IF`，所以程序继续执行，显示 `COMMITTED`，在最后一个 DISPLAY 处结束：
+
+```text
+SAVED-OFFSET is used, but what is in it is not known, as it comes from not supported: the program looks at SQLERRD(5) after COMMIT
+```
+
+没有这条规则的版本在 COMMIT 处停止，因为程序写有 `SQLERRD(5)`；如果没有这个 `IF`，则显示 COMMIT 之前留下的偏移。去掉最后一个 DISPLAY，程序现在会运行到结束。要保留它，请用 `--unspecified USQ076=unguaranteed` 接受该点：显示 0。
 
 **哪些程序受影响。** `check`、`run`、`compile` 和 `java` 对每个这样的程序给出一次警告，位置是第一个移动或 CALL："the SQLCA goes as a whole to a copy or to another program. ..."。其 ID 为 `check.sql.sqlca-not-filled`（[json.md](../json.md#id)）。它针对含有 `SQLCODE` 且名为 `SQLCA`、或还含有 SQLCA 其他字段的组，不针对程序自己的只含 `SQLCODE` 的记录。警告说明处理办法，并写明上面的字段，以及从不填写的字段；副本中的后者是程序自己放入的内容：
 
@@ -123,7 +176,7 @@ HiRDB 还没有这个警告，因为 Cobaltite 在那里不填写哪些字段尚
 
 **处理办法。** 如果只向副本查询 `SQLCODE` 和总是已知的内容，则无需处理。否则在描述的应答中给出 `sqlstate`、`row-count` 和 `parse-offset`，并为每个可能得到 NULL 的宿主变量加上指示变量。
 
-测试：`the_sqlca_as_a_whole_goes_on_until_a_look_8_9`、`the_sqlca_of_the_program_which_calls_8_9`、`the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`、`the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`、`the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5`、`fields_of_the_sqlca_by_other_names_of_their_storage`、`json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`、`invoke_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`screens_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076`、`copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql.rs`）、`the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`（`apps/cobaltite-cli/tests/compile.rs`）、`a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5`（`apps/cobaltite-cli/tests/json.rs`）。
+测试：`the_sqlca_as_a_whole_goes_on_until_a_look_8_9`、`the_sqlca_of_the_program_which_calls_8_9`、`the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`、`the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`、`the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5`、`fields_of_the_sqlca_by_other_names_of_their_storage`、`json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`、`invoke_after_sqlerrd5_not_known_8_3_3_4_usq076`、`characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`screens_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076`、`copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql.rs`）、`the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`、`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`、`fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20`、`characters_not_known_move_on_in_a_compiled_program_8_9_usq118`、`arithmetic_with_a_number_not_known_in_a_compiled_program_8_3_3_4_usq076`、`a_message_not_known_in_a_compiled_program_8_9_usq017`（`apps/cobaltite-cli/tests/compile.rs`）、`a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5`（`apps/cobaltite-cli/tests/json.rs`）、`the_example_of_the_sqlca_as_a_whole_8_3_3_4_usq076`（`apps/cobaltite-cli/tests/guide_sqlerrd.rs`）、`characters_not_known_end_a_java_program_at_the_statement_8_3_3_4_usq076`（`crates/cobaltite-java/tests/sql.rs`）。
 
 ## 出错之后的 SQLERRD(3)
 
@@ -410,7 +463,7 @@ PL/SQL 块或 CALL 给 VARCHAR 或 `PICX=VARCHAR2` 的 `PIC X` 的文本比它�
 **哪些程序需要处理。** 对列的截断，SQLWARN 和 SQLSTATE 01004 会报告；对这种截断，没有手册说明是否报告。在这样的块之后查看它们的程序会停止，消息中写明宿主变量：
 
 - 消息为："a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it"。
-- run 和 Java 在查看它们的位置停止。编译后的程序只要在任何位置写有其中之一，就在块本身停止，即使那条语句从不执行。
+- `run`、编译后的程序和 Java 都在查看它们的位置停止。只在不会执行到的语句中写有它们的程序会继续执行。
 - 用其存储的任何名字查看都算：SQLWARN0 至 SQLWARN7，SQLSTATE 或 SQLWARN 之下的数据项或条件名（88 层），以及用 REDEFINES 重定义它们的数据项。只移动或传递[整个 SQLCA](#整个-sqlca) 的程序会继续执行，编译后也一样。
 - 这种停止没有代码，因此 `--unspecified` 不改变它。
 - 涉及的程序：读取 SQLWARN 或 SQLSTATE，使用带动作的 WHENEVER SQLWARNING，或让 ORACA 在警告时保存语句文本（ORASTXTF 为 2）。

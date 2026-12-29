@@ -10,8 +10,9 @@
 use std::ops::Range;
 
 use cobaltite_rules::unspecified::Policy;
+use cobaltite_runtime::calls::TextFunction;
 use cobaltite_runtime::undefined::{Marks, Taken};
-use cobaltite_runtime::unknown::Unknown;
+use cobaltite_runtime::unknown::{self, Unknown};
 
 use crate::Ctx;
 
@@ -33,7 +34,33 @@ pub(crate) struct Undefined {
     /// What is not known after a statement of SQL.
     unknown: Unknown,
     /// What is not known of the bytes which the MOVE being executed takes, see [`cbl_not_known_take`].
-    moved: Vec<(Range<usize>, String)>,
+    moved: NotKnown,
+    /// What is not known of the argument of the function which is called next, and then of what it gave, by its index in
+    /// `Ctx::results`, see [`cbl_not_known_argument`].
+    argument: Option<Argument>,
+    results: Vec<(u32, NotKnown)>,
+    /// The item which UNSTRING or INSPECT looks at, if something of it is not known.
+    looked_at: Option<LookedAt>,
+}
+
+/// Parts of an item or a text from its start, which are not known, each with why.
+type NotKnown = Vec<(Range<usize>, String)>;
+
+struct Argument {
+    bytes: Vec<u8>,
+    taken: NotKnown,
+    name: u32,
+}
+
+/// The item of an UNSTRING or INSPECT of which something is not known.
+struct LookedAt {
+    range: Range<usize>,
+    name: u32,
+    /// Which of its characters are not known, and why the first is not.
+    positions: Vec<bool>,
+    why: String,
+    /// INSPECT REPLACING: what the phrases find is the same whatever those are, so that what they put is known.
+    all_found: bool,
 }
 
 impl Undefined {
@@ -55,12 +82,17 @@ impl Undefined {
         }
     }
 
-    /// What is put there is not undefined any more.
+    /// What is put there is not undefined any more, and known.
     pub(crate) fn defines(&mut self, ptr: *const u8, len: u64) {
+        self.is_defined(ptr, len);
+        self.knows(ptr, len);
+    }
+
+    /// What is there is not undefined any more; whether it is known stays as it was.
+    pub(crate) fn is_defined(&mut self, ptr: *const u8, len: u64) {
         if !self.marks.is_empty() {
             self.marks.defines(ptr as usize..ptr as usize + len as usize);
         }
-        self.knows(ptr, len);
     }
 
     /// What is put there is known.
@@ -71,6 +103,48 @@ impl Undefined {
     /// What is there is not known, for this reason.
     pub(crate) fn not_known(&mut self, range: Range<usize>, why: &str) {
         self.unknown.mark(range, why);
+    }
+
+    /// What was put there has these parts which are not known, and the rest is known.
+    pub(crate) fn puts(&mut self, ptr: *const u8, len: u64, taken: &[(Range<usize>, String)]) {
+        self.unknown.put(taken, ptr as usize..ptr as usize + len as usize);
+    }
+
+    /// What is not known of an item which moves its characters on.
+    pub(crate) fn taken(&self, ptr: *const u8, len: u64) -> Vec<(Range<usize>, String)> {
+        match self.unknown.is_empty() {
+            true => Vec::new(),
+            false => self.unknown.taken(&(ptr as usize..ptr as usize + len as usize)),
+        }
+    }
+
+    /// What is not known of what a function gave.
+    pub(crate) fn of_result(&self, id: u32) -> Vec<(Range<usize>, String)> {
+        self.results.iter().find(|(i, _)| *i == id).map(|(_, taken)| taken.clone()).unwrap_or_default()
+    }
+
+    /// A function was not done, so what [`cbl_not_known_argument`] took is of no other one.
+    pub(crate) fn gives_nothing(&mut self) {
+        self.argument = None;
+    }
+
+    /// Before the operations which follow: the results of functions are gone.
+    pub(crate) fn forgets_results(&mut self) {
+        self.results.clear();
+    }
+
+    /// UNSTRING or INSPECT starts to look at the item `name`.
+    pub(crate) fn looks_at(&mut self, ptr: *const u8, len: u64, name: u32) {
+        self.looked_at = None;
+        if self.unknown.is_empty() {
+            return;
+        }
+        let range = ptr as usize..ptr as usize + len as usize;
+        let within = self.unknown.within(&range);
+        if let Some((_, why)) = within.first() {
+            let positions = unknown::positions(&within, range.len());
+            self.looked_at = Some(LookedAt { positions, why: why.to_string(), range: range.clone(), name, all_found: false });
+        }
     }
 
     /// Bytes which the runtime reads as `name`: they must be known.
@@ -249,8 +323,87 @@ pub unsafe extern "C" fn cbl_not_known_take(ctx: *mut Ctx, ptr: *const u8, len: 
     u.moved = u.unknown.taken(&(ptr as usize..ptr as usize + len as usize));
 }
 
+/// The same before a MOVE of what a function gave, which moves the characters of its argument on.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_not_known_take_result(ctx: *mut Ctx, id: u32) {
+    let u = &mut (*ctx).undefined;
+    u.moved = u.of_result(id);
+}
+
+/// Before the call of a function which moves the characters of its argument on (`cobaltite_ir::unknown::moved_by_function`):
+/// that is the item `name` at `ptr`, `len` long.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_not_known_argument(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
+    let u = &mut (*ctx).undefined;
+    let taken = u.taken(ptr, len);
+    u.argument = (!taken.is_empty()).then(|| Argument { bytes: crate::bytes(ptr, len).to_vec(), taken, name });
+}
+
+impl Ctx {
+    /// After a function gave `id`: what is not known of it, if [`cbl_not_known_argument`] was called before.
+    pub(crate) fn gave(&mut self, function: TextFunction, id: u32) {
+        let Some(Argument { bytes, taken, name }) = self.undefined.argument.take() else { return };
+        match unknown::of_function(function, &bytes, taken, self.text(name)) {
+            Ok(taken) => self.undefined.results.push((id, taken)),
+            Err(text) => self.fail(&text),
+        }
+    }
+
+    /// Ends the program where what it does with the item of [`Undefined::looks_at`] depends on what is not known of it, as
+    /// `is_known` tells for these characters.
+    pub(crate) fn has_to_know(&mut self, is_known: impl FnOnce(&Ctx, &[bool]) -> bool) {
+        let Some(l) = &self.undefined.looked_at else { return };
+        if !is_known(self, &l.positions) {
+            let text = unknown::text(self.text(l.name), &l.why);
+            self.fail(&text);
+        }
+    }
+
+    /// INSPECT REPLACING: what the phrases find has to be the same whatever the characters are which are not known; then what
+    /// they put is known. If each character is replaced by what it is, those which are not known stay so, and only where the
+    /// phrases look has to be known.
+    pub(crate) fn has_to_find(&mut self, by_phrase: bool) {
+        let found = match (&self.undefined.looked_at, &self.inspecting) {
+            (Some(l), Some(i)) => i.finds_the_same(&l.positions, by_phrase),
+            _ => return,
+        };
+        if !found {
+            self.has_to_know(|ctx, positions| {
+                let i = ctx.inspecting.as_ref().expect("INSPECT started");
+                i.replaces_by_position() && i.regions_are_known(positions)
+            });
+        }
+        if let Some(l) = &mut self.undefined.looked_at {
+            l.all_found = found;
+        }
+    }
+
+    /// After INSPECT REPLACING put these characters.
+    pub(crate) fn replaced(&mut self, replaced: &[Range<usize>]) {
+        if let Some(l) = self.undefined.looked_at.take().filter(|l| l.all_found) {
+            for r in replaced {
+                self.undefined.unknown.knows(l.range.start + r.start..l.range.start + r.end);
+            }
+        }
+    }
+
+    /// After UNSTRING put `piece` of its item into the field at `ptr`, `len` long, which is characters if `is_text`: what is
+    /// not known moves on, but not into a number.
+    pub(crate) fn unstrung(&mut self, piece: Option<Range<usize>>, ptr: *const u8, len: u64, is_text: bool) {
+        let taken = match (&self.undefined.looked_at, piece) {
+            (Some(l), Some(p)) => self.undefined.unknown.taken(&(l.range.start + p.start..l.range.start + p.end)),
+            _ => Vec::new(),
+        };
+        if let (Some((_, why)), Some(l), false) = (taken.first(), &self.undefined.looked_at, is_text) {
+            let text = unknown::text(self.text(l.name), why);
+            self.fail(&text);
+        }
+        self.undefined.puts(ptr, len, &taken);
+    }
+}
+
 /// After that MOVE put them into the item at `ptr`, `len` long: what was not known is not known there either.
-/// With `whole` it is another form of SQLERRD(3) (`cobaltite_ir::unknown::moves_count`), of which nothing is known.
+/// With `whole` it is another form of a number of the SQLCA (`cobaltite_ir::unknown::moves_number`), of which nothing is known.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_not_known_put(ctx: *mut Ctx, ptr: *const u8, len: u64, whole: bool) {
     let u = &mut (*ctx).undefined;

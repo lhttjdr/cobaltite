@@ -48,11 +48,11 @@ With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement
 SQLSTATE 22002 (14-30, 7-4, 7-7). SQLERRMC then has the text of ORA-01405 in the Oracle Database Error Messages
 of the release of `pro-cobol`: `ORA-01405: fetched column value is NULL` for 8.0.5 to 19 (8.0.5, 15-112; 19,
 72-58; the manuals of 10.1 to 11.2 do not have it, and those before and after them agree), `ORA-01405: The
-fetched column returned a NULL value.` for 26 (its page of error help). With 1.8, 20, 21 and 23 a program which
-uses SQLERRM is refused then: there is no such manual of 1.8, 20 and 23 here, and that of 21 (72-59) does not
-agree with its page of error help for 21c. A program which uses SQLERRD is refused as well, as SQLERRD(3) is
-undefined after a statement which failed, and for host tables the manual does not tell whether the row with the
-NULL counts (8-9).
+fetched column returned a NULL value.` for 26 (its page of error help). With 1.8, 20, 21 and 23 the
+text is not known then, and a program ends where it looks at SQLERRM: there is no such manual of 1.8, 20 and 23
+here, and that of 21 (72-59) does not agree with its page of error help for 21c. SQLERRD(3) is not known either:
+it is undefined after a statement which failed, and for host tables the manual does not tell whether the row with
+the NULL counts (8-9).
 
 Options which only change the listing, the messages, the generated code or how fast the program runs do nothing. The other options of chapter 14 are decided one by one in the table below, each refusal with its reason and page, as are values which the manual does not allow together.
 

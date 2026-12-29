@@ -29,12 +29,12 @@ A fifth question is not one of bytes but of time: with HOSTFD, whether the file 
 | `crates/cobaltite-native/src/undefined.rs`, `crates/cobaltite-llvm/src/emit/undefined.rs` | The same for compiled programs | compiled |
 | `crates/cobaltite-java/src/undefined.rs`, `unknown.rs`; `Cobol.java` | The same for translated programs. An unknown character is a character of its own (`Cobol.unknownChar`) and moves with the string | Java |
 
-Compiled programs follow `Unknown` for two things: SQLERRD(3) of Pro*COBOL (`count_not_known`), and the host variables a block of PL/SQL leaves undefined (`undefined_by_block`).
+Compiled programs follow `Unknown` for the fields of the SQLCA and the ORACA (`area_not_known`), and for the host variables a block of PL/SQL leaves undefined (`undefined_by_block`).
 
-- `can_arise` tells from all programs of the run whether a statement can leave such bytes. Only then the checks are in the code (`follows_not_known` of `Gen` and `Meta`), and arithmetic is not inlined there, as it would not look.
+- `can_arise` tells from all programs of the run whether a statement can leave such bytes. Only then the checks are in the code (`follows_not_known` of `Gen` and `Meta`). Arithmetic in the code itself is checked before it as every operation is, and calls `knows` after each store.
 - Each check first asks the flag `cbl_some_not_known`, so a run in which nothing is unknown only tests it.
-- A MOVE of characters moves the marks on, and so does one of SQLERRD(3) by its own name (`moves_count`); a CALL hands them to the called program with the storage. STRING, UNSTRING, INSPECT and the functions are a use, where `run` follows the characters.
-- For the other fields a compiled program refuses the input description before the start, or stops at the statement if it looks at the field anywhere. Where it only copies or passes the SQLCA it goes on without a mark, and `compile` warns.
+- A MOVE of characters moves the marks on, and so does one of a number of the areas by its own name (`moves_number`); a CALL hands them to the called program with the storage. STRING, UNSTRING, INSPECT and TRIM, UPPER-CASE, LOWER-CASE and REVERSE move them too (`moved_on`, `moved_by_function`): the entries of the runtime get the name of the item they read, and end the program where a character that is not known has to be compared or converted. What a function gave carries its marks by its number in `Ctx::results` until the next operation (`forgets_results`).
+- A field that the program names and the answer of the description lacks is still an error of the description at the statement, in each way. Other host variables that would not be known (UNSAFE_NULL, `USQ034`, the rest of a VARRAW) a compiled program refuses at the statement: `can_arise` does not tell them, as nearly every program with SQL would then have the checks.
 
 The rules are in `cobaltite-ir` and not in the three ways, so that all three stop at the same place with the same words. A new operation or end is added to `is_followed` or to `forgotten` and `forgetting_uses` there, and to `places`.
 
@@ -49,8 +49,9 @@ A byte of storage has no mark, or one or more marks with a cause.
 | OPEN of a file with HOSTFD | the whole record area gets `Opened(file)` | - |
 | CLOSE, or CANCEL of its program | the marks of the area go | - |
 | Something is put into the bytes | they go (`defines`) | they go (`knows`) |
+| ON SIZE ERROR, and nothing is stored | they go | they stay (`keeps_after_size_error`), as the item is as it was |
 | MOVE of characters to characters | they go with the bytes, truncated and justified as these, if the program carries marks | they go with the bytes, if the target is not JUSTIFIED |
-| MOVE of SQLERRD(3) of the program, by its own name, to a number, a numeric-edited item or characters (`moves_count`) | - | all of the target gets them |
+| MOVE of a number of the SQLCA or ORACA of the program, as SQLERRD(3), SQLERRD(5) or SQLERRML, by its own name, to a number, a numeric-edited item or characters (`moves_number`) | - | all of the target gets them |
 | STRING, UNSTRING, INSPECT, TRIM | the marks of what they change go; what they read must have none | they go with the characters; comparing one ends the program |
 | A statement that is not followed | the marks of what it can change go, `Opened` and `Rest` stay (`forget_reads`) | the marks of what it puts go |
 | Any other use | the program ends | the program ends |
@@ -118,7 +119,9 @@ Compiled programs keep the range of the open area by the index of the file, not 
 ## Known limits
 
 - A MOVE of the number from a copy of the SQLCA, or of SQLERRD with a subscript which is no literal, is a look: only the field itself is told apart before the run.
-- Compiled programs follow only SQLERRD(3) and the host variables of a block; for the other fields that are not known they stop at the statement that would leave them.
+- In Java STRING, UNSTRING, INSPECT and the functions read an area which EXEC SQL marked as a whole: the program ends at the statement, and not at the look at what it gives.
+- After ON SIZE ERROR an item with `Marks` loses them, though nothing is stored into it.
+- Compiled programs do not follow host variables that a statement other than a block leaves unknown: they stop at that statement. A byte that is not known in the text of a dynamic statement ends them there, where `run` keeps the part and goes on.
 - Java does not translate screens, CICS, DL/I and the message control system, so the rules for these are only in `run`, and for CICS and `Marks` in compiled programs.
 - A program with STRING, UNSTRING or INSPECT anywhere carries no marks, so a MOVE of marked bytes stops there though the target is perhaps never read.
 - The CWA, and what LOAD with HOLD has loaded, must be known at the end of a task when a next task is pending, also if that task never reads them.

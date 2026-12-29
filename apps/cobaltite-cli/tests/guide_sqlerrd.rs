@@ -1,4 +1,4 @@
-//! The examples of the user guide on SQLERRD(3) after an error (docs/using/input/sql.md) and on a variable of INTO after an exception
+//! The examples of the user guide on the SQLCA as a whole and SQLERRD(3) after an error (docs/using/input/sql.md) and on a variable of INTO after an exception
 //! (docs/using/input/interpreters.md), the same ones in the three languages: their COBOL text and their command are run as they are
 //! there, and the message quoted is that of the program.
 
@@ -138,6 +138,71 @@ fn the_example_of_sqlerrd3_after_a_definition_statement_8_9() {
         assert_eq!(made.0, Some(0), "{}{}", made.1, made.2);
         let (code, out, errors) = done(Command::new(folder.join("prog")).env("COBALTITE_INPUT", folder.join("input.toml")), &folder);
         assert_eq!((code, out.as_str()), (Some(0), "UPDATED         0\n"), "{statement}: {errors}");
+    }
+}
+
+/// Pro*COBOL Programmer's Guide 19, 8.3.3.4: SQLERRD(5) after COMMIT is not known (USQ076). The example of the guide names it in a branch which is
+/// not taken and goes on; it ends where it looks at the field in the copy, and without that look it runs to its end. The text of a dynamic
+/// statement with such bytes ends a compiled program, where `run` goes on.
+#[test]
+fn the_example_of_the_sqlca_as_a_whole_8_3_3_4_usq076() {
+    let heading = ["The SQLCA as a whole", "整个 SQLCA", "SQLCA 全体"];
+    let [english, chinese, japanese] = [0, 1, 2].map(|i| examples((PAGES[i].0, heading[i])));
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    // The first one is of OpenESQL: `dynamic_sql_through_odbc_jmt1742952515913`.
+    let [_, (data_is, data), (code_is, example), (_, message)] = &english[..] else { panic!("{english:?}") };
+    assert_eq!((data_is.as_str(), code_is.as_str()), ("cobol", "cobol"));
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-sqlca-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let write = |name: &str, text: &str| std::fs::write(folder.join(name), text).unwrap();
+    write("input.toml", "format = 1\nother-sql = { sqlcode = 0 }\n");
+    let program = |statements: &str| {
+        write(
+            "PROG.cbl",
+            &format!(
+                "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PROG.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                 \x20          EXEC SQL INCLUDE SQLCA END-EXEC.\n{data}       01 Q PIC X(40).\n       PROCEDURE DIVISION.\n{statements}           STOP RUN.\n"
+            ),
+        );
+    };
+    let cobaltite = || Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--preprocess"];
+    let run = |level: &[&str]| done(cobaltite().arg("run").args(language).args(["--input", "input.toml"]).args(level).arg("PROG.cbl"), &folder);
+    let options = native::options();
+    if let Err(why) = &options {
+        eprintln!("Skipped: {why}.");
+    }
+    let compiled = |level: &[&str]| {
+        let options = options.as_ref().ok()?;
+        let made = done(cobaltite().arg("compile").args(options.iter()).args(language).args(level).args(["PROG.cbl", "-o", "prog"]), &folder);
+        assert_eq!(made.0, Some(0), "{}{}", made.1, made.2);
+        Some(done(Command::new(folder.join("prog")).env("COBALTITE_INPUT", folder.join("input.toml")), &folder))
+    };
+    let ways = |level: &[&str]| [Some(run(level)), compiled(level)].into_iter().flatten().collect::<Vec<_>>();
+
+    program(example);
+    for (code, out, errors) in ways(&[]) {
+        assert_eq!((code, out.as_str()), (Some(3), "COMMITTED\n"), "{errors}");
+        assert!(errors.contains(message.trim()) && errors.contains("USQ076"), "{errors}");
+    }
+    for (code, out, errors) in ways(&["--unspecified", "USQ076=unguaranteed"]) {
+        assert!(code == Some(0) && out.strip_prefix("COMMITTED\nOFFSET ").is_some_and(|n| n.trim().trim_start_matches(['+', '0']).is_empty()), "{code:?} {out}{errors}");
+    }
+    let without = example.lines().filter(|l| !l.contains("SAVED-OFFSET")).map(|l| format!("{l}\n")).collect::<String>();
+    program(&without);
+    for (code, out, errors) in ways(&[]) {
+        assert_eq!((code, out.as_str()), (Some(0), "COMMITTED\n"), "{errors}");
+    }
+    program(&format!(
+        "{without}           MOVE \"DELETE FROM T WHERE K = \" TO Q\n           MOVE SAVED-SQLCA(113:4) TO Q(25:4)\n\
+         \x20          EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC\n           DISPLAY \"EXECUTED\"\n"
+    ));
+    let (code, out, errors) = run(&[]);
+    assert_eq!((code, out.as_str()), (Some(0), "COMMITTED\nEXECUTED\n"), "{errors}");
+    if let Some((code, out, errors)) = compiled(&[]) {
+        assert_eq!((code, out.as_str()), (Some(3), "COMMITTED\n"), "{errors}");
+        assert!(errors.contains("Q is used, but what is in it is not known") && errors.contains("USQ076"), "{errors}");
     }
     std::fs::remove_dir_all(&folder).unwrap();
 }

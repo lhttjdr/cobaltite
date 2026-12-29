@@ -13,25 +13,13 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{unknown, Condition, Given, Operand, Operation, Place, TextCall, TextFunction};
+use cobaltite_ir::unknown::{self, moved_by_function};
+use cobaltite_ir::{Condition, Operand, Operation, Place};
 use cobaltite_runtime::Kind;
 
 use crate::encoded::quoted_text;
 use crate::syntax::Result;
 use crate::Translator;
-
-/// The argument of a function which moves its characters on as they are, if some of them are
-/// not known: as `moved_by_function` of `cobaltite-interp/src/unknown.rs`.
-pub(crate) fn moved_by_function(f: &TextCall) -> Option<&Place> {
-    use TextFunction::{LowerCase, Reverse, Trim, UpperCase};
-    if f.is_national || f.part.is_some() || !matches!(f.function, Trim { .. } | UpperCase | LowerCase | Reverse) {
-        return None;
-    }
-    match f.arguments.as_slice() {
-        [Given::One(Operand::Item(p))] if matches!(*p.kind, Kind::Text) => Some(p),
-        _ => None,
-    }
-}
 
 /// Whether all bytes of `p` are in `w`, both without subscripts, reference modification and
 /// OCCURS DEPENDING ON, so that where they are is known before the statement.
@@ -256,7 +244,7 @@ impl Translator<'_> {
 
     /// Whether a MOVE between these items moves what is not known on: each target is in an area which can have the marks.
     fn carries_not_known(&self, from: &Place, to: &[Place]) -> bool {
-        let gets = |t: &Place| (unknown::moves_characters(from, t) || unknown::moves_count(self.ir, from, t)) && self.can_carry(t) && t.item.is_some_and(|i| self.is_viewed(i) && self.program.items[i].layout.is_some());
+        let gets = |t: &Place| (unknown::moves_characters(from, t) || unknown::moves_number(self.ir, from, t)) && self.can_carry(t) && t.item.is_some_and(|i| self.is_viewed(i) && self.program.items[i].layout.is_some());
         to.iter().all(gets)
     }
 
@@ -264,8 +252,8 @@ impl Translator<'_> {
     pub fn give_not_known(&mut self, taken: &str, from: &Operand, to: &[Place]) -> Result<()> {
         for t in to {
             let area = self.area_of(t.item.expect("an item in an area"), t)?;
-            // Another form of SQLERRD(3): nothing of it is known.
-            let is_count = matches!(from, Operand::Item(from) if unknown::moves_count(self.ir, from, t));
+            // Another form of a number of the SQLCA: nothing of it is known.
+            let is_count = matches!(from, Operand::Item(from) if unknown::moves_number(self.ir, from, t));
             self.method.line(match is_count {
                 true => format!("{taken}.toAll({area}, {});", quoted_text(&t.name)),
                 false => format!("{taken}.to({area});"),

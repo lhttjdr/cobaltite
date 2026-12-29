@@ -120,10 +120,11 @@ not have one. `statement` can leave out the `FOR :N` before the statement.
 
 A program which moves the SQLCA as a whole (`MOVE SQLCA TO SAVED`) or passes it to another program (`CALL "ERR" USING SQLCA`) goes on, also after a statement which leaves a field of it not known. It is stopped where something looks at that field.
 
-- In run and Java the bytes of the field are marked, also in the copy and in the program which gets the SQLCA. A look at them ends the program: "S-ROWS is used, but what is in it is not known, as it comes from ...".
-- A compiled program marks `SQLERRD(3)` of Pro*COBOL in the same way. It does not mark the other fields: it goes on, and the field has what it had before the statement.
+- In `run`, compiled programs and Java the bytes of the field are marked, also in the copy and in the program which gets the SQLCA. A look at them ends the program: "S-ROWS is used, but what is in it is not known, as it comes from ...".
+- To move a number of the SQLCA or the ORACA itself (`MOVE SQLERRD(5) TO WHERE-AT`) is no look: the program ends where it looks at the item. `STRING`, `UNSTRING`, `INSPECT` and `TRIM`, `UPPER-CASE`, `LOWER-CASE` and `REVERSE` move characters which are not known on too. They are a look only where they have to compare one, or make a number of it. In Java the program ends at these statements and functions.
+- A dynamic statement whose text has such a character ends a compiled program. `run` and Java go on, and what the statement did is not known.
+- A result which COMPUTE or another arithmetic statement stores is known. After ON SIZE ERROR the item is as it was: if it was not known, it still is not.
 - A look is any use of the field by any name of its storage, and of the SQLCA in another way, as `DISPLAY SQLCA` or `IF SQLCA = ...`. `INITIALIZE SQLCA` and `LENGTH OF SQLCA` are none.
-- A compiled program which itself looks at one of the other fields anywhere is stopped at the statement, before the copy.
 - DISPLAY and ACCEPT of a screen, EXEC CICS, EXEC DLI, INVOKE, and the statements for JSON, XML and messages end the program only if an item which they read has marked bytes, as `EXEC CICS RETURN ... COMMAREA(SQLCA)`. With other items they go on. Java does the same for INVOKE, JSON and XML; it does not translate the others.
 - LINK and XCTL give the marks of the COMMAREA to the program which they start. For INVOKE each argument has to be known, also one which the method only fills: give it a value first.
 - When a CICS task ends while a START is pending, by RETURN or GOBACK, the CWA and what LOAD with HOLD loaded must have no marked bytes, as the next task gets a copy of them, even if it never looks at them. The run ends with "the CWA is used, but what is in it is not known, as it comes from ...", or "what LOAD loaded of TABLE1 is used, ...". Give the field a value there before the task ends, as `MOVE 0 TO CWA-ROWS`.
@@ -140,8 +141,60 @@ These fields can be not known:
 | Pro*COBOL | `SQLERRMC`, `SQLERRML` | ORA-01405 of the releases for which no manual gives the text (`USQ017`) |
 | Pro*COBOL | `SQLERRD(5)` | the cases of `USQ076` |
 | Pro*COBOL | `SQLSTATE`, `SQLWARN` | [a block which gives a longer text](#texts-which-a-block-gives) |
-| OpenESQL through ODBC | `SQLSTATE` | an error of OpenESQL itself, as -19701 (hqm1742952528237) |
+| OpenESQL through ODBC | `SQLSTATE` | an error of OpenESQL itself, as -19701 (hqm1742952528237), and +1 after rows which a dynamic statement discarded (ezh1742952515167) |
 | OpenESQL through ODBC | `SQLERRMC`, `SQLERRML` | -19701 and -19702 (`USQ059`), and a value which was cut (`USQ083`) |
+
+**Compiled programs.** They end where `run` does. A version without this rule did otherwise for the fields other than `SQLERRD(3)`:
+
+| The compiled program | Such a version | Now |
+| --- | --- | --- |
+| names the field, but does not come to the look | stopped at the SQL statement | goes on |
+| looks at the field | stopped at the SQL statement | ends at the look; what it displayed before stays |
+| looks at the field in a copy of the SQLCA, or in a program which got it | went on with what the field had before the statement | ends at the look |
+
+For OpenESQL through ODBC the first two rows are true of `run` too, for `SQLSTATE` and `SQLERRMC`. A program which looks at one of them now ends after the statement was executed. This matters for a dynamic statement which changes data and returns rows, as `EXECUTE IMMEDIATE` of `INSERT ... RETURNING`: it ends with SQLCODE +1, for which there is no SQLSTATE. With AUTOCOMMIT the change is committed when the program ends at the look; without it the change is rolled back, as the run fails.
+
+- After a dynamic statement look at SQLCODE first, and not at SQLSTATE where it is +1. This goes on:
+
+```cobol
+           EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC
+           IF SQLCODE = 1
+               DISPLAY "ROWS DISCARDED"
+           ELSE
+               DISPLAY "SQLSTATE " SQLSTATE
+           END-IF
+```
+
+- If the program must stop before the change, give the directive `SQL(TESTSQLSTATE)`: the statement is then refused before the driver executes it. `WHENEVER` goes by SQLSTATE with it ([directives](openesql.md)).
+
+Test: `dynamic_sql_through_odbc_jmt1742952515913`.
+
+In the last case of the table, look at the field only where it is known, or give what makes it known, as below. An example, with a copy of the SQLCA of Pro\*COBOL:
+
+```cobol
+       01 SAVED-SQLCA.
+           05 FILLER PIC X(112).
+           05 SAVED-OFFSET PIC S9(9) COMP-5.
+           05 FILLER PIC X(20).
+```
+
+```cobol
+           EXEC SQL COMMIT END-EXEC
+           IF SQLCODE NOT = 0
+               DISPLAY "FAILED AT " SQLERRD(5)
+           END-IF
+           MOVE SQLCA TO SAVED-SQLCA
+           DISPLAY "COMMITTED"
+           DISPLAY "OFFSET " SAVED-OFFSET
+```
+
+The `IF` is not taken after a COMMIT without an error, so the program goes on, displays `COMMITTED`, and ends at the last DISPLAY:
+
+```text
+SAVED-OFFSET is used, but what is in it is not known, as it comes from not supported: the program looks at SQLERRD(5) after COMMIT
+```
+
+A version without this rule stopped at the COMMIT, as the program names `SQLERRD(5)`. Without the `IF` it displayed the offset which was there before the COMMIT. Without the last DISPLAY the program now runs to its end. To keep it, accept the point with `--unspecified USQ076=unguaranteed`: it displays 0.
 
 **Who is affected.** `check`, `run`, `compile` and `java` give one warning for each such program, at the first move or CALL: "the SQLCA goes as a whole to a copy or to another program. ...". Its ID is `check.sql.sqlca-not-filled` ([json.md](../json.md#ids)). It is for a group with `SQLCODE` which is named `SQLCA` or has another field of the SQLCA, not for a record of the program's own with only an `SQLCODE`. It says what to do, names the fields above, and those which are never filled, in which the copy has what the program put there itself:
 
@@ -155,7 +208,7 @@ There is no warning for HiRDB yet, as the fields which Cobaltite does not fill t
 
 **What to do.** Nothing, if the copy is only asked for `SQLCODE` and what is always known. Otherwise give `sqlstate`, `row-count` and `parse-offset` in the answers of the description, and an indicator to each host variable which can get a NULL.
 
-Tests: `the_sqlca_as_a_whole_goes_on_until_a_look_8_9`, `the_sqlca_of_the_program_which_calls_8_9`, `the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`, `the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`, `the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5` and `fields_of_the_sqlca_by_other_names_of_their_storage`, `json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076` and `invoke_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql/cases.rs`), `screens_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076` and `copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql.rs`), `the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237` (`apps/cobaltite-cli/tests/compile.rs`), `a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5` (`apps/cobaltite-cli/tests/json.rs`).
+Tests: `the_sqlca_as_a_whole_goes_on_until_a_look_8_9`, `the_sqlca_of_the_program_which_calls_8_9`, `the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`, `the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`, `the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5` and `fields_of_the_sqlca_by_other_names_of_their_storage`, `json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`, `invoke_after_sqlerrd5_not_known_8_3_3_4_usq076` and `characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql/cases.rs`), `screens_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076` and `copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql.rs`), `the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`, `parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`, `fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20`, `characters_not_known_move_on_in_a_compiled_program_8_9_usq118`, `arithmetic_with_a_number_not_known_in_a_compiled_program_8_3_3_4_usq076` and `a_message_not_known_in_a_compiled_program_8_9_usq017` (`apps/cobaltite-cli/tests/compile.rs`), `a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5` (`apps/cobaltite-cli/tests/json.rs`), `the_example_of_the_sqlca_as_a_whole_8_3_3_4_usq076` (`apps/cobaltite-cli/tests/guide_sqlerrd.rs`), `characters_not_known_end_a_java_program_at_the_statement_8_3_3_4_usq076` (`crates/cobaltite-java/tests/sql.rs`).
 
 ## SQLERRD(3) after an error
 
@@ -444,7 +497,7 @@ With `PICX=VARCHAR2`:
 **Who has to act.** No guide tells whether SQLWARN and SQLSTATE 01004 report this cut, as they do for a column. A program which looks at them after such a block stops, with a message which names the host variable:
 
 - It says: "a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it".
-- In run and in Java it stops where it looks at them. A compiled program stops at the block itself if it names one of them anywhere, also in a statement which is never executed.
+- `run`, a compiled program and Java stop where the program looks at them. One which names them only in a statement which is not executed goes on.
 - By any name of their storage: SQLWARN0 to SQLWARN7, an item or a condition (level 88) under SQLSTATE or SQLWARN, and an item which redefines them. One which only moves or passes [the SQLCA as a whole](#the-sqlca-as-a-whole) goes on, also compiled.
 - The stop has no code, so `--unspecified` does not change it.
 - It concerns a program which reads SQLWARN or SQLSTATE, has WHENEVER SQLWARNING with an action, or has the ORACA save the text of the statement at a warning (ORASTXTF 2).

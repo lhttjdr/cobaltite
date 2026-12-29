@@ -1848,11 +1848,6 @@ final class CobolSql {
             Cobol.unknownMark(area(p), why, p.name);
         }
 
-        /** `Memory::marks_unknown` */
-        boolean marksUnknown() {
-            return true;
-        }
-
         /** `Memory::hexadecimal` */
         BigDecimal hexadecimal(Place p) {
             String why = Cobol.unknownWhy(area(p));
@@ -7164,7 +7159,7 @@ final class CobolSql {
             boolean endsTransaction = first.equals("COMMIT") || first.equals("ROLLBACK");
             if (endsTransaction) {
                 String why = "the statistics of the cursor cache in the ORACA, which COMMIT and ROLLBACK set from what SQLLIB did (Pro*COBOL Programmer's Guide 10.2, 8-20)";
-                oracaNotKnown(area.statistics, program.uses.oracaStatistics, why);
+                areaNotKnown(area.statistics, why);
             }
             if (endsTransaction || first.equals("CONNECT") || s.action.is("Fetch")) {
                 return;
@@ -7186,13 +7181,12 @@ final class CobolSql {
                 throw wrong("ORASTXTF is " + (f == null ? "not a whole number" : f.toString()) + ", and the Pro*COBOL Programmer's Guide 10.2 only tells what 0 to 3 do (8-19)");
             }
             List<Place> places = List.of(area.textLength, area.text, area.fileLength, area.file, area.line);
-            boolean reads = program.uses.oracaText;
             if (session.unknown != null) {
-                oracaNotKnown(places, reads, "the ORACA after " + session.unknown);
+                areaNotKnown(places, "the ORACA after " + session.unknown);
                 return;
             }
             if (session.cutByBlock != null && !saved && f.equals(BigInteger.TWO)) {
-                oracaNotKnown(places, reads, "the ORACA after " + session.cutByBlock);
+                areaNotKnown(places, "the ORACA after " + session.cutByBlock);
                 return;
             }
             if (!saved) {
@@ -7203,7 +7197,7 @@ final class CobolSql {
             String text = this.parsed;
             if (text == null || !parses) {
                 String why = refusedAt("USQ028", "the ORACA after " + shortly(s.text) + ", as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)");
-                oracaNotKnown(places, reads, why);
+                areaNotKnown(places, why);
                 return;
             }
             if (!s.hasSource) {
@@ -7217,7 +7211,7 @@ final class CobolSql {
             try {
                 bytes = statementBytes(text, session.lastStatementCodes, session.lastStatementNotKnown, size, gives);
             } catch (Wrong why) {
-                oracaNotKnown(List.of(area.textLength, area.text), reads, why.getMessage());
+                areaNotKnown(List.of(area.textLength, area.text), why.getMessage());
             }
             if (bytes != null) {
                 giveBytes(area.text, bytes, text);
@@ -7225,7 +7219,7 @@ final class CobolSql {
                 try {
                     all = statementBytes(text, session.lastStatementCodes, session.lastStatementNotKnown, Integer.MAX_VALUE, "ORASTXTL of the ORACA counts");
                 } catch (Wrong why) {
-                    oracaNotKnown(List.of(area.textLength), reads, why.getMessage());
+                    areaNotKnown(List.of(area.textLength), why.getMessage());
                 }
                 if (all != null) {
                     setPlace(area.textLength, whole(all.length));
@@ -7237,7 +7231,7 @@ final class CobolSql {
             try {
                 name = fileNameBytes(s.sourceFile, s.encoding, Math.min(m.rawBytes(area.file).length, 70));
             } catch (Wrong why) {
-                oracaNotKnown(List.of(area.fileLength, area.file), reads, why.getMessage());
+                areaNotKnown(List.of(area.fileLength, area.file), why.getMessage());
             }
             if (name != null) {
                 if (isAsciiBytes(name)) {
@@ -7332,18 +7326,12 @@ final class CobolSql {
         /** `Executing::sqlca_not_known`: a field of the SQLCA whose contents are not known after the statement. */
         void sqlcaNotKnown(Place p, boolean looks, String why) {
             if (looks || program.uses.whole || program.uses.passes) {
-                oracaNotKnown(List.of(p), looks || program.uses.whole, why);
+                areaNotKnown(List.of(p), why);
             }
         }
 
-        /** `Executing::oraca_not_known` */
-        void oracaNotKnown(List<Place> places, boolean reads, String why) {
-            if (!m.marksUnknown()) {
-                if (reads) {
-                    throw wrong("not supported in a compiled program which looks at them: " + why);
-                }
-                return;
-            }
+        /** `Executing::area_not_known`: fields of the SQLCA or the ORACA whose contents are not known; the program ends where it looks at one. */
+        void areaNotKnown(List<Place> places, String why) {
             for (Place p : places) {
                 m.notKnown(p, why);
             }
@@ -11496,7 +11484,6 @@ final class CobolSql {
 
         /** `Executing::null_without_indicator`: Pro*COBOL stops at a NULL for a host variable without an indicator, with ORA-01405. */
         Result2 nullWithoutIndicator(Sql s) {
-            AreasUse uses = program.uses;
             String start = "not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses";
             String end = shortly(s.text);
             String rows = refusedAt("USQ032", start + " SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9): " + end);
@@ -11506,9 +11493,6 @@ final class CobolSql {
                 message = fetchedNull(s.oracle == null ? new OracleOptions().release : s.oracle.release);
             } catch (CobolDescription.Why why) {
                 messageNotKnown = refusedAt("USQ017", start + " SQLERRM, whose text " + why.getMessage() + ": " + end);
-                if (uses.message) {
-                    throw wrong(messageNotKnown);
-                }
                 message = null;
             }
             Result2 r = new Result2();

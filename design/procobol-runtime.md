@@ -97,7 +97,7 @@ When the statement ends with an error, no host variable gets a value and the SQL
 | --- | --- |
 | A result of the database becomes an `Answer` | One path for host variables and SQLCA, tested without a database |
 | What is not known is marked, and ends the run where it is looked at | Most programs copy or pass the SQLCA without looking at the field; refusing at once would stop them |
-| A compiled program marks SQLERRD(3) and the host variables of a block; for another field it stops at the statement, if it looks at it anywhere | SQLERRD(3) is not known after each failure, and a program which handles the error must run; the other fields are not followed yet, and `compile` warns |
+| A compiled program marks the fields of the SQLCA and the ORACA and the host variables of a block, as `run`; other host variables that would not be known stop it at the statement | A program which handles an error must run, and a copy must not have an old value without a word; following every host variable would put the checks into each program with SQL |
 | No statement cache in ODPI-C | A text prepared once with and once without locators would get the statement of the other (ORA-03106, measured) |
 | Language and territory come from the description, not from this machine | OCI and the JVM would each take them from their own environment |
 | The bytes of a text are sent, not its characters | Pro*COBOL sends the bytes of the item in the set of NLS_LANG (12.2, 4-33) |
@@ -116,7 +116,6 @@ When the statement ends with an error, no host variable gets a value and the SQL
 - A static CREATE PROCEDURE or CREATE FUNCTION loses its last `;` at a database and is made invalid: a row of state `defect`.
 - A value of the database that is too long is refused with a message about the description of the input: a row of state `defect`.
 - ALTER SESSION and ALTER SYSTEM count as definition statements (`DEFINITIONS`) and end cursors, though they do not commit: a row of state `defect`.
-- A compiled program that looks at SQLSTATE, SQLWARN, SQLERRD(5), SQLERRM or the ORACA anywhere ends at the statement after which that field is not known, also where it never comes to the look.
 - With a database SQLERRD(3) is not known after CREATE TABLE ... AS SELECT: the README of 10.1 and 11.1 says that the rows count (bug 414298), and the library does not tell them. The README tells it of EXECUTE IMMEDIATE; the static statement is taken as the same.
 - A FETCH of host tables of a cursor of CURRENT OF which gets two rows or more ends the run: only the first loses its hidden ROWID (`from_database`, FETCH). A row of state `defect`.
 - Accepted, `USQ118` and `USQ119` warn at each such statement of a program which looks at SQLERRD(3) anywhere (`rows_at`), also if the run does not come to the look: the check is one of the program, not of the run.

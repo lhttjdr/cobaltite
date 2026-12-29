@@ -211,6 +211,7 @@ pub unsafe extern "C" fn cbl_text_function(ctx: *mut Ctx, program: u32, call: u3
     let frame = ctx.frames.pop().expect("a call started");
     let CallMeta::Text { function, is_national, inner } = ctx.meta.calls[call as usize].clone() else { unreachable!("gives characters") };
     if ctx.skips() {
+        ctx.undefined.gives_nothing();
         return ctx.result(Vec::new(), is_national);
     }
     let around = Around { ctx: &*ctx, program: program as usize };
@@ -225,8 +226,13 @@ pub unsafe extern "C" fn cbl_text_function(ctx: *mut Ctx, program: u32, call: u3
         }
     };
     match result {
-        Ok(text) => ctx.result(text, is_national),
+        Ok(text) => {
+            let id = ctx.result(text, is_national);
+            ctx.gave(function, id);
+            id
+        }
         Err(Wrong::Fault(f)) => {
+            ctx.undefined.gives_nothing();
             ctx.arithmetic_fault(f);
             ctx.result(Vec::new(), is_national)
         }

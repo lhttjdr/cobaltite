@@ -532,8 +532,10 @@ fn orasfnmc_in_the_encoding_of_the_source_compiled_8_23() {
             assert!(String::from_utf8_lossy(&ran.stderr).contains(why), "{name}: {}", shown(&ran));
             assert_eq!(executed.status.code(), Some(3), "{name}: {}", shown(&executed));
             assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{name}: {}", shown(&executed));
-            let refusal = format!("not supported in a compiled program which looks at them: {why}");
-            assert!(String::from_utf8_lossy(&executed.stderr).contains(&refusal), "{name}: {}", shown(&executed));
+            for o in [&ran, &executed] {
+                let end = format!("NAME-LEN is used, but what is in it is not known, as it comes from {why}");
+                assert!(String::from_utf8_lossy(&o.stderr).contains(&end), "{name}: {}", shown(o));
+            }
         }
         fs::remove_file(&source).unwrap();
     }
@@ -542,9 +544,8 @@ fn orasfnmc_in_the_encoding_of_the_source_compiled_8_23() {
 
 /// Pro*COBOL with ORACA=YES: where the bytes of the text which ORASTXTC holds are not known
 /// (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22), here two codes of one character in the text
-/// of the statement (T0315), `run` marks the field not known and stops where the program reads
-/// it; a compiled program cannot mark bytes, so it stops at the statement, as it reads the text of
-/// the ORACA, with the reason. Neither goes on with bytes which are not those of Pro*COBOL.
+/// of the statement, `run` and a compiled program go on after it and end where the program looks at
+/// the field, with the reason. Neither goes on with bytes which are not those of Pro*COBOL.
 #[test]
 fn oraca_text_not_known_stops_a_compiled_program_8_22() {
     let options = match native::options() {
@@ -560,16 +561,16 @@ fn oraca_text_not_known_stops_a_compiled_program_8_22() {
         as its text has the character \u{2252} (U+2252) both as X'81E0' and as X'8790' of Shift_JIS";
     let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
     assert!(!ran.status.success(), "{}", shown(&ran));
-    assert_eq!(String::from_utf8_lossy(&ran.stdout), "STARTED\n", "{}", shown(&ran));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "STARTED\nSENT\n", "{}", shown(&ran));
     assert!(String::from_utf8_lossy(&ran.stderr).contains(why), "{}", shown(&ran));
     let program = work.join("oraca-text-not-known");
     let compiled = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&program).output().unwrap();
     assert!(compiled.status.success(), "{}", shown(&compiled));
     let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
     assert_eq!(executed.status.code(), Some(3), "{}", shown(&executed));
-    assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{}", shown(&executed));
-    let refusal = format!("not supported in a compiled program which looks at them: {why}");
-    assert!(String::from_utf8_lossy(&executed.stderr).contains(&refusal), "{}", shown(&executed));
+    assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\nSENT\n", "{}", shown(&executed));
+    let end = format!("ORASTXTC is used, but what is in it is not known, as it comes from {why}");
+    assert!([&ran, &executed].iter().all(|o| String::from_utf8_lossy(&o.stderr).contains(&end)), "{}", shown(&executed));
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -652,7 +653,7 @@ fn rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119() {
                 assert_eq!((code_of, shows), (Some(if ends { 3 } else { 0 }), format!("STARTED\n{out}")), "{name} {way} {level:?}: {}", shown(&o));
                 let errors = String::from_utf8_lossy(&o.stderr);
                 let told = errors.contains("is used, but what is in it is not known, as it comes from") && errors.contains("the program looks at SQLERRD(3) after ") && errors.contains(code);
-                assert!(told == ends && !errors.contains("in a compiled program which looks at them"), "{name} {way} {level:?}: {errors}");
+                assert!(told == ends, "{name} {way} {level:?}: {errors}");
             }
         }
         for (way, o) in [("run", ran(&source, &["--unspecified", &unguaranteed])), ("compiled", compiled(&source, &["--unspecified", &unguaranteed]))] {
@@ -665,15 +666,112 @@ fn rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119() {
         assert_eq!((o.status.code(), o.stdout.as_slice()), (Some(3), b"STARTED\n".as_slice()), "{}", shown(&o));
         assert!(String::from_utf8_lossy(&o.stderr).contains("USQ118"), "{}", shown(&o));
     }
-    // STRING of a copy moves the characters on in `run`; a compiled program ends there.
+    // STRING of a copy moves the characters on.
     let strung = source("strung", delete, "    MOVE SQLCA TO SAVED.\n    DISPLAY \"MOVED\".\n    STRING SAVED DELIMITED BY SIZE INTO SQLCA.\n    DISPLAY \"STRUNG\".");
-    for (o, code, out) in [(ran(&strung, &[]), 0, "STARTED\nMOVED\nSTRUNG\nDONE\n"), (compiled(&strung, &[]), 3, "STARTED\nMOVED\n")] {
-        assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), (Some(code), out.to_string()), "{}", shown(&o));
-        assert_eq!(String::from_utf8_lossy(&o.stderr).contains("USQ118"), code == 3, "{}", shown(&o));
+    for o in [ran(&strung, &[]), compiled(&strung, &[])] {
+        assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), (Some(0), "STARTED\nMOVED\nSTRUNG\nDONE\n".to_string()), "{}", shown(&o));
     }
     // `run` accepts it with a warning.
     let warned = ran(&source("warned", delete, look), &["--unspecified", "USQ118=unguaranteed"]);
     assert!(String::from_utf8_lossy(&warned.stderr).contains("USQ118"), "{}", shown(&warned));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// STRING, UNSTRING, INSPECT and the functions which move characters on do so with those which are not known, here SQLERRD(3) after an error in a copy
+/// (Pro*COBOL Programmer's Guide 10.2, 8-9; USQ118): the program goes on and ends where it looks at them. Where what the statement does depends on
+/// one of them (a delimiter, a phrase or the end of TRIM to compare with it, a number to make of it), it ends there. `run` and a compiled program do the same.
+#[test]
+fn characters_not_known_move_on_in_a_compiled_program_8_9_usq118() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("moved-on-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"DELETE FROM T\"\nsqlcode = -942\nsqlstate = \"42000\"\nparse-offset = 0\n").unwrap();
+    // PART is "abcd", the four bytes of SQLERRD(3), and "wxyz".
+    for (name, then, out, used) in [
+        ("string", "STRING PART DELIMITED BY SIZE INTO DEST.\nDISPLAY DEST(1:4) DEST(9:4).\nDISPLAY DEST(1:5).", "abcdwxyz\n", Some("DEST")),
+        ("string-before", "STRING PART DELIMITED BY \"c\" INTO DEST.\nDISPLAY DEST(1:2).", "ab\nDONE\n", None),
+        ("string-delimiter", "STRING PART DELIMITED BY \"w\" INTO DEST.", "", Some("PART")),
+        ("string-pointer", "MOVE 3 TO N.\nSTRING PART DELIMITED BY SIZE INTO DEST POINTER N.\nDISPLAY DEST(3:4) DEST(11:4) N.\nDISPLAY DEST(7:1).", "abcdwxyz0015\n", Some("DEST")),
+        ("string-overflow", "STRING PART DELIMITED BY SIZE INTO FOUR-A\nON OVERFLOW DISPLAY \"OVER\".\nDISPLAY FOUR-A.", "OVER\nabcd\nDONE\n", None),
+        ("unstring", "UNSTRING PART INTO FOUR-A FOUR-B FOUR-C.\nDISPLAY FOUR-A FOUR-C.\nDISPLAY FOUR-B.", "abcdwxyz\n", Some("FOUR-B")),
+        ("unstring-before", "UNSTRING PART DELIMITED BY \"c\" INTO DEST.\nDISPLAY DEST(1:2).", "ab\nDONE\n", None),
+        ("unstring-delimiter", "UNSTRING PART DELIMITED BY \"w\" INTO DEST.", "", Some("PART")),
+        ("unstring-number", "UNSTRING PART INTO FOUR-A N.", "", Some("PART")),
+        ("inspect-counts", "INSPECT PART TALLYING N FOR CHARACTERS.\nDISPLAY N.", "0012\nDONE\n", None),
+        ("inspect-tallies", "INSPECT PART TALLYING N FOR ALL \"a\".", "", Some("PART")),
+        ("inspect-characters", "INSPECT PART REPLACING CHARACTERS BY \"x\".\nDISPLAY PART.", "xxxxxxxxxxxx\nDONE\n", None),
+        ("inspect-one", "INSPECT PART REPLACING ALL \"a\" BY \"b\".\nDISPLAY PART(1:4).\nDISPLAY PART(5:1).", "bbcd\n", Some("PART")),
+        ("inspect-two", "INSPECT PART REPLACING ALL \"ab\" BY \"xy\".", "", Some("PART")),
+        ("inspect-converts", "INSPECT PART CONVERTING \"abc\" TO \"ABC\".\nDISPLAY PART(1:4).\nDISPLAY PART(5:1).", "ABCd\n", Some("PART")),
+        ("upper", "MOVE FUNCTION UPPER-CASE(PART) TO DEST.\nDISPLAY DEST(1:4) DEST(9:4).\nDISPLAY DEST.", "ABCDWXYZ\n", Some("DEST")),
+        ("lower", "MOVE FUNCTION LOWER-CASE(PART) TO DEST.\nDISPLAY DEST(1:4) DEST(9:4).\nDISPLAY DEST.", "abcdwxyz\n", Some("DEST")),
+        ("reverse", "MOVE FUNCTION REVERSE(PART) TO DEST.\nDISPLAY DEST(1:4) DEST(9:4).\nDISPLAY DEST.", "zyxwdcba\n", Some("DEST")),
+        ("trim", "MOVE FUNCTION TRIM(PART) TO DEST.\nDISPLAY DEST(1:4) DEST(9:4).\nDISPLAY DEST.", "abcdwxyz\n", Some("DEST")),
+        ("trim-end", "MOVE PART(5:4) TO PART(9:4).\nMOVE FUNCTION TRIM(PART) TO DEST.", "", Some("PART")),
+    ] {
+        let mut lines = vec!["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 SAVED PIC X(136).", "01 PART PIC X(12) VALUE \"abcd----wxyz\".", "01 DEST PIC X(20) VALUE SPACES.", "01 FOUR-A PIC X(4).", "01 FOUR-B PIC X(4).",
+            "01 FOUR-C PIC X(4).", "01 N PIC 9(4) VALUE 0.", "PROCEDURE DIVISION.", "    EXEC SQL DELETE FROM T END-EXEC.", "    MOVE SQLCA TO SAVED.",
+            "    MOVE SAVED(105:4) TO PART(5:4)."];
+        let then: Vec<String> = then.lines().map(|l| format!("    {l}")).collect();
+        lines.extend(then.iter().map(String::as_str));
+        lines.extend(["    DISPLAY \"DONE\".", "    STOP RUN."]);
+        let (source, program) = (work.join(format!("{name}.cbl")), work.join(name));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let language = ["--dialect", "ibm", "--sql", "oracle", "--preprocess"];
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", executed)] {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(if used.is_some() { 3 } else { 0 }), out), "{name} {way}: {}", shown(&o));
+            if let Some(used) = used {
+                assert!(errors.contains(&format!("{used} is used, but what is in it is not known, as it comes from ")) && errors.contains("USQ118"), "{name} {way}: {errors}");
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// SQLERRM after ORA-01405 for a release whose Error Messages manual does not give its text (USQ017): `run` and a compiled program end where the program
+/// looks at the text or its length, not at the statement (Pro*COBOL Programmer's Guide 10.2, 8-9).
+#[test]
+fn a_message_not_known_in_a_compiled_program_8_9_usq017() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("usq017-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"SELECT A ...\"\nrows = [[{ null = true }]]\n").unwrap();
+    for (name, then, out, used) in [
+        ("guarded", "    IF SQLCODE = 0 DISPLAY SQLERRMC ELSE DISPLAY \"FAILED\".", "FAILED\nDONE\n", None),
+        ("text", "    DISPLAY \"HERE\". DISPLAY SQLERRMC.", "HERE\n", Some("SQLERRMC")),
+        ("length", "    MOVE SQLERRML TO N. DISPLAY \"HERE\". DISPLAY N.", "HERE\n", Some("N")),
+    ] {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 A PIC X(5).", "01 N PIC 9(4).", "PROCEDURE DIVISION.", "    EXEC SQL SELECT A INTO :A FROM T END-EXEC.", then, "    DISPLAY \"DONE\".", "    STOP RUN."];
+        let (source, program) = (work.join(format!("{name}.cbl")), work.join(name));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let language = ["--dialect", "ibm", "--sql", "oracle:21", "--preprocess"];
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", executed)] {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(if used.is_some() { 3 } else { 0 }), out), "{name} {way}: {}", shown(&o));
+            if let Some(used) = used {
+                assert!(errors.contains(&format!("{used} is used, but what is in it is not known, as it comes from ")) && errors.contains("USQ017"), "{name} {way}: {errors}");
+            }
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -718,9 +816,9 @@ fn host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002() {
 }
 
 /// Pro*COBOL: SQLERRD(5) after COMMIT, which the guide does not say Oracle parses (USQ076; Programmer's Guide 19,
-/// 8.3.3.4, p. 8-7; 10.2, 8-20). `run` marks it as not known; a compiled program cannot mark bytes, so one which looks
-/// at SQLERRD(5) stops at the statement, at the default level and at `measured`, and goes on at `unguaranteed`. One
-/// which only has EXEC SQL INCLUDE SQLCA does not look at it, and goes on at the default level.
+/// 8.3.3.4, p. 8-7; 10.2, 8-20). `run` and a compiled program go on after the statement and end where the program looks at
+/// SQLERRD(5), in the SQLCA, in what it was moved to or in a copy of the SQLCA, at the default level and at `measured`; at
+/// `unguaranteed` it has 0. One which looks at it in a branch not taken, or after it got a value, does not end.
 #[test]
 fn parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076() {
     let options = match native::options() {
@@ -730,10 +828,11 @@ fn parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("usq076-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let input = work.join("usq076.toml");
-    fs::write(&input, "format = 1\nother-sql = { sqlcode = 0 }\n").unwrap();
+    fs::write(&input, "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"DELETE FROM T\"\nsqlcode = -942\nsqlstate = \"42000\"\nparse-offset = 12\nrow-count = 0\nrepeat = true\n").unwrap();
+    // SQLERRD(5) is at byte 113 of the 136 of the SQLCA of the precompiler.
     let source = |name: &str, reading: &str| {
         let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
-            "01 WHERE-AT PIC -(8)9.", "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".", "    EXEC SQL COMMIT END-EXEC.", reading, "    DISPLAY \"DONE\".",
+            "01 WHERE-AT PIC -(8)9.", "01 SAVED.", "   05 FILLER PIC X(112).", "   05 SAVED-AT PIC S9(9) COMP-5.", "   05 FILLER PIC X(20).", "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".", "    EXEC SQL COMMIT END-EXEC.", reading, "    DISPLAY \"DONE\".",
             "    STOP RUN."];
         let path = work.join(format!("{name}.cbl"));
         fs::write(&path, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
@@ -746,37 +845,129 @@ fn parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076() {
         assert!(made.status.success(), "{level:?}: {}", shown(&made));
         Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap()
     };
-    // Only the SQLCA of EXEC SQL INCLUDE: no look at SQLERRD(5).
-    let included = compiled(&source("included", "    CONTINUE."), &[]);
-    assert_eq!((included.status.code(), String::from_utf8_lossy(&included.stdout).into_owned()), (Some(0), "STARTED\nDONE\n".to_string()), "{}", shown(&included));
-    let reads = source("reads", "    MOVE SQLERRD(5) TO WHERE-AT. DISPLAY WHERE-AT.");
-    let place = "not supported in a compiled program which looks at them: not supported: the program looks at SQLERRD(5) after COMMIT, of which the guide does not say whether Oracle parses it";
-    for level in [None, Some("USQ076=measured")] {
-        let mut policy = cobaltite_rules::unspecified::Policy::default();
-        let mut given = Vec::new();
-        if let Some(level) = level {
-            policy.take(level).unwrap();
-            given = vec!["--unspecified", level];
+    let ran = |source: &Path, level: &[&str]| {
+        cobaltite().arg("run").arg("--input").arg(&input).args(language).args(level).arg(source).current_dir(&work).stdin(Stdio::null()).output().unwrap()
+    };
+    let place = "not supported: the program looks at SQLERRD(5) after COMMIT, of which the guide does not say whether Oracle parses it";
+    // What is displayed at the default, what is used there where it ends, and what is displayed at `unguaranteed`.
+    for (name, reading, out, used, accepted) in [
+        // Only the SQLCA of EXEC SQL INCLUDE: no look at SQLERRD(5).
+        ("included", "    CONTINUE.", "DONE\n", None, "DONE\n"),
+        ("guarded", "    IF SQLCODE = 0 DISPLAY \"FINE\" ELSE DISPLAY SQLERRD(5).", "FINE\nDONE\n", None, "FINE\nDONE\n"),
+        ("reads", "    MOVE SQLERRD(5) TO WHERE-AT.\n           DISPLAY \"MOVED\". DISPLAY WHERE-AT.", "MOVED\n", Some("WHERE-AT"), "MOVED\n        0\nDONE\n"),
+        ("condition", "    DISPLAY \"HERE\". IF SQLERRD(5) = 0 DISPLAY \"ZERO\".", "HERE\n", Some("SQLERRD"), "HERE\nZERO\nDONE\n"),
+        ("given", "    MOVE 5 TO SQLERRD(5).\n           MOVE SQLERRD(5) TO WHERE-AT. DISPLAY WHERE-AT.", "        5\nDONE\n", None, "        5\nDONE\n"),
+        ("again", "    EXEC SQL DELETE FROM T END-EXEC.\n           MOVE SQLERRD(5) TO WHERE-AT. DISPLAY WHERE-AT.", "       12\nDONE\n", None, "       12\nDONE\n"),
+        ("moved", "    MOVE SQLCA TO SAVED.", "DONE\n", None, "DONE\n"),
+        ("copy", "    MOVE SQLCA TO SAVED. DISPLAY \"MOVED\".\n           MOVE SAVED-AT TO WHERE-AT. DISPLAY WHERE-AT.", "MOVED\n", Some("SAVED-AT"), "MOVED\n        0\nDONE\n"),
+    ] {
+        let program = source(name, reading);
+        for level in [None, Some("USQ076=measured")] {
+            let mut policy = cobaltite_rules::unspecified::Policy::default();
+            let mut given = Vec::new();
+            if let Some(level) = level {
+                policy.take(level).unwrap();
+                given = vec!["--unspecified", level];
+            }
+            let refusal = match cobaltite_rules::unspecified::registry().decide("USQ076", &policy) {
+                cobaltite_rules::unspecified::Decision::Refuse(r) => r.text,
+                d => panic!("USQ076: {d:?}"),
+            };
+            for (way, o) in [("run", ran(&program, &given)), ("compiled", compiled(&program, &given))] {
+                let code = if used.is_some() { 3 } else { 0 };
+                assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), (Some(code), format!("STARTED\n{out}")), "{name} {way} {level:?}: {}", shown(&o));
+                if let Some(used) = used {
+                    let errors = String::from_utf8_lossy(&o.stderr);
+                    let end = format!("{used} is used, but what is in it is not known, as it comes from {place}");
+                    assert!(errors.contains(&end) && errors.contains(&refusal), "{name} {way} {level:?}: {errors}");
+                }
+            }
         }
-        let refusal = match cobaltite_rules::unspecified::registry().decide("USQ076", &policy) {
-            cobaltite_rules::unspecified::Decision::Refuse(r) => r.text,
-            d => panic!("USQ076: {d:?}"),
-        };
-        let executed = compiled(&reads, &given);
-        let errors = String::from_utf8_lossy(&executed.stderr).into_owned();
-        assert_eq!(executed.status.code(), Some(3), "{level:?}: {}", shown(&executed));
-        assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{level:?}: {}", shown(&executed));
-        assert!(errors.contains(place) && errors.contains(&refusal), "{level:?}: {}", shown(&executed));
+        let level = ["--unspecified", "USQ076=unguaranteed"];
+        for (way, o) in [("run", ran(&program, &level)), ("compiled", compiled(&program, &level))] {
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), (Some(0), format!("STARTED\n{accepted}")), "{name} {way}: {}", shown(&o));
+        }
     }
-    let accepted = compiled(&reads, &["--unspecified", "USQ076=unguaranteed"]);
-    assert_eq!((accepted.status.code(), String::from_utf8_lossy(&accepted.stdout).into_owned()), (Some(0), "STARTED\n        0\nDONE\n".to_string()), "{}", shown(&accepted));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// SQLERRD(5) after COMMIT, which is not known (USQ076; Pro*COBOL Programmer's Guide 19, 8.3.3.4), in an item of the program: arithmetic in the code
+/// itself ends the program where it reads the item, as an operand, a subscript or in a condition, and what it stores is known. After a size error the
+/// item is as it was, and so not known. WRITE, a host variable, and a copy of the SQLCA BY CONTENT are looks too. The same by `run`, compiled, and compiled with
+/// `COBALTITE_NO_INLINE`, and there is arithmetic in the code.
+#[test]
+fn arithmetic_with_a_number_not_known_in_a_compiled_program_8_3_3_4_usq076() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("not-known-arithmetic-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\nother-sql = { sqlcode = 0 }\n[files]\nRECORDS = \"records.dat\"\n").unwrap();
+    // N, S and R-N are not known at the start, M is 2.
+    for (name, then, out, used) in [
+        ("into", "COMPUTE N = M + 3.\nMOVE N TO SHOWN. DISPLAY SHOWN.", "        5\nDONE\n", None),
+        ("into-digits", "COMPUTE S = M * 10.\nDISPLAY S.", "20\nDONE\n", None),
+        ("into-checked", "COMPUTE S = M * 10\nON SIZE ERROR DISPLAY \"SIZE\" END-COMPUTE.\nDISPLAY S.", "20\nDONE\n", None),
+        ("size-error", "COMPUTE S = M * 100\nON SIZE ERROR DISPLAY \"SIZE\" END-COMPUTE.\nDISPLAY S.", "SIZE\n", Some("S")),
+        ("size-error-of-one", "COMPUTE N S = M * 100\nON SIZE ERROR DISPLAY \"SIZE\" END-COMPUTE.\nMOVE N TO SHOWN. DISPLAY SHOWN.\nDISPLAY S.", "SIZE\n      200\n", Some("S")),
+        ("divided-by-zero", "COMPUTE S = M / Z\nON SIZE ERROR DISPLAY \"SIZE\" END-COMPUTE.\nDISPLAY S.", "SIZE\n", Some("S")),
+        ("operand", "COMPUTE M = N + 1.", "", Some("N")),
+        ("added-to", "ADD 1 TO N.", "", Some("N")),
+        ("condition", "IF N = 1 DISPLAY \"ONE\".", "", Some("N")),
+        ("subscript", "DISPLAY E(N).", "", Some("N")),
+        ("target-subscript", "COMPUTE E(N) = M + 1.", "", Some("N")),
+        ("others", "COMPUTE M = M * 3 + 1.\nIF M = 7 DISPLAY E(M - 4).", "3\nDONE\n", None),
+        ("write", "OPEN OUTPUT F.\nWRITE R.", "", Some("R")),
+        ("input", "EXEC SQL INSERT INTO T VALUES (:N) END-EXEC.", "", Some("N")),
+        ("by-content", "CALL \"LOOK\" USING BY CONTENT SQLCA.", "CALLED\n", Some("L")),
+    ] {
+        let mut lines: Vec<String> = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "ENVIRONMENT DIVISION.", "INPUT-OUTPUT SECTION.", "FILE-CONTROL.",
+            "    SELECT F ASSIGN TO \"RECORDS\" FILE STATUS IS FS.", "DATA DIVISION.", "FILE SECTION.", "FD F.", "01 R.", "   05 R-N PIC S9(9) COMP-5.", "WORKING-STORAGE SECTION.",
+            "    EXEC SQL INCLUDE SQLCA END-EXEC.", "01 FS PIC XX.", "01 N PIC S9(9) COMP-5.", "01 S PIC 9(2).", "01 M PIC S9(4) COMP-5 VALUE 2.", "01 Z PIC S9(4) COMP-5 VALUE 0.",
+            "01 SHOWN PIC -(8)9.", "01 TAB VALUE \"12345\".", "   05 E PIC 9 OCCURS 5.", "PROCEDURE DIVISION.", "    EXEC SQL COMMIT END-EXEC.",
+            "    MOVE SQLERRD(5) TO N S R-N."].map(String::from).to_vec();
+        lines.extend(then.lines().map(|l| format!("    {l}")));
+        lines.extend(["    DISPLAY \"DONE\".", "    STOP RUN.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. LOOK.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC X(136).",
+            "PROCEDURE DIVISION USING L.", "    DISPLAY \"CALLED\".", "    DISPLAY L(113:4).", "    EXIT PROGRAM.", "END PROGRAM LOOK.", "END PROGRAM T."].map(String::from));
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let language = ["--dialect", "ibm", "--sql", "oracle", "--preprocess"];
+        let mut done = vec![("run", cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap())];
+        let mut code = Vec::new();
+        for (way, inline) in [("compiled", true), ("compiled with calls", false)] {
+            let program = work.join(format!("{name}-{inline}"));
+            let compile = |more: &[&str]| {
+                let mut c = cobaltite();
+                c.arg("compile").args(options).args(language).args(more).arg(&source).arg("-o").arg(&program).env_remove("COBALTITE_NO_INLINE");
+                if !inline {
+                    c.env("COBALTITE_NO_INLINE", "1");
+                }
+                let made = c.output().unwrap();
+                assert!(made.status.success(), "{name} {way}: {}", shown(&made));
+            };
+            compile(&["--emit-llvm"]);
+            code.push(fs::read_to_string(program.with_extension("ll")).unwrap());
+            compile(&[]);
+            done.push((way, Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap()));
+        }
+        assert!(name != "others" || code[0] != code[1], "nothing is in the code");
+        for (way, o) in &done {
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(if used.is_some() { 3 } else { 0 }), out), "{name} {way}: {}", shown(o));
+            if let Some(used) = used {
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(errors.contains(&format!("{used} is used, but what is in it is not known, as it comes from ")) && errors.contains("USQ076"), "{name} {way}: {errors}");
+            }
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 
 /// A field of the SQLCA or the ORACA which a compiled program looks at by another name of its storage: SQLSTATE and SQLERRD(3) by what redefines the SQLCA, or as a part of
-/// it, stop it where the answer does not give them, and the statistics of the cursor cache by a condition (level 88) at COMMIT, which sets them (Pro*COBOL Programmer's Guide
-/// 10.2, 8-20), as it cannot mark bytes as not known. One which looks at SQLCODE only goes on, as one which only moves the SQLCA as a whole: compile
-/// warns of it.
+/// it, stop it at the statement where the answer does not give them. The statistics of the cursor cache, which COMMIT sets (Pro*COBOL Programmer's Guide
+/// 10.2, 8-20), are not known: it ends where it looks at one, here by a condition (level 88), as at SQLSTATE in the SQLCA as a whole or in a copy of it. One
+/// which looks at SQLCODE only goes on, as one which only moves the SQLCA as a whole: compile warns of it. All as `run`.
 #[test]
 fn fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20() {
     let options = match native::options() {
@@ -790,17 +981,21 @@ fn fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20() {
     let (update, delete, commit) = ("UPDATE T SET A = 1", "DELETE FROM T", "COMMIT");
     let state = "the program uses SQLSTATE, so the description of the input needs `sqlstate` with the SQLCODE -904 for UPDATE T SET A = 1";
     let rows = "the program uses SQLERRD, so the description of the input needs `row-count` for DELETE FROM T";
-    let statistics = "not supported in a compiled program which looks at them: the statistics of the cursor cache in the ORACA";
+    let no_state = "which has no `sqlstate` with the SQLCODE -904 for UPDATE T SET A = 1";
+    let statistics = "is used, but what is in it is not known, as it comes from the statistics of the cursor cache in the ORACA";
     let db2: &[&str] = &["--dialect", "ibm"];
     let oracle: &[&str] = &["--dialect", "ibm", "--sql", "oracle"];
     for (name, language, statement, reading, why) in [
-        ("state", db2, update, "    DISPLAY V-STATE.", Some(state)),
+        ("state", db2, update, "    DISPLAY V-STATE.", Some(("", state))),
         ("moved", db2, update, "    MOVE SQLCA TO SAVED.", None),
         ("moved-rows", db2, delete, "    MOVE SQLCA TO SAVED.", None),
-        ("whole", db2, update, "    IF SQLCA = SPACES DISPLAY \"NONE\".", Some("which has no `sqlstate` with the SQLCODE -904 for UPDATE T SET A = 1")),
-        ("rows", db2, delete, "    DISPLAY V-ROWS.", Some(rows)),
+        ("moved-looks", db2, update, "    MOVE SQLCA TO SAVED. DISPLAY \"HERE\".\n           DISPLAY SAVED(109:5).", Some(("HERE\n", no_state))),
+        ("whole", db2, update, "    DISPLAY \"HERE\". IF SQLCA = SPACES DISPLAY \"NONE\".", Some(("HERE\n", no_state))),
+        ("rows", db2, delete, "    DISPLAY V-ROWS.", Some(("", rows))),
         ("code", db2, update, "    IF V-CODE = 0 DISPLAY \"NONE\".", None),
-        ("condition", oracle, commit, "    IF NONE-PARSED DISPLAY \"NONE\".", Some(statistics)),
+        ("condition", oracle, commit, "    DISPLAY \"HERE\". IF NONE-PARSED DISPLAY \"NONE\".", Some(("HERE\n", statistics))),
+        ("not-taken", oracle, commit, "    IF SQLCODE NOT = 0 DISPLAY ORAHOC.", None),
+        ("number", oracle, commit, "    MOVE ORANEX TO SEEN. DISPLAY \"HERE\". DISPLAY SEEN.", Some(("HERE\n", statistics))),
         ("no-condition", oracle, commit, "    CONTINUE.", None),
     ] {
         let mut lines = vec!["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 SQLCA.", "   05 SQLCODE PIC S9(9) COMP-5.",
@@ -814,7 +1009,7 @@ fn fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20() {
                 "   05 ORAHCHF PIC S9(9) COMP.", "   05 ORASTXTF PIC S9(9) COMP.", "   05 ORASTXT.", "      49 ORASTXTL PIC S9(4) COMP.", "      49 ORASTXTC PIC X(70).",
                 "   05 ORASFNM.", "      49 ORASFNML PIC S9(4) COMP.", "      49 ORASFNMC PIC X(70).", "   05 ORASLNR PIC S9(9) COMP.", "   05 ORAHOC PIC S9(9) COMP.",
                 "   05 ORAMOC PIC S9(9) COMP.", "   05 ORACOC PIC S9(9) COMP.", "   05 ORANOR PIC S9(9) COMP.", "   05 ORANPR PIC S9(9) COMP.", "      88 NONE-PARSED VALUE 0.",
-                "   05 ORANEX PIC S9(9) COMP.", "    EXEC ORACLE OPTION (ORACA=YES) END-EXEC."]);
+                "   05 ORANEX PIC S9(9) COMP.", "    EXEC ORACLE OPTION (ORACA=YES) END-EXEC.", "01 SEEN PIC 9(5)."]);
         }
         let executes = format!("    EXEC SQL {statement} END-EXEC.");
         lines.extend(["PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".", executes.as_str(), reading, "    DISPLAY \"DONE\".", "    STOP RUN."]);
@@ -825,13 +1020,16 @@ fn fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20() {
         assert!(made.status.success(), "{name}: {}", shown(&made));
         assert_eq!(String::from_utf8_lossy(&made.stderr).contains(SQLCA_COPIED), name.starts_with("moved"), "{name}: {}", shown(&made));
         let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
-        let out = String::from_utf8_lossy(&executed.stdout).into_owned();
-        match why {
-            Some(why) => {
-                assert_eq!(out, "STARTED\n", "{name}: {}", shown(&executed));
-                assert!(!executed.status.success() && String::from_utf8_lossy(&executed.stderr).contains(why), "{name}: {}", shown(&executed));
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", executed)] {
+            let out = String::from_utf8_lossy(&o.stdout).into_owned();
+            match why {
+                Some((before, why)) => {
+                    assert_eq!((o.status.code(), out), (Some(3), format!("STARTED\n{before}")), "{name} {way}: {}", shown(&o));
+                    assert!(String::from_utf8_lossy(&o.stderr).contains(why), "{name} {way}: {}", shown(&o));
+                }
+                None => assert_eq!((o.status.code(), out.as_str()), (Some(0), "STARTED\nDONE\n"), "{name} {way}: {}", shown(&o)),
             }
-            None => assert_eq!((executed.status.code(), out.as_str()), (Some(0), "STARTED\nDONE\n"), "{name}: {}", shown(&executed)),
         }
     }
     fs::remove_dir_all(&work).unwrap();
@@ -1022,8 +1220,9 @@ fn method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06() {
 }
 
 /// Pro*COBOL: a block which gives a host variable a longer text, which is cut (Programmer's Guide 26, 6.1.3.2). Whether SQLWARN and
-/// SQLSTATE tell it is not known: a compiled program cannot mark bytes, so one which looks at them anywhere, by any name of their storage,
-/// stops at the statement. One which only has the SQLCA goes on, also where it moves or passes it as a whole: compile warns of it.
+/// SQLSTATE tell it is not known: `run` and a compiled program end where the program looks at them, by any name of their storage or in a copy
+/// of the SQLCA, or where WHENEVER SQLWARNING would. One which gives the flag a value, does not come to the look, or only moves or passes
+/// the SQLCA as a whole goes on: compile warns of that.
 #[test]
 fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2() {
     let options = match native::options() {
@@ -1034,21 +1233,25 @@ fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2
     fs::create_dir_all(&work).unwrap();
     let input = work.join("input.toml");
     fs::write(&input, "format = 1\n[[sql]]\nstatement = \"EXECUTE BEGIN :T:I := F; END;\"\nsqlcode = 0\nsets = { T = \"abcdef\" }\n").unwrap();
-    for (name, data, reading, stops) in [
-        ("goes-on", "01 S PIC X.", "    CONTINUE.", false),
-        ("warnings", "01 S PIC X.", "    DISPLAY SQLWARN0.", true),
-        ("state", "01 SQLSTATE PIC X(5).", "    DISPLAY SQLSTATE.", true),
-        ("state-condition", "01 SQLSTATE PIC X(5). 88 S-OK VALUE \"00000\".", "    IF S-OK DISPLAY \"OK\".", true),
-        ("state-item", "01 SQLSTATE. 05 S-CLASS PIC XX. 05 S-REST PIC XXX.", "    DISPLAY S-CLASS.", true),
-        ("state-view", "01 SQLSTATE PIC X(5). 01 S-V REDEFINES SQLSTATE PIC XX.", "    DISPLAY S-V.", true),
-        ("moved", "01 S PIC X(200).", "    MOVE SQLCA TO S.", false),
-        ("passed", "01 S PIC X.", "    CALL \"SHOW\" USING SQLCA.", false),
-        ("never", "01 S PIC X.", "    IF S = HIGH-VALUE AND S = SPACE DISPLAY SQLWARN0.", true),
-        ("other-condition", "01 S PIC X VALUE \"B\". 88 S-OK VALUE \"A\".", "    IF S-OK DISPLAY \"OK\".", false),
+    for (name, data, reading, used) in [
+        ("goes-on", "01 S PIC X.", "    CONTINUE.", None),
+        ("warnings", "01 S PIC X.", "    DISPLAY SQLWARN0.", Some("SQLWARN0")),
+        ("state", "01 SQLSTATE PIC X(5).", "    DISPLAY SQLSTATE.", Some("SQLSTATE")),
+        ("state-condition", "01 SQLSTATE PIC X(5). 88 S-OK VALUE \"00000\".", "    IF S-OK DISPLAY \"OK\".", Some("S-OK")),
+        ("state-item", "01 SQLSTATE. 05 S-CLASS PIC XX. 05 S-REST PIC XXX.", "    DISPLAY S-CLASS.", Some("S-CLASS")),
+        ("state-view", "01 SQLSTATE PIC X(5). 01 S-V REDEFINES SQLSTATE PIC XX.", "    DISPLAY S-V.", Some("S-V")),
+        ("given", "01 S PIC X.", "    MOVE \"W\" TO SQLWARN0. IF SQLWARN0 = SPACE DISPLAY \"NO\".", None),
+        ("moved", "01 S PIC X(200).", "    MOVE SQLCA TO S.", None),
+        ("moved-looks", "01 S PIC X(200).", "    MOVE SQLCA TO S. DISPLAY S(121:1).", Some("S")),
+        ("passed", "01 S PIC X.", "    CALL \"SHOW\" USING SQLCA.", None),
+        ("never", "01 S PIC X VALUE \"A\".", "    IF S = HIGH-VALUE AND S = SPACE DISPLAY SQLWARN0.", None),
+        ("other-condition", "01 S PIC X VALUE \"B\". 88 S-OK VALUE \"A\".", "    IF S-OK DISPLAY \"OK\".", None),
+        ("whenever", "01 S PIC X.", "    CONTINUE.", None),
     ] {
         let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
             "    EXEC SQL BEGIN DECLARE SECTION END-EXEC.", data, "01 T PIC X(5).", "01 I PIC S9(4) COMP VALUE 0.", "    EXEC SQL END DECLARE SECTION END-EXEC.",
             "01 L PIC 9(4).", "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".",
+            if name == "whenever" { "    EXEC SQL WHENEVER SQLWARNING STOP END-EXEC." } else { "    CONTINUE." },
             "    EXEC SQL EXECUTE BEGIN :T:I := F; END; END-EXEC.", "    MOVE I TO L.", "    DISPLAY T L.", reading, "    STOP RUN."];
         let called: &[&str] = match name {
             "passed" => &["IDENTIFICATION DIVISION.", "PROGRAM-ID. SHOW.", "DATA DIVISION.", "LINKAGE SECTION.", "01 A PIC X(8).", "PROCEDURE DIVISION USING A.",
@@ -1062,15 +1265,24 @@ fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2
         let mode: &[&str] = if name.starts_with("state") { &["--precompiler-option", "MODE=ANSI"] } else { &[] };
         let made = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).args(mode).arg(&source).arg("-o").arg(&program).output().unwrap();
         assert!(made.status.success(), "{name}: {}", shown(&made));
-        assert_eq!(String::from_utf8_lossy(&made.stderr).contains(SQLCA_COPIED), matches!(name, "moved" | "passed"), "{name}: {}", shown(&made));
+        assert_eq!(String::from_utf8_lossy(&made.stderr).contains(SQLCA_COPIED), matches!(name, "moved" | "moved-looks" | "passed"), "{name}: {}", shown(&made));
         let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
-        let out = String::from_utf8_lossy(&executed.stdout).into_owned();
-        if stops {
-            assert_eq!((executed.status.code(), out.as_str()), (Some(3), "STARTED\n"), "{name}: {}", shown(&executed));
-            let refusal = "not supported in a compiled program which looks at them: a block or CALL which gave :T a longer text than it holds";
-            assert!(String::from_utf8_lossy(&executed.stderr).contains(refusal), "{name}: {}", shown(&executed));
-        } else {
-            assert_eq!((executed.status.code(), out.as_str()), (Some(0), "STARTED\nabcde0006\n"), "{name}: {}", shown(&executed));
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"]).args(mode).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", executed)] {
+            let (out, errors) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            let cut = "a block or CALL which gave :T a longer text than it holds";
+            let (code, shows) = match (name, used) {
+                ("whenever", _) => {
+                    assert!(errors.contains("WHENEVER looks at how the last SQL statement ended, which is not known, as it is ") && errors.contains(cut) && !errors.contains("internal error"), "{name} {way}: {errors}");
+                    (3, "STARTED\n")
+                }
+                (_, Some(used)) => {
+                    assert!(errors.contains(&format!("{used} is used, but what is in it is not known, as it comes from ")) && errors.contains(cut), "{name} {way}: {errors}");
+                    (3, "STARTED\nabcde0006\n")
+                }
+                _ => (0, "STARTED\nabcde0006\n"),
+            };
+            assert_eq!((o.status.code(), out.as_ref()), (Some(code), shows), "{name} {way}: {}", shown(&o));
         }
     }
     fs::remove_dir_all(&work).unwrap();
@@ -1078,8 +1290,7 @@ fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2
 
 /// A compiled program which only moves the SQLCA as a whole or passes it goes on after a statement after which a field of it is not known: ORA-01405, after
 /// which SQLERRD(3) is not (Pro*COBOL Programmer's Guide 10.2, 8-9), and an error of OpenESQL itself, -19701, which has no SQLSTATE (hqm1742952528237 of
-/// Visual COBOL 12.0). One which looks at SQLERRD(3) after ORA-01405 ends where it looks, as `run` does. Of the other fields it
-/// marks nothing: one which looks at SQLSTATE stops at the statement, and in a copy the field has what it had, of which compile warns.
+/// Visual COBOL 12.0). One which looks at the field ends there, also in the copy or in the program which got it, as `run` does.
 #[test]
 fn the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237() {
     let options = match native::options() {
@@ -1094,32 +1305,44 @@ fn the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237() {
     let open: &[&str] = &["--dialect", "MF", "--sql", "openesql"];
     let (select, delete) = ("SELECT A INTO :A FROM T", "DELETE FROM T");
     let (rows, state) = ("    DISPLAY SQLERRD(3).", "    DISPLAY SQLSTATE.");
-    for (name, language, input, statement, field, code) in [("null", oracle, null, select, rows, "1405"), ("own-error", open, odbc, delete, state, "19701")] {
+    for (name, language, input, statement, field, part, code) in [("null", oracle, null, select, rows, "(85:4)", "1405"), ("own-error", open, odbc, delete, state, "(101:5)", "19701")] {
         let toml = work.join(format!("{name}.toml"));
         fs::write(&toml, input).unwrap();
-        for (which, reading) in [("moved", "    MOVE SQLCA TO SAVED."), ("passed", "    CALL \"SHOW\" USING SQLCA."), ("looks", field)] {
+        // The field of the copy and of the parameter: SQLERRD(3) and SQLSTATE by their bytes.
+        let (copy, look) = (format!("    MOVE SQLCA TO SAVED. DISPLAY \"HERE\".\n           DISPLAY SAVED{part}."), format!("    DISPLAY \"HERE\". DISPLAY L{part}."));
+        let guarded = format!("    IF SQLCODE = 0 {}", field.trim());
+        for (which, reading) in [("guarded", guarded.as_str()), ("moved", "    MOVE SQLCA TO SAVED."), ("passed", "    CALL \"SHOW\" USING SQLCA."), ("looks", field), ("copy", copy.as_str()), ("callee", "    CALL \"LOOK\" USING SQLCA.")] {
             let executes = format!("    EXEC SQL {statement} END-EXEC.");
             let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 SQLCA.", "   05 SQLCODE PIC S9(9) COMP-5.",
                 "   05 SQLERRM.", "      49 SQLERRML PIC S9(4) COMP-5.", "      49 SQLERRMC PIC X(70).", "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.", "   05 SQLSTATE PIC X(5).",
                 "01 SAVED PIC X(105).", "01 A PIC X(5).", "01 N PIC 9(5).", "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".", executes.as_str(), reading,
                 "    COMPUTE N = 0 - SQLCODE.", "    DISPLAY N.", "    STOP RUN.",
                 "IDENTIFICATION DIVISION.", "PROGRAM-ID. SHOW.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC X(105).", "PROCEDURE DIVISION USING L.", "    EXIT PROGRAM.",
-                "END PROGRAM SHOW.", "END PROGRAM T."];
+                "END PROGRAM SHOW.",
+                "IDENTIFICATION DIVISION.", "PROGRAM-ID. LOOK.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC X(105).", "PROCEDURE DIVISION USING L.", look.as_str(), "    EXIT PROGRAM.",
+                "END PROGRAM LOOK.", "END PROGRAM T."];
             let source = work.join(format!("{name}-{which}.cbl"));
             fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
             let program = work.join(format!("{name}-{which}"));
             let made = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&program).output().unwrap();
             assert!(made.status.success(), "{name} {which}: {}", shown(&made));
-            assert_eq!(String::from_utf8_lossy(&made.stderr).contains(SQLCA_COPIED), which != "looks", "{name} {which}: {}", shown(&made));
+            assert_eq!(String::from_utf8_lossy(&made.stderr).contains(SQLCA_COPIED), !matches!(which, "looks" | "guarded"), "{name} {which}: {}", shown(&made));
             let executed = Command::new(&program).env("COBALTITE_INPUT", &toml).current_dir(&work).stdin(Stdio::null()).output().unwrap();
-            let out = String::from_utf8_lossy(&executed.stdout).into_owned();
-            match which {
-                "looks" => {
-                    assert!(executed.status.code() == Some(3) && out == "STARTED\n", "{name} {which}: {}", shown(&executed));
-                    let why = if name == "own-error" { ": not supported: SQLSTATE after SQLCODE -19701" } else { ": SQLERRD is used, but what is in it is not known, as it comes from not supported: a NULL for a host variable without an indicator ends with ORA-01405" };
-                    assert!(String::from_utf8_lossy(&executed.stderr).contains(why), "{name} {which}: {}", shown(&executed));
-                }
-                _ => assert_eq!((executed.status.code(), out), (Some(0), format!("STARTED\n{code:0>5}\n")), "{name} {which}: {}", shown(&executed)),
+            let ran = cobaltite().arg("run").arg("--input").arg(&toml).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+            let why = if name == "own-error" { "SQLSTATE after DELETE FROM T, which ended with SQLCODE -19701, for which the pages of OpenESQL give no SQLSTATE" } else { "not supported: a NULL for a host variable without an indicator ends with ORA-01405" };
+            for (way, o) in [("run", ran), ("compiled", executed)] {
+                let (out, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr));
+                let used = match which {
+                    "looks" => field.trim().trim_start_matches("DISPLAY ").split(['(', '.']).next().unwrap(),
+                    "copy" => "SAVED",
+                    "callee" => "L",
+                    _ => {
+                        assert_eq!((o.status.code(), out), (Some(0), format!("STARTED\n{code:0>5}\n")), "{name} {which} {way}: {}", shown(&o));
+                        continue;
+                    }
+                };
+                assert_eq!((o.status.code(), out.as_str()), (Some(3), if which == "looks" { "STARTED\n" } else { "STARTED\nHERE\n" }), "{name} {which} {way}: {}", shown(&o));
+                assert!(errors.contains(&format!("{used} is used, but what is in it is not known, as it comes from {why}")), "{name} {which} {way}: {errors}");
             }
         }
     }

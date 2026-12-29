@@ -123,6 +123,7 @@ const NOT_YET: &[(&str, &str)] = &[
         "GEN-SQLCA of OpenESQL, with SQLCODE and SQLSTATE of the program's own (BKDBDBESQLS015): the translation refuses GEN-SQLCA (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),
     ("the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2", "the translation refuses GEN-SQLCA of OpenESQL (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)"),
+    ("characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076", "STRING, UNSTRING, INSPECT and the functions read an area which EXEC SQL marked as not known as a whole: the program ends there, and not where it looks at what they give"),
     ("the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237", "OpenESQL through ODBC is not in the Java runtime"),
     (
         "gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2",
@@ -153,6 +154,7 @@ const OTHER_WORDS: &[(&str, &str, &str)] = &[
     ),
     ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5-X is used", "SQLERRD is used"),
     ("file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076", "ERRD5 is used", "SQLERRD is used"),
+    ("fields_of_the_sqlca_by_other_names_of_their_storage", "V-TEXT is used", "SQLERRMC is used"),
     ("rows_processed_after_a_failure_are_undefined_8_9_usq118", "SAVED-ROWS is used", "SQLERRD is used"),
     ("sqlerrd5_through_the_sqlca_8_3_3_4_usq076", "SAVE-SQLCA is used", "SQLERRD is used"),
     ("invoke_after_sqlerrd5_not_known_8_3_3_4_usq076", "SAVED is used", "SQLERRD is used"),
@@ -514,6 +516,28 @@ fn accepted_lob_points_warn_as_run_does_13_14_13_16() {
         assert_eq!((out.as_str(), end), ("-0000021560\n", Ok(0)), "{errors}");
         assert_eq!(errors, "");
     });
+}
+
+/// STRING, UNSTRING, INSPECT and the functions with characters of SQLERRD(5) which are not known after COMMIT (USQ076, Pro*COBOL Programmer's
+/// Guide 19, 8.3.3.4, p. 8-7): a program in Java ends at the statement. The interpreter moves them on
+/// (`characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076`, in [`NOT_YET`]).
+#[test]
+fn characters_not_known_end_a_java_program_at_the_statement_8_3_3_4_usq076() {
+    for then in [
+        "STRING PART DELIMITED BY SIZE INTO DEST.",
+        "STRING PART DELIMITED BY 'q' INTO DEST.",
+        "UNSTRING PART INTO DEST.",
+        "INSPECT PART CONVERTING 'abc' TO 'ABC'.",
+        "INSPECT PART REPLACING CHARACTERS BY 'x'.",
+        "MOVE FUNCTION UPPER-CASE(PART) TO DEST.",
+        "MOVE FUNCTION TRIM(PART) TO DEST.",
+    ] {
+        let program = source(&format!("SQL{{COMMIT}}. MOVE SQLCA TO SAVE-SQLCA. MOVE SAVE-SQLCA(93:4) TO PART(5:4). DISPLAY 'B'. {then} DISPLAY 'DONE'."))
+            .replace("PROCEDURE DIVISION.", "01 SAVE-SQLCA PIC X(136).\n01 PART PIC X(12) VALUE 'abcd----wxyz'.\n01 DEST PIC X(20) VALUE SPACES.\nPROCEDURE DIVISION.");
+        let model = model_with(&program, Some(OracleOptions::default()));
+        let (_, _, out, end, errors) = in_java(&[model], true, Some(&description("other-sql = { sqlcode = 0 }\n")), "characters_not_known");
+        assert!(out == "B\n" && end.is_err_and(|e| e.contains("is used, but what is in it is not known") && e.contains("SQLERRD(5) after COMMIT")), "{then}: {out}{errors}");
+    }
 }
 
 /// T0637: SET TRACELEVEL with a level which asks for a trace warns on standard error once in a run that none is written, as

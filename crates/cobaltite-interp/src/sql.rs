@@ -119,7 +119,7 @@ impl Memory for Machine<'_> {
         Ok(())
     }
 
-    fn marks_unknown(&self) -> bool {
+    fn follows_not_known(&self) -> bool {
         true
     }
 

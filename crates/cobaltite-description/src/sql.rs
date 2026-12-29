@@ -71,7 +71,7 @@ pub trait Memory {
         Ok((self.bytes(p)?, Vec::new()))
     }
     /// What is in the place is not known any more, for this reason: after a statement whose
-    /// text [`Memory::text_bytes`] did not give all of, and in the ORACA.
+    /// text [`Memory::text_bytes`] did not give all of, and in a host variable.
     fn not_known(&mut self, _p: &Self::Place, _why: &str) -> Result<(), Wrong> {
         Ok(())
     }
@@ -81,18 +81,11 @@ pub trait Memory {
     fn not_known_part(&mut self, p: &Self::Place, offset: usize, length: usize, why: &str) -> Result<(), Wrong>;
     /// Whether [`Memory::mark_not_known`] can be used: in the interpreter, and in a compiled run whose code follows
     /// what it marks (`cobaltite_ir::unknown::can_arise`).
-    fn follows_not_known(&self) -> bool {
-        self.marks_unknown()
-    }
-    /// What is in the place is not known any more, and using it ends the program: SQLERRD(3) after an error, and the
-    /// host variables which a block of PL/SQL leaves undefined.
+    fn follows_not_known(&self) -> bool;
+    /// What is in the place is not known any more, and using it ends the program: fields of the SQLCA and the ORACA, and
+    /// the host variables which a block of PL/SQL leaves undefined.
     fn mark_not_known(&mut self, p: &Self::Place, why: &str) -> Result<(), Wrong> {
         self.not_known(p, why)
-    }
-    /// Whether [`Memory::not_known`] keeps what is not known apart from the rest, so that using
-    /// it ends the program. Only the interpreter does.
-    fn marks_unknown(&self) -> bool {
-        false
     }
     /// The value of an item of hexadecimal floating point.
     fn hexadecimal(&self, p: &Self::Place) -> Result<Decimal, Wrong>;
@@ -3609,7 +3602,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // (8-20), from the cursor cache of SQLLIB, which is not here.
         if ends_transaction {
             let why = "the statistics of the cursor cache in the ORACA, which COMMIT and ROLLBACK set from what SQLLIB did (Pro*COBOL Programmer's Guide 10.2, 8-20)";
-            self.oraca_not_known(&area.statistics.iter().collect::<Vec<_>>(), program.uses.oraca_statistics, why)?;
+            self.area_not_known(&area.statistics.iter().collect::<Vec<_>>(), program.uses.oraca_statistics, why)?;
         }
         // "Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the
         // ORACA" (8-20).
@@ -3633,10 +3626,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let reads = program.uses.oraca_text;
         // How it ended is not known, so neither is whether the text is saved, nor what it is.
         if let Some(why) = self.session.unknown.clone() {
-            return self.oraca_not_known(&places, reads, &format!("the ORACA after {why}"));
+            return self.area_not_known(&places, reads, &format!("the ORACA after {why}"));
         }
         if let (Some(why), Some(2), false) = (self.session.cut_by_block.clone(), flag, saved) {
-            return self.oraca_not_known(&places, reads, &format!("the ORACA after {why}"));
+            return self.area_not_known(&places, reads, &format!("the ORACA after {why}"));
         }
         if !saved {
             return Ok(());
@@ -3653,7 +3646,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let (Some(_), true) = (self.parsed.as_ref(), parses) else {
             let why = format!("the ORACA after {}, as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)", short(&s.text));
             let why = refused_at(decide("USQ028", s), why);
-            return self.oraca_not_known(&places, reads, &why);
+            return self.area_not_known(&places, reads, &why);
         };
         let Some(last) = self.session.last_statement.clone() else { unreachable!("a statement which Oracle parsed is the last one") };
         let Some((file, line)) = s.source.clone() else { unreachable!("a statement with ORACA=YES has its source") };
@@ -3672,10 +3665,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 give_text_bytes(&name, &kind, self.m.bytes_mut(&area.text.1)?, &bytes, &last.text)?;
                 match statement_bytes_in(self.description, &last, usize::MAX, "ORASTXTL of the ORACA counts") {
                     Ok(all) => self.set_place(&area.text.0, &Value::Number(Decimal::new(all.len() as i128, 0)))?,
-                    Err(why) => self.oraca_not_known(&[&area.text.0], reads, &why)?,
+                    Err(why) => self.area_not_known(&[&area.text.0], reads, &why)?,
                 }
             }
-            Err(why) => self.oraca_not_known(&[&area.text.0, &area.text.1], reads, &why)?,
+            Err(why) => self.area_not_known(&[&area.text.0, &area.text.1], reads, &why)?,
         }
         // ORASFNML "the length of the filename stored in ORASFNMC", of which "At most, the first
         // 70 characters are stored" (19, 8.4.5.9, 8-23, in the PIC X(70) of Figure 8-3, 8-20):
@@ -3695,7 +3688,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 self.set_place(&area.file.0, &Value::Number(Decimal::new(bytes.len() as i128, 0)))?;
             }
-            Err(why) => self.oraca_not_known(&[&area.file.0, &area.file.1], reads, &why)?,
+            Err(why) => self.area_not_known(&[&area.file.0, &area.file.1], reads, &why)?,
         }
         // ORASLNR "the line at (or near) which the current SQL statement can be found" (10.2,
         // 8-20).
@@ -3703,42 +3696,30 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// A field of the SQLCA whose contents are not known after the statement, as `why` says, for a program which looks at
-    /// it (`looks`) or uses the SQLCA as a whole. One which only moves or passes that goes on, also compiled, where nothing
-    /// is marked; run and Java end where something looks at the field, in the copy or in the program which got it. Another
-    /// program can leave the field as it is: a mark ends other statements which can use any storage too.
+    /// it (`looks`), at the SQLCA as a whole, or moves or passes that: the program ends where it looks at the field, also in a
+    /// copy or in a program which got it. Where none of the programs does so, the field stays as it is: a mark ends other
+    /// statements which can use any storage too.
     fn sqlca_not_known(&mut self, p: &M::Place, looks: bool, why: &str) -> Done<()> {
         let uses = self.program.uses;
         match looks || uses.whole || uses.passes {
-            true => self.oraca_not_known(&[p], looks || uses.whole, why),
+            true => self.area_not_known(&[p], true, why),
             false => Ok(()),
         }
     }
 
-    /// SQLERRD(3) is not known after the statement, as `why` says: a program ends where it looks at it, also in a copy
-    /// of the SQLCA or in a program which got it, as run and Java so a compiled one. Where the code of a compiled
-    /// program does not follow it, as `sqlca_not_known`.
-    fn count_not_known(&mut self, p: &M::Place, why: &str) -> Done<()> {
-        let uses = self.program.uses;
+    /// Fields of the SQLCA or the ORACA whose contents are not known: they are marked, and the program ends where it looks at
+    /// one. The code of a compiled program follows marks only if a program of the run can look at such a field
+    /// (`cobaltite_ir::unknown::can_arise`); then `looks` is not set either, and nothing has to be marked.
+    fn area_not_known(&mut self, places: &[&M::Place], looks: bool, why: &str) -> Done<()> {
         if !self.m.follows_not_known() {
-            return self.sqlca_not_known(p, uses.count, why);
-        }
-        if uses.count || uses.whole || uses.passes {
-            self.m.mark_not_known(p, why)?;
-        }
-        Ok(())
-    }
-
-    /// Places of the ORACA whose contents are not known. A compiled program cannot keep them
-    /// apart, so it ends if it looks at them.
-    fn oraca_not_known(&mut self, places: &[&M::Place], reads: bool, why: &str) -> Done<()> {
-        if !self.m.marks_unknown() {
-            return match reads {
-                true => wrong(format!("not supported in a compiled program which looks at them: {why}")),
+            return match looks {
+                // No program reaches this: `can_arise` asks the same uses of the areas as the callers.
+                true => wrong(format!("internal error: the code of the program does not look for what is not known: {why}")),
                 false => Ok(()),
             };
         }
         for p in places {
-            self.m.not_known(p, why)?;
+            self.m.mark_not_known(p, why)?;
         }
         Ok(())
     }
@@ -5996,9 +5977,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// SQLERRD(3) is not known then: after a statement which failed it is undefined, but for an
     /// operation on host tables, where it is the number of rows processed successfully (8-9),
     /// which the manual does not tell of the row with the NULL. The program ends where it looks at it
-    /// ([`Executing::count_not_known`]), and where the text is not known at the statement if it looks at that.
+    /// ([`Executing::sqlca_not_known`]), and so for the text where that is not known.
     fn null_without_indicator(&self, s: &Sql<M::Place>) -> Done<Result2> {
-        let uses = self.program.uses;
         let (start, end) = ("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses", short(&s.text));
         let why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
         let rows = refused_at(self.decide("USQ032"), format!("{start} {why}: {end}"));
@@ -6006,9 +5986,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Ok(text) => (Some(text.to_string()), None),
             Err(why) => {
                 let why = refused_at(self.decide("USQ017"), format!("{start} SQLERRM, whose text {why}: {end}"));
-                if uses.message {
-                    return wrong(why);
-                }
                 (None, Some(why))
             }
         };
@@ -6832,17 +6809,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
             match state {
                 Some(state) => self.set_place(p, &Value::Text(state.to_string()))?,
-                None if uses.state => {
+                // Of an error which the page of OpenESQL gives no SQLSTATE for the description cannot tell it.
+                None if uses.state && !(ending.from_database && s.open_esql.is_some()) => {
                     let text = format!("the program uses SQLSTATE, so the description of the input needs `sqlstate` with the SQLCODE {} for {}", ending.code, short(&s.text));
                     return wrong(text);
                 }
                 None => {
                     let text = short(&s.text);
                     let why = match ending.from_database {
-                        true => format!("SQLSTATE after {text}, which ended with SQLCODE {}, for which the pages of OpenESQL give no SQLSTATE", ending.code),
+                        true => format!("SQLSTATE after {text}, which ended with SQLCODE {}, for which the pages of OpenESQL give no SQLSTATE (hqm1742952528237, ezh1742952515167 of Visual COBOL 12.0)", ending.code),
                         false => format!("the description of the input, which has no `sqlstate` with the SQLCODE {} for {text}", ending.code),
                     };
-                    self.sqlca_not_known(p, false, &why)?;
+                    self.sqlca_not_known(p, uses.state, &why)?;
+                    // The program's own with GEN-SQLCA, which has the same value.
+                    if let Some(own) = &area.own_state {
+                        self.sqlca_not_known(own, uses.state, &why)?;
+                    }
                     state_is_known = false;
                 }
             }
@@ -6854,7 +6836,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(p) = &area.own_code {
             self.set_place(p, &Value::Number(Decimal::new(ending.code as i128, 0)))?;
         }
-        // One which is not known stays as it is: a program which names it was refused above.
+        // One which is not known was marked so above.
         if let (Some(from), Some(to), true) = (&area.state, &area.own_state, state_is_known) {
             let bytes = self.m.bytes(from)?.to_vec();
             let into = self.m.bytes_mut(to)?;
@@ -6866,18 +6848,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let oracle_count = self.oracle_count(result, s)?;
         if let (Some(p), Some(why)) = (&area.count, &ending.rows_not_known) {
-            self.count_not_known(p, why)?;
+            self.sqlca_not_known(p, uses.count, why)?;
         } else if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
             let why = format!("SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): {}", short(&s.text));
             let why = refused_at(decide("USQ035", s), why);
-            self.count_not_known(p, &why)?;
+            self.sqlca_not_known(p, uses.count, &why)?;
         } else if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
             self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
         } else if let (Some(p), Some(rows)) = (&area.count, oracle_count) {
             match rows {
                 Rows::Set(n) => self.set_place(p, &Value::Number(Decimal::new(n, 0)))?,
-                Rows::Unknown(why) => self.count_not_known(p, &why)?,
+                Rows::Unknown(why) => self.sqlca_not_known(p, uses.count, &why)?,
             }
         } else if let Some(p) = area.count.as_ref().filter(|_| changes_rows && !matches!(s.action, SqlAction::Open { .. })) {
             let count = ending.rows.or((ending.code < 0 || is_not_found).then_some(0));

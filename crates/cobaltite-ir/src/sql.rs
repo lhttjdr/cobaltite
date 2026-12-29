@@ -3281,8 +3281,8 @@ impl Lowerer<'_> {
             reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))) || element(1, false).is_some(),
             reads_reserved: reserved_read.is_some(),
             // SQLERRD(5) of Pro*COBOL, the offset of a parse error (Programmer's Guide 19, 8.3.3.4, p. 8-7), or SQLERRD with a
-            // subscript which is not a number: after a statement after which what it has is not known, it is marked so, and a
-            // compiled program refuses (`Executing::tell`).
+            // subscript which is not a number: after a statement after which what it has is not known, it is marked so, and
+            // the program ends where it looks at it (`Executing::tell`).
             reads_offset: self.oracle.is_some()
                 && (referenced.iter().any(|(node, s)| matches!(s, None | Some(5)) && !only_written(node)) || element(5, true).is_some()),
             // Not known after a block of Pro*COBOL which gave a longer text than its host variable (`Executing::tell`).

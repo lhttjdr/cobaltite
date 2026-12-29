@@ -3190,6 +3190,13 @@ fn null_without_indicator() {
     for release in [2000, 2300, 2500, 108] {
         assert!(why(release).ends_with(&unspecified_text("USQ017", None)), "{}", why(release));
     }
+    // The end is at the look, not at the statement: also after a MOVE of the length to a number.
+    let shown = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE. MOVE SQLERRML TO C. DISPLAY 'MOVED'. DISPLAY C.";
+    let (out, result) = at(2100, shown);
+    let e = result.unwrap_err();
+    assert!(out == "-0000001405\nMOVED\n" && e.contains("C is used, but what is in it is not known, as it comes from ") && e.contains("SQLERRM, whose text is not known"), "{out}{e}");
+    let guarded = "SQL{SELECT NAME INTO :NAME FROM CUST}. IF SQLCODE = 0 DISPLAY SQLERRMC ELSE DISPLAY 'FAILED' END-IF.";
+    assert_eq!(at(2100, guarded), ("FAILED\n".to_string(), Ok(0)));
     // Without SQLERRM in the program the release does not matter.
     let plain = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE.";
     assert_eq!(at(2100, plain), ("-0000001405\n".to_string(), Ok(0)));
@@ -6775,6 +6782,57 @@ fn sqlerrd5_through_the_sqlca_8_3_3_4_usq076() {
     }
     let (_, result, _) = with_unspecified("USQ076=unguaranteed", || outcome_for(fetch, &program, true));
     assert_eq!(result, Ok(0));
+    // The number itself moved to an item of the program: the end is where that is looked at.
+    let moved = source("SQL{COMMIT}. MOVE SQLERRD(5) TO C. DISPLAY 'MOVED'. DISPLAY C.");
+    let (out, result, _) = outcome_for(fetch, &moved, true);
+    let e = result.unwrap_err();
+    assert!(out == "MOVED\n" && e.contains("C is used, but what is in it is not known") && e.contains(&unspecified_text("USQ076", None)), "{out}{e}");
+    let replaced = source("SQL{COMMIT}. MOVE SQLERRD(5) TO C. MOVE 4 TO C. DISPLAY C.");
+    assert_eq!(outcome_for(fetch, &replaced, true).1, Ok(0));
+    // It does not come to the look, or the program gives the field a value.
+    for then in ["IF SQLCODE NOT = 0 DISPLAY SQLERRD(5).", "MOVE 4 TO SQLERRD(5). DISPLAY SQLERRD(5)."] {
+        assert_eq!(outcome_for(fetch, &source(&format!("SQL{{COMMIT}}. {then}")), true).1, Ok(0), "{then}");
+    }
+    // A result which is stored is known. After a size error the item is as it was, and so as little known.
+    let stored = source("SQL{COMMIT}. MOVE SQLERRD(5) TO C. COMPUTE C = 10 * 10 ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE. DISPLAY 'STORED' C.");
+    let (out, result, _) = outcome_for(fetch, &stored, true);
+    assert!(out.starts_with("STORED") && out.contains("100") && result == Ok(0), "{out}{result:?}");
+    let kept = source("SQL{COMMIT}. MOVE SQLERRD(5) TO C. COMPUTE C = 1000000 * 1000000 ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE. DISPLAY C.");
+    let (out, result, _) = outcome_for(fetch, &kept, true);
+    let e = result.unwrap_err();
+    assert!(out == "SIZE\n" && e.contains("C is used, but what is in it is not known") && e.contains(&unspecified_text("USQ076", None)), "{out}{e}");
+    // In the text of a dynamic statement: what the statement did is not known, and the program goes on.
+    let dynamic = source("SQL{COMMIT}. MOVE SQLCA TO SAVE-SQLCA. MOVE 'DELETE FROM T WHERE ' TO SAVE-Q. MOVE SAVE-SQLCA(93:4) TO SAVE-Q(21:4). SQL{EXECUTE IMMEDIATE :SAVE-Q}. DISPLAY 'ON'.")
+        .replace("PROCEDURE DIVISION.", "01 SAVE-SQLCA PIC X(136).\n01 SAVE-Q PIC X(40).\nPROCEDURE DIVISION.");
+    let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }\n", &dynamic, true);
+    assert_eq!((out.as_str(), result), ("ON\n", Ok(0)));
+}
+
+/// STRING, UNSTRING, INSPECT and the functions which move the characters of a copy of SQLERRD(5) which is not known (USQ076, Pro*COBOL
+/// Programmer's Guide 19, 8.3.3.4, p. 8-7) move them on: the program ends where it looks at them.
+#[test]
+fn characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076() {
+    // PART is "abcd", the four bytes of SQLERRD(5) from byte 93, and "wxyz".
+    let run = |then: &str| {
+        let program = source(&format!("SQL{{COMMIT}}. MOVE SQLCA TO SAVE-SQLCA. MOVE SAVE-SQLCA(93:4) TO PART(5:4). {then} DISPLAY 'DONE'."))
+            .replace("PROCEDURE DIVISION.", "01 SAVE-SQLCA PIC X(136).\n01 PART PIC X(12) VALUE 'abcd----wxyz'.\n01 DEST PIC X(20) VALUE SPACES.\nPROCEDURE DIVISION.");
+        let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }\n", &program, true);
+        (out, result)
+    };
+    for (then, shown) in [
+        ("STRING PART DELIMITED BY SIZE INTO DEST.", "abcdwxyz"),
+        ("UNSTRING PART INTO DEST.", "abcdwxyz"),
+        ("INSPECT PART CONVERTING 'abc' TO 'ABC'. MOVE PART TO DEST.", "ABCdwxyz"),
+        ("MOVE FUNCTION UPPER-CASE(PART) TO DEST.", "ABCDWXYZ"),
+        ("MOVE FUNCTION LOWER-CASE(PART) TO DEST.", "abcdwxyz"),
+        ("MOVE FUNCTION REVERSE(PART) TO DEST.", "zyxwdcba"),
+        ("MOVE FUNCTION TRIM(PART) TO DEST.", "abcdwxyz"),
+    ] {
+        assert_eq!(run(&format!("{then} DISPLAY DEST(1:4) DEST(9:4).")), (format!("{shown}\nDONE\n"), Ok(0)), "{then}");
+        let (out, result) = run(&format!("{then} DISPLAY 'MOVED'. DISPLAY DEST."));
+        assert!(out == "MOVED\n" && result.as_ref().is_err_and(|e| e.contains("DEST is used, but what is in it is not known") && e.contains(&unspecified_text("USQ076", None))), "{then}: {out}{result:?}");
+    }
+    assert_eq!(run("INSPECT PART REPLACING CHARACTERS BY 'x'. DISPLAY PART."), ("xxxxxxxxxxxx\nDONE\n".to_string(), Ok(0)));
 }
 
 /// A program of Pro*COBOL which connects, after which SQLERRD(5) is not known (USQ076, Pro*COBOL Programmer's Guide 19,
@@ -11182,6 +11240,10 @@ fn orastxtc_holds_the_bytes_which_sqlgls_gives_8_22() {
     let error = result.unwrap_err();
     assert_eq!(out, format!("{}\n", "A".repeat(24)));
     assert!(error.contains("ORASTXTL of the ORACA counts what is not known: the bytes of the text of INSERT INTO T VALUES ('AAAA"), "{error}");
+    // The number moved to an item of the program: the end is where that is looked at.
+    let (out, result) = run(&toml, &[&insert(46, b"\x87\x90\x81\xe0")[..], b" MOVE ORASTXTL TO C. DISPLAY 'MOVED'. DISPLAY C."].concat());
+    let error = result.unwrap_err();
+    assert!(out == "MOVED\n" && error.contains("C is used, but ") && error.contains("ORASTXTL of the ORACA counts what is not known"), "{out}{error}");
 }
 
 /// ORASFNMC holds the name of the file which has the statement, "At most, the first 70
@@ -11991,8 +12053,20 @@ fn open_esql_through_odbc_without_a_driver_bcj1764777205979() {
     let toml = "[database]\nkind = \"postgresql\"";
     let run = |procedure: &str| odbc_outcome(toml, procedure, "DSN=NONE");
     assert_eq!(run("SQL{SELECT A INTO :NAME FROM T} DISPLAY SQLCODE."), ("-0000019701\n".into(), Ok(0)));
-    let (_, result) = run("SQL{DELETE FROM T} DISPLAY SQLSTATE.");
-    assert!(result.as_ref().unwrap_err().contains("not supported: SQLSTATE after SQLCODE -19701, \"NULL connection name\", for which the page gives no SQLSTATE (hqm1742952528237"), "{result:?}");
+    // It has no SQLSTATE: the program ends where it looks at it, and goes on if it does not come there.
+    let why = "SQLSTATE is used, but what is in it is not known, as it comes from SQLSTATE after DELETE FROM T, which ended with SQLCODE -19701, for which the pages of OpenESQL give no SQLSTATE (hqm1742952528237";
+    let (out, result) = run("SQL{DELETE FROM T} DISPLAY 'B'. DISPLAY SQLSTATE.");
+    assert!(out == "B\n" && result.as_ref().unwrap_err().contains(why), "{out}{result:?}");
+    assert_eq!(run("SQL{DELETE FROM T} IF SQLCODE = 0 DISPLAY SQLSTATE ELSE DISPLAY 'FAILED'."), ("FAILED\n".into(), Ok(0)));
+    // With TESTSQLSTATE the statement itself goes by SQLSTATE (GUID-299C4668).
+    let (out, result) = with_sql_directive("SQL(TESTSQLSTATE)", toml, "SQL{DELETE FROM T} DISPLAY 'B'.");
+    let refused = "not supported: SQLSTATE after SQLCODE -19701, \"NULL connection name\", for which the page gives no SQLSTATE (hqm1742952528237";
+    assert!(out.is_empty() && result.as_ref().unwrap_err().contains(refused), "{out}{result:?}");
+    // SQLSTATE of the program's own with GEN-SQLCA has the value of the SQLCA's (BKDBDBESQLS015), so it is as little known.
+    let own = |then: &str| gen_sqlca_run("77 SQLSTATE PIC X(5). 01 SQLCODE PIC S9(9) COMP-5.", toml, &format!("SQL{{DELETE FROM T}} DISPLAY 'B'. {then}")).unwrap();
+    assert_eq!(own("IF SQLCODE = 0 DISPLAY SQLSTATE."), ("B\n".into(), Ok(0)));
+    let (out, result) = own("DISPLAY SQLSTATE.");
+    assert!(out == "B\n" && result.as_ref().unwrap_err().contains(why), "{out}{result:?}");
     let (_, result) = run("SQL{CONNECT TO 'PG1' USER '/'}.");
     assert!(result.as_ref().unwrap_err().contains("which is OS authentication: the page states it \"When using Oracle, DB2 or SQL Server\" (bcj1764777205979)"), "{result:?}");
     let (_, result) = run("SQL{CONNECT RESET C1}.");
@@ -12859,13 +12933,15 @@ fn connect_reset_with_changes_through_odbc_usq058() {
 
 /// USQ059: the page gives two texts for each of -19701 and -19702 and not which one comes when
 /// (SQLCODE Values, hqm1742952528237 of Visual COBOL 12.0, HRDBRHESQL17 of 11.0): a program which reads SQLERRMC after
-/// one is refused by default; at `unguaranteed` it gets the text of the case, "NULL connection name"
+/// one ends there by default; at `unguaranteed` it gets the text of the case, "NULL connection name"
 /// for a statement without a connection and "Attempt to close non-existent connection" for CONNECT
 /// RESET without one. A program which does not read it is not the point.
 #[test]
 fn texts_of_minus_19701_and_19702_through_odbc_usq059() {
     let toml = "[database]\nkind = \"postgresql\"";
     let statement = "SQL{DELETE FROM T} DISPLAY SQLCODE ' ' SQLERRMC(1:20).";
+    let guarded = "SQL{DELETE FROM T} IF SQLCODE = 0 DISPLAY SQLERRMC ELSE DISPLAY 'FAILED'.";
+    assert_eq!(odbc_outcome(toml, guarded, "DSN=NONE"), ("FAILED\n".into(), Ok(0)));
     let (out, result) = odbc_outcome(toml, statement, "DSN=NONE");
     assert_eq!(out, "");
     let failed = result.unwrap_err();
@@ -13015,33 +13091,41 @@ fn dynamic_sql_through_odbc_jmt1742952515913() {
         MOVE 'CREATE TABLE CBL_ODBC_M (K INTEGER)' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.
         SQL{CONNECT RESET} SQL{EXECUTE S1} DISPLAY SQLCODE.";
     assert_eq!(odbc_outcome(&toml, gone, &c), ("+0000000000\n-0000019701\n".into(), Ok(0)));
-    // SQLSTATE after +1 of discarded rows, which the page does not give (ezh1742952515167): refused
-    // before the driver executes a statement which returns a result set, so that nothing of it is
-    // done. Here with AUTOCOMMIT, which would commit the row of INSERT ... RETURNING at once; and
-    // with TESTSQLSTATE, where WHENEVER goes by SQLSTATE (GUID-299C4668); and for EXECUTE at
-    // USQ063=unguaranteed.
+    // SQLSTATE after +1 of discarded rows, which the page does not give (ezh1742952515167): the program ends where it
+    // looks at it, for EXECUTE at USQ063=unguaranteed too. With TESTSQLSTATE, where the statement itself goes by SQLSTATE
+    // (GUID-299C4668), it is refused before the driver executes a statement which returns a result set, so that nothing of
+    // it is done: here with AUTOCOMMIT, which would commit the row of INSERT ... RETURNING at once.
     let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
         SQL{DROP TABLE IF EXISTS CBL_ODBC_I} SQL{CREATE TABLE CBL_ODBC_I (K INTEGER)} SQL{COMMIT} SQL{CONNECT RESET}.";
     assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
     let refused = "not supported: SQLSTATE after a dynamic statement which returns a result set, whose rows are discarded with SQLCODE +1 when there are any, for which the page gives no SQLSTATE (ezh1742952515167";
-    let immediate = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'INSERT INTO CBL_ODBC_I VALUES (1) RETURNING K' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLSTATE.";
+    let looked = "SQLSTATE is used, but what is in it is not known, as it comes from SQLSTATE after ";
+    let immediate = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'INSERT INTO CBL_ODBC_I VALUES (1) RETURNING K' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE. DISPLAY SQLSTATE.";
     let (out, result) = with_sql_directive("SQL(AUTOCOMMIT)", &toml, immediate);
-    assert_eq!(out, "");
-    assert!(result.as_ref().unwrap_err().contains(refused), "{result:?}");
+    assert_eq!(out, "+0000000001\n");
+    assert!(result.as_ref().is_err_and(|e| e.contains(looked) && e.contains("which ended with SQLCODE 1,")), "{result:?}");
     let tested = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'INSERT INTO CBL_ODBC_I VALUES (2) RETURNING K' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.";
     let (out, result) = with_sql_directive("SQL(AUTOCOMMIT TESTSQLSTATE)", &toml, tested);
     assert_eq!(out, "");
     assert!(result.as_ref().unwrap_err().contains(refused), "{result:?}");
-    let execute = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'INSERT INTO CBL_ODBC_I VALUES (3) RETURNING K' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1} DISPLAY SQLSTATE.";
+    let execute = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 'INSERT INTO CBL_ODBC_I VALUES (3) RETURNING K' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1} DISPLAY SQLCODE. DISPLAY SQLSTATE.";
     let (out, result) = with_unspecified("USQ063=unguaranteed", || with_sql_directive("SQL(AUTOCOMMIT)", &toml, execute));
-    assert_eq!(out, "");
-    assert!(result.as_ref().unwrap_err().contains(refused), "{result:?}");
-    // Nothing was written; without SQLSTATE the row is inserted and the code is +1.
+    assert_eq!(out, "+0000000001\n");
+    assert!(result.as_ref().is_err_and(|e| e.contains(looked) && e.contains("which ended with SQLCODE 1,")), "{result:?}");
+    // The example of the guide looks at SQLCODE first and goes on.
+    let page = include_str!("../../../../docs/using/input/sql.md").replace('\r', "");
+    let example = page.split("```").find(|b| b.starts_with("cobol\n") && b.contains("ROWS DISCARDED")).expect("the example").strip_prefix("cobol\n").unwrap();
+    let guide = format!("SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} MOVE 'INSERT INTO CBL_ODBC_I VALUES (5) RETURNING K' TO Q.\n{example}.\nDISPLAY 'ON'. SQL{{CONNECT RESET}}.");
+    assert_eq!(with_sql_directive("SQL(AUTOCOMMIT)", &toml, &guide), ("ROWS DISCARDED\nON\n".into(), Ok(0)));
+    // Without AUTOCOMMIT the change is rolled back when the run ends at the look.
+    let (out, result) = with_sql_directive("SQL", &toml, &immediate.replace("(1)", "(6)"));
+    assert!(out == "+0000000001\n" && result.as_ref().is_err_and(|e| e.contains(looked)), "{out}{result:?}");
+    // The rows 1, 3 and 5 were written, and not that with TESTSQLSTATE, nor 6. The code is +1 without a look at SQLSTATE too.
     let count = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_I} DISPLAY N.
         MOVE 'INSERT INTO CBL_ODBC_I VALUES (4) RETURNING K' TO Q. SQL{EXECUTE IMMEDIATE :Q} DISPLAY SQLCODE.
         SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_I} DISPLAY N.
         SQL{DROP TABLE CBL_ODBC_I} SQL{COMMIT} SQL{CONNECT RESET}.";
-    assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n+0000000001\n+0001\n".into(), Ok(0)));
+    assert_eq!(odbc_outcome(&toml, count, &c), ("+0003\n+0000000001\n+0004\n".into(), Ok(0)));
 }
 
 /// DESCRIBE and PREPARE INTO through ODBC put into the SQLDA what SQLDescribeCol gives, with the
@@ -14935,6 +15019,9 @@ fn texts_cut_through_odbc_iaf1742952518103() {
         SQL{{DECLARE C1 CURSOR FOR SELECT 'VWXYZ12'}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :NAME}} DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLWARN1 ' ' NAME.
         SQL{{CLOSE C1}} SQL{{CONNECT RESET}}."
     );
+    // USQ083 is only for a program which looks at the text.
+    let guarded = format!("{connect} SQL{{SELECT 'ABCDEFGH' INTO :NAME}} IF SQLCODE < 0 DISPLAY SQLERRMC ELSE DISPLAY NAME. SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_outcome(&toml, &guarded, &c), ("ABCDE\n".into(), Ok(0)));
     let expected = "+0000000001 01004 WW ABCDE\n+0000000000 00000/ /ABCDE\n+0000000001 01004 W VWXYZ\n";
     assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
     for (code, procedure, fragment) in [
@@ -15527,7 +15614,7 @@ fn init_in_a_later_program_usq111_ibk1742952485065() {
 /// INIT through ODBC: the connection to the data source of DB (COBALTITE_ODBC_DSN, tools/odbc-test.sh) is there at the first
 /// statement (INIT, ibk1742952485065 of Visual COBOL 12.0). One which fails gives SQLCODE -1, "Autoconnect failure": "Programs
 /// which use SQL(INIT) need to check SQLCODE immediately on startup" (SQLCODE Values, hqm1742952528237), and the next statement
-/// is without a connection, -19701. The page gives no SQLSTATE for -1, so a program which reads it is refused there.
+/// is without a connection, -19701. The page gives no SQLSTATE for -1, so a program which looks at it ends there.
 #[test]
 fn init_through_odbc_hqm1742952528237() {
     if odbc_connection("init_through_odbc_hqm1742952528237").is_none() {
@@ -15543,7 +15630,7 @@ fn init_through_odbc_hqm1742952528237() {
     assert_eq!(with_sql_directive(&wrong, toml, "DISPLAY SQLCODE. SQL{DELETE FROM T} DISPLAY SQLCODE."), ("-0000000001\n-0000019701\n".into(), Ok(0)));
     let (out, result) = with_sql_directive(&wrong, toml, "DISPLAY SQLSTATE.");
     let failed = result.unwrap_err();
-    assert!(out.is_empty() && failed.contains("not supported: SQLSTATE after SQLCODE -1, \"Autoconnect failure\""), "{out}{failed}");
+    assert!(out.is_empty() && failed.contains("SQLSTATE is used, but what is in it is not known, as it comes from SQLSTATE after ") && failed.contains("which ended with SQLCODE -1, for which the pages of OpenESQL give no SQLSTATE"), "{out}{failed}");
     // Nor is the password in the message about a CONNECT of the program which the driver refuses.
     for connect in ["USING 'DSN=@;UID=cobaltite;PWD=Secret9'", "TO '@' USER 'cobaltite.Secret9'"] {
         let failed = with_sql_directive("SQL", toml, &format!("SQL{{CONNECT {}}} DISPLAY 'AFTER'.", connect.replace('@', &dsn))).1.unwrap_err();

@@ -25,6 +25,8 @@ declare zeroext i1 @cbl_some_not_known(ptr)
 declare void @cbl_known(ptr, ptr, i64, i32)
 declare void @cbl_knows(ptr, ptr, i64)
 declare void @cbl_not_known_take(ptr, ptr, i64)
+declare void @cbl_not_known_take_result(ptr, i32)
+declare void @cbl_not_known_argument(ptr, ptr, i64, i32)
 declare void @cbl_not_known_put(ptr, ptr, i64, i1)
 ";
 

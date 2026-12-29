@@ -1816,8 +1816,8 @@ impl<'a> Machine<'a> {
                     }
                     if !taken.is_empty() {
                         match from {
-                            // Another form of SQLERRD(3): nothing of it is known.
-                            Operand::Item(p) if cobaltite_ir::unknown::moves_count(&self.programs[self.current.program], p, t) => self.unknown.mark(range, &taken[0].1),
+                            // Another form of a number of the SQLCA: nothing of it is known.
+                            Operand::Item(p) if cobaltite_ir::unknown::moves_number(&self.programs[self.current.program], p, t) => self.unknown.mark(range, &taken[0].1),
                             _ => self.unknown.put(&taken, range),
                         }
                     }
@@ -2127,8 +2127,12 @@ impl<'a> Machine<'a> {
                 self.raise(Exception::Unknown("a number which was too large, without ON SIZE ERROR"));
             }
         }
-        self.defines(&range);
-        let fits = statements::store_result(&to.kind, &mut self.memory[range], number, rounded, checked, unchecked)?;
+        self.undefined.defines(range.clone());
+        let fits = statements::store_result(&to.kind, &mut self.memory[range.clone()], number, rounded, checked, unchecked)?;
+        // An item which is as it was after a size error is as little known as it was.
+        if fits || !statements::keeps_after_size_error(&to.kind, checked, unchecked) {
+            self.unknown.knows(range);
+        }
         if !fits {
             self.raise(Exception::SizeError);
             self.outcome = Outcome::Failed;

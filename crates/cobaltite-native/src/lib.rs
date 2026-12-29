@@ -514,6 +514,7 @@ pub unsafe extern "C" fn cbl_at(ctx: *mut Ctx, position: u32) {
     ctx.position = position;
     ctx.nums.clear();
     ctx.results.clear();
+    ctx.undefined.forgets_results();
 }
 
 /// Ends the run with one of [`Meta::texts`].
@@ -780,7 +781,7 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
 #[no_mangle]
 pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u8, len: u64, rounded: bool, checked: bool, unchecked: u32) {
     let ctx = &mut *ctx;
-    ctx.undefined.defines(ptr, len);
+    ctx.undefined.is_defined(ptr, len);
     let target = bytes_mut(ptr, len);
     let kind = ctx.kind(kind).clone();
     let unchecked = statements::Unchecked::new(unchecked as u16);
@@ -790,6 +791,10 @@ pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u
         Num::Float(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
         Num::Decimal(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
     };
+    // An item which is as it was after a size error is as little known as it was.
+    if matches!(fits, Ok(true)) || !statements::keeps_after_size_error(&kind, checked, unchecked) {
+        ctx.undefined.knows(ptr, len);
+    }
     match fits {
         Ok(true) => {}
         Ok(false) => ctx.outcome = Outcome::Failed,

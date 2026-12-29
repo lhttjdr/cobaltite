@@ -88,10 +88,11 @@ rows = [["SMITH"]]
 
 SQLCA 全体を転記するプログラム（`MOVE SQLCA TO SAVED`）や、ほかのプログラムに渡すプログラム（`CALL "ERR" USING SQLCA`）は、フィールドの値が不明になる文の後でも続行します。止まるのは、そのフィールドを参照するところです。
 
-- run と Java では、そのフィールドのバイトに印が付きます。コピーの中でも、SQLCA を受け取ったプログラムの中でも同じです。それを参照するとプログラムは終わります："S-ROWS is used, but what is in it is not known, as it comes from ..."。
-- コンパイルしたプログラムは、Pro*COBOL の `SQLERRD(3)` には同じように印を付けます。ほかのフィールドには付けません。続行し、フィールドは文の前の内容のままです。
+- `run`、コンパイルしたプログラム、Java のどれでも、そのフィールドのバイトに印が付きます。コピーの中でも、SQLCA を受け取ったプログラムの中でも同じです。それを参照するとプログラムは終わります："S-ROWS is used, but what is in it is not known, as it comes from ..."。
+- SQLCA や ORACA の数値フィールドそのものの転記（`MOVE SQLERRD(5) TO WHERE-AT`）は参照ではありません。プログラムは、転記先の項目を参照するところで終わります。`STRING`、`UNSTRING`、`INSPECT` と、`TRIM`、`UPPER-CASE`、`LOWER-CASE`、`REVERSE` も、不明な文字をそのまま移します。参照になるのは、その文字を比較するか、数値にしなければならないときだけです。Java では、プログラムはこれらの文と関数のところで終わります。
+- 動的な文のテキストにそのような文字があると、コンパイルしたプログラムはその文で終わります。`run` と Java は続行し、その文が何をしたかは不明になります。
+- COMPUTE などの算術文が格納した結果は分かっている値です。ON SIZE ERROR になると項目は元のままなので、不明だった項目は不明のままです。
 - 記憶域のどの名前でフィールドを使っても参照です。`DISPLAY SQLCA` や `IF SQLCA = ...` のように SQLCA をほかの形で使うことも参照です。`INITIALIZE SQLCA` と `LENGTH OF SQLCA` は参照ではありません。
-- コンパイルしたプログラム自身がほかのフィールドのどれかをどこかで参照していれば、コピーの前に、その SQL 文で止まります。
 - 画面の DISPLAY と ACCEPT、EXEC CICS、EXEC DLI、INVOKE、JSON、XML、メッセージの文は、読む項目に印のあるバイトがあるときだけプログラムを終わらせます。たとえば `EXEC CICS RETURN ... COMMAREA(SQLCA)` です。ほかの項目なら続行します。Java も INVOKE、JSON、XML では同じです。それ以外の文は翻訳しません。
 - LINK と XCTL は、COMMAREA の印を、起動するプログラムに渡します。INVOKE では、メソッドが書き込むだけの引数も含めて、どの引数も分かっていなければなりません。先に値を入れてください。
 - CICS のタスクが RETURN か GOBACK で終わるとき、START が残っていれば、CWA と、HOLD 付きの LOAD で読み込んだものに印のあるバイトがあってはなりません。次のタスクが、参照しない場合でも、そのコピーを受け取るからです。実行は "the CWA is used, but what is in it is not known, as it comes from ..." または "what LOAD loaded of TABLE1 is used, ..." で終わります。タスクが終わる前に、`MOVE 0 TO CWA-ROWS` のように、そこのフィールドに値を入れてください。
@@ -108,8 +109,60 @@ SQLCA 全体を転記するプログラム（`MOVE SQLCA TO SAVED`）や、ほ�
 | Pro*COBOL | `SQLERRMC`、`SQLERRML` | マニュアルがテキストを示さないリリースの ORA-01405 の後（`USQ017`） |
 | Pro*COBOL | `SQLERRD(5)` | `USQ076` の各場合 |
 | Pro*COBOL | `SQLSTATE`、`SQLWARN` | [ブロックがより長いテキストを返した](#ブロックが返すテキスト)後 |
-| ODBC 経由の OpenESQL | `SQLSTATE` | -19701 など、OpenESQL 自身のエラーの後（hqm1742952528237） |
+| ODBC 経由の OpenESQL | `SQLSTATE` | -19701 など、OpenESQL 自身のエラーの後（hqm1742952528237）と、動的な文が行を破棄した +1 の後（ezh1742952515167） |
 | ODBC 経由の OpenESQL | `SQLERRMC`、`SQLERRML` | -19701 と -19702 の後（`USQ059`）と、値を切り詰めた後（`USQ083`） |
+
+**コンパイルしたプログラム。** `run` と同じところで終わります。`SQLERRD(3)` 以外のフィールドについて、この規則のない版では動作が違いました：
+
+| コンパイルしたプログラム | その版 | 現在 |
+| --- | --- | --- |
+| フィールドを書いているが、参照するところまで進まない | SQL 文で停止 | 続行する |
+| フィールドを参照する | SQL 文で停止 | 参照するところで終わる。それまでの表示は残る |
+| SQLCA のコピーの中、または SQLCA を受け取ったプログラムの中でフィールドを参照する | 文の前の内容のまま続行 | 参照するところで終わる |
+
+ODBC 経由の OpenESQL では、最初の 2 行は `run` にも当てはまります。対象は `SQLSTATE` と `SQLERRMC` です。どちらかを参照するプログラムは、文が実行された後で終わるようになりました。影響があるのは、データを変更して行を返す動的な文です。たとえば `INSERT ... RETURNING` の `EXECUTE IMMEDIATE` は SQLCODE +1 で終わり、+1 には SQLSTATE がありません。AUTOCOMMIT では、参照するところでプログラムが終わるとき、変更はコミット済みです。AUTOCOMMIT がなければ、実行が失敗するので変更はロールバックされます。
+
+- 動的な文の後は、まず SQLCODE を見て、+1 のときは SQLSTATE を参照しないでください。次のように書けば続行します。
+
+```cobol
+           EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC
+           IF SQLCODE = 1
+               DISPLAY "ROWS DISCARDED"
+           ELSE
+               DISPLAY "SQLSTATE " SQLSTATE
+           END-IF
+```
+
+- 変更の前に止めなければならないときは、指令 `SQL(TESTSQLSTATE)` を指定してください。ドライバーが実行する前に、その文を拒否します。このとき `WHENEVER` は SQLSTATE に従います（[指令](openesql.md)）。
+
+テスト：`dynamic_sql_through_odbc_jmt1742952515913`。
+
+表の最後の場合は、値が分かっているときだけ参照するか、下のように値が分かるものを与えてください。Pro\*COBOL の SQLCA のコピーを使う例です。
+
+```cobol
+       01 SAVED-SQLCA.
+           05 FILLER PIC X(112).
+           05 SAVED-OFFSET PIC S9(9) COMP-5.
+           05 FILLER PIC X(20).
+```
+
+```cobol
+           EXEC SQL COMMIT END-EXEC
+           IF SQLCODE NOT = 0
+               DISPLAY "FAILED AT " SQLERRD(5)
+           END-IF
+           MOVE SQLCA TO SAVED-SQLCA
+           DISPLAY "COMMITTED"
+           DISPLAY "OFFSET " SAVED-OFFSET
+```
+
+エラーのない COMMIT の後は `IF` の中に入らないので、プログラムは続行して `COMMITTED` を表示し、最後の DISPLAY で終わります。
+
+```text
+SAVED-OFFSET is used, but what is in it is not known, as it comes from not supported: the program looks at SQLERRD(5) after COMMIT
+```
+
+この規則のない版は、プログラムが `SQLERRD(5)` を書いているので COMMIT で停止しました。`IF` がなければ、COMMIT の前に入っていたオフセットを表示しました。最後の DISPLAY がなければ、プログラムは最後まで動きます。残したいときは、`--unspecified USQ076=unguaranteed` でこの点を受け入れてください。0 を表示します。
 
 **影響を受けるプログラム。** `check`、`run`、`compile`、`java` は、このようなプログラムごとに一度、最初の転記または CALL の位置で警告します："the SQLCA goes as a whole to a copy or to another program. ..."。ID は `check.sql.sqlca-not-filled` です（[json.md](../json.md#id)）。対象は、`SQLCODE` を含む集団のうち、名前が `SQLCA` のものか、SQLCA のほかのフィールドも含むものです。`SQLCODE` だけを含むプログラム独自のレコードは対象外です。警告は対処を示し、上のフィールドと、決して設定しないフィールドを挙げます。後者は、コピーの中でもプログラム自身が入れた内容です。
 
@@ -123,7 +176,7 @@ HiRDB の警告はまだありません。Cobaltite が設定しないフィー�
 
 **対処。** コピーで見るのが `SQLCODE` と常に分かる内容だけなら、何も要りません。そうでなければ、記述の応答に `sqlstate`、`row-count`、`parse-offset` を書き、NULL を受け取りうるホスト変数のそれぞれに標識変数を付けてください。
 
-テスト：`the_sqlca_as_a_whole_goes_on_until_a_look_8_9`、`the_sqlca_of_the_program_which_calls_8_9`、`the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`、`the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`、`the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5`、`fields_of_the_sqlca_by_other_names_of_their_storage`、`json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`、`invoke_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`screens_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076`、`copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql.rs`）、`the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`（`apps/cobaltite-cli/tests/compile.rs`）、`a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5`（`apps/cobaltite-cli/tests/json.rs`）。
+テスト：`the_sqlca_as_a_whole_goes_on_until_a_look_8_9`、`the_sqlca_of_the_program_which_calls_8_9`、`the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`、`the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`、`the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5`、`fields_of_the_sqlca_by_other_names_of_their_storage`、`json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`、`invoke_after_sqlerrd5_not_known_8_3_3_4_usq076`、`characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`screens_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076`、`copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql.rs`）、`the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`、`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`、`fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20`、`characters_not_known_move_on_in_a_compiled_program_8_9_usq118`、`arithmetic_with_a_number_not_known_in_a_compiled_program_8_3_3_4_usq076`、`a_message_not_known_in_a_compiled_program_8_9_usq017`（`apps/cobaltite-cli/tests/compile.rs`）、`a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5`（`apps/cobaltite-cli/tests/json.rs`）、`the_example_of_the_sqlca_as_a_whole_8_3_3_4_usq076`（`apps/cobaltite-cli/tests/guide_sqlerrd.rs`）、`characters_not_known_end_a_java_program_at_the_statement_8_3_3_4_usq076`（`crates/cobaltite-java/tests/sql.rs`）。
 
 ## エラーの後の SQLERRD(3)
 
@@ -410,7 +463,7 @@ PL/SQL のブロックや CALL が VARCHAR、または `PICX=VARCHAR2` の `PIC 
 **対応が必要なプログラム。** 列の切り詰めは SQLWARN と SQLSTATE 01004 が知らせますが、この切り詰めを知らせるかどうかを述べたマニュアルはありません。このようなブロックの後でこれらを見るプログラムは停止し、メッセージにホスト変数の名前が出ます。
 
 - メッセージ："a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it"。
-- run と Java では、これらを見た場所で停止します。コンパイルしたプログラムは、どこかにこれらのどれかを書いていれば、その文が一度も実行されなくても、ブロックそのもので停止します。
+- `run`、コンパイルしたプログラム、Java は、どれも、これらを見た場所で停止します。実行されない文にだけこれらを書いているプログラムは続行します。
 - 記憶域をどの名前で見ても対象です。SQLWARN0 から SQLWARN7、SQLSTATE や SQLWARN の下の項目と条件名（レベル 88）、これらを REDEFINES で再定義する項目です。[SQLCA 全体](#sqlca-全体)を転記するか渡すだけのプログラムは、コンパイルしたものも続行します。
 - この停止にはコードがないため、`--unspecified` では変わりません。
 - 対象は、SQLWARN か SQLSTATE を読むプログラム、動作を指定した WHENEVER SQLWARNING のあるプログラム、警告のときに ORACA に文のテキストを保存させるプログラム（ORASTXTF が 2）です。
