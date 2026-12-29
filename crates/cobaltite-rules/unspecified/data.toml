@@ -293,7 +293,7 @@ searched = "docs/evidence/README.md#blank-when-zero-with-sign: X3.23-1985, VI-22
 name = "unspecified.data.address-of-constant-mf"
 class = "unknown"
 scope = "MF"
-what = "whether ADDRESS OF an item with CONSTANT can be set, by SET or by a command of EXEC CICS"
+what = "whether ADDRESS OF an item with CONSTANT can be set, by SET, by a command of EXEC CICS or by CBL_ALLOC_MEM"
 searched = "docs/evidence/micro-focus.md#mf-constant-address-redefines-01: bfc1742953038379 forbids CONSTANT in an operand that the statement could modify, and does not tell whether ADDRESS OF it is one; djy1776928851455 has no rule on CONSTANT for the receiver; iqj1742953274468 (COBCH1966) is about the address of a constant which another item gets"
 values = ["takes-the-address"]
 

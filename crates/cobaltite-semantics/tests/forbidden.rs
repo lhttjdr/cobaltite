@@ -143,14 +143,12 @@ fn what_constant_cannot_be_on_guid_7f6b6b3b() {
     nothing(&working("01 K CONSTANT VALUE \"AB\".\n 05 A PIC X.\n 05 B PIC X.\n01 L CONSTANT EXTERNAL PIC X.\n01 T TYPEDEF CONSTANT PIC X.\n01 CONSTANT-A PIC X VALUE \"A\".\n78 CONSTANT-B VALUE 1.\n01 N PIC 9 *> CONSTANT\n VALUE CONSTANT-B.", "MOVE 1 TO N\nMOVE \"B\" TO CONSTANT-A"));
 }
 
-/// CONSTANT is no reserved word without ISO2002 (HRLHLHARES01U005): an item can have the name. An entry without a name which the page allows
-/// as a constant is one.
+/// CONSTANT is no reserved word without ISO2002 (HRLHLHARES01U005), and the name comes first in an entry (HRLHLHPDF402): an item can have it.
 #[test]
 fn an_item_with_the_name_constant_hrlhlhares01u005() {
-    for (data, statement) in [("01 CONSTANT.\n 05 A PIC X.", "MOVE \"B\" TO A"), ("01 CONSTANT VALUE \"AB\".\n 05 A PIC X(2).", "DISPLAY A")] {
+    for (data, statement) in [("01 CONSTANT.\n 05 A PIC X.", "MOVE \"B\" TO A"), ("01 CONSTANT VALUE \"AB\".\n 05 A PIC X(2).", "MOVE \"CD\" TO A")] {
         nothing(&working(data, statement));
     }
-    one(&working("01 CONSTANT VALUE \"AB\".\n 05 A PIC X(2).", "MOVE \"CD\" TO A"), "A cannot be given a value, as FILLER, which it is in, is described with CONSTANT");
     one(&working("01 CONSTANT CONSTANT PIC X.", "CONTINUE"), "FILLER cannot have CONSTANT, as it has no VALUE");
     for data in ["01 CONSTANT PIC X.", "01 CONSTANT PIC X VALUE \"A\".", "01 G.\n 05 CONSTANT PIC X.", "77 CONSTANT PIC X.", "01 A PIC X.\n01 CONSTANT REDEFINES A PIC X."] {
         nothing(&working(data, "MOVE \"B\" TO CONSTANT\nDISPLAY CONSTANT"));
@@ -231,6 +229,11 @@ fn places_where_uses_does_not_tell() {
     const VALUE: &str = "K cannot be given a value";
     one(&header("USING K", "CONTINUE"), VALUE);
     one(&header("USING BY REFERENCE L K", "CONTINUE"), VALUE);
+    // Of the File Section as well, where only a type can bring the clause.
+    let file = |header: &str, statements: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT F ASSIGN TO \"f\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T TYPEDEF CONSTANT PIC X(3).\nFILE SECTION.\nFD F.\n01 R USAGE T.\nPROCEDURE DIVISION{header}.\n{statements}\nSTOP RUN.\n");
+    one(&file(" USING R", "CONTINUE"), "R cannot be given a value, as its type T is described with CONSTANT");
+    one(&file("", "GOBACK\nENTRY \"E\" USING R"), "R cannot be given a value, as its type T is described with CONSTANT");
+    nothing(&file("", "DISPLAY R"));
     for using in ["USING L", "USING M1 RETURNING L"] {
         nothing(&header(using, "CONTINUE"));
     }
@@ -244,6 +247,7 @@ fn places_where_uses_does_not_tell() {
         ("SET ADDRESS OF L TO P", "the address of L is set, and L is described with CONSTANT (bfc1742953038379): leave CONSTANT out of L"),
         ("SET ADDRESS OF L TO ADDRESS OF A", "the address of L is set"),
         ("SET ADDRESS OF L TO ADDRESS OF K", "the address of L is set"),
+        ("CALL \"CBL_ALLOC_MEM\" USING ADDRESS OF L BY VALUE 4 0", "the address of L is set"),
         ("EXEC CICS GETMAIN SET(ADDRESS OF L) FLENGTH(A) END-EXEC", "the address of L is set"),
         ("EXEC CICS ADDRESS CWA(ADDRESS OF L) END-EXEC", "the address of L is set"),
         ("EXEC CICS READ FILE(\"F\") SET(ADDRESS OF L) RIDFLD(A) END-EXEC", "the address of L is set"),
@@ -254,6 +258,16 @@ fn places_where_uses_does_not_tell() {
         assert!(told(&source)[0].contains("(UDT073 "), "{statements}");
         assert_eq!(told_with(&source, "UDT073"), NONE, "{statements}");
     }
+    // The item has the name of a program (HRLHLHCLANU045F012); a routine which ends an address, or gives the one of another item.
+    for statements in ["SET P TO ADDRESS OF PROGRAM L", "SET ADDRESS OF M1 TO ADDRESS OF PROGRAM K", "SET ADDRESS OF PROGRAM K TO NULL", "SET ADDRESS OF PROGRAM L TO NULL", "CALL \"CBL_FREE_MEM\" USING BY VALUE ADDRESS OF L", "CALL \"CBL_ALLOC_MEM\" USING ADDRESS OF M1 BY VALUE 4 0", "CALL \"S\" USING ADDRESS OF L"] {
+        nothing(&header("", statements));
+    }
+    // The method, and the function of the user, tell what they do with it.
+    let object = format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n CLASS OB AS \"ob\".\nDATA DIVISION.\n{data}");
+    for statement in ["INVOKE K AS OB \"size\" RETURNING A", "INVOKE OB \"m\" USING K"] {
+        nothing(&header("", statement).replace(&format!("DATA DIVISION.\n{data}"), &object));
+    }
+    one(&header("", "INVOKE OB \"m\" RETURNING K").replace(&format!("DATA DIVISION.\n{data}"), &object), VALUE);
     for statements in ["EXEC CICS GETMAIN SET(P) FLENGTH(A) END-EXEC", "EXEC CICS LINK PROGRAM(\"X\") COMMAREA(K) END-EXEC"] {
         nothing(&header("", statements));
     }
@@ -374,6 +388,9 @@ fn names_before_their_entries_hrlhlhclanu014f005() {
         one(&working(&format!("{data}\n{entry}"), "CONTINUE"), &format!("{TOLD}put its level 78 entry before this one, or write its value here"));
         nothing(&working(&format!("{entry}\n{data}"), "CONTINUE"));
     }
+    // A comma is a separator (HRLHLHCLANU904), also behind the picture and before a clause.
+    one(&working("01 N PIC X(K), VALUE \"abc\".\n78 K VALUE 3.", "CONTINUE"), &format!("{TOLD}put its"));
+    one(&working("01 S PIC X(8), VALUE \"S\", CONSTANT.", "MOVE \"T\" TO S"), "S cannot be given a value, as it is described with CONSTANT");
     one(&working("78 K VALUE K + 1.", "CONTINUE"), &format!("{TOLD}write a value which does not need K"));
     // Described twice, once before; a name in a literal; a picture whose symbol is the name.
     nothing(&working("78 K VALUE 1.\n01 V PIC X(K).\n78 J VALUE K + 1.", "CONTINUE"));

@@ -12,7 +12,7 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 
 | The program has | Older builds | Now it is refused with | What to do |
 | --- | --- | --- | --- |
-| A statement which changes an item with `CONSTANT`. Also: `CALL … RETURNING` it, `FILE STATUS`, `CRT STATUS`, `USING` or `TO` in a screen, and `PROCEDURE DIVISION USING` or `ENTRY … USING` one of the `WORKING-STORAGE SECTION` | The item was changed | `K cannot be given a value, as it is described with CONSTANT` | Leave `CONSTANT` out, or [change a copy](#a-constant-which-is-changed). Describe a parameter in the `LINKAGE SECTION` |
+| A statement which changes an item with `CONSTANT`. Also: `CALL … RETURNING` it, `FILE STATUS`, `CRT STATUS`, `USING` or `TO` in a screen, and `PROCEDURE DIVISION USING` or `ENTRY … USING` one of the `WORKING-STORAGE SECTION` or the `FILE SECTION` | The item was changed | `K cannot be given a value, as it is described with CONSTANT` | Leave `CONSTANT` out, or [change a copy](#a-constant-which-is-changed). Describe a parameter in the `LINKAGE SECTION` |
 | A change of an item whose elementary `TYPEDEF` has `CONSTANT`, of a group with it, or of a redefinition of it | The item was changed | `U cannot be given a value, as its type T is described with CONSTANT` | Leave `CONSTANT` out of the type, or change the other items of the group one by one |
 | `SET ADDRESS OF L TO ADDRESS OF K`, with `CONSTANT` at `K` | `L` had the storage of the constant | `the address of K cannot be given to L, as K is described with CONSTANT` | Move `K` to another item, and take the address of that |
 | `CONSTANT` below level 01, in another section, without `VALUE`, or with `COMP-1`, `COMP-2`, `PIC 1`, a pointer, `REDEFINES`, `EXTERNAL-FORM`, an index-name, `THREAD-LOCAL` or a table in a table | An item as without the word | `K cannot have CONSTANT, as it has no VALUE`, or another reason | What the message says: mostly, leave `CONSTANT` out or give `VALUE` |
@@ -22,11 +22,11 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
 | A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
 
-These run as before, though an item of a type with `CONSTANT` can change:
+With an item whose type has `CONSTANT` these run as before:
 
-- `READ` of a file whose record has such an item, and a `MOVE` to another record of that file;
-- `INITIALIZE` of a group where nothing is written into the constant: it is `FILLER`, or of another category than the one after `REPLACING`; and where no manual tells whether something is, as with `ALL TO VALUE` when only the group has a `VALUE`;
-- a part of the group, `MOVE … TO V(1:3)`, and a change through a pointer.
+- `READ` of a file whose record has such an item, and a `MOVE` to another record of that file. The item can change then;
+- `INITIALIZE` of a group where nothing is written into the constant: it is `FILLER`, or of another category than the one after `REPLACING`, or with `ALL TO VALUE` only the group has a `VALUE` (HRLHLHPDF90B);
+- a part of the group, `MOVE … TO V(1:3)`, and a change through a pointer. The item changes.
 
 ## What Cobaltite does not do yet
 
@@ -40,7 +40,7 @@ Four forms are refused by default, and can be accepted with a warning:
 
 | The program has | Point | What to do |
 | --- | --- | --- |
-| `SET ADDRESS OF L`, or `EXEC CICS` with `SET(ADDRESS OF L)` or `ADDRESS CWA(ADDRESS OF L)`, with `CONSTANT` at `L` | `UDT073` | Leave `CONSTANT` out of `L`, or set the point |
+| `SET ADDRESS OF L`, `CALL "CBL_ALLOC_MEM" USING ADDRESS OF L …`, or `EXEC CICS` with `SET(ADDRESS OF L)` or `ADDRESS CWA(ADDRESS OF L)`, with `CONSTANT` at `L` | `UDT073` | Leave `CONSTANT` out of `L`, or set the point |
 | `REDEFINES` at level 01 or 77 of the `LINKAGE SECTION`, with another record between | `UDT074` | Put it right behind its object, or set the point |
 | A change of an item whose `TYPEDEF` is a group with `CONSTANT` | `UDT075` | Leave `CONSTANT` out of the type, or set the point |
 | A level 78 used before its entry, in a contained program, where the program around has a `GLOBAL` one of the same name | `UDT077` | Put the entry before, or give one of the two another name. The point takes the outer one; older builds took the outer one in `PICTURE` and `OCCURS`, and the later one in `VALUE` |

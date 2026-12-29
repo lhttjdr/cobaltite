@@ -246,7 +246,7 @@ One node gets one issue of these rules: a second finding at the same node is dro
 
 Three helpers:
 
-- `is_constant(item)`: the node is a `dataDescriptionEntry` and one of its own tokens (`child_tokens`) is `CONSTANT` and counts (`counts` of `syntax.rs`), as the tokens of a comment in the entry are there too. Right behind the level-number of an entry without a name it can be the clause or the name (`01 CONSTANT PIC X`), as the word is not reserved without ISO2002 (HRLHLHARES01U005), and the parser takes it for the clause: `constant_word` tells the two apart. Nothing is told of such an entry itself. If the page allows it as a constant (`unfit_entry` finds nothing), as a group with VALUE, what holds for a group with CONSTANT holds for it (DAT-639); else it is an item with the name (DAT-529). The word is no clause node, and a name is below `entryName`.
+- `is_constant(item)`: the node is a `dataDescriptionEntry` and one of its own tokens (`child_tokens`) is `CONSTANT` and counts (`counts` of `syntax.rs`), as the tokens of a comment in the entry are there too. Right behind the level-number of an entry without a name it is the name, which comes first in an entry (HRLHLHPDF402, HRLHLHPDF408), as the word is not reserved without ISO2002 (HRLHLHARES01U005): `01 CONSTANT PIC X` (DAT-529) and `01 CONSTANT VALUE "AB"` with items in it (DAT-639) are no constants, though the parser takes the word for the clause. `01 CONSTANT CONSTANT PIC X` has the clause. The word is no clause node, and a name is below `entryName`.
 - `below(p, id)`: all items in a group, in the order of the source, without level 66 and without the parts which Pro\*COBOL makes of `VARYING` (`is_varying_part`).
 - `places(node)`: a number for each node of the program in the order of the source, by a walk from the node of the program which leaves out the units in it (`is_unit`). COPY needs nothing: the text of a copybook is in the tree where it is copied.
 
@@ -289,7 +289,7 @@ Then, for an item with CONSTANT, `K cannot have CONSTANT, as <why> (GUID-7F6B6B3
 
 For each `Use` of each program, `u.item` is **given a value** if
 
-- `u.access` is `Write`, `Update` or `ReadWrite`, implicit or not: FILE STATUS, CRT STATUS, keys, the items of a screen at ACCEPT, SQL `INTO` and CICS are in it, and so are condition-names, level 66 and what CORRESPONDING and INITIALIZE reach. Not the record of a file which READ or RETURN of it fills, or which FDCLEAR clears after WRITE or OPEN: `is_filled_record` asks for all of this, an implicit use, one of these four statements, an item of `File::records`, and the record's own name as the node. The page has "cannot be used in an operand that the statement could modify" (bfc1742953038379) and names neither files nor records, and the operand of READ is the file (DAT-634). Ours: a data item of FILE STATUS or CRT STATUS and a screen item with USING or TO stay refused, also in the record of a file, as a clause names each of them to be written, while a record is filled as a whole (DAT-507 to 509, DAT-566; [search record](../docs/evidence/micro-focus.md#mf-constant-address-redefines-01)). Not what INITIALIZE may keep (`Use::may_keep`), as it depends on an option or no page tells it (DAT-525, DAT-526). A record which the statement names, as in WRITE FROM, is refused; or
+- `u.access` is `Write`, `Update` or `ReadWrite`, implicit or not: FILE STATUS, CRT STATUS, keys, the items of a screen at ACCEPT, SQL `INTO` and CICS are in it, and so are condition-names, level 66 and what CORRESPONDING and INITIALIZE reach. Not the record of a file which READ or RETURN of it fills, or which FDCLEAR clears after WRITE or OPEN: `is_filled_record` asks for all of this, an implicit use, one of these four statements, an item of `File::records`, and the record's own name as the node. The page has "cannot be used in an operand that the statement could modify" (bfc1742953038379) and names neither files nor records, and the operand of READ is the file (DAT-634). Ours: a data item of FILE STATUS or CRT STATUS and a screen item with USING or TO stay refused, also in the record of a file, as a clause names each of them to be written, while a record is filled as a whole (DAT-507 to 509, DAT-566; [search record](../docs/evidence/micro-focus.md#mf-constant-address-redefines-01)). Not what INITIALIZE does not surely write (`Use::may_keep`). `ALL TO VALUE` leaves an item without a VALUE "specified in the data description entry of the elementary data item", also if its group has one (HRLHLHPDF90B, DAT-525), and REPLACING NATIONAL an item of category DBCS (DAT-526). A record which the statement names, as in WRITE FROM, is refused; or
 - `u.access` is `Any`, and it stands at one of the places which [the table of the `Any` places](#places-where-uses-does-not-tell-what-happens) refuses.
 
 It is **a constant** by the first that holds:
@@ -324,6 +324,7 @@ It is **a constant** by the first that holds:
 | The sender is a constant by A1, A2 or B1 (by A2 with `K, which it is in,` as above), and a receiver is neither a constant by A1 or B1 nor of a group type with CONSTANT. The first such receiver is named | `the address of K cannot be given to L, as K is described with CONSTANT and could be changed through L (COBCH1966): move K to another item and take the address of that`; by B1 `… to L, as its type T is described with CONSTANT and it could be changed through L (COBCH1966): …` |
 | A receiver is a constant by A1 or B1, whatever is behind TO | the point `UDT073` |
 | A command of EXEC CICS gives ADDRESS OF the item another address, as `GETMAIN SET(ADDRESS OF L)` or `ADDRESS CWA(ADDRESS OF L)`: `Use::new_address` is `Some`, with either value, and the item is a constant by A1 or B1. It has no `setStatement` in its path | the point `UDT073`, with the same words (DAT-629) |
+| A CALL of a routine of the library gives ADDRESS OF the item an address, by the table of the routines (`AddressUse::Given`, `address_by_routine` of `given.rs`), as `CBL_ALLOC_MEM` does. Not one which ends an address, as `CBL_FREE_MEM` | the point `UDT073`, with the same words (DAT-681, 682) |
 
 - **`UDT073`**: whether ADDRESS OF a CONSTANT record of the Linkage Section can be a receiver, in SET or in a command of EXEC CICS. The bytes of the record stay as they are, and the page forbids "an operand that the statement could modify" without telling whether this is one. Place: `not supported: the address of L is set, and L is described with CONSTANT (bfc1742953038379): leave CONSTANT out of L`; by B1 `… and its type T is described with CONSTANT (…): leave CONSTANT out of the type`.
 - Where each receiver is a constant too, COBCH1966 is not told: nothing could be changed "indirectly" (`iqj1742953274468`). `UDT073` is asked there as well (DAT-573, DAT-611).
@@ -338,19 +339,21 @@ It is **a constant** by the first that holds:
 | --- | --- |
 | RETURNING or GIVING of CALL and INVOKE: `u.implicit` is false and `uses::access(&u.node)` is `Write` with the name resolved to one item | refused: the item gets the value |
 | `PROCEDURE DIVISION … RETURNING K` with K of the Linkage Section | runs: no page tells that the header gives K a value (DAT-625). One of Working-Storage is refused already, `P is not in the LINKAGE SECTION` |
-| `PROCEDURE DIVISION USING K` with K of the Working-Storage Section: `u.step` is none, the `dataName` is in the `using` of the `header`, `section` is `WorkingStorage` | refused: the contents of the argument are "moved to data-name-1 prior to executing the first statement" (`rxe1765796229471`), DAT-628 |
+| `PROCEDURE DIVISION USING K` with K of the File Section or the Working-Storage Section: `u.step` is none, the `dataName` is in the `using` of the `header`, `section` is `File` or `WorkingStorage` | refused: the contents of the argument are "moved to data-name-1 prior to executing the first statement" (`rxe1765796229471`), DAT-628, DAT-679 |
 | The same with K of the Linkage Section | runs: K is a description of the argument (DAT-577) |
 | CALL USING, BY REFERENCE or without a word | runs: valid by `bfc1742953038379` |
 | INVOKE USING or BY REFERENCE, INVOKE … AS, an argument in parentheses with REFERENCE or OUTPUT | runs: the method says what it does |
+| An argument of a function of the user, which gets it by reference | runs, as the CALL: the function tells what it does (DAT-683) |
 | ENTER with a name as an argument; PERFORM of a section with arguments by reference | runs, as the CALL |
-| `ENTRY … USING K` with K of the Working-Storage Section: the `dataName` is in the `entryStatement` of `uses::path` | refused, as in the header: the contents of the argument are "moved to data-name-1" (HRLHLHPDF902), DAT-630 |
+| `ENTRY … USING K` with K of the File Section or the Working-Storage Section: the `dataName` is in the `entryStatement` of `uses::path` | refused, as in the header: the contents of the argument are "moved to data-name-1" (HRLHLHPDF902), DAT-630, DAT-680 |
 | The same with K of the Linkage Section, also in a prototype | no finding of this rule: K is a description of the argument. ENTRY with USING in a program is refused as not supported, with its own message |
 | USE FOR DEBUGGING ON K | runs: K is only watched |
 | CORRESPONDING, for the group itself where the items are not known; a name with several meanings | runs, or is refused with its own message; the items which are known have uses of their own |
 | A key or another item of a file where no page tells what the statement does with it | runs |
 | FROM, TO and USING in the entry of a screen | the entry runs; ACCEPT of the screen has a use with `Write` |
 | ALLOCATE K; ACCEPT … FROM WINDOW; SET without TO, UP or DOWN | runs |
-| ADDRESS OF K outside of SET ADDRESS OF | runs |
+| ADDRESS OF K outside of SET ADDRESS OF | runs, but where a command of CICS or a routine of the library gives K the address: `UDT073`, as above |
+| ADDRESS OF PROGRAM K | runs: K has the name of a program and is only read (HRLHLHCLANU045F012). `side_of_set` leaves it out, as sender and as receiver |
 | EXEC SQL: an argument of a procedure or of CALL without a direction, or with IN OUT; a cursor variable; a LOB which is IN OUT; USING of a prepared statement which can give a value; FREE; a descriptor, and REF in it; WHENEVER … DO CALL; a block of PL/SQL whose structure is not known | runs: only the database, or a later statement, knows |
 | EXEC CICS: COMMAREA and other options for which `cics_access` has `Any`; `ADDRESS OF K` where it is only named, so that `Use::new_address` is none | runs: only the program or command which gets them knows |
 | EXEC DLI: an option without a rule | runs |
@@ -449,9 +452,9 @@ Each ran without a word and is refused now. For the four points `--unspecified <
 | --- | --- | --- | --- |
 | A statement which gives a CONSTANT item a value, or CALL … RETURNING it | The item was changed | Leave CONSTANT out, or change a copy | DAT-560, DAT-569, DAT-618 |
 | A statement which changes an item whose elementary TYPEDEF has CONSTANT, a group with such an item in it, or a redefinition of it | The item was changed | Leave CONSTANT out of the type, or change the items beside it | DAT-606, DAT-607 |
-| `PROCEDURE DIVISION USING` a CONSTANT item of the Working-Storage Section | The item got the value of the argument | Describe the parameter in the Linkage Section | DAT-577 |
+| `PROCEDURE DIVISION USING` or `ENTRY … USING` a CONSTANT item of the Working-Storage Section, or a record of a file whose type has CONSTANT | The item got the value of the argument | Describe the parameter in the Linkage Section | DAT-577 |
 | A change of an item whose group TYPEDEF has CONSTANT (`UDT075`) | The item was changed | Leave CONSTANT out of the type, or set the point | DAT-617, DAT-616 |
-| `SET ADDRESS OF` a CONSTANT item, or EXEC CICS with `SET(ADDRESS OF …)` or another option which sets its address (`UDT073`) | The item got the address | Leave CONSTANT out of the item, or set the point | DAT-613, DAT-611, DAT-612 |
+| `SET ADDRESS OF` a CONSTANT item, EXEC CICS with `SET(ADDRESS OF …)` or another option which sets its address, or `CBL_ALLOC_MEM` with ADDRESS OF it (`UDT073`) | The item got the address | Leave CONSTANT out of the item, or set the point | DAT-613, DAT-611, DAT-612 |
 | REDEFINES at level 01 or 77 of the Linkage Section with another record between (`UDT074`) | The redefinition lay on its object | Put it right behind the object, or set the point | DAT-615, DAT-614 |
 | SET ADDRESS OF an item TO ADDRESS OF a CONSTANT | The item had the storage of the constant | Take the address of a copy | DAT-572, DAT-606 |
 | CONSTANT where the page does not allow it | An item as without the clause | Leave the clause out, or give the VALUE | DAT-498, DAT-500, DAT-504, DAT-603, DAT-619 to 621 |
@@ -508,7 +511,7 @@ Programs of the tests which had such forms by accident have the entry in its val
 - Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
 - A CONSTANT which is changed through a pointer (`SET P TO ADDRESS OF K`, DAT-576), or in one of [the places which run](#places-where-uses-does-not-tell-what-happens), is changed without a word: no page names the pointer, and the other places do not tell whether the item is changed.
 - `PROCEDURE DIVISION RETURNING K` with a CONSTANT K of the Linkage Section runs: no page tells that the header gives K a value, and no statement can.
-- The record of a file with an item whose type has CONSTANT is filled by READ without a word (DAT-634), and changed through another record of the file (DAT-527); so is what INITIALIZE may set by an option which no page tells.
+- The record of a file with an item whose type has CONSTANT is filled by READ without a word (DAT-634), and changed through another record of the file (DAT-527).
 - Not yet: an item with the name CONSTANT. A statement which names it is refused as not defined, as the parser takes the word for the clause (DAT-542).
 - Not yet: INITIALIZE of a group with an item whose type has CONSTANT, which would keep its value (DAT-637, DAT-638). It is refused.
 - A CONSTANT by its type which is changed through a part, `V(1:n)`, through a redefinition which is in a table, or through the address of a group with it, is changed without a word.

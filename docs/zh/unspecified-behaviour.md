@@ -1040,7 +1040,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` 使每一位都为零，并给出警告。
 - `UDT072`（ISO:1985）：图像中有 `S` 的项能否有 `BLANK WHEN ZERO`。X3.23-1985 的 VI-22 没有提到 `S`；ISO/IEC FCD 1989:2001 第 829 页说该标准没有规定这一点，并从此禁止它（[证据](../evidence/README.md#blank-when-zero-with-sign)）。
   - 没有记录的值，所以在任何级别下都在程序执行之前拒绝。[应该怎么写](using/numbers.md#带符号或带-usage-的-blank-when-zero)。
-- `UDT073`（MF）：带 `CONSTANT` 的项的 `ADDRESS OF` 能否被设置，无论是由 `SET ADDRESS OF`，还是由 `GETMAIN SET(ADDRESS OF L)` 这样的 `EXEC CICS` 命令。页面禁止 "an operand that the statement could modify"（bfc1742953038379），没有说明这是否属于其中（[证据](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+- `UDT073`（MF）：带 `CONSTANT` 的项的 `ADDRESS OF` 能否被设置，无论是由 `SET ADDRESS OF`，由 `GETMAIN SET(ADDRESS OF L)` 这样的 `EXEC CICS` 命令，还是由 `CBL_ALLOC_MEM`。页面禁止 "an operand that the statement could modify"（bfc1742953038379），没有说明这是否属于其中（[证据](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
   - 默认在程序运行之前拒绝。`unguaranteed` 设置该地址，并给出警告。[应该怎么写](using/data-descriptions.md)。
 - `UDT074`（MF）：`LINKAGE SECTION` 中级别 01 或 77 的 `REDEFINES` 与其对象之间能否有另一条记录。页面禁止中间有 "define new character positions" 的描述项（HRLHLHPDF40K），而该节的记录不分配存储（[证据](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
   - 默认在程序运行之前拒绝。`unguaranteed` 让重定义位于其对象之上，并给出警告。[应该怎么写](using/data-descriptions.md)。

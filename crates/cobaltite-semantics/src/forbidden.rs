@@ -5,11 +5,13 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::libraries::AddressUse;
 use cobaltite_rules::unspecified::registry;
 
 use crate::build::name_of_item;
 use crate::constant_expressions::{entries_in, items_measured, named_item, names_in};
 use crate::flow::StepKind;
+use crate::given::address_by_routine;
 use crate::overlaps::{bytes, is_whole};
 use crate::picture::Category;
 use crate::syntax::{counts, first_below, is_unit, name_of, text_of};
@@ -77,32 +79,17 @@ fn is_written(item: &DataItem) -> bool {
     item.copy_of.is_none() && item.node.is_node_named("dataDescriptionEntry")
 }
 
-/// What the word CONSTANT of an entry is. It is a word of the entry, and no clause node; in a comment within the entry it is none.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Word {
-    Clause,
-    /// Right behind the level-number of an entry without a name: the clause of an unnamed item, or its name, as the word is not reserved
-    /// without ISO2002 (HRLHLHARES01U005). The parser takes it for the clause.
-    ClauseOrName,
-}
-
-fn constant_word(item: &DataItem) -> Option<Word> {
-    if !item.node.is_node_named("dataDescriptionEntry") {
-        return None;
-    }
-    let is_constant = |c: &Rc<Tree>| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("CONSTANT"));
-    let mut words = item.node.children().into_iter().filter(|c| c.is_node() || c.token().is_some_and(counts)).filter(|c| !c.is_node_named("levelNumber")).peekable();
-    let is_first = words.peek().is_some_and(is_constant);
-    match words.filter(is_constant).count() {
-        0 => None,
-        1 if is_first => Some(Word::ClauseOrName),
-        _ => Some(Word::Clause),
-    }
-}
-
-/// Whether an entry has the clause for certain.
+/// CONSTANT is a word of the entry, and no clause node. It is none in a comment within the entry, nor right behind the level-number of an
+/// entry without a name: there it is the name, which comes first (HRLHLHPDF402, HRLHLHPDF408), as the word is not reserved without ISO2002
+/// (HRLHLHARES01U005). The parser takes it for the clause.
 fn is_constant(item: &DataItem) -> bool {
-    constant_word(item) == Some(Word::Clause)
+    if !item.node.is_node_named("dataDescriptionEntry") {
+        return false;
+    }
+    let is_word = |c: &Rc<Tree>| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("CONSTANT"));
+    let mut words = item.node.children().into_iter().filter(|c| c.is_node() || c.token().is_some_and(counts)).filter(|c| !c.is_node_named("levelNumber")).peekable();
+    let names = usize::from(words.peek().is_some_and(is_word));
+    words.filter(is_word).count() > names
 }
 
 /// All items in a group in the order of the source, without level 66 and what Pro*COBOL makes of VARYING.
@@ -474,13 +461,7 @@ impl Constants {
         if !is_for(p) {
             return Constants { records: HashSet::new(), by_type: Vec::new() };
         }
-        // An unnamed entry which the page allows as a constant is taken for one; any other has the word as its name.
-        let is_record = |i: ItemId| match constant_word(&p.items[i]) {
-            Some(Word::Clause) => true,
-            Some(Word::ClauseOrName) => unfit_entry(p, i).is_none(),
-            None => false,
-        };
-        let records = (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && is_record(i)).collect();
+        let records = (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && is_constant(&p.items[i])).collect();
         let of_type = |item: ItemId| {
             let ty = constant_type(model, &p.items[item])?;
             Some(OfType { item, name: name_of_item(ty).to_string(), is_group: ty.is_group() })
@@ -555,7 +536,7 @@ fn is_filled_record(model: &Model, p: &Program, u: &Use) -> bool {
     u.implicit && is_record && is_at_itself && is_of_file
 }
 
-/// An item of which INITIALIZE does not surely change the value: it depends on an option, or no page tells (HRLHLHPDF90B).
+/// An item to which INITIALIZE does not surely give a value (HRLHLHPDF90B): ALL TO VALUE leaves one without a VALUE in its own entry.
 fn is_left_by_initialize(u: &Use) -> bool {
     u.may_keep && path(&u.node).first().is_some_and(|s| s.is_node_named("initializeStatement"))
 }
@@ -572,10 +553,10 @@ fn surely_gives_value(model: &Model, p: &Program, u: &Use) -> bool {
         let is_one = |r: &crate::Reference| Rc::ptr_eq(&r.node, &u.node) && matches!(r.outcome, Outcome::Resolved(_));
         return access(&u.node) == Access::Write && model.programs[u.program].references.iter().any(is_one);
     }
-    // The contents of the argument are "moved to data-name-1" of USING, if that is not in the Linkage Section (rxe1765796229471,
-    // HRLHLHPDF902).
+    // The contents of the argument are "moved to data-name-1" of USING, if that is "in the File Section or Working-Storage Section"
+    // (rxe1765796229471, HRLHLHPDF902).
     let is_of_header = || u.step.is_none() && u.node.ancestor("using").is_some_and(|n| n.ancestor("header").is_some());
-    (is_in("entryStatement") || is_of_header()) && p.items[u.item].section == Section::WorkingStorage
+    (is_in("entryStatement") || is_of_header()) && matches!(p.items[u.item].section, Section::File | Section::WorkingStorage)
 }
 
 /// Whether the statement names a part of the item with a reference modification.
@@ -688,6 +669,9 @@ fn side_of_set(node: &Rc<Tree>) -> Option<Side> {
     let path = path(node);
     let second = path.get(1).filter(|_| path[0].is_node_named("setStatement"))?;
     let at = path.iter().position(|n| n.is_node_named("addressOf"))?;
+    if is_of_program(&path[at]) {
+        return None;
+    }
     if path[at..].iter().any(|n| n.is_node_named("subscript") || n.is_node_named("referenceModifier")) {
         return None;
     }
@@ -696,6 +680,17 @@ fn side_of_set(node: &Rc<Tree>) -> Option<Side> {
         _ if second.is_node_named("to") => Some(Side::Sender),
         _ => None,
     }
+}
+
+/// ADDRESS OF PROGRAM: the item has the name of a program, and is only read (HRLHLHCLANU045F012).
+fn is_of_program(address: &Rc<Tree>) -> bool {
+    address.child_tokens().iter().any(|t| ["PROGRAM", "PROCEDURE", "FUNCTION"].iter().any(|w| t.text().eq_ignore_ascii_case(w)))
+}
+
+/// ADDRESS OF an item to which a routine of the library gives an address, as CBL_ALLOC_MEM does.
+fn is_given_by_routine(model: &Model, u: &Use) -> bool {
+    let is_address = || u.node.ancestor("callStatement").is_some() && u.node.ancestor("addressOf").is_some_and(|a| !is_of_program(&a));
+    u.access == Access::Any && !u.implicit && is_address() && matches!(address_by_routine(&model.programs[u.program], &u.node), Some((_, AddressUse::Given)))
 }
 
 /// The address of a constant which another item gets (COBCH1966), and ADDRESS OF a constant which is set: the point UDT073.
@@ -721,7 +716,7 @@ fn addresses(model: &Model, constants: &[Constants], found: &mut Vec<Told>) {
             found.push((u.program, !p.gaps.is_empty() || !q.gaps.is_empty(), Found::new(ids::DATA_CONSTANT_ITEM, &u.node, text)));
         }
     }
-    let of_commands = all().filter(|(_, _, u)| u.new_address.is_some());
+    let of_commands = all().filter(|(_, c, u)| c.has(u.item) && (u.new_address.is_some() || is_given_by_routine(model, u)));
     for (p, of, u) in receivers.iter().map(|&(_, p, c, u)| (p, c, u)).chain(of_commands).filter(|(_, c, u)| c.has(u.item)) {
         let name = name_of_item(&p.items[u.item]);
         let (who, whose) = match of.type_of(u.item).filter(|_| !of.records.contains(&u.item)) {

@@ -14,7 +14,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 
 
 | プログラムにあるもの | 古い版 | 今の拒否メッセージ | 直し方 |
 | --- | --- | --- | --- |
-| `CONSTANT` の項目を変える文。その項目への `CALL … RETURNING`、`FILE STATUS`、`CRT STATUS`、画面の `USING` と `TO`、`WORKING-STORAGE SECTION` の定数を書いた `PROCEDURE DIVISION USING` と `ENTRY … USING` も | 項目が変わった | `K cannot be given a value, as it is described with CONSTANT` | `CONSTANT` を取るか、[写しを変える](#変更される定数)。パラメータは `LINKAGE SECTION` に記述する |
+| `CONSTANT` の項目を変える文。その項目への `CALL … RETURNING`、`FILE STATUS`、`CRT STATUS`、画面の `USING` と `TO`、`WORKING-STORAGE SECTION` か `FILE SECTION` の定数を書いた `PROCEDURE DIVISION USING` と `ENTRY … USING` も | 項目が変わった | `K cannot be given a value, as it is described with CONSTANT` | `CONSTANT` を取るか、[写しを変える](#変更される定数)。パラメータは `LINKAGE SECTION` に記述する |
 | 基本項目の `TYPEDEF` に `CONSTANT` がある項目、それを含む集団項目、またはその再定義の変更 | 項目が変わった | `U cannot be given a value, as its type T is described with CONSTANT` | 型から `CONSTANT` を取るか、集団項目のほかの項目を 1 つずつ変える |
 | `SET ADDRESS OF L TO ADDRESS OF K` で、`K` に `CONSTANT` がある | `L` が定数の記憶域を持った | `the address of K cannot be given to L, as K is described with CONSTANT` | `K` を別の項目に転記し、そのアドレスを取る |
 | レベル 01 以外、ほかの節、`VALUE` なし、または `COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL`、表の中の表と一緒の `CONSTANT` | この語がない項目と同じ | `K cannot have CONSTANT, as it has no VALUE`、またはほかの理由 | メッセージのとおり。多くは `CONSTANT` を取るか `VALUE` を書く |
@@ -24,11 +24,11 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 
 | 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
 | 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
 
-次のものは、型に `CONSTANT` がある項目が変わりうるのに、以前と同じく動きます。
+型に `CONSTANT` がある項目について、次のものは以前と同じく動きます。
 
-- そのような項目をレコードに持つファイルの `READ` と、そのファイルの別のレコードへの `MOVE`
-- 定数に何も書かない集団項目の `INITIALIZE`。定数が `FILLER` であるか、`REPLACING` の後の字類と違うとき。また、書くかどうかをどのマニュアルも述べないとき。たとえば `VALUE` が集団項目だけにあるときの `ALL TO VALUE`
-- 集団項目の一部、`MOVE … TO V(1:3)` と、ポインタを通した変更
+- そのような項目をレコードに持つファイルの `READ` と、そのファイルの別のレコードへの `MOVE`。このとき項目は変わりえます
+- 定数に何も書かない集団項目の `INITIALIZE`。定数が `FILLER` であるか、`REPLACING` の後の字類と違うとき、または `ALL TO VALUE` で `VALUE` が集団項目だけにあるとき（HRLHLHPDF90B）
+- 集団項目の一部、`MOVE … TO V(1:3)` と、ポインタを通した変更。項目は変わります
 
 ## Cobaltite がまだ実行しない書き方
 
@@ -42,7 +42,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 
 
 | プログラムにあるもの | 点 | 直し方 |
 | --- | --- | --- |
-| `L` に `CONSTANT` がある `SET ADDRESS OF L`、または `SET(ADDRESS OF L)` か `ADDRESS CWA(ADDRESS OF L)` のある `EXEC CICS` | `UDT073` | `L` から `CONSTANT` を取るか、点を設定する |
+| `L` に `CONSTANT` がある `SET ADDRESS OF L`、`CALL "CBL_ALLOC_MEM" USING ADDRESS OF L …`、または `SET(ADDRESS OF L)` か `ADDRESS CWA(ADDRESS OF L)` のある `EXEC CICS` | `UDT073` | `L` から `CONSTANT` を取るか、点を設定する |
 | `LINKAGE SECTION` のレベル 01 か 77 の `REDEFINES` で、間に別のレコードがある | `UDT074` | 対象のすぐ後ろに置くか、点を設定する |
 | `TYPEDEF` が `CONSTANT` のある集団である項目の変更 | `UDT075` | 型から `CONSTANT` を取るか、点を設定する |
 | 入れ子のプログラムで、記述項より前に使うレベル 78。外側のプログラムに同じ名前の `GLOBAL` のものがある | `UDT077` | 記述項を前に置くか、どちらかの名前を変える。この点は外側のものを取る。古い版は `PICTURE` と `OCCURS` では外側のもの、`VALUE` では後のものを取った |

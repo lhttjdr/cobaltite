@@ -11947,8 +11947,8 @@ END PROGRAM M.
 --- out
 --- told
 the level 78 N is used in an XD, so it has to be described in that XD
-=== DAT-639 a group without a name with CONSTANT and VALUE: an item in it as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
---- status stops run yes compiled yes java yes check yes graph n/a
+=== DAT-639 a group with the name CONSTANT and VALUE, and an item in it as a receiver (HRLHLHARES01U005 (ED 2.1 ja); HRLHLHPDF402 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -11961,8 +11961,9 @@ DISPLAY A
 STOP RUN.
 END PROGRAM M.
 --- out
---- told
-A cannot be given a value, as FILLER, which it is in, is described with CONSTANT
+CD
+--- items
+A=2
 === DAT-670 PICTURE with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -12191,3 +12192,156 @@ END PROGRAM M.
 --- out
 000000002 2 000000002 3
 OUTER
+=== DAT-679 PROCEDURE DIVISION USING a record of a file whose type has CONSTANT is refused (rxe1765796229471 (VC 12.0 en); HRLHLHPDF40Q (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f679.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD F.
+01 R USAGE T.
+PROCEDURE DIVISION USING R.
+DISPLAY R
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+R cannot be given a value, as its type T is described with CONSTANT
+=== DAT-680 ENTRY USING a record of a file whose type has CONSTANT is refused (HRLHLHPDF902 (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S"
+CALL "E" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f679.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD F.
+01 R USAGE T.
+PROCEDURE DIVISION.
+GOBACK.
+ENTRY "E" USING R.
+DISPLAY R
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+R cannot be given a value, as its type T is described with CONSTANT
+=== DAT-681 CBL_ALLOC_MEM with ADDRESS OF a CONSTANT is refused at the default (ours: UDT073, no page tells whether ADDRESS OF a CONSTANT can be a receiver; bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L CONSTANT PIC X(4).
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING ADDRESS OF L BY VALUE 4 0
+IF ADDRESS OF L = NULL DISPLAY "NONE" ELSE DISPLAY "GIVEN" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of L is set, and L is described with CONSTANT
+=== DAT-682 the same as DAT-681 with UDT073 at unguaranteed (bfc1742953038379 (VC 12.0 en))
+--- options --unspecified UDT073=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L CONSTANT PIC X(4).
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING ADDRESS OF L BY VALUE 4 0
+IF ADDRESS OF L = NULL DISPLAY "NONE" ELSE DISPLAY "GIVEN" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+GIVEN
+=== DAT-683 a CONSTANT as the argument of a function of the user, which gets it by reference (bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java no check no graph yes
+IDENTIFICATION DIVISION.
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(5).
+01 R PIC X(5).
+PROCEDURE DIVISION USING P RETURNING R.
+MOVE P TO R
+EXIT FUNCTION.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(5) VALUE "hello".
+01 R2 PIC X(5).
+PROCEDURE DIVISION.
+MOVE F(K) TO R2
+DISPLAY R2
+STOP RUN.
+END PROGRAM M.
+--- out
+hello
+--- not yet (java) not supported yet: the user function F in Java
+=== DAT-684 a comma behind a PICTURE with a constant described later is refused for the constant (HRLHLHCLANU014F005 (ED 2.1 en); HRLHLHCLANU904 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC X(K), VALUE "abc".
+78 K VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-685 CONSTANT behind a comma: the item as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); HRLHLHCLANU904 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 S PIC X(8), VALUE "S", CONSTANT.
+PROCEDURE DIVISION.
+MOVE "T" TO S
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+S cannot be given a value, as it is described with CONSTANT

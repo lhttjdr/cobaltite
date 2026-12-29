@@ -1040,7 +1040,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` はすべての桁を 0 とし、警告を出します。
 - `UDT072`（ISO:1985）：PICTURE に `S` のある項目が `BLANK WHEN ZERO` を持てるか。X3.23-1985 の VI-22 は `S` に触れていません。ISO/IEC FCD 1989:2001 の 829 ページは、この規格がそれを定めていなかったと述べ、以後は禁じています（[証拠](../evidence/README.md#blank-when-zero-with-sign)）。
   - 記録された値がないので、どの段階でもプログラムの実行前に拒否します。[代わりの書き方](using/numbers.md#符号や-usage-のある-blank-when-zero)。
-- `UDT073`（MF）：`CONSTANT` のある項目の `ADDRESS OF` を設定できるか。`SET ADDRESS OF` でも、`GETMAIN SET(ADDRESS OF L)` のような `EXEC CICS` のコマンドでも同じです。ページは "an operand that the statement could modify" を禁じていますが（bfc1742953038379）、これがそれに当たるかは述べていません（[証拠](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+- `UDT073`（MF）：`CONSTANT` のある項目の `ADDRESS OF` を設定できるか。`SET ADDRESS OF` でも、`GETMAIN SET(ADDRESS OF L)` のような `EXEC CICS` のコマンドでも、`CBL_ALLOC_MEM` でも同じです。ページは "an operand that the statement could modify" を禁じていますが（bfc1742953038379）、これがそれに当たるかは述べていません（[証拠](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
   - 既定ではプログラムの実行前に拒否します。`unguaranteed` ではアドレスを設定し、警告を出します。[書き換え方](using/data-descriptions.md)。
 - `UDT074`（MF）：`LINKAGE SECTION` のレベル 01 または 77 の `REDEFINES` とその対象の間に、別のレコードを置けるか。間に "define new character positions" の記述項を置くことは禁じられていますが（HRLHLHPDF40K）、この節のレコードには記憶域が割り当てられません（[証拠](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
   - 既定ではプログラムの実行前に拒否します。`unguaranteed` では再定義を対象の上に置き、警告を出します。[書き換え方](using/data-descriptions.md)。
