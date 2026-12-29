@@ -10050,3 +10050,103 @@ goback.
 --- out
 00/00
 --- file a.dat aaaa
+=== FILES-354 file-id-index: VALUE OF FILE-ID with an index-name is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id x.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 t.
+ 03 e pic x occurs 3 indexed x.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told X in VALUE OF FILE-ID is not a data item
+=== FILES-355 file-id-numeric: VALUE OF FILE-ID with a numeric item is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id n.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told a file assigned to N, which is not alphanumeric
+=== FILES-356 file-id-rm-undeclared: RM: VALUE OF FILE-ID with a word which is not declared is refused (RM/COBOL Language Reference 12 p. 107)
+--- status stops dialect RM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disc file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id nowhere.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told NOWHERE is not defined
+=== FILES-357 file-id-dialect-rm-undeclared: DIALECT"RM": VALUE OF FILE-ID with a word which is not declared is refused (HRLHLHPDF40S)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$SET DIALECT"RM" SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id nowhere.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+display "A" open output f close f
+goback.
+--- out
+--- told NOWHERE is not defined

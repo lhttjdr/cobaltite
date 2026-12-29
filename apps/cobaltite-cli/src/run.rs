@@ -359,7 +359,7 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
         match lowering {
             Ok(programs) => {
                 accepted_points(&programs, file, sink);
-                warn_of_sqlca_copies(&model, file, sink);
+                warn_as_check(&model, file, sink);
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
                 texts.extend(programs.iter().map(|_| text.clone()));
@@ -413,11 +413,12 @@ pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode
     Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, ids, models })
 }
 
-/// What `check` finds uncertain in a program which moves the SQLCA as a whole or passes it on, as a warning of a command which
-/// executes or translates it: it goes on, though the copy can be asked for fields which are not filled (docs/using/input/sql.md).
-pub fn warn_of_sqlca_copies(model: &Model, file: &Path, sink: &mut Sink) {
+/// Two warnings of `check` which a command that executes or translates the program gives too, as it goes on: the SQLCA is moved as a
+/// whole or passed on, though the copy can be asked for fields which are not filled (docs/using/input/sql.md); and VALUE OF FILE-ID
+/// overrides the name in ASSIGN (docs/using/file-id.md).
+pub fn warn_as_check(model: &Model, file: &Path, sink: &mut Sink) {
     use cobaltite_cli::semantic;
-    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| *id == ids::SQL_SQLCA_NOT_FILLED) {
+    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| [ids::SQL_SQLCA_NOT_FILLED, ids::FILES_ID_OVERRIDES].contains(id)) {
         sink.warning(&format!("{}: warning: {text}", semantic::place(file, node)), "uncertain", id, text, |p| p.node(file, node));
     }
 }

@@ -757,6 +757,21 @@ fn value_of_file_id_as_the_guide_tells_hrlhlhpdf40s() {
             assert_eq!(files, BTreeMap::from([(file.to_string(), b"DONE".to_vec())]), "{name}");
         }
     }
+    // The warning of the page, in the commands which it names (COBCH1658), and none where both names are the same or ASSIGN counts.
+    let warning = "the file REPORT-FILE has the name in its VALUE OF FILE-ID, \"described.dat\", and not the one in ASSIGN, \"assigned.dat\"";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{warning}`")) && p.contains("`check.files.file-id`")));
+    let told = work.join("told");
+    fs::create_dir_all(&told).unwrap();
+    for (dialect, source, warns) in [("MF", &source, true), ("MF", &both, false), ("GC", &source, false)] {
+        fs::write(told.join("writes.cbl"), source).unwrap();
+        // `compile` tells it before it asks for the options of a linker.
+        for way in [&["check"][..], &["run"], &["compile", "-o", "program"], &["java", "-o", "."]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(["--dialect", dialect, "writes.cbl"]).current_dir(&told).stdin(Stdio::null()).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert_eq!(text.contains(warning), warns, "{dialect} {way:?}: {}", shown(&o));
+            assert!(o.status.success() || way[0] == "compile", "{dialect} {way:?}: {}", shown(&o));
+        }
+    }
     // The variable of the page.
     assert!(pages.iter().all(|p| p.contains("`dd_described.dat`")));
     let here = work.join("mapped");

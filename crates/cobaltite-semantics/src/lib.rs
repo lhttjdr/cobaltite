@@ -921,6 +921,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for p in &mut model.programs {
         flow::analyze(p, whenevers.as_ref());
         sort_places::check(p);
+        p.check_file_ids();
     }
     if let Some(all) = &whenevers {
         pro_cobol::check_whenever_targets(&mut model, all);

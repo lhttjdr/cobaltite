@@ -316,6 +316,31 @@ impl Program {
         })
     }
 
+    /// [MF] A warning for each file whose name in ASSIGN counts for nothing, as VALUE OF FILE-ID has another one: the compiler gives
+    /// COBCH1658 for "overriding the external-file-reference already specified in an ASSIGN clause" (HRLHLHPDF40S).
+    pub(crate) fn check_file_ids(&mut self) {
+        let mut found = Vec::new();
+        for file in self.files.iter().filter(|_| self.maps_file_names() && !self.has_rm_assign()) {
+            let Some(FileIdClause::Named { name, .. }) = self.named_by_file_id(file) else { continue };
+            let Some(assign) = file.select.as_ref().and_then(|s| crate::syntax::first_below(s, "assignClause")) else { continue };
+            let assigned = match self.assigned_to(&assign) {
+                AssignedTo::External(n) | AssignedTo::Dynamic(n) | AssignedTo::Qualified { name: n, .. } | AssignedTo::ExternalQualified(n, _) => n,
+                AssignedTo::Named(n) if !n.is_node_named("diskClause") => n,
+                _ => continue,
+            };
+            if text_of(&assigned) != text_of(&name) {
+                let text = format!(
+                    "the file {} has the name in its VALUE OF FILE-ID, {}, and not the one in ASSIGN, {} (HRLHLHPDF40S, COBCH1658; docs/using/file-id.md)",
+                    file.name, text_of(&name), text_of(&assigned)
+                );
+                found.push((name, text));
+            }
+        }
+        for (node, text) in found {
+            self.issue(crate::Certainty::Unsure, crate::ids::FILES_ID_OVERRIDES, &node, text);
+        }
+    }
+
     /// The name of `file` by its VALUE OF FILE-ID or its ASSIGN clause: see [`Program::named_by_file_id`] and
     /// [`Program::file_name`]. `None` without an ASSIGN clause.
     pub fn name_of_file(&self, file: &crate::File) -> Option<FileName> {

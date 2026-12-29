@@ -197,6 +197,7 @@ not by the text.
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
 | `check.calls.literal` | a constant as an argument which the compiler does not take or pass so |
 | `check.files.xml-phrase` | AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus |
+| `check.files.file-id` | a file whose name in ASSIGN is overridden by VALUE OF FILE-ID of Micro Focus ([who is affected](file-id.md)) |
 | `check.sort.place` | SORT or MERGE of a file in the declaratives or in a procedure of a SORT or MERGE |
 | `check.sort.repeated` | a file which MERGE names twice |
 | `check.objects.invoked` | a verb-signature of INVOKED without one of `<OBJECT>`, `<SELF>` and `<THIS>`, or with more than one (HRLHLHOOXT08) |

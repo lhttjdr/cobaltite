@@ -8,7 +8,7 @@
 
 ## 影響を受けるプログラム
 
-- 方言 `MF`（すべての版）：同じファイルの `ASSIGN` と `VALUE OF FILE-ID` の両方に名前があるプログラム。今は `VALUE OF FILE-ID` のファイルを開き、メッセージは出ません。この句のページは、句が `ASSIGN` をオーバーライドすると述べています（HRLHLHPDF40S）。
+- 方言 `MF`（すべての版）：同じファイルの `ASSIGN` と `VALUE OF FILE-ID` の両方に名前があるプログラム。今は `VALUE OF FILE-ID` のファイルを開きます。`check`、`run`、`compile`、`java` は警告を出します（`check.files.file-id`）。下の例では `the file REPORT-FILE has the name in its VALUE OF FILE-ID, "described.dat", and not the one in ASSIGN, "assigned.dat"` です。この句のページは、句が `ASSIGN` をオーバーライドし、コンパイラがメッセージを出すと述べています（HRLHLHPDF40S、COBCH1658）。両方の名前が同じなら警告はありません。
 - 方言 `RM` で、その規則にないファイルの規則（`run.files`）を規則ファイルで補って実行する場合：`ASSIGN TO DISC` のように `ASSIGN` に装置だけがあるプログラム。以前は `SELECT` の名前でしたが、今は `VALUE OF FILE-ID` の名前になります。`ASSIGN` に名前があれば変わりません。そちらが優先します（RM/COBOL Language Reference の 107 ページ）。
 - GnuCOBOL とほかの方言は変わりません。`ASSIGN` の名前が有効です。
 - `SORT` の作業ファイル（`SD`）の名前は使われません。

@@ -8,7 +8,7 @@
 
 ## 哪些程序受影响
 
-- 方言 `MF`（所有版本）：同一文件在 `ASSIGN` 和 `VALUE OF FILE-ID` 中都写了名称的程序。现在打开的是 `VALUE OF FILE-ID` 的文件，且没有提示。该子句的手册页说明它覆盖 `ASSIGN`（HRLHLHPDF40S）。
+- 方言 `MF`（所有版本）：同一文件在 `ASSIGN` 和 `VALUE OF FILE-ID` 中都写了名称的程序。现在打开的是 `VALUE OF FILE-ID` 的文件。`check`、`run`、`compile` 和 `java` 给出警告（`check.files.file-id`），对下面的示例是 `the file REPORT-FILE has the name in its VALUE OF FILE-ID, "described.dat", and not the one in ASSIGN, "assigned.dat"`。该子句的手册页说明它覆盖 `ASSIGN`，并且编译器为此给出消息（HRLHLHPDF40S，COBCH1658）。两处名称相同时没有警告。
 - 方言 `RM`，并用规则文件补上其规则中没有的文件规则（`run.files`）时：`ASSIGN` 中只有设备的程序，如 `ASSIGN TO DISC`。以前文件使用 `SELECT` 中的名称，现在使用 `VALUE OF FILE-ID` 的名称。`ASSIGN` 中有名称时没有变化：以它为准（RM/COBOL Language Reference 第 107 页）。
 - GnuCOBOL 和其他方言不变：以 `ASSIGN` 中的名称为准。
 - `SORT` 的工作文件（`SD`）的名称不起作用。

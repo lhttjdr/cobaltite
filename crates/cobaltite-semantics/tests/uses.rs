@@ -63,13 +63,16 @@ fn the_name_of_a_file_by_file_id_hrlhlhpdf40s() {
         SELECT F ASSIGN TO A.\nDATA DIVISION.\nFILE SECTION.\nFD F VALUE OF FILE-ID B OF G.\n01 F-REC PIC X(9).\n\
         WORKING-STORAGE SECTION.\n01 A PIC X(9).\n01 G.\n03 B PIC X(9).\nPROCEDURE DIVISION.\n\
         MOVE 'X' TO A. MOVE 'Y' TO B. OPEN INPUT F. CLOSE F. STOP RUN.\n";
-    for (dialect, unused) in [(Dialect::MicroFocus, "A"), (Dialect::GnuCobol, "B")] {
+    // That the name in ASSIGN counts for nothing is told (COBCH1658).
+    let told = "the file F has the name in its VALUE OF FILE-ID, B, and not the one in ASSIGN, A (HRLHLHPDF40S, COBCH1658; docs/using/file-id.md)";
+    for (dialect, told, unused) in [(Dialect::MicroFocus, Some(told), "A"), (Dialect::GnuCobol, None, "B")] {
         let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
         let results = CobolParser::new(config).unwrap().parse_string(source);
         assert!(results.valid, "{:?}", results.errors);
         let m = analyze(&results.tree.unwrap(), Options::of(dialect));
         let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
-        assert_eq!(found, [format!("{unused} is given a value, but it is never used")], "{dialect:?}");
+        let expected: Vec<String> = told.map(String::from).into_iter().chain([format!("{unused} is given a value, but it is never used")]).collect();
+        assert_eq!(found, expected, "{dialect:?}");
     }
 }
 

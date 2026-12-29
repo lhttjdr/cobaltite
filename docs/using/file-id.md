@@ -8,7 +8,7 @@ Related: [status of files](status.md) · [written files](written-files.md) · [a
 
 ## Who is affected
 
-- Dialect `MF`, with every version: programs with a name both in `ASSIGN` and in `VALUE OF FILE-ID` of the same file. They open the file of `VALUE OF FILE-ID` now, without a message. The page on the clause says that it overrides `ASSIGN` (HRLHLHPDF40S).
+- Dialect `MF`, with every version: programs with a name both in `ASSIGN` and in `VALUE OF FILE-ID` of the same file. They open the file of `VALUE OF FILE-ID` now. `check`, `run`, `compile` and `java` give a warning (`check.files.file-id`), for the example `the file REPORT-FILE has the name in its VALUE OF FILE-ID, "described.dat", and not the one in ASSIGN, "assigned.dat"`. The page on the clause says that it overrides `ASSIGN`, and that the compiler gives a message for it (HRLHLHPDF40S, COBCH1658). The same name in both gives none.
 - Dialect `RM`, run with a rule file for what its rules do not tell of files (`run.files`): programs with a device alone in `ASSIGN`, as `ASSIGN TO DISC`. The file had the name in the `SELECT`, and has that of `VALUE OF FILE-ID` now. With a name in `ASSIGN` nothing changes: it takes precedence (RM/COBOL Language Reference, p. 107).
 - GnuCOBOL and the other dialects do what they did: the name in `ASSIGN` counts.
 - The work file of a `SORT` (`SD`) has no name which counts.

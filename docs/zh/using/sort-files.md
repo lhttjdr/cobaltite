@@ -114,4 +114,4 @@
 - 把第二个 `SORT` 写在第一个之前或之后。示例中把它那一行移到 `sort s1` 之前，程序就显示 `01` 和 `03`。
 - 如果它需要该过程返回的记录，就在过程中把记录写入一个文件，在第一个 `SORT` 之后再对该文件排序。
 - 在 `MERGE` 中，每个文件只写一次。要覆盖正在读取的文件，请在 `GIVING` 后写另一个文件，之后再改名。
-- 在 `USING` 或 `GIVING` 的文件的 `USE` 过程中，结束程序，或写 `move 16 to sort-return`。
+- 在 `USING` 或 `GIVING` 的文件的 `USE` 过程中，用 `stop run` 结束程序；对 `MF` 和 `IBM` 也可以写 `move 16 to sort-return`。`RM` 和 `ISO:1985` 没有 `SORT-RETURN`。

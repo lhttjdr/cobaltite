@@ -6488,7 +6488,7 @@ goback.
 --- out
 
 --- told
-INITIALIZE cannot be used for T, which has an OCCURS DEPENDING ON (lrpdf9
+INITIALIZE cannot be used for T, which has an OCCURS DEPENDING ON (ANSI X3.23-1985, VI-91, syntax rule 4, and lrpdf9
 === table-253 odo-initialize-slide-6-level: VC 6.0, ODOSLIDE, URR059 accepted: INITIALIZE of a group with ODO sets the occurrences of the count (HRLHLHPDF90B)
 --- status 0 dialect MF:VC-6.0 run yes compiled yes java yes check yes graph yes level URR059=unguaranteed
 $SET ODOSLIDE
@@ -10258,3 +10258,165 @@ close a
 sort s ascending k using a giving o read a end-read display "NOT HERE EITHER" stop run.
 --- out
 I
+=== table-450 fsort-use-ibm: IBM: a missing file after USING gives its status and performs its USE procedure (Enterprise COBOL 6.4 Language Reference p. 453)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" file status st.
+select b assign to "b.dat" file status st.
+select o assign to "o.dat" file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on a.
+d1. display "D " st stop run.
+end declaratives.
+m section.
+m1. sort s ascending k using a giving o display "NOT HERE" stop run.
+--- out
+D 35
+=== table-451 fsort-use-returns-ibm: IBM: a USE procedure which comes to its end without 16 in SORT-RETURN stops the run (Enterprise COBOL 6.4 Language Reference p. 453)
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" file status st.
+select b assign to "b.dat" file status st.
+select o assign to "nodir/o.dat" file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on o.
+d1. display "D" move 1 to i.
+end declaratives.
+m section.
+m1. open output a
+move "3A" to ar write ar
+move "1B" to ar write ar
+move "2C" to ar write ar
+move "1D" to ar write ar
+move "3E" to ar write ar
+close a
+sort s ascending k using a giving o display "NOT HERE" stop run.
+--- out
+D
+--- told
+after the USE procedure for O came to its end
+=== table-452 fsort-use-iso: ISO:1985: a missing file after USING gives its status and performs its USE procedure (X3.23-1985 XI-19)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" file status st.
+select b assign to "b.dat" file status st.
+select o assign to "o.dat" file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on a.
+d1. display "D " st stop run.
+end declaratives.
+m section.
+m1. sort s ascending k using a giving o display "NOT HERE" stop run.
+--- out
+D 35
+=== table-453 fsort-use-returns-iso: ISO:1985: a USE procedure which comes to its end stops the run (X3.23-1985 XI-19)
+--- status stops dialect ISO:1985 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select a assign to "a.dat" file status st.
+select b assign to "b.dat" file status st.
+select o assign to "nodir/o.dat" file status st.
+data division.
+file section.
+sd s.
+01 sr.
+ 03 k pic 9.
+ 03 v pic x.
+fd a.
+01 ar pic xx.
+fd b.
+01 br pic xx.
+fd o.
+01 ot pic xx.
+working-storage section.
+01 st pic xx.
+01 eof pic 9 value 0.
+01 i pic 9.
+procedure division.
+declaratives.
+dcl section. use after error procedure on o.
+d1. display "D" move 1 to i.
+end declaratives.
+m section.
+m1. open output a
+move "3A" to ar write ar
+move "1B" to ar write ar
+move "2C" to ar write ar
+move "1D" to ar write ar
+move "3E" to ar write ar
+close a
+sort s ascending k using a giving o display "NOT HERE" stop run.
+--- out
+D
+--- told
+after the USE procedure for O came to its end

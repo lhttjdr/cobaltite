@@ -114,4 +114,4 @@ Let the procedure come to its end, and write what follows after the first `SORT`
 - Write the second `SORT` before the first one, or after it. In the example its line goes before that of `sort s1`, and the program shows `01` and `03`.
 - If it needs the records which the procedure returns, write them to a file there, and sort that file after the first `SORT`.
 - In `MERGE`, give each file once. To write over a file which is read, name another one after `GIVING` and rename it afterwards.
-- In a `USE` procedure for a file of `USING` or `GIVING`, end the program, or `move 16 to sort-return`.
+- In a `USE` procedure for a file of `USING` or `GIVING`, end the program with `stop run`, or for `MF` and `IBM` `move 16 to sort-return`. `RM` and `ISO:1985` have no `SORT-RETURN`.

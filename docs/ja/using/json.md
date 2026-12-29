@@ -191,6 +191,7 @@
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |
 | `check.files.xml-phrase` | Micro Focus の XML ファイルの READ や WRITE の AT END や INVALID KEY |
+| `check.files.file-id` | Micro Focus の VALUE OF FILE-ID が ASSIGN の名前に優先するファイル（[影響を受けるプログラム](file-id.md)） |
 | `check.sort.place` | 宣言部分、または SORT や MERGE の手続きの中でのファイルの SORT または MERGE |
 | `check.sort.repeated` | MERGE が 2 回指定するファイル |
 | `check.objects.invoked` | INVOKED の verb-signature に `<OBJECT>`、`<SELF>`、`<THIS>` のどれもない、または複数ある（HRLHLHOOXT08） |
