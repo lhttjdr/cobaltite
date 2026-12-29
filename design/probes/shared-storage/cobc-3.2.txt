@@ -1,0 +1,16 @@
+cobc 3.2, -std=default: what each program displays
+cobc par: [ABCDEFGH][1ABCD678]
+[AABCDFGH]
+cobc in1: 42
+cobc in2: 42
+cobc ins3: 42
+cobc gz1: [1234    ]
+cobc gz3: [123456781234    ]
+cobc gz4: [1234    ]
+cobc sp1: [bbbb  ]
+cobc sp2: [bbbb  ]
+cobc var1: 0003 0010
+cobc adc: [CDEFGHGH]
+cobc sar: [ABCDEFGH]
+[CDEFGH78]
+libcob: warning: implicit CLOSE of F3 ('F3')

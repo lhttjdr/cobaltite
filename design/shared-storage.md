@@ -1,0 +1,246 @@
+# Do two items share storage?
+
+One question, asked by `run`, compiled programs, Java, `check`, `lint` and the graph, and the one place which answers it. Cases: [cases/shared-storage.tsv](cases/shared-storage.tsv). For users: [when a statement reads and changes the same storage](../docs/using/overlapping-operands.md).
+
+State: the design is written, the code is not. What the parts do today is in section 2, and what is wrong today is `defect` in the table.
+
+## 1. Purpose and limits
+
+- For all dialects. What follows from a shared byte is the matter of whoever asks: URR061 and URR068 ([move-arithmetic](move-arithmetic.md)), what a statement holds, a `Cobol.Area` in Java ([calls](calls.md)), edges of the graph ([dataflow](dataflow.md)).
+- Two questions are kept apart:
+  - **Do they share a byte?** This page.
+  - **Do they start at the same byte?** Asked for the header of a program (UCA067). It has a function of its own beside the first, with the same three answers.
+- Not here: comparing the columns of a report line (`reports.rs`), whether two names are one *item* (searching, reports, debugging), and the ranges of real addresses inside the runtime once it runs.
+
+## 2. Who answers today
+
+Lines are those of the commit which this page was written on. "Needs" is what the asker has to know: **certainly** (Always), **possibly** (Always or Maybe), **certainly not** (Never).
+
+### cobaltite-semantics: items, by their descriptions
+
+| Where | Asks for | Needs | Has today |
+| --- | --- | --- | --- |
+| `uses.rs` 2182 `share_storage`, 2187 `of_storage`, 2193 `share`, 2199 `overlap` | the remarks, lint, graph, calls | possibly, with bytes | by the tree of items: all items under two records of one area count as shared (SHS-029, 030); level 66 always |
+| `uses.rs` 2248 `first_there` | the root of a storage | the root | REDEFINES, records of an FD, SAME RECORD AREA. Not SAME AREA (SHS-033, 034) |
+| `uses.rs` 1935 `sharing`, 1941 `has_value`, 1950 `arguments_before`, 1974 `overlap` | "never given a value", "used too early" | possibly, by bytes | the tree; `arguments_before` only within one level 01 |
+| `overlaps.rs` 60 `shared`, 140 `bytes` | `check.storage.shared` | certainly, whole items | right, but for SAME AREA (SHS-034); INSPECT pairs which the run does not have (SHS-016) |
+| `count_items.rs` 60 `base`, 65 `is_in_range` | the item of DEPENDING ON inside its table | certainly, a byte range | REDEFINES only (SHS-024, 025) |
+| `calls.rs` 943 `shared` | an argument given twice | possibly | the tree |
+| `calls.rs` 972 `end_of_record`, 858 `room` | the bytes behind an argument | the end of the storage | without SAME RECORD AREA (SHS-026) |
+| `sqlca.rs` 50, 90; `address_size.rs` 71; `layout.rs` 35 | the SQLCA, sizes with addresses, layouts | certainly | the root and bytes, each with code of its own |
+| `build.rs` 381 `record_areas` | makes the first record of a group of files | | SAME RECORD AREA only |
+
+### cobaltite-ir: places of one program
+
+| Where | Asks for | Needs | Has today |
+| --- | --- | --- | --- |
+| `shared.rs` 288 `bytes`, 334 `meet`, 339 `can_share`, 349 `can_share_bits`, 367 `is_elsewhere` | the pairs of URR061 | possibly | the base of the new module |
+| `shared.rs` 372 `is_certain` | Java: no question at run time | certainly | right |
+| `shared.rs` 380 `keep_possible` | which pairs are asked at run time | certainly not | drops an own item against a parameter unless it is GLOBAL, EXTERNAL or its address is taken here (SHS-001 to 005) |
+| `shared.rs` 407 `check_shared`, `pairs` | which operands are compared | | INSPECT TALLYING within one phrase (SHS-014 to 016); no SET (SHS-019) |
+| `held.rs` 19 `overlap`, 26 `can_share`, 31 `moves_with` | hold an operand | possibly | right |
+| `held.rs` 176 `shares` | refuse a statement | certainly | takes two parameters for two items, and two other addresses for one (SHS-014, 017) |
+| `statements.rs` 3398 `overlaps` | ACCEPT FROM ENVIRONMENT: what stays undefined | certainly not, else by bytes at run time | the whole table for one element (SHS-037) |
+| `undefined.rs` 209 `reaches`, 471 and 496 `overlap`, 474, 662, 892 `overlaps` | undefined contents | possibly | extents, right (SHS-052) |
+| `hostfd.rs` 61 `overlaps` | a closed file's area | possibly | extents; only the area of the program itself |
+| `cics.rs` 1294 `with_redefinitions`, 1544 `overlap` | who reads the address of the EIB | possibly | REDEFINES only (SHS-054) |
+| `taking.rs` 69 `is_same_storage`, 238, 262, 271 `redefined_record`, 303, 324 | "same start", for the header | all three | has the three answers already, as an `Option` |
+| `files.rs` 880, 914 `within`; `lower.rs` 1007 `global_storage`, 1585 `storage`, 1881 `shares_record`, 2578, 2729; `lib.rs` 1247 `extent`; `externals.rs` 10, 21 | keys, areas, lengths | certainly, or the bytes | bytes of one record; stay, but take the ranges from the module |
+
+### cobaltite-java: places of all programs
+
+| Where | Asks for | Needs | Has today |
+| --- | --- | --- | --- |
+| `sharing.rs` 181 `touch`, 195 `root`, `storage`, `held_by`, `find_held`, `find_pointed`, `by_pointer`, 353 `can_overlap_by_pointer`, 737 `find_shared`, 849 `can_overlap`, 883 `has_aliases` | the only analysis over all programs | possibly | the best answer there is, but a place without an item has no storage and so "never" (SHS-021) |
+| `sent.rs` 85 `can_touch`, 163, 317 `within`, 472 `shares_now` | the pairs, what is held | possibly | `sharing.rs` |
+| `calls.rs` 468, 1569, 2135 to 2196, 2510 | arguments as `Cobol.Area` | possibly | `sharing.rs`; an argument shorter than the parameter is refused though the area goes on (SHS-027) |
+| `statements.rs` 2402 to 2440, 2474 `overlaps` | an item set in a loop | possibly | each subscript counts as shared: safe |
+| `strings.rs` 291, 331, 335, 911; `texts.rs` 535 | refuse STRING, a zoned MOVE | certainly | possibly, so valid programs are refused (SHS-043, 045) |
+| `assigned.rs` 307 `range`, 315 `touched`, 710; `unknown.rs` 30 `covers`; `undefined.rs` 157; `areas.rs` 99 `first_of`; `repeated.rs`; `pointers.rs` 130, 240; `markup.rs` 158 | what is assigned, known or undefined; shapes of areas | possibly | ranges of one area, each with code of its own |
+
+### cobaltite-graph and cobaltite-lint
+
+| Where | Asks for | Needs | Has today |
+| --- | --- | --- | --- |
+| `data.rs` 232, 239, 372, 665 `storage_root`, 760, 1020; `pieces.rs` 15 `meet` | OVERLAPS, REACHES | possibly, by bytes | the root and bytes: right, but for SAME AREA (SHS-033) |
+| `shared.rs` 82 `aliases`, 107 `twice`, 177 `are_apart`, 661; `calls.rs` 93, 97 | `alias` at a CALL | possibly | right (DFL-489 to 493, 556, 557) |
+| `address.rs` 88, 116, 164, 234 `may_share` | what an address reaches | possibly | right, else `unknown` |
+| lint `data.rs` 49 (DAT010) | an item which nothing refers to | possibly, by bytes | the tree (SHS-030) |
+
+### At run time
+
+Real addresses, so the answer is exact: `crates/cobaltite-runtime/src/shared.rs` (`is_undefined`), `shares` and `forward_overlap` of the interpreter, `cbl_shares` of compiled programs, `Cobol.Area.overlap` and `Cobol.shareBytes` in Java. These stay.
+
+## 3. The answer
+
+```rust
+pub enum Share { Never, Always, Maybe }
+```
+
+- **Always**: each time the statement runs the two have a byte in common. The storage of both is known and the same, and the bytes of both are known.
+- **Never**: no run can bring them together.
+- **Maybe**: everything else, *also what the module does not know*. A place without a known storage is `Maybe`, not `Never`.
+
+**What an asker does with it** is the rule which today's defects break:
+
+| Who asks | Always | Maybe | Never |
+| --- | --- | --- | --- |
+| A refusal before the run, a certain message of `check` | refuse, tell | **nothing before the run**; the question goes to the run | nothing |
+| URR061 at run time | the point at once | asked with real addresses (`Operation::Shares`) | the pair is dropped |
+| Holding a value, a copy, a `Cobol.Area`, an order of steps | do it | do it: it costs time, never the result | not needed |
+| A remark that something is *not* used or set | not told | not told | told |
+| The graph | an edge | an edge if the storage is one and only the bytes are open; `unknown` (`alias`, `address`, `linkage-memory`) if the storage is open | none |
+
+Where a statement cannot be done with shared operands and the answer is `Maybe`, it stops at run time when they do share, and not before.
+
+## 4. The levels
+
+Each level asks the one below first and can only make `Maybe` narrower.
+
+| Level | Place | Knows | Asked by |
+| --- | --- | --- | --- |
+| 0 | `same_storage.rs`, new in cobaltite-semantics | one program's items: the root of the storage and the bytes in it | check, lint, graph, `count_items`, `room`, the levels above |
+| 1 | `shared.rs` of cobaltite-ir | two `Place`s of one program: areas, literal subscripts and parts, ranges for the others, bits | lowering: pairs, `held.rs`, `undefined.rs`, `hostfd.rs`, `cics.rs`, ACCEPT |
+| 2 | `reach.rs`, new in cobaltite-ir | all programs of the run: which items a parameter or an address can be | Java; dropping pairs; refusals before the run which need `Never` |
+| 3 | the runtime | real addresses | `Operation::Shares`, `Cobol.shareBytes` |
+
+### Level 0
+
+- `root(item)`: follows REDEFINES, the records of an FD, SAME RECORD AREA, and SAME AREA as `files.same-area` of the dialect says: one storage for Micro Focus, for IBM only for files with keys, none for GnuCOBOL. `build.rs` makes the root, from the same rule as `record_areas` of the lowering.
+- `bytes(item)`: start and length from that root, with all occurrences of a table; level 66 has the bytes from its first to its last item.
+- `share(a, b)`: other roots are `Never`; one root with ranges apart is `Never`; one root with a common byte is `Always` for items without subscripts, else `Maybe`. Two parameters, a parameter and an own item, and items at addresses are `Maybe`.
+- `end(item)`: the end of the longest record of the root. This is `room`.
+
+### Level 1
+
+| Areas of the two | Answer |
+| --- | --- |
+| The same area | by bytes: both known and meeting `Always`; ranges apart `Never`; else `Maybe` |
+| Own and own of another container, two different EXTERNAL names, own and EXTERNAL | `Never` |
+| LOCAL-STORAGE and a parameter | `Maybe` here. The run tells them apart: the parameter has the storage of the call before (SHS-007) |
+| Parameter and parameter | `Maybe` |
+| Parameter or address and an own item which is **given away** | `Maybe` |
+| The same, and the item is not given away | `Never` |
+| A copy (`BY CONTENT`, `BY VALUE`, a held value, a copied parameter) and anything | `Never` (SHS-009) |
+
+**Given away** is a record, with all of its root, which
+
+- is GLOBAL or EXTERNAL, or of a GLOBAL or EXTERNAL file;
+- has its address taken by the program;
+- is an argument BY REFERENCE of a CALL or INVOKE, or stands after RETURNING of one;
+- is known to a routine of the library or a translator which keeps its address.
+
+The third line is what `keep_possible` lacks. The called program can keep the address, give it back, or call this program again. `keep_possible` therefore keeps the pair, and the run answers it. A program which gives nothing away has no more questions than today.
+
+- **Bits:** two bit items share storage only by a common bit (HRLHLHPDF40V; NUM-581, 582). `can_share_bits` stays.
+- **Parts of a LINKAGE item which can go beyond it** have an open end (`OPEN`), and never the answer `Always` from that end.
+- **`starts_together(a, b)`** gives the same three answers for the first byte. `is_same_storage` of `taking.rs` becomes it.
+- **A held item** has the place which it is the copy of. The question of URR061 is asked about that place, the question whether to hold about both.
+
+### Level 2
+
+It is built after all programs of the run are lowered, so the lowering itself cannot ask it. What `sharing.rs` of Java does today moves here with its names: the storage of each argument is followed through all CALL and INVOKE until nothing is added, and a pointer can be each storage whose address some program takes.
+
+- `can_be(program, place)`: the storages, each with its bytes, and `anything` where a program which is called is not known.
+- `share(program, a, b)`: `Always` only if both have exactly one storage and known bytes. What one CALL out of several gives is `Maybe` (SHS-043).
+- A place without an item, as the record of a file with several descriptions, has the storage of its area (SHS-021).
+
+## 5. LINKAGE items and addresses
+
+| What | Which storage it can be |
+| --- | --- |
+| A parameter | that of each argument of each CALL of the run; from a program which is not known, anything that is given away |
+| Two parameters | the same, or parts of one: `Maybe`, as the caller decides. **Never a reason to refuse before the run** |
+| A LINKAGE record after SET ADDRESS OF an item | that item, to the end of its level 01 |
+| A LINKAGE record after SET ADDRESS OF a pointer | each storage whose address some program takes, and `anything` if a pointer comes from outside |
+| Records which redefine each other in LINKAGE | one storage, wherever it is: `Always` or `Never` by their bytes |
+| Several records of one pointer | one storage, as `Based` has them |
+| GLOBAL items of a container | the storage of the container; the same item as a parameter is `Maybe` |
+| The item of RETURNING | the item after RETURNING of the CALL |
+
+## 6. Java from the same source
+
+- The Rust translator asks level 2 when it writes the program. The generated Java has no analysis of its own.
+- `Never`: no code. `Always`: the point, or the shared `Cobol.Area`. `Maybe`: `Cobol.shareBytes` or `Cobol.Area.overlap` when it runs.
+- Both items of a `Maybe` pair have to be a `Cobol.Area`, else the run cannot ask. That is what `find_shared` decides, from level 2.
+- `Cobol.java` keeps the second implementation of level 3. The tests which run each program in the three ways hold the two equal.
+
+## 7. Steps of a question
+
+1. The asker names two places and whether it asks for a shared byte or for the same start.
+2. The storage of each is found (level 0 for items, the area for places). One which is not known gives `Maybe`.
+3. The bytes are compared as ranges, and then as bits.
+4. The asker acts by the table in section 3. A `Maybe` which it cannot act on becomes a question at run time, before the statement changes anything, or at the turn of the receiver.
+
+## 8. Decisions
+
+- **Which pairs are asked belongs to the statement, not to this module.**
+  - INSPECT TALLYING: every pattern and region with every counter of the statement, also of another phrase. The page speaks of identifier-1, -3 and -4 in the storage of identifier-2, for the statement (HRLHLHPDF90C). `check` has it so already (SHS-016).
+  - SET of pointers and indexes has the pair of sender and receiver: IBM names SET (Language Reference of Enterprise COBOL 6.4, PDF p. 327), and Micro Focus speaks of any statement (HRLHLHDPF60RU031).
+- **GnuCOBOL has no point here.** What it does with a shared byte is measured ([cobc-3.2.txt](probes/shared-storage/cobc-3.2.txt)). Where the order matters, as in INSPECT TALLYING, `Maybe` is asked at run time; a result is never shown on the guess that two parameters are two items.
+- **SAME AREA is one storage for Micro Focus.** "The area being shared includes all storage areas assigned to the files specified" (HRLHLHPDF20A). The run has it so; the graph and `check` follow, and DFL-279 changes. That only one of the files may be open does not matter: the record of a closed file can still be named.
+- **More pairs at run time were taken, not an analysis which proves that a parameter is no own item.** The question costs a comparison of two addresses. A proof over all programs comes with level 2 and may then drop pairs.
+- **Ruled out: a flag "assume that they are apart"**, as `held.rs` has it. It is the guess behind SHS-014.
+- **Ruled out: refusing each `Maybe`.** Two parameters are the common case of a subprogram.
+
+## 9. Refusals
+
+| What | Where | Code |
+| --- | --- | --- |
+| Operands which share a byte, Micro Focus and IBM | at the statement, before it changes anything; for `Late` pairs at the turn of the receiver | URR061 |
+| GnuCOBOL: a zoned number to characters of the same bytes | before the run only on `Always`; else at run time | none; not yet (SHS-040, 041) |
+| The address of the EIB in a pointer which another record has too | before the run | none (SHS-054) |
+
+The message names both operands by their own names. The record of READ INTO has the name of the record, not of the item of INTO (SHS-022).
+
+## 10. The question by relation and asker
+
+Each cell has the rows which hold it. SHS rows are in the table of this page, the others in the table of their area.
+
+| Relation | URR061 at run time | Held, or GC's order | `check` | Remarks and lint | Graph | Java's areas | Undefined contents |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Parts of one item | NUM-421 to 423, 431 to 433 | NUM-444, 445 | whole items only | one item, no question | DFL-072, 557 | CALLS-220, 579 | UKC-047, 054 |
+| REDEFINES, a group and its items | NUM-420, 434, 574 | SHS-017, 040 | SHS-016, 024 | SHS-029, 030 | DFL-065 | SHS-027 | SHS-038 |
+| RENAMES | SHS-046 | as a group | SHS-046 | as a group | as a group | as a group | as a group |
+| Subscripts and parts known only at run time | NUM-441, 442 | SHS-044, 045 | never certain, not told | possibly, so not told | DFL-556, 557 | CALLS-579 | SHS-037, 038, 039 |
+| Records of one FD | SHS-050, 051; FILES-520, 521 | as REDEFINES | SHS-024 | SHS-030 | as SAME RECORD AREA | CALLS-1042, 1043 | SHS-052, 054 |
+| SAME RECORD AREA | SHS-028, 050; FILES-523 | as REDEFINES | SHS-025, 026, 028 | SHS-030 | DFL-016 | SHS-027; CALLS-405 | SHS-052 |
+| SAME AREA | SHS-034, 035 | as REDEFINES | SHS-034 | as SAME RECORD AREA, with slice 4 | SHS-033 | SHS-031, 032, 036 | as SAME RECORD AREA |
+| GLOBAL, EXTERNAL and a parameter | SHS-010, 011, 013, 021 to 023 | as two parameters | only the run knows | possibly, so not told | DFL-402, 015, 261 | SHS-021 | as two parameters |
+| Two parameters | SHS-015, 047, 048; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
+| An own item which is given away | SHS-001, 002, 008 | SHS-006 | only the run knows | the CALL is a use | SHS-056 | SHS-001 | SHS-052 |
+| An address, SET ADDRESS OF | SHS-003 to 005, 012; CALLS-580 to 596 | SHS-006 | only the run knows | ADDRESS OF is a use | SHS-055; DFL-362 to 370 | CALLS-497 | SHS-053 |
+| Storage of another call, a copy | SHS-007, 009 | never the same | never the same | never the same | DFL-491 | CALLS-138 | never the same |
+
+SET and the bits stand beside this: SHS-019, and NUM-581 and 582. "Same start" has CALLS-1040 to 1046.
+
+## 11. The other designs which ask
+
+- **EVALUATE and operands which are evaluated once.** It holds an operand on `Always` and on `Maybe`, and asks URR061 about the original place of what is held: both as in sections 3 and 4. Its rule that two items of LINKAGE refuse nothing before the run is the first line of section 3. It replaces the refusals of `held.rs` for STRING, UNSTRING and INSPECT; `shares` in `held.rs` then remains only for what GnuCOBOL does item by item, and asks level 1.
+- **Forms of CALL and headers** ([calls](calls.md)). `is_same_storage` for UCA066 and UCA067 is `starts_together`. The records of one `Based` are one storage of level 1, and `by_pointer` and `find_pointed` are level 2. Parameters which redefine each other are one root of level 0, wherever the caller puts them.
+- **Parts behind the end of a LINKAGE item** ([mf-linkage-parts](mf-linkage-parts.md)). `shared::bytes`, `Place::extent` and `extent` in Java become the one range with an open end. What its analysis calls the storage which a program gives away is "given away" of section 4: one function of cobaltite-semantics for both, for all dialects and not only for Micro Focus. "The other items of the same storage" is the root of level 0 with its bytes.
+
+## 12. Slices
+
+Each can be coded and tested alone. Wrong results come first.
+
+| | What | Rows | Results which change |
+| --- | --- | --- | --- |
+| 1 | `keep_possible` keeps the pairs of an own item which is given away | SHS-001 to 013, 055, 056 | programs which ran to the end stop with URR061 |
+| 2 | Pairs of INSPECT TALLYING over all phrases; GnuCOBOL's INSPECT asks at run time; SET | SHS-014 to 020 | the same for MF and IBM; GnuCOBOL shows what cobc shows |
+| 3 | A place without an item has its storage in Java; the name of the record in READ INTO | SHS-021 to 023 | Java stops as `run` does; the text for MF |
+| 4 | Level 0, with SAME AREA: `count_items`, `room`, `overlaps.rs`, the graph; DFL-279 | SHS-024 to 026, 028, 031 to 036 | `check` and graph only |
+| 5 | ACCEPT FROM ENVIRONMENT, and the pointer to the EIB, by level 1 | SHS-037 to 039, 054 | a program which was stopped runs; one more refusal for CICS |
+| 6 | `held.rs`, `undefined.rs`, `hostfd.rs`, `taking.rs` on level 1, and the test which lists such functions | SHS-040 to 042, 046 to 053, 057 | GnuCOBOL's zoned MOVE, else none |
+| 7 | Level 2 in cobaltite-ir, with the askers of Java | SHS-027, 043 to 045 | Java runs more programs |
+| 8 | Remarks and DAT010 by bytes | SHS-029, 030 | more remarks |
+
+- Slice 4 needs nothing of 1 to 3. Slice 6 needs 4, slice 7 needs 6, slice 8 needs 4. Slice 6 waits for the design of operands which are evaluated once, as both change `held.rs`.
+- Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, and INSPECT with a counter and a pattern in one storage.
+
+## 13. Known limits
+
+- The table has no row for compiled programs which was run: they take the pairs from the same IR, and ask with `cbl_shares`. Each slice runs its rows in the three ways.
+- URR061 is asked for the operands of one statement. Two receivers which share storage and only get something are not told (NUM-426, 427).
+- `check` compares whole items. Parts with literals could be compared by level 0; not yet, as the run tells them.
+- A program which is not in the run (a library, another language) can do anything with what it gets. The graph says `unknown`.
