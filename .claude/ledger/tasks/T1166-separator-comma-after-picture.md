@@ -2,7 +2,7 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -159,3 +159,17 @@ Japanese, section:
 
 
 - 2026-12-30 PM: GC, `01 X PIC S99, .` (comma last in the entry) crashes too, with or without BLANK WHEN ZERO (review of T1157).
+
+## Review 1 (RETURN)
+
+T1166 design review (9df1b3989): **RETURN**. Trials: main's debug binary and cobc 3.2; nothing changed.
+1. **Comma or period, space, then the closing period (`PIC 99, .`, `PIC 99. .`): the page speaks against "in every dialect".** Enterprise COBOL 6.4 LR p. 794 (also in 5.2 and 6.5) lists as implemented: "When the last symbol of a PICTURE character-string is a period or a comma, one or more spaces can precede the following separator period". The ISO FCD of 2001 has it too (p. 837, item 101), but its 13.16.38 rule 8 says "immediately". The FCD of 2010 forbids the space (p. 85, 8 d; p. 341). By p. 794 IBM can read `99,` (3 bytes); the design gives 2 without a word, and DAT-590 covers MF only. Settle it for IBM and ISO:2002 on, or make it a point of the policy, with rows. The Hitachi line ("ISO 2002 8.3.2 has the same rule") rests on the same text.
+2. **"COPY and REPLACE need no change" is wrong.** `with_words_of` (`crates/cobaltite-parser/src/preprocessing/replacing.rs`, "Discard leading and trailing spaces") drops a comma at either end of pseudo-text. `REPLACE ==:P:== BY ==99,==` with `PIC :P:.` gives length 2 in MF, GC and IBM; cobc gives 3. `==9,9,==` gives 3, cobc 4; `PIC 99:P:.` with `==,==` gives 2, cobc 3; COPY REPLACING in GC gives 2, cobc 3. The planned test (`PIC :P: :V:.`) expects 99 either way and hides it. Correct it here, or name it as a limit with its own task, and add rows with the period right behind.
+3. **Formatter: `PIC 99 ,VALUE 5` is not covered.** It runs today (length 2, cobc 2), but `format` joins it to `99,VALUE` and refuses with "this is a defect of the formatter". The new rule keeps the space only before `, ; .`, not before a word. Keep it when anything but a blank stands right behind the `,` or `.`; add a row.
+4. **Programs that stop: a class is missing.** `PIC 9,999, VALUE "1,234,"` runs today in MF, IBM and GC. With the comma off it is refused as "the VALUE is longer than the item" (seen with `;`). The table, the guide and DAT-596 know only "a number needs a numeric VALUE", whose remedy `VALUE 5` does not fit. Add row, message and remedy (`VALUE "1,234"`). The refusal of `PIC 99, VALUE "05,"` itself is right (HRLHLHPDF40R).
+5. **Code step 4, "No change in semantics", contradicts the removal of T1157's step.** To go: `without_comma` and its two calls (`crates/cobaltite-semantics/src/number_clauses.rs:32, 117, 165`), and in T1157's design/data-descriptions.md line 88 and the Known limit at line 153. Its test `options.rs:568` (`PIC S99, COMP`) allows LAYOUT_LENGTH issues and has to become strict. Make this a code step, with a row for `PIC S99,.` (S in an edited picture, then refused).
+6. **The semicolon is not settled.** The pages make it a separator only before a space, yet `PIC 99;VALUE 5` runs in MF, IBM, GC and ISO:1985 (cobc too). The page says "semicolon" without this: name it as accepted, with reason or limit, and add a row.
+7. **"White space" is not defined; the coder must guess.** Tab behind the comma: cobc 2, no row. U+3000: we take it as a blank in every dialect, cobc refuses it ("invalid PICTURE character"). Name both, with rows.
+8. **Rows.** DAT-594 has no words of its message, so any syntax error passes. Column 72, continuation and `*>` are only parser tests, though cobc gives 2 / 5 / 2: give them rows and add them to the probe.
+Checked and right: HRLHLHCLANU904, HRLHLHPDF40G, HRLHLHPDF205, IBM pp. 50 and 736, RM p. 27, HP 862332-003, X3.23; the GC table against the probe; DECIMAL-POINT IS COMMA by its page; no other picture reader found (SQL, CICS), and Hitachi USING is named; "write files again" is right. Not checked: ACU p. 2-8 beyond its separator rule, BS2000 rule 11. Size is fine.
+Outside the task: `REPLACE ==99,== BY ==9(3)==` on `PIC 99,.` gives length 4, cobc 3 (same trimming, matching side).

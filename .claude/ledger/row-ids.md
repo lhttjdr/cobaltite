@@ -43,3 +43,5 @@
 | FML | 120 to 123 | T1166 |
 | UCA | 079 to 081 (points) | T0966 |
 | UCA | 082 (point) | T0997 |
+| DAT | 600 to 639 | T1063 |
+| UDT | 073 to 075 (points) | T1063 |

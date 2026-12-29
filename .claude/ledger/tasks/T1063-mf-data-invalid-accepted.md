@@ -2,7 +2,7 @@
 id: T1063
 title: Data descriptions - forbidden forms executed
 short: 数据描述：非法写法未报
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -36,15 +36,21 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   - Not settled, run as today: DAT-576 (pointer to a CONSTANT), DAT-486 (group TYPEDEF with CONSTANT), DAT-518 (record between two of LINKAGE). Not done: DAT-506 (REENTRANT"2").
   - Web search, for a researcher (Micro Focus): (1) may SET ADDRESS OF a CONSTANT linkage item TO ... be written, and may a CONSTANT be changed through a pointer set to its address? (2) REDEFINES at level 01 in the LINKAGE SECTION with another 01 between: valid? (3) TYPEDEF with CONSTANT on a group: is an item of the type constant? (4) any page or example with REDEFINES at level 01 and another record between.
   - The five message pages are in reference/ of the main checkout and in the S3 backup.
+- 2026-12-30 internal-designer, round 2: the seven points of t1063-design-review1.md and the three points of the policy are in the design, commit e683d5efc; evidence commit 3a5154aa2 cherry-picked. Rows DAT-600 to 628; points UDT073 (SET ADDRESS OF a CONSTANT), UDT074 (REDEFINES at 01 or 77 of LINKAGE past a record), UDT075 (change of an item of a group TYPEDEF with CONSTANT).
+  - Order: T1157 first; this code on top of its end of lower_as.
+  - Found: PROCEDURE DIVISION USING K with K a CONSTANT of Working-Storage runs today and changes K (DAT-628); refused by rxe1765796229471 (the argument is moved to it).
+  - PROCEDURE DIVISION RETURNING K is refused as the PM decided; no page says that the header sets K. One of Working-Storage is refused already.
+  - Compiled was not tried, as in round 1.
 
 ## Time
 - 2026-12-29 11:46 → 12:23 runtime-engineer (37 min), code only
 - 2026-12-29 23:43 → 2026-12-30 00:02 task-investigator (study) (19 min)
 - 2026-12-30 00:26 → 01:06 internal-designer (design), with a pause
+- 2026-12-30 01:08 → 01:16 internal-designer (design, round 2)
 
 ## Result
 
-Design: design/data-descriptions.md in t1063-slice1 (874c79ee0).
+Design: design/data-descriptions.md in t1063-slice1 (e683d5efc).
 
 ## Notes for others
 

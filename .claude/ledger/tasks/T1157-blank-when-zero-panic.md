@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1157-blank
 branch: t1157-blank
 depends: []
 claims: []
-progress: 25
+progress: 80
 batch: 297
 ---
 
@@ -125,6 +125,7 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - In the repository: only DAT-074 and DAT-109 (a scan over `crates`, `apps`, `testdata`, `tools`, `docs`, the Pro*COBOL samples and Personal COBOL 1.1; one-line entries). Commit message: `Changed-results:` lines for them if `results_of_run` names them.
 
 ## Log
+- 2026-12-30 01:16 runtime-engineer: pages confirmed (IBM p. 218 = PDF 246, FCD 13.16.38.3 rule 12, ILE p. 188, BKRFRFDATAS041): no S among the symbols of a numeric-edited item. Code, 46 programs, tests, docs written; first runs green but for `--dialect IBM` in cobaltite.toml of the graph (lower case needed). Suites of tests-for.py running (r3).
 - 2026-12-30 00:59 runtime-engineer: started the code from the passed design (011714e1e)
 - 2026-12-30 PM: decided on studies/T1157.md: refused before the run in all dialects, one place in semantics; all four cases here; S refused in OS/VS and ISO 1985 too; RM compile option S refused as "not yet". Small: the three proofs for the checker are done by the design and its review.
 - 2026-12-30 design, round 3: the four points of review 2; rows to DAT-475. Measured: screens of cobc 3.2 without PICTURE (`screen.out`). DAT-473 to 475 ran with run and in Java (binary of 2026-12-29 23:43), none compiled.

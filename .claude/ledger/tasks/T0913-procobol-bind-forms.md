@@ -3,7 +3,7 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: blocked
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
@@ -313,3 +313,38 @@ No findings and no doubts in what changed.
 **Only Oracle can decide:** PHV-271, 301, 302, 324 and 367, and the outputs of `hostgroups` (with cursor CS) and `hostfor`.
 
 I changed nothing in the project.
+
+## Review 5 (RETURN)
+
+Unit test review of unit297, 4a5cc9129. By reading, no cargo; NUM-629, 645, 648 and 649 measured again with cobc 3.2.
+**T0922 RETURN (code). T0913 RETURN (code; design for its rows). T1133 RETURN (design: NUM-629; code: the rest). T1136 PASS. T1138 RETURN: no fault found, the Windows run is missing.**
+Counts: 125 + 18 results, 3869 + 214 passed, 6 + 4 failed. Both commands together started every named binary. 1.91.1: exit 0.
+
+**T1133**
+1. NUM-629, design. cobc gives 027/002/007, so the row is right. All three ways stop at the 2nd INSPECT: `put_integer` (runtime statements.rs:660) and Java `Cobol.counted`. design/strings-dialects.md:30 and STF-360 have this for POINTER as a known defect; NUM-629 says `ok`. Settle one GC rule (keep the last digits, as measured) for TALLYING and POINTER, update STF-360, then code both sides.
+2. NUM-645, 648, 649, code, Java only. `items_with_halves` (java/src/unused_half.rs) takes an ADD without a phrase only if `scale == 0`. Items with P get no characters, so `added_with_p` skips the check. Also put items with `scale < 0` into `checked`.
+3. the_guide_on_numbers, test (arithmetic_cases.rs:753). `MOVE REC TO SHOWN(1:3)` goes to a PIC 9(5), which Java refuses (texts.rs:678/828). Make SHOWN PIC X(5) in `of_group`. The later GC `with_p` step should fail in Java until 2 is done.
+4. every_point_is_asked_for, code. runtime number.rs:149-163 calls `decide(code, …)` with a variable; the scan needs the literal. Write `decide("UAR020", …)` and `decide("UAR027", …)` in the match; do not use NOT_YET_ASKED.
+5. PHV-405, list. Java's tests/sql.rs includes cases.rs, so the function is not in that file. Drop the second test name; the `yes` for Java stays true.
+
+**T0913**
+6. PHV-407, list. Write `GUID-E8EED541 (Oracle Pro*COBOL Programmer's Guide 19)` and `GUID-50BE1BB8 (Oracle Database Globalization Support Guide 19)`.
+7. groups_and_for, test (check_for.rs:857). `analyze` takes no `--sql` or `--dialect`. Write a cobaltite.toml with dialect and sql, as `graph_of` does (line 83), with only G.cbl as source.
+8. a_table_of_tables, test (compile.rs:3018). The new refusal follows PHV-315 (7-16, PCB-00240). For `O` expect "is an item of the table R"; for `O(1)` and `O(1, 1)` the text of PHV-373 (7-3). Check R and T too: the loop stopped at the first. The remedy "write :R" is wrong here, as R is refused itself: code, small.
+9. hostfor (with_the_database…, in_java…), code. FOR with single items: `first` comes from `s.text` and is "FOR" (to_database.rs:515-516; Java CobolSql.java:9883-9884). So `changes` is false and the row count is lost. Take `first` from the text without FOR, in both.
+10. defects_with_the_database, design rows and files. PHV-019, 032, 039, 040, 043, 052, 060, 075, 111, 118, 129, 130, 131, 161 do what the page says: state `ok`, columns `yes`, programs to tests/oracle or oracle-refused. Three more are wrong fixtures:
+   - phv042 and phv116 name `:C20-G2.X`, `:M03-G.GV`; the items are C20-X, M03-GV (also C20-Y, M03-GK).
+   - phv074.out lacks the two trailing blanks of `c  zzza  `; with them it is right too.
+
+**T0922**
+11. three_ways, code (Java). READ or START of a file never opened, ASSIGN DYNAMIC W: run says `F (F)`, Java `F ()`. `named()` sets the name only at OPEN (java files.rs:881/888). The local main binary does the same, so it is older; the new program in uses.rs shows it. Give Java the item's name in the message; no line in messages.tsv.
+
+**58 changed results:** all look meant, 15 are in no `Changed-results:` line (cause from the diff, not from old and new texts).
+- T1133: policy_of_file numbers_uar020… #d2c66c63 (IBM, UAR027: 0 → 3); NUM-375, NUM-380 (UAR020 wording). Its commits have no such line at all.
+- T0922: six of mf_run_time_directives `file_status_with_filetype_21`; FILES-951, 953, 955, 957, 959, 961 (UFI061 wording).
+
+**Did not run**
+- `refused_programs_share_no_object_with_the_others` (T0913): 0 tests, as oracle.rs needs `--features oracle`, and the Oracle step filters it out. My script found no shared object; run it properly and correct tests-for.py's command.
+- T1138: FILES-1025, FLT-022 and CALLS-257 need a green Windows run; their Linux parts passed.
+- Skipped: `a_read_only_file_system…` (needs COBALTITE_TEST_SUDO=1); no row names it. No JA16SJIS database in the Oracle suite.
+No failure is an environment fault.
