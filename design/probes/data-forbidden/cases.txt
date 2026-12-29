@@ -2399,3 +2399,47 @@ END PROGRAM M.
 --- out
 --- told
 the address of L is set, and L is described with CONSTANT
+=== DAT-630 ENTRY USING a CONSTANT of Working-Storage is refused (bfc1742953038379 (VC 12.0 en); HRLHLHPDF902 (ED 2.1 en))
+--- status stops run no compiled not-run java no check no graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S"
+CALL "E" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P CONSTANT PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+GOBACK.
+ENTRY "E" USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+P cannot be given a value, as it is described with CONSTANT
+=== DAT-631 an element of a table with an item of an elementary type with CONSTANT as a receiver is refused (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run wrong compiled not-run java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 G.
+ 02 V OCCURS 3.
+  03 V1 USAGE T.
+PROCEDURE DIVISION.
+MOVE "XYZ" TO V(2)
+DISPLAY V(2)
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+V cannot be given a value, as V1 in it, whose type T is described with CONSTANT, would change

@@ -136,14 +136,14 @@ It is **a constant** by the first that holds:
 | A1. The item is its own record (`record_of`) and `is_constant` | `K cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move K to another item and change that` |
 | A2. Its record is another item and `is_constant` | `A cannot be given a value, as K, which it is in, is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move A to another item and change that` |
 | B1. It, or an item around it, is **constant by its type** | `U cannot be given a value, as its type T is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type, or move U to another item and change that` |
-| B2. An item below it is constant by its type, and the name in the statement has no reference modification | `V cannot be given a value, as V1 in it, whose type T is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change the other items of V` |
+| B2. An item below it is constant by its type, and the name in the statement has no reference modification; with a subscript it is that element, whose own items change (`V(2)`, DAT-631) | `V cannot be given a value, as V1 in it, whose type T is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change the other items of V` |
 | B3. It is a whole item (`is_whole` of `overlaps.rs`), and an item which is constant by its type shares bytes with it: `bytes` of `overlaps.rs` gives the same storage for both, and the ranges meet. That is a redefinition, or a level 66 | `W cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change items beside V1` |
 | C. As B1, B2 or B3, with a **group type** in place of the elementary one | the point `UDT075`, below |
 
 - **Constant by its type**: `type_of` of the item, or of what it is a copy of (`copy_of`), or the `type_of` of that and so on, is a TYPEDEF (`is_type()`) with `is_constant`. The kind is that of this TYPEDEF: elementary without children, a group with them.
 - "an elementary item with the same attributes as the programmer-defined usage" (HRLHLHPDF40Q) settles the elementary type.
 - **Such an item can stand at any level and be redefined.** The rules for the entry are about the clause, which stands at the type. What is refused is only the change: DAT-607 reads through a redefinition and changes the bytes beside the item.
-- **B2 and B3 tell only what is certain.** With `V(1:n)`, an item in a table or a place which is not known (`bytes` gives none), nothing is told, and the program runs: DAT-608, and Known limits.
+- **B2 and B3 tell only what is certain.** B2 goes by the description alone, so a table around the item, or the item as a table, makes no difference. Nothing is told with `V(1:n)` (DAT-608), nor by B3 for an item in a table or a place which is not known (`bytes` gives none): Known limits.
 - `bytes` and `is_whole` of `overlaps.rs` become `pub(crate)`. The constants by type are collected once for each program.
 - A statement which is never reached counts too: the page speaks of the item as an operand.
 
@@ -178,7 +178,8 @@ It is **a constant** by the first that holds:
 | CALL USING, BY REFERENCE or without a word | runs: valid by `bfc1742953038379` |
 | INVOKE USING or BY REFERENCE, INVOKE … AS, an argument in parentheses with REFERENCE or OUTPUT | runs: the method says what it does |
 | ENTER with a name as an argument; PERFORM of a section with arguments by reference | runs, as the CALL |
-| ENTRY USING K; a name of a prototype | runs: a description, no change |
+| `ENTRY … USING K` with K of the Working-Storage Section: the `dataName` is in the `entryStatement` of `uses::path` | refused, as in the header: the contents of the argument are "moved to data-name-1" (HRLHLHPDF902), DAT-630 |
+| The same with K of the Linkage Section, also in a prototype | no finding of this rule: K is a description of the argument. ENTRY with USING in a program is refused as not supported, with its own message |
 | USE FOR DEBUGGING ON K | runs: K is only watched |
 | CORRESPONDING, for the group itself where the items are not known; a name with several meanings | runs, or is refused with its own message; the items which are known have uses of their own |
 | A key or another item of a file where no page tells what the statement does with it | runs |
@@ -262,8 +263,8 @@ What to do is by the place of the name; the first that holds:
 - `forbidden.rs` in `crates/cobaltite-semantics/tests`, a new file, holds what one row for each cause would only repeat, each line with the words of its message:
   - `statements_which_could_change_a_constant_guid_7f6b6b3b`: ACCEPT, ADD, COMPUTE, DIVIDE REMAINDER, INITIALIZE, INSPECT REPLACING, MOVE CORRESPONDING, PERFORM VARYING, READ INTO, RETURN INTO, SEARCH VARYING, STRING INTO and POINTER, UNSTRING INTO, TALLYING and COUNT, SQL `INTO :K`, CRT STATUS, a screen item with USING at ACCEPT, CALL GIVING, INVOKE RETURNING;
   - `what_constant_cannot_be_on_guid_7f6b6b3b`: each line of the table for the item itself and for one below it, and each of COMP-1, COMP-2 and the ten pointer types; none for INDEX in the Linkage Section;
-  - `items_which_are_constant_by_their_type_hrlhlhpdf40q`: B1 to B3 and C, with a type of a type, a copy in a type, a level 66, `V(1:n)` and a table;
-  - `places_where_uses_does_not_tell`: a line for each place of that table which can be written in a program, with an issue where it is refused and none where it runs; `P(:K)` and `:N := :K` in PL/SQL and COMMAREA(K) among them;
+  - `items_which_are_constant_by_their_type_hrlhlhpdf40q`: B1 to B3 and C, with a type of a type, a copy in a type, a level 66, `V(1:n)` without an issue, and `V(2)` of a table with one;
+  - `places_where_uses_does_not_tell`: a line for each place of that table which can be written in a program, with an issue where it is refused and none where it runs; `P(:K)` and `:N := :K` in PL/SQL and COMMAREA(K) among them, and `ENTRY … USING K` with K of the Linkage Section, which has no issue with these IDs;
   - `beside_a_gap_nothing_is_sure`: a missing copybook in front of each of the rules: the issue is unsure, and no point is asked;
   - `the_words_for_a_constant_before_its_entry`: each of the four places;
   - `names_before_their_entries_hrlhlhclanu014f005`: THRU, FALSE and `ALL K`, `OCCURS 1 TO K DEPENDING ON`, the picture of a screen item, `78 K VALUE K + 1`, a constant named twice;
@@ -324,7 +325,7 @@ Programs of the tests which have such forms by accident and are put right with t
 - Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
 - A CONSTANT which is changed through a pointer (`SET P TO ADDRESS OF K`, DAT-576), or in one of [the places which run](#places-where-uses-does-not-tell-what-happens), is changed without a word: no page names the pointer, and the other places do not tell whether the item is changed.
 - `PROCEDURE DIVISION RETURNING K` with a CONSTANT K of the Linkage Section runs: no page tells that the header gives K a value, and no statement can.
-- A CONSTANT by its type which is changed through a part, `V(1:n)`, through an element of a table around it, or through the address of a group with it, is changed without a word.
+- A CONSTANT by its type which is changed through a part, `V(1:n)`, through a redefinition which is in a table, or through the address of a group with it, is changed without a word.
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - An older level of the dialect takes what later editions added to level 78, to USAGE and with CONSTANT; the rows with `MF:VC-2.1` say which.
 - The rows of state `defect` in the table: valid entries which are refused, and entries which the pages forbid and which are executed.
