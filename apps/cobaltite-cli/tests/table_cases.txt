@@ -907,7 +907,7 @@ goback.
 --- told
 which has an OCCURS DEPENDING ON, with ODOSLIDE
 === table-055 sub-nobound: NOBOUND and NOBOUNDOPT: a subscript beyond the table reads what is behind it (HRCDRHCDIR1H, HRCDRHCDIR1I)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10535,7 +10535,7 @@ A
 --- told
 a subscript of E is 102
 === table-421 sub-nobound-receiving: NOBOUND and NOBOUNDOPT: a receiving subscript beyond the table changes what is behind it (HRCDRHCDIR1I)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10569,7 +10569,7 @@ A
 --- told
 a subscript of E is 7
 === table-423 sub-nobound-parameter: NOBOUND and NOBOUNDOPT: a parameter with OCCURS 1 is read as far as it goes (HRCDRHCDIR1I)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10595,7 +10595,7 @@ end program S.
 A
 E
 === table-424 sub-nobound-parameter-end: the same beyond the storage which is passed: the run stops (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10622,7 +10622,7 @@ A
 --- told
 E goes up to byte 7, but the program was called with something of 6 bytes
 === table-425 sub-nocheck: NOCHECK sets NOBOUND (HRCDRHCDIR8E)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUNDOPT NOCHECK
 identification division.
 program-id. M.
@@ -11400,3 +11400,159 @@ goback.
 end program S.
 --- out
 12375678
+=== table-540 nobound-other-group: NOBOUND and NOBOUNDOPT: a table in a group of the record, and what is behind it in another group (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 t.
+  05 e pic x occurs 3.
+ 03 u.
+  05 y pic x(3) value "XYZ".
+01 i pic 99 value 5.
+procedure division.
+move "abc" to t
+display e(i)
+move "-" to e(i)
+display g
+goback.
+--- out
+Y
+abcX-Z
+=== table-541 nobound-two-dimensions: NOBOUND and NOBOUNDOPT: two subscripts, of which one is outside its range: only the place counts (HRCDRHCDIR1H, HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 r occurs 2.
+  05 c pic x occurs 3.
+ 03 z pic x(2) value "YZ".
+01 i pic s9 value 3.
+01 j pic s9 value 1.
+procedure division.
+move "abcdefYZ" to g
+display c(i j)
+move 5 to j
+move 1 to i
+display c(i j)
+move 4 to i
+move -3 to j
+display c(i j)
+move 1 to j
+display c(i j)
+goback.
+--- out
+Y
+e
+f
+--- told
+a subscript of C is 4, and has to be from 1 to 2: with NOBOUND it reaches what is in the same record
+=== table-542 nobound-group-occurrence: NOBOUND and NOBOUNDOPT: an occurrence which is a group, and an item in it, behind the table (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 r occurs 2.
+  05 a pic x.
+  05 n pic 99.
+ 03 z pic x(3) value "Q42".
+01 i pic 9 value 3.
+procedure division.
+display r(i)
+add 1 to n(i)
+display a(i) n(i) z
+goback.
+--- out
+Q42
+Q43Q43
+=== table-543 nobound-before: NOBOUND and NOBOUNDOPT: subscript 0 reaches what is before the table, and one before the record stops the run (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 z pic x value "Z".
+ 03 e pic x occurs 3.
+01 i pic s9 value 0.
+procedure division.
+display e(i)
+subtract 1 from i
+display e(i)
+goback.
+--- out
+Z
+--- told
+a subscript of E is -1, and has to be from 1 to 3: with NOBOUND it reaches
+=== table-545 nobound-long-subscript: NOBOUND and NOBOUNDOPT: a subscript of more digits than an int holds (HRCDRHCDIR1I)
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 e pic x occurs 3.
+ 03 z pic x(3) value "XYZ".
+01 i pic 9(12) value 4.
+01 k pic 9(20) value 5.
+procedure division.
+display e(i) e(k)
+move 4294967300 to i
+display e(i)
+goback.
+--- out
+XY
+--- told
+a subscript of E is 4294967300, and has to be from 1 to 3
+=== table-544 nobound-argument: NOBOUND and NOBOUNDOPT: an element behind its table as the argument of a CALL, and a parameter of which only the first occurrence is described, BY REFERENCE and BY CONTENT (HRCDRHCDIR1I)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+$SET NOBOUND NOBOUNDOPT
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 03 e pic x occurs 3.
+ 03 z pic x(3) value "XYZ".
+01 i pic 99 value 5.
+01 k pic 99 value 1.
+procedure division.
+move "abc" to g(1:3)
+call "S" using g i
+display g
+call "S" using by content g by reference i
+display g
+call "S" using e(i) k
+display g
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+ 03 e pic x occurs 1.
+01 i pic 99.
+procedure division using l i.
+display e(i)
+move "-" to e(i)
+goback.
+end program S.
+--- out
+Y
+abcX-Z
+-
+abcX-Z
+-
+abcX-Z

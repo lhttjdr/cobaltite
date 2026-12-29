@@ -718,7 +718,7 @@ fn groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f() {
 }
 
 /// `docs/using/table-bounds.md`: a subscript beyond its table with and without NOBOUND and NOBOUNDOPT (HRCDRHCDIR1H, HRCDRHCDIR1I).
-/// Java ends the run at each of them. A subscript which is no `int` ends it in the three ways.
+/// Java ends the run at a subscript which leaves its own range within the table (BOUND). A subscript which is no `int` ends it in the three ways.
 #[test]
 fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
     let (pages, source) = guide("table-bounds.md", "cobol");
@@ -750,7 +750,7 @@ fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
         let java = all.len() - 1;
         for (i, (o, _)) in all.iter().enumerate() {
             // Java does not say which directive lets the subscript go further.
-            let (shows, told) = if i == java { ("", told.split(": with NOBOUND").next().unwrap()) } else { (shows, told) };
+            let (shows, told) = if i == java { (if name == "nested" { "" } else { shows }, told.split(": with NOBOUND").next().unwrap()) } else { (shows, told) };
             let is_right = String::from_utf8_lossy(&o.stdout).trim_end() == shows && o.status.success() != shows.is_empty();
             assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(told)), "{name}, way {i}: {}", shown(o));
         }

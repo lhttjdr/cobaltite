@@ -8,7 +8,7 @@ Related: [a table with `OCCURS DEPENDING ON`](occurs-count.md) · [directives](d
 
 ## Who is affected
 
-Dialect: `MF` only, with `run` and `compile`. `java` still ends the run at each such subscript, with the same message: not yet. It does leave out the digits which `BOUNDOPT` ignores with `NOBOUND`.
+Dialect: `MF` only, with `run` and `compile`. `java` does the same with `NOBOUND` and `NOBOUNDOPT`, and leaves out the digits which `BOUNDOPT` ignores with `NOBOUND`. Otherwise it still ends the run at each subscript outside its own range, with the same message: not yet.
 
 | In the program | Older versions | Now |
 | --- | --- | --- |
@@ -95,7 +95,9 @@ A table in a table, with `BOUND`:
 - Now the run ends: `a subscript of E is 4294967297, and has to be from 1 to 3`.
 - Correct the number in the program. No setting brings the earlier result back.
 
-For Micro Focus, `CALL "S" USING C(1 I)` with an `I` which leaves the row, but not the outermost table:
+For Micro Focus with `NOBOUND` and `NOBOUNDOPT`, Java from an earlier version ends the run at a subscript outside its table. Java now does what `cobaltite run` does: the first example above displays `Y`. A receiving item behind its table changes what is there. To have the check, set `BOUND`.
+
+For Micro Focus with `BOUND`, `CALL "S" USING C(1 I)` with an `I` which leaves the row, but not the outermost table:
 
 - `run` and `compile` pass what is there.
 - Java does so only if the parameter is the storage of the argument, as in `CALL "S" USING C(1 I) T`, with the table `T` too, where `S` changes one of them.

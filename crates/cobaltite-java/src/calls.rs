@@ -1279,7 +1279,7 @@ impl<'a> Translator<'a> {
         for (a, _, p) in &mut passed {
             let comes_back = p.changes && copy_of(&*a).is_none() && call.address_of(a).is_none();
             if comes_back && self.can_move(id, call, a) && self.shared_storage(p, a)?.is_none() {
-                *a = self.held_place(a)?;
+                *a = self.held_place(a, true)?;
             }
         }
 
@@ -1320,7 +1320,7 @@ impl<'a> Translator<'a> {
         self.returned_at = returned_to.clone();
         // The subscripts of another item after RETURNING count as they are here too, before the program can change them.
         let found = match call.returning {
-            Some(Returning::Item(a)) if self.invoked.is_none() && returned_to.is_none() && cobaltite_ir::holds_returning_subscripts(&self.ir.rules) => Some(Returning::Item(self.held_place(a)?)),
+            Some(Returning::Item(a)) if self.invoked.is_none() && returned_to.is_none() && cobaltite_ir::holds_returning_subscripts(&self.ir.rules) => Some(Returning::Item(self.held_place(a, false)?)),
             _ => None,
         };
         let returning = found.as_ref().or(call.returning);
@@ -1765,11 +1765,11 @@ impl<'a> Translator<'a> {
 
     /// The place with each subscript which is no literal in a local variable, declared here: the occurrence which it is
     /// now, whatever the program which is called does to the subscripts. One out of range ends the program here. The same for
-    /// where its reference modification starts.
-    fn held_place(&mut self, a: &Place) -> Result<Place> {
+    /// where its reference modification starts. `reaches`: with NOBOUND and NOBOUNDOPT it can be out of its table.
+    fn held_place(&mut self, a: &Place, reaches: bool) -> Result<Place> {
         let mut a = a.clone();
         for s in &mut a.subscripts {
-            s.value = self.held_occurrence(s, &a.name)?;
+            s.value = self.held_occurrence(s, &a.name, reaches)?;
         }
         if let (Some(size), whole) = (a.known_size(), a.size) {
             if let Some(part) = a.part.as_mut().filter(|part| crate::places::literal(&part.start).is_none()) {
@@ -1785,11 +1785,15 @@ impl<'a> Translator<'a> {
     }
 
     /// A subscript of the item `name` in a local variable, declared here, or the literal which it is.
-    fn held_occurrence(&mut self, s: &ir::Subscript, name: &str) -> Result<ir::Expression> {
+    fn held_occurrence(&mut self, s: &ir::Subscript, name: &str, reaches: bool) -> Result<ir::Expression> {
         if crate::places::literal(&s.value).is_some() {
             return Ok(s.value.clone());
         }
-        let index = self.checked_occurrence(&s.value, s.max, name)?;
+        let index = match reaches && s.within.is_some_and(|w| w.reach == cobaltite_runtime::statements::Reach::Record) {
+            // Where that leads to is looked at where the place is used.
+            true => self.reaching_occurrence(&s.value, s.max, s.stride, name)?,
+            false => self.checked_occurrence(&s.value, s.max, name)?,
+        };
         let at = self.method.names.add("at");
         self.method.line(format!("int {at} = {index} + 1;"));
         Ok(self.local_number(at))
@@ -1823,7 +1827,7 @@ impl<'a> Translator<'a> {
     /// [MF] The item after RETURNING of an INVOKE, with its subscripts and its part as they are now: see [`Self::held_place`]. Here the
     /// length of the part is in a local variable too if no number in the program tells it.
     pub(crate) fn held_for_invoke(&mut self, a: &Place) -> Result<Place> {
-        let mut a = self.held_place(a)?;
+        let mut a = self.held_place(a, false)?;
         if let (Some(part), None) = (a.part.clone(), a.known_size()) {
             let (at, length) = self.measured_part(&a.name, &part, a.size / part.width)?;
             let start = self.local_number(at);
@@ -1843,7 +1847,7 @@ impl<'a> Translator<'a> {
         let mut a = Place { cut: None, ..a.clone() };
         let (width, whole) = (part.width, a.size / part.width);
         for s in &mut a.subscripts {
-            s.value = self.held_occurrence(s, &a.name)?;
+            s.value = self.held_occurrence(s, &a.name, false)?;
         }
         let (at, length) = self.measured_part(&a.name, part, whole)?;
         let bytes = if width == 1 { length.clone() } else { format!("{length} * {width}") };
@@ -1872,7 +1876,7 @@ impl<'a> Translator<'a> {
     pub(crate) fn held_at(&mut self, p: &Place) -> Result<Place> {
         let mut p = p.clone();
         for s in &mut p.subscripts {
-            s.value = self.held_occurrence(s, &p.name)?;
+            s.value = self.held_occurrence(s, &p.name, true)?;
         }
         if let Some(part) = &mut p.part {
             for (e, name) in std::iter::once((&mut part.start, "start")).chain(part.length.as_mut().map(|e| (e, "length"))) {
@@ -1982,7 +1986,7 @@ impl<'a> Translator<'a> {
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let (Some(Returning::Item(a)), Some(p), Some(_)) = (call.returning, &to.returning, to.ir.returning_storage) else { return Ok((None, None)) };
-        let a = self.held_place(&Place { cut: None, ..a.clone() })?;
+        let a = self.held_place(&Place { cut: None, ..a.clone() }, true)?;
         let Some(name) = p.name.as_ref() else { return Ok((Some(a), None)) };
         let shared = self.is_same_storage(p, &a)?;
         for (k, (x, q)) in call.arguments.iter().zip(&to.parameters).enumerate() {
@@ -2084,6 +2088,11 @@ impl<'a> Translator<'a> {
         let cobol = i.name.as_deref().unwrap_or_default();
         if size > text.size {
             return self.no(format!("CALL with {a}, which is shorter than {cobol}"));
+        }
+        // [MF] What is behind the parameter can be read there too (`Sharing::reaching`).
+        if self.world.sharing.reaching[id].contains(&parameter_number(&interfaces[id], p)) && p.is_area && p.is_shared && !self.world.sharing.addressed[id].contains(&parameter_number(&interfaces[id], p)) {
+            let code = self.kept(text.code);
+            return Ok(format!("{object}.{}.shareWith(new Cobol.Area({}, {code}))", p.name.as_ref().expect("a parameter which is used"), text.size));
         }
         let code = if size < text.size { format!("Cobol.part({}, {}, 1, {size})", text.code, text.size) } else { text.code };
         let code = self.kept(code);

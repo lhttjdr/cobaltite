@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_ir::{Area, Every, Expression, Operator, Place};
+use cobaltite_runtime::statements::Reach;
 use cobaltite_runtime::{Floating, Kind, Number, Repr};
 
 use crate::data::number_of_item;
@@ -12,6 +13,12 @@ use crate::numbers::{Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::rules::by_rule;
 use crate::syntax::Result;
 use crate::{Error, Translator};
+
+/// [MF] Whether the subscripts of a place can lead to anything in its record: with NOBOUND and NOBOUNDOPT, unless all are literals
+/// (HRCDRHCDIR1I).
+pub(crate) fn reaches_record(p: &Place) -> bool {
+    p.subscripts.iter().any(|s| s.within.is_some_and(|w| w.reach == Reach::Record)) && p.subscripts.iter().any(|s| literal(&s.value).is_none())
+}
 
 impl Translator<'_> {
     /// An error in the statement which we are at.
@@ -77,6 +84,9 @@ impl Translator<'_> {
             return Ok(format!("{}{end}", self.fields.names[&item]));
         }
         crate::lines::subscripts(self.method.lines.current, p);
+        if let Some(indexes) = self.reached_indexes(p)? {
+            return Ok(self.path_with(item, indexes));
+        }
         let mut indexes = Vec::new();
         for s in &p.subscripts {
             // [MF] RDW: a table is an array here, which has nothing before it. Where a subscript which is not a literal leads there,
@@ -119,15 +129,61 @@ impl Translator<'_> {
                 true => indexes.push(at.next().expect("one for each table with ALL").clone()),
                 false => {
                     let s = given.next().expect("one for each other table");
-                    indexes.push(self.occurrence(&s.value, s.max, &p.name)?.0);
+                    // The methods of a record which subscripts can go around in (`reaches_record`) do not look at them.
+                    indexes.push(match s.within.is_some_and(|w| w.reach == Reach::Record) && literal(&s.value).is_none() {
+                        true => self.checked_occurrence(&s.value, s.max, &p.name)?,
+                        false => self.occurrence(&s.value, s.max, &p.name)?.0,
+                    });
                 }
             }
         }
         Ok(self.path_with(item, indexes))
     }
 
+    /// [MF] The indexes from 0 of a place whose subscripts can lead to anything in its record (`reaches_record`), from the outermost
+    /// table: the last one is looked at together with the others, as `statements::reached` does. `None` for other places.
+    pub(crate) fn reached_indexes(&mut self, p: &Place) -> Result<Option<Vec<String>>> {
+        let (Some(item), true) = (p.item, reaches_record(p)) else { return Ok(None) };
+        let record = self.fields.chain(self.program, item)[0];
+        if !self.fields.areas.reaching.contains(&record) {
+            return Ok(None);
+        }
+        let (Some(own), Some(within)) = (self.program.items[item].layout, p.subscripts.iter().find_map(|s| s.within)) else { return Ok(None) };
+        let name = crate::encoded::quoted_text(&p.name);
+        let mut numbers = Vec::new();
+        for s in &p.subscripts {
+            if is_random(&s.value) {
+                return self.no("FUNCTION RANDOM in a subscript, a position or a length");
+            }
+            let n = self.number(&s.value)?;
+            numbers.push(match n.kind {
+                Type::Big => format!("Cobol.whole({}, {}, {name})", n.code, s.max),
+                _ => n.code,
+            });
+        }
+        // Where the record ends, from its start; -1 for storage of which only the run knows that.
+        let end = if within.to >= i64::MAX as usize { -1 } else { (within.to - (p.address - own.offset as usize)) as i64 };
+        let of = |f: fn(&cobaltite_ir::Subscript) -> String| p.subscripts.iter().map(f).collect::<Vec<_>>().join(", ");
+        let (strides, counts) = (of(|s| s.stride.to_string()), of(|s| s.max.to_string()));
+        let (strides, counts) = match p.subscripts.len() {
+            1 => (strides, counts),
+            _ => (format!("new int[] {{{strides}}}"), format!("new int[] {{{counts}}}")),
+        };
+        let path = self.path_with(record, Vec::new());
+        let last = format!("{path}.reach({name}, {}, {}, {end}, {strides}, {counts}, {})", own.offset + 1, p.size, numbers.join(", "));
+        let mut indexes = Vec::new();
+        for (s, n) in p.subscripts.iter().zip(&numbers).take(numbers.len() - 1) {
+            indexes.push(match literal(&s.value) {
+                Some(n) => (n - 1).to_string(),
+                None => self.kept_index(format!("Cobol.anyIndex({n})")),
+            });
+        }
+        indexes.push(self.kept_index(last));
+        Ok(Some(indexes))
+    }
+
     /// The code of an item with these indexes from 0, from the outermost table.
-    fn path_with(&mut self, item: cobaltite_semantics::ItemId, indexes: Vec<String>) -> String {
+    pub(crate) fn path_with(&mut self, item: cobaltite_semantics::ItemId, indexes: Vec<String>) -> String {
         let mut indexes = indexes.into_iter();
         let mut out = String::new();
         for i in self.fields.chain(self.program, item) {

@@ -399,12 +399,16 @@ impl<'a> Translator<'a> {
     fn start_of(&mut self, p: &Place) -> Result<Start> {
         crate::lines::subscripts(self.method.lines.current, p);
         let mut start = Start { bytes: p.address as i128, more: Vec::new() };
-        for s in &p.subscripts {
+        let reached = self.reached_indexes(p)?;
+        for (i, s) in p.subscripts.iter().enumerate() {
             if let Some(n) = literal(&s.value) {
                 start.bytes += (n - 1) * s.stride as i128;
                 continue;
             }
-            let index = self.checked_occurrence(&s.value, s.max, &p.name)?;
+            let index = match &reached {
+                Some(indexes) => indexes[i].clone(),
+                None => self.checked_occurrence(&s.value, s.max, &p.name)?,
+            };
             start.more.push(if s.stride == 1 { index } else { format!("{index} * {}", s.stride) });
         }
         if let Some(part) = &p.part {

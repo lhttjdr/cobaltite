@@ -719,6 +719,9 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   The words for a division by zero, a subscript outside its table and a part outside its item are those of the interpreter,
   though the Java library finds them: a field `COBOL_SUBSCRIPTS` has the items with a subscript of each statement. Where a
   statement has several tables of one size with different subscripts, the message names all of them (`a subscript of A or B is 4`).
+  For Micro Focus with NOBOUND and NOBOUNDOPT a subscript can reach the rest of its record: a record with such a subscript is a
+  `Cobol.Area`, `Area.reach` looks at all subscripts of a place together, and a parameter with such a table is the storage of its
+  argument (test `table_cases`, TABLE-055, 421 to 425, 540 to 545).
   A subscript, a position or a number of occurrences which can have more digits than an `int` is looked at before it becomes one
   (`Cobol.occurrence`, `Cobol.position`), so 4294967297 is never taken as 1. A position tells so in words of its own.
 

@@ -8,7 +8,7 @@
 
 ## 哪些程序受影响
 
-方言：只有 `MF`，适用于 `run` 和 `compile`。`java` 仍在每个这样的下标处结束运行，显示同样的信息：尚未支持。但指定 `NOBOUND` 时 `BOUNDOPT` 忽略的数字，它同样会忽略。
+方言：只有 `MF`，适用于 `run` 和 `compile`。指定 `NOBOUND` 和 `NOBOUNDOPT` 时，`java` 也这样做；指定 `NOBOUND` 时 `BOUNDOPT` 忽略的数字，它同样会忽略。其他情况下，它仍在每个超出自己范围的下标处结束运行，显示同样的信息：尚未支持。
 
 | 程序中的写法 | 旧版 | 现在 |
 | --- | --- | --- |
@@ -95,7 +95,9 @@
 - 现在运行结束：`a subscript of E is 4294967297, and has to be from 1 to 3`。
 - 请在程序中改正这个数。没有设置可以恢复以前的结果。
 
-对 Micro Focus，`CALL "S" USING C(1 I)` 中的 `I` 超出所在的行、但没有超出最外层表时：
+对 Micro Focus，指定 `NOBOUND` 和 `NOBOUNDOPT` 时，早期版本翻译出的 Java 在下标超出表时结束运行。现在的 Java 与 `cobaltite run` 一样：上面第一个示例显示 `Y`。位于表之后的接收项会改变该处的内容。需要检查时，请设置 `BOUND`。
+
+对 Micro Focus，指定 `BOUND` 时，`CALL "S" USING C(1 I)` 中的 `I` 超出所在的行、但没有超出最外层表时：
 
 - `run` 和 `compile` 传递该处的内容。
 - Java 只有在参数就是实参的存储区时才这样做，例如同时传递表 `T` 的 `CALL "S" USING C(1 I) T`，并且 `S` 改变其中之一。
