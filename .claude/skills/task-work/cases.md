@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a value put into a hidden item: do the rules for what it was (function, expression) still apply, or only those for an item
+- a remark or message gets new words: do the patterns of the desktop application (i18n zh.ts, ja.ts) still match
 - a rule for the receivers of one operation: the same statement as several operations (CORRESPONDING, INITIALIZE)
 - a refusal found by semantics does not end the lowering at once: say where the lowering stops, or a crash behind it stays
 - Two items made one storage: does a directive or page treat them differently (in USING or not), and does a test use each one alone?
@@ -309,6 +311,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- a word looked for beside a node: with a line number, a comment line and a line break between
 - every remedy of a refusal: a row that runs it at each place where the message comes
 - `%only` and `%except` refuse nothing, they only warn with `--strict`: a form which a level does not have needs a refusal in lowering, with a row
 - A walk by node name: does the tree of EXEC SQL or CICS have nodes of the same name?

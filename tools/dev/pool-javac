@@ -4,18 +4,20 @@
 Every case of a test writes the same runtime (3.5 MB of sources) beside its program and compiles all of it: 7 s of cpu, of
 which the program needs 1. The cache is keyed by the contents of the runtime files, the flags and the compiler. Anything
 else than the plain call with -d, and every call that fails, goes to the real javac as it came, so messages are its own.
-COBALTITE_JAVAC=real switches it off."""
+COBALTITE_JAVAC=real switches the cache off."""
 import fcntl, hashlib, os, re, shutil, subprocess, sys, tempfile
 
 here = os.path.dirname(os.path.realpath(__file__))
 REAL = next(p for p in (os.path.join(d, 'javac') for d in os.environ.get('PATH', '').split(':') + ['/usr/bin'])
             if os.access(p, os.X_OK) and os.path.realpath(os.path.dirname(p)) != here)
 RUNTIME = re.compile(r'(Cobol[A-Za-z]*|Functions|HexFloat|KeyedFile|Interop|Unspecified)\.java$')
+# A small JVM that starts quickly: what it compiles is the same.
+FAST = ['-J-XX:+UseSerialGC', '-J-XX:TieredStopAtLevel=1']
 CACHE = os.path.join(os.environ.get('HOME', '/tmp'), 'pool', 'javac')
 
 
 def real():
-    os.execv(REAL, [REAL] + sys.argv[1:])
+    os.execv(REAL, [REAL] + FAST + sys.argv[1:])
 
 
 def split(args):
@@ -53,11 +55,11 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX)
             if not os.path.isdir(made):
                 work = tempfile.mkdtemp(dir=CACHE)
-                r = subprocess.run([REAL, *flags, '-cp', work, '-d', work, *runtime], capture_output=True)
+                r = subprocess.run([REAL, *FAST, *flags, '-cp', work, '-d', work, *runtime], capture_output=True)
                 # A runtime that needs a class of the program, or that says anything, is not for the cache.
                 if r.returncode or r.stdout or r.stderr: shutil.rmtree(work, ignore_errors=True); real()
                 os.chmod(work, 0o755); os.rename(work, made)
-    r = subprocess.run([REAL, *flags, '-cp', made, '-d', out, *others], capture_output=True)
+    r = subprocess.run([REAL, *FAST, *flags, '-cp', made, '-d', out, *others], capture_output=True)
     if r.returncode: real()
     for f in os.listdir(made): shutil.copyfile(os.path.join(made, f), os.path.join(out, f))
     sys.stdout.buffer.write(r.stdout); sys.stderr.buffer.write(r.stderr)

@@ -46,3 +46,5 @@
 | DAT | 600 to 639 | T1063 |
 | UDT | 073 to 075 (points) | T1063 |
 | OES | 056 | T1164 |
+| DAT | 640 to 659 | T1166 |
+| UDT | 076 (point) | T1166 |

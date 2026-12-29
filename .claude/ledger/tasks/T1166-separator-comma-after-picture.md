@@ -2,7 +2,7 @@
 id: T1166
 title: PICTURE followed by the separator comma or semicolon: the comma is taken into the picture
 short: PIC 后的分隔逗号被当成图形
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -21,24 +21,31 @@ Tried on 2026-12-30 with the binary of 296 in MF, IBM, ISO:1985 and GC: `01 X PI
 
 ## Design
 
-The rule, its steps, pages and limits: `design/data-descriptions.md`, "Where a PICTURE ends"; the formatter: `design/format-lint.md`, section 5. Cases: DAT-580 to 596, FML-120 to 123. Only on branch `t1166-comma`. Here is what the coder has to do besides.
+The rule, its steps, pages and limits: `design/data-descriptions.md`, "Where a PICTURE ends"; the formatter: `design/format-lint.md`, section 5. Cases: DAT-580 to 599 and 640 to 659, FML-120 to 123. T1157 is merged before this code: steps 3 and 7 change what it brought, so they are done on a tree which has it. Only on branch `t1166-comma`. Here is what the coder has to do besides.
 
 ### Code
 
-1. `crates/cobaltite-core/src/decimal_comma.rs`: field `commas_end_pictures`; `crates/cobaltite-core/src/parse.rs`: `Parse::commas_end_pictures()` beside `sign_starts_literal()`; `crates/cobaltite-grammars/src/decimal_comma.rs`: set for `GC`. Both parsers (`cobaltite-parser/src/parser.rs`, `cobaltite-backend/src/parser.rs`) go through `decimal_comma_of`: nothing to do there.
-2. `crates/cobaltite-grammars/src/base.rs`, `pictureString`: steps 1 to 3 of the page. Its comment cites HRLHLHCLANU904 and the probe.
-3. `apps/cobaltite-cli/src/format.rs`, `space_between` and its two callers (`reflow` and the layout of a sentence).
-4. No change in semantics, ir, interp, llvm, java, lint or graph.
+1. `crates/cobaltite-core/src/decimal_comma.rs`: `enum PictureEnd` and the field `picture_end`; `crates/cobaltite-core/src/parse.rs`: `Parse::picture_end()` beside `sign_starts_literal()`; `crates/cobaltite-grammars/src/decimal_comma.rs`: set by the dialect. Both parsers (`cobaltite-parser/src/parser.rs`, `cobaltite-backend/src/parser.rs`) go through `decimal_comma_of`: nothing to do there.
+2. `crates/cobaltite-grammars/src/base.rs`, `pictureString`: steps 1 to 4 of the page. Its comment cites HRLHLHCLANU904, Enterprise COBOL 6.4 LR p. 794 and the probe.
+3. `crates/cobaltite-semantics/src/number_clauses.rs`: `without_comma` and its two calls go. `picture.rs` gets `string_of` and `is_before_a_space`, and the readers named in "A space before the period" call it.
+4. `crates/cobaltite-semantics/src/build.rs`: `space_before_the_period`, called behind `blank_when_zero_with_star`.
+5. The point `UDT076`: `crates/cobaltite-rules/unspecified/data.toml` with name `unspecified.data.space-before-period-of-picture`, class `unknown`, scope `ISO, HITACHI`, what `whether a comma or a period at the end of a picture belongs to it when spaces stand between it and the period of the entry`, searched `docs/evidence/README.md#picture-space-before-period` and the pages of the design, `values = ["symbol"]`, `[UDT076.unguaranteed]` with `value = "symbol"` and why `the list of changes of ISO/IEC FCD 1989:2001, item 101, allows the spaces`; `cobaltite-java/src/Unspecified.java`; `docs/unspecified-inventory.tsv`; `docs/unspecified-behaviour.md` in three languages; the entry in `docs/evidence/README.md`.
+6. `apps/cobaltite-cli/src/format.rs`, `space_between` and its two callers (`reflow` and the layout of a sentence).
+7. `design/data-descriptions.md`: the bullet "A comma at the end of the picture" of BLANK WHEN ZERO and the Known limit "A comma behind a picture, as in `PIC S99, COMP`" of T1157 go.
+8. In ir only `Lowerer::picture` (`reports.rs`), which reports and screens use: it reads by `string_of`. No change in interp, llvm, java, lint or graph.
+
+**The search for UDT076** (for the evidence entry): ISO/IEC FCD 1989:2001, the draft of 2009, the FCD of 2010, Enterprise COBOL 6.4 and 6.5, COBOL2002 拡張仕様編. The web, searched by the PM: IBM lists the space as implemented (rlstdim); an unofficial copy of a later standard has "immediately (without an intervening separator space)", as the FCD of 2010. Neither settles it.
 
 ### Tests
 
-- `apps/cobaltite-cli/tests/data_cases.txt`: one program for each DAT row, in free format, `--- options --dialect ...` where the row names a dialect; `--- items` with the lengths for DAT-580 (A=2 B=2 C=3 D=4 E=3 F=2 H=1 I=2 J=4 K=4 L=2). The expected results were seen on main with semicolons in place of the commas (580 to 585, 587 to 590, 593), so a difference is a fault of the code. DAT-591 and 592 were seen only in part (`9,999,;`, and `99..` with VALUE in front: 06, 03).
+- `apps/cobaltite-cli/tests/data_cases.txt`: one program for each DAT row, in free format, `--- options --dialect ...` where the row names a dialect, `--format FIXED` for DAT-649 and 650 (the last `--format` counts; the function `graph` has to take it as it takes `--dialect`), `--encoding Shift_JIS` for DAT-646, `--preprocess` for DAT-656; `--- items` with the lengths for DAT-580 (A=2 B=2 C=3 D=4 E=3 F=2 H=1 I=2 J=4 K=4 L=2). The expected results were seen on main with semicolons in place of the commas (580 to 585, 587 to 590, 593), so a difference is a fault of the code. DAT-640 and 641 have a function of their own, `a_space_before_the_period_udt076`, with `--dialect ISO:2002 --rules ISO1985`, both levels, in the three ways, as `analyze` does not take the rules; DAT-642 is in `options.rs`. DAT-645 is `unsettled`: its test pins what is taken today. DAT-654 and 655 are `defect` without a test: they are the comma lost at the end of pseudo-text, a task of its own. DAT-591 and 592 were seen only in part (`9,999,;`, and `99..` with VALUE in front: 06, 03).
 - `crates/cobaltite-parser/tests/dialects.rs`, `a_comma_ends_a_picture_hrlhlhclanu904`: source and text of the `pictureString`:
-  - `PIC 99, VALUE 5` for no dialect, MF, IBM, ILE, GC, ISO:1985, RM, ACU, FUJITSU, HITACHI, TANDEM: `99`; the two tables of the page for no dialect, IBM, TANDEM and GC;
+  - `PIC 99, VALUE 5` for no dialect, MF, IBM, ILE, GC, ISO:1985, RM, ACU, FUJITSU, HITACHI, TANDEM: `99`; the two tables of the page for no dialect, IBM, TANDEM and GC; step 2 (`99, .`, `99. .`, the period in the next line, a comment between) for each dialect: `99,` and `99.` for IBM, HITACHI, ISO:2002, ISO:2014, else `99`; `99;VALUE 5` for each: `99`; a tab; U+3000 for MF, IBM, GC;
   - fixed format: `PIC 9(1),` with the comma in column 72, with VALUE in the next line, and with text in columns 73 to 80: `9(1)`; the same with a continued line `-    999`: `9(1),999`;
   - `PIC 99,*> text`; `PIC, 99, VALUE 5`; `PIC X(5), VARYING` of Pro*COBOL (VARYING stays in the clause); `PIC L(10), DEPENDING ON N` (GC);
   - an entry of the File, Local-Storage, Linkage, Report and Screen Section (`PIC 99, FROM N`, `PIC X(3), USING X, HIGHLIGHT`), and of a prototype;
-  - with preprocessing: `COPY` with `PIC :P:, :V:.` and `==:P:== BY ==99==`; `PIC :P: :V:.` and `BY ==99,==`; `REPLACE ==99== BY ==9(3)==` with `PIC 99, VALUE 5`: `99`, `99`, `9(3)`.
+  - with preprocessing: `COPY` with `PIC :P:, :V:.` and `==:P:== BY ==99==`; `REPLACE ==99== BY ==9(3)==` with `PIC 99, VALUE 5`: `99`, `9(3)`. Not `BY ==99,==` with more text behind it: that gives `99` whether the comma is lost or not.
+- `crates/cobaltite-semantics/tests/options.rs`: in `blank_when_zero_of_no_number_hrlhlhpdf404` `PIC S99, COMP` has no issue at all now, and `PIC S99,.` has order 0 (`the picture S99, of X has S`); UDT076 for ISO:2002 and HITACHI at both levels, DAT-658 and 659 are in the function of DAT-640; with place and whole words for the comma and the period, `9(N), .` with a constant N, in an item, a report and a screen entry; none for IBM, MF and ISO:1985.
 - `apps/cobaltite-cli/tests/format.rs`: FML-120 to 123 in one test, for MF.
 - The guide: `the_guide_on_other_results` (`arithmetic_cases.rs`) takes two blocks more behind `used` (`comma, parts`) and the lines `("MF", "PARTS", ...)`, IBM and GC. The page's other tests look for their programs by name or from the end, and stay.
 - No existing test expects the old cut. Searched for a picture with a comma or period before a blank or semicolon: `testdata/koopa`, `../koopa/testsuite` (only a comment in OBIC2A.CBL), the tests of crates and apps (`issues.rs`, TAGGED.CPY, compares the text of the entry, which is the same). Java Koopa has the old cut (`CobolBaseGrammar.java`, `pictureString`), but none of its samples shows it: no line in a list of differences, none of `Changed-results`. Grammar change: golden full is for the batch.
@@ -55,6 +62,12 @@ The rule, its steps, pages and limits: `design/data-descriptions.md`, "Where a P
 | GC: `99,, VALUE`, `9,999,, VALUE`, `99,; VALUE` | one or two commas too many, or refused | as cobc |
 | `99.; VALUE "12."` | not understood | runs; GC as before |
 | `PIC 99, VALUE "05,"` and a MOVE which counts on the edited item | ran | refused: a number needs a numeric VALUE |
+| an edited item whose VALUE has the comma too: `PIC 9,999, VALUE "1,234,"`, MF, IBM, GC, ISO:1985 | ran | refused: the VALUE is longer than the item. Write `VALUE "1,234"` |
+| IBM: `PIC 99. .` | the item without the period, 2 bytes | with it, 3 bytes and edited, so its group and record are one byte longer; `X(3). .`, `S99. .`, `9.99. .` stay |
+| IBM, ISO from 2002 on, Hitachi: `PIC X(3), .`, `PIC S99, .` | refused, or one byte longer | run, without the comma |
+| `PIC 99, .` (every dialect but IBM and the next row) | 3 bytes | 2 bytes; IBM stays at 3 |
+| ISO from 2002 on, Hitachi: `PIC 99, .`, `PIC 99. .`, valid with the symbol | taken | `UDT076`, refused by default |
+| GC: U+3000 behind the picture | taken as a space | refused, as by cobc |
 | GC: `99., VALUE "12."` | ran | refused, as by cobc |
 
 ### Guide: `docs/using/other-results.md`, en, zh, ja
@@ -94,9 +107,12 @@ It shows this, where an earlier Cobaltite had `05,1,234 07,/` with Micro Focus a
 
 - **Files:** a record with such an item is shorter now. Write the file again, or describe the old one with the comma in the picture.
 - **To keep the comma in the item,** put the clause at the end of the entry with the period right behind the comma, as `PART-SHELF` has it.
-- **Refused now:** `PIC 99, VALUE "05,"`, as `a number needs a numeric VALUE`. Write `VALUE 5`.
+- **Refused now:**
+  - `PIC 99, VALUE "05,"`, as `a number needs a numeric VALUE`. Write `VALUE 5`.
+  - `PIC 9,999, VALUE "1,234,"`, as `the VALUE is longer than the item`. Write `VALUE "1,234"`.
+- **A space between the comma and the period of the entry,** as in `PIC 99, .`: the comma is a separator. With IBM it belongs to the picture, and so does the first period of `PIC 99. .` (Language Reference, p. 794), if the picture is valid with it. So with IBM an item with `PIC 99. .` and its record are one byte longer now: write the file again, or take out one period. With ISO from 2002 on and Hitachi the program is refused (`UDT076`): write `PIC 99,.` or `PIC 99.`
 - **Without a space,** as in `PIC 99,VALUE 5`, the comma is a part of the picture, and the program is refused.
-- **GnuCOBOL** takes off up to two commas (`PIC 99,, VALUE 5`), as cobc 3.2 does, and refuses `PIC 99., VALUE "12."`.
+- **GnuCOBOL** takes off up to two commas (`PIC 99,, VALUE 5`), as cobc 3.2 does, and refuses `PIC 99., VALUE "12."` and a double-byte space right behind a picture.
 
 Chinese, row:
 
@@ -116,9 +132,12 @@ Chinese, section:
 
 - **文件：** 含有这种项的记录现在变短了。请重新写出文件，或者在描述旧文件时把逗号写进图形。
 - **要在项中保留逗号，** 请把该子句放在描述项的末尾，逗号后面紧跟句点，如 `PART-SHELF`。
-- **现在会被拒绝：** `PIC 99, VALUE "05,"`，消息是 `a number needs a numeric VALUE`。请写 `VALUE 5`。
+- **现在会被拒绝：**
+  - `PIC 99, VALUE "05,"`，消息是 `a number needs a numeric VALUE`。请写 `VALUE 5`。
+  - `PIC 9,999, VALUE "1,234,"`，消息是 `the VALUE is longer than the item`。请写 `VALUE "1,234"`。
+- **逗号与描述项末尾的句点之间有空格时，** 例如 `PIC 99, .`，逗号是分隔符。在 IBM 方言下它属于图形，`PIC 99. .` 的第一个句点也是如此（Language Reference，第 794 页），前提是图形带上该符号仍然有效。因此在 IBM 方言下，`PIC 99. .` 的项及其记录现在多一个字节：请重新写出文件，或者去掉一个句点。在 ISO 2002 及以后的标准和 Hitachi 方言下，程序被拒绝（`UDT076`）：请写 `PIC 99,.` 或 `PIC 99.`
 - **没有空格时，** 例如 `PIC 99,VALUE 5`，逗号属于图形，程序被拒绝。
-- **GnuCOBOL** 最多去掉两个逗号（`PIC 99,, VALUE 5`），与 cobc 3.2 相同，并拒绝 `PIC 99., VALUE "12."`。
+- **GnuCOBOL** 最多去掉两个逗号（`PIC 99,, VALUE 5`），与 cobc 3.2 相同，并拒绝 `PIC 99., VALUE "12."` 以及紧跟在图形后面的全角空格。
 
 Japanese, row:
 
@@ -138,23 +157,30 @@ Japanese, section:
 
 - **ファイル：** この項目を含むレコードは短くなりました。ファイルを書き直すか、古いファイルの記述ではコンマを文字列に含めてください。
 - **項目にコンマを残すには、** `PART-SHELF` のように句を記述項の最後に置き、コンマの直後に終止符を書きます。
-- **拒否されるもの：** `PIC 99, VALUE "05,"`。メッセージは `a number needs a numeric VALUE` です。`VALUE 5` と書いてください。
+- **拒否されるもの：**
+  - `PIC 99, VALUE "05,"`。メッセージは `a number needs a numeric VALUE` です。`VALUE 5` と書いてください。
+  - `PIC 9,999, VALUE "1,234,"`。メッセージは `the VALUE is longer than the item` です。`VALUE "1,234"` と書いてください。
+- **コンマと記述項の終止符の間に空白がある場合、** たとえば `PIC 99, .` では、コンマは分離符です。IBM では文字列の一部で、`PIC 99. .` の最初の終止符も同じです（Language Reference、794 ページ）。ただし、その記号を含めて文字列が正しい場合に限ります。そのため IBM では `PIC 99. .` の項目とそのレコードが 1 バイト長くなります。ファイルを書き直すか、終止符を 1 つ取り除いてください。ISO 2002 以降と Hitachi ではプログラムは拒否されます（`UDT076`）。`PIC 99,.` か `PIC 99.` と書いてください。
 - **空白がない場合、** たとえば `PIC 99,VALUE 5` では、コンマは文字列の一部で、プログラムは拒否されます。
-- **GnuCOBOL** では cobc 3.2 と同じくコンマを 2 つまで取り除き（`PIC 99,, VALUE 5`）、`PIC 99., VALUE "12."` を拒否します。
+- **GnuCOBOL** では cobc 3.2 と同じくコンマを 2 つまで取り除き（`PIC 99,, VALUE 5`）、`PIC 99., VALUE "12."` と、文字列の直後の全角空白を拒否します。
 
 ## Log
 
+- 2026-12-30 01:26 Return 2 worked in: the symbol stays only in a valid picture, decided by `picture::string_of`; guide; T1157 first.
+- 2026-12-30 01:22 Return 1 (eight points) worked in; decisions of the PM on IBM p. 794 and ISO from 2002 on (UDT076).
 - 2026-12-30 01:08 Design written and committed on t1166-comma; tried with the binary of main and cobc 3.2 (probe in design/probes/comma-after-picture).
 
 ## Time
 
 - 2026-12-30 00:52 → 2026-12-30 01:09 internal-designer (design)
+- 2026-12-30 01:17 → 2026-12-30 01:22 internal-designer (design, return 1; the start is that of the first trial file)
+- 2026-12-30 01:26 internal-designer (design, return 2; end, the start was not noted)
 
 ## Result
 
 ## Notes for others
 
-- T1157: with this in, a comma at the end of `pictureString` is always an insertion character. The sentence "One `,` at the end is always left out before the picture is asked" (design/data-descriptions.md, BLANK WHEN ZERO) and its code have to go, or `PIC S99,.` is not told. DAT-473 stays right.
+- U+3000 as a space between words has no page for IBM, nor for MF with DBSPACE (the default). It is taken so in the whole source, not only behind a picture.
 - `PIC S9,999 VALUE 5` (MF) and `PIC S99,.` with a number moved crash at moves.rs:227 without any separator comma: S in an edited picture, order 0 of T1157.
 
 

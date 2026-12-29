@@ -264,3 +264,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:19	T1153	submit	code	a08799a9bd39987c5	06cf0fd95	
 2026-12-30 01:19	T1164	submit	design	pm	small: correction of a defect, row in OES (openesql)	
 2026-12-30 01:20	T1063	pass	design	af321f33fd7e10f7b	ca9820cec; code after T1157	
+2026-12-30 01:20	T1164	pass	design	a17ed7ae529ca077e	OES-056; add gmp1742952484448 for ROLLBACK	
+2026-12-30 01:20	T1164	submit	code	a08799a9bd39987c5	392276e28	
+2026-12-30 01:22	T1166	submit	design	a331c280936b3a15e	small: e60b4c978, UDT076	
+2026-12-30 01:23	T1164	pass	code	a89bcbcb11ea39f5d	392276e28	
+2026-12-30 01:23	T1153	return	code	a89bcbcb11ea39f5d	a cursor whose second OPEN failed is not closed; CLOSE after the end not tested	

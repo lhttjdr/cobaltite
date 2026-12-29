@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1163-copy-left
 branch: t1163-copy-left
 depends: []
 claims: [design/copy-replace.md, design/cases/copy-left.tsv, crates/cobaltite-semantics/src/build.rs, crates/cobaltite-semantics/src/layout.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-ir/src/syntax.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-ir/src/prototypes.rs, crates/cobaltite-parser/src/parser.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/preprocessing/, crates/cobaltite-backend/src/parser.rs, docs/using/copybooks.md]
-progress: 25
+progress: 80
 batch: 298
 ---
 
@@ -27,6 +27,7 @@ batch: 298
 - 2026-12-30 01:04 internal-designer: 07ffd2515, which findings of check depend on the place of the COPY; CPL-031, 032.
 
 - 2026-12-30 01:05 grammar-engineer: code started from the passed design (07ffd2515).
+- 2026-12-30 01:21 grammar-engineer: code, docs and tests written; rows (copy_left.rs, 93 programs) and guide tests ran in the pool, last two test corrections open. Two places of the design did not hold and are changed in design/copy-replace.md, to be read again: (1) `incomplete` alone cannot take the length away (`05 A PIC X.` before `COPY M.` has it too), so the item has `lacks_clauses`; (2) CPL-025 said that no data flow is claimed, but the graph has never held it back for a missing copybook, and step 3 says the code of the graph is not changed. Related tests are running.
 
 ## Time
 

@@ -2,7 +2,7 @@
 id: T1153
 title: OpenESQL through ODBC: DISCONNECT is refused though the vendor's examples end with it
 short: ODBC：DISCONNECT 被拒
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -55,3 +55,19 @@ Found by studies/T0739.md, section 8. Check which forms (CURRENT, ALL, a name) t
 3. Guide: the design's list omits `openesql.md:590` (USQ131 names only CONNECT RESET).
 **In order:** the cited pages say what the rows claim, where opened (not hqm's -19519, the 10.0 release notes or obl). The OPEN text (`other` plus AT) fits `find_answer`; DISCONNECT's four operands, its place above the gate, and USQ058 for COMMIT, ROLLBACK, AUTOCOMMIT and nothing changed are right. T0913 fits (`Query::Text { text, .. }`; its new field is None for OpenESQL), and T1102 does not collide. The evidence of `t1153-disconnect` must be joined before the code. Size is fine; apart from the points above a coder need not guess.
 **Outside the task:** through ODBC the session does not follow the current connection (`connections_after` is skipped), so by reading COMMIT at B also marks the cursors of A as closed, and FETCH of them is refused, or -19519 with ANSI92ENTRY. DESCRIBE CURSOR would then say "which COMMIT closed", which is false.
+
+## Review 2 (RETURN)
+
+Read only, nothing run. Compared: both commits, the design and case tables, the driver, and pages iij, vky, gmp and pih.
+
+**T1164 (392276e28): PASS.** `connection_at` takes the driver's connection both at OPEN and at COMMIT/ROLLBACK; OES-056 and the guide in 3 languages are tested. The page gmp1742952484448 (ROLLBACK), which the design gate asked for, is only an uncommitted edit of `opentp1-openesql.tsv` in the worktree, beside another task's trial code in `driver.rs`. Commit that line alone.
+
+**T1153 (06cf0fd95): RETURN, to the design (step 5) and the code. Small.**
+1. Confirmed by reading: `to_odbc.rs:1490` (`theirs`) misses a cursor that the driver has already dropped. `Driver::opened` closes the old cursor before it executes (`driver.rs:749`), so a second OPEN that fails leaves the session's entry open without a driver cursor.
+   - Default options: OPEN C1 at A, OPEN C1 again fails (e.g. 22P02), CONNECT B, DISCONNECT A or CONNECT RESET of A, CLOSE C1. SQLCODE is 0; before this commit, CLOSE after CONNECT RESET was refused.
+   - AUTOCOMMIT with ANSI92ENTRY, same order: FETCH C1 stops the run. The answers give -19519, as ODD-029 says.
+   - The design says `Open::connection` is not asked; since T1164 it is right. Select by it (or also take entries without a driver cursor), and add a row and a test for both cases.
+2. Test missing: the guide (`openesql.md:463`, zh, ja) says CLOSE of a cursor whose connection ended is refused. Through ODBC only FETCH is tested; CLOSE and GET NEXT RESULT SET are tested only for never-opened cursors, for a surviving connection and for CLOSE under AUTOCOMMIT. Add both after DISCONNECT and CONNECT RESET.
+
+**Your questions:** ODD-021 to 024 are right: NULL comes only from the indicator, and SET AUTOCOMMIT is refused through ODBC, so ODD-023 cannot be reached. ODD-009, 012, 022: the refusal returns before the first `disconnect`, and the message "connections A, B" shows both were still there when asked. A direct test needs a stub of the `Odbc` trait (35 methods); I do not ask for it.
+**No other finding:** ALL, CURRENT, DEFAULT and names; WITH HOLD; -19701/-19702; USQ055, 058, 130 at the default and another level; compatibility rows. After a driver error the handle stays listed and `Drop` frees it.
