@@ -16,7 +16,7 @@
 Micro Focus では、次のプログラムは以前は動きましたが、今は拒否されます。
 
 - 名前のない `ASSIGN TO PRINTER` と `VALUE OF FILE-ID`：`PRINTER` はプリンターを、この句はファイルを表します。
-- `VALUE OF FILE-ID` の項目が宣言されていない、英数字項目でない、または `WORKING-STORAGE SECTION` にない場合。定数が数字の場合も同じです。
+- `VALUE OF FILE-ID` の項目が宣言されていない（`DIALECT"RM"` では `PIC X(256)` とみなされ、注記 `NAM002` が出ます。この指令のあるプログラムはまだ実行できません）、英数字項目でない、または `WORKING-STORAGE SECTION` にない場合。定数が数字の場合も同じです。
 
 名前のない `ASSIGN TO DISK` は以前は拒否されましたが、今は `VALUE OF FILE-ID` の名前で動きます（HRLHLHPDF209）。
 

@@ -772,6 +772,18 @@ fn value_of_file_id_as_the_guide_tells_hrlhlhpdf40s() {
             assert!(o.status.success() || way[0] == "compile", "{dialect} {way:?}: {}", shown(&o));
         }
     }
+    // The same name in other quotes, or a word in the other case, is no other name; a literal in the other case is one.
+    let item = source.replace("procedure division.", "working-storage section.\n       01 w pic x(13) value \"described.dat\".\n       procedure division.");
+    let quotes = both.replace("assign to \"described.dat\"", "assign to 'described.dat'");
+    let words = item.replace("assign to \"assigned.dat\"", "assign to W").replace("is \"described.dat\"", "is w");
+    assert!(quotes.contains("to 'described.dat'") && words.contains("to W.") && words.contains("is w."));
+    let case = both.replace("assign to \"described.dat\"", "assign to \"Described.dat\"");
+    assert!(case.contains("to \"Described.dat\""));
+    for (source, warns) in [(quotes, false), (words, false), (case, true)] {
+        fs::write(told.join("writes.cbl"), &source).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "writes.cbl"]).current_dir(&told).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stderr).contains("VALUE OF FILE-ID") == warns, "{}", shown(&o));
+    }
     // The variable of the page.
     assert!(pages.iter().all(|p| p.contains("`dd_described.dat`")));
     let here = work.join("mapped");

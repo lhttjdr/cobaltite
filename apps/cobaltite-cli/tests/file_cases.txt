@@ -10101,8 +10101,8 @@ display "A" open output f close f
 goback.
 --- out
 --- told a file assigned to N, which is not alphanumeric
-=== FILES-356 file-id-rm-undeclared: RM: VALUE OF FILE-ID with a word which is not declared is refused (RM/COBOL Language Reference 12 p. 107)
---- status stops dialect RM run yes compiled yes java yes
+=== FILES-356 file-id-rm-undeclared: RM: VALUE OF FILE-ID with a word which is not declared: an item of PIC X(256) names the file (RM/COBOL Language Reference 12 p. 107)
+--- status 0 dialect RM run yes compiled yes java no
 --- source
 identification division.
 program-id. M.
@@ -10121,11 +10121,14 @@ working-storage section.
 01 s pic xx.
 01 w pic x(9) value "v.dat".
 procedure division.
-display "A" open output f close f
+move "v.dat" to nowhere
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
 goback.
 --- out
---- told NOWHERE is not defined
-=== FILES-357 file-id-dialect-rm-undeclared: DIALECT"RM": VALUE OF FILE-ID with a word which is not declared is refused (HRLHLHPDF40S)
+00/35
+--- file v.dat aaaa
+=== FILES-357 file-id-dialect-rm-undeclared: DIALECT"RM": VALUE OF FILE-ID with a word which is not declared is an item (NAM002), and the program is refused for its DIALECT (GUID-DE0AF376)
 --- status stops dialect MF run yes compiled yes java yes
 --- source
 $SET DIALECT"RM" SOURCEFORMAT"FREE"
@@ -10146,7 +10149,9 @@ working-storage section.
 01 s pic xx.
 01 w pic x(9) value "v.dat".
 procedure division.
-display "A" open output f close f
+move "v.dat" to nowhere
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
 goback.
 --- out
---- told NOWHERE is not defined
+--- told running a program with DIALECT"RM"

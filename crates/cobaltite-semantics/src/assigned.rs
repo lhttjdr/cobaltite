@@ -328,7 +328,15 @@ impl Program {
                 AssignedTo::Named(n) if !n.is_node_named("diskClause") => n,
                 _ => continue,
             };
-            if text_of(&assigned) != text_of(&name) {
+            // The same name, whatever the quotes of a literal and the case of a word.
+            let (a, b) = (text_of(&assigned), text_of(&name));
+            let inside = |t: &str| ['"', '\''].iter().find_map(|q| t.strip_prefix(*q)?.strip_suffix(*q).map(str::to_string));
+            let is_same = match (inside(&a), inside(&b)) {
+                (Some(a), Some(b)) => a == b,
+                (None, None) => a.eq_ignore_ascii_case(&b),
+                _ => false,
+            };
+            if !is_same {
                 let text = format!(
                     "the file {} has the name in its VALUE OF FILE-ID, {}, and not the one in ASSIGN, {} (HRLHLHPDF40S, COBCH1658; docs/using/file-id.md)",
                     file.name, text_of(&name), text_of(&assigned)

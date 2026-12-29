@@ -16,7 +16,7 @@
 对 Micro Focus，以下程序以前能运行，现在被拒绝：
 
 - `ASSIGN TO PRINTER` 不带名称，同时有 `VALUE OF FILE-ID`：`PRINTER` 表示打印机，而该子句表示文件。
-- `VALUE OF FILE-ID` 中的数据项没有声明、不是字母数字项或不在 `WORKING-STORAGE SECTION` 中；或者其中的字面量是数字。
+- `VALUE OF FILE-ID` 中的数据项没有声明（使用 `DIALECT"RM"` 时视为 `PIC X(256)`，并给出提示 `NAM002`；使用该指令的程序尚不能运行）、不是字母数字项或不在 `WORKING-STORAGE SECTION` 中；或者其中的字面量是数字。
 
 不带名称的 `ASSIGN TO DISK` 以前被拒绝，现在使用 `VALUE OF FILE-ID` 中的名称运行（HRLHLHPDF209）。
 

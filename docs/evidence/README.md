@@ -1685,7 +1685,7 @@ No page tells which of the two names the file. The clause is refused there; besi
 - HRLHLHPDF209: only `DISK` alone takes its name from `VALUE OF FILE-ID`; `PRINTER` alone is the printer.
 - COBCH1658 (GUID-2AE60433 of 2.2): "overriding the external-file-reference already specified in an ASSIGN clause".
 - fhname of Object COBOL 4.1, the assignment by a literal: `VALUE OF FILE-ID` only with `DISK`.
-- The restrictions for programs of RM/COBOL (GUID-DE0AF376 of Visual COBOL 8.0 and 11.0) tell only of the undeclared data-name in `FILE-ID`, which is defined implicitly, against HRLHLHPDF40S, where it "must be defined". Such a name is refused.
+- The restrictions for programs of RM/COBOL (GUID-DE0AF376 of Visual COBOL 8.0 and 11.0) tell only of the undeclared data-name in `FILE-ID`, which is defined implicitly. So it is with `DIALECT"RM"`, and for RM/COBOL itself (Language Reference 12, p. 107: `PIC X(256)`). Without `DIALECT"RM"` HRLHLHPDF40S counts, where it "must be defined": such a name is refused.
 
 <a id="mf-assign-qualified-external"></a>
 

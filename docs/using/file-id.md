@@ -16,7 +16,7 @@ Related: [status of files](status.md) · [written files](written-files.md) · [a
 For Micro Focus these programs ran before and are refused now:
 
 - `ASSIGN TO PRINTER` without a name, and `VALUE OF FILE-ID`: `PRINTER` stands for the printer, and the clause for a file.
-- The item in `VALUE OF FILE-ID` is not declared, is not alphanumeric, or is not in the `WORKING-STORAGE SECTION`; or the literal is a number.
+- The item in `VALUE OF FILE-ID` is not declared (with `DIALECT"RM"` it is assumed as `PIC X(256)`, with the remark `NAM002`; programs with this directive are not run yet), is not alphanumeric, or is not in the `WORKING-STORAGE SECTION`; or the literal is a number.
 
 `ASSIGN TO DISK` without a name was refused before, and runs now with the name in `VALUE OF FILE-ID` (HRLHLHPDF209).
 
