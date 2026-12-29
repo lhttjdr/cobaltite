@@ -78,6 +78,7 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
     - OCI Programmer's Guide 9.2 と 19c の「Array Interface for DML RETURNING Statements」：1 行のバッファが複数行を受けると OCI_SUCCESS_WITH_INFO で、DML は完了しています。SQLLIB がそれを伝えるか、ホスト変数にどの行が残るかは、どのページも述べていません。
 - `CURRENT OF` はカーソルが最後に取り出した行です（G 4-6、5-12）。
   - `CURRENT OF` が指すカーソルに `FOR UPDATE` がなければ、Pro*COBOL と同じく付け加えます（3-16）。その問合せは各行の ROWID も一緒に返します。
+  - ホスト表への `FETCH` の後は、その `FETCH` が返した最後の行です。`FOR n` のときも、行が足りず NOT FOUND になる最後のバッチでも同じです：CURRENT OF は「to the latest row returned by a FETCH statement」を指します（7-13）。指すのは 1 行で、バッチ全体ではありません：`UPDATE` や `DELETE` 自体のホスト表は拒否します（7-5）。バッチの各行を変えるには、ガイドは ROWID をホスト表に取り出します（7-14）。テスト：`current_of_after_a_fetch_of_host_tables_7_13`。
   - `COMMIT` や `ROLLBACK` の後の `FOR UPDATE` カーソルからの `FETCH` は、データベースが返すものです：ORA-01002「fetch out of sequence」（3-16）。
   - 開いていないカーソルや現在の行がないカーソルへの `CURRENT OF` は、SQL-02118「Invalid row for a WHERE CURRENT OF operation」、SQLSTATE 24000 で、行を変更しません。まだ `FETCH` していないか、直前の `FETCH` で行が見つからなかったとき、カーソルに現在の行はありません。マニュアルは「results in an error and processes no rows」とだけ述べています（5-12）。コードは Database Error Messages、SQLSTATE は Table 8-4 によります。
   - 複数の表のカーソル（結合、表の並び、`UNION`）への `CURRENT OF` は、応答でもデータベースでも許されません：「You cannot use the CURRENT OF clause with a cursor declared with a join」（5-12）。テスト：apps/cobaltite-cli/tests/oracle-refused。

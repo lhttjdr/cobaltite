@@ -78,6 +78,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
     - OCI Programmer's Guide 9.2 和 19c 的“Array Interface for DML RETURNING Statements”：一行的缓冲区得到多行时返回 OCI_SUCCESS_WITH_INFO，DML 已完成。SQLLIB 是否传递它、宿主变量留下哪一行，没有任何一页说明。
 - `CURRENT OF` 指游标最后取到的那一行（G 4-6、5-12）。
   - `CURRENT OF` 所指的游标如果没有 `FOR UPDATE`，就像 Pro*COBOL 那样加上（3-16）。它的查询把每一行的 ROWID 一起带回。
+  - `FETCH` 到宿主表之后，它是这次 `FETCH` 返回的最后一行；带 `FOR n` 时，以及行数不足、结果为 NOT FOUND 的最后一批，也是如此：CURRENT OF 指 “to the latest row returned by a FETCH statement”（7-13）。它只是一行，不是整批：`UPDATE` 或 `DELETE` 本身使用宿主表会被拒绝（7-5）。要修改一批中的每一行，指南的做法是把 ROWID 取到宿主表（7-14）。测试：`current_of_after_a_fetch_of_host_tables_7_13`。
   - `COMMIT` 或 `ROLLBACK` 之后从 `FOR UPDATE` 游标 `FETCH`，结果由数据库给出：ORA-01002 “fetch out of sequence”（3-16）。
   - 对未打开的游标或没有当前行的游标使用 `CURRENT OF`，结果是 SQL-02118 “Invalid row for a WHERE CURRENT OF operation”，SQLSTATE 24000，不修改任何行。还没有 `FETCH`、或上一次 `FETCH` 没有取到行时，游标没有当前行。手册只说这“results in an error and processes no rows”（5-12）；错误码出自 Database Error Messages，SQLSTATE 出自 Table 8-4。
   - 对多表游标（连接、表的列表、`UNION`）使用 `CURRENT OF` 是不允许的，用应答时和用数据库时都一样：“You cannot use the CURRENT OF clause with a cursor declared with a join”（5-12）。测试：apps/cobaltite-cli/tests/oracle-refused。

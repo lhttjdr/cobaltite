@@ -45,7 +45,7 @@ One for the run. By the source and the name, as all programs of a source share t
 
 - `prepared`: the text of a prepared statement; `prepared_at`: its database; `freed`: RELEASE took it.
 - `open`: the open cursors (`Open`), with their database, WITH HOLD, FOR UPDATE and `ended_by`; `closed`: those which CLOSE closed.
-- `current_rows`: the ROWID of the last row of a cursor, for CURRENT OF.
+- `current_rows`: the ROWID of the last row which the latest FETCH of a cursor returned, for CURRENT OF; none after a FETCH of no row.
 
 And by handle: cursor variables, locators, ROWIDs, runtime contexts. CONTEXT USE exchanges the statements, cursors and descriptors of the session with those of the context (`swap_context`).
 
@@ -89,7 +89,7 @@ When the statement ends with an error, no host variable gets a value and the SQL
 - SELECT INTO is a cursor of which one row more than wanted is fetched.
 - A cursor is opened without a row; each FETCH asks for its own, so an error comes with its row. `Database::fetch_until_error` gives the rows before it, and SQLERRD(3) counts them.
 - DML with host tables is executed once for all rows; an error leaves the rows before it, and SQLERRD(3) counts them.
-- A query of a cursor with CURRENT OF gets FOR UPDATE and a hidden ROWID.
+- A query of a cursor with CURRENT OF gets FOR UPDATE and a hidden ROWID behind its columns. `take_rowids` takes it from every row of a FETCH, also of one which an error stopped, before the rows become an `Answer`, and keeps that of the last (7-13).
 
 ## Decisions
 
@@ -117,7 +117,6 @@ When the statement ends with an error, no host variable gets a value and the SQL
 - A value of the database that is too long is refused with a message about the description of the input: a row of state `defect`.
 - ALTER SESSION and ALTER SYSTEM count as definition statements (`DEFINITIONS`) and end cursors, though they do not commit: a row of state `defect`.
 - With a database SQLERRD(3) is not known after CREATE TABLE ... AS SELECT: the README of 10.1 and 11.1 says that the rows count (bug 414298), and the library does not tell them. The README tells it of EXECUTE IMMEDIATE; the static statement is taken as the same.
-- A FETCH of host tables of a cursor of CURRENT OF which gets two rows or more ends the run: only the first loses its hidden ROWID (`from_database`, FETCH). A row of state `defect`.
 - Accepted, `USQ118` and `USQ119` warn at each such statement of a program which looks at SQLERRD(3) anywhere (`rows_at`), also if the run does not come to the look: the check is one of the program, not of the run.
 - SQLERRD(3) after statements of SQLLIB alone keeps its value: a row of state `unsettled`.
 - Java: OpenESQL through ODBC, GEN-SQLCA, INIT and the interpreter of PL/SQL are not yet there.

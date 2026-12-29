@@ -1069,14 +1069,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     match db.fetch_until_error(&cursor, rows_wanted, &lob_into) {
                         (rows, Ok(())) => Ok(rows),
                         (mut rows, Err(e)) => {
-                            // The ROWID behind the columns is none of them. The row fetched last is that of CURRENT OF.
                             if let (true, Some(k)) = (current_of, &key) {
-                                self.session.current_rows.remove(k);
-                                for row in &mut rows {
-                                    if let Some(rowid) = row.pop().and_then(rowid_of) {
-                                        self.session.current_rows.insert(k.clone(), rowid);
-                                    }
-                                }
+                                take_rowids(&mut self.session.current_rows, k, &mut rows);
                             }
                             return stopped_at(back, rows, e, &text);
                         }
@@ -1085,12 +1079,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     db.fetch(&cursor, rows_wanted, &lob_into)
                 };
                 fetched.map(|mut rows| {
-                    if current_of {
-                        let k = key.clone().expect("it is a cursor");
-                        match rows.first_mut().and_then(Vec::pop).and_then(rowid_of) {
-                            Some(rowid) => self.session.current_rows.insert(k, rowid),
-                            None => self.session.current_rows.remove(&k),
-                        };
+                    if let (true, Some(k)) = (current_of, &key) {
+                        take_rowids(&mut self.session.current_rows, k, &mut rows);
                     }
                     // The number of the row, for SQLERRD(3).
                     let at = position.and_then(|at| i32::try_from(at).ok());
@@ -1614,6 +1604,18 @@ fn rowid_of(cell: Cell) -> Option<String> {
         Cell::Value(Value::Text(rowid)) => Some(rowid),
         Cell::Value(Value::Chars(c)) if c.ascii().is_some() => Some(String::from_utf8_lossy(&c.0).into_owned()),
         _ => None,
+    }
+}
+
+/// Takes the ROWID behind the columns, which is none of them, from each row of a FETCH of a cursor of CURRENT OF, and keeps that of the
+/// last: CURRENT OF is "the latest row returned by a FETCH" (Pro*COBOL Programmer's Guide 10.2, 7-13). Without a row there is none.
+fn take_rowids(current_rows: &mut HashMap<(usize, String), String>, cursor: &(usize, String), rows: &mut [Vec<Cell>]) {
+    current_rows.remove(cursor);
+    for row in rows {
+        match row.pop().and_then(rowid_of) {
+            Some(rowid) => current_rows.insert(cursor.clone(), rowid),
+            None => current_rows.remove(cursor),
+        };
     }
 }
 
@@ -2691,6 +2693,23 @@ fn connect_at(text: &str) -> Option<Named> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ROWID behind the columns goes from each row of a FETCH, and CURRENT OF is "the latest row returned by a FETCH statement"
+    /// (Pro*COBOL Programmer's Guide 10.2, 7-13); a FETCH of no row leaves none (5-12). At a database, also in Java:
+    /// `current_of_after_a_fetch_of_host_tables_7_13`.
+    #[test]
+    fn the_row_of_current_of_is_the_last_of_a_fetch_7_13() {
+        let text = |t: &str| Cell::Value(Value::Text(t.into()));
+        let (cursor, other) = ((0, "C1".to_string()), (0, "C2".to_string()));
+        let mut current = HashMap::from([(cursor.clone(), "AAA0".to_string()), (other.clone(), "BBB0".to_string())]);
+        let mut rows = vec![vec![text("1"), text("AAA1")], vec![text("2"), text("AAA2")], vec![text("3"), text("AAA3")]];
+        take_rowids(&mut current, &cursor, &mut rows);
+        assert!(rows.iter().all(|r| r.len() == 1), "a ROWID is left behind the columns");
+        assert_eq!(current.get(&cursor).map(String::as_str), Some("AAA3"));
+        take_rowids(&mut current, &cursor, &mut []);
+        assert_eq!(current.get(&cursor), None);
+        assert_eq!(current.get(&other).map(String::as_str), Some("BBB0"));
+    }
 
     /// Which bind variables of a block of PL/SQL it may give a value (`given_values`), for USQ051
     /// with NLS_LANG in another character set than the database (Pro*COBOL Programmer's Guide 19c,

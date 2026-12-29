@@ -132,6 +132,11 @@ bytes of UTF-8.
 - `CURRENT OF` is the row which the cursor fetched last (G 4-6, 5-12).
   - A cursor which `CURRENT OF` names gets `FOR UPDATE` if it has none, as Pro*COBOL adds it (3-16).
     Its query brings the ROWID of each row with it.
+  - After a `FETCH` into host tables it is the last row which that `FETCH` returned, also with `FOR n`
+    and in a last batch with fewer rows, which is NOT FOUND: CURRENT OF refers "to the latest row
+    returned by a FETCH statement" (7-13). It is one row, never the whole batch: host tables in the
+    `UPDATE` or `DELETE` itself are refused (7-5). For each row of a batch the guide selects the ROWID
+    into a host table (7-14). Test: `current_of_after_a_fetch_of_host_tables_7_13`.
   - A `FETCH` from a cursor `FOR UPDATE` after `COMMIT` or `ROLLBACK` gets what the database gives:
     ORA-01002 "fetch out of sequence" (3-16).
   - `CURRENT OF` a cursor which is not open, or which has no current row, is SQL-02118 "Invalid row for

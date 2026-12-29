@@ -9161,14 +9161,7 @@ final class CobolSql {
                                 if (fetchesTables || fetchesN != null) {
                                     CobolDescription.Answer stopped = stoppedAt(f, rowsWanted, text);
                                     if (declared != null && declared.currentOf) {
-                                        // The ROWID behind the columns is none of them. The row fetched last is that of CURRENT OF.
-                                        session.currentRows.remove(key);
-                                        for (List<CobolDescription.Cell> row : stopped.rows) {
-                                            String rowid = row.isEmpty() ? null : rowidOf(row.remove(row.size() - 1));
-                                            if (rowid != null) {
-                                                session.currentRows.put(key, rowid);
-                                            }
-                                        }
+                                        takeRowids(session.currentRows, key, stopped.rows);
                                     }
                                     return stopped;
                                 }
@@ -9176,12 +9169,7 @@ final class CobolSql {
                             }
                         }
                         if (declared != null && declared.currentOf) {
-                            String rowid = rows.isEmpty() || rows.get(0).isEmpty() ? null : rowidOf(rows.get(0).remove(rows.get(0).size() - 1));
-                            if (rowid != null) {
-                                session.currentRows.put(key, rowid);
-                            } else {
-                                session.currentRows.remove(key);
-                            }
+                            takeRowids(session.currentRows, key, rows);
                         }
                         Integer at = position != null && position <= Integer.MAX_VALUE ? (int) (long) position : null;
                         boolean ended = (fetchesTables || fetchesN != null) && rows.size() < rowsWanted || intoAnsi && rows.isEmpty();
@@ -9282,6 +9270,23 @@ final class CobolSql {
                 return null;
             }
             return cell.value.isText() ? cell.value.text : cell.value.isChars() ? cell.value.ascii() : null;
+        }
+
+        /**
+         * `take_rowids`: takes the ROWID behind the columns, which is none of them, from each row of a FETCH of a cursor of CURRENT OF, and
+         * keeps that of the last: CURRENT OF is "the latest row returned by a FETCH" (Pro*COBOL Programmer's Guide 10.2, 7-13). Without a
+         * row there is none.
+         */
+        private static void takeRowids(Map<Key, String> currentRows, Key cursor, List<List<CobolDescription.Cell>> rows) {
+            currentRows.remove(cursor);
+            for (List<CobolDescription.Cell> row : rows) {
+                String rowid = row.isEmpty() ? null : rowidOf(row.remove(row.size() - 1));
+                if (rowid != null) {
+                    currentRows.put(cursor, rowid);
+                } else {
+                    currentRows.remove(cursor);
+                }
+            }
         }
 
         /**

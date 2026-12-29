@@ -8695,6 +8695,79 @@ fn rows_before_an_error_with_current_of_5_12_7_6() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// CURRENT OF after a FETCH of host tables is "the latest row returned by a FETCH statement" (Pro*COBOL Programmer's Guide 10.2, 7-13; 5-12):
+/// the last of a full FETCH, of one with FOR n, and of the last one, which has fewer rows and is NOT FOUND (7-6). After a FETCH of no row it is
+/// SQL-02118 and changes nothing. The host tables and indicators have the columns, without the ROWID; by `run`, compiled and in Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn current_of_after_a_fetch_of_host_tables_7_13() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-current-tables-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "   05 TC PIC S9(4) COMP OCCURS 3.", "   05 TI PIC S9(4) COMP OCCURS 3.",
+        "01 RAS.", "   05 RA PIC S9(4) COMP OCCURS 6.", "   05 RB PIC S9(4) COMP OCCURS 6.",
+        "01 N PIC S9(4) COMP VALUE 2.", "01 I PIC S9(4) COMP.", "01 SHOWN PIC -(8)9.",
+    ];
+    let code = "MOVE SQLCODE TO SHOWN. DISPLAY SHOWN.";
+    let rows = "MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN.";
+    let keys = "DISPLAY TA(1) \" \" TA(2) \" \" TA(3).";
+    let fetch = "EXEC SQL FETCH C1 INTO :TA, :TC:TI END-EXEC.";
+    let mut statements = vec![
+        "EXEC SQL EXECUTE BEGIN", "  EXECUTE IMMEDIATE 'DROP TABLE CBL_CUR713';", "  EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_CUR713", "  (A NUMBER, B NUMBER, C NUMBER) END-EXEC.",
+        // The rows 1 to 7, B 0, and C ten times A but NULL in the row 2.
+        "EXEC SQL INSERT INTO CBL_CUR713", "  SELECT LEVEL, 0, DECODE(LEVEL, 2, NULL, LEVEL * 10)", "  FROM DUAL CONNECT BY LEVEL <= 7 END-EXEC.",
+        "EXEC SQL COMMIT END-EXEC.",
+        "EXEC SQL DECLARE C1 CURSOR FOR", "  SELECT A, C FROM CBL_CUR713 ORDER BY A END-EXEC.",
+        "EXEC SQL OPEN C1 END-EXEC.",
+    ];
+    // Rows 1 to 3: the row 3 is changed.
+    statements.extend([fetch, code, rows, keys, "MOVE TI(2) TO SHOWN. DISPLAY SHOWN.", "DISPLAY TI(1) \" \" TI(3) \" \" TC(1) \" \" TC(3)."]);
+    statements.extend(["EXEC SQL UPDATE CBL_CUR713 SET B = 1", "  WHERE CURRENT OF C1 END-EXEC.", code, rows]);
+    // Rows 4 and 5: the row 5 is deleted, and the third element stays.
+    statements.extend(["EXEC SQL FOR :N FETCH C1 INTO :TA, :TC:TI", "  END-EXEC.", code, rows, keys]);
+    statements.extend(["EXEC SQL DELETE FROM CBL_CUR713", "  WHERE CURRENT OF C1 END-EXEC.", code, rows]);
+    // Rows 6 and 7, NOT FOUND: the row 7 is changed.
+    statements.extend([fetch, code, rows, keys]);
+    statements.extend(["EXEC SQL UPDATE CBL_CUR713 SET B = 2", "  WHERE CURRENT OF C1 END-EXEC.", code, rows]);
+    // No row: none is current.
+    statements.extend([fetch, code, rows]);
+    statements.extend(["EXEC SQL UPDATE CBL_CUR713 SET B = 3", "  WHERE CURRENT OF C1 END-EXEC.", code]);
+    statements.extend([
+        "EXEC SQL CLOSE C1 END-EXEC.",
+        "EXEC SQL DECLARE C2 CURSOR FOR", "  SELECT A, B FROM CBL_CUR713 ORDER BY A END-EXEC.",
+        "EXEC SQL OPEN C2 END-EXEC.", "EXEC SQL FETCH C2 INTO :RA, :RB END-EXEC.", code,
+        "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 6", "  DISPLAY RA(I) \" \" RB(I)", "END-PERFORM.",
+        "EXEC SQL CLOSE C2 END-EXEC.", "EXEC SQL DROP TABLE CBL_CUR713 END-EXEC.",
+    ]);
+    let statements: Vec<String> = statements.iter().map(|l| format!("    {l}")).collect();
+    let text = t0535_program("CURTAB", &data, &statements);
+    assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+    let source = work.join("curtab.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let n = |v: i32| format!("{v:>9}\n");
+    let expected = [
+        "exit Some(0)\n--- out\nBEFORE\n".to_string(),
+        n(0), n(3), "0001 0002 0003\n".into(), n(-1), "0000 0000 0010 0030\n".into(), n(0), n(1),
+        n(0), n(5), "0004 0005 0003\n".into(), n(0), n(1),
+        n(1403), n(7), "0006 0007 0003\n".into(), n(0), n(1),
+        n(1403), n(7), n(-2118),
+        n(0), "0001 0000\n0002 0000\n0003 0001\n0004 0000\n0006 0000\n0007 0002\n--- errors\n".into(),
+    ].concat();
+    let program = work.join("curtab");
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let made = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(made.status.success(), "not compiled: {}", shown(&made));
+    let compiled = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+    for (how, o) in [("run", t0535_way(&source, &[], false, None, &database, &work)), ("java", t0535_way(&source, &[], true, None, &database, &work)), ("compiled", compiled)] {
+        assert_eq!(shown(&o), expected, "{how}");
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// IS [NOT] DISTINCT FROM, which no SQL Language Reference up to 26 has, is refused by the database too: ORA-00908, "Unexpected
 /// token string after IS or IS NOT, when expecting a predicate, like NULL or TRUE" (Error Help of 26ai, ora-00908), measured on Oracle Database Free 23.26.4. The same
 /// query with DECODE, for which two nulls are equal, is taken. If the database takes the predicate one day, this test tells.
