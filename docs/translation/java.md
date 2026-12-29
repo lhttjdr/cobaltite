@@ -716,6 +716,10 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
   `Cobol.failed` looks up the first frame of a translated class in it. If the class library starts a program or method and that
   fails before its first statement, the statement which called the library is told.
+  - An error in a part of a statement has the place of that part, by a line of its own in the Java source: the `WHEN` of `SEARCH` and
+    `EVALUATE`, the file of `SORT` and `MERGE`.
+  - What a program gives back and the `CALL` cannot take has the place of the `GOBACK` or `EXIT PROGRAM` which was reached, also in another
+    source. Only a program for which that can happen keeps it, in its field `leftAt`. A program which came to the end of its statements has the place of their last character.
 
 ### Programs and calls
 

@@ -26,7 +26,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 
 - A program is its sources (the first one is started) and a dialect. Its id is `<file>::<test>#<hash>`, the hash being of the dialect and the sources: a changed program is a new one, and a moved line is not.
 - An outcome has what differs for each way, the refusals of each way, and why the program was left out, if it was. What differs is one of: `status`, `out`, `errors`, `files` or several of them (`java status+out`), `panics`, `no end`, `not made`, `not made in time`, `java takes what run refuses`; and of `run` itself `run panics`, `run no end`, `run not the same twice`.
-- A line of `not_yet.tsv` has the way, a part of the message, the reason; where many messages have that part, also the number of programs.
+- A line of `not_yet.tsv` has the way, a part of the message, the reason. It can have the number of its programs, which a run of all programs then checks; no line has it, as each new test would change it.
 - A line of `differences.tsv` has what differs, an id, the cause; the id can end with `*`. It is for just that difference: one which comes later, such as a panic, is a new one.
 
 ## 4. Steps
@@ -48,7 +48,6 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 - The note on rules which are only assumed is not compared: `cobaltite java` tells it when it translates, not when the program runs.
 - A difference is never in `not_yet.tsv`. `differences.tsv` is a list of defects, but for the lines which say that it is none.
 - A cause which begins with `sometimes: ` is for two processes whose order nobody decides, or for a program which shows the time; such a line stays when nothing differs.
-
 - A panic, a signal and a stack without room are a difference in each way, also when all three have them. They are told by the words of Rust and of the JVM, as a COBOL program can end with any status.
 - Only what is known before a program runs leaves it out: EXEC SQL, CICS or DL/I, and versions whose storage rules are not known. All else needs a line.
 - An end of `cobaltite compile` or `cobaltite java` with the status 1 is a refusal, whatever its words, and one without a message is a difference.
@@ -63,7 +62,9 @@ None of its own. A program which `run` refuses before it starts is only asked wh
 
 - Programs whose file is a pipe to a command: the command runs beside the program, so what they show can differ from one run to the next. They run, but only a panic, no end or a program which is not made fails for them; they are counted. The tests of pipes have their expected results.
 - A test whose programs come from what the text does not tell (a file read at run time, a value from another crate) gives none. A test which goes beyond the limit of steps gives those found until then. Both are counted and named in the summary, the first together with the tests which have no COBOL program.
-- A program which is not the same twice, as it shows the time, is not compared further.
+- A program which is not the same twice, as it shows the time, is not compared further: what else it shows is unchecked in compiled programs and Java.
+- A program which has no end in `run` (`run no end`) is neither compiled nor translated to Java.
+- A line of `not_yet.tsv` with few words, such as that for `SORT`, takes a new refusal with the same words without telling it. `refused.tsv` of a run has the numbers.
 - A refusal which only a source of 20 snippets has is not told; its snippets are compared alone.
 - Versions of a dialect whose storage rules are not known are left out, and counted.
 - Linux only, as the workers fork.

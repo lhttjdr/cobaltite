@@ -126,17 +126,36 @@ final class CobolSort {
      * performs the declarative.
      */
     void addAll(CobolFile file) {
+        addAll(file, false);
+    }
+
+    /** The same for a file which has to be in order. */
+    void merge(CobolFile file) {
+        addAll(file, true);
+    }
+
+    private void addAll(CobolFile file, boolean isInOrder) {
         CobolFile.Declarative[] all = file.declaratives();
-        if (!isOpened(file, file::openInput)) {
-            return;
+        file.leavesErrors(isGnuCobol);
+        if (isOpened(file, file::openInput)) {
+            int first = records.size();
+            for (String record = file.declaring(all).over("").read(); record != null; record = file.declaring(all).over("").read()) {
+                add(file.whole(record));
+                int last = records.size() - 1;
+                if (isInOrder && last > first && order.compare(records.get(last - 1), records.get(last)) > 0) {
+                    throw new IllegalStateException("the records of " + file.name() + " are not in the order of the keys of MERGE");
+                }
+            }
+            if (file.isAtEnd() || isDone(file, "reading")) {
+                close(file, all);
+            } else {
+                file.leaveSort();
+            }
         }
-        for (String record = file.declaring(all).over("").read(); record != null; record = file.declaring(all).over("").read()) {
-            add(file.whole(record));
-        }
-        if (!file.isAtEnd() && !isDone(file, "reading")) {
-            file.leaveSort();
-            return;
-        }
+        file.leavesErrors(false);
+    }
+
+    private static void close(CobolFile file, CobolFile.Declarative[] all) {
         file.declaring(all).close();
         isDone(file, "closing");
     }
@@ -146,28 +165,15 @@ final class CobolSort {
         if (file.isDeclared()) {
             return false;
         }
-        file.check(what);
+        file.checkForSort(what);
         return true;
     }
 
+    /** GnuCOBOL leaves out a file which cannot be opened. */
     private boolean isOpened(CobolFile file, Runnable open) {
         file.forSort();
-        if (isGnuCobol) {
-            return file.tryOpen(open);
-        }
         open.run();
-        return isDone(file, "opening");
-    }
-
-    /** The same for a file which has to be in order. */
-    void merge(CobolFile file) {
-        int first = records.size();
-        addAll(file);
-        for (int i = first + 1; i < records.size(); i++) {
-            if (order.compare(records.get(i - 1), records.get(i)) > 0) {
-                throw new IllegalStateException("the records of " + file.name + " are not in the order of the keys of MERGE");
-            }
-        }
+        return isGnuCobol ? file.isGood() : isDone(file, "opening");
     }
 
     void sort() {
@@ -202,9 +208,14 @@ final class CobolSort {
     /** The same for a file whose records have only so many characters now, as GnuCOBOL does it. */
     void writeTo(CobolFile file, long length) {
         CobolFile.Declarative[] all = file.declaratives();
-        if (!isOpened(file, file::openOutput)) {
-            return;
+        file.leavesErrors(isGnuCobol);
+        if (isOpened(file, file::openOutput)) {
+            writeAll(file, all, length);
         }
+        file.leavesErrors(false);
+    }
+
+    private void writeAll(CobolFile file, CobolFile.Declarative[] all, long length) {
         long number = 0;
         for (String record : records) {
             number++;
@@ -218,8 +229,7 @@ final class CobolSort {
                 return;
             }
         }
-        file.declaring(all).close();
-        isDone(file, "closing");
+        close(file, all);
     }
 
     void end() {

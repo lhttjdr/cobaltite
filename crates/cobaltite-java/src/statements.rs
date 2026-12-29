@@ -220,12 +220,17 @@ impl<'a> Translator<'a> {
     }
 
     fn statement(&mut self, s: &Rc<Tree>) -> Result<Reach> {
-        // Its lines tell where it is, for the messages of errors when it is executed.
-        let place = crate::lines::place(&position(s), &self.source);
+        self.at_part(s, |t| t.statement_with_place(s))
+    }
+
+    /// Writes the lines of a statement, or of a part of one with a place of its own in the interpreter, as a WHEN or a file of SORT: they
+    /// tell where that is, for the messages of errors when it is executed.
+    pub(crate) fn at_part<T>(&mut self, part: &Rc<Tree>, write: impl FnOnce(&mut Self) -> T) -> T {
+        let place = crate::lines::place(&position(part), &self.source);
         let outer = self.method.lines.current.replace(place);
-        let reach = self.statement_with_place(s);
+        let out = write(self);
         self.method.lines.current = outer;
-        reach
+        out
     }
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
@@ -1539,32 +1544,41 @@ impl<'a> Translator<'a> {
 
     fn evaluate(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let mut whens: Vec<(&Condition, Rc<Tree>)> = Vec::new();
+        // The WHENs, whose places the interpreter tells.
+        let mut places: Vec<Rc<Tree>> = Vec::new();
         let mut other = None;
         for w in nodes(s) {
             if let Some(b) = w.child_named("nestedStatements") {
                 match w.name().unwrap_or_default() {
-                    "when" => whens.push((self.condition(&w)?, b)),
+                    "when" => {
+                        whens.push((self.condition(&w)?, b));
+                        places.push(w.clone());
+                    }
                     _ => other = Some(b),
                 }
             }
         }
         if whens.len() > 1 {
             if let Some((subject, cases)) = self.cases(&whens)? {
-                if let Some(check) = self.given_first(whens[0].0) {
-                    self.method.line(format!("{check};"));
-                }
-                // The interpreter checks the subject at the first comparison.
-                let mut first = whens[0].0;
-                while let Condition::Or(a, _) = first {
-                    first = a;
-                }
-                for line in self.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
-                    self.method.line(line);
-                }
-                for line in self.unknown_condition_places(&cobaltite_ir::undefined::condition_uses(first))? {
-                    self.method.line(line);
-                }
-                return self.switch(&subject, cases, &whens, other.as_ref());
+                self.at_part(&places[0], |t| -> Result<()> {
+                    if let Some(check) = t.given_first(whens[0].0) {
+                        t.method.line(format!("{check};"));
+                    }
+                    // The interpreter checks the subject at the first comparison.
+                    let mut first = whens[0].0;
+                    while let Condition::Or(a, _) = first {
+                        first = a;
+                    }
+                    for line in t.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
+                        t.method.line(line);
+                    }
+                    for line in t.unknown_condition_places(&cobaltite_ir::undefined::condition_uses(first))? {
+                        t.method.line(line);
+                    }
+                    t.method.open(&format!("switch ({subject})"));
+                    Ok(())
+                })?;
+                return self.switch(cases, &whens, other.as_ref());
             }
         }
         if whens.is_empty() {
@@ -1572,13 +1586,16 @@ impl<'a> Translator<'a> {
         }
         let mut reach: Option<Reach> = None;
         for (i, (condition, body)) in whens.iter().enumerate() {
-            let test = self.test(condition, false)?;
-            if i == 0 {
-                self.method.open(&format!("if ({})", test.code));
-            } else {
-                self.method.close(&format!(" else if ({}) {{", test.code));
-                self.method.indent += 1;
-            }
+            self.at_part(&places[i], |t| -> Result<()> {
+                let test = t.test(condition, false)?;
+                if i == 0 {
+                    t.method.open(&format!("if ({})", test.code));
+                } else {
+                    t.method.close(&format!(" else if ({}) {{", test.code));
+                    t.method.indent += 1;
+                }
+                Ok(())
+            })?;
             let r = self.phrase(Some(body));
             reach = Some(reach.map_or(r, |before| before.or(r)));
         }
@@ -1648,14 +1665,13 @@ impl<'a> Translator<'a> {
         })
     }
 
+    /// The cases of a `switch` which was opened.
     fn switch(
         &mut self,
-        subject: &str,
         cases: Vec<String>,
         whens: &[(&'a Condition, Rc<Tree>)],
         other: Option<&Rc<Tree>>,
     ) -> Result<Reach> {
-        self.method.open(&format!("switch ({subject})"));
         self.method.switches += 1;
         let mut reach: Option<Reach> = None;
         let bodies = whens.iter().map(|w| Some(&w.1));
@@ -1798,6 +1814,9 @@ impl<'a> Translator<'a> {
     /// Back to the program which called this one.
     pub(crate) fn go_back(&mut self) -> Reach {
         let is_last = self.units[self.method.unit].is_last;
+        if let Some(place) = self.method.lines.current.filter(|_| self.world.tells_leaving(self.id)) {
+            self.method.line(format!("leftAt = {};", crate::lines::constant(place)));
+        }
         self.method.line(if is_last { "return;" } else { "throw new Cobol.GoBack();" });
         Reach::No
     }

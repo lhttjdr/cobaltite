@@ -86,6 +86,8 @@ pub(crate) struct World<'a> {
     pub numbers: bool,
     /// The rules of the whole run by which each is translated, see `run_unit.rs`.
     pub run: Vec<crate::run_unit::RunRules>,
+    /// [MF] The programs which keep where they were left, see `find_told`.
+    tells_leaving: HashSet<usize>,
 }
 
 /// A parameter of a program.
@@ -225,7 +227,61 @@ impl<'a> World<'a> {
             return Err(errors);
         }
         out.find_sharing(&direct);
+        out.tells_leaving = out.find_told();
         Ok(out)
+    }
+
+    /// [MF] The programs which can give back something without the type and usage of an item after RETURNING, or what need not be a
+    /// number to RETURN-CODE: the interpreter finds it when they come back, so the message has the place of their GOBACK or EXIT
+    /// PROGRAM, and not of the CALL. For other compilers the programs with a numeric-edited item after RETURNING, whose characters
+    /// need not be what its picture shows.
+    fn find_told(&self) -> HashSet<usize> {
+        let mut told = HashSet::new();
+        for (i, (_, lowered)) in self.all.iter().enumerate().filter(|(_, (_, l))| l.rules.by_value != ByValue::SystemArea) {
+            for b in &lowered.blocks {
+                let End::Call { program, returning: Some(Returning::Item(to)), .. } = &b.end else { continue };
+                if matches!(&*to.kind, Kind::Edited(e) if e.is_numeric) {
+                    told.extend(self.programs_called(i, program));
+                }
+            }
+        }
+        for (i, (_, lowered)) in self.all.iter().enumerate().filter(|(_, (_, l))| l.rules.by_value == ByValue::SystemArea) {
+            for b in &lowered.blocks {
+                let (called, to) = match &b.end {
+                    End::Call { program, returning, .. } if !matches!(returning, Some(Returning::Nothing)) => {
+                        let mut called = self.programs_called(i, program);
+                        if let (true, Operand::Text(name)) = (called.is_empty(), program) {
+                            let name = crate::encoded::literal_name(lowered, name).ok();
+                            let entry = name.and_then(|n| self.find_entry(n.as_str(), !lowered.calls_statically).ok().flatten());
+                            called.extend(entry.map(|e| e.0));
+                        }
+                        let to = match returning {
+                            Some(Returning::Item(to)) => Some(to),
+                            _ => None,
+                        };
+                        (called, to)
+                    }
+                    End::Invoke(invoke) => match &invoke.returning {
+                        Returning::Item(to) => (self.methods_invoked(i, invoke), Some(to)),
+                        _ => continue,
+                    },
+                    _ => continue,
+                };
+                let little = lowered.rules.is_little_endian;
+                let wanted = to.map(|to| area_kind(&to.kind, little));
+                let differs = |id: &usize| {
+                    let kinds = area_of(self.all[*id].1).and_then(|_| kinds_given(self.all[*id].1, little));
+                    kinds.is_some_and(|k| k.iter().any(|x| x != wanted.as_ref().unwrap_or(&k[0])))
+                };
+                told.extend(called.into_iter().filter(differs));
+            }
+        }
+        told
+    }
+
+    /// Whether the program keeps in `leftAt` where it was left.
+    pub(crate) fn tells_leaving(&self, program: usize) -> bool {
+        self.tells_leaving.contains(&program)
     }
 
     /// [`World::of`] the programs with their lowered forms, called by the test runner too in a
@@ -1412,6 +1468,10 @@ impl<'a> Translator<'a> {
         if let Some(given) = &given {
             self.method.line(format!("{given} = {};", call.arguments.len()));
         }
+        let left_before = (is_again && self.world.tells_leaving(id)).then(|| self.method.names.add("leftBefore"));
+        if let Some(before) = &left_before {
+            self.method.line(format!("String {before} = {object}.leftAt;"));
+        }
         let run = match entering {
             Some(k) => format!("{object}.enterAt({k});"),
             None => format!("{object}.run();"),
@@ -1454,6 +1514,13 @@ impl<'a> Translator<'a> {
             }
             self.method.line(format!("{object}.restoreFrame({frame});"));
         }
+        // The one which was running goes on, and can still come to the end of its statements.
+        let mut left_at = format!("{object}.leftAt");
+        if let Some(before) = left_before {
+            left_at = self.method.names.add("leftAt");
+            self.method.line(format!("String {left_at} = {object}.leftAt;"));
+            self.method.line(format!("{object}.leftAt = {before};"));
+        }
         if self.world.forgets(id).0 {
             self.method.line(format!("{object}.forgetLocalStorage();"));
         }
@@ -1483,18 +1550,8 @@ impl<'a> Translator<'a> {
             self.method.line(format!("long {area} = {given};"));
             let half = 1u128 << (8 * size - 1);
             let little = self.ir.rules.is_little_endian;
-            // What the program can give back, by the type and usage of the area.
-            let Ok((_, number)) = cobaltite_ir::system_area(to.ir) else { return self.no(format!("the system area of {name}")) };
-            let comp_5 = area_kind(&Kind::Number(number), little);
-            let mut kinds = vec![comp_5.clone()];
-            for b in &to.ir.blocks {
-                if let End::Leave { given: Some(g), .. } = &b.end {
-                    let kind = area_kind(&g.kind, little);
-                    if !kinds.contains(&kind) {
-                        kinds.push(kind);
-                    }
-                }
-            }
+            let Some(kinds) = kinds_given(to.ir, little) else { return self.no(format!("the system area of {name}")) };
+            let comp_5 = kinds[0].clone();
             let kind_of_area = if gives { format!("{object}.areaKind") } else { format!("\"{comp_5}\"") };
             // GIVING of the CALL names an item of that type and usage (HRLHLHPDF804).
             if let Some(Returning::Item(a)) = returning {
@@ -1511,7 +1568,11 @@ impl<'a> Translator<'a> {
                         ),
                         false => crate::encoded::quoted_text(&cobaltite_ir::not_of_type(&to.ir.name, &to.ir.return_code, a)),
                     };
-                    self.method.line(format!("if (!\"{wanted}\".equals({kind_of_area})) {{\n    throw new IllegalStateException({text});\n}}"));
+                    let error = match self.world.tells_leaving(id) {
+                        true => format!("Cobol.at({left_at}, {text})"),
+                        false => format!("new IllegalStateException({text})"),
+                    };
+                    self.method.line(format!("if (!\"{wanted}\".equals({kind_of_area})) {{\n    throw {error};\n}}"));
                 }
             }
             // RETURN-CODE gets it as a MOVE of what was given.
@@ -1520,7 +1581,13 @@ impl<'a> Translator<'a> {
                 let bytes = format!("Cobol.pointerBytes({}, {size}, {little}, \"\")", if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() });
                 if let Some((on, cases)) = self.moves_of_given(id, &comp_5, &object, &bytes)? {
                     let code = self.method.names.add("code");
-                    self.method.line(format!("long {code} = switch ({on}) {{\n    {}\n    default -> {area};\n}};", cases.join("\n    ")));
+                    let value = format!("switch ({on}) {{\n    {}\n    default -> {area};\n}};", cases.join("\n    "));
+                    if self.world.tells_leaving(id) {
+                        // What is no number is told where the program was left, by the name of what it gave back.
+                        self.method.line(format!("long {code};\ntry {{\n    {code} = {}\n}} catch (IllegalArgumentException e) {{\n    throw Cobol.notGiven({bytes}, {object}.areaName, {left_at});\n}}", value.replace('\n', "\n    ")));
+                    } else {
+                        self.method.line(format!("long {code} = {value}"));
+                    }
                     area_code = code;
                     // A number without a sign can be larger than those of the area.
                     limit = 1 << (8 * size).min(63);
@@ -1582,7 +1649,15 @@ impl<'a> Translator<'a> {
         }
         if let (Some(Returning::Item(a)), Some(p)) = (returning, &to.returning) {
             if p.name.is_some() {
-                let a = returned_to.unwrap_or_else(|| Place { cut: None, ..a.clone() });
+                let mut a = returned_to.unwrap_or_else(|| Place { cut: None, ..a.clone() });
+                // Another compiler than Micro Focus: "the rules for the MOVE statement are used" (Enterprise COBOL 6.5 Language Reference,
+                // CALL, RETURNING phrase, p. 332), so the characters of an edited item are edited once more.
+                let is_edited = matches!(&*a.kind, Kind::Edited(_) | Kind::NationalEdited(_)) && to.ir.returning_storage.is_none()
+                    && !cobaltite_ir::returns_bytes(to.ir.rules.by_value, &a.kind);
+                if is_edited {
+                    // The first of the two steps can change what a subscript of the item has.
+                    a = self.held_place(&a)?;
+                }
                 if !self.is_same_storage(p, &a)? {
                     let from = backs.get(&p.item).cloned();
                     // [MF] The same storage, which the CALL copies: all the bytes come back. Else the value is moved.
@@ -1595,6 +1670,16 @@ impl<'a> Translator<'a> {
                         None => self.take_returned(id, p, &a, &object, from)?,
                     };
                     self.method.line(code + ";");
+                }
+                if is_edited {
+                    let mut code = self.moved(&Operand::Item(a.clone()), &a)? + ";";
+                    if matches!(&*a.kind, Kind::Edited(e) if e.is_numeric) {
+                        // Characters which its picture does not show are found when the program comes back.
+                        let (bytes, given) = (self.bytes_of(&a)?.code, to.ir.returning.as_ref().map_or("", |r| &r.name));
+                        let given = crate::encoded::quoted_text(given);
+                        code = format!("try {{\n    {code}\n}} catch (NumberFormatException e) {{\n    throw Cobol.notGiven({bytes}, {given}, {left_at});\n}}");
+                    }
+                    self.method.line(code);
                 }
             } else if to.ir.returning_storage.is_none() {
                 return self.no(format!("CALL with RETURNING of {name}, which does not set what it returns"));
@@ -2183,6 +2268,9 @@ impl<'a> Translator<'a> {
                 return Ok(assigned(&self.path(a)?, &self.stored(value, a, false)?));
             }
         }
+        // The first of the two steps can change what a subscript of the item has.
+        let a = &self.held_place(a)?;
+        let item = ir::Expression::Item(a.clone());
         let line = self.take_back(id, p, a, object, from)?;
         self.method.line(line + ";");
         let value = self.number(&item)?;
@@ -2413,6 +2501,22 @@ pub(crate) fn area_of(p: &ir::Program) -> Option<usize> {
 /// program, so that its class keeps that.
 pub(crate) fn gives(p: &ir::Program) -> bool {
     area_of(p).is_some() && p.blocks.iter().any(|b| matches!(b.end, End::Leave { given: Some(_), .. }))
+}
+
+/// What a program can leave in its system area, by [`area_kind`]: COMP-5, as its RETURN-CODE is there, and then what GIVING of GOBACK or
+/// EXIT PROGRAM gives.
+fn kinds_given(p: &ir::Program, is_little_endian: bool) -> Option<Vec<String>> {
+    let (_, number) = cobaltite_ir::system_area(p).ok()?;
+    let mut kinds = vec![area_kind(&Kind::Number(number), is_little_endian)];
+    for b in &p.blocks {
+        if let End::Leave { given: Some(g), .. } = &b.end {
+            let kind = area_kind(&g.kind, is_little_endian);
+            if !kinds.contains(&kind) {
+                kinds.push(kind);
+            }
+        }
+    }
+    Some(kinds)
 }
 
 /// What tells the type and usage of what is in the system area, as

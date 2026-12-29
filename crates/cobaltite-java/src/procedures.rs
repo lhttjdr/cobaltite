@@ -549,6 +549,11 @@ impl Translator<'_> {
         }
     }
 
+    /// The place of a program which comes to the end of its statements, as `End::Leave` of the IR has it: a string constant.
+    fn end_of_statements(&self) -> String {
+        crate::lines::constant(crate::lines::place(&cobaltite_ir::end_of_statements(&self.program.node), &self.source))
+    }
+
     pub fn procedures(&mut self) -> Vec<String> {
         let mut out = Vec::new();
         // [MF] A class, its factory and its object definition have data and no statements.
@@ -561,6 +566,9 @@ impl Translator<'_> {
         out.push("    void run() {".to_string());
         if !self.ir.entries.is_empty() {
             out.push("        isCalled = true;".into());
+        }
+        if self.world.tells_leaving(self.id) {
+            out.push(format!("        leftAt = {};", self.end_of_statements()));
         }
         out.extend(self.external_shares());
         if self.has_local_storage() {
@@ -711,6 +719,9 @@ impl Translator<'_> {
             "    /** [MF] A CALL of one of the entry points of its ENTRY statements, in their order (HRLHLHPDF902). */".into(),
             "    void enterAt(int entry) {".into(),
         ];
+        if self.world.tells_leaving(self.id) {
+            out.push(format!("        leftAt = {};", self.end_of_statements()));
+        }
         if let Some(name) = &self.fields.start_local_storage {
             out.push(format!("        {name}();"));
         }

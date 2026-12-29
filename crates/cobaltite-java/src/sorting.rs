@@ -76,15 +76,19 @@ impl Translator<'_> {
             if self.ir.files[file].organization == Organization::Print {
                 return self.no("SORT with a file for which a WRITE has ADVANCING");
             }
-            let length = if method == "writeTo" { self.length_given(file)? } else { String::new() };
             let declares = self.ir.rules.sort_performs_use() && self.declares(file);
             // The runtime gets the declaratives with the file, for each step which can fail.
             let used = if declares { format!(".{}", self.declaring(file).trim_end_matches('.')) } else { String::new() };
-            let code = format!("{name}.{method}({}{used}{length});", self.to_open(file)?);
-            self.method.line(code);
-            if self.ir.rules.sort_sets_status {
-                self.set_status(file)?;
-            }
+            // The interpreter tells the place of the file, not of the statement.
+            self.at_part(&n, |t| -> Result<()> {
+                let length = if method == "writeTo" { t.length_given(file)? } else { String::new() };
+                let code = format!("{name}.{method}({}{used}{length});", t.to_open(file)?);
+                t.method.line(code);
+                if t.ir.rules.sort_sets_status {
+                    t.set_status(file)?;
+                }
+                Ok(())
+            })?;
             if declares {
                 let text = cobaltite_runtime::sorting::after_use_text(&self.ir.files[file].name);
                 self.method.open(&format!("if ({}.declare())", self.fields.files[file]));

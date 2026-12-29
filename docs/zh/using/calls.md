@@ -1,6 +1,6 @@
 # CALL 因原型被拒绝时（Micro Focus）
 
-Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）、`CALL ... AS` 或最先给出的程序首部的 `RETURNING` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。
+Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）、`CALL ... AS` 或最先给出的程序首部的 `RETURNING` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。对于 IBM：[`RETURNING` 之后的编辑数据项](#an-edited-item-after-returning-for-ibm)在 Java 中的结果与各字符原样返回时不同。
 
 相关：[检查的内容和依据](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [手册没有确定的行为](../unspecified-behaviour.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
@@ -216,6 +216,17 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **受影响的人**，都是使用 `cobaltite java` 的人：它以前会生成这些类，现在与 `run` 一样拒绝：
   - 把被调用的程序逐个翻译的人。请把它们与调用者一起翻译，因为一次运行的所有程序的类是一起生成的。
   - 把被调用的程序放在调用者之前给出的人，如 `cobaltite java --dialect MF -o out S.cbl MAIN.cbl`，或者在同一个源文件中把它写在最前的人。这样生成的 Java 以前从调用者的类启动时可以运行。请把调用者放在最前：`cobaltite java --dialect MF -o out MAIN.cbl S.cbl`，或者把它移到源文件的开头。
+
+<a id="an-edited-item-after-returning-for-ibm"></a>
+## RETURNING 之后的编辑数据项（IBM）
+
+**Java 给出与 `run` 和编译后的程序相同的结果：返回的字符会再编辑一次，因为适用 `MOVE` 语句的规则（Enterprise COBOL for z/OS 6.5 Language Reference，第 332 页）。**
+
+- **受影响的人：** 用 `cobaltite java` 为 IBM 翻译的程序，其 `CALL` 的 `RETURNING` 之后是编辑数据项。两边都是 `PIC XXBX`、被调用的程序中有 `MOVE 'abc'` 时，返回的是 `ab c`。调用程序中的 `DISPLAY` 以前在 Java 中显示 `ab c`，现在显示 `ab` 和两个空格。
+- **数字编辑数据项**（`PIC ZZ9`）得到的是字符所显示的数值。如果字符不表示数值，例如经由 `REDEFINES` 放入的 `abc`，程序就在 `GOBACK` 处以 `L does not have a valid number in it, but X"616263"` 结束；以前在 Java 中会继续执行。
+- **国家编辑数据项**（`PIC NNBN USAGE NATIONAL`）：`cobaltite java` 以 `not supported in Java: MOVE to the national-edited item R` 拒绝该 `CALL`，以前则原样返回字符。`run` 和编译后的程序可以执行。
+- **办法：** 把两个数据项都描述为不带编辑的 `PIC X(4)`、`PIC 9(3)` 或 `PIC N(4) USAGE NATIONAL`，只在其中一个程序中编辑。Java 在那里同样不编辑国家数据项，因此这样的程序请用 `cobaltite run` 或 `compile` 执行。
+- Micro Focus 不受影响：两个数据项是同一存储区（HRLHLHDPF602），所以仍是 `ab c`。
 
 <a id="the-version"></a>
 ## 版本

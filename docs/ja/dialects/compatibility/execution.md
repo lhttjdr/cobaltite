@@ -25,7 +25,7 @@ IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/
 | `BY VALUE` | 2 進項目、`COMP-1`、`COMP-2`、1 文字（国別文字も含む）、`LENGTH OF`、9 桁までの整数は 4 バイトとして、浮動小数点定数は `COMP-2` として | 任意の数値を、小数点を除いた 8 バイトの整数として：-1.25 は -125 として渡される。`COMP-3` と `DISPLAY` の項目では、そのうち最後の 4 バイトだけが使われる。`COMP-1` と `COMP-2` はそのまま。その他の項目は `BY CONTENT` で渡される |
 | パラメータ | 同じく `BY VALUE` で、大きさと種類が同じもの | 同じく `BY VALUE` で、`COMP-5`（短くてもよい）、または同じ `COMP-1` か `COMP-2` |
 | `BY REFERENCE` または `BY CONTENT` の数字定数 | 拒否 | 4 バイトの `COMP-5` 項目。小数部がある場合や大きい場合は 8 バイト |
-| `CALL ... RETURNING` | 相手のプログラムの見出しの `RETURNING` の後の項目。同じ記述が必要 | 相手のプログラムの `RETURN-CODE` |
+| `CALL ... RETURNING` | 相手のプログラムの見出しの `RETURNING` の後の項目。同じ記述が必要。`MOVE` の規則で戻る（Enterprise COBOL 6.5、332 ページ）ので、編集項目はもう一度編集される | 相手のプログラムの `RETURN-CODE` |
 | プログラムがその項目の添字を変えたとき | プログラムが戻ったときに添字が指す要素。値は `MOVE` の規則で転記され、添字と長さは "evaluated immediately before the data is moved into that receiving field"（Enterprise COBOL 6.4 Language Reference の 323 ページと 401 ページ） | プログラムが戻ったときに添字が指す要素 |
 | 見出しの `RETURNING` | 呼び出されるプログラムで、入れ子でないもの | 拒否：cobc はその項目に記憶域を割り当てず、使うとクラッシュする |
 

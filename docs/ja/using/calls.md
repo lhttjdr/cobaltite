@@ -1,6 +1,6 @@
 # プロトタイプのために CALL が拒否されるとき（Micro Focus）
 
-呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS`、最初に渡したプログラムの見出しの `RETURNING` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。
+呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS`、最初に渡したプログラムの見出しの `RETURNING` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。IBM では、[`RETURNING` の後の編集項目](#an-edited-item-after-returning-for-ibm)は、Java では文字がそのまま戻るときと違う結果になります。
 
 関連：[検査するものとその根拠](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
@@ -216,6 +216,17 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **影響を受ける人** は、どちらも `cobaltite java` を使う人です。以前はこれらのクラスを作りましたが、今は `run` と同じく拒否します。
   - 呼び出されるプログラムを 1 つずつ変換している人。1 回の実行のすべてのプログラムのクラスは一緒に作るので、呼び出す側と一緒に変換してください。
   - `cobaltite java --dialect MF -o out S.cbl MAIN.cbl` のように、呼び出されるプログラムを呼び出す側より前に渡している人、または 1 つのソースの最初に書いている人。その Java は、呼び出す側のクラスから起動すれば動いていました。呼び出す側を最初にして `cobaltite java --dialect MF -o out MAIN.cbl S.cbl` とするか、ソースの先頭に移してください。
+
+<a id="an-edited-item-after-returning-for-ibm"></a>
+## RETURNING の後の編集項目（IBM）
+
+**Java は `run` やコンパイルしたプログラムと同じ結果になります。`MOVE` 文の規則が使われるので（Enterprise COBOL for z/OS 6.5 Language Reference、332 ページ）、戻った文字はもう一度編集されます。**
+
+- **影響を受ける人：** IBM 用に `cobaltite java` で変換したプログラムで、`CALL` の `RETURNING` の後が編集項目であるものです。両側が `PIC XXBX` で、呼び出されるプログラムに `MOVE 'abc'` があると、`ab c` が戻ります。呼び出す側の `DISPLAY` は、以前の Java では `ab c` を表示しましたが、今は `ab` と空白 2 つを表示します。
+- **数字編集項目**（`PIC ZZ9`）は、文字が示す数を受け取ります。`REDEFINES` を通して入った `abc` のように数を示さないときは、プログラムは `GOBACK` の位置で `L does not have a valid number in it, but X"616263"` を出して終わります。以前の Java ではそのまま続きました。
+- **各国語編集項目**（`PIC NNBN USAGE NATIONAL`）では、`cobaltite java` は `not supported in Java: MOVE to the national-edited item R` でその `CALL` を拒否します。以前は文字がそのまま戻りました。`run` とコンパイルしたプログラムでは実行できます。
+- **直し方：** 両方の項目を編集のない `PIC X(4)`、`PIC 9(3)`、`PIC N(4) USAGE NATIONAL` で記述し、どちらか一方のプログラムで編集します。各国語項目の編集は、そこでも Java ではできないので、そのようなプログラムは `cobaltite run` か `compile` で実行してください。
+- Micro Focus は影響を受けません。両方の項目は同じ記憶域なので（HRLHLHDPF602）、`ab c` のままです。
 
 <a id="the-version"></a>
 ## 版

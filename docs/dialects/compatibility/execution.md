@@ -41,7 +41,7 @@ program is refused, or ends with an error at the `CALL`.
 | `BY VALUE` | binary items, `COMP-1`, `COMP-2`, one character, also a national one, `LENGTH OF`, integers with up to 9 digits as 4 bytes, floating-point literals as `COMP-2` | any number, as an integer of 8 bytes without its decimal point: -1.25 is passed as -125. Of `COMP-3` and `DISPLAY` items only the last 4 bytes of that are used. `COMP-1` and `COMP-2` as they are. Any other item is passed `BY CONTENT` |
 | The parameter | `BY VALUE` as well, with the same size and kind | `BY VALUE` as well, and `COMP-5`, which can be shorter, or the same `COMP-1` or `COMP-2` |
 | Numeric literals `BY REFERENCE` or `BY CONTENT` | refused | `COMP-5` items of 4 bytes, or of 8 if they have decimals or are larger |
-| `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description | the `RETURN-CODE` of the other program |
+| `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description. It comes back by the rules of `MOVE` (Enterprise COBOL 6.5, p. 332), so an edited item is edited once more | the `RETURN-CODE` of the other program |
 | The item, if the program changes a subscript of it | the one which it names when the program has come back: the value is moved by the rules of `MOVE`, by which subscripts and lengths are "evaluated immediately before the data is moved into that receiving field" (Enterprise COBOL 6.4 Language Reference, pp. 323 and 401) | the one which it names when the program has come back |
 | `RETURNING` in the header | in programs which are called and not nested | refused: cobc gives the item no storage, and using it crashes |
 

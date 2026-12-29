@@ -99,6 +99,31 @@ final class Cobol {
         }
     }
 
+    /** An error which happened at another place than the code which finds it. */
+    private static final class At extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        /** "file:line:column", or null if it is not known. */
+        final String place;
+
+        At(String place, String text) {
+            super(text);
+            this.place = place;
+        }
+    }
+
+    /** The error of a CALL which gets something which does not fit from a program that was left at `place`. */
+    static RuntimeException at(String place, String text) {
+        return new At(place, text);
+    }
+
+    /** The error of a CALL without GIVING, whose RETURN-CODE gets bytes which are no number, as the interpreter tells it. */
+    static RuntimeException notGiven(String bytes, String name, String place) {
+        StringBuilder hex = new StringBuilder();
+        bytes.chars().forEach(c -> hex.append(String.format("%02X", c)));
+        return at(place, name + " does not have a valid number in it, but X\"" + hex + "\"" + error163());
+    }
+
     /** Whether a run-time error ends the JVM, as when a program runs alone; not when several run in one. */
     static boolean exits = true;
 
@@ -121,6 +146,9 @@ final class Cobol {
      * COBOL_LINES of the class of the innermost code of a program; "" if that is not known.
      */
     static String where(Throwable e) {
+        if (e instanceof At at && at.place != null) {
+            return at.place + ": ";
+        }
         for (StackTraceElement frame : e.getStackTrace()) {
             String name = frame.getClassName();
             int inner = name.indexOf('$');

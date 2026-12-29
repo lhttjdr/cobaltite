@@ -4,8 +4,8 @@
 //! brings its programs along.
 //!
 //! - `three_ways/not_yet.tsv` has the refusals of compiled programs and Java for what `run` does: the way, a part of the
-//!   message, why, and for a part which many messages have the number of programs. One which fits no line is an error, and so is a
-//!   line which no program needs.
+//!   message, and why. One which fits no line is an error, and so is a line which no program needs. A line can have the number of
+//!   its programs too, which is then checked; none has it, as each new test would change it.
 //! - `three_ways/messages.tsv` has the messages which are not the same where all else is: the way, a part of that of `run`, a part of that
 //!   of the way, and why. The same holds for it.
 //! - `three_ways/differences.tsv` has the programs which do not do the same: what differs, the program, the cause. The same holds for it,

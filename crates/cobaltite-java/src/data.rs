@@ -587,6 +587,13 @@ impl<'a> Translator<'a> {
         if self.programs_below().iter().any(|(_, l)| l.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Markup(_)))) {
             crate::markup::REGISTERS.iter().for_each(|r| self.fields.top.reserve(r.1));
         }
+        // The fields of the system area, which are written with the others.
+        if crate::calls::gives(self.ir) {
+            ["givenArea", "isGiven", "givenKind", "areaKind", "givenName", "areaName"].iter().for_each(|f| self.fields.top.reserve(f));
+        }
+        if self.world.tells_leaving(self.id) {
+            self.fields.top.reserve("leftAt");
+        }
         let mut classes = Scope::with(&[
             "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
         ]);
@@ -900,6 +907,9 @@ impl<'a> Translator<'a> {
             let return_code = crate::encoded::quoted_text(&self.ir.return_code.name);
             let comp_5 = cobaltite_ir::system_area(self.ir).map(|a| crate::calls::area_kind(&Kind::Number(a.1), self.ir.rules.is_little_endian)).unwrap_or_default();
             fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        areaName = isGiven ? givenName : {return_code};\n        isGiven = false;\n        return area;\n    }}"));
+        }
+        if self.world.tells_leaving(self.id) {
+            fields.push("    /** Where the program was left, for a message about what it gave back. */\n    String leftAt;".into());
         }
         self.declare_files(&mut fields);
         let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));

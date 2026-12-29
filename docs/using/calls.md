@@ -1,6 +1,6 @@
 # When a CALL is refused because of a prototype (Micro Focus)
 
-What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`), `CALL ... AS` or a `RETURNING` in the header of the first program.
+What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`), `CALL ... AS` or a `RETURNING` in the header of the first program. For IBM: [an edited item after `RETURNING`](#an-edited-item-after-returning-for-ibm), which in Java gives another result than the characters as they come back.
 
 Related: [what is checked, with the evidence](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [behaviour no manual settles](../unspecified-behaviour.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
@@ -211,6 +211,16 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **Who is affected**, all of them with `cobaltite java`, which made these classes before and now refuses them as `run` does:
   - Whoever translates called programs one by one. Translate them together with their caller, as the classes of all programs of a run are made together.
   - Whoever gives the called program before its caller, as in `cobaltite java --dialect MF -o out S.cbl MAIN.cbl`, or has it first in one source. That Java ran when it was started with the class of the caller. Put the caller first: `cobaltite java --dialect MF -o out MAIN.cbl S.cbl`, or move it to the start of the source.
+
+## An edited item after RETURNING, for IBM
+
+**Java gives what `run` and compiled programs give: the characters which come back are edited once more, "the rules for the MOVE statement" (Enterprise COBOL for z/OS 6.5 Language Reference, p. 332).**
+
+- **Who is affected:** programs translated with `cobaltite java` for IBM which have an edited item after `RETURNING` of a `CALL`. With `PIC XXBX` on both sides and `MOVE 'abc'` in the called program, `ab c` comes back. `DISPLAY` in the calling program showed `ab c` in Java before; it now shows `ab` and two spaces.
+- **A numeric-edited item**, `PIC ZZ9`, gets the number which the characters show. If they show none, as `abc` which came there through a `REDEFINES`, the program ends at the `GOBACK` with `L does not have a valid number in it, but X"616263"`; in Java it went on before.
+- **A national-edited item**, `PIC NNBN USAGE NATIONAL`: `cobaltite java` refuses the `CALL` with `not supported in Java: MOVE to the national-edited item R`, where it gave back the characters as they are before. `run` and compiled programs take it.
+- **Remedy:** describe both items without editing, `PIC X(4)`, `PIC 9(3)` or `PIC N(4) USAGE NATIONAL`, and edit in one of the two programs. Java does not edit national items there either, so run a program which does with `cobaltite run` or `compile`.
+- Micro Focus is not affected: both items are the same storage (HRLHLHDPF602), so `ab c` stays.
 
 ## The version
 

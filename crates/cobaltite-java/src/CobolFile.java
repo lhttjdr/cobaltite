@@ -102,6 +102,8 @@ class CobolFile {
     /** The length of the shortest record. */
     int smallest;
     private boolean hasStatus;
+    /** What {@link #leavesErrors} says. */
+    private boolean leavesErrors;
     /** See {@link #stopsDespiteStatus}. */
     private int rmFileErrors;
     /** What {@link #asGnuCobol} says. */
@@ -2604,12 +2606,13 @@ class CobolFile {
         return input != null || output != null || both != null || isMissing || isUncreated;
     }
 
-    /** Opens it with one of the others, and gives whether it is open then. An error does not end the program. */
-    final boolean tryOpen(Runnable open) {
-        boolean had = hasStatus;
-        hasStatus = true;
-        open.run();
-        hasStatus = had;
+    /** For SORT, which looks at the status itself: whether an error of what is done next does not end the program. */
+    final void leavesErrors(boolean leaves) {
+        leavesErrors = leaves;
+    }
+
+    /** Whether what was done last had no error. */
+    final boolean isGood() {
         return status.startsWith("0");
     }
 
@@ -2657,6 +2660,10 @@ class CobolFile {
         String number = content.substring(name.length(), at);
         boolean isKnown = number.equals("1") || content.startsWith(name + "2\n" + "\0".repeat(7));
         return !number.isEmpty() && !isKnown && at < content.length() && content.charAt(at) == '\n';
+    }
+
+    final String name() {
+        return name;
     }
 
     private void open(boolean isNew, Opener opener) {
@@ -6340,22 +6347,25 @@ class CobolFile {
                 }
             }
             boolean stops = rmFileErrors == 1 && result.charAt(0) > '2' || rmFileErrors == 2 && result.charAt(0) >= '2';
-            if ((!hasStatus || stops) && declared == null && !isLeft) {
+            if ((!hasStatus || stops) && declared == null && !isLeft && !leavesErrors) {
                 fail(what);
             }
         }
         return isGood;
     }
 
-    /** For what does not go on after an error, whether the program looks at the status or not. */
-    final void check(String what) {
-        if (!status.startsWith("0")) {
-            fail(what);
+    /** For SORT, which does not go on after an error, whether the program looks at the status or not. */
+    final void checkForSort(String what) {
+        if (!isGood()) {
+            throw new IllegalStateException(what + " " + name + " for SORT failed with the status " + statusShown());
         }
     }
 
     final void fail(String what) {
-        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(BROKEN_INDEX) ? "9/041" : status.equals(FILE_LOCKED) ? "9/065"
-                : status.equals(RECORD_LOCKED) ? "9/068" : status.equals(DISK_FULL) ? "9/007" : status));
+        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + statusShown());
+    }
+
+    private String statusShown() {
+        return status.equals(BROKEN_PIPE) ? "9/042" : status.equals(BROKEN_INDEX) ? "9/041" : status.equals(FILE_LOCKED) ? "9/065" : status.equals(RECORD_LOCKED) ? "9/068" : status.equals(DISK_FULL) ? "9/007" : status;
     }
 }

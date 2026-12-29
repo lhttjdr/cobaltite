@@ -330,8 +330,15 @@ impl Lowerer<'_> {
         self.starts_program(division);
         self.connects_at_start(division);
         self.contents(division, None);
-        self.blocks[self.current].end = End::Leave { or: None, given: None };
+        self.leave_at_end();
         self.lower_reports();
+    }
+
+    /// Control which comes to the end of the statements goes back, as by an implicit EXIT PROGRAM (HRLHLHCPRO01U958).
+    pub fn leave_at_end(&mut self) {
+        let at = crate::syntax::end_of_statements(&self.program.node);
+        let block = &mut self.blocks[self.current];
+        (block.end, block.end_position) = (End::Leave { or: None, given: None }, at);
     }
 
     /// The sentences, paragraphs and sections which are in a node. All are in

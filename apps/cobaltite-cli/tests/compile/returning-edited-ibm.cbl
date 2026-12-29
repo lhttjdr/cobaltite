@@ -1,0 +1,38 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EDITED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G VALUE '1   xy z'.
+          02 T PIC XXBX OCCURS 2.
+       01 GX REDEFINES G.
+          02 I PIC 9.
+          02 FILLER PIC X(7).
+       01 R PIC ZZ9.
+       PROCEDURE DIVISION.
+           CALL 'EDITS' RETURNING T(I).
+           DISPLAY G '|'.
+           CALL 'EDITN' RETURNING R.
+           DISPLAY 'NOT HERE'.
+           STOP RUN.
+       END PROGRAM EDITED.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EDITS.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC XXBX.
+       PROCEDURE DIVISION RETURNING L.
+           MOVE '2bc' TO L.
+           GOBACK.
+       END PROGRAM EDITS.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EDITN.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC ZZ9.
+       01 LX REDEFINES L PIC XXX.
+       PROCEDURE DIVISION RETURNING L.
+           MOVE 'abc' TO LX.
+           GOBACK.
+       END PROGRAM EDITN.
