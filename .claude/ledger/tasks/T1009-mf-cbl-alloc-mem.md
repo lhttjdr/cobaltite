@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1009-alloc-mem
 branch: t1009-alloc-mem
 depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
-progress: 75
+progress: 90
 batch: 297
 actual_min: 70
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-29 23:51
+updated: 2026-12-30 01:19
 ---
 
 ## Brief
@@ -45,6 +45,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:39 runtime-engineer: design corrected for review 5, docs only, nothing compiled. Page: accessor of Java, numbers BY VALUE, item after RETURNING, copies BY CONTENT, one order of read and write. Rows 110, 127, 130, 131, 134, 135 changed, 138 to 148 new. Diff of the design: `~/.cobaltite/patches/batch297/t1009/design-review6.patch`. For who writes the code: "For the implementer" below.
 - 2026-12-29 23:46 runtime-engineer: design corrected for review 6, docs only. Who makes the third check (table), copies BY CONTENT in Java, row 146; the sentences about existing code read again at their places. Found by that: answers of `[[calls]]`, known only in the run, must keep the check also for a literal (row 150); the byte of the end belongs to what the accessor gives; UCA077 before UCA076; limits of LINKAGE in Java. Rows 149, 150 new. `design-review7.patch`.
 - 2026-12-29 23:51 runtime-engineer: design corrected for review 7, docs only. Undefined bytes in 137, 139, 147, 149, 150 come from UCA052 or UCA059, which Java makes too; 131 and 132 need STICKY-LINKAGE in the suite (a suite is a called program in Java); 139 was not possible in any way (`cobaltite test` takes no --input). End of a name as the code has it, rows 151, 152. `design-review8.patch`.
+- 2026-12-30 01:19 implementer (loop 2), since 00:43: first compile check clean. First run of the rows: run and compiled 10 of 265 cases different, Java 160; corrected in the code: what gets a value (`SET` of a pointer, `ALLOCATE`, `ACCEPT`) need not be known before and is known after; `INITIALIZE` leaves unknown `FILLER` unknown (run, compiled); Java: counter of `PERFORM TIMES`, copies among the numbers BY VALUE, a pointer given back by a program whose parameter is a `Cobol.Area`, `CobolLibrary` also for programs with files and for unit tests. Wrong cases corrected: MLM-007, 008, 012, 021, 025, 047, 081, 137, 164, 165. Tests added: MLM-075, 119, 134, 135, 136 named, the guide example HELD, EMPTIED. progress 90; the tests of tests-for.py run now.
 
 ## Time
 

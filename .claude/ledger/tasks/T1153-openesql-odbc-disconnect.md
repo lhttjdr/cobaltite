@@ -2,7 +2,7 @@
 id: T1153
 title: OpenESQL through ODBC: DISCONNECT is refused though the vendor's examples end with it
 short: ODBC：DISCONNECT 被拒
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-odbc298
 branch: odbc298
 depends: [T0913]
 claims: []
-progress: 70
+progress: 100
 batch: 298
 ---
 
@@ -26,13 +26,20 @@ Found by studies/T0739.md, section 8. Check which forms (CURRENT, ALL, a name) t
 - 2026-12-30 PM: option (b): the evidence of USQ058 is searched again with the five VC 12.0 examples; `commit` as a possible value, still refused by default; touches CONNECT RESET and USQ055.
 
 - 2026-12-30 01:04 procobol-engineer: code, 8 tests, table and docs written; first run in the pool.
+- 2026-12-30 01:19 procobol-engineer: 06cf0fd95. With PostgreSQL 80 odbc tests green; Java sql 495/495; no warnings; precheck red only by faults of the base (below).
 
 ## Time
-- 2026-12-30 01:03 → (open) procobol-engineer
+- 2026-12-30 01:03 → 01:19 procobol-engineer
 
 ## Result
+- 06cf0fd95 on odbc298. DISCONNECT through ODBC with a name, a host variable, ALL, CURRENT, no operand; FETCH, CLOSE, GET NEXT RESULT SET go by the connection of the cursor. USQ055, USQ058 texts.
+- Affected: programs which stopped at DISCONNECT go on, or stop with USQ058 (open changes) or USQ130 (a later statement without a connection). After CONNECT RESET of the current connection, FETCH/CLOSE/GET NEXT RESULT SET of a cursor at another one run. CONNECT RESET with ANSI92ENTRY and AUTOCOMMIT: FETCH is -19519, not a stop.
+- Rows of the passed design changed while coding: ODD-023 (cannot be reached: SET AUTOCOMMIT is refused through ODBC); ODD-021, 022, 024 (a host variable is NULL only by its indicator). ODD-009, 012, 022: "nothing closed before the refusal" is seen only in the code.
 
 ## Notes for others
+- Red on odbc298 from its base: design_cases PHV-405, PHV-407 twice (T0913); unspecified: UAR020 is asked for nowhere (T1133).
+- By reading, not tested: SET CONNECTION and CONNECT with `:H:I` may say "is not one of the statement".
+- Labels of ODC-026 and ODC-059 in openesql-describe-cursor.tsv (T0739) corrected to (VCM 12.0 en).
 
 ## Review 1 (RETURN)
 

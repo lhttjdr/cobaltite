@@ -2,7 +2,7 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -352,3 +352,17 @@ T1017 design-after-code-review.diff: **RETURN**, 3 points and 3 missing rows. Re
 **EVALUATE: right.** HRLHLHPDF60E names IF, PERFORM, EVALUATE and SEARCH; subject and object both run with .296. Add a row for the opposite: `IF F(ADDRESS OF QA) = 1` passes the address on, so QD has the words `the address of QA`.
 **`OB::M(...)`: yes, a row is needed**, lint and graph, as the sources without INVOKE have no other reason: `MOVE OB::"go"(QA) TO W` gives QD the words (`the method "go"`); `CUSTOM-ATTRIBUTE IS X(...)` alone in a data entry gives none.
 **Right:** `INVOKE A AS C`, FREEMAIN, EXEC SQL (LKP-169, 170), LKP-039, LKP-171 and 172 as far as they go, T1161 on its own.
+
+## Review 14 (RETURN)
+
+T1017 code review 4: **RETURN**, 3 confirmed defects, 1 red test, 1 docs point. By reading, plus trees and `check` with main's `target/debug/cobaltite` (not the new build). Tree: /home/demo/Workspaces/koopa-rs-t1017-on-296.
+1. **`INVOKE A` / `AS C "m"` on two lines: A is not given away, silently** (crates/cobaltite-semantics/src/given.rs, `sent_to`). It drops only blank tokens. In a numbered source the tree has `001500` between A and AS, and a comment line between them is a token too, so the next "word" is not AS. D then has no words in lint and no `linkage-memory` in the graph. Use `counts` of syntax.rs. Add a lint and a graph row with a numbered line and a comment line.
+2. **Second answer to the same question, and that one is wrong** (uses.rs:1303 and 1344, `keyword_after` :1443; older, missed before). It looks only at the very next child, which is the space, so its AS branch (`=> Any`, "setValue sets it") is not reached. Tried: `INVOKE A AS C "setValue" USING V DISPLAY A` gives `A is used, but never given a value [DAT003]`, which is false. Both places need one function; add a row for A itself.
+3. **Desktop application in zh and ja: remarks with the new words lose their translation** (apps/cobaltite-gui/src/i18n/zh.ts and ja.ts, from :434; missed before). The patterns for DAT001 to DAT003 end with `$`, so a text with `, unless it is reached through …` matches none, and `backendText` returns it in English. Neither the design nor a row names this place.
+4. **Red test of T1017's own, not in your list of known ones** (missed before): `options::dump::options_do_what_they_did` (t1017-precheck.log), 8 options. The first is `mf (none) checks_part_ends`, then `SSRANGE`. That setting came with 78df6b241 (join297: t1017), without `crates/cobaltite-rules/tests/options_dump/hashes.tsv`. Read the dump of the 8, then write the hashes.
+5. **Docs say too much** (docs/ai/graph-export/README.md, `linkage-memory`, en, zh, ja): storage is given away "by `ADDRESS OF` an item, unless the address is only compared". `SET ADDRESS OF L TO P`, GETMAIN and FREEMAIN give nothing away either (LKP-157, 168, 177). Add "or L gets or loses its address".
+**Review 3:** points 1, 2, 4 and 5 are answered; point 3 only for a statement on one line (1 above).
+**SD to GD:** confirmed. Input, expected result and pages of LKP-165 and 166 equal the passed design but for that name, and both tests use GD. LKP-167 to 181 are unchanged in those columns.
+**No fault found:** `can_name` gives the same as `Linker::find` (container, COMMON, `is_seen_inside`, itself, none for LINK and XCTL; `NAME@unit` and `~n` ids too). `gives_storage_around_items` is the old question under a new name: all Micro Focus versions, no other dialect, SSRANGE rightly not asked. EXEC SQL, compared addresses, arguments in conditions and CUSTOM-ATTRIBUTE are right, with controls. given_away 22/22, graph_cases 22/22, graph 87/87. The guide unused-values.md agrees in the three languages, and its example is tested.
+**Not judged:** the four run cases (LKP-076, 085, 087, 098) and their changes in interp, ir, java and llvm, which are not in code.patch. Precheck is also red in design_cases (calls.tsv), unspecified (UAR020) and three_ways `programs_of_the_case_tables` (NUM rows), by the lines shown not T1017's; 37 changed run results are untold, not attributed here.
+For cases.md: "A word looked for beside a node: with a line number, a comment line and a line break between" and "A remark gets new words: do the patterns of the desktop application (zh, ja) still match?"

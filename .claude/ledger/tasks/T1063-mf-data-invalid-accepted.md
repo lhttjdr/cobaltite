@@ -41,6 +41,8 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   - Found: PROCEDURE DIVISION USING K with K a CONSTANT of Working-Storage runs today and changes K (DAT-628); refused by rxe1765796229471 (the argument is moved to it).
   - PROCEDURE DIVISION RETURNING K is refused as the PM decided; no page says that the header sets K. One of Working-Storage is refused already.
   - Compiled was not tried, as in round 1.
+  - PM decisions after round 2, commit 3653324e8: PROCEDURE DIVISION RETURNING K in LINKAGE runs (Known limits, DAT-625); UDT073 also for EXEC CICS which sets the address (DAT-629).
+  - After review 2, commit ca9820cec: ENTRY USING K of Working-Storage refused (DAT-630; ENTRY USING is refused as not supported today in every way); MOVE TO V(2) refused (DAT-631).
 
 ## Time
 - 2026-12-29 11:46 → 12:23 runtime-engineer (37 min), code only
@@ -50,7 +52,7 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
 
 ## Result
 
-Design: design/data-descriptions.md in t1063-slice1 (e683d5efc).
+Design: design/data-descriptions.md in t1063-slice1 (ca9820cec).
 
 ## Notes for others
 
