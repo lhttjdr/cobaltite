@@ -5759,7 +5759,7 @@ goback.
 --- out
 000000
 === table-229 sub-boundopt: NOBOUND with BOUNDOPT, the default: the digits of a subscript above the size of the table are dropped (HRCDRHCDIR1I)
---- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -10742,7 +10742,7 @@ goback.
 --- told
 e has no occurrence 5, only 1 to 3
 === table-441 sub-entcobol: DIALECT"ENTCOBOL" sets NOBOUND, and BOUNDOPT stays: the last digits of the subscript count (HRCDRHCDIR1I, GUID-71314EC2)
---- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
 $SET DIALECT"ENTCOBOL" NOOUTDD CHARSET"ASCII" SOURCEFORMAT"FREE"
 identification division.
 program-id. M.

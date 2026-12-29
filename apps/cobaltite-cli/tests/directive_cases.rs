@@ -223,9 +223,12 @@ fn directive_cases() {
                 if case.java == "stops" {
                     // Not one which does not compile or does not start.
                     let is_stopped = ran.status.code() == Some(3) && !ran.stderr.is_empty() && java.join("M.class").exists();
-                    return (!is_stopped).then(|| format!("{}\njava does not stop: {}", case.title, shown(&ran)));
+                    if !is_stopped {
+                        wrong.push(format!("java does not stop: {}", shown(&ran)));
+                    }
+                } else {
+                    wrong.extend(differs(case, case.told_java.as_ref().or(case.told.as_ref()), &ran, &java).map(|d| format!("java: {d}")));
                 }
-                wrong.extend(differs(case, case.told_java.as_ref().or(case.told.as_ref()), &ran, &java).map(|d| format!("java: {d}")));
             }
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))

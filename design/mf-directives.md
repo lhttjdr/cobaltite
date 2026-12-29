@@ -62,7 +62,7 @@ Each directive which changes what a program does, with each of its values: what 
 
 - What a page gives a result for and is refused here is a `defect` in the table: `FP-ROUNDING` with a floating-point receiver or sender (HRCDRHCDIR8R), `DE-EDIT` (HRCDRHCDIR2K), `NATIVE"EBCDIC"` alone, `ODOOSVS` and `IDENTIFIERLEN"30"`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` and `REMAINDER` behind the first statement, and a mixed `RETRYLOCK`.
 - `RETURN-CODE` has 4 bytes without `RTNCODE-SIZE`, as with `NOP64`. `P64` is not the default here on any system.
-- The rows with the state `defect` are what differs from the page. Those with `yes` for `run` are wrong only in Java: `OLDNEXTSENTENCE` has no effect there.
+- The rows with the state `defect` are what differs from the page.
 - `BINLIT"NUMERIC"`, the default (GUID-9B910ADC, VC 11.0 ja), `ACUSYNC` (GUID-363C40C7, VC 11.0 ja) and `CURRENT-DATE` as `DDMMYY` or, by default, `MMDDYY` (HRCDRHCDIR2C, VC 11.0 ja): the page gives the result, and it is refused here, so `defect`.
 - The message of a division by zero does not have the error number 048 of `CHECKDIV`, and that of a record used before `OPEN` with `HOSTFD` names both numbers of its page, 203 and 114.
 - Java stops with words of its own at a division by zero, at a subscript outside its table and at a reference modification outside its item (`told-java` in the cases); the place and the status are the same.
