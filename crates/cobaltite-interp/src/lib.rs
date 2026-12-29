@@ -231,24 +231,14 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         // [MF] A format of indexed files of the file handler configuration file which is not done here: a run with a
         // statement which opens such a file is refused before anything runs (HRFLRHEXFH15; `cobaltite_runtime::handler`).
         // Of several, that with the first name, as compiled programs tell (`cbl_start` of cobaltite-native).
-        // An EXTERNAL file which one program opens is opened for each program which describes it, and is refused if
-        // one of them does not have IDXFORMAT: no page tells which program's directive it is opened with (HRCDRHCDIR3N,
-        // HRLHLHPDF409). It has the name of the first program which describes it, as compiled programs have it.
         let handler = cobaltite_runtime::handler::current();
-        let all = || programs.iter().flat_map(|p| p.files.iter().map(move |f| (p, f)));
-        let same = |p: &Program, f: &cobaltite_ir::File, g: &cobaltite_ir::File| match (&f.external, &g.external) {
-            (Some(a), Some(b)) => if p.rules.external_files_have_case { a == b } else { a.eq_ignore_ascii_case(b) },
-            _ => false,
-        };
-        let is_opened = |f: &cobaltite_ir::File| f.keyed.as_ref().is_some_and(|k| k.is_opened);
-        let refused = all()
-            .filter_map(|(p, f)| {
-                let k = f.keyed.as_ref().filter(|k| !k.keys.is_empty())?;
-                if !is_opened(f) && !all().any(|(_, g)| same(p, f, g) && is_opened(g)) {
-                    return None;
-                }
-                let first = all().find(|(_, g)| g.outer.is_none() && same(p, f, g)).map(|(_, g)| g).unwrap_or(f);
-                handler.refused_open(&first.name, k.index_format.is_some()).map(|text| (first.name.clone(), text))
+        let (all, parents): (Vec<_>, Vec<_>) = programs.iter().map(|p| (p, p.parent)).unzip();
+        let refused = cobaltite_ir::handled_files(&all, &parents)
+            .into_iter()
+            .filter_map(|f| {
+                let (name, policy) = (&programs[f.program].files[f.file].name, &programs[f.program].unspecified);
+                let key_check = || handler.refused_key_check(name, f.key_check, policy);
+                handler.refused_open(name, f.directive, policy).or_else(key_check).map(|text| (name.clone(), text))
             })
             .min();
         if let Some((_, text)) = refused {
@@ -390,6 +380,9 @@ impl Machine<'_> {
         let result = result.and_then(|code| self.opentp1_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         // Also after a failure, so that they have what was written before it.
+        if result.is_err() {
+            self.tell_lost_text();
+        }
         let closed = self.close_all().and(self.close_servers());
         cobaltite_runtime::keyed::forget_unsaved();
         let code = result?;
@@ -1530,7 +1523,9 @@ impl<'a> Machine<'a> {
             _ => None,
         };
         if let Some(range) = &gives_to {
-            self.unknown.knows(range.clone());
+            self.defines(range);
+        } else if let Some(at) = self.returned_at.clone() {
+            self.undefined.defines(at);
         }
         match left.returning {
             // The bytes of the system area, as the item is described as what is given.
@@ -1621,7 +1616,10 @@ impl<'a> Machine<'a> {
             // [MF] STICKY-LINKAGE"2": in the initial state links are NULL again (HRCDRHCDIR6S).
             self.kept_copies.retain(|&(program, _)| program != id);
             self.close_files(id)?;
-            self.forget(base..base + self.programs[id].memory.len());
+            let own = base..base + self.programs[id].memory.len();
+            // What the next CALL finds there is as at first: nothing of it is undefined.
+            self.undefined.defines(own.clone());
+            self.forget(own);
         }
         for i in 0..self.programs.len() {
             if self.programs[i].parent == Some(id) {
@@ -1794,7 +1792,8 @@ impl<'a> Machine<'a> {
         self.check_hostfd_operation(operation, position)?;
         if !self.undefined.is_empty() {
             if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.check_all(&undefined::forgetting_uses(operation))?;
+                self.check_all(&undefined::forgetting_uses(&self.programs[self.current.program], operation))?;
+                self.check_all(&undefined::number_uses(&self.programs[self.current.program], operation))?;
                 self.forget_changed(operation);
             } else {
                 let program = &self.programs[self.current.program];
@@ -1949,10 +1948,13 @@ impl<'a> Machine<'a> {
                     self.put_result(remainder, rest, false, *checked, *unchecked)?;
                 }
             }
-            Operation::Display { items, newline, to_errors } => {
+            Operation::Display { items, newline, to_errors, file } => {
                 let mut text = Vec::new();
                 for i in items {
                     text.extend(self.displayed(i)?);
+                }
+                if let Some((id, width)) = *file {
+                    return self.display_in_file(id, &text, *newline, width);
                 }
                 let mut text = statements::written(&text);
                 if *newline {
@@ -2022,7 +2024,12 @@ impl<'a> Machine<'a> {
                 self.current_program().altered.insert(*paragraph, *to);
             }
             Operation::Close { file, how } => self.close(*file, *how)?,
-            Operation::Read { file, by, handled, lock } => self.read(*file, *by, *handled, *lock)?,
+            Operation::Read { file, by, handled, lock, is_named } => {
+                if !is_named && matches!(by, cobaltite_ir::Reading::Key(_)) {
+                    self.file(*file).by_unnamed_key();
+                }
+                self.read(*file, *by, *handled, *lock)?
+            }
             Operation::Write { file, record, advance, before, handled } => {
                 self.write(*file, record, advance.as_ref(), *before, *handled)?;
             }
@@ -2055,7 +2062,10 @@ impl<'a> Machine<'a> {
             }
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,
-            Operation::Start { file, key, length, relation, handled } => {
+            Operation::Start { file, key, length, relation, handled, is_named } => {
+                if !is_named {
+                    self.file(*file).by_unnamed_key();
+                }
                 self.start_reading(*file, *key, *length, *relation, *handled)?;
             }
             Operation::SortBegin { file, after } => self.sort_begin(*file, *after)?,
@@ -2219,8 +2229,11 @@ impl<'a> Machine<'a> {
                 self.raise(Exception::Unknown("a number which was too large, without ON SIZE ERROR"));
             }
         }
-        self.defines(&range);
-        let fits = statements::store_result(&to.kind, &mut self.memory[range], number, rounded, checked, unchecked)?;
+        let fits = statements::store_result(&to.kind, &mut self.memory[range.clone()], number, rounded, checked, unchecked)?;
+        // An item which has what it had is as undefined as it was.
+        if fits || !statements::keeps_value(&to.kind, checked, unchecked) {
+            self.defines(&range);
+        }
         if !fits {
             self.raise(Exception::SizeError);
             self.outcome = Outcome::Failed;

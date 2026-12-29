@@ -2125,6 +2125,30 @@ Not settled. The ids of the graph take each phrase for its own parameter alone (
 - The example of phrases which hold on is a procedure division header (the same page).
 - Searched: all HTML pages of `reference/micro-focus`. The examples with a REFERENCE or OUTPUT parameter in such parentheses beside others, `(x as binary-long, output y as binary-long)` and `(x as binary-long, reference y as binary-long, output z as binary-long)` (GUID-B48C9F31), write the phrase each time. The web was not searched.
 
+## Micro Focus: when INSPECT with TALLYING and REPLACING evaluates its subscripts
+
+Question: in `INSPECT T(I) TALLYING I FOR ALL "A" REPLACING ALL "A" BY "x"`, which element is replaced, that of the old or of the new I?
+
+Not settled. Two sentences of the general rules, both for this form, do not agree when a counter is a subscript of the second part:
+
+- "Subscripts … are evaluated once, at the start of the statement": the old one.
+- The statement is executed "as two successive INSPECT statements", the first with TALLYING and the second with REPLACING: the new one.
+- Searched, and both sentences are in each of them: the page of INSPECT (HRLHLHPDF90C, before that `lrpdf9.htm` and `lhpdf90c.htm`) of Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WP1, Server Express 1.0 to 5.1, Enterprise Developer 2.1 in English, Visual COBOL 5.0 to 11.0 in Japanese, and 11.0 and 12.0 in English. No example has a counter as a subscript. The web was not searched.
+
+The section "Syntax rules for format 4" of the same page (`CONVERTING`: equal lengths, the size of a figurative constant, no character twice) is in the editions up to 6.0 and in none from 7.0 on.
+
+## UNSTRING without DELIMITED BY into a number which is not DISPLAY
+
+Question: how many characters does `UNSTRING S INTO N` take for `N PIC 9(5) COMP-3`: 3, its bytes, or 5, its digits?
+
+Not settled for Micro Focus.
+
+- "If the DELIMITED BY phrase is not specified, the number of characters examined is equal to the size of the current receiving area", one less with a separate sign (HRLHLHPDFC0B).
+- The same page has two rules for the receiver: "must be described as USAGE IS DISPLAY", and in the box MF "can have any USAGE that defines a numeric data item as long as the data results in a valid MOVE operation". Neither tells the size of such an item.
+- Editions read, with the same sentences: Object COBOL 4.1 and 4.2, COBOL for UNIX 5.0, Mainframe Express 2.5 and 3.0, Net Express 3.0 to 5.1, Server Express 1.0 to 5.1, Reuze 6.0D, Enterprise Developer 2.1 (English), 2.1 to 11.0 (Japanese), Visual COBOL 11.0 and 12.0 (English).
+- Examples: every `UNSTRING` in the manuals and samples of `reference/`. Without `DELIMITED BY` there is one, of ACUCOBOL-GT 9.2.5, into alphanumeric items.
+- Web, through a browser, 6 queries in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of UNSTRING of Micro Focus, IBM, Hitachi and tutorials, none with such an item in its result. Google, Bing and DuckDuckGo showed no results. Stack Overflow, one query: nothing on it.
+
 <a id="rm-cobol-file-formats"></a>
 
 ## RM/COBOL: the format of its data files
@@ -2138,6 +2162,7 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - liant.com (web.archive.org): FAQ datafiles and fileversions, Conversion Guide, guide 7.0 for Windows, rmcobv7.pdf, newsletters of 1996 and 1999 (searched by words): no layout; all rights reserved, cited only. rminfo.pdf and q498_news.pdf could not be fetched.
 - Tek-Tips (web.archive.org, as the live site has a browser check): 791856 and 898701 (Tom Morrison of Liant: 4-byte length before and after a variable record), 1829121 (header, dump); terms not known, cited only. 30395 and 630417 are not archived.
 - comp.lang.cobol: d71wioRLM_w, v9uGyYCMvvA, 8qAhy2lHaUk, 2jFZDjNuo_k: "proprietary" (Liant, 1996); `RMKF` is also of Fujitsu. Cited only.
+- **The mark `RMKF` at offset 6** of an indexed file: the layout of wotsit.org (S. Williamson, May 1996) and the hexadecimal dump in Tek-Tips 1829121 agree. It is used here only to refuse such a file with `IDXFORMAT"21"`. Whether indexed versions 3 and 4 have it is not known, and files of Fujitsu are said to have the same mark.
 - janes.demon.co.uk, rm-decode (1998): GPL-2, source not read and not stored.
 - archive.org, titles only: a user's guide of RM/COBOL-85 5.24 and three books; not opened. bitsavers index: nothing of RM/COBOL.
 - WebSearch, about 19 queries in English and Japanese: the hits above. Yahoo! JAPAN, one query: GUID-54FA2946. Bing through a browser, 8 queries (one Chinese, one Japanese): nothing of use.

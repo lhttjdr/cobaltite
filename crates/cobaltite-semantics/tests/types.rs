@@ -270,13 +270,111 @@ fn characters() {
     check("INSPECT X CONVERTING 'AB' TO 'C'.", &["'AB' and 'C' have to be of the same length, not 2 and 1"]);
     check("INSPECT X REPLACING ALL 'AB' BY SPACES.", &[]);
     check("INSPECT X TALLYING X FOR ALL '1'.", &["X is alphanumeric, so it cannot be used in arithmetic"]);
-    check("STRING N X DELIMITED BY SIZE 'A' DELIMITED BY X INTO G WITH POINTER B.", &[]);
-    check("STRING X P DELIMITED BY SIZE INTO G.", &["~P is packed decimal, which not all compilers can use in STRING"]);
-    check("STRING X DELIMITED BY SIZE INTO G POINTER X.", &["X is alphanumeric, but has to be an integer"]);
-    check("STRING PT DELIMITED BY SIZE INTO G.", &["PT is a pointer, so it cannot be used in STRING"]);
+    check("STRING N X DELIMITED BY SIZE 'A' DELIMITED BY X INTO G1 WITH POINTER B.", &[]);
+    check("STRING X P DELIMITED BY SIZE INTO G1.", &["~P is packed decimal, which not all compilers can use in STRING"]);
+    check("STRING X DELIMITED BY SIZE INTO G1 POINTER X.", &["X is alphanumeric, but has to be an integer"]);
+    check("STRING PT DELIMITED BY SIZE INTO G1.", &["PT is a pointer, so it cannot be used in STRING"]);
     // Only the first after COUNT is the counter.
     check("UNSTRING X DELIMITED BY ',' INTO G1 DELIMITER IN A COUNT IN N X T(1) POINTER B.", &[]);
     check("UNSTRING X DELIMITED BY ',' INTO G1 COUNT IN X T(1) POINTER B.", &["X is alphanumeric, but has to be an integer"]);
+}
+
+/// [MF] The target of STRING is an elementary item (HRLHLHPDFC07), so not a group, but a part of one is; other dialects take a
+/// group.
+#[test]
+fn string_into_a_group_hrlhlhpdfc07() {
+    let group = "G is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)";
+    check("STRING X DELIMITED BY SIZE INTO G.", &[group]);
+    check("STRING X DELIMITED BY SIZE INTO G(1:3).", &[]);
+    check("STRING X DELIMITED BY SIZE INTO T(2).", &[]);
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        assert_eq!(found_with(ITEMS, "STRING X DELIMITED BY SIZE INTO G.", Options::of(dialect)), [""; 0], "{dialect:?}");
+    }
+}
+
+/// [MF] The POINTER holds 1 more than the size of the target of STRING (HRLHLHPDFC07), or of what UNSTRING takes apart
+/// (HRLHLHPDFC0B). A binary item which is not cut to its picture has what its bytes hold.
+#[test]
+fn pointers_which_are_too_small_hrlhlhpdfc07_hrlhlhpdfc0b() {
+    let data = |size: u32, pointer: &str| format!("01 R PIC X({size}).\n01 A PIC XX.\n01 K PIC {pointer}.\n01 G.\n 05 V PIC X OCCURS 1 TO 200 DEPENDING ON K.");
+    let string = "STRING A DELIMITED BY SIZE INTO R POINTER K.";
+    let unstring = "UNSTRING R DELIMITED BY ',' INTO A POINTER K.";
+    for (size, pointer, fits) in [
+        (8, "9", true), (9, "9", false), (98, "99", true), (99, "99", false), (99, "S99 COMP-3", false), (99, "9 COMP", false), (254, "9 COMP-5", true),
+        (255, "9 COMP-5", false), (126, "S9 COMP-5", true), (127, "S9 COMP-5", false), (254, "X COMP-X", true), (255, "X COMP-X", false),
+    ] {
+        let one = |statement: &str, page: &str| {
+            let text = format!("K cannot hold {}, 1 more than the size of R, as the POINTER of {statement} has to ({page})", size + 1);
+            if fits { Vec::new() } else { vec![text] }
+        };
+        assert_eq!(found(&data(size, pointer), string), one("STRING", "HRLHLHPDFC07"), "{size} {pointer}");
+        assert_eq!(found(&data(size, pointer), unstring), one("UNSTRING", "HRLHLHPDFC0B"), "{size} {pointer}");
+    }
+    // Of a part only its own size counts, if it is written; that of a group with OCCURS DEPENDING ON is not always the same.
+    assert_eq!(found(&data(20, "9"), "UNSTRING R(3:8) DELIMITED BY ',' INTO A POINTER K."), [""; 0]);
+    assert_eq!(found(&data(20, "9"), "UNSTRING R(3:9) DELIMITED BY ',' INTO A POINTER K.").len(), 1);
+    assert_eq!(found(&data(20, "9"), "UNSTRING R(K:) DELIMITED BY ',' INTO A POINTER K."), [""; 0]);
+    assert_eq!(found(&data(20, "9"), "UNSTRING G DELIMITED BY ',' INTO A POINTER K."), [""; 0]);
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        assert_eq!(found_with(&data(20, "9"), &format!("{string} {unstring}"), Options::of(dialect)), [""; 0], "{dialect:?}");
+    }
+}
+
+/// [MF] "The DELIMITER IN phrase and the COUNT IN phrase can be specified only if the DELIMITED BY phrase is specified"
+/// (HRLHLHPDFC0B).
+#[test]
+fn unstring_without_delimited_by_hrlhlhpdfc0b() {
+    let needs = |word: &str, item: &str| format!("{word} IN {item} is in an UNSTRING without DELIMITED BY, which it needs (HRLHLHPDFC0B)");
+    assert_eq!(found(ITEMS, "UNSTRING X INTO G1 COUNT IN N."), [needs("COUNT", "N")]);
+    assert_eq!(found(ITEMS, "UNSTRING X INTO G1 DELIMITER IN A COUNT N T(1)."), [needs("DELIMITER", "A"), needs("COUNT", "N")]);
+    check("UNSTRING X INTO G1 T(1) POINTER B TALLYING IN N.", &[]);
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        assert_eq!(found_with(ITEMS, "UNSTRING X INTO G1 COUNT IN N.", Options::of(dialect)), [""; 0], "{dialect:?}");
+    }
+}
+
+/// [MF] The argument of REVERSE, UPPER-CASE, LOWER-CASE and TRIM is of letters or other characters, not a number.
+#[test]
+fn functions_of_characters_with_numbers_hrlhlhpdf71a_hrlhlhpdf71h_hrlhlhpdf70s_guid_9de0bf67() {
+    for (name, page) in [("REVERSE", "HRLHLHPDF71A"), ("UPPER-CASE", "HRLHLHPDF71H"), ("LOWER-CASE", "HRLHLHPDF70S"), ("TRIM", "GUID-9DE0BF67")] {
+        for argument in ["N", "B", "P", "F", "123", "N + 1", "FUNCTION LENGTH(X)", "FUNCTION MAX(N 5)"] {
+            let text = format!("{argument} is a number, but the argument of {name} has to be of letters or other characters ({page})");
+            assert_eq!(found(ITEMS, &format!("DISPLAY FUNCTION {name}({argument}).")), [text]);
+        }
+        for argument in ["X", "A", "G", "NE", "N(1:2)", "T(2)", "'12'", "FUNCTION TRIM(X)", "FUNCTION MAX(X A)"] {
+            assert_eq!(found(ITEMS, &format!("DISPLAY FUNCTION {name}({argument}).")), [""; 0], "{name} {argument}");
+        }
+        for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+            assert_eq!(found_with(ITEMS, &format!("DISPLAY FUNCTION {name}(N)."), Options::of(dialect)), [""; 0], "{dialect:?} {name}");
+        }
+    }
+}
+
+/// [MF] A function of the user which has the name of one of these takes a number: the rule is that of the intrinsic function
+/// (HRLHLHPDF71A, GUID-9DE0BF67).
+#[test]
+fn functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67() {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let numbers = |source: &str| {
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        m.programs.iter().flat_map(|p| &p.issues).filter(|i| i.id == ids::STRING_ARGUMENT).count()
+    };
+    for name in ["TRIM", "REVERSE"] {
+        let program = |repository: &str| format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n{repository}DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9(3).\n\
+             PROCEDURE DIVISION.\nDISPLAY FUNCTION {name}(N).\nGOBACK.\nEND PROGRAM T.\n"
+        );
+        let function = format!(
+            "IDENTIFICATION DIVISION.\nFUNCTION-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC 9(3).\n01 R PIC 9(3).\n\
+             PROCEDURE DIVISION USING A RETURNING R.\nMOVE A TO R.\nGOBACK.\nEND FUNCTION {name}.\n"
+        );
+        assert_eq!(numbers(&program("")), 1, "{name}");
+        assert_eq!(numbers(&program(&format!("REPOSITORY.\nFUNCTION {name} INTRINSIC.\n"))), 1, "{name}");
+        assert_eq!(numbers(&program(&format!("REPOSITORY.\nFUNCTION {name}.\n"))), 0, "{name}");
+        assert_eq!(numbers(&(function + &program(""))), 0, "{name}");
+    }
 }
 
 #[test]

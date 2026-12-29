@@ -223,6 +223,7 @@ fn put_text(kind: &Kind, to: &mut [u8], text: &[u16], national: bool, name: &str
         _ if !text.is_empty() && national => Source::National(text),
         _ if !text.is_empty() => Source::Text(text),
         Kind::Number(_) => Source::Figurative(&Figurative::Zero),
+        k if k.numeric_editing().is_some() => Source::Figurative(&Figurative::Zero),
         _ => Source::Figurative(&Figurative::Space),
     };
     move_to(kind, to, source).map_err(|_| Wrong::Text(format!("{name} cannot get {:?}, which is not a number", String::from_utf8_lossy(text))))

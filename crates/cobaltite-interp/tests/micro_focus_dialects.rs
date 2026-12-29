@@ -240,7 +240,10 @@ fn mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc() {
             assert_eq!(shown(lowered(&fixed("", data, run_it), syntax, &[&set, "NOOUTDD"])), "EBC042\n", "{syntax} {dialect}");
             assert_eq!(shown(lowered(&fixed("NOOUTDD", data, run_it), syntax, &[&set])), "EBC042\n", "{syntax} {dialect}");
             assert_eq!(shown(at(&fixed(&format!("{set} DIALECT\"MF\""), data, run_it), syntax)), "abc042\n", "{syntax} {dialect}");
-            refused(at(&fixed(&format!("NOOUTDD {set}"), data, run_it), syntax), "not supported: DISPLAY without UPON with OUTDD");
+            // Up to 2.2 Update 1 it writes lines, see `display_with_outdd_hrcdrhcdir4z`.
+            if !["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1"].contains(&syntax) {
+                refused(at(&fixed(&format!("NOOUTDD {set}"), data, run_it), syntax), "not supported: DISPLAY without UPON with OUTDD");
+            }
         }
     }
     // Before 2.1 they are refused.
@@ -260,14 +263,21 @@ fn digits_with_entcobol_guid_6bdf1e81() {
     assert_eq!(shown(at(&program("", 38), "MF")), "EIGHT\n");
 }
 
-/// HRCDRHCDIR4Z: with OUTDD a DISPLAY without UPON or upon SYSOUT writes to a file, which is refused before anything runs, also
-/// where the statement is not reached and in a nested program, at every level of the policy (UDI030); one upon another device
-/// does what it does without OUTDD.
+/// HRCDRHCDIR4Z: with OUTDD a DISPLAY without UPON or upon SYSOUT writes to a file. Whose records are of R, it is refused before anything
+/// runs, also where the statement is not reached and in a nested program, unless the point UDI030 is `unguaranteed`; one upon another
+/// device does what it does without OUTDD. The runs are in apps/cobaltite-cli/tests/mf_outdd.rs.
 #[test]
 fn display_with_outdd_hrcdrhcdir4z() {
+    use cobaltite_ir::Operation;
+    use cobaltite_runtime::files::Organization;
     let named = |set: &str| fixed(set, "01 N PIC 9 VALUE 7.", "    DISPLAY N UPON OUT").replace("       DATA DIVISION.", "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           SYSOUT IS OUT.\n       DATA DIVISION.");
     let nested = |set: &str| format!("{}\n", fixed(set, "01 N PIC 9 VALUE 7.", "    DISPLAY N UPON CONSOLE")) + "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. U.\n       PROCEDURE DIVISION.\n           DISPLAY 'X'.\n       END PROGRAM U.\n       END PROGRAM T.\n";
-    let after = "\"SYSOUT 121 R\", with which it writes to a file (HRCDRHCDIR4Z); with NOOUTDD after DIALECT\"ENTCOBOL\" it uses the terminal";
+    let after = "\"SYSOUT 121 R\", with which it writes to a file (HRCDRHCDIR4Z) whose records of R no manual lays out; with OUTDD\"SYSOUT 132 L\" after DIALECT\"ENTCOBOL\" \
+                 it writes lines, and with NOOUTDD after DIALECT\"ENTCOBOL\" it uses the terminal";
+    let files = |programs: &[cobaltite_ir::Program]| -> Vec<(String, usize, usize, Organization)> {
+        let written = programs.iter().flat_map(|p| p.blocks.iter().flat_map(move |b| b.operations.iter().map(move |(o, _)| (p, o))));
+        written.filter_map(|(p, o)| if let Operation::Display { file: Some((f, width)), .. } = o { Some((p, &p.files[*f], *width)) } else { None }).map(|(_, f, width)| (f.name.clone(), f.record.size, width, f.organization)).collect()
+    };
     let not_reached = "    DISPLAY 'NOT HERE' UPON CONSOLE\n    STOP RUN\n    DISPLAY 'X'";
     for level in LEVELS {
         let set = "DIALECT\"ENTCOBOL\"";
@@ -279,12 +289,31 @@ fn display_with_outdd_hrcdrhcdir4z() {
             (named(set), "DISPLAY UPON SYSOUT"),
             (nested(set), "DISPLAY without UPON"),
         ] {
+            if level.ends_with("unguaranteed") {
+                let programs = accepting(&source, "MF", level).unwrap();
+                assert!(programs.iter().any(|p| p.unspecified_notices.iter().any(|n| n.code == "UDI030")), "{level}");
+                assert!(files(&programs).iter().all(|f| *f == ("SYSOUT".to_string(), 121, 120, Organization::Fixed)), "{level}");
+                continue;
+            }
             let errors = accepting(&source, "MF", level).map(|_| ()).unwrap_err();
-            assert!(errors[0].starts_with(&format!("not supported: {what} with OUTDD{after} (UDI030 ")) && errors[0].ends_with("; no level accepts it)"), "{level}: {errors:?}");
+            assert!(errors[0].starts_with(&format!("not supported: {what} with OUTDD{after} (UDI030 ")), "{level}: {errors:?}");
         }
         // Without a dialect.
-        let errors = accepting(&fixed("OUTDD", "01 N PIC 9.", "    DISPLAY 'X'"), "MF", level).map(|_| ()).unwrap_err();
-        assert!(errors[0].starts_with("not supported: DISPLAY without UPON with OUTDD, with which it writes to a file (HRCDRHCDIR4Z); with NOOUTDD it uses the terminal (UDI030 "), "{errors:?}");
+        if !level.ends_with("unguaranteed") {
+            let errors = accepting(&fixed("OUTDD\"A 9 R\"", "01 N PIC 9.", "    DISPLAY 'X'"), "MF", level).map(|_| ()).unwrap_err();
+            assert!(errors[0].contains("with OUTDD\"A 132 L\" it writes lines, and with NOOUTDD it uses the terminal (UDI030 "), "{errors:?}");
+        }
+    }
+    // Lines, which are the default, are written at each level: by itself and in the dialects up to 2.2 Update 1.
+    let lines = |source: &str, syntax: &str| files(&at(source, syntax).unwrap());
+    for (set, syntax) in [("OUTDD", "MF"), ("DIALECT\"ENTCOBOL\"", "MF:VC-2.1"), ("DIALECT\"OS390\"", "MF:VC-2.2-U1")] {
+        assert_eq!(lines(&fixed(set, "01 N PIC 9.", "    DISPLAY 'X'"), syntax), [("SYSOUT".to_string(), 132, 132, Organization::Lines)], "{set} {syntax}");
+    }
+    assert_eq!(lines(&fixed("OUTDD\"F 80 L\"", "01 N PIC 9.", "    DISPLAY 'X' UPON SYSOUT"), "MF"), [("F".to_string(), 80, 80, Organization::Lines)]);
+    // Up to level 12 the directive has the character set of the file (cyadir).
+    for (set, why) in [("OUTDD\"F 80 L E\"", "with which it writes a line sequential file in EBCDIC (OUTDD, cyadir)"), ("OUTDD\"F 80 L A\"", "")] {
+        let programs = at(&fixed(&format!("CHARSET\"EBCDIC\" {set}"), "01 N PIC 9.", "    DISPLAY 'X'"), "MF:LEVEL-12");
+        if why.is_empty() { assert_eq!(files(&programs.unwrap()).len(), 1) } else { refused(programs, why) }
     }
     for set in ["DIALECT\"ENTCOBOL\"", "OUTDD\"F 80 L\""] {
         for device in ["CONSOLE", "SYSLIST", "SYSLST", "SYSERR"] {
@@ -314,28 +343,67 @@ fn exhibit_and_trace_with_outdd_hrcdrhcdir4z_hrcdrhcdir71() {
     }
 }
 
-/// HRCDRHCDIR3O: with INDD an ACCEPT without FROM or from SYSIN reads a file, refused as DISPLAY with OUTDD; one from the
-/// console or of the date does what it does without INDD.
+/// HRCDRHCDIR3O: with INDD an ACCEPT without FROM or from SYSIN reads a file, as a statement of the IR; one from the console or of the
+/// date does what it does without INDD. The runs are in apps/cobaltite-cli/tests/mf_indd.rs.
 #[test]
 fn accept_with_indd_hrcdrhcdir3o() {
-    let after = "\"SYSIN 80 R\", with which it reads from a file (HRCDRHCDIR3O); with NOINDD after DIALECT\"OS390\" it uses the terminal";
+    use cobaltite_ir::{Input, Operation};
+    use cobaltite_runtime::files::Organization;
     let named = |set: &str| fixed(set, "01 N PIC 9.", "    ACCEPT N FROM INN").replace("       DATA DIVISION.", "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           SYSIN IS INN.\n       DATA DIVISION.");
-    for level in LEVELS {
-        for (source, what) in [
-            (fixed("DIALECT\"OS390\"", "01 N PIC 9.", "    ACCEPT N"), "ACCEPT without FROM"),
-            (fixed("DIALECT\"OS390\"", "01 N PIC 9.", "    ACCEPT N FROM SYSIN"), "ACCEPT FROM SYSIN"),
-            (named("DIALECT\"OS390\""), "ACCEPT FROM SYSIN"),
-        ] {
-            let errors = accepting(&source, "MF", level).map(|_| ()).unwrap_err();
-            assert!(errors[0].starts_with(&format!("not supported: {what} with INDD{after} (UDI030 ")), "{level}: {errors:?}");
+    let file = |source: &str, syntax: &str| {
+        let programs = at(source, syntax).unwrap();
+        let reads = programs[0].blocks.iter().flat_map(|b| &b.operations).find_map(|(o, _)| if let Operation::Accept { from: Input::File(f), .. } = o { Some(*f) } else { None });
+        reads.map(|f| (programs[0].files[f].name.clone(), programs[0].files[f].record.size, programs[0].files[f].organization))
+    };
+    for (syntax, wanted) in [("MF", Organization::Fixed), ("MF:VC-2.2-U2", Organization::Fixed), ("MF:VC-2.1", Organization::Lines)] {
+        for source in [fixed("DIALECT\"OS390\"", "01 N PIC 9.", "    ACCEPT N"), fixed("DIALECT\"OS390\"", "01 N PIC 9.", "    ACCEPT N FROM SYSIN"), named("DIALECT\"OS390\"")] {
+            assert_eq!(file(&source, syntax), Some(("SYSIN".to_string(), 80, wanted)), "{syntax}");
         }
     }
     for set in ["DIALECT\"OS390\"", "INDD"] {
         for from in ["CONSOLE", "SYSIPT", "DATE", "TIME", "DAY-OF-WEEK"] {
-            assert_eq!(at(&fixed(set, "01 N PIC 9(8).", &format!("    ACCEPT N FROM {from}")), "MF").map(|_| ()), Ok(()), "{set} {from}");
+            assert_eq!(file(&fixed(set, "01 N PIC 9(8).", &format!("    ACCEPT N FROM {from}")), "MF"), None, "{set} {from}");
         }
-        assert_eq!(at(&named(&format!("{set} NOINDD")), "MF").map(|_| ()), Ok(()), "{set}");
-        assert_eq!(at(&fixed(&format!("{set} NOINDD"), "01 N PIC 9.", "    ACCEPT N"), "MF").map(|_| ()), Ok(()), "{set}");
+        assert_eq!(file(&named(&format!("{set} NOINDD")), "MF"), None, "{set}");
+        assert_eq!(file(&fixed(&format!("{set} NOINDD"), "01 N PIC 9.", "    ACCEPT N"), "MF"), None, "{set}");
+    }
+    // What the statement refuses without INDD, it refuses with it.
+    for (item, why) in [
+        ("PIC S9(4) COMP", "has to have USAGE DISPLAY"),
+        ("PIC S9(4) COMP-3", "has to have USAGE DISPLAY"),
+        ("COMP-2", "which is in floating point"),
+        ("PIC G(4) DISPLAY-1", "has DBCS characters"),
+        // No characters go into an address, a reference or bits.
+        ("POINTER", "N is a pointer, and cannot be used here"),
+        ("PROCEDURE-POINTER", "N is a pointer, and cannot be used here"),
+        ("OBJECT REFERENCE", "N is an object reference, which only SET, INVOKE and conditions can have"),
+        ("PIC 1(4) BIT", "not supported: N here, as it has USAGE BIT (HRLHLHPDF40Q)"),
+    ] {
+        refused(at(&fixed("INDD DBCS\"3\"", &format!("01 N {item}."), "    ACCEPT N"), "MF"), why);
+    }
+}
+
+/// The fourth part of INDD up to level 12, A or E (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1): "E only has effect when
+/// CHARSET"EBCDIC" is specified". Then lines of text in EBCDIC and records in ASCII are refused, as files are neither here.
+#[test]
+fn character_set_of_the_file_of_indd_cyadir_hrcdrhcdir3o() {
+    let read = |set: &str| at(&fixed(set, "01 N PIC X.", "    ACCEPT N"), "MF:SX-2.2").map(|_| ());
+    for value in ["\"F 80 L A\"", "\"F 80 L E\"", "\"F 80 R A\"", "\"F 80 R E\"", "\"F 80 R\""] {
+        assert_eq!(read(&format!("INDD{value}")), Ok(()), "{value}");
+    }
+    for (value, why) in [
+        ("\"F 80 L\"", None),
+        ("\"F 80 L A\"", None),
+        ("\"F 80 R E\"", None),
+        ("\"F 80 R\"", Some("reads a record sequential file in ASCII")),
+        ("\"F 80 R A\"", Some("reads a record sequential file in ASCII")),
+        ("\"F 80 L E\"", Some("reads a line sequential file in EBCDIC")),
+    ] {
+        let ended = read(&format!("CHARSET\"EBCDIC\" INDD{value}"));
+        match why {
+            None => assert_eq!(ended, Ok(()), "{value}"),
+            Some(why) => assert!(ended.as_ref().is_err_and(|e| e[0].contains(why) && e[0].contains("cyadir")), "{value}: {ended:?}"),
+        }
     }
 }
 

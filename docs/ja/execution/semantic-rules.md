@@ -546,7 +546,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - ここにある Net Express 5.1 と 6.0、Server Express 5.1 と 6.0、Enterprise Developer 2.1、REUZE Developer 6.0、UNIX 版 Studio Enterprise Edition 6.0 のページ
 - Mainframe Express 2.5 SP1 と 3.0、Server Express 2.0.11 SP1、4.0 と英語の 4.0 SP1、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 5.0 WrapPack 3 と 5.1 WrapPack 1、英語の Enterprise Developer 2.1：これ以上のことは書いていない（[evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)）
 
-12 個の規則は、Micro Focus だけのための値を持ちます：
+13 個の規則は、Micro Focus だけのための値を持ちます：
 
 - `arithmetic = "40-digits"`：40 桁の 10 進浮動小数点で計算します。
   - 古い本の一冊だけ数が違います：Server Express 2.0.11 SP1（`lrpdf6.htm`）では `ARITHMETIC"MF"` が "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" とあります。ここにあるこの文のほかの 24 の写し（Net Express 4.0 から 5.1 WrapPack 1、Server Express 2.2 SP1 から 5.1 WrapPack 2、Mainframe Express 3.0、Enterprise Developer 2.1 HRLHLPDF603S005、Visual COBOL 11.0 と 12.0）は 40 です。事実の記録だけで、規則は 3.0 以降のためのもので 40 のままです。
@@ -557,6 +557,9 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
   - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。
   - `"move"`：句のないファイルと同じです（GnuCOBOL、cobc 3.2 で実測）。
+- `files.longer-in-indd-outdd`：`INDD` と `OUTDD` のファイルのレコードに入りきらない文字がどうなるか。
+  - `"cut"`：捨てます（Object COBOL 4.1、cyadir の `SYSIN`）。
+  - `"as-statement"`：`ACCEPT` は `READ` と同じく止まり、`DISPLAY` は次のレコードに続きます（Net Express 3.0 と Server Express 2.0 以降、HRCDRHCDIR3O、HRCDRHCDIR4Z、HRLHLHPDF80D）。[INDD のファイルからの ACCEPT](../dialects/compatibility/option-effects.md#indd-のファイルからの-accept) を参照。
 - `files.advancing-names = "as-after-1"`：`C01` から `C12`、`S01` から `S05`、`CSP` を付けた `ADVANCING` は、文が `BEFORE` と述べていても `AFTER ADVANCING 1 LINE` として働きます。Object COBOL 4.1 の DOS、Windows、OS/2 での動作です（そのプログラマーズ ガイド `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
 - `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。

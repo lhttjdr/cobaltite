@@ -1484,8 +1484,8 @@ fn parameter_count_check_off_hrcdrhcdir51() {
 }
 
 /// The run-time directives of T0216 in Java. STICKY-LINKAGE"2" (HRCDRHCDIR6S): a parameter which a call does not pass
-/// keeps its link from the call before, which the field of the class keeps. NOKEYCHECK (HRCDRHCDIR3Z) and COMP without a
-/// value (HRCDRHCDIR1Z), whose cases the interpreter refuses when they happen, are refused when they are translated, and
+/// keeps its link from the call before, which the field of the class keeps. COMP without a
+/// value (HRCDRHCDIR1Z), whose case the interpreter refuses when it happens, is refused when it is translated, and
 /// so is SET of a switch with SWITCH-TYPE"2" (HRCDRHCDIR6V) where the run has more than one program.
 #[test]
 fn run_time_directives_t0216() {
@@ -1497,9 +1497,6 @@ fn run_time_directives_t0216() {
     let errors_of = |sources: &[String]| translated_together(sources, Dialect::MicroFocus).map(|_| ()).unwrap_err();
     let comp = format!("$SET COMP\n{}", source("CP", "01 B PIC 99 COMP.", "ADD 1 TO B. STOP RUN."));
     assert!(errors_of(&[comp]).iter().any(|e| e == cobaltite_java::COMP_OVERFLOW));
-    let select = "SELECT F ASSIGN TO 'nokeycheck.dat' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K.";
-    let keyed = format!("$SET NOKEYCHECK\n{}", with_files("NK", select, "FD F.\n01 R.\n   03 K PIC XX.", "01 X PIC X.", "OPEN INPUT F. CLOSE F. STOP RUN."));
-    assert!(errors_of(&[keyed]).iter().any(|e| e == cobaltite_java::NO_KEY_CHECK));
     let set = "$SET SWITCH-TYPE\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SW1.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
                SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\nSET S1 TO ON\nCALL 'SW2'\nSTOP RUN.\n";
     let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SW2.\nPROCEDURE DIVISION.\nEXIT PROGRAM.\n";
@@ -2115,6 +2112,95 @@ fn file_status_conversion_without_main_hrcdrhcdir1w() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// IDXFORMAT and KEYCHECK of the file handler configuration file (HRFLRHEXFH15, HRFLRHEXFH1C of Visual COBOL 2.3) in a program which Java code
+/// starts without the main of a translated program: they are read before the first statement, as main reads them. The file is that of a program
+/// inside the second of two sources, and the tag is in Japanese. Java code can also start the second program, which the first one calls, start a
+/// program again after it was refused, and start programs of two translations. A program of IBM does not read the file, nor what it calls.
+#[test]
+fn handler_file_without_main_hrflrhexfh15_hrflrhexfh1c() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-handler-driver-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let indexed = |name: &str, end: &str| {
+        let select = "SELECT FA ASSIGN TO \"HDRIVE.IDX\" ORGANIZATION INDEXED RECORD KEY K.";
+        with_files(name, select, "FD FA.\n01 R.\n02 K PIC XX.", "", &format!("OPEN OUTPUT FA CLOSE FA {end}"))
+    };
+    let outer = source("HDOUTER", "", "CALL \"HDINNER\" GOBACK.");
+    let first = source("HDFIRST", "", "DISPLAY 'RAN' CALL \"HDOUTER\" STOP RUN.");
+    let nested = format!("$SET NOKEYCHECK\n{outer}\n{}\nEND PROGRAM HDINNER.\nEND PROGRAM HDOUTER.\n", indexed("HDINNER", "GOBACK."));
+    let mut classes = translated_together(&[first, nested], Dialect::MicroFocus).unwrap();
+    let name_of = |classes: &[cobaltite_java::Class], has_main: bool| {
+        classes.iter().find(|c| c.source.contains("static void main(") == has_main).expect("one has a main and one has none").name.clone()
+    };
+    let (class, second) = (name_of(&classes, true), name_of(&classes, false));
+    let other = translated_together(&[indexed("HDOTHER", "DISPLAY 'OTHER' GOBACK.")], Dialect::MicroFocus).unwrap();
+    let other_class = other[0].name.clone();
+    // A program of IBM which calls one of Micro Focus, translated together.
+    let ibm = common::model_by(&source("HDIBM", "", "DISPLAY 'IBM' CALL \"HDLATER\" GOBACK."), Dialect::Ibm);
+    let later = common::model_by(&indexed("HDLATER", "DISPLAY 'LATER' GOBACK."), Dialect::MicroFocus);
+    let mixed = cobaltite_java::translate(&[&ibm, &later], cobaltite_java::Options { files: vec!["ibm.cbl".into(), "later.cbl".into()], ..common::options() });
+    let mixed = mixed.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>()).unwrap();
+    let (ibm_class, later_class) = (name_of(&mixed, true), name_of(&mixed, false));
+    classes.extend(other);
+    classes.extend(mixed);
+    // Starts each, and tells why it ended.
+    let driver = |name: &str, started: &[String]| {
+        let each = |s: &String| {
+            format!(
+                "        try {{\n            {s}.run();\n        }} catch (Cobol.StopRun stop) {{\n        }} catch (RuntimeException e) {{\n            System.out.flush();\n            System.err.println(e.getMessage());\n            code = 3;\n        }}\n"
+            )
+        };
+        let all: String = started.iter().map(each).collect();
+        let text = format!("public class {name} {{\n    public static void main(String[] args) {{\n        int code = 0;\n{all}        System.exit(code);\n    }}\n}}\n");
+        std::fs::write(folder.join(format!("{name}.java")), text).unwrap();
+    };
+    let new = |class: &str| format!("new {class}()");
+    driver("HandlerDriver", &[new(&class)]);
+    driver("CalledDriver", &[format!("{second}.program")]);
+    driver("AgainDriver", &[new(&class), new(&class)]);
+    driver("OtherDriver", &[new(&other_class), new(&class)]);
+    driver("IbmDriver", &[new(&ibm_class), format!("{later_class}.program")]);
+    for (name, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(cobaltite_java::runtime(&classes)) {
+        std::fs::write(folder.join(format!("{name}.java")), text).unwrap();
+    }
+    let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name()).collect();
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let run = |class: &str, handler: &[u8]| {
+        let _ = std::fs::remove_file(folder.join("HDRIVE.IDX"));
+        std::fs::write(folder.join("extfh.cfg"), handler).unwrap();
+        let mut java = std::process::Command::new("java");
+        java.args(common::JAVA_FLAGS).args(["-Dfile.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8", "-cp", "."]).arg(class);
+        java.current_dir(&folder).stdin(std::process::Stdio::null()).env_remove("COBALTITE_INPUT").env_remove("EXTFH").env_remove("COBDIR").env_remove("COBCONFIGJVM");
+        let out = java.output().unwrap();
+        let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).replace("\r\n", "\n");
+        (out.status.code(), text(&out.stdout), text(&out.stderr))
+    };
+    let opening = "not supported: opening FA, an indexed file, ";
+    let format_3 = "[売上.dat]\nIDXFORMAT=3\n".as_bytes();
+    let key_check = b"[XFH-DEFAULT]\nKEYCHECK=ON\n".as_slice();
+    let told_format = format!("{opening}as the file handler configuration file extfh.cfg has IDXFORMAT=3 under [売上.dat], ");
+    let told_keys = format!("{opening}with NOKEYCHECK, as the file handler configuration file extfh.cfg has KEYCHECK=ON under [XFH-DEFAULT]. ");
+    for (class, times) in [(class.as_str(), 1), ("HandlerDriver", 1), ("CalledDriver", 1), ("AgainDriver", 2)] {
+        // In Shift_JIS the file cannot be read, as in run.
+        let not_read = "the file handler configuration file extfh.cfg cannot be read: stream did not contain valid UTF-8";
+        for (handler, told) in [(format_3, told_format.as_str()), (key_check, &told_keys), (b"[\x94\x84\x8f\xe3.dat]\nIDXFORMAT=8\n", not_read)] {
+            let (code, out, errors) = run(class, handler);
+            assert!(code != Some(0) && out.is_empty() && errors.matches(told).count() == times, "{class} {told}: {code:?} {out:?} {errors}");
+            assert!(!folder.join("HDRIVE.IDX").exists(), "{class} {told}");
+        }
+    }
+    let (code, out, errors) = run("OtherDriver", key_check);
+    assert!((code, out.as_str(), errors.matches(&told_keys).count()) == (Some(3), "OTHER\n", 1), "{code:?} {out:?} {errors}");
+    assert_eq!(run(&ibm_class, format_3), (Some(0), "IBM\nLATER\n".into(), String::new()));
+    let (code, out, errors) = run("IbmDriver", format_3);
+    assert!((code, out.as_str(), errors.matches(&told_format).count()) == (Some(3), "IBM\nLATER\n", 1), "{code:?} {out:?} {errors}");
+    for (class, out) in [("CalledDriver", ""), ("HandlerDriver", "RAN\n"), (class.as_str(), "RAN\n"), ("AgainDriver", "RAN\nRAN\n"), ("OtherDriver", "OTHER\nRAN\n")] {
+        assert_eq!(run(class, b"[XFH-DEFAULT]\nIDXFORMAT=8\n"), (Some(0), out.into(), String::new()), "{class}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// ASSIGN TO DYNAMIC: the value of the data item is the name of the file (HRLHLHPDF209; BKFHFHNAMES005,
 /// HHFLCHNAME02 of Enterprise Developer 11.0), the same in Java as in the interpreter.
 #[test]
@@ -2682,8 +2768,8 @@ fn dialect_rm_refused_guid_ffb75d4d_sjz1742952238557() {
 }
 
 /// FILETYPE"21" in Java as in the interpreter: files which are not indexed keep their format (GUID-8F9ACEE9, GUID-D5474B13), and what is
-/// refused is refused before anything is translated: opening an indexed file (HRCDRHCDIR37, nip1742952235334) and FILE STATUS
-/// (BKCGCGRMSCS003).
+/// refused is refused before anything is translated: FILE STATUS (BKCGCGRMSCS003). An indexed file (HRCDRHCDIR37, nip1742952235334) is
+/// opened in the programs of `indexed_cases.txt` of cobaltite-cli.
 #[test]
 fn filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003() {
     let program = |set: &str, name: &str, select: &str, statements: &str| {
@@ -2699,7 +2785,6 @@ fn filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003() {
     let group = vec![program("$SET FILETYPE\"21\"", "FT21A", "", three)];
     check_groups_by("mf-filetype-21", &[group], &[], Dialect::MicroFocus);
     for (select, statements, why) in [
-        ("", "OPEN INPUT F.", "not supported: opening F, an indexed file, with IDXFORMAT\"21\", the format of RM/COBOL, which FILETYPE\"21\" sets too"),
         (" FILE STATUS ST", "OPEN INPUT S.", "not supported: FILE STATUS of S with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL (BKCGCGRMSCS003)"),
     ] {
         let errors = translated_together(&[program("$SET FILETYPE\"21\"", "FT21B", select, statements)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
@@ -3722,7 +3807,7 @@ fn return_code_given_to_a_contained_program_hrlhlhpdf804() {
 
 /// The dialects of the IBM mainframe (HRCDRHCDIRB3, B5, B9, BC) and the signs of DISPSIGN"COMPAT" (GUID-D16C5A95): the same in
 /// Java as in the interpreter, with the directives after DIALECT which take back what Java does not have. Without these it is
-/// refused, and so are SIGN"EBCDIC", so that a number with a sign which is not separate is not shown (UDI076), DISPSIGN"SEP" with a sign, and a DISPLAY and ACCEPT with the files of OUTDD and INDD (HRCDRHCDIR4Z, 3O).
+/// refused, and so are SIGN"EBCDIC", so that a number with a sign which is not separate is not shown (UDI076), DISPSIGN"SEP" with a sign, and a DISPLAY with the file of OUTDD (HRCDRHCDIR4Z).
 #[test]
 fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
     let data = "01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -7.\n01 T PIC S9(3) SIGN TRAILING SEPARATE VALUE 7.\n01 B PIC 9(4) COMP VALUE 1234.\n\
@@ -3762,7 +3847,337 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
         refused(&format!("DIALECT\"ENTCOBOL\" {of_java} NOOUTDD"), &format!("DISPLAY {item}. STOP RUN."), &why);
     }
     refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "DISPLAY 'X'. STOP RUN.", "not supported: DISPLAY without UPON with OUTDD");
-    refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "ACCEPT Z. STOP RUN.", "not supported: ACCEPT without FROM with INDD");
+    // SIGN TRAILING SEPARATE with SEP, EXHIBIT, and READY TRACE with TRACE and without it (HRCDRHCDIR4Z, HRCDRHCDIR71).
+    let after = translated_together(&[with("T", &format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"), data, "DISPLAY T. STOP RUN.")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(after.iter().any(|e| e.contains("UDI077")), "{after:?}");
+    refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "EXHIBIT NAMED Z. STOP RUN.", "not supported");
+    refused(&format!("DIALECT\"ENTCOBOL\" {of_java} TRACE"), "READY TRACE. STOP RUN.", "not supported");
+    let traces = with("TRACES", &format!("DIALECT\"ENTCOBOL\" {of_java}"), "01 U PIC 9 VALUE 7.", "READY TRACE. DISPLAY U UPON CONSOLE. RESET TRACE. DISPLAY U UPON CONSOLE. STOP RUN.");
+    check_groups_by("mf-outdd-traces", &[vec![traces]], &[], Dialect::MicroFocus);
+    // run.display-numbers of a rule file holds after another directive, but not while there is a dialect of the mainframe.
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::MicroFocusSep);
+    common::with_rules(rules, || {
+        refused("TRUNC", "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
+        refused(&format!("DIALECT\"ENTCOBOL\" {of_java} NOOUTDD"), "DISPLAY K. STOP RUN.", "UDI076");
+        refused(&format!("DIALECT\"ENTCOBOL\" DIALECT\"MF\" {of_java}"), "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
+    });
+}
+
+/// ACCEPT with INDD (HRCDRHCDIR3O) reads a file in Java as in the interpreter: records of lines and of a fixed length, short and long
+/// items (HRLHLHPDF801), called and nested programs, which go on in the same file, one with a SELECT on the same path, and no file at
+/// all. What runs in full is in apps/cobaltite-cli/tests/mf_indd.rs.
+#[test]
+fn accept_with_indd_hrcdrhcdir3o() {
+    let with = |name: &str, set: &str, data: &str, procedure: &str| format!("$SET {set}\n{}", source(name, data, procedure));
+    let three = "01 A PIC X(5) VALUE '-----'.\n01 B PIC X(5).\n01 L PIC X(10).\n01 N PIC 9(4).\n01 E PIC ZZ.ZZ.\n01 G.\n   02 G1 PIC XX.\n   02 G2 PIC 99.\n01 T PIC X(6) VALUE '------'.";
+    let show = "DISPLAY '<' A '><' B '><' L '><' N '><' E '><' G '><' T '>'.";
+    let read = format!("ACCEPT A. ACCEPT B FROM SYSIN. ACCEPT L. ACCEPT N. ADD 1 TO N. ACCEPT E. ACCEPT G. ADD 1 TO G2. ACCEPT T(3:2). {show} STOP RUN.");
+    let one = "01 X PIC X.";
+    let main = "ACCEPT X. DISPLAY 'P' X. CALL 'CALLED'. CANCEL 'CALLED'. CALL 'CALLED'. ACCEPT X. DISPLAY 'P' X. STOP RUN.";
+    let called = "ACCEPT X FROM SYSIN. DISPLAY 'S' X. EXIT PROGRAM.";
+    let nested = format!("$SET INDD\"@/one\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. NESTS.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{one}\nPROCEDURE DIVISION.\n{main}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. CALLED.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{one}\nPROCEDURE DIVISION.\n{called}\nEND PROGRAM CALLED.\nEND PROGRAM NESTS.\n");
+    let selects = format!("$SET INDD\"@/one\"\n{}", with_files("SELECTS", "SELECT F ASSIGN TO '@/one' ORGANIZATION LINE SEQUENTIAL.", "FD F.\n01 R PIC X.", one, "OPEN INPUT F. ACCEPT X. READ F. DISPLAY X R. ACCEPT X. READ F. DISPLAY X R. STOP RUN."));
+    let groups = [
+        vec![with("LINES", "INDD\"@/lines 5 L\"", three, &read)],
+        vec![with("FIXES", "INDD\"@/fixed 5 R\"", three, &read)],
+        vec![with("CALLS", "INDD\"@/one\"", one, main), with("CALLED", "INDD\"@/one\"", one, called)],
+        vec![nested],
+        vec![selects],
+        vec![with("MISSES", "INDD\"@/none\"", one, "DISPLAY 'BEFORE'. ACCEPT X. DISPLAY 'AFTER'. STOP RUN.")],
+    ];
+    let files: [(&str, &[u8]); 3] = [
+        ("lines", b"first\nxy\nabcde\nfgh\n0042x\n12.50\nab12\nXY\n"),
+        ("fixed", b"firstxy   abcdefgh  0042x12.50ab12 XY   "),
+        ("one", b"1\n2\n3\n4\n5\n"),
+    ];
+    // The end of a line is of the platform (BKFHFHORGSS005).
+    on_unix(|| check_groups_by("mf-indd", &groups, &files, Dialect::MicroFocus));
+}
+
+/// UDI078: the end of the file of INDD, which no page tells (HRCDRHCDIR3O): Java stops there with the text of the interpreter, and with
+/// `unguaranteed` keeps what no record gave.
+#[test]
+fn accept_with_indd_hrcdrhcdir3o_udi078() {
+    let text = format!("$SET INDD\"@/two 4\"\n{}", source("ENDS", "01 A PIC X(4) VALUE '----'.\n01 L PIC X(6) VALUE '++++++'.\n01 N PIC 9(3) VALUE 7.", "ACCEPT A. DISPLAY A. ACCEPT L. DISPLAY L. ACCEPT A. DISPLAY A. ACCEPT N. DISPLAY N. STOP RUN."));
+    let files: [(&str, &[u8]); 1] = [("two", b"abcd\nef\n")];
+    on_unix(|| check_groups_by("mf-indd-end", &[vec![text.clone()]], &files, Dialect::MicroFocus));
+    let translated = translated_together(&[text.clone()], Dialect::MicroFocus).unwrap();
+    assert!(translated.iter().any(|c| c.source.contains("\"UDI078\", \"refuse\"")));
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    rules.unspecified.take("UDI078=unguaranteed").unwrap();
+    common::with_rules(rules, || check_groups_by("mf-indd-end-kept", &[vec![text]], &files, Dialect::MicroFocus));
+}
+
+/// DISPLAY with OUTDD (HRCDRHCDIR4Z) writes the file in Java as in the interpreter: lines, long text which goes on in the next ones and
+/// WITH NO ADVANCING (HRLHLHPDF80D), called and nested programs, behind what is there. What runs in full is in
+/// apps/cobaltite-cli/tests/mf_outdd.rs.
+#[test]
+fn display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d() {
+    let with = |name: &str, set: &str, data: &str, procedure: &str| format!("$SET {set}\n{}", source(name, data, procedure));
+    let one = "01 X PIC X(3) VALUE 'abc'.\n01 N PIC 9(3) COMP VALUE 7.\n01 L PIC X(24) VALUE ALL '1234567890'.";
+    let main = "DISPLAY 'P ' X N. DISPLAY 'console' UPON CONSOLE. DISPLAY L. DISPLAY 'ab' WITH NO ADVANCING. CALL 'CALLED'. CANCEL 'CALLED'. CALL 'CALLED'. DISPLAY SPACE. DISPLAY 'last' UPON SYSOUT. STOP RUN.";
+    let called = "DISPLAY 'S' X. EXIT PROGRAM.";
+    let nested = format!("$SET OUTDD\"@/nested 10\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. NESTS.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{one}\nPROCEDURE DIVISION.\n{main}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. CALLED.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{one}\nPROCEDURE DIVISION.\n{called}\nEND PROGRAM CALLED.\nEND PROGRAM NESTS.\n");
+    let groups = [
+        vec![with("CALLS", "OUTDD\"@/lines 10 L\"", one, main), with("CALLED", "OUTDD\"@/lines 10 L\"", one, called)],
+        vec![with("PLAIN", "OUTDD\"@/new\"", one, "DISPLAY X. DISPLAY L L L L L L. STOP RUN.")],
+        vec![nested],
+        vec![with("NOPLACE", "OUTDD\"@/none/list\"", one, "DISPLAY 'BEFORE' UPON CONSOLE. DISPLAY X. DISPLAY 'AFTER' UPON CONSOLE. STOP RUN.")],
+    ];
+    on_unix(|| check_groups_by("mf-outdd", &groups, &[("lines", b"old\n"), ("nested", b"old\n")], Dialect::MicroFocus));
+}
+
+/// UDI079 and UDI030: a line which no DISPLAY ended when the run ends, and records of R, whose layout no page tells (HRCDRHCDIR4Z): Java does as the
+/// interpreter at the default, and with `unguaranteed`.
+#[test]
+fn display_with_outdd_hrcdrhcdir4z_udi079_udi030() {
+    let unended = format!("$SET OUTDD\"@/list\"\n{}", source("UNENDED", "01 X PIC X.", "DISPLAY 'one'. DISPLAY 'two' WITH NO ADVANCING. STOP RUN."));
+    let records = format!("$SET OUTDD\"@/records 121 R\"\n{}", source("RECORDS", "01 T PIC X(122) VALUE ALL '1234567890'.", "DISPLAY T. DISPLAY 'x'. STOP RUN."));
+    on_unix(|| check_groups_by("mf-outdd-unended", &[vec![unended.clone()]], &[], Dialect::MicroFocus));
+    let errors = translated_together(&[records.clone()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("UDI030")), "{errors:?}");
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    rules.unspecified.take("unguaranteed").unwrap();
+    common::with_rules(rules, || check_groups_by("mf-outdd-taken", &[vec![unended], vec![records]], &[], Dialect::MicroFocus));
+}
+
+/// `f` by the rules of this release of Micro Focus on UNIX, with this level for the points no manual settles.
+fn on_unix_at<T>(syntax: &str, level: &str, f: impl FnOnce() -> T) -> T {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    rules.unspecified.take(level).unwrap();
+    common::with_rules(rules, f)
+}
+
+/// The programs stop in Java with the message of the interpreter, which has `why`. `@` stands for a folder with `files`.
+fn stop_alike(what: &str, programs: &[String], files: &[(&str, &[u8])], why: &str) {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-there-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let there = || files.iter().for_each(|(name, bytes)| std::fs::write(folder.join(name), bytes).unwrap());
+    let programs: Vec<String> = programs.iter().map(|p| p.replace('@', &folder.display().to_string().replace('\\', "/"))).collect();
+    there();
+    let ours = common::interpreted_failure(&programs, Dialect::MicroFocus);
+    assert!(ours.contains(why), "{ours}");
+    there();
+    let theirs = common::java_failures(what, &[programs], Dialect::MicroFocus);
+    assert!(theirs.contains(ours.trim_end()), "{ours}\nin Java:\n{theirs}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The programs are refused with `why` when they are translated.
+fn not_translated(programs: &[String], why: &str) {
+    let errors = translated_together(programs, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+}
+
+/// The file of INDD (HRCDRHCDIR3O) in Java, further cases of design/cases/mf-indd.tsv: a last line without its end, a last record which is not
+/// complete, a line longer than the record, another length or kind in a called program (HRLHLHPDF409), a file with a SELECT on the same path which
+/// is open for OUTPUT (BKFHFHSHAFS012), an EXTERNAL file with the name of INDD, and the name mapped by the program (BKFHFHNAMEU002).
+#[test]
+fn records_and_other_files_with_indd_hrcdrhcdir3o_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002() {
+    let with = |name: &str, set: &str, procedure: &str| format!("$SET {set}\n{}", source(name, "01 X PIC X.\n01 R PIC X(4).", procedure));
+    let three = "PERFORM 3 TIMES ACCEPT R DISPLAY '<' R '>' END-PERFORM. STOP RUN.";
+    let select = |id: &str, name: &str, path: &str, procedure: &str| {
+        format!("$SET INDD\"@/one\"\n{}", with_files(id, &format!("SELECT {name} ASSIGN TO '@/{path}' ORGANIZATION LINE SEQUENTIAL."), &format!("FD {name} IS EXTERNAL.\n01 F PIC X."), "01 X PIC X.", procedure))
+    };
+    let read = |name: &str| format!("OPEN INPUT {name}. ACCEPT X. READ {name}. DISPLAY X F. ACCEPT X. DISPLAY X. CLOSE {name}. STOP RUN.");
+    let mapped = "DISPLAY 'dd_SYSIN' UPON ENVIRONMENT-NAME. DISPLAY '@/other' UPON ENVIRONMENT-VALUE. ACCEPT X. DISPLAY X. STOP RUN.";
+    let files: [(&str, &[u8]); 4] = [("lines", b"abcd\n\nhi"), ("fixed", b"abcdefghij"), ("one", b"1\n2\n"), ("other", b"9\n")];
+    let groups = [
+        vec![with("ENDLINE", "INDD\"@/lines 4 L\"", three)],
+        vec![with("ENDFIX", "INDD\"@/fixed 4 R\"", three)],
+        vec![select("SAMEPATH", "G", "one", &read("G"))],
+        vec![select("SAMENAME", "ONE", "other", &read("ONE"))],
+        vec![with("MAPPED", "INDD", mapped)],
+    ];
+    on_unix(|| {
+        check_groups_by("mf-indd-more", &groups, &files, Dialect::MicroFocus);
+        let longer = with("LONGER", "INDD\"@/in 4 L\"", three);
+        stop_alike("mf-indd-longer", &[longer], &[("in", b"ab\nabcdefg\n")], "with a line which is longer than the record");
+        for value in ["72", "80 R"] {
+            let programs = [with("ONECALLS", "INDD\"one\"", "ACCEPT X. CALL 'ONEHASIT'. STOP RUN."), with("ONEHASIT", &format!("INDD\"one {value}\""), "ACCEPT X. EXIT PROGRAM.")];
+            not_translated(&programs, "not supported in Java: the EXTERNAL file one, as its description is not the same in all programs");
+        }
+        stop_alike("mf-indd-locked", &[select("LOCKED", "G", "one", "OPEN OUTPUT G. ACCEPT X. STOP RUN.")], &files, "9/065");
+    });
+    // The names in the environment.
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-indd-env-there-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("cards"), "7\n").unwrap();
+    let program = with("BYNAME", "INDD", "ACCEPT X. IF X NOT = '7' MOVE 1 TO RETURN-CODE. STOP RUN.");
+    for name in ["dd_SYSIN", "DD_SYSIN", "SYSIN"] {
+        let ran = on_unix(|| common::java_run_with(&format!("mf-indd-env-{name}"), &[vec![program.clone()]], Dialect::MicroFocus, &[(name, folder.join("cards").to_str().unwrap())]));
+        assert!(ran.0 && ran.1.is_empty(), "{name}: {ran:?}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The file of OUTDD (HRCDRHCDIR4Z) in Java, further cases of design/cases/mf-outdd.tsv: another length in a called program (HRLHLHPDF409), one
+/// without OUTDD, the name mapped by the program at the first DISPLAY (BKFHFHNAMEU002), a file with a SELECT on the same path which is open for OUTPUT
+/// (BKFHFHSHAFS012), and INDD with it, with two names and with one.
+#[test]
+fn other_files_and_names_with_outdd_hrcdrhcdir4z_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002() {
+    let with = |name: &str, set: &str, procedure: &str| format!("$SET {set}\n{}", source(name, "01 X PIC X.", procedure));
+    let set = |path: &str| format!("DISPLAY 'dd_SYSOUT' UPON ENVIRONMENT-NAME. DISPLAY '@/{path}' UPON ENVIRONMENT-VALUE.");
+    let files: [(&str, &[u8]); 2] = [("in", b"a\nb\n"), ("one", b"a\nb\n")];
+    let groups = [
+        vec![with("HASOUT", "OUTDD\"@/list\"", "DISPLAY 'P1'. CALL 'HASNONE'. DISPLAY 'P2'. STOP RUN."), with("HASNONE", "NOOUTDD", "DISPLAY 'S'. EXIT PROGRAM.")],
+        vec![with("MAPSOUT", "OUTDD", &format!("{} DISPLAY 'zero'. {} DISPLAY 'one'. STOP RUN.", set("mapped"), set("unused")))],
+        vec![with("COPIES", "INDD\"@/in\" OUTDD\"@/out\"", "ACCEPT X. DISPLAY X. ACCEPT X. DISPLAY X. STOP RUN.")],
+    ];
+    on_unix(|| {
+        check_groups_by("mf-outdd-more", &groups, &files, Dialect::MicroFocus);
+        let programs = [with("OUTCALLS", "OUTDD\"list\"", "DISPLAY 'P'. CALL 'OUTHASIT'. STOP RUN."), with("OUTHASIT", "OUTDD\"list 80\"", "DISPLAY 'S'. EXIT PROGRAM.")];
+        not_translated(&programs, "not supported in Java: the EXTERNAL file list, as its description is not the same in all programs");
+        let select = with_files("OUTLOCK", "SELECT G ASSIGN TO '@/list' ORGANIZATION LINE SEQUENTIAL.", "FD G.\n01 F PIC X.", "01 X PIC X.", "OPEN OUTPUT G. DISPLAY 'X'. STOP RUN.");
+        stop_alike("mf-outdd-locked", &[format!("$SET OUTDD\"@/list\"\n{select}")], &[], "9/065");
+        stop_alike("mf-outdd-one-name", &[with("ONENAME", "INDD\"@/one\" OUTDD\"@/one\"", "ACCEPT X. DISPLAY X. STOP RUN.")], &files, "9/065");
+    });
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-outdd-env-there-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    for name in ["dd_SYSOUT", "DD_SYSOUT", "SYSOUT"] {
+        let list = folder.join(name);
+        let ran = on_unix(|| common::java_run_with(&format!("mf-outdd-env-{name}"), &[vec![with("TONAME", "OUTDD", "DISPLAY 'one'. STOP RUN.")]], Dialect::MicroFocus, &[(name, list.to_str().unwrap())]));
+        assert!(ran.0 && ran.1.is_empty(), "{name}: {ran:?}");
+        assert_eq!(std::fs::read(&list).unwrap(), b"one\n", "{name}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// Two runs at once in Java: both read all of the file of INDD (HRCDRHCDIR3O), and the second cannot write the file of OUTDD, which the first has
+/// open (BKFHFHSHAFS012), with SHARE-OUTDD too, which is for the threads of one run (HRCDRHCDIR82).
+#[test]
+fn two_runs_at_once_with_indd_and_outdd_bkfhfhshafs012_hrcdrhcdir82() {
+    for (n, set) in ["", " SHARE-OUTDD"].into_iter().enumerate() {
+        let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-two-runs-{n}-there-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("in"), "1\n2\n").unwrap();
+        let there = folder.display().to_string().replace('\\', "/");
+        let first = format!(
+            "$SET INDD\"{there}/in\" OUTDD\"{there}/list\"{set}\n{}",
+            with_files("FIRSTRUN", &format!("SELECT READY ASSIGN TO '{there}/ready' ORGANIZATION LINE SEQUENTIAL.\nSELECT GO-ON ASSIGN TO '{there}/go' ORGANIZATION LINE SEQUENTIAL FILE STATUS S."), "FD READY.\n01 R PIC X.\nFD GO-ON.\n01 G PIC X.", "01 X PIC X.\n01 S PIC XX.\n01 T PIC XX.",
+                "ACCEPT X. DISPLAY X. OPEN OUTPUT READY. CLOSE READY. PERFORM WITH TEST AFTER UNTIL T = '00' OPEN INPUT GO-ON MOVE S TO T CLOSE GO-ON END-PERFORM. ACCEPT X. DISPLAY X. STOP RUN.")
+        );
+        let reads = format!("$SET INDD\"{there}/in\"\n{}", source("READSTOO", "01 X PIC X.", "ACCEPT X. IF X NOT = '1' MOVE 1 TO RETURN-CODE. ACCEPT X. IF X NOT = '2' MOVE 2 TO RETURN-CODE. STOP RUN."));
+        let writes = format!("$SET OUTDD\"{there}/list\"{set}\n{}", source("WRITETOO", "01 X PIC X.", "DISPLAY 'other'. STOP RUN."));
+        let run = |what: &str, program: &str| on_unix(|| common::java_run_with(&format!("mf-two-runs-{n}-{what}"), &[vec![program.to_string()]], Dialect::MicroFocus, &[]));
+        std::thread::scope(|threads| {
+            let one = threads.spawn(|| run("first", &first));
+            while !folder.join("ready").exists() && !one.is_finished() {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            let others = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (run("reads", &reads), run("writes", &writes))));
+            // Also after a failure, so that the first run ends.
+            std::fs::write(folder.join("go"), "").unwrap();
+            let one = one.join().unwrap();
+            let (reads, writes) = others.unwrap();
+            assert!(one.0 && one.1.is_empty(), "{one:?}");
+            assert!(reads.0 && reads.1.is_empty(), "{reads:?}");
+            assert!(writes.1.contains("9/065"), "{writes:?}");
+        });
+        assert_eq!(std::fs::read(folder.join("list")).unwrap(), b"1\n2\n");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+}
+
+/// What is longer than a record of the files of INDD and OUTDD is dropped in Object COBOL 4.1 (cyadir, SYSIN), and from Net Express 3.0 and Server
+/// Express 2.0 on goes on in the next line (HRLHLHPDF80D) or stops the ACCEPT: Java as the interpreter.
+#[test]
+fn longer_records_of_indd_and_outdd_by_release_cyadir_hrlhlhpdf80d() {
+    let program = |id: &str, procedure: &str| format!("$SET INDD\"@/in 4 L\" OUTDD\"@/list 10 L\"\n{}", source(id, "01 R PIC X(4).\n01 L PIC X(6).", procedure));
+    let written = "DISPLAY 'abcdefgh' 'ijklmn'. DISPLAY 'opqrstuv' WITH NO ADVANCING. DISPLAY 'wxyz'. DISPLAY '1234567890'. STOP RUN.";
+    let read = "ACCEPT R. DISPLAY '<' R '>' UPON CONSOLE. ACCEPT R. DISPLAY '<' R '>' UPON CONSOLE. ACCEPT L. DISPLAY '<' L '>' UPON CONSOLE. STOP RUN.";
+    let files: [(&str, &[u8]); 1] = [("in", b"abcdefg\nh\tij\nklmnop\nqrstuv")];
+    for (n, syntax) in ["MF:OC-4.1", "MF:NE-3.0", "MF:SX-2.0", "MF:VC-12.0"].into_iter().enumerate() {
+        on_unix_at(syntax, "refuse", || check_groups_by(&format!("mf-longer-{n}"), &[vec![program("WRITES", written)], vec![program("READS", read)]], &files, Dialect::MicroFocus));
+    }
+    // COBOL 3.2 and the levels before it have neither (system-reference-2-44 of COBOL for UNIX, MPE/iX 5.0).
+    for syntax in ["MF:COBOL-3.2", "MF:LEVEL-9"] {
+        let errors = on_unix_at(syntax, "refuse", || translated_together(&[program("WRITES", written)], Dialect::MicroFocus).map(|_| ()).unwrap_err());
+        for name in ["INDD", "OUTDD"] {
+            assert!(errors.iter().any(|e| e.contains(&format!("the option {name}")) && e.contains("which came with Object COBOL 4.1")), "{syntax}: {errors:?}");
+        }
+    }
+}
+
+/// UDI079 after a run-time error: Java tells the text which no DISPLAY ended and is not written (HRCDRHCDIR4Z), before the error, as the interpreter; with
+/// `unguaranteed` it is a last line.
+#[test]
+fn an_unended_line_before_an_error_hrcdrhcdir4z_udi079() {
+    let text = format!("$SET OUTDD\"@/list\"\n{}", source("BREAKS", "01 X PIC X.", "DISPLAY 'one'. DISPLAY 'two' WITH NO ADVANCING. CALL 'NOWHERE'. STOP RUN."));
+    let lost = "of OUTDD (HRCDRHCDIR4Z), whose text \"two\" is not written (UDI079 ";
+    for (n, level, is_told) in [(0, "refuse", true), (1, "measured", true), (2, "UDI079=unguaranteed", false)] {
+        on_unix_at("MF:VC-12.0", level, || {
+            check_groups_by(&format!("mf-outdd-breaks-{n}"), &[vec![text.clone()]], &[], Dialect::MicroFocus);
+            let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-outdd-breaks-{n}-there-{}", std::process::id()));
+            std::fs::create_dir_all(&folder).unwrap();
+            let program = text.replace('@', &folder.display().to_string().replace('\\', "/"));
+            let told = common::java_failures(&format!("mf-outdd-breaks-told-{n}"), &[vec![program]], Dialect::MicroFocus);
+            assert_eq!(told.contains(lost), is_told, "{level}: {told}");
+            assert!(told.contains("NOWHERE") && told.find(lost) < told.find("NOWHERE"), "{level}: {told}");
+            let _ = std::fs::remove_dir_all(&folder);
+        });
+    }
+}
+
+/// Java refuses with INDD and OUTDD what the interpreter refuses before anything runs: pointers and references to objects (HRCDRHCDIR3O), and an EXIT
+/// PROGRAM with RM, as no page tells whether it closes external files.
+#[test]
+fn refused_with_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z() {
+    let refused = |set: &str, data: &str, procedure: &str, why: &str| {
+        let errors = translated_together(&[format!("$SET {set}\n{}", source("REFUSES", data, procedure))], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    };
+    for (usage, why) in [
+        ("USAGE POINTER", "P is a pointer, and cannot be used here"),
+        ("USAGE PROCEDURE-POINTER", "P is a pointer, and cannot be used here"),
+        ("USAGE OBJECT REFERENCE", "P is an object reference, which only SET, INVOKE and conditions can have"),
+        ("PIC 1(4) BIT", "not supported: P here, as it has USAGE BIT (HRLHLHPDF40Q)"),
+    ] {
+        refused("INDD\"in\"", &format!("01 P {usage}."), "ACCEPT P. STOP RUN.", why);
+    }
+    for (set, statement) in [("RM INDD\"in\"", "ACCEPT X"), ("RM OUTDD\"out\"", "DISPLAY X UPON SYSOUT")] {
+        refused(set, "01 X PIC X.", &format!("{statement}. EXIT PROGRAM."), "not supported: EXIT PROGRAM with RM in a program whose ACCEPT or DISPLAY uses the file of INDD or OUTDD");
+    }
+}
+
+/// READY TRACE, RESET TRACE and ENTER with their full stop alone on a line end the IF before them: Micro Focus (HRLHLHDEBU08, HRLHLHDEBU09,
+/// HRLHLHPDF901; nothing is done with NOTRACE, HRCDRHCDIR71) and IBM (Enterprise COBOL 6.4 Language Reference, pp. 698 and 699). With TRACE they
+/// are refused. The sources are read by the dialect, as the command does, which `check_groups` does not.
+#[test]
+fn trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71() {
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+    let read_as = |name: &str, dialect: Dialect, format: SourceFormat, text: &str, line: &str| {
+        let config = ParserConfig { format, executing: true, dialect: cobaltite_parser::Dialect::from_name(name), ..Default::default() };
+        let read = CobolParser::new(config).unwrap().parse_string(text);
+        assert!(read.valid, "{name} {line}: {:?}", read.errors);
+        let model = cobaltite_semantics::analyze(&read.tree.unwrap(), cobaltite_semantics::Options::of(dialect));
+        cobaltite_java::translate(&[&model], common::options()).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    let program = |line: &str| source("TRACELINE", "01 U PIC 9 VALUE 7.", &format!("    IF U = 1\n    DISPLAY 'IN'\n    {line}\n    DISPLAY 'OUT'.\n    STOP RUN."));
+    let translated = |name: &str, dialect: Dialect, set: &str, line: &str| read_as(name, dialect, SourceFormat::FREE, &(set.to_string() + &program(line)), line);
+    // GnuCOBOL as measured with cobc 3.2, which has no ENTER.
+    for (name, dialect, lines) in [("MF", Dialect::MicroFocus, 3), ("IBM", Dialect::Ibm, 3), ("GC", Dialect::GnuCobol, 2)] {
+        for line in &["READY TRACE.", "RESET TRACE.", "ENTER COBOL."][..lines] {
+            let classes = translated(name, dialect, "", line).unwrap_or_else(|e| panic!("{name} {line}: {e:?}"));
+            assert_eq!(common::java_displayed("mf-trace-lines", &classes), "OUT\n", "{name} {line}");
+        }
+        // The header behind a tab, and over two lines.
+        let split = program("READY TRACE.").replacen("PROCEDURE DIVISION.", "PROCEDURE\n    DIVISION.", 1);
+        for (margin, text) in [("\t", program("READY TRACE.")), ("       ", split)] {
+            let text: String = text.lines().map(|l| format!("{margin}{l}\n")).collect();
+            let classes = read_as(name, dialect, SourceFormat::FIXED, &text, "READY TRACE.").unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            assert_eq!(common::java_displayed("mf-trace-lines", &classes), "OUT\n", "{name} {text}");
+        }
+    }
+    for line in ["READY TRACE.", "RESET TRACE."] {
+        let errors = translated("MF", Dialect::MicroFocus, "$SET TRACE\n", line).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported: {}", line.trim_end_matches('.')))), "{line}: {errors:?}");
+    }
 }
 
 /// Control literals (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0), hexadecimal literals with an odd number of digits

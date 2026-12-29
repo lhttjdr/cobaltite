@@ -201,13 +201,13 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE60", "run.byte-order", Shown("RULE run.byte-order little-endian\n"), "assumed: Windows on Intel (HRLHLHCLANU943, HRLHLHCLANU944)"),
     ("PROBE61", "run.files.missing-for-update", Shown("RULE run.files.missing-for-update started\nRULE run.files.missing-for-update created\n"), "OPTIONAL-FILE (HRCDRHCDIR4W, HRLHLHPDFA07)"),
     ("PROBE62", "run.invalid-zoned", Fails("(error 163, COBRT163"), "HRRTRHRTSW0E, COBRT163"),
-    ("PROBE63", "run.numval-f-sign", Shown("RULE run.numval-f-sign before\n"), "the sign only before the number (GUID-5166B535 NUMVAL-F, GUID-65449310 TEST-NUMVAL-F)"),
+    ("PROBE63", "run.numval-f-sign", Shown("RULE run.numval-f-sign before-and-in-exponent\n"), "a sign only before the number, and one in the exponent (GUID-5166B535 NUMVAL-F, GUID-65449310 TEST-NUMVAL-F)"),
     ("PROBE64", "run.files.into-with-varying", Shown("RULE run.files.into-with-varying group\n"), "RECORD VARYING: HRLHLHPDFB04; X3.23-1985 VII-45"),
     ("PROBE65", "run.abbreviated-not", Shown("RULE run.abbreviated-not before-simple-operators\n"), "HRLHLHPDF60Q"),
     ("PROBE66", "run.set-condition", Shown("RULE run.set-condition as-value\n"), "HRLHLHPDFC03, HRLHLHPDF40R"),
 ];
 
-/// The rules which no probe is for, with the test in `tests/` which pins each and its page.
+/// The rules which no probe is for, with the test which pins each, its file from `tests/` on, and its page.
 const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.performs-left", "micro_focus", "performs_stay_active_hrlhlhpdfb01", "HRLHLHPDFB01, HRLHLHDRMF01U919, error 154 of emrunt, Server Express 2.0"),
     ("run.remainder", "micro_focus", "remainders", "REMAINDER\"1\" (HRCDRHCDIR96, HRLHLHPDF80E)"),
@@ -230,7 +230,12 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.communication", "micro_focus", "no_communication", "NOCOMS85 (HRCDRHCDIRB7), COBCH1895"),
     ("run.configuration", "micro_focus", "run_time_configuration", "HRRTRHRTCF01, HRRTRHRTCF02, HRRTRHRTCF04, HRERRHRERR1T; 14.2 of cyconf, Server Express 4.0 SP2"),
     ("run.files.line-sequential", "micro_focus", "lines_of_micro_focus", "HRRTRHRTSW0N, BKFHFHORGSS005, HRLHLHPDFA07"),
+    ("run.files.longer-in-indd-outdd", "../../../apps/cobaltite-cli/tests/mf_outdd", "long_text_is_cut_in_object_cobol_4_1_cyadir_hrlhlhpdf80d", "cyadir of Object COBOL 4.1; HRLHLHPDF80D"),
     ("run.json-and-xml", "markup/micro_focus", "json_of_micro_focus", "GUID-EA039140, GUID-B0078DBA, GUID-199F7690"),
+    ("run.fractional-position", "micro_focus", "positions_with_decimals_hrlhlhclanu045f005", "HRLHLHCLANU045F005"),
+    ("run.unstring", "micro_focus", "unstring_into_any_usage_hrlhlhpdfc0b_hrlhlhpdf792", "HRLHLHPDFC0B, HRLHLHPDF792"),
+    ("run.numval-comma", "micro_focus", "numval_with_decimal_comma_hrlhlhpdf710_hrlhlhpdf711_guid_5166b535", "HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535"),
+    ("run.string-operands", "micro_focus", "string_operands_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a", "HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A"),
     ("run.zoned-moves", "gnucobol", "zoned_moves", "by-value: the number, which run.invalid-zoned reads, so error 163 (HRRTRHRTSW0E, COBRT163)"),
 ];
 

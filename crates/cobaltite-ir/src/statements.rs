@@ -497,6 +497,7 @@ impl Lowerer<'_> {
     fn lower_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         match s.name().unwrap_or_default() {
             "readyTraceStatement" | "resetTraceStatement" if self.program.settings.ignores_trace() => Ok(()),
+            "enterStatement" if self.program.settings.ignores_enter() => Ok(()),
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
             "acceptStatement" => self.accept(&s, context),
@@ -1454,9 +1455,10 @@ impl Lowerer<'_> {
         }
         let (mut items, mut newline, mut to_errors) = (Vec::new(), true, false);
         let (mut then, mut to_console) = (None, false);
-        if s.child_named("uponClause").is_none() {
-            self.refuse_output_file("DISPLAY without UPON", s)?;
-        }
+        let mut file = match s.child_named("uponClause") {
+            None => self.output_file("DISPLAY without UPON", s)?,
+            Some(_) => None,
+        };
         for p in parts(s) {
             let n = match p {
                 Part::Word(w) if w == "DISPLAY" => continue,
@@ -1474,7 +1476,7 @@ impl Lowerer<'_> {
                 "withNoAdvancing" => newline = false,
                 "uponClause" => match self.device(&only(&n)?)?.as_str() {
                     "CONSOLE" => to_console = true,
-                    "SYSOUT" => self.refuse_output_file("DISPLAY UPON SYSOUT", s)?,
+                    "SYSOUT" => file = self.output_file("DISPLAY UPON SYSOUT", s)?,
                     // They are not named by the page of OUTDD.
                     "SYSLIST" | "SYSLST" => {}
                     "STDOUT" | "PRINT" | "PRINTER" | "PRINTER-1" | "ALTERNATE-CONSOLE" => {}
@@ -1504,7 +1506,7 @@ impl Lowerer<'_> {
         if to_console {
             items = items.into_iter().map(|o| if o.is_national() { display_of(o) } else { o }).collect();
         }
-        self.add(Operation::Display { items, newline, to_errors }, s);
+        self.add(Operation::Display { items, newline, to_errors, file }, s);
         if then.is_some() {
             self.branch(Condition::Always(true), then, None, s, context);
         }
@@ -2648,8 +2650,11 @@ impl Lowerer<'_> {
     fn exit(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         // With RM it closes the files of the program, see `Program::exit_closes_files`.
         let has_externals = (0..self.program.files.len()).any(|f| self.external_name(f).is_some());
-        if upper(s).starts_with("EXIT PROGRAM") && self.program.settings.rm == Some(false) && has_externals {
-            return error(s, "not supported: EXIT PROGRAM with RM in a program with EXTERNAL files, as the page does not tell whether it closes them");
+        if upper(s).starts_with("EXIT PROGRAM") && self.program.settings.rm == Some(false) {
+            if has_externals {
+                return error(s, "not supported: EXIT PROGRAM with RM in a program with EXTERNAL files, as the page does not tell whether it closes them");
+            }
+            self.closing_exits.push(position(s));
         }
         if let Some(phrase) = s.child_named("returningPhrase") {
             if !upper(s).starts_with("EXIT PROGRAM ") {

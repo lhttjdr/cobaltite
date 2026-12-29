@@ -31,7 +31,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
+pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, NumvalFSign, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -244,6 +244,28 @@ pub struct Storage {
     pub sync: Sync,
     /// A group without subordinate items has length zero. Otherwise its entry lacks a PICTURE.
     pub empty_groups: Option<bool>,
+}
+
+/// See [`Rules::mf_unchecked_keys`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UncheckedKeys {
+    /// READ and START which name a key that is none of the file: 39.
+    AtUse,
+    /// 39 at OPEN for a key of the program which is none of the file.
+    AtOpen,
+}
+
+/// See [`Rules::mf_handler_entries`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandlerEntries {
+    /// The directive counts, and the entry only without one.
+    AfterDirectives,
+    /// The directive counts, but not IDXFORMAT"0".
+    AfterDirectivesButZero,
+    /// The entry counts, whatever the program has.
+    BeforeDirectives,
+    /// No page of the release tells: UFI050.
+    Untold,
 }
 
 /// How many bytes `BINARY (n)` and the like take.
@@ -717,6 +739,54 @@ impl Rules {
         self.mf_level().is_none_or(|level| level >= 20)
     }
 
+    /// [MF] What NOKEYCHECK does with an indexed file whose keys are others, by the release. Up to level 11 the directive leaves out only the
+    /// check of the number of keys (cyadir of Object COBOL 4.1 and Server Express 2.0), and the file handler looks at the keys which the
+    /// program has (fhexfh of Object COBOL 4.1, fhcnfg of Server Express 2.0). The pages of Net Express 3.0 and 3.1 tell only that the
+    /// definitions of the keys are checked (fhcnfg); they are taken as Server Express 2.0, of the same level. From Server Express 2.2
+    /// on OPEN looks at nothing (cyadir; rhcdir3z of 4.0 to 5.1; HRCDRHCDIR3Z). So has Net Express 5.1 (rhcdir3z), and
+    /// 4.0 and 5.0, which have no page of the directive, are taken as Server Express of the same generation.
+    pub fn mf_unchecked_keys(&self) -> UncheckedKeys {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return UncheckedKeys::AtUse };
+        let name = releases::micro_focus().meant(version).map(|r| r.name);
+        match name {
+            // Of level 11 as Server Express 2.0 is.
+            Some("SX-2.2") => UncheckedKeys::AtUse,
+            _ if self.mf_level().is_some_and(|l| l <= 11) => UncheckedKeys::AtOpen,
+            _ => UncheckedKeys::AtUse,
+        }
+    }
+
+    /// [MF] Whether the entry IDXFORMAT of the file handler configuration file or the directive counts, by the release. For KEYCHECK only the sentence of
+    /// Server Express holds; in all other releases that is UFI051:
+    /// - Object COBOL 4.1: IDXFORMAT with "a non-zero value ... took priority over the IDXFORMAT entry" (mgdirs of each Server Express, 2.0 to 5.1);
+    /// - Server Express: "all applicable entries in extfh.cfg, including the idxformat entry, take priority over the equivalent Compiler
+    ///   directives" (the same pages);
+    /// - Net Express: ours: mgdirs of 5.1 WrapPack 1 has the sentence on Server Express and none on Net Express, and 3.0 to 5.0 have no such page, so the
+    ///   file handler of the same generation is taken for it;
+    /// - Enterprise Developer and Visual COBOL: the directive (HRCDRHCDIR3N of Enterprise Developer 2.1; HRFLRHEXFH15 of Visual COBOL 2.3 Update 2).
+    ///
+    /// No page tells it for the levels 13 to 15, between the two, and for COBOL 3.2 and the levels before it.
+    pub fn mf_handler_entries(&self) -> HandlerEntries {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return HandlerEntries::AfterDirectives };
+        let all = releases::micro_focus();
+        match all.meant(version).map(|r| r.name) {
+            None => HandlerEntries::AfterDirectives,
+            Some("OC-4.1") => HandlerEntries::AfterDirectivesButZero,
+            Some(name) if all.descends(name, "VC-2.1") => HandlerEntries::AfterDirectives,
+            Some(name) if all.descends(name, "SX-2.0") || matches!(name, "NE-3.0" | "NE-3.1" | "NE-4.0" | "NE-5.0" | "NE-5.1") => HandlerEntries::BeforeDirectives,
+            Some(_) => HandlerEntries::Untold,
+        }
+    }
+
+    /// [MF] Whether 21 is a value of IDXFORMAT: with FILETYPE"21", which sets it, it came with 2.2 Update 2 (HRCDRHCDIR37); before, in
+    /// Object COBOL and Server Express up to 2.2 (cyadir), and in Server Express 4.0 to 5.1 and Net Express 5.1 (rhcdir3n), it is
+    /// reserved. The earlier Net Express has no page of the directive.
+    pub fn mf_index_format_has_rm(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return true };
+        let all = releases::micro_focus();
+        all.meant(version).is_none_or(|r| all.descends(r.name, "VC-2.2-U2"))
+    }
+
     /// [MF] Whether IDXFORMAT"16" is documentary: from 6.0 on, level 21; before, it is the format of extended ESDS files (HRCDRHCDIR3N).
     pub fn mf_index_format_16_is_documentary(&self) -> bool {
         self.mf_level().is_none_or(|level| level >= 21)
@@ -732,6 +802,21 @@ impl Rules {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
         let all = releases::micro_focus();
         all.meant(version).is_some_and(|r| r.name == "OC-4.1" || all.descends(r.name, "SX-2.0"))
+    }
+
+    /// [MF] Whether ORGANIZATION BINARY SEQUENTIAL is there: it came with language level 2.0, COBOL/2 1.0 (compatibility-guide-102), and
+    /// level 3 is the last one before (language-reference-81; the levels of the versions in compatibility-guide-84 and -85).
+    pub fn mf_has_binary_sequential(&self) -> bool {
+        !self.mf_level().is_some_and(|l| l <= 3)
+    }
+
+    /// [MF] Whether the pages of the version disagree on RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL: from 4.0 on the
+    /// language reference makes it another way to tell the organization (HRLHLHPDF209), and the pages on RM/COBOL have it do so only
+    /// with DIALECT"RM" (GUID-DE0AF376, GUID-C343BC7C). Up to 3.0 "the RECORD DELIMITER clause is documentary only".
+    pub fn mf_record_delimiter_disagrees(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return options::is_micro_focus(self) };
+        let all = releases::micro_focus();
+        all.meant(version).is_none_or(|r| all.descends(r.name, "VC-4.0"))
     }
 
     /// [MF] The PICTURE of the item which the compiler makes for a word after ASSIGN TO which the program does not declare: PIC

@@ -234,9 +234,7 @@ impl Ctx {
             Problem::Text(t) => self.fail(&t),
             Problem::Fault(f) => self.fault(f),
             Problem::Output(e) => {
-                let _ = self.close_all();
-                self.console = None;
-                let _ = self.out.flush();
+                self.close_after_failure();
                 eprintln!("{e}");
                 self.exit(3)
             }

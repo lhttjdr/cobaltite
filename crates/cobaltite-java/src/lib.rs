@@ -130,10 +130,6 @@ pub const CALL_CONVENTION_1024: &str = "not supported in Java: the call conventi
 pub const NO_PARAMETER_COUNT_CHECK: &str = "not supported in Java: NOPARAMCOUNTCHECK with parameters, as Java does not check the number of \
 arguments of a call, nor parameters of a main program which get no storage, which the interpreter refuses then (HRCDRHCDIR51)";
 
-/// Why a program with an indexed file and NOKEYCHECK of Micro Focus is not translated.
-pub const NO_KEY_CHECK: &str = "not supported in Java: an indexed file with NOKEYCHECK, as Java does not refuse an OPEN of it whose keys do not \
-match those of the file, which the interpreter refuses then (HRCDRHCDIR3Z)";
-
 /// Why a program with COMP of Micro Focus without a value is not translated.
 pub const COMP_OVERFLOW: &str = "not supported in Java: the directive COMP without a value, as Java does not refuse a store of a number which \
 does not fit a binary item, which the interpreter refuses then (HRCDRHCDIR1Z)";
@@ -576,19 +572,16 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     if !errors.is_empty() {
         return Err(errors);
     }
-    // [MF] What `cobaltite run` refuses when it happens, and Java does not check (T0216): NOKEYCHECK, whose OPEN of a file
-    // with keys that do not match is refused (HRCDRHCDIR3Z), and COMP without a value, whose stores of numbers which do
-    // not fit binary items are (HRCDRHCDIR1Z).
-    let unchecked_keys = translators.iter().filter(|t| t.ir.files.iter().any(|f| f.keyed.as_ref().is_some_and(|k| !k.checks_keys)));
+    // [MF] What `cobaltite run` refuses when it happens, and Java does not check: COMP without a value, whose stores of
+    // numbers which do not fit binary items are refused (HRCDRHCDIR1Z).
     let comp = translators.iter().filter(|t| t.ir.comp_overflow_undefined);
     // [MF] COMP"UNPACKED": reading an item with a byte which is neither a digit nor a sign of RM/COBOL is refused (UDI016).
     let unpacked = translators.iter().filter(|t| t.program.items.iter().any(|i| i.usage == cobaltite_semantics::Usage::Unpacked));
     // [MF] STICKY-LINKAGE"2": a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
     let passes_copies = translators.iter().any(|t| t.ir.passes_copies());
     let kept = translators.iter().filter(|t| passes_copies && t.ir.keeps_all_links());
-    let errors: Vec<Error> = unchecked_keys
-        .flat_map(|t| t.refused(NO_KEY_CHECK))
-        .chain(comp.flat_map(|t| t.refused(COMP_OVERFLOW)))
+    let errors: Vec<Error> = comp
+        .flat_map(|t| t.refused(COMP_OVERFLOW))
         .chain(unpacked.flat_map(|t| t.refused(COMP_UNPACKED)))
         .chain(kept.flat_map(|t| t.refused(KEPT_COPY)))
         .collect();
@@ -679,7 +672,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     }
     if options.unit_test && errors.is_empty() {
         let uses_files = out.iter().any(|c| c.uses_files);
-        out.push(unit::driver(&world.classes[0], &lowered[0], uses_files, world.sharing.running.is_counted(0)));
+        out.push(unit::driver(&world, uses_files));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }

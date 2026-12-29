@@ -2301,48 +2301,113 @@ final class Cobol {
     static boolean handlerWritesThrough;
 
     /**
-     * [MF] Reads WRITETHRU and CONVERTSTATUS of the file handler configuration file when the run starts. What `parse` of `handler` in
-     * cobaltite-runtime refuses of them is refused here with the same words, before the program does anything. The other options are not
-     * read in Java.
+     * [MF] The translations whose files were checked against that file, each by its class with {@code readHandlerFile}. While a program of other
+     * rules runs, by which nothing reads the file, its translation is here too.
+     */
+    static final java.util.Set<String> HANDLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** [MF] Its name, null if there is none. */
+    static String handlerFile;
+
+    /** [MF] IDXFORMAT other than 0 and 8, the first with its tag, null if there is none: `index_formats` of `Handler`. */
+    static String[] handlerFormat;
+
+    /** [MF] The first tag with KEYCHECK=ON, null if there is none, and whether one is for all files: `key_checks` of `Handler`. */
+    static String handlerKeyCheck;
+    static boolean handlerChecksAllKeys;
+
+    /**
+     * [MF] Reads WRITETHRU, CONVERTSTATUS, IDXFORMAT and KEYCHECK of the file handler configuration file when the run starts. What `parse` of
+     * `handler` in cobaltite-runtime refuses of them is refused here with the same words, before the program does anything. The other options
+     * are not read in Java.
      */
     static void handlerConfiguration(Boolean onWindows) {
         handlerWritesThrough = false;
+        handlerFormat = null;
+        handlerKeyCheck = null;
+        handlerChecksAllKeys = false;
         String file = handlerFile(onWindows);
+        handlerFile = file;
         if (file == null) {
             return;
         }
         List<String> lines;
         try {
-            lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(file), java.nio.charset.StandardCharsets.ISO_8859_1);
+            lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(file), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.nio.charset.CharacterCodingException e) {
+            throw new IllegalStateException("the file handler configuration file " + file + " cannot be read: stream did not contain valid UTF-8");
         } catch (IOException e) {
             throw new IllegalStateException("the file handler configuration file " + file + " cannot be read: " + e);
         }
-        boolean hasTag = false;
+        String tag = null;
         for (String text : lines) {
             String line = text.trim();
-            hasTag |= line.startsWith("[");
             int at = line.indexOf('=');
-            String option = at < 0 || line.startsWith("[") ? "" : line.substring(0, at).trim();
-            boolean converts = option.equalsIgnoreCase("CONVERTSTATUS");
-            if (!converts && !option.equalsIgnoreCase("WRITETHRU")) {
+            String why = null;
+            if (line.isEmpty()) {
                 continue;
             }
-            String value = line.substring(at + 1).trim();
-            String why = null;
-            if (!hasTag) {
-                why = "it is before the first tag, and no page tells to which files it applies (GUID-040699E3)";
-            } else if (!option.equals(converts ? "CONVERTSTATUS" : "WRITETHRU")) {
-                why = option + " is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)";
-            } else if (converts) {
-                why = "what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
-            } else if (!value.equals("ON") && !value.equals("OFF")) {
-                why = "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
+            if (line.startsWith("[")) {
+                if (line.length() > 2 && line.endsWith("]")) {
+                    tag = line.substring(1, line.length() - 1);
+                    continue;
+                }
+                why = "no page tells what it is: a tag is in square brackets (GUID-040699E3)";
+            } else if (at < 0) {
+                why = "it is neither a tag nor an option, and no page tells of other lines, nor of comments, in this file (GUID-040699E3, HRFLRHEXFH0P)";
+            } else {
+                String option = line.substring(0, at).trim();
+                String known = option.toUpperCase(java.util.Locale.ROOT);
+                if (!List.of("CONVERTSTATUS", "WRITETHRU", "IDXFORMAT", "KEYCHECK").contains(known)) {
+                    continue;
+                }
+                if (tag == null) {
+                    why = "it is before the first tag, and no page tells to which files it applies (GUID-040699E3)";
+                } else if (!option.equals(known)) {
+                    why = option + " is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)";
+                } else {
+                    why = handlerOption(option, line.substring(at + 1).trim(), tag);
+                }
             }
             if (why != null) {
                 throw new IllegalStateException("not supported: the line \"" + line.replace("\\", "\\\\").replace("\"", "\\\"")
                         + "\" of the file handler configuration file " + file + ", as " + why);
             }
-            handlerWritesThrough |= value.equals("ON");
+        }
+    }
+
+    /** Keeps an option of that file under a tag, or tells why it is refused. */
+    private static String handlerOption(String option, String value, String tag) {
+        boolean isForAll = tag.equalsIgnoreCase("XFH-DEFAULT");
+        switch (option) {
+            case "CONVERTSTATUS":
+                return "what CONVERTSTATUS does is not done here (HRFLRHEXFH0V)";
+            case "WRITETHRU":
+                if (!value.equals("ON") && !value.equals("OFF")) {
+                    return "WRITETHRU is ON or OFF (HRFLRHEXFH26)";
+                }
+                handlerWritesThrough |= value.equals("ON");
+                return null;
+            case "KEYCHECK":
+                if (!value.equals("ON")) {
+                    return "KEYCHECK is taken here only with its default, ON, which is what is done here (HRFLRHEXFH1C)";
+                }
+                handlerKeyCheck = handlerKeyCheck == null ? tag : handlerKeyCheck;
+                handlerChecksAllKeys |= isForAll;
+                return null;
+            default:
+                String digits = value.replaceFirst("^0+(?=.)", "");
+                if (!digits.matches("[0-9]{1,3}") || Integer.parseInt(digits) > 255) {
+                    return "its value is an integer from 0 to 255 (HRFLRHEXFH15)";
+                }
+                int format = Integer.parseInt(digits);
+                if (format >= 17 && format <= 21 && isForAll) {
+                    return "IDXFORMAT 17 to 21 cannot be under [XFH-DEFAULT] (HRFLRHEXFH15)";
+                }
+                if (format != 0 && format != 8 && handlerFormat == null) {
+                    handlerFormat = new String[] {tag, value};
+                }
+                return null;
         }
     }
 
@@ -2523,7 +2588,8 @@ final class Cobol {
         long year = Math.floorDiv(number, rest);
         long last = now + later;
         if (year < 0 || year > 99 || now < 1601 || now > 9999 || last < 1700 || last > 9999) {
-            throw new IllegalArgumentException(numbers[0].toPlainString() + " is not a valid argument of the function");
+            int wrong = year < 0 || year > 99 ? 0 : now < 1601 || now > 9999 ? 2 : 1;
+            throw new IllegalArgumentException(numbers[Math.min(wrong, numbers.length - 1)].toPlainString() + " is not a valid argument of the function");
         }
         return (int) ((last - Math.floorMod(last - year, 100)) * rest + Math.floorMod(number, rest));
     }
@@ -2701,6 +2767,25 @@ final class Cobol {
             throw new NumberFormatException("'" + text + "' is not an amount");
         }
         return numval(text.replaceFirst(currency + " *([0-9.])", "$2").replace(",", ""));
+    }
+
+    /** NUMVAL and NUMVAL-C with DECIMAL-POINT IS COMMA. */
+    static BigDecimal numvalComma(String text) {
+        return withComma(text, Cobol::numval);
+    }
+
+    static BigDecimal numvalCComma(String text, String sign) {
+        return withComma(text, t -> numvalC(t, sign));
+    }
+
+    /** What {@code read} finds in the text with its commas and points exchanged; a message has the text itself. */
+    static BigDecimal withComma(String text, java.util.function.Function<String, BigDecimal> read) {
+        String exchanged = text.replace(',', '\0').replace('.', ',').replace('\0', '.');
+        try {
+            return read.apply(exchanged);
+        } catch (NumberFormatException e) {
+            throw new NumberFormatException(e.getMessage().replace("'" + exchanged + "'", "'" + text + "'"));
+        }
     }
 
     /** Whether there are no more digits than this before the decimal point. */
@@ -4117,6 +4202,16 @@ final class Cobol {
         }
     }
 
+    /**
+     * [MF] READ NEXT or PREVIOUS of `file` came to a locked record, and its RELATIVE KEY, which `area` has, has another number: what
+     * it has is not known until something is put there (HRLHLHPDFB03). `point` is what is decided at UFI037, as for {@link #opened}.
+     */
+    static void lockedKey(Area area, String file, String owner, String[] point) {
+        defines(area);
+        int at = area.offset();
+        undefined.add(new Undefined(area.root(), at, at + area.size, file, owner, point));
+    }
+
     /** [MF] HOSTFD: after CLOSE the record area is no longer there, and the marks of its characters are gone. */
     static void closed(Area area) {
         defines(area);
@@ -4285,10 +4380,14 @@ final class Cobol {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
                 if (u.point != null) {
-                    // [MF] HOSTFD (HRCDRHCDIR8S): nothing has filled these bytes since the file was opened: UFI040.
+                    // [MF] HOSTFD (HRCDRHCDIR8S): nothing has filled these bytes since the file was opened: UFI040. Or it is a RELATIVE KEY after a
+                    // locked record: UFI037.
                     if (u.point[1].equals("refuse")) {
-                        throw new IllegalStateException("not supported: " + name + " is used, but nothing has filled it since the file " + u.file
-                            + " was opened (HOSTFD, HRCDRHCDIR8S) (" + u.point[2] + ")");
+                        String why = u.point[0].equals("UFI037")
+                            ? " is used, but READ NEXT or PREVIOUS of the file " + u.file + " came to a locked record (9/068), and no page tells whether its RELATIVE KEY"
+                                + " has the number of that record"
+                            : " is used, but nothing has filled it since the file " + u.file + " was opened (HOSTFD, HRCDRHCDIR8S)";
+                        throw new IllegalStateException("not supported: " + name + why + " (" + u.point[2] + ")");
                     }
                     noted(u.point[2]);
                     continue;

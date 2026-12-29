@@ -614,7 +614,7 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 - 最后一项之前的空项。最后的空项（如该页自己的 `dd_dir=/a/b;/c/d;`）被忽略，但如果文件不在任何路径中、却在去掉列表元素后的名字处，则拒绝，因为该空项可能表示当前目录，而该页没有说明。
 - 库，即含 `.lbr` 的项（「ライブラリ名」，BKFHFHNAMES010），这里没有实现。
 - 设置了 COBDATA 时：列表中没有分隔符的路径，或在 `DIALECT"ACU"` 下的任何列表，因为没有页面说明 COBDATA 是否也适用于列表的路径。
-- 在 Java 中，`SEARCHONCREATE` 会给出第一条以外的路径或上面的某个拒绝、且存在文件处理器配置文件时的 `OUTPUT`，因为 Java 不读取该文件。
+- 在 Java 中，`SEARCHONCREATE` 会给出第一条以外的路径或上面的某个拒绝、且存在文件处理器配置文件时的 `OUTPUT`，因为 Java 不读取其中的 `SEARCHONCREATE`。
 
 Object COBOL 4.1 和 COBOL 3.2 对多条路径有各自的规则（见下文）。测试：`cobaltite-runtime` 的 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`，`cobaltite-interp` 的 `micro_focus_2_3_files` 中的程序（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`、`output_of_lists_before_4_0_sp2_fhname`），以及 `cobaltite-java` 的 `path_lists_bkfhfhnames009` 和 `path_lists_refused_bkfhfhnames009`。
 
@@ -704,7 +704,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 用 `DIALECT"ACU"` 编译时，带子路径的名字也在 COBDATA 的各位置中查找，与不带子路径的名字相同："RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります"（Enterprise Developer 和 Visual COBOL 3.0 到 11.0 的 HRENRHENVV01）。
 
 - 因此 `COBDATA=/a:/b` 时，`d/in.txt` 是 `/a/d/in.txt` 或 `/b/d/in.txt` 中第一个能读取的。
-- 这里只有 `DIALECT"ACU"` 这样做：带 `DIALECT"RM"` 的程序在运行前被拒绝，`"0"` 和 `"8"` 以外的 `IDXFORMAT`（`FILETYPE"21"` 也会设定它）在打开索引文件处被拒绝（见[文件处理器配置](#micro-focus-的文件处理器配置)），单独的 `ACU` 指令不是 DIALECT。
+- 这里只有 `DIALECT"ACU"` 这样做：带 `DIALECT"RM"` 的程序在运行前被拒绝，`"0"`、`"8"` 和 `"21"` 以外的 `IDXFORMAT` 在打开索引文件处被拒绝（见[文件处理器配置](#micro-focus-的文件处理器配置)），单独的 `ACU` 指令不是 DIALECT。
 - 拒绝：从根开始的名字（以 `/` 或 `\` 开头，或 Windows 上带驱动器），因为该页没有说明它是否接在位置之后。
 - 测试：`cobaltite-runtime` 的 `cobdata`，`cobaltite-java` 的 `cobdata_subpaths`，以及 `cobaltite-cli` 编译测试的 `cobdata-acu-mf`（解释器和原生代码）。
 
@@ -939,6 +939,9 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - `UFI035`：只锁定一条记录的文件，在另一条语句失败之后是否仍持有锁。
   - `UFI036`：`UNLOCK` 是否也释放运行单元的另一个 `SELECT` 在同一路径上锁定的记录。
   - `UFI037`：`READ NEXT` 或 `PREVIOUS` 之后，`RELATIVE KEY` 是否为已锁定记录的编号。数据项已经是这个编号时不涉及此点。
+    - 程序在 `READ` 之后继续，在向该数据项存入内容之前第一条使用它的语句处拒绝。只是反复读取直到记录解锁的循环不会被拒绝。语句使数据项保持原值时，不算存入内容，例如 `ON SIZE ERROR`、带 `RETURNING` 的 `CALL` 的 `ON EXCEPTION`，或者 `UNSTRING` 没有字符可存入该数据项。
+    - 以下也算使用：使用包含它的组项（例如对组项执行 `MOVE`），用 `STRING` 存入该数据项，按键 `READ`，`START`，非顺序存取的 `WRITE`、`REWRITE` 和 `DELETE`，以及传递该数据项或同一记录中位于它之前的数据项的 `CALL`。
+    - 无法跟踪使用时，在 `READ` 处拒绝：数据项为 `GLOBAL` 或 `EXTERNAL`，位于 `LOCAL-STORAGE`、`LINKAGE SECTION` 或文件记录中，或者其地址被取用；`CALL` 以 `BY REFERENCE` 传递它，而运行中的某个程序取用 `LINKAGE` 数据项的地址或设有 `STICKY-LINKAGE"2"`，或者该程序在返回之前可能再次被调用；或者程序含有屏幕语句、`XML`、`JSON`、`EXEC CICS`、`EXEC DLI`、`INVOKE` 或 `USE FOR DEBUGGING`。
 - **记录不在一起的情况**。两个文件只有在内存中共用记录时，才能看到彼此的锁和改动。不共用时，除非两者都是 `INPUT`，否则拒绝第二个 `OPEN`：
   - 通过同一文件的两个硬链接打开。在 UNIX 上按设备号和文件号识别，在 Windows 上按卷序列号和文件索引识别。如果 Windows 不提供这些值（例如某些网络驱动器），则拒绝第二个 `OPEN`，除非两者都只读，或两个文件的创建时间不同。
   - 索引文件在第一个 `OPEN` 之后被别的程序在磁盘上改动，例如程序启动的命令。
@@ -1103,9 +1106,9 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
 - 只接受默认值，其他值作为这里未实现而拒绝：`noretry_on_decl`（RETRYLOCK 的锁定记录重试）、`skip_on_lock`（NODETECTLOCK 下锁定记录之后的 READ NEXT）和 `same_proc_excl_detection`（TRUE 使同一运行单元的 OPEN 受到其他运行单元的检查，即 "file locked" 9/065：3.2 的发行说明、User Guide pp. 35 和 36、Vol 1 p. 30；这里没有实现运行单元之内的这些检查）。
 - `isam_open_key_check` 两个值都接受，它决定 3.2 程序 OPEN 索引文件时是否检查键。
   - TRUE 在 OPEN 时检查键，冲突时给出 39（Language Reference p. 58 的 OPEN 规则 6、p. 80 的状态 39、p. 85 的 Fixed File Attributes；发行说明的 "ISAM Key Check"）。
-  - 默认值 FALSE 在 OPEN 时不核对键（p. 19），而 3.2 的任何页面都没说此时 OPEN 和其他 I/O 怎么做：键与记录不符的 OPEN 被拒绝，与 NOKEYCHECK 相同：这是点 `URR054`，没有哪一级接受（NOKEYCHECK 是 `URR055`）。只有级别 10 时仍是普通拒绝，要求指明产品。键相符时与 TRUE 相同。
+  - 默认值 FALSE 在 OPEN 时不核对键（p. 19），而 3.2 的任何页面都没说此时 OPEN 和其他 I/O 怎么做：键不是文件的键或与记录不符的 OPEN 被拒绝：这是点 `URR054`，没有哪一级接受（NOKEYCHECK 是 `URR055`）。只有级别 10 时仍是普通拒绝，要求指明产品。键相符时与 TRUE 相同。
   - 只有级别 10 时，TRUE 给出 39，因为 3.2 和 Object COBOL 4.1 都如此；FALSE 时这样的 OPEN 被拒绝，并要求指明产品。更晚的级别不论该文件写了什么都检查键（KEYCHECK，HRCDRHCDIR3Z）。
-  - 尚未实现：文件创建时的键与程序不同、且当前没有被打开时的状态 39（HRLHLHPDF209、HRLHLPDF613U907）。文件不保存自己的键，所以只能发现与记录矛盾的键，例如没有 `DUPLICATES` 的键中同一个值出现两次。否则 `OPEN` 给出 00，并按程序的键读取记录，`run`、编译后的程序和 Java 都是如此。
+  - Micro Focus 程序创建的索引文件记录自己的键，键不同的程序得到 39（HRLHLHPDF209、HRLHLPDF613U907），`run`、编译后的程序和 Java 都是如此。没有这份记录的文件只在记录与键矛盾时得到 39，否则得到 00：[索引文件及其键](../../using/indexed-files.md)。
   - 第一个程序属于更晚级别的运行按该级别的规则读取文件，而那些规则没有 `isam_open_key_check`。其中的 3.2 程序不知道文件设置了什么，所以这样的 OPEN 被拒绝，信息会说明是哪个级别读取了文件。
   - Java 在运行前拒绝 3.2 和级别 10 的每个文件（见上文的文件名映射），所以到不了这样的 OPEN；编译后的程序与 `run` 相同。
 - 只接受默认值，其他值是点 `URR044`（未规定行为），因为各页没有说明运行结果：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 对过长的名字只说 "a file status error"，没有代码）。
@@ -1138,18 +1141,35 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
 | --- | --- |
 | `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`（15 个） | 任何值：它们只改变速度、内存、跟踪、日志、Fileshare 或文件在磁盘上的存放方式 |
 | `WRITETHRU` | 默认值 `OFF`，以及 `ON`（HRFLRHEXFH26）；写在任何标签下都对运行的所有文件起作用：见[直接写入磁盘](#writing-through)。没有手册页说明其他值（包括小写的 `on`）的作用，因此运行在开始前就停止，Java 也一样 |
-| `IDXFORMAT` | 默认值 `0`，以及与 `0` 相同的 `8`（"8 と同等"，HRFLRHEXFH15）；`17` 到 `21` 不能在 `[XFH-DEFAULT]` 之下（HRFLRHEXFH15），在那里被拒绝；其他格式也接受，但带有打开索引文件的语句（`OPEN`，或带 `USING`、`GIVING` 的 `SORT`、`MERGE`）的运行在开始时、第一条语句之前被拒绝，除非程序带有 `IDXFORMAT` 指令，指令优先于此文件 |
+| `IDXFORMAT` | 默认值 `0`，以及与 `0` 相同的 `8`（"8 と同等"，HRFLRHEXFH15）；`17` 到 `21` 不能在 `[XFH-DEFAULT]` 之下（HRFLRHEXFH15），在那里被拒绝；其他格式也接受，但带有打开索引文件的语句（`OPEN`，或带 `USING`、`GIVING` 的 `SORT`、`MERGE`）的运行在开始时、第一条语句之前被拒绝，除非程序带有 `IDXFORMAT` 指令且指令优先于此文件，这[取决于版本](#directives-and-the-file-handler-configuration-file) |
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | 只接受平台的默认值（Windows 上为 `0`、`ON`、`0D0A`、`0D0A`；UNIX 上为 `1`、`OFF`、`0A`、`0A`）；平台未知时拒绝 |
 | `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | 完全不接受：它们没有默认值，其作用这里没有实现 |
 | `MAXSTRIPEDIGITS`、`MAXSTRIPEFILES`、`MAXSTRIPESIZE`、`STRIPENAMETYPE`、`STRIPING`（条带化，BKFHFHCNFGS008） | 只接受默认值 `2`、`16`、`1073741824`（1 GB）、`0` 和 `OFF` |
 | `SEARCHONCREATE` | 默认值 `OFF`，以及 `[XFH-DEFAULT]` 下的 `ON`，此时 OPEN OUTPUT 在列表的各路径中查找文件（HRFLRHEXFH29，见[文件的环境变量：Micro Focus](#文件的环境变量micro-focus)）；其他标签下的 `ON` 会被拒绝："[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
-| 其余 43 个 | 只接受默认值，例如 `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0` 和 `FILEMAXSIZE=8` |
+| 其余 43 个 | 只接受默认值，例如 `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0` 和 `FILEMAXSIZE=8`。写出 `KEYCHECK=ON` 时对带有 `NOKEYCHECK` 的程序的影响[取决于版本](#directives-and-the-file-handler-configuration-file) |
 
-`IDXFORMAT` 指令（HRCDRHCDIR3N）接受 0 到 255 的任何整数，但 `"2"` 除外，它不能与 `ANS85` 同用。取 `"0"` 或 `"8"` 时程序与没有该指令时相同；取其他格式时，打开索引文件的程序在编译时于该语句处被拒绝，不打开索引文件的程序照常运行。
+<a id="directives-and-the-file-handler-configuration-file"></a>
+**指令与文件处理器配置文件。** 以哪一个为准取决于版本：
 
-`FILETYPE` 指令（Visual COBOL 11.0 的 HRCDRHCDIR37，12.0 的 nip1742952235334）接受 `"0"`（默认值）和 `"21"`（RM/COBOL 的文件），后者从 Enterprise Developer 和 Visual COBOL 2.2 Update 2 起才有（2.1 到 2.2 Update 1 的页面把 12 到 255 写成保留值）。其他值被拒绝。`FILETYPE"integer"` 立即设定 `IDXFORMAT"integer"`：`"0"` 设定 `IDXFORMAT"0"`，因此和直接给出的 `IDXFORMAT"0"` 一样胜过文件处理器配置文件（`filetype-0-extfh-mf`），之后的 `IDXFORMAT` 可以改变 `"21"` 设定的格式。`$SET`：任意。在程序中的 `$SET FILETYPE"0"` 不改变任何设定，所以带它的程序和没有它时一样运行；在程序中的 `$SET FILETYPE"21"` 和 `IDXFORMAT"21"` 一样被拒绝。
+| 版本 | 程序和文件中的 `IDXFORMAT` | `NOKEYCHECK` 与文件中写出的 `KEYCHECK=ON` |
+| --- | --- | --- |
+| COBOL 3.2 及更早，级别 13 到 15 | 未确定：拒绝，[UFI050](../../unspecified-behaviour.md#已登记的点)；`unguaranteed` 时以指令为准 | 未确定：拒绝，[UFI051](../../unspecified-behaviour.md#已登记的点)；`unguaranteed` 时以指令为准 |
+| Object COBOL 4.1（级别 10） | 指令；但指令为 `"0"` 时以文件为准（Server Express 的 mgdirs） | 同上 |
+| Server Express，级别 11 | 文件（mgdirs） | 文件：键不同时 `OPEN` 返回 39。在 `[XFH-DEFAULT]` 以外的标签之下时，运行在开始时被拒绝 |
+| Net Express，级别 12 | 文件。这是我们的选择：按同一代的 Server Express 处理，因为 Net Express 5.1 的 mgdirs 只提到 Server Express | 同上 |
+| Enterprise Developer、Visual COBOL，级别 16 起 | 指令（HRCDRHCDIR3N、HRFLRHEXFH15） | 未确定：拒绝，UFI051，因为 HRCDRHCDIR3Z 与 HRFLRHEXFH1C 互相矛盾 |
 
-使用 `FILETYPE"21"` 时，只有索引文件采用 RM/COBOL 的格式："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13），而 `INTEROP=RM` 在这里被拒绝（见[文件处理器配置](#micro-focus-的文件处理器配置)）。因此记录顺序文件、行顺序文件和相对文件与没有该指令时逐字节相同，拒绝发生在打开索引文件的语句处：`OPEN`，或带 `USING` 或 `GIVING` 的 `SORT` 或 `MERGE`。为已有的 RM/COBOL 文件要求 `FILETYPE"21"` 的页面（sjz1742952238557、GUID-DE0AF376）没有指明组织，这里遵循指明了组织的页面。使用 `FILETYPE"21"` 时，所有文件的状态都是 RM/COBOL 的状态，即使之后给出 `IDXFORMAT` 也是如此："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 到 11.0 的 BKCGCGRMSCS003，12.0 的 uxs1742952241456），所以带 `FILE STATUS` 和 `FILETYPE"21"` 的程序在运行前被拒绝，不论文件的组织是什么。单独的 `IDXFORMAT"21"` 不改变状态。
+- 只有带有打开索引文件的语句的运行才受此文件影响。两边都是 `0` 或 `8` 时，结果与优先顺序无关。
+- 指令给出这里不实现的格式时，检查程序时就拒绝，即使应以文件为准。
+- `run`、编译的程序和 Java 的行为相同。由 Java 代码启动、不经过 `main` 的翻译程序，在第一条语句之前读取该文件。
+- 其他选项中，Java 只读取 `WRITETHRU` 和 `CONVERTSTATUS`。
+- 测试：`cobaltite-cli` 的 `file_cases` 中的 IXF-109 到 IXF-111 以及 IXF-142 之后的各行，和 `cobaltite-rules` 的 `every_release_has_its_order_of_directive_and_handler_file`。
+
+`IDXFORMAT` 指令（HRCDRHCDIR3N）接受 0 到 255 的任何整数，但 `"2"` 除外，它不能与 `ANS85` 同用。取 `"0"` 或 `"8"` 时程序与没有该指令时相同；取 `"21"` 时（从 2.2 Update 2 起），索引文件的格式与没有该指令时相同，不是 RM/COBOL 的格式，错误输出对每个文件提示一次；带有 RM/COBOL 标记的文件在 `OPEN` 时被拒绝，并保持原样。取其他格式时，打开索引文件的程序在编译时于该语句处被拒绝，不打开索引文件的程序照常运行。
+
+`FILETYPE` 指令（Visual COBOL 11.0 的 HRCDRHCDIR37，12.0 的 nip1742952235334）接受 `"0"`（默认值）和 `"21"`（RM/COBOL 的文件），后者从 Enterprise Developer 和 Visual COBOL 2.2 Update 2 起才有（2.1 到 2.2 Update 1 的页面把 12 到 255 写成保留值）。其他值被拒绝。`FILETYPE"integer"` 立即设定 `IDXFORMAT"integer"`：`"0"` 设定 `IDXFORMAT"0"`，因此与文件处理器配置文件的先后和直接给出的 `IDXFORMAT"0"` 一样（`filetype-0-extfh-mf`），之后的 `IDXFORMAT` 可以改变 `"21"` 设定的格式。`$SET`：任意。在程序中的 `$SET FILETYPE"0"` 不改变任何设定，所以带它的程序和没有它时一样运行；在程序中的 `$SET FILETYPE"21"` 和 `IDXFORMAT"21"` 一样被拒绝。
+
+使用 `FILETYPE"21"` 时，只有索引文件采用 RM/COBOL 的格式："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13），而 `INTEROP=RM` 在这里被拒绝（见[文件处理器配置](#micro-focus-的文件处理器配置)）。因此记录顺序文件、行顺序文件和相对文件与没有该指令时逐字节相同。索引文件与使用 `IDXFORMAT"21"` 时一样保存，并给出提示。为已有的 RM/COBOL 文件要求 `FILETYPE"21"` 的页面（sjz1742952238557、GUID-DE0AF376）没有指明组织，这里遵循指明了组织的页面。使用 `FILETYPE"21"` 时，所有文件的状态都是 RM/COBOL 的状态，即使之后给出 `IDXFORMAT` 也是如此："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 到 11.0 的 BKCGCGRMSCS003，12.0 的 uxs1742952241456），所以带 `FILE STATUS` 和 `FILETYPE"21"` 的程序在运行前被拒绝，不论文件的组织是什么。单独的 `IDXFORMAT"21"` 不改变状态。
 
 描述同一 EXTERNAL 索引文件的程序 `IDXFORMAT` 不同时被拒绝，因为没有页面说明打开它时采用哪个程序的指令。解释器和原生代码一致：
 
@@ -1168,7 +1188,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、带字面量的 `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD` 和 `SUBTRACT` 的 `CORRESPONDING` | ✔ 其中某个数据项的名称出现多次时不行，其中某次移动不被允许时也不行 |
 | `ALTER` | ✔ 不能针对带 `DEPENDING ON` 的 `GO TO`，cobc 3.2 允许这样做。对 IBM 和标准，每当控制从编号不同的节进入时，编号 50 及以上的节都恢复初始状态，从其中的 `PERFORM` 返回时除外。对 GnuCOBOL，它们保持原样 |
-| `STRING`、`UNSTRING`、`INSPECT` | ✔ |
+| `STRING`、`UNSTRING`、`INSPECT` | ✔ 对 Micro Focus，不接受其手册禁止的写法：`STRING` 送入集团项、对文本来说太小的 `POINTER`、没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`（[应该修改什么](../../using/strings-functions.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 不能有不带语句的 `WHEN`，也不能 `VARYING` 存放元素个数的数据项 |
 | `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-3`、非分离的 `SIGN LEADING`，也不能是 `COMP-X`；从 4.0 起，使用[大型机方言](option-effects.md#可以运行的大型机方言)时也可以是带符号的 `COMP-3` 和 `SIGN LEADING` |
 | `CALL`、`CANCEL`、嵌套程序、`LOCAL-STORAGE` | ✔ 在给定的源程序之间，其他程序按 `--input` 的描述 |
@@ -1186,7 +1206,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | 程序的 `COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 不能是 `EBCDIC`，也不适用于索引文件 |
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 不适用于 `EXTERNAL` 文件，这类文件也不能被读取，程序也不能修改 `LINAGE-COUNTER` |
 | `RECORD CONTAINS`，包括长度与记录不同的情况 | ✔ |
-| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ |
+| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ Micro Focus 4.0 及以后的 `RECORD DELIMITER` 写了另一种文件时会被拒绝：[`UFI053`](../../using/record-delimiter.md) |
 | `CODE-SET` | ✔ 只适用于由 ASCII 字符构成的字母表 |
 | `SAME RECORD AREA` | ✔ |
 | 带 `LOCK`、`REEL`、`UNIT` 和 `NO REWIND` 的 `CLOSE`，带 `NO REWIND` 的 `OPEN` | ✔ 没有磁带，因此 `REEL` 和 `UNIT` 使文件保持打开，`FILE STATUS` 为 07 |

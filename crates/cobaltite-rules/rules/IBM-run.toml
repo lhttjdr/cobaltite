@@ -79,6 +79,14 @@ collating-sequence = "inherited"
 ord-and-char = "by-sequence"
 # The argument of NUMVAL-F has its sign only before the number (p. 609 of SC27-8713-03).
 numval-f-sign = "before"
+# Not done for this dialect: what its manuals forbid was not looked up.
+string-operands = "not-checked"
+# Not done for this dialect: what it does was not looked up.
+fractional-position = "not-supported"
+# Not done for this dialect: what it does was not looked up.
+unstring = "display-only"
+# Not done for this dialect: what it does was not looked up.
+numval-comma = "not-supported"
 communication = "none"
 configuration = "none"
 debug-item = "cause"
@@ -116,6 +124,8 @@ record-contains = "all-records"
 # "If the file description entry contains a RECORD IS VARYING clause, the implied move is a group move" (READ and RETURN
 # in the Language References of Enterprise COBOL 4.2 and 6.5).
 into-with-varying = "group"
+# The directives INDD and OUTDD are of Micro Focus alone: no program asks this.
+longer-in-indd-outdd = "as-statement"
 
 [run.sort]
 missing-files = "error"
@@ -146,6 +156,7 @@ tables = "native"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
 "run.files.into-with-varying" = "manual"
+"run.files.longer-in-indd-outdd" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.display-numbers" = "manual"
@@ -187,6 +198,10 @@ tables = "native"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"
+"run.string-operands" = "open"
+"run.fractional-position" = "open"
+"run.unstring" = "open"
+"run.numval-comma" = "open"
 "run.communication" = "manual"
 "run.configuration" = "manual"
 "run.debug-item" = "manual"

@@ -132,8 +132,8 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `DE-EDIT` | HRCDRHCDIR2K | 不带值、`"1"`、`"3"` |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `"0"` 和 `"1024"` 以外的所有数；2.1 之前的 `"1024"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"20"`、`"22"` 及以上；2.2 Update 2 之前的 `"21"`；打开索引文件或文件带 `FILE STATUS` 时的 `"21"`（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
-| `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"2"`；其余 `"0"` 和 `"8"` 以外的值在打开索引文件处拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"20"`、`"22"` 及以上；2.2 Update 2 之前以及文件带 `FILE STATUS` 时的 `"21"`（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
+| `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"2"`；`"0"`、`"8"` 以及 2.2 Update 2 起的 `"21"` 以外的值在打开索引文件处拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | 不带值、`"PARAMDISJOINT"`、`"NONE"` |
@@ -252,10 +252,11 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 与 `COMP"DISPLAY"` 或 `"PACKED"` 同用时不起作用（“COMP は無効”）；默认为 `NOCOMP`；`$SET` 只能在第一个程序之前（“Initial”）。
   - Java 和编译后的程序不做此检查，因此拒绝带它的程序。
 - `NOKEYCHECK`（HRCDRHCDIR3Z）：文件处理程序在 `OPEN` 时不检查索引文件的键，只有指名不匹配的键的输入输出得到 3/9。
-  - 这里文件的键就是程序的键。不匹配的键只在 `OPEN` 读文件时以不符合键的记录出现（没有 `DUPLICATES` 的键中同一个值出现两次）；默认的 `KEYCHECK` 在此给出 39。其他不同的键尚不能发现：`OPEN` 给出 00。
-  - 带 `NOKEYCHECK` 时，`run` 和编译后的程序拒绝这个 `OPEN`，也拒绝 `SORT` 或 `MERGE` 为 `USING` 的文件所做的打开，因为页面没有说明不指名键的输入输出对这样的文件做什么：这是[手册未规定的行为](../../unspecified-behaviour.md)的点 `URR055`，没有哪一级接受。键匹配的文件和其他 39 与 `KEYCHECK` 相同。
-  - `NOKEYCHECK` 允许程序只指名文件的部分备用键（Server Express 4.0 SP2 的 mgfile）。如果文件为其余的键保存了记录顺序，而没有这些键就无法读取，它的 `OPEN` 也被拒绝；否则正常打开。
-  - Java 拒绝带它的索引文件。`$SET` 可以放在任何位置，这里在程序之间。
+  - Micro Focus 程序创建的文件以键的记录开头，`OPEN` 会比较这些键。默认的 `KEYCHECK` 下，键不同得到 39；副键的顺序不计。谁会受影响，以及怎样重新创建现有文件，见[索引文件及其键](../../using/indexed-files.md)。
+  - 带 `NOKEYCHECK` 时，这个 `OPEN` 得到 00，而 `READ` 或 `START` 用 `KEY` 写出文件中没有的键时得到 39。Object COBOL 4.1、Net Express 3 和 Server Express 2.0 在 `OPEN` 时就给出 39；Net Express 4.0 和 5.0 没有这个指令的页面，与 Net Express 5.1 相同。记录键不同时，在使用它而没有写出它的语句处拒绝，因为页面没有说明此时会怎样：这是[手册没有确定的行为](../../unspecified-behaviour.md)的点 `URR055`，没有哪一级接受。
+  - `NOKEYCHECK` 允许程序只写出文件的部分副键（Server Express 4.0 SP2 的 mgfile）。文件保留其余的键，以及它们的顺序和唯一性。
+  - 没有键记录的文件（由旧版本、其他方言或其他工具创建）不说明自己的键：只能发现与记录矛盾的键，例如没有 `DUPLICATES` 的键中同一个值出现两次。此时得到 39，带 `NOKEYCHECK` 时拒绝（`URR055`），`SORT` 和 `MERGE` 的 `USING` 也一样。
+  - `run`、编译后的程序和 Java 的行为相同。`$SET` 可以放在任何位置，这里在程序之间。
 - `SWITCH-TYPE"2"`（HRCDRHCDIR6V）：ISO 2002 的开关，由运行单元的所有程序共享。
   - A 设置的开关，A 调用 B 时 B 能看到；B 设置的，B 返回时 A 能看到；A 结束时仍在活动的程序能看到 A 的设置。
   - “A 结束后再调用 B，A 所做的更改会丢失”，页面没有说明剩下什么：A 结束后被调用的程序读取最后由 A 设置的开关时，`run` 拒绝。

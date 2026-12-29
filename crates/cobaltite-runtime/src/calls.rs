@@ -6,7 +6,7 @@
 use std::cell::Cell;
 use std::cmp::Ordering;
 
-use cobaltite_rules::RunRules;
+use cobaltite_rules::{Precision, RunRules};
 use serde::{Deserialize, Serialize};
 
 use crate::charset;
@@ -14,7 +14,7 @@ use crate::functions::{self, Now};
 use crate::statements::Wrong;
 use crate::{
     change_case, characters_of_national, compare, display_as, display_computed, national, reverse, Arithmetic, Collation,
-    DateTimeFormat, Decimal, Elementary, Exact, Floating, Form, Kind, Source, Style, MAX_DIGITS,
+    DateTimeFormat, Decimal, Elementary, Exact, Fault, Floating, Form, Kind, Source, Style, MAX_DIGITS,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -82,11 +82,12 @@ pub enum NumberFunction {
     /// In characters of 2 bytes.
     NationalLength,
     Ord,
-    Numval,
-    NumvalError,
+    /// `comma`: with DECIMAL-POINT IS COMMA, as in the three below.
+    Numval { comma: bool },
+    NumvalError { comma: bool },
     /// With an exponent.
-    NumvalFloat,
-    NumvalFloatError,
+    NumvalFloat { comma: bool },
+    NumvalFloatError { comma: bool },
     /// Without spaces at the end.
     StoredLength,
     /// Of a date, or a time, in this format.
@@ -143,7 +144,7 @@ impl NumberFunction {
         matches!(
             self,
             Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
-                | NumvalFloat
+                | NumvalFloat { .. }
         )
     }
 
@@ -153,7 +154,7 @@ impl NumberFunction {
     /// 115 of the Programming Guide of Enterprise COBOL 6.4; "a floating-point
     /// approximation", page 605 of its Language Reference).
     pub fn is_float(self) -> bool {
-        self.is_approximate() || self == NumberFunction::Numval
+        self.is_approximate() || matches!(self, NumberFunction::Numval { .. })
     }
 
     /// One whose result is in floating point if an argument is.
@@ -472,6 +473,16 @@ pub fn number_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunc
 }
 
 fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunction, form: Form, a: NumberArguments<N>) -> Result<N, Wrong> {
+    // [MF] The point UAR012: computed with all digits, and the result cut to 40 of them.
+    if s.rules().precision == Precision::Forty && function.is_approximate() && !matches!(function, NumberFunction::NumvalFloat { .. }) {
+        let numbers = a.numbers.iter().map(N::exact).collect();
+        let exact = computed_function::<Exact>(s, function, form, NumberArguments { numbers, ..NumberArguments::default() })?;
+        return N::of_exact(exact).ok_or(Wrong::Fault(Fault::TooLarge));
+    }
+    computed_function(s, function, form, a)
+}
+
+fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunction, form: Form, a: NumberArguments<N>) -> Result<N, Wrong> {
     let of = |n: i128| N::from(Decimal::new(n, 0));
     let is_place = matches!(function, NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum);
     if is_place && !a.texts.is_empty() {
@@ -490,6 +501,7 @@ fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunct
     let integer = |i: usize| numbers[i].decimal().and_then(Decimal::to_integer).ok_or_else(|| wrong(&numbers[i]));
     // With the decimals which the arguments can have.
     let most = rules.most_digits().unwrap_or(MAX_DIGITS);
+    let is_exact = rules.is_exact();
     let decimals = form.decimals.min(most);
     let wide = Form { integer: most - decimals, decimals };
     // The first one of those which are the same.
@@ -502,6 +514,7 @@ fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunct
         other => other.map_err(Wrong::from),
     };
     let text = || a.text.clone().expect("has a text");
+    let read = |text: &[u8], comma: bool| if comma { functions::with_points(text) } else { text.to_vec() };
     Ok(match function {
         NumberFunction::Length => of(text().len() as i128),
         NumberFunction::NationalLength => of(text().len() as i128 / 2),
@@ -513,18 +526,18 @@ fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunct
             let order = s.collation().filter(|_| rules.numbers_by_collation);
             of(order.map_or(one, |o| o.position(one)) as i128 + 1)
         }
-        NumberFunction::Numval => {
+        NumberFunction::Numval { comma } => {
             let text = text();
-            let number = functions::numval(&text, a.currency.as_deref()).ok_or_else(|| {
+            let number = functions::numval(&read(&text, comma), a.currency.as_deref()).ok_or_else(|| {
                 Wrong::Text(format!("NUMVAL cannot get a number from {:?}", String::from_utf8_lossy(&text)))
             })?;
             number.into()
         }
-        NumberFunction::NumvalError => of(functions::numval_error(&text(), a.currency.as_deref(), rules.is_exact()) as i128),
-        NumberFunction::NumvalFloat => {
+        NumberFunction::NumvalError { comma } => of(functions::numval_error(&read(&text(), comma), a.currency.as_deref(), is_exact) as i128),
+        NumberFunction::NumvalFloat { comma } => {
             let text = text();
             let cannot = || Wrong::Text(format!("NUMVAL-F cannot get a number from {:?}", String::from_utf8_lossy(&text)));
-            let number = functions::numval_float(&text, digits_of_numval(rules), rules.numval_f_signs_after).ok_or_else(cannot)?;
+            let number = functions::numval_float(&read(&text, comma), digits_of_numval(rules), rules.numval_f_sign).ok_or_else(cannot)?;
             let size = number.value.to_string().trim_start_matches('-').len() as i32 - number.scale;
             // Where floating point on the mainframe ends.
             if rules.is_limited() && !number.is_zero() && !(-77..=75).contains(&size) {
@@ -532,7 +545,7 @@ fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunct
             }
             number.into()
         }
-        NumberFunction::NumvalFloatError => of(functions::numval_float_error(&text(), digits_of_numval(rules), !rules.is_limited(), rules.numval_f_signs_after) as i128),
+        NumberFunction::NumvalFloatError { comma } => of(functions::numval_float_error(&read(&text(), comma), digits_of_numval(rules), is_exact, rules.numval_f_sign) as i128),
         NumberFunction::StoredLength => of(text().iter().rposition(|b| *b != b' ').map_or(0, |i| i as i128 + 1)),
         NumberFunction::FormattedError(format) => of(format.read(&text()).err().unwrap_or(0) as i128),
         NumberFunction::IntegerOfFormatted(format) | NumberFunction::SecondsOfFormatted(format) => {
@@ -600,8 +613,9 @@ fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunct
             let (number, rest) = (integer(0)?, rest as i128);
             let later = if numbers.len() > 1 { integer(1)? } else { 50 };
             let now = if numbers.len() > 2 { integer(2)? } else { s.time()?.year as i128 };
-            let year = functions::full_year(number.div_euclid(rest), later, now);
-            valid(year.map(|y| y * rest + number.rem_euclid(rest)))?
+            let two = number.div_euclid(rest);
+            let year = functions::full_year(two, later, now).ok_or_else(|| wrong(&numbers[functions::wrong_of_full_year(two, now, numbers.len())]))?;
+            of(year * rest + number.rem_euclid(rest))
         }
         NumberFunction::Elementary(e) => first().apply(e)?.ok_or_else(|| wrong(first()))?,
         NumberFunction::Pi => N::pi(),

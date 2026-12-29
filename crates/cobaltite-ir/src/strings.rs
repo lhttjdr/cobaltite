@@ -6,6 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{move_to, Fault, Repr};
 use cobaltite_semantics::{self as sem, Category, ItemId, Usage};
 
+use crate::functions::function_in;
 use crate::lower::{source_of, zero_or_space, Lowerer};
 use crate::statements::{check_move, part};
 use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Result};
@@ -618,11 +619,13 @@ impl Lowerer<'_> {
                 Part::Node(n) => n,
             };
             match (phrase.as_str(), into.last_mut()) {
-                ("UNSTRING", _) => from = Some(self.place(&n)?),
+                // [MF] A function which gives characters is an item which only cannot be a receiver (HRLHLHPDF792).
+                ("UNSTRING", _) if self.rules.unstrings_any_usage && function_in(&n).is_some() => from = Some(self.characters(&n)?),
+                ("UNSTRING", _) => from = Some(Operand::Item(self.place(&n)?)),
                 ("DELIMITED", _) => delimiters.push((self.text_with_dbcs(&n)?, std::mem::take(&mut all))),
-                ("INTO", _) => into.push(Field { to: self.receiver(&n)?, delimiter: None, count: None }),
+                ("INTO", _) => into.push(Field { to: self.receiver(&n, true)?, delimiter: None, count: None }),
                 ("DELIMITER", Some(last)) => {
-                    last.delimiter = Some(self.receiver(&n)?);
+                    last.delimiter = Some(self.receiver(&n, false)?);
                     phrase = "INTO".into();
                 }
                 ("COUNT", Some(last)) => {
@@ -635,24 +638,36 @@ impl Lowerer<'_> {
             }
         }
         let Some(from) = from.filter(|_| !into.is_empty()) else { return unsupported(s) };
-        if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
-            return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
+        let (name, space) = match &from {
+            Operand::Item(from) => {
+                if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
+                    return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
+                }
+                if matches!(*from.kind, Kind::Dbcs(None, ..)) {
+                    return error(s, format!("not supported: UNSTRING of {}, which has DBCS characters", from.name));
+                }
+                (from.name.clone(), dbcs_space(&from.kind))
+            }
+            other => ("a function".into(), other.dbcs_space()),
+        };
+        // The page counts the characters of the receiver, which are those of its picture only with USAGE DISPLAY.
+        if let Some(f) = into.iter().find(|f| delimiters.is_empty() && matches!(&*f.to.kind, Kind::Number(n) if !is_shown_as_stored(n.repr))) {
+            let place = format!("not supported: UNSTRING into {} without DELIMITED BY, as its USAGE is not DISPLAY and the page of UNSTRING does not tell how many characters such an item takes (HRLHLHPDFC0B)", f.to.name);
+            if let Err(text) = self.decide("UAR019", &place) {
+                return error(s, text);
+            }
         }
-        if matches!(*from.kind, Kind::Dbcs(None, ..)) {
-            return error(s, format!("not supported: UNSTRING of {}, which has DBCS characters", from.name));
-        }
-        let space = dbcs_space(&from.kind);
         self.check_dbcs_text(space, delimiters.iter_mut().map(|d| &mut d.0), s, "HRLHLHDBCS1A")?;
         // [MF] The pieces are moved as by MOVE (HRLHLHDBCS10), which would pad an alphanumeric item
         // with DBCS spaces, or a DBCS item with half of one (HRLHLHDBCS16).
         if let Some(p) = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter)).find(|p| dbcs_space(&p.kind).is_some() != space.is_some()) {
-            return error(s, format!("not supported: UNSTRING of {} into {}, as one is of class DBCS and the other not, and the MOVE of a piece could need padding which HRLHLHDBCS16 does not tell", from.name, p.name));
+            return error(s, format!("not supported: UNSTRING of {} into {}, as one is of class DBCS and the other not, and the MOVE of a piece could need padding which HRLHLHDBCS16 does not tell", name, p.name));
         }
         if space.is_some() {
             self.add(Operation::Unstring { from, delimiters, into, pointer, tally }, s);
             return Ok(());
         }
-        let is_national = from.kind.is_national();
+        let is_national = from.is_national();
         self.same_usage(is_national, delimiters.iter().map(|d| &d.0), s)?;
         if into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter)).any(|p| p.kind.is_national() != is_national) {
             return error(s, "either all items and literals of this statement have national characters, or none");
@@ -661,15 +676,20 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// What can get a piece of a text.
-    fn receiver(&self, node: &Rc<Tree>) -> Result<Place> {
+    /// What can get a piece of a text (`is_piece`), or a delimiter. [MF] A piece can go into a number of any USAGE but
+    /// floating point, and into an edited item: rule 4 of HRLHLHPDFC0B, in place of rules 2 and 3, forbids these only for
+    /// delimiters.
+    fn receiver(&self, node: &Rc<Tree>, is_piece: bool) -> Result<Place> {
         let place = self.changed(node)?;
+        let is_any = is_piece && self.rules.unstrings_any_usage;
         match &*place.kind {
+            Kind::Edited(_) if is_any => Ok(place),
+            Kind::Number(n) if is_any && n.scale >= 0 => Ok(place),
             Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(_, cobaltite_runtime::DbcsForm::Edited(_), _) => {
                 error(node, format!("not supported: UNSTRING into the edited {}", place.name))
             }
             Kind::Dbcs(None, ..) => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
-            Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) || n.scale < 0 => {
+            Kind::Number(n) if !is_shown_as_stored(n.repr) || n.scale < 0 => {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
             Kind::Floating(_) => error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
@@ -857,6 +877,11 @@ fn operands(p: &Phrase) -> impl Iterator<Item = &Operand> {
 
 fn operands_mut(p: &mut Phrase) -> impl Iterator<Item = &mut Operand> {
     p.pattern.iter_mut().chain(p.region.before.iter_mut()).chain(p.region.after.iter_mut())
+}
+
+/// Whether a number has a character for each of its digits.
+fn is_shown_as_stored(repr: Repr) -> bool {
+    matches!(repr, Repr::Zoned(_) | Repr::National(_))
 }
 
 /// [MF] The DBCS space of an item of class DBCS of the directive DBCS.

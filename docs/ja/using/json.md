@@ -172,6 +172,10 @@
 | `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |
 | `check.compare.kinds` | 比較できない種類の項目の比較 |
 | `check.string.operand` | STRING に使えない項目 |
+| `check.string.receiver` | STRING の受け取り側にある集団項目（HRLHLHPDFC07） |
+| `check.string.pointer` | STRING または UNSTRING の POINTER で、テキストの長さに 1 を加えた値が入らないもの（HRLHLHPDFC07、HRLHLHPDFC0B） |
+| `check.string.delimited` | DELIMITED BY のない UNSTRING の DELIMITER IN または COUNT IN（HRLHLHPDFC0B） |
+| `check.string.argument` | REVERSE、UPPER-CASE、LOWER-CASE、TRIM の引数にある数（HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67） |
 | `check.inspect.lengths` | INSPECT で同じ長さでなければならない作用対象 |
 | `check.subscripts.not-table` | 表にない項目の添字 |
 | `check.subscripts.count` | 表の数と合わない添字の数 |

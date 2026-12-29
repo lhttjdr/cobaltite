@@ -744,6 +744,7 @@ impl Checker<'_> {
                 "stringStatement" => self.string(c),
                 "unstringStatement" => self.unstring(c),
                 "setStatement" => self.set(c),
+                "function" | "functionWithoutKeyword" => self.function(c),
                 _ => {}
             }
             self.walk(c);
@@ -1373,13 +1374,70 @@ impl Checker<'_> {
     }
 
     fn string(&mut self, s: &Rc<Tree>) {
+        let mut receiver = None;
         for n in s.children_named("identifier") {
             match keyword_of(s, &n).as_str() {
-                "POINTER" => self.integer(&n),
-                "INTO" => {}
+                "POINTER" => {
+                    self.integer(&n);
+                    self.string_pointer(&n, receiver.as_ref(), "STRING", "HRLHLHPDFC07");
+                }
+                "INTO" => {
+                    self.string_receiver(&n);
+                    receiver = Some(n);
+                }
                 _ => self.characters_of(&n),
             }
         }
+    }
+
+    /// The operands of STRING and UNSTRING and the arguments of functions of characters are checked (`run.string-operands`).
+    fn checks_operands(&self) -> bool {
+        self.rules.run.checks_string_operands == Some(true)
+    }
+
+    /// [MF] "Identifier-3 must represent an elementary alphanumeric data item" (STRING, HRLHLHPDFC07): not a group. A part
+    /// of a group is an elementary alphanumeric item (HRLHLHCLANU045F005), and a national group is as an elementary item.
+    fn string_receiver(&mut self, node: &Rc<Tree>) {
+        if let Some(o) = self.operand(node).filter(|o| self.checks_operands() && o.kind == Kind::Group) {
+            let text = format!("{} is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)", o.text);
+            self.report(Certainty::Sure, ids::STRING_RECEIVER, node, text);
+        }
+    }
+
+    /// [MF] The POINTER of STRING is "of sufficient size to contain a value equal to the size plus 1 of the area referenced by
+    /// identifier-3" (HRLHLHPDFC07), that of UNSTRING "a value equal to 1 plus the size of the data item referenced by
+    /// identifier-1" (HRLHLHPDFC0B). Nothing is told where the size is not always the same.
+    fn string_pointer(&mut self, node: &Rc<Tree>, text: Option<&Rc<Tree>>, statement: &str, page: &str) {
+        if !self.checks_operands() {
+            return;
+        }
+        let Some(all) = text.and_then(|t| self.operand(t)) else { return };
+        let (Some(o), Some(length)) = (self.operand(node), all.length) else { return };
+        if self.can_hold(node, &o, length + 1) == Some(false) {
+            let text = format!("{} cannot hold {}, 1 more than the size of {}, as the POINTER of {statement} has to ({page})", o.text, length + 1, all.text);
+            self.report(Certainty::Sure, ids::STRING_POINTER, node, text);
+        }
+    }
+
+    /// Whether an integer item can have this value: a binary one which is not cut to its picture (COMP-5, COMP-X, and COMP
+    /// with NOTRUNC) has what its bytes hold. `None` for what is not an integer.
+    fn can_hold(&self, node: &Rc<Tree>, o: &Operand, value: u64) -> Option<bool> {
+        let Kind::Numeric(n) = &o.kind else { return None };
+        if n.scale > 0 {
+            return None;
+        }
+        let is_cut = self.rules.run.cuts_binaries == Some(true)
+            && self.target(node).is_some_and(|(t, _)| match t.definition {
+                Definition::Item(i) => self.model.programs[t.program].items[i].usage == Usage::Binary,
+                _ => false,
+            });
+        Some(match n.bytes {
+            Some(bytes) if !is_cut => {
+                let bits = bytes * 8 - u64::from(n.signed);
+                bits >= 64 || value < 1 << bits
+            }
+            _ => 10u64.checked_pow(n.digits.max(0) as u32).is_none_or(|limit| value < limit),
+        })
     }
 
     /// Something STRING takes the characters of.
@@ -1405,10 +1463,79 @@ impl Checker<'_> {
     }
 
     fn unstring(&mut self, s: &Rc<Tree>) {
+        // What comes first is taken apart: an identifier, or in some dialects a literal.
+        let from = s.children().into_iter().find(|c| c.is_node());
+        let is_delimited = s.children().iter().any(|c| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("DELIMITED")));
         for n in s.children_named("identifier") {
-            if matches!(keyword_of(s, &n).as_str(), "POINTER" | "COUNT") {
+            let word = keyword_of(s, &n);
+            if matches!(word.as_str(), "POINTER" | "COUNT") {
                 self.integer(&n);
             }
+            if word == "POINTER" {
+                self.string_pointer(&n, from.as_ref(), "UNSTRING", "HRLHLHPDFC0B");
+            }
+            // [MF] "The DELIMITER IN phrase and the COUNT IN phrase can be specified only if the DELIMITED BY phrase is specified."
+            if matches!(word.as_str(), "DELIMITER" | "COUNT") && !is_delimited && self.checks_operands() {
+                let text = format!("{word} IN {} is in an UNSTRING without DELIMITED BY, which it needs (HRLHLHPDFC0B)", text_of(&n));
+                self.report(Certainty::Sure, ids::STRING_DELIMITED, &n, text);
+            }
+        }
+    }
+
+    /// [MF] The argument of these functions is alphabetic, alphanumeric or national, so not a number: REVERSE (HRLHLHPDF71A),
+    /// UPPER-CASE (HRLHLHPDF71H), LOWER-CASE (HRLHLHPDF70S) and TRIM (GUID-9DE0BF67).
+    fn function(&mut self, f: &Rc<Tree>) {
+        let Some(name) = first_below(f, "functionName").map(|n| name_of(&n)).filter(|_| self.checks_operands()) else { return };
+        let page = match name.as_str() {
+            "REVERSE" => "HRLHLHPDF71A",
+            "UPPER-CASE" => "HRLHLHPDF71H",
+            "LOWER-CASE" => "HRLHLHPDF70S",
+            "TRIM" => "GUID-9DE0BF67",
+            _ => return,
+        };
+        if self.is_own_function(f, &name) {
+            return;
+        }
+        let Some(argument) = all_below(f, "argument").into_iter().next() else { return };
+        if self.is_number(&argument) {
+            let text = format!("{} is a number, but the argument of {name} has to be of letters or other characters ({page})", text_of(&argument));
+            self.report(Certainty::Sure, ids::STRING_ARGUMENT, &argument, text);
+        }
+    }
+
+    /// Whether the function called `name` is one of the user: the source defines it or its prototype, REPOSITORY names it without
+    /// INTRINSIC, or it is a section.
+    fn is_own_function(&self, f: &Rc<Tree>, name: &str) -> bool {
+        let is_function = |p: &Program| ["functionDefinition", "functionPrototype"].iter().any(|n| p.node.has_child(n));
+        let is_resolved = first_below(f, "functionName").is_some_and(|n| crate::texts::target_in(&self.targets, &n).is_some());
+        is_resolved || self.model.programs.iter().any(|p| p.name.eq_ignore_ascii_case(name) && is_function(p))
+            || all_below(&self.model.programs[self.id].node, "functionSpecifier").iter().any(|s| !says(s, "INTRINSIC") && s.children_named("functionName").iter().any(|n| name_of(n) == name))
+    }
+
+    /// Whether an argument of a function is a number: an item, a literal, a calculation, or what a function of numbers gives.
+    fn is_number(&self, argument: &Rc<Tree>) -> bool {
+        const OPERATIONS: [&str; 7] = ["add", "subtract", "multiply", "divide", "power", "pos", "neg"];
+        // Those of Micro Focus whose result is a number (HRLHLHPDF795); that of MAX and MIN is as their arguments.
+        const NUMBERS: [&str; 51] = [
+            "ABS", "ACOS", "ANNUITY", "ASIN", "ATAN", "BYTE-LENGTH", "COMBINED-DATETIME", "COS", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD",
+            "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "E", "EXP", "EXP10", "FACTORIAL", "FRACTION-PART", "INTEGER", "INTEGER-OF-DATE",
+            "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LENGTH-AN", "LOG", "LOG10", "MEAN", "MEDIAN", "MIDRANGE", "MOD", "NUMVAL",
+            "NUMVAL-C", "NUMVAL-F", "ORD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "SIGN", "SIN", "SQRT",
+            "STANDARD-DEVIATION", "SUM", "TAN", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "VARIANCE", "YEAR-TO-YYYY",
+        ];
+        match self.sole(argument) {
+            Sole::Item(o) => return o.kind.is_number(),
+            Sole::Literal(l) => return matches!(l, Literal::Number(_)),
+            Sole::Other => {}
+        }
+        if OPERATIONS.iter().any(|o| has_below(argument, o)) || has_below(argument, "lengthOf") {
+            return true;
+        }
+        let Some(f) = ["function", "functionWithoutKeyword"].iter().find_map(|n| first_below(argument, n)) else { return false };
+        match first_below(&f, "functionName").map(|n| name_of(&n)).as_deref() {
+            Some("MAX" | "MIN") => all_below(&f, "argument").first().is_some_and(|a| self.is_number(a)),
+            Some(name) => NUMBERS.contains(&name),
+            None => false,
         }
     }
 

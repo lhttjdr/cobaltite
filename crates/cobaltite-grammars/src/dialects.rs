@@ -989,6 +989,18 @@ impl Dialect {
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
     }
 
+    /// The same in a source with this tab length and these tab stops of the project. In a source of Pro*COBOL whose tabs in
+    /// literals of EXEC SQL are accepted as the compiler reads them (USQ052 at `unguaranteed`), GnuCOBOL pads each tab with
+    /// spaces to the next stop, in literals too (cobc 3.2, measured with `VALUE "A<tab>B"` and `cobc -E` of EXEC SQL).
+    pub fn characters_with(&self, tab_length: i32, tab_stops: &cobaltite_cobol::util::TabStops) -> Characters {
+        let first = self.characters();
+        let accepted = self.pro_cobol.is_some() && self.pro_cobol_options.input.tabs == cobaltite_rules::unspecified::Level::Unguaranteed;
+        match usize::try_from(tab_length) {
+            Ok(n) if n > 0 && self.name == "GC" && accepted && tab_stops.undefined() => Characters { tabs: Tabs::Stops(n), ..first },
+            _ => first,
+        }
+    }
+
     /// The columns from one tab stop to the next where the dialect, and not the tab length of the
     /// project, tells them, with words which say so: for Micro Focus those of SOURCETABSTOP from outside
     /// the source, "8" without it, and 1 with NO-SOURCETABSTOP, where a tab is one column (HRCDRHCDIRCE).
@@ -1032,8 +1044,8 @@ impl Dialect {
         // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
         let directives = match self.pro_cobol {
             Some(_) => {
-                // The tab stops of the compiler, where the dialect gives them (SOURCETABSTOP of Micro Focus,
-                // HRCDRHCDIRCE): what `unguaranteed` of a tab in a line of EXEC SQL takes.
+                // Whether the compiler has tab stops of its own and pads the tabs by them (SOURCETABSTOP of Micro Focus,
+                // HRCDRHCDIRCE), where the precompiler has stops every 8 columns.
                 let input = cobaltite_rules::oracle::InputLines { compiler_tab_stops: self.own_tab_length().is_some(), ..self.pro_cobol_options.input };
                 directives.with_precompiler_lines(move |line| {
                     // The encoding counts only for a line with a character which is not ASCII; that of its file,
@@ -1042,7 +1054,7 @@ impl Dialect {
                         true => None,
                         false => cobaltite_cobol::util::file_encoding(line.file),
                     };
-                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, columns: line.columns, in_block: line.in_block, tabs: line.tabs, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
                     // And whether it leaves a comment /* ... */ of SQL open for the next line of the block.
                     let (found, open) = cobaltite_rules::oracle::input_line_check(input, &facts);
                     (found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect(), open)
@@ -1051,6 +1063,9 @@ impl Dialect {
             None => directives,
         };
         directives
+            // What the three do is told for Micro Focus (HRLHLHDEBU08, HRLHLHDEBU09, HRLHLHPDF901) and IBM (Enterprise COBOL 6.4 Language
+            // Reference, pp. 698 and 699). cobc 3.2 ends an IF at the full stop of READY TRACE and RESET TRACE, and has no ENTER (measured).
+            .with_statements(matches!(self.name, "MF" | "IBM" | "GC"))
             .with_precompiled_blocks(self.pro_cobol.is_some())
             .with_parameters(self.name == "MF", &outside)
             // cobc 3.2 ignores a CBL or PROCESS line, DEFINE in it too (measured).

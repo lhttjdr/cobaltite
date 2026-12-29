@@ -4982,7 +4982,8 @@ def enterStatement =
     %except(STDOBS) 'ENTER'
     # [RM] ENTER language-name-1 [routine-name-1] (ENTER Statement, p. 321 of the RM/COBOL Language
     # Reference Manual).
-    ( %only(MF RM) ( (%not ('C' | 'TAL'))
+    # [IBM] ENTER language-name-1 [routine-name-1] (Enterprise COBOL 6.4 Language Reference, p. 699).
+    ( %only(MF RM IBM) ( (%not ('C' | 'TAL'))
         (language : (alphanumericLiteral | justAName))
         (routineName : (alphanumericLiteral | justAName)) (%at .) )
     | [language : ('C' | 'TAL') (%not (USING | .))]
@@ -7305,8 +7306,10 @@ end
 ## READY TRACE statement.
 ## -----------------------------------------------------------------------------
 
-def readyTraceStatement = %except(ILE TANDEM ACU RM ISO)
-    READY TRACE [.]
+# [MF] Boxed OSVS and VSC2 (HRLHLHDEBU08, HRLHLHDEBU09 of Enterprise Developer 11.0), as RESET TRACE: FLAG reports them for the
+# other dialects. The full stop of the page ends the sentence, and is not a part of the statement here.
+def readyTraceStatement = %except(ILE TANDEM ACU RM ISO ICONOSVS ICONVSC2)
+    READY TRACE
 end
 
 ## #############################################################################
@@ -7356,8 +7359,8 @@ end
 ## RESET TRACE statement.
 ## -----------------------------------------------------------------------------
 
-def resetTraceStatement = %except(ILE TANDEM ISO)
-    RESET TRACE [.]
+def resetTraceStatement = %except(ILE TANDEM ISO ICONOSVS ICONVSC2)
+    RESET TRACE
 end
 
 ## #############################################################################
@@ -9843,6 +9846,9 @@ private def verbPhrase =
     ( 'JSON' ('GENERATE' | 'PARSE')
     | 'RESUME' 'AT'
     | 'ENTER' ('C' | 'TAL') (%not (USING | .))
+    # [MF IBM] ENTER is a reserved word (HRLHLHARES01U005; words/IBM.txt), so before one or two names and
+    # a full stop it is the statement, also after the operands of another one (HRLHLHPDF901; p. 699).
+    | %only(MF IBM) 'ENTER' (alphanumericLiteral | cobolWord) [alphanumericLiteral | cobolWord] (%at .)
     # [MF] The type and the value can both be left out (GUID-F772A985).
     | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)

@@ -427,8 +427,16 @@ final class HexFloat implements Comparable<HexFloat> {
     }
 
     /** NUMVAL-F. What COMP-2 has no room for is not a number then. */
-    static HexFloat numvalF(String text, boolean signsAfter) {
-        BigDecimal value = Functions.numvalF(text, 18, signsAfter);
+    static HexFloat numvalF(String text, boolean signsAfter, boolean signedExponent) {
+        return ofNumval(text, Functions.numvalF(text, 18, signsAfter, signedExponent));
+    }
+
+    /** With DECIMAL-POINT IS COMMA. */
+    static HexFloat numvalFComma(String text, boolean signsAfter, boolean signedExponent) {
+        return ofNumval(text, Functions.numvalFComma(text, 18, signsAfter, signedExponent));
+    }
+
+    private static HexFloat ofNumval(String text, BigDecimal value) {
         int size = value.precision() - value.scale();
         if (value.signum() != 0 && (size < -77 || size > 75)) {
             throw new NumberFormatException("'" + text + "' is too large or too small");

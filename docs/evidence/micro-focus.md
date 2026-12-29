@@ -991,7 +991,7 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
 - Defaults, followed by product (T0399): NOPRESERVECASE (HRCDRHCDIRC9 of 2.1 to 2.3, the English page of 2.1 included; PRESERVECASE with DIALECT"ENTCOBOL", and from 2.3 Update 1 on), NOFASTINIT (GUID-4ADDAE29 of 2.1 to 2.3 Update 2; FASTINIT from 3.0), SOURCE-ENCODING"OEM" (GUID-8D8BB85B of 2.1 to 2.3 Update 1; "ANSI" from 2.3 Update 2). SOURCETABSTOP"8" on the command line and SIGN"ASCII" were followed already.
 - ARITHMETIC: "$SET: 不可" in 2.2 and 2.2 Update 1 (HRCDRHCDIR1A), "初期" in 2.1 and from 2.2 Update 2 on. Before 2.1 it is "$SET: No" throughout: the System Reference of 1994, cyadir of Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2 and Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1, and "$SET 不可" in that of 4.0 SP2, 5.0 and 5.1, and "$SET: No" in rhcdir1a of REUZE Developer 6.0d (level 14) and HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 (level 15). No page of level 13 is here: it is taken as 12 and 14. No page tells what the compiler does with one. Followed by product.
 - Values that the pages of 2.3 do not have, refused by product since T0400: NO-SOURCETABSTOP (HRCDRHCDIRCE, from 2.3 Update 1), the dialect and mode values of SIGN (HRCDRHCDIR61, from 2.3 Update 1), COMP"opt" (HRCDRHCDIR1Z, from 2.3 Update 2), RECMODE"RMCOBOL" (HRCDRHCDIR5H, from 2.3 Update 1), CHECKDIV"ACOS" and "ISO2002" (HRCDRHCDIR1U, from 4.0), DIALECT"ACU" (HRCDRHCDIR2P, from 2.3 Update 1), NOPRINT-EXT (HRCDRHCDIR58, from 2.3 Update 1).
-- INDD (HRCDRHCDIR3O) and USE (HRCDRHCDIR74) gain forms in 2.3 Update 2; Cobaltite refuses both in every form.
+- INDD (HRCDRHCDIR3O) and USE (HRCDRHCDIR74) gain forms in 2.3 Update 2; Cobaltite carries out INDD and refuses USE in every form.
 - The sets of DIALECT (HRCDRHCDIRB0 to HRCDRHCDIRBC, GUID-890698BF for DOSVS) follow each product since T0401. The item lists of the Japanese pages of 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3, 2.3 Update 1, 2.3 Update 2, 3.0, 4.0 and 5.0 to 10.0 were compared with those of 11.0, item by item (`[[differs]]` in `directive-sets/MF.toml`):
   - 2.1 to 2.3 Update 2: ALIGN without OPT; no FASTINIT in MF; COMS85 in ANS85 and most mainframe dialects; HOSTNUMMOVE"2" and HOSTNUMCOMPARE"2"; RECMODE"COB370" and PERFORM-TYPE"COB370"; NOEXTINDEX and NOOLDSTRSUB, and NOFLAGCD in MF; no TRUNCCALLNAME"8" in ANS85.
   - 2.1 to 2.2 Update 1 besides: COMP5-BYTE-ORDER"NATIVE" (MF, ENTCOBOL, OS390, BS2000), INDD, OUTDD and STICKY-LINKAGE without a value, FLAGCD"W"; 2.3 Update 1 adds TRUNCCALLNAME"8" and HOSTFD to ENTCOBOL and HOSTFD to DOSVS.
@@ -1625,14 +1625,19 @@ Searched without result:
 <a id="mf-entcobol-directives"></a>
 ## Micro Focus: COBFSTATCONV, HOSTFD, INDD and OUTDD in the mainframe dialects
 
-`COBFSTATCONV`, `HOSTFD` and `INDD` leave a program unchanged which does not use them; `OUTDD` changes every plain `DISPLAY`. All four are set by `DIALECT"ENTCOBOL"`, `"VSC23"`, `"VSC24"`, `"COBOL370"` and `"OS390"` of the later versions. No page tells what `ACCEPT` does at the end of the file of `INDD`, what the record area has after `OPEN` with `HOSTFD`, nor how a record of `OUTDD"SYSOUT 121 R"` is laid out beyond column 120.
+`COBFSTATCONV`, `HOSTFD` and `INDD` leave a program unchanged which does not use them; `OUTDD` changes every plain `DISPLAY`. All four are set by `DIALECT"ENTCOBOL"`, `"VSC23"`, `"VSC24"`, `"COBOL370"` and `"OS390"` of the later versions. No page tells what `ACCEPT` does at the end of the file of `INDD`, what the record area has after `OPEN` with `HOSTFD`, nor how a record of `OUTDD"SYSOUT 121 R"` is laid out beyond column 120, or what becomes of a line which `DISPLAY WITH NO ADVANCING` left when the run ends.
 
 Where it was looked for:
 
 - `reference/micro-focus`: all pages which name the four, from Object COBOL 4.1 to Enterprise Developer 12.0. What the values 1 and 2 of `HOST-NUMMOVE` and `HOST-NUMCOMPARE` do is in cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1.
 - community.rocketsoftware.com with its own search, about 186 threads. The threads 4989, 10431, 20953, 20479, 11694, 3605, 35737, 4415, 11855, 15820, 5566 and 2958 tell something, but nothing on the end of the file, on `HOSTFD` or on when the file is closed. Thread 2958 tells that `HOST-NUMCOMPARE` without a value is `"1"` in Object COBOL and does what `NOHOST-NUMCOMPARE` does in Server Express, where `"1"` is still taken; the manuals of Server Express do not say so. The threads are cited and not stored in the repository.
+- What the threads tell on `OUTDD`: the name is taken at the first `DISPLAY` (4989); the text is appended to the file (10431, 20953); a text longer than a record goes on in the next one, `PIC X(132)` with `121 R` after 120 characters (11694, 20479); programs which give another length or kind stop with COBRT226 or 227 (3605, 35737); `R` is EBCDIC with `CHARSET"EBCDIC"` (4415).
+- Whether a longer record is cut:
+  - `SYSIN` in cyadir of Object COBOL 4.1, and of its Developer Suite 4.1.40 and 4.2: a maximum of 80 characters for SYSIN and 132 for SYSOUT, and "Larger records are truncated to these maximums". The pages of `INDD` and `OUTDD` there take their default settings from `SYSIN`. So in Object COBOL 4.1 what is longer is dropped.
+  - COBOL 3.2 has neither `INDD` nor `OUTDD`: the list of its directives (system-reference-2-30 of COBOL for UNIX, MPE/iX 5.0), the pages of each (2-31 to 2-47) and the index (2-105) have only `SYSIN`, and system-reference-2-44 has its two maxima without that sentence. So both came with Object COBOL 4.1; of levels 1 to 9 no book of the directives is here. cyadir of Server Express 1.0 to 2.2 SP1 and HRCDRHCDIR3O and HRCDRHCDIR4Z of all later editions here have neither `SYSIN` nor the sentence; HRLHLHPDF80D continues a `DISPLAY` in the following lines, and 11694 and 20479 (Server Express 4.0 SP1) tell the same of the file.
+  - Fix 1109429 of Enterprise Developer 4.0 ("SYSOUT without truncation"): its text was not found. Looked at: docs.rocketsoftware.com (no result), microfocus.com (access denied), the Wayback Machine (no answer), the pages in `reference/`.
 - Release notes: COBOL Server 4.0 (copy on readkong.com; fixes 1109745 and 1111421), Enterprise Developer 7.0 with its cumulative changes from Mainframe Express, and Enterprise Server 3.0 (Wayback Machine).
-- Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), SYSOUT "without truncation" (Enterprise Developer 4.0, fix 1109429), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
+- Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
 - The web in English and Japanese: `OUTDD` with SYSOUT, truncated, wrapped, 121 R, 132 L, `NO ADVANCING`, `EXTEND`, COBRT226; `INDD` with `ACCEPT` and end of file; `HOSTFD` with 114; `COBFSTATCONV` with hoststat; `ODOOSVS`; `NOANS85`; `HOST-NUMMOVE"2"`. Bing in English, Japanese and Chinese gave nothing on the subject. Google asked for a captcha and DuckDuckGo gave a challenge.
 - No answer: supportline (timeout), the PDFs of microfocus.com (404), community.microfocus.com (sign-in), portal.microfocus.com (closed), the Wayback Machine for the release notes of Enterprise Developer 3.0 and 4.0 and of COBOL Server 2.3 Update 2 (404).
 
@@ -1955,7 +1960,19 @@ It is settled up to 3.0, and with `DIALECT"RM"` from 2.3 on. Without `DIALECT"RM
 - **Against the effect without it:** GUID-DE0AF376 of Visual COBOL 8.0 and 11.0 (Japanese) and `sjz1742952238557` of Enterprise Developer 12.0, on RM/COBOL programs without `DIALECT"RM"`: "RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL does not set the record delimiting technique for the file. Specify the record delimiting technique in the ORGANIZATION clause or with the SEQUENTIAL directive."
 - **With `DIALECT"RM"`:** `LINE-SEQUENTIAL` goes with `ORGANIZATION SEQUENTIAL`, `LINE SEQUENTIAL` or none; `BINARY-SEQUENTIAL` with `SEQUENTIAL`, `BINARY SEQUENTIAL`, `RECORD SEQUENTIAL` or none. Otherwise the clause is ignored with the message COBCH1773 (GUID-6B4CFA02). Any other name is ignored, a misspelt one too.
 - **The same in both readings:** `LINE-SEQUENTIAL` with `ORGANIZATION LINE SEQUENTIAL`; `BINARY-SEQUENTIAL` where the file is record sequential anyway.
+- **The point `UFI053`** is the case where the two readings give different files.
 - **Not found:** an example with a result; a note on the change in 4.0.
+
+<a id="mf-binary-sequential"></a>
+
+## Micro Focus: ORGANIZATION IS BINARY SEQUENTIAL
+
+It is settled but for the directive `SEQUENTIAL"ADVANCING"`, the point `UFI054`.
+
+- **As `SEQUENTIAL`, and as `LINE SEQUENTIAL` with `RM"ANSI"`:** HRLHLHDRMF01U904.
+- **Record sequential with `RM`, which sets `SEQUENTIAL"LINE"`:** the table of `RM` in the Compatibility Guide of COBOL for UNIX on HP MPE/iX 5.0 (compatibility-guide-102) has "ORGANIZATION: BINARY SEQUENTIAL (sequential)" without an effect of the directive, next to "ORGANIZATION SEQUENTIAL treated as LINE SEQ".
+- **Since language level 2.0:** the same table. Level 3 is the last one before it (language-reference-81; the levels of the versions in compatibility-guide-84 and -85).
+- **Silent on `SEQUENTIAL"ADVANCING"`:** HRLHLHDRMF01U904 names only `RM"ANSI"`; HRCDRHCDIR5X only `ORGANIZATION SEQUENTIAL`; fhdfed of Net Express 3.0 only "the qualifier LINE or RECORD"; compatibility-guide-102 only `RM`.
 
 <a id="mf-octal-literals"></a>
 
@@ -2525,3 +2542,98 @@ Searched without result:
 - The library routines `CBL_AND`, `CBL_NOT` and `CBL_XOR`, "as if" which the operators work (PJCQqicIncqpVa0OC3yY2w, yZszGkM66BegkFyN8CMKRg, 7UfQnxMp6JZrMRiooPPyoA of Visual COBOL 12.0; `prcblr` of Server Express 4.0 SP2): bytes from the left, no word of a sign.
 - The titles of the compiler messages of Visual COBOL 12.0: only COBCH0759, "Illegal use of logical operator".
 - The web, in English and Japanese: copies of the same pages.
+
+<a id="mf-trace-line-record-sequential"></a>
+## Micro Focus and GnuCOBOL: READY TRACE and ENTER on a line of their own, and RECORD and BINARY SEQUENTIAL
+
+- `READY TRACE.` and `RESET TRACE.` are statements, whose full stop ends the sentence (HRLHLHDEBU08, HRLHLHDEBU09; Enterprise COBOL 6.4 Language Reference, p. 699), and `ENTER` is a comment (HRLHLHPDF901; p. 698 there).
+- `ORGANIZATION RECORD SEQUENTIAL` is `SEQUENTIAL` (fhform of Object COBOL 4.1). The Compatibility Guide of COBOL for UNIX (MPE/iX 5.0) has it as "ORGANIZATION: RECORD SEQUENTIAL (=sequential)" from language level 1.2 on (compatibility-guide-99), and `BINARY SEQUENTIAL` from 2.0 on (compatibility-guide-102).
+
+GnuCOBOL, measured with cobc 3.2 and `-std=default`, `mf` and `ibm`, alike in the three:
+
+| Source | Result |
+| --- | --- |
+| `IF N = 1 DISPLAY 'IN'`, then `READY TRACE.` or `RESET TRACE.` alone on a line, then `DISPLAY 'OUT'.`, with N = 2 | `OUT`: the full stop ends the `IF` |
+| the same with a tab before each line; with `PROCEDURE` and `DIVISION.` on two lines; with the line in a copybook | `OUT` |
+| `ENTER COBOL.` in that place | not compiled: "'ENTER' is not defined" with `default`, "'ENTER' is a reserved word, but isn't supported" with `mf` and `ibm` |
+| `ORGANIZATION RECORD SEQUENTIAL`, `BINARY SEQUENTIAL` and `RECORD BINARY SEQUENTIAL`, two records of `PIC X(4)` | the file of `SEQUENTIAL`: `ab  c   `, without line ends |
+
+<a id="mf-keys-of-an-indexed-file"></a>
+## Micro Focus: keys of an indexed file which differ from those of the program
+
+Questions beside the rule of `KEYCHECK` (HRCDRHCDIR3Z: all key definitions have to be specified and match, else 3/9).
+
+**A key of another class at the same place, such as `PIC 9(4)` for `PIC X(4)`: 00 is the reading of these pages; no page names the status.** Without `IXNUMKEY` the file handler has only one kind of key.
+
+- HRLHLHPDF209 of Enterprise Developer 2.1 (English): a key can be of any category, "However, the key is still treated as an alphanumeric item for the input and output statements against the file named in the SELECT clause". The same in Visual COBOL 11.0 (Japanese), lhpdf209 of Net Express 5.0 and 5.1, and lrpdf2 of Object COBOL Developer Suite 4.1.40.
+- fhbtrv of Object COBOL 4.1: "Extfh has only one type of key. This is the equivalent of the Btrieve format string", compared "on a byte by byte basis from left to right".
+- fhexfh of Server Express 2.0 (7.2.4) and Net Express 3.0: a component can have a numeric type, and `IXNUMKEY` then orders the keys by it; "the default situation is that keys are ordered according to their alphanumeric value".
+- Against it: HRLHLHPDF209 also asks for the data description with which the file was created, and fhexfh of Object COBOL 4.1 says "All key position and attributes must match". Neither says that the class is such an attribute.
+
+**`READ NEXT` after a `READ` by key which gave 39: 46.** Settled.
+
+- HRLHLHPDFB02 of Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (Japanese), lrpdfb of Object COBOL 4.1 and Server Express 1.0 and 2.0: "Following the unsuccessful execution of any READ statement, the contents of the associated record area are undefined and the file position indicator is set to indicate that no next record has been established".
+- HRLHLPDF613U908 of the same two editions, lrpdf6 of Object COBOL 4.1 and Server Express 1.0: 46 where "the preceding READ statement was unsuccessful but did not cause an at end condition", and after an unsuccessful `START`.
+- HRLHLHPDFC05 of Enterprise Developer 2.1 (English): after an unsuccessful `START` the key of reference is undefined.
+- The exception, a `READ` which finds a locked record, is not this case.
+
+**A moved key, with the same number of keys, in Object COBOL 4.1 and Server Express 1.0: 39 with the default settings.** For Object COBOL 4.1 the page says so; for Server Express 1.0 its text is taken as a misprint.
+
+- fhexfh of Object COBOL 4.1, `KeyCheck`, default `on`: "All key position and attributes must match, otherwise a 3/9 error is returned". With `off` the file is opened "regardless of whether the keys match or not", and access by a key without a corresponding one gives 3/9.
+- fhcnfg of Server Express 1.0, default `ON`: the text "All key defnitions must match; otherwise a 3/9 error is returned" stands at `OFF`, and "Open the file, regardless" at `ON`. The sentence above it says that `KEYCHECK` is what checks. Object COBOL 4.1 before it, and fhcnfg of Server Express 2.0 and of the Japanese Server Express of 2002 after it, have the check at `ON`.
+- The directive `KEYCHECK` of these products (cyadir) is about the number of keys only. While the configuration file does not have the entry, its default `on` is not taken to undo the directive: that is ours, as no page tells it. For an entry that is written see [below](#mf-directives-and-the-file-handler-configuration).
+- lrpdf2 of both: place, data description and number of the keys must be those with which the file was created; lrpdf6: 39 for a conflict with the fixed file attributes; lrglos of 4.1: the keys are such attributes.
+
+**The same alternate keys in another order: 00 is the reading of these pages; no page names the order.**
+
+- HRCDRHCDIR3Z: all key definitions have to be given and match. HRLHLHPDF209: the description, the place and the number of the keys. Neither speaks of an order.
+- fhexfh 7.2.4 of Server Express 2.0: "the ordinal position of the key is used to identify it", which is how a call of the file handler names a key, not what `OPEN` compares.
+- Searched for a status 39 for another order: all HTML pages of `reference/micro-focus`. None.
+
+**`NOKEYCHECK`, by release.**
+
+- HRCDRHCDIR3Z, all Japanese editions, and cyadir from Server Express 2.0.11 SP1 on: nothing is checked at `OPEN`; I/O which explicitly refers to a key that does not match, "such as READ or START with a KEY phrase", gets 3/9. What a statement does which uses the record key without naming it is not told: `URR055`.
+- cyadir of Object COBOL 4.1 and Server Express 2.0: only the number of keys is not checked. With it fhexfh of Object COBOL 4.1 ("All key position and attributes must match"), and fhcnfg of Server Express 2.0, where with `OFF` the "keys that are defined must match". fhcnfg of Net Express 3.0 and 3.1 tells only that the definitions of the keys are checked, nothing of `OFF`; they are taken as Server Express 2.0.
+- rhcdir3z of Server Express 4.0, 4.0 SP2, 5.0 and 5.1 (the last two in Japanese): the directive `NOKEYCHECK` "opens the file without any checks on key definitions". The sentence on a subset is in mgfile of Server Express 2.0.x, 2.2, 4.0, 4.0 SP2, 5.0 and 5.1 alike, and speaks of the entry `KEYCHECK` of the configuration file, so it does not count for the directive.
+- rhcdir3z of Net Express 5.1 WrapPack 1 has the same words as that of Server Express. Net Express 4.0 and 5.0 have no page of the directive, only the language reference: they are taken as Server Express 4.0 to 5.1, as Net Express 3.0 and 3.1 are taken as Server Express 2.0.
+
+**A file whose index cannot be right: 9/041.**
+
+- "RT041 Corrupt index file": emfsta of Server Express 2.0 and classic/emfsta of 4.0 SP2; GUID-5100DC55-5B57-4EEC-809D-E86804284EA4 of Visual COBOL 5.0, 8.0 and 11.0 (Japanese).
+- "9/041 Corrupt indexed file": fhscod of Object COBOL 4.1.
+
+**Records of several lengths with other sizes than the file: not settled (`UFI045`).**
+
+- HRLHLHGLOS01: the shortest and the longest record are fixed file attributes. HRLHLHPDFA07: which of the fixed attributes `OPEN` checks is left to the system. No page names the ones which are checked.
+
+**An indexed file opened as a line sequential one: not settled (`UFI046`).** HRLHLPDF613U907 has 39 for another organization of sequential, relative and indexed files, and does not name line sequential ones.
+
+**Programs of other dialects on a file of Micro Focus.**
+
+- Enterprise COBOL 4.2 (Language Reference, p. 310, status 39) and X3.23-1985 (p. VIII-4 and XVII-76): the organization, the keys and the record sizes are fixed file attributes, and a conflict is 39. IBM names "sequential, relative, or indexed", and X3.23-1985 has no line sequential files.
+- GnuCOBOL (`UFI047`): the manual is silent. cobc 3.2, measured on a file of its own with the record key in bytes 1 and 2 and records of 6 characters, with `-std=default`, `ibm` and `cobol2014`: the key in bytes 3 and 4 gives 00, records of 8 characters give 00, one alternate key more gives 35, as the file for that key is missing. That is about its own files, which are other ones: a file with the header of ours as an indexed one gives 30 in cobc 3.2 (Berkeley DB).
+- GnuCOBOL with another organization, cobc 3.2 on a file with our header and records of 6 characters: `SEQUENTIAL` 00 for `INPUT`, `I-O` and `EXTEND`, and `READ` gives 00 and `cobalt`; `LINE SEQUENTIAL` the same, with 06 at `READ` (`UFI049`). `RELATIVE` gives 00 and `e inde`, bytes 9 to 14, as its slots begin with 8 bytes for the length; the relative files here are refused by their first bytes (`UFI047`). An indexed file of cobc itself gives 00 with each of the three, and its bytes.
+
+Searched without more:
+
+- `reference/micro-focus`, all HTML pages: `KEYCHECK` in the products before Visual COBOL, `IXNUMKEY`, "key type", "numeric key" and their Japanese words in the pages on files, the chapters on `extfh`, on organizations and on rebuild.
+- Examples: the configuration file in fhexfh of Object COBOL 4.1 (`KeyCheck=off` for all files, `on` for one; no result shown). The pages on alternate keys (HRLHLHCPRO01U917 and U918 of Enterprise Developer 2.1) have no code. The class sources of Personal COBOL 1.1 have no `ALTERNATE RECORD KEY`. No vendor program was found that opens a file with other keys.
+- The web in English, Japanese and Chinese, without a browser, as none was available. Yahoo! JAPAN gave `https://www.amc.rocketsoftware.co.jp/manuals/SE/books/fhcnfg.htm` (Server Express, 2002, Japanese) and `https://www.microfocus.com/documentation/reuze/60d/rhcdir3z.htm`, whose text is that of HRCDRHCDIR3Z. Bing's answer had no readable results, DuckDuckGo answered 202 without any, and Google was not asked.
+- The Wayback Machine has no copy of the page of 2002.
+
+<a id="mf-directives-and-the-file-handler-configuration"></a>
+## Micro Focus: directives and the file handler configuration file
+
+**Question.** Which one counts if a program has `IDXFORMAT` and `extfh.cfg` has it too.
+
+| Release | Page | What it says |
+| --- | --- | --- |
+| Server Express 2.0 to 5.1 | mgdirs, "IDXFORMAT and File Handler Configuration" | "all applicable entries in extfh.cfg, including the idxformat entry, take priority over the equivalent Compiler directives" |
+| Object COBOL 4.1 | the same pages, on the earlier product | "a non-zero value" of the directive "took priority over the IDXFORMAT entry" |
+| Net Express 5.1 WrapPack 1 | mgdirs | the same paragraph, which names Server Express only |
+| Enterprise Developer 2.1 | HRCDRHCDIR3N | the directive |
+| Visual COBOL 2.3 Update 2 | HRFLRHEXFH15 | the directive |
+
+- Net Express: no page has the rule for it, and 3.0 to 5.0 have no such page at all. It is taken as Server Express of the same generation, which is our choice.
+- Not settled (`UFI050`): COBOL 3.2, whose pages have no `extfh.cfg`, and the levels 13 to 15 between Net Express and Enterprise Developer. The page of the directive of Reuze Developer 6.0 (`https://www.microfocus.com/documentation/reuze/60d/rhcdir3n.htm`) does not name the file.
+- `KEYCHECK=ON` written in the file, and `NOKEYCHECK`: only the sentence of Server Express names all entries. Elsewhere it is not settled (`UFI051`). HRCDRHCDIR3Z of Visual COBOL 11.0 has nothing checked at `OPEN` with the directive, HRFLRHEXFH1C of 2.3 Update 2 has all keys match with the entry, and neither names the other; HRCDRHCDIR3N and HRFLRHEXFH15 speak of the index format only. For Object COBOL 4.1 mgdirs names `IDXFORMAT` alone.

@@ -245,8 +245,7 @@ impl Ctx {
     /// Ends the run before the first program starts, as `cobaltite run` does when the
     /// description does not go with it: without a place.
     pub(crate) fn not_given(&mut self, text: &str) -> ! {
-        let _ = self.close_all();
-        let _ = std::io::Write::flush(&mut self.out);
+        self.close_after_failure();
         eprintln!("{text}");
         self.exit(3)
     }

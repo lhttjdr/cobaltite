@@ -932,7 +932,7 @@ Refused at the OPEN, before a file is made:
 - While COBDATA is set: a path of the list without a separator, or any list with `DIALECT"ACU"`, as no page tells
   whether COBDATA applies to the paths of a list.
 - In Java, `OUTPUT` where `SEARCHONCREATE` would give another path than the first, or one of the refusals above, and
-  there is a file handler configuration file, which Java does not read.
+  there is a file handler configuration file, of which Java does not read `SEARCHONCREATE`.
 
 Object COBOL 4.1 and COBOL 3.2 have their own rules for several paths (below). Tests:
 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009` of `cobaltite-runtime`, the programs of `micro_focus_2_3_files` of
@@ -1114,7 +1114,7 @@ by compiling with the relevant DIALECT or IDXFORMAT values" (HRENRHENVV01 of Ent
 
 - So `d/in.txt` with `COBDATA=/a:/b` is `/a/d/in.txt` or `/b/d/in.txt`, the first that can be read.
 - Only `DIALECT"ACU"` does it here: a program with `DIALECT"RM"` is refused before it runs, an `IDXFORMAT` other than
-  `"0"` and `"8"` — which `FILETYPE"21"` sets too — is refused where an indexed file is opened (see [the file handler
+  `"0"`, `"8"` and `"21"` is refused where an indexed file is opened (see [the file handler
   configuration](#the-file-handler-configuration-of-micro-focus)), and the `ACU` directive alone is not DIALECT.
 - Refused: a name from the root (`/` or `\` first, or a drive on Windows), as the page does not tell whether it
   is put after a location.
@@ -1417,6 +1417,9 @@ Limits:
   - `UFI035`: whether a file which locks one record still has it after another statement for it failed.
   - `UFI036`: whether `UNLOCK` frees the records which another `SELECT` of the run unit has locked on the same path.
   - `UFI037`: whether the `RELATIVE KEY` has the number of the locked record after `READ NEXT` or `PREVIOUS`. It is not asked if the item has that number already.
+    - The program goes on after the `READ`, and is refused at the first statement which uses the item before something is put into it. A loop which only reads until the record is free is not refused. A statement which leaves the item as it was, as with `ON SIZE ERROR`, `ON EXCEPTION` of a `CALL` with `RETURNING`, or `UNSTRING` without characters for it, puts nothing there.
+    - A use is also one of the group which has the item, such as a `MOVE` of it, `STRING` into the item, `READ` by the key, `START`, and `WRITE`, `REWRITE` and `DELETE` unless the access is sequential, and a `CALL` which passes the item or something before it in its record.
+    - The `READ` itself is refused where the uses are not followed: the item is `GLOBAL`, `EXTERNAL`, in the `LOCAL-STORAGE` or `LINKAGE SECTION` or in the record of a file, or its address is taken; a `CALL` passes it `BY REFERENCE`, and a program of the run takes the address of a `LINKAGE` item or has `STICKY-LINKAGE"2"`, or the program can be called again before it came back; or the program has statements for the screen, `XML`, `JSON`, `EXEC CICS`, `EXEC DLI`, `INVOKE` or `USE FOR DEBUGGING`.
 - **Records which are not together.** Two files see the locks and the changes of each other only if they have their records in memory together. Where they do not, the second `OPEN` is refused, unless both are `INPUT`:
   - by two hard links to one file. They are found by the device and the number of the file on UNIX, and by the serial number of the volume and the index of the file on Windows. Where Windows does not tell these, as for some network drives, the second `OPEN` is refused unless both only read or the two files were created at different times.
   - for an indexed file which something else changed on the disk after the first `OPEN`, such as a command which the program started.
@@ -1615,9 +1618,9 @@ COBOL 3.2 (`MF:COBOL-3.2`) has its own 14 run-time tunables, not the 53 tuners a
 - Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK), `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK) and `same_proc_excl_detection` (TRUE gives OPENs of the same run unit the checks of other run units, "file locked" 9/065: release notes of 3.2, User Guide pp. 35 and 36, Vol 1 p. 30; these checks inside the run unit are not done here).
 - `isam_open_key_check` takes both values, and decides whether OPEN of an indexed file by a program of 3.2 checks its keys.
   - TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes).
-  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
+  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys are not those of the file, or do not match the records, is refused: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
   - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels check the keys whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
-  - Not yet: the status 39 for a closed file whose keys were others when it was made (HRLHLHPDF209, HRLHLPDF613U907). The file does not hold its keys, so only keys which its records contradict are found, such as one value twice in a key without `DUPLICATES`. Else the `OPEN` gives 00 and the records are read by the keys of the program, in `run`, compiled programs and Java.
+  - An indexed file which a Micro Focus program makes records its keys, and a program with other keys gets 39 (HRLHLHPDF209, HRLHLPDF613U907), in `run`, compiled programs and Java. A file without that record gives 39 only where its records contradict the keys, else 00: [indexed files and their keys](../../using/indexed-files.md).
   - In a run whose first program is of a later level, the file is read by the rules of that level, which have no `isam_open_key_check`. A program of 3.2 there does not know what the file sets, so such an OPEN is refused, and the message says which level read the file.
   - Java refuses every file of 3.2 and of level 10 before running (file-name mapping, above), so it does not reach such an OPEN; compiled programs do what `run` does.
 - Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the pages do not tell what the run then gives: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59 tells "a file status error" for a name too long, with no code).
@@ -1669,21 +1672,40 @@ BKFHFHCNFGS008 for striping):
 | --- | --- |
 | `COMMITFLUSH`, `FASTREAD`, `FILEPOINTERSIZE`, `FSIDXINTEGRITY`, `IDXDATBUF`, `INDEXCOUNT`, `LOADONTOHEAP`, `LOG`, `LOGFILENAME`, `NODESIZE`, `RELDATBUF`, `SEQDATBUF`, `TRACE`, `TRACEFILEEXTEND`, `TRACEFILENAME` (15) | any value: they change only the speed, the memory, traces, logs, Fileshare or how a file is kept on the disk |
 | `WRITETHRU` | `OFF`, the default, and `ON` (HRFLRHEXFH26), under any tag for all files of the run: see [writing through](#writing-through). No page tells what another value does, `on` in small letters included, so it stops the run before it starts, in Java too |
-| `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT`, which wins over the file |
+| `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT` and that wins over the file, which [depends on the release](#directives-and-the-file-handler-configuration-file) |
 | `IDXNAMETYPE`, `LSFILETERM`, `LSRECDELIM`, `RELRECDELIM` | only the default of the platform (`0`, `ON`, `0D0A`, `0D0A` on Windows; `1`, `OFF`, `0A`, `0A` on UNIX); refused where the platform is not known |
 | `C$FORMAT`, `CONVERTSTATUS`, `DATAFILE`, `FILESUFFIX`, `INDEXFILE`, `INTEROP`, `STRIPE-x` | not at all: they have no default, and what they do is not done here |
 | `MAXSTRIPEDIGITS`, `MAXSTRIPEFILES`, `MAXSTRIPESIZE`, `STRIPENAMETYPE`, `STRIPING` (striping, BKFHFHCNFGS008) | only with their defaults, `2`, `16`, `1073741824` (1 GB), `0` and `OFF` |
 | `SEARCHONCREATE` | `OFF`, the default, and `ON` under `[XFH-DEFAULT]`, where OPEN OUTPUT looks for the file in the paths of a list (HRFLRHEXFH29, see [Micro Focus mapping](#environment-variables-of-files-for-micro-focus)); `ON` under another tag is refused: "[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
-| the other 43 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8` |
+| the other 43 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8`. What a written `KEYCHECK=ON` does to a program with `NOKEYCHECK` [depends on the release](#directives-and-the-file-handler-configuration-file) |
+
+<a id="directives-and-the-file-handler-configuration-file"></a>
+**Directives and the file handler configuration file.** Which one counts depends on the release:
+
+| Releases | `IDXFORMAT` of the program and of the file | `NOKEYCHECK`, and `KEYCHECK=ON` written in the file |
+| --- | --- | --- |
+| COBOL 3.2 and earlier, levels 13 to 15 | not settled: refused, [UFI050](../../unspecified-behaviour.md#registered-points); with `unguaranteed` the directive | not settled: refused, [UFI051](../../unspecified-behaviour.md#registered-points); with `unguaranteed` the directive |
+| Object COBOL 4.1 (level 10) | the directive, but the file if the directive is `"0"` (mgdirs of Server Express) | the same |
+| Server Express, level 11 | the file (mgdirs) | the file: other keys give 39 at `OPEN`. Under another tag than `[XFH-DEFAULT]` the run is refused when it starts |
+| Net Express, level 12 | the file. This is our choice: it is taken as Server Express of the same generation, as mgdirs of Net Express 5.1 names only Server Express | the same |
+| Enterprise Developer, Visual COBOL, from level 16 on | the directive (HRCDRHCDIR3N, HRFLRHEXFH15) | not settled: refused, UFI051, as HRCDRHCDIR3Z and HRFLRHEXFH1C contradict each other |
+
+- The file counts only against a run with a statement which opens an indexed file. With `0` or `8` in both, nothing depends on the order.
+- A directive with a format which is not done is refused when the program is checked, also where the file would win.
+- `run`, compiled programs and Java do the same. A translated program which Java code starts without its `main` reads the file before its first statement.
+- Of the other options Java reads only `WRITETHRU` and `CONVERTSTATUS`.
+- Tests: the rows IXF-109 to IXF-111 and from IXF-142 on in `file_cases` of `cobaltite-cli`, and `every_release_has_its_order_of_directive_and_handler_file` of `cobaltite-rules`.
 
 The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255 but `"2"`, which cannot be with
-`ANS85`. With `"0"` or `"8"` a program runs as without it; with another format, a program which opens an indexed file
-is refused at that statement when it is compiled, and one which opens none runs.
+`ANS85`. With `"0"` or `"8"` a program runs as without it; with `"21"`, from 2.2 Update 2 on, its
+indexed files are kept in the same format as without it, not in that of RM/COBOL, and the error output says so once for
+each file; a file with the mark of RM/COBOL is refused at `OPEN` and left as it is. With another format, a program which
+opens an indexed file is refused at that statement when it is compiled, and one which opens none runs.
 
 The directive `FILETYPE` (HRCDRHCDIR37 of Visual COBOL 11.0, nip1742952235334 of 12.0) is taken with `"0"`, the
 default, and with `"21"`, the files of RM/COBOL, from Enterprise Developer and Visual COBOL 2.2 Update 2 on (the pages
 of 2.1 to 2.2 Update 1 have 12 to 255 as reserved). Another value is refused. `FILETYPE"integer"` sets `IDXFORMAT"integer"`
-at once: `"0"` sets `IDXFORMAT"0"` and so wins over a file handler configuration file as a given `IDXFORMAT"0"` does
+at once: `"0"` sets `IDXFORMAT"0"` and so counts against a file handler configuration file as a given `IDXFORMAT"0"` does
 (`filetype-0-extfh-mf`), and a later `IDXFORMAT` changes the format which `"21"` set. `$SET: 任意`: in a program `$SET FILETYPE"0"` changes
 nothing, so that a program with it runs as without it, and `$SET FILETYPE"21"` there is refused as `IDXFORMAT"21"` is.
 
@@ -1691,8 +1713,7 @@ With `FILETYPE"21"` only indexed files have the format of RM/COBOL: "By default,
 and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM
 configuration option" (GUID-8F9ACEE9, GUID-D5474B13), which is refused ([the file handler
 configuration](#the-file-handler-configuration-of-micro-focus)). Sequential, line sequential and relative files are
-therefore byte for byte those without the directive, and the refusal is at the statement which opens an indexed file:
-`OPEN`, or `SORT` or `MERGE` with `USING` or `GIVING`. The page which asks for `FILETYPE"21"` for existing RM/COBOL
+therefore byte for byte those without the directive. Indexed files are kept as with `IDXFORMAT"21"`, with the warning. The page which asks for `FILETYPE"21"` for existing RM/COBOL
 files (sjz1742952238557, GUID-DE0AF376) names no organization; the pages which name it are followed. With
 `FILETYPE"21"` the statuses of all files are those of RM/COBOL, also where a later `IDXFORMAT` is given: "FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0), so a program with `FILE STATUS` and `FILETYPE"21"` is refused before it runs, whatever the organization of the file. `IDXFORMAT"21"` alone does not change the statuses.
 
@@ -1724,7 +1745,7 @@ code) pin it.
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
-| `STRING`, `UNSTRING`, `INSPECT` | ✔ |
+| `STRING`, `UNSTRING`, `INSPECT` | ✔ for Micro Focus not `STRING` into a group, a `POINTER` too small for the text, nor `DELIMITER IN` and `COUNT IN` without `DELIMITED BY`, which its manual forbids ([what to change](../../using/strings-functions.md)) |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
 | `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X`, but from 4.0 on with the [dialects of the mainframe](option-effects.md#dialects-of-the-mainframe-which-run) also of `COMP-3` with a sign and of `SIGN LEADING` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
@@ -1742,7 +1763,7 @@ code) pin it.
 | `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ not for `EXTERNAL` files, nor can such a file be read, or the program change `LINAGE-COUNTER` |
 | `RECORD CONTAINS`, also with other lengths than the records have | ✔ |
-| `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ |
+| `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ `RECORD DELIMITER` of Micro Focus from 4.0 on is refused where it names another kind of file: [`UFI053`](../../using/record-delimiter.md) |
 | `CODE-SET` | ✔ only for an alphabet with the characters of ASCII |
 | `SAME RECORD AREA` | ✔ |
 | `CLOSE` with `LOCK`, `REEL`, `UNIT` and `NO REWIND`, `OPEN` with `NO REWIND` | ✔ there are no tapes, so `REEL` and `UNIT` leave the file open, and the `FILE STATUS` is 07 |

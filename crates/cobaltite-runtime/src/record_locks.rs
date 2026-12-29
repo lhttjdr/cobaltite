@@ -106,8 +106,9 @@ pub(crate) fn doubted(set: u8, policy: &Policy) -> Option<Refusal> {
     why
 }
 
-/// Whether a program goes on after a READ NEXT or PREVIOUS of the relative file `name` with 9/068 whose RELATIVE KEY does not have the number of the
-/// locked record. HRLHLHPDFB03 has it stored for the record which the READ makes available, and does not tell whether one with that status is:
+/// Whether a program whose uses of the RELATIVE KEY are not followed (`follows_number` of cobaltite-ir) goes on after a READ NEXT or PREVIOUS of the
+/// relative file `name` with 9/068 whose RELATIVE KEY does not have the number of the locked record; where they are followed, `Marks::locked` keeps the
+/// doubt until one of them. HRLHLHPDFB03 has it stored for the record which the READ makes available, and does not tell whether one with that status is:
 /// UFI037. Its value is that the item stays. `Err`: why the READ is refused.
 pub fn check_number_of_locked(name: &str, policy: &Policy) -> Result<(), String> {
     let refused = |r: Refusal| {

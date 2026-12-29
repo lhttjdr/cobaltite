@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use cobaltite_ir::undefined::{self, At};
-use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Position, Program};
+use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Position, Program, Reading};
 
 use super::Gen;
 
@@ -14,6 +14,7 @@ declare void @cbl_used(ptr, ptr, i64, i32, i32)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_forget_reads(ptr, ptr, i64)
 declare void @cbl_writing(ptr, i32, i32)
+declare void @cbl_follow_number(ptr)
 declare void @cbl_hostfd(ptr, i32, i32, i32)
 declare void @cbl_read_marks(ptr)
 declare void @cbl_read_refused(ptr, i32)
@@ -27,7 +28,7 @@ pub(super) fn tracked(p: &Program) -> Option<HashSet<At>> {
 }
 
 impl Gen<'_> {
-    fn program_tracks(&self) -> bool {
+    pub(super) fn program_tracks(&self) -> bool {
         undefined::has_tracked(&self.programs[self.program])
     }
 
@@ -71,12 +72,18 @@ impl Gen<'_> {
         self.check_hostfd(reached);
         let Some(forgetting) = forgetting else { return };
         if !undefined::is_followed(operation) && forgetting.contains(&undefined::at(position)) {
-            self.check_used(&undefined::forgetting_uses(operation));
+            self.check_used(&undefined::forgetting_uses(&self.programs[self.program], operation));
+            self.check_used(&undefined::number_uses(&self.programs[self.program], operation));
             self.forget_changed(operation);
             return;
         }
         let used = undefined::used(&self.programs[self.program], operation);
         self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
+        // [MF] A locked record leaves in doubt what the RELATIVE KEY has: UFI037.
+        let keeps_addresses = || self.programs.iter().any(undefined::keeps_addresses);
+        if matches!(operation, Operation::Read { file, by: Reading::Next | Reading::Previous, .. } if undefined::follows_number(&self.programs[self.program], *file, keeps_addresses())) {
+            self.line("call void @cbl_follow_number(ptr %ctx)");
+        }
         if let Operation::Write { record, .. } | Operation::Rewrite { record, .. } = operation {
             if undefined::is_watched(&self.programs[self.program], record) {
                 let name = self.text(&record.name);
@@ -143,7 +150,7 @@ impl Gen<'_> {
         if undefined::called(end).is_some() {
             self.check_used(&undefined::call_uses(&self.programs[self.program], end));
             let program = &self.programs[self.program];
-            let places = undefined::call_forgotten(end);
+            let places = undefined::call_forgotten(program, end);
             let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
             for p in &watched {
                 let a = self.place(p);
@@ -184,8 +191,8 @@ impl Gen<'_> {
     /// Before an operation which is not followed: forgets the marks of what it can change, or all
     /// if that is not known ([`undefined::forgotten`]).
     fn forget_changed(&mut self, operation: &Operation) {
-        let Some(places) = undefined::forgotten(operation) else { return self.forget_own() };
         let program = &self.programs[self.program];
+        let Some(places) = undefined::forgotten(program, operation) else { return self.forget_own() };
         let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
         for p in watched {
             let a = self.place(p);

@@ -28,12 +28,15 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero.
 - [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
 - [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.
+- [strings and functions](using/strings-functions.md): what to change when a function or a string statement of Micro Focus is refused or stops a program.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
+- [indexed files and their keys](using/indexed-files.md): the status 39 for other keys than those of the file (Micro Focus), who is affected, and how to make a file anew.
 - [indexed files written by Java](using/java-files.md): how to convert an indexed file with records of several lengths which an older Java runtime wrote.
 - [compiled programs](using/compiled.md): why a program made with `cobaltite compile` stops or shows something else than with an earlier version, and what to do.
 - [`READ INTO` with `RECORD VARYING`](using/read-into.md): why the result differs from older versions, and what to write or set.
+- [`RECORD DELIMITER` of Micro Focus](using/record-delimiter.md): why a program stops with `UFI053`, and what to write or set.
 - [unused values](using/unused-values.md): why `check` and `lint` have other remarks about them than older versions.
 - [data names with `#` in JSON and XML](using/json-names.md): why a Micro Focus program reads or writes other names than before, and how to keep the `#`.
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.

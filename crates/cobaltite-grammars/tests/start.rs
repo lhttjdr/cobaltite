@@ -78,6 +78,18 @@ fn an_extension_replaces_a_stored_rule() {
     assert_eq!(parsed, 1);
 }
 
+/// A file of a user can have the line ends of two systems, as after lines were added on another one.
+#[test]
+fn a_file_with_two_kinds_of_line_ends_is_read() {
+    let windows = "grammar Our extends Cobol.\r\ndef ruleOfTheUser = NEXT end\r\n";
+    let unix = "def otherRule = NEXT end\n";
+    for text in [format!("{windows}\n{unix}"), format!("{}\r\n{}", windows.replace('\r', ""), unix.replace('\n', "\r\n"))] {
+        let (g, parsed) = Folder::new("line-ends", &[("Our.kg", &text)]).build();
+        assert!(g.rule(COBOL, "ruleOfTheUser").is_some() && g.rule(COBOL, "otherRule").is_some(), "{text:?}");
+        assert_eq!(parsed, 1);
+    }
+}
+
 /// A text changed in memory keeps the name of the embedded file: the text decides.
 #[test]
 fn a_changed_text_is_parsed_whatever_its_name() {

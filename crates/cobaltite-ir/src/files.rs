@@ -195,7 +195,7 @@ impl Lowerer<'_> {
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
         let (mut locking, mut is_vsam_sequential, mut assigned_externally, mut device) = (None, false, false, None);
-        let (mut lock_mode, mut sharing) = (None, None);
+        let (mut lock_mode, mut sharing, mut is_told_record, mut is_binary) = (None, None, false, false);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -204,7 +204,7 @@ impl Lowerer<'_> {
                 }
                 // Nothing is kept in blocks here, and there are no tapes.
                 "reserveClause" | "paddingClause" => {}
-                "recordDelimiterClause" if self.rules.has_gnucobol_statuses => delimiter = Some(c),
+                "recordDelimiterClause" if self.rules.has_gnucobol_statuses || self.program.settings.rules.mf_record_delimiter_disagrees() => delimiter = Some(c),
                 "recordDelimiterClause" => {}
                 "assignClause" => {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
@@ -215,6 +215,23 @@ impl Lowerer<'_> {
                 }
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
                     "SEQUENTIAL" => {}
+                    // [MF] "ORGANIZATION IS RECORD SEQUENTIAL": as SEQUENTIAL, but the directive SEQUENTIAL counts only for "ORGANIZATION
+                    // IS SEQUENTIAL, without the qualifier LINE or RECORD" (fhform of Object COBOL 4.1, fhdfed of Net Express 3.0,
+                    // BKFHFHORGSS004). cobc 3.2 has it too, and BINARY for the same (measured with -std default, mf and ibm).
+                    "RECORD SEQUENTIAL" if self.program.settings.has_record_sequential() => is_told_record = true,
+                    "BINARY SEQUENTIAL" | "RECORD BINARY SEQUENTIAL" if self.rules.has_gnucobol_statuses => {}
+                    // [MF] "as if ORGANIZATION IS SEQUENTIAL", but "LINE SEQUENTIAL" with RM"ANSI" (HRLHLHDRMF01U904). With RM, and so with
+                    // SEQUENTIAL"LINE", which it sets, it stays sequential (table of RM of the Compatibility Guide, compatibility-guide-102).
+                    "BINARY SEQUENTIAL" if self.program.settings.has_binary_sequential() => {
+                        if !self.program.settings.rules.mf_has_binary_sequential() {
+                            return error(&c, format!("not supported: ORGANIZATION BINARY SEQUENTIAL of {name}, which came with level 4 (language level 2.0: compatibility-guide-102, language-reference-81)"));
+                        }
+                        (is_told_record, is_binary) = (true, true);
+                        if self.program.settings.rm == Some(true) && !file.is_sort_file {
+                            self.needs("run.files.line-sequential", &c)?;
+                            organization = Organization::Lines;
+                        }
+                    }
                     "LINE SEQUENTIAL" => {
                         self.needs("run.files.line-sequential", &c)?;
                         organization = Organization::Lines;
@@ -258,14 +275,14 @@ impl Lowerer<'_> {
         if let (Some(clause), Some(_)) = (&locking, &lock_mode) {
             return error(clause, format!("{name} has both LOCKING, of Microsoft COBOL, and LOCK MODE"));
         }
-        if let Some(clause) = delimiter {
+        if let Some(clause) = delimiter.as_ref().filter(|_| self.rules.has_gnucobol_statuses) {
             // GnuCOBOL has one name there which does something.
             let is_sequential = !is_indexed && !is_relative;
-            match upper(&clause).split(' ').next_back() {
+            match upper(clause).split(' ').next_back() {
                 Some("LINE-SEQUENTIAL") if is_sequential => organization = Organization::Lines,
-                Some("STANDARD-1" | "BINARY-SEQUENTIAL") if organization == Organization::Lines => return unsupported(&clause),
+                Some("STANDARD-1" | "BINARY-SEQUENTIAL") if organization == Organization::Lines => return unsupported(clause),
                 _ if is_sequential => {}
-                _ => return unsupported(&clause),
+                _ => return unsupported(clause),
             }
         }
         let is_printer = device == Some(Device::Printer);
@@ -279,7 +296,7 @@ impl Lowerer<'_> {
             }
             // Before a name the word "is ignored" (HRLHLHPDF209), so the organization is the one of the other clauses. In some
             // versions another page makes the file line sequential: UFI029, but where it is so in any case.
-            let is_line_sequential = organization == Organization::Lines || self.program.settings.sequential_lines;
+            let is_line_sequential = organization == Organization::Lines || self.program.settings.sequential_lines && !is_told_record;
             if device == Device::Console && !is_line_sequential && self.program.settings.rules.mf_console_devices_disagree() {
                 let place = format!("not supported: ASSIGN TO {what} with the name of a file for {name}, which the language reference of this version ignores (lrpdf2, lhpdf209) and its chapter on devices makes line sequential (prdevc)");
                 self.decide("UFI029", &place).or_else(|why| error(select, why))?;
@@ -287,17 +304,43 @@ impl Lowerer<'_> {
                 organization = Organization::Lines;
             }
         }
+        let is_told_lines = organization == Organization::Lines;
         // SEQUENTIAL"LINE" of Micro Focus, which RM sets: a sequential file, told so or not, is line
         // sequential (HRCDRHCDIR5X).
         let settings = &self.program.settings;
-        if settings.sequential_lines && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+        if settings.sequential_lines && !is_told_record && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
             self.needs("run.files.line-sequential", select)?;
             organization = Organization::Lines;
         }
         // SEQUENTIAL"ADVANCING" of Micro Focus: a sequential file, told so or not, is a line advancing file
         // (HRCDRHCDIR5X), as LINE ADVANCING FILE makes it (HRLHLHPDF209).
-        if settings.sequential_advancing && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+        if settings.sequential_advancing && !is_told_record && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
             organization = Organization::LineAdvancing;
+        }
+        // [MF] No page tells whether SEQUENTIAL"ADVANCING" counts for BINARY SEQUENTIAL too: UFI054.
+        if settings.sequential_advancing && is_binary && !file.is_sort_file && organization == Organization::Fixed {
+            let place = format!("not supported: ORGANIZATION BINARY SEQUENTIAL of {name} with SEQUENTIAL\"ADVANCING\", as no page tells which of the two counts (HRLHLHDRMF01U904, HRCDRHCDIR5X)");
+            self.decide("UFI054", &place).or_else(|why| error(select, why))?;
+        }
+        // [MF] From 4.0 on the pages disagree on whether RECORD DELIMITER tells the organization where the other clause does not tell which kind of
+        // sequential file it is (HRLHLHPDF209 against GUID-C343BC7C of 4.0 to 11.0, and GUID-DE0AF376 of 8.0 and 11.0): UFI053, but where the file is of that organization in any case. No other
+        // name does anything (GUID-C343BC7C), nor does a literal.
+        if let Some(clause) = delimiter.filter(|_| !self.rules.has_gnucobol_statuses) {
+            let is_open = !is_told_record && !is_told_lines && !file.is_sort_file && !is_indexed && !is_relative;
+            let words = upper(&clause);
+            let told = words.split(' ').next_back().unwrap_or_default();
+            let is_same = match told {
+                "LINE-SEQUENTIAL" => organization == Organization::Lines,
+                "BINARY-SEQUENTIAL" => organization == Organization::Fixed,
+                _ => true,
+            };
+            if is_open && !is_same {
+                let place = format!(
+                    "not supported: RECORD DELIMITER IS {told} of {name}, by which the file is of that organization in one page (HRLHLHPDF209), and in \
+                     another only with DIALECT\"RM\" (GUID-C343BC7C); tell it by ORGANIZATION and leave the clause out"
+                );
+                self.decide("UFI053", &place).or_else(|why| error(&clause, why))?;
+            }
         }
         // [MF] ASSIGN TO PRINTER, with the name of a file too, is "equivalent to specifying LINE ADVANCING" (16.2.1 of prdevc,
         // Object COBOL 4.1; 15.2.3 of Server Express 2.0): a printer sequential file (fhorgs of Server Express 2.0,
@@ -487,7 +530,12 @@ impl Lowerer<'_> {
         let checks_keys = self.program.settings.checks_keys || !is_indexed;
         let index_format = self.program.settings.index_format.filter(|_| is_indexed);
         let edition = cobaltite_runtime::configuration::Edition::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
-        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format, is_opened: false, edition });
+        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, asks_for_key_check: self.program.settings.key_check_given && is_indexed, index_format, is_opened: false,
+            edition,
+            against_handler: crate::rules::against_handler(index_format, &self.program.settings.rules),
+            key_check_of_handler: crate::rules::key_check_of_handler(checks_keys, &self.program.settings.rules),
+            unchecked_as: crate::rules::unchecked_as(&self.program.settings.rules),
+        });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
             return unsupported(select);
         }
@@ -557,21 +605,92 @@ impl Lowerer<'_> {
                 _ if organization == Organization::Lines => cobaltite_runtime::files::Allocated::LineSequential,
                 _ => cobaltite_runtime::files::Allocated::Qsam,
             }),
-            // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the procedure is that
-            // of the version of the syntax, as MF:NE-4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked for in the
-            // locations of COBDATA (HRENRHENVV01).
-            VariableContents::MicroFocus => {
-                let rules = &self.program.settings.rules;
-                let windows = rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
-                let version = cobaltite_runtime::files::MappingVersion::of(rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
-                let subpaths = self.program.settings.mf_dialect == "ACU";
-                Mapping::MicroFocus { external: assigned_externally, windows, item: matches!(assigned, Operand::Item(_)), version, subpaths }
-            }
+            VariableContents::MicroFocus => self.mapping_of_micro_focus(assigned_externally, matches!(assigned, Operand::Item(_))),
         };
         let name = name.clone();
         let writes_through = self.program.settings_of_select(select).writes_through;
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives, by_directive: false, cuts_longer: false })
+    }
+
+    /// [MF] How the name of a file is mapped. The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the
+    /// procedure is that of the version of the syntax, as MF:NE-4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked
+    /// for in the locations of COBDATA (HRENRHENVV01).
+    fn mapping_of_micro_focus(&self, external: bool, item: bool) -> Mapping {
+        let rules = &self.program.settings.rules;
+        let windows = rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
+        let version = cobaltite_runtime::files::MappingVersion::of(rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+        Mapping::MicroFocus { external, windows, item, version, subpaths: self.program.settings.mf_dialect == "ACU" }
+    }
+
+    /// [MF] The file which the `statement` ACCEPT reads with INDD (HRCDRHCDIR3O), or DISPLAY writes with OUTDD (HRCDRHCDIR4Z); `kind` is the
+    /// name of the `directive`. It is one external file for all programs of the run unit, named as others with external names are;
+    /// no file which a program describes itself is taken for it.
+    pub(crate) fn file_of_directive(&mut self, kind: &str, directive: &str, statement: &str, s: &Rc<Tree>) -> Result<FileId> {
+        let is_input = kind == "INDD";
+        let told = cobaltite_rules::options::StatementFile::of(directive, if is_input { "SYSIN" } else { "SYSOUT" }, &self.program.settings.rules);
+        // No name in a program has a space, so it is not that of an EXTERNAL file there.
+        let external = Some(format!("{kind} {}", told.name));
+        if let Some(id) = self.files.iter().position(|f| f.as_ref().is_some_and(|f| f.by_directive && f.external == external)) {
+            return Ok(id);
+        }
+        self.needs_all(&cobaltite_rules::FILE_RULES, &format!("the file {}", told.name), s)?;
+        self.needs("run.files.longer-in-indd-outdd", s)?;
+        let organization = if told.is_lines { Organization::Lines } else { Organization::Fixed };
+        if told.is_lines {
+            self.needs("run.files.line-sequential", s)?;
+        }
+        // The files of a program with EBCDIC data: a line sequential one is ASCII, and a record sequential one has the bytes as they are.
+        if self.is_ebcdic() && told.characters.is_some_and(|c| (c == 'E') == told.is_lines) {
+            let does = if is_input { "reads" } else { "writes" };
+            let (set, organized) = if told.is_lines { ("EBCDIC", "line sequential") } else { ("ASCII", "record sequential") };
+            return error(s, format!("not supported: {statement} with {directive} and CHARSET\"EBCDIC\", with which it {does} a {organized} file in {set} ({kind}, cyadir)"));
+        }
+        let assigned = Operand::Text(self.alphanumeric_bytes_of(&told.name, s)?);
+        let settings = &self.program.settings;
+        let windows = settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
+        let mapping = self.mapping_of_micro_focus(true, false);
+        let shares_file = settings.shares_files.then_some(Shares::Directive);
+        let record_locks = (settings.sees_record_locks && !told.is_lines).then(|| self.record_locks(&None, &None));
+        // Where the directive does not tell it.
+        let size = told.size.unwrap_or(if is_input { Input::RECORD } else { crate::OUTPUT_LINE });
+        let record = self.temporary(&format!("(record of {})", told.name), size);
+        let settings = &self.program.settings;
+        let file = File {
+            written: told.name.clone(),
+            outer: None,
+            external,
+            name: told.name,
+            // The first DISPLAY makes the file.
+            is_optional: !is_input,
+            is_not_optional: false,
+            assigned,
+            organization,
+            keyed: None,
+            is_for_sort: false,
+            area_while_open: false,
+            record,
+            shares_record: false,
+            smallest: size,
+            length: None,
+            length_read: None,
+            status: None,
+            linage: None,
+            has_reports: false,
+            has_control_byte: false,
+            rm_file_errors: 0,
+            shares_file,
+            record_locks,
+            writes_through: settings.writes_through,
+            windows,
+            mapping,
+            fits: None,
+            declaratives: Vec::new(),
+            by_directive: true,
+            cuts_longer: self.rules.cuts_directive_records,
+        };
+        self.files.push(Some(file));
+        Ok(self.files.len() - 1)
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -905,11 +1024,12 @@ impl Lowerer<'_> {
 
     /// [MF] IDXFORMAT (HRCDRHCDIR3N of Visual COBOL 2.3 Update 2): "索引ファイルを作成または開く際に使用する形式".
     /// Indexed files are kept here in a format of their own, which stands for the default, "0", the format of the
-    /// operating system, and for "8", which the page makes the same ("8 と同等"); the other formats (C-ISAM,
+    /// operating system, for "8", which the page makes the same ("8 と同等"), and for "21", that of RM/COBOL, with a warning at the OPEN,
+    /// which refuses a file of RM/COBOL itself (`Shape::refused_file` of cobaltite-runtime). The other formats (C-ISAM,
     /// Btrieve, Vision, a database, ...) are not written or read here, so that opening an indexed file in one of them,
     /// by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement. A program which does not open
     /// an indexed file is not. It marks the file as opened (`Keyed::is_opened`). FILETYPE sets IDXFORMAT with the same value
-    /// (HRCDRHCDIR37), so FILETYPE"21" refuses these statements only, and no other file.
+    /// (HRCDRHCDIR37).
     pub(crate) fn check_index_format(&mut self, file: FileId, at: &Rc<Tree>) -> Result<()> {
         if let Some(k) = self.files[file].as_mut().and_then(|f| f.keyed.as_mut()) {
             k.is_opened = true;
@@ -924,14 +1044,21 @@ impl Lowerer<'_> {
                     f.name
                 ),
             ),
-            Some(format) if format != 0 && format != 8 => error(
+            Some(cobaltite_runtime::connection::RM_COBOL) if !self.program.settings.rules.mf_index_format_has_rm() => error(
                 at,
                 format!(
-                    "not supported: opening {}, an indexed file, with IDXFORMAT\"{format}\"{}, as indexed files are kept here in \
-                     a format of their own, which stands only for the default, IDXFORMAT\"0\", and for IDXFORMAT\"8\", which \
-                     is the same (HRCDRHCDIR3N)",
-                    f.name,
-                    if format == 21 { ", the format of RM/COBOL, which FILETYPE\"21\" sets too" } else { "" }
+                    "not supported: opening {}, an indexed file, with IDXFORMAT\"21\": the values from 16 on are reserved before 2.2 Update 2 \
+                     (HRCDRHCDIR3N, HRCDRHCDIR37), those from 15 on in Object COBOL and Server Express up to 2.2 (cyadir)",
+                    f.name
+                ),
+            ),
+            Some(format) if !matches!(format, 0 | 8 | cobaltite_runtime::connection::RM_COBOL) => error(
+                at,
+                format!(
+                    "not supported: opening {}, an indexed file, with IDXFORMAT\"{format}\", as indexed files are kept here in \
+                     a format of their own, which stands only for the default, IDXFORMAT\"0\", for IDXFORMAT\"8\", which is the \
+                     same, and for IDXFORMAT\"21\", with a warning (HRCDRHCDIR3N)",
+                    f.name
                 ),
             ),
             _ => Ok(()),
@@ -1042,7 +1169,12 @@ impl Lowerer<'_> {
         let clause = self.described(file).1.select.as_ref().and_then(|c| c.child_named("organizationClause"));
         self.files[file].as_ref().is_some_and(|f| match f.organization {
             Organization::Lines => true,
-            Organization::Print => self.program.settings.sequential_lines || clause.is_some_and(|c| has_word(&c, "LINE")),
+            Organization::Print => match &clause {
+                Some(c) if has_word(c, "LINE") => true,
+                Some(c) if has_word(c, "BINARY") => self.program.settings.rm == Some(true),
+                Some(c) if has_word(c, "RECORD") => false,
+                _ => self.program.settings.sequential_lines,
+            },
             _ => false,
         })
     }
@@ -1154,7 +1286,7 @@ impl Lowerer<'_> {
             };
             return error(s, text);
         }
-        self.add(Operation::Read { file, by, handled: s.has_child(failed), lock }, s);
+        self.add(Operation::Read { file, by, handled: s.has_child(failed), lock, is_named: key.is_some() }, s);
         let done = self.declare(file, s);
         self.got_record(file, into, s)?;
         self.debug_read(file, s)?;
@@ -1429,6 +1561,7 @@ impl Lowerer<'_> {
             return error(s, "START needs a RELATIVE KEY");
         }
         let first = keyed.keys.first().map_or(0, |k| k.place.len());
+        let is_named = key.is_some();
         let (key, length) = key.map_or(Ok((0, first)), |k| self.key_for(file, &k, true))?;
         let relation = match by {
             Relation::Less => Start::Less,
@@ -1438,7 +1571,7 @@ impl Lowerer<'_> {
             Relation::Greater => Start::Greater,
             Relation::NotEqual => return unsupported(s),
         };
-        self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey") }, s);
+        self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey"), is_named }, s);
         self.debug_file(file, s)?;
         self.either_key(file, s, context)
     }

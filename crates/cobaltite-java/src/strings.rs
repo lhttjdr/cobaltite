@@ -300,9 +300,12 @@ impl Translator<'_> {
         let [Operation::Unstring { from, delimiters, into, pointer, tally }] = self.operations(s)[..] else {
             return unsupported(s);
         };
-        let text = self.text_of(from)?;
+        let (text, name) = match from {
+            Operand::Item(p) => (self.text_of(p)?, p.name.as_str()),
+            other => (self.characters(other, 1)?, "the result of the function"),
+        };
         let mut code = match self.tracks_unknown() {
-            true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(&from.name)),
+            true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(name)),
             false => format!("Cobol.split({})", text.full),
         };
         for (d, all) in delimiters {
@@ -326,7 +329,7 @@ impl Translator<'_> {
         let pieces = self.method.names.add("pieces");
         self.method.line(format!("Cobol.Pieces {pieces} = {code};"));
         for f in into {
-            self.piece(f, &pieces, text.size, delimiters.is_empty(), &from.name)?;
+            self.piece(f, &pieces, text.size, delimiters.is_empty(), name)?;
         }
         if let Some(p) = pointer {
             self.set_pointer(format!("{pieces}.position()"), text.size, p, test.as_deref())?;
@@ -363,7 +366,9 @@ impl Translator<'_> {
             Text { code: stripped, full: code, size, is_constant: false, varies: true }
         };
         let to = &f.to;
-        if is_plain(to) && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
+        // [MF] One which gets nothing keeps the mark of a RELATIVE KEY in doubt (UFI037), so it is not put there again.
+        let may_stay = cobaltite_ir::undefined::is_number(self.ir, to);
+        if is_plain(to) && !may_stay && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
             let target = self.path(to)?;
             let code = format!("Cobol.left({pieces}.next({target}), {})", to.size);
             self.method.line(assigned(&target, &code) + ";");
@@ -650,6 +655,16 @@ impl Translator<'_> {
             Input::LongDay => self.clock("Cobol.now(\"yyyyDDD\")", 7, to)?,
             Input::Time => self.clock("Cobol.now(\"HHmmssSS\")", 8, to)?,
             Input::EscapeKey => return self.no("ACCEPT FROM ESCAPE KEY"),
+            // [MF] INDD (HRCDRHCDIR3O).
+            Input::File(file) => {
+                let size = if number_of(to).is_some() { to.size } else { self.size_of_place(to)? };
+                let before = self.text_of(to)?.full;
+                let field = self.to_open(*file)?;
+                let name = crate::encoded::quoted_text(&to.name);
+                let text = format!("{field}.accept({name}, {before}, {}, {})", self.ir.files[*file].cuts_longer, self.decided_point("UDI078"));
+                self.note_numbers(to);
+                if to.part.is_some() { self.moved_text(Text::known(text, size), to)? } else { self.put_bytes(to, &text)? }
+            }
         };
         self.method.line(code + ";");
         Ok(())

@@ -366,7 +366,7 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
 | ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN の既定値は 80（26、GUID-0CB1B401） | IRECLEN が ORECLEN より大きければ拒否します（ユーザーの決定）。FORMAT=VARIABLE の例は ORECLEN なしで IRECLEN=300 を指定しており（26、GUID-B871F7A4）、これと矛盾します。ここでは ORECLEN=300 以上が必要です |
 
 - IRECLEN 桁より後のテキストは拒否します。Pro\*COBOL がそれをどう扱うかを書いたページがないためです。FORMAT=ANSI で既定値 80 なら、行の 73 から 80 桁目は見出し領域で、その後にテキストは置けません。
-- タブの後のテキストが何桁目になるかを書いたページはないため、EXEC SQL のブロックの行にタブがあれば拒否します。Micro Focus がそれを空白にした後でも、空白一つだけになった場合も含めて同じです。ガイドは入力行の書式をコンパイラに委ねています（GUID-776F3ADD、GUID-B054DAC4）。これは[マニュアルが定めない動作](../../unspecified-behaviour.md#exec-sql-の点)の点 `USQ052` で、`--unspecified USQ052=unguaranteed` と方言 MF では行を SOURCETABSTOP（HRCDRHCDIRCE）で読み、警告付きで動きます。ブロック内のコメント行の 7 桁目より後のタブは受け付けます。そこのテキストはすべてコメントだからです（[後述](#procobol-block-area-ends)）。
+- タブはどの方言でも次の 8 桁ごとの位置まで進みます。Oracle のサンプル LOBDEMO1.PCO と同じです（GUID-F7E1C804）。IRECLEN では 1 バイトと数えます。方言 MF では二つの場合を拒否します（[後述](#procobol-tab)）。
 - 桁、IRECLEN、ORECLEN は、ソースを読むエンコーディング（`--encoding`）のバイトで数えます。ユーザーが決めました。根拠は間接的で、入力行についてそう書いたページはありません（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
   - バグ 265143 と 606918（8.0.5 と 10.1 の README）は、生成する行をバイトで切ります：「72 *bytes* not columns」；
   - Pro\*C はソースを NLS_LANG の文字セットのバイトとして読みます（COMP_CHARSET、Pro\*C/C++ 9.2）；
@@ -379,12 +379,31 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
 - FORMAT のページは残りをプラットフォームに任せています：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」
 - テスト：`comp5_is_refused`、`format_values`、`ireclen_values`、`input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules）、`oracle_options`（crates/cobaltite-interp/tests/sql）、`pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs）、`pro_cobol_format_variable`（crates/cobaltite-project）。
 
+<a id="procobol-tab"></a>
+
+**EXEC SQL の行のタブ。** 次の 8 桁ごとの位置まで進むので、タブの後のブロックは空白の後のブロックと同じに読みます。`--tab-length` で別の位置を指定できます。ただし方言 MF では SOURCETABSTOP で指定します。
+
+次の二つの場合に、何も実行する前に止まります。Micro Focus（HRCDRHCDIRCE）と `cobc` 3.2（実測）はタブを空白で埋めますが、Pro\*COBOL も同じことをするかどうかを書いたガイドがないためです：
+
+- どの方言でも、ブロックの定数の中のタブ。データベースに届くのがタブか空白か分かりません。
+- 方言 MF で、SOURCETABSTOP または NOSOURCETABSTOP によって、8 桁ごとの位置と違う位置に進むタブ。
+
+```
+line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: … (USQ052 …)
+```
+
+- 定数の場合の対処：空白かその文字か、意図したものを書きます。例：`WHERE N = 'A' || CHR(9) || 'B'`。
+- 別の位置の場合の対処：ブロックの行に空白を書きます。
+- 両方をコンパイラの読み方で受け付けるには、`--unspecified USQ052=unguaranteed` を指定します。プログラムは警告付きで動きます。このとき MF と GnuCOBOL では定数の中が空白になり、IBM と既定の方言ではタブのまま残ります。
+- COPY のコピーブックの中のブロックは、タブの後にあっても、コピーブックの中のブロックとして拒否します（[前述](#procobol-exec-sql-in-copy)）。既定の方言、IBM、GnuCOBOL では、Cobaltite の古い版はそこでタブの後のブロックを見つけられず、プログラムを実行していました。そのメンバーは `EXEC SQL INCLUDE` で取り込んでください。
+- FIXED 形式では、タブによって 72 桁目より後に出たテキストは読みません。空白の後のテキストと同じです。
+
 <a id="procobol-block-area-ends"></a>
 
 EXEC SQL のブロックで Pro\*COBOL が読む内容を変える領域の境目は、6/7、7/8、72/73 の三つだけです。コメント行は 7 桁目より後を検査せず、SQL のコメントの中で 72/73 をまたぐ文字はそのまま読みます（[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)）。
 
 - **11/12、A 領域の終わり。** 検査しません。EXEC SQL は B 領域「columns 12 through 72」に置きます（26、Coding Areas、GUID-776F3ADD；19c、2.2.4、2-10）が、A 領域についての唯一のメッセージはキーワードの始まる位置だけを扱います：「PCB-00403 EXEC statement cannot begin in Area A」（Error Messages 9.2、A96525-01、p. 43-19；11.2、E17766-03、p. 108-15）。マルチバイト文字が EXEC の E になることはないので、どちらの領域でも同じに読まれます。
-- **コメント行。** ブロック内で 7 桁目（バイトで数える）が `*` の行は、領域の境目も 7 桁目より後のタブも検査しません：「COBOL comment lines start with an asterisk (*) in the indicator area」（26、Comments、GUID-EA15DD4C；19c、2.2.6、2-10）。そのテキストはすべてコメントです。7 桁目より前のタブは標識領域を動かすので、従来どおり拒否します。7 桁目が `/` の行は SQL のテキストとして検査します。そのページはアスタリスクしか挙げていないからです。
+- **コメント行。** ブロック内で 7 桁目（バイトで数える）が `*` の行は、領域の境目も 7 桁目より後のタブも検査しません：「COBOL comment lines start with an asterisk (*) in the indicator area」（26、Comments、GUID-EA15DD4C；19c、2.2.6、2-10）。そのテキストはすべてコメントです。7 桁目より前のタブは、標識領域をタブの位置まで動かします。7 桁目が `/` の行は SQL のテキストとして検査します。そのページはアスタリスクしか挙げていないからです。
 - **SQL のコメント。** SQL のコメントの中で 72/73 をまたぐ文字は読みます。その行がリテラルの外で `--` か `*>` で始めたコメント、または `/* ... */` の中で、ブロックの前の行で始まったものも含みます。Pro\*COBOL がどのバイトを残してもコメントに意味はないからです（「columns 73 through 80 are ignored」、8.0.5、3-2）。コメントを始めたり終えたりするのは 8 から 72 桁目だけです。リテラルが次の行に続くのは継続行で、その引用符からだけです（26、Continuation Lines、GUID-11119814；19c、2.2.7、2-10）。Cobaltite もそう読みます。END-EXEC の後は COBOL のテキストなので（「END-EXEC.    -- illegal Comment」、GUID-EA15DD4C）、そこではコメントと見なしません。
 - **拒否のまま：** どの行でも 6/7 または 7/8 をまたぐ文字。リテラルの中、語の中（`:A--B` のように `--` の後も続く語を含みます）、END-EXEC の後で 72/73 をまたぐ文字。
 - **COBOL 側。** Pro\*COBOL はコンパイラがソースを読む前にブロックの行をコメントにするので、コンパイラのための桁の検査（[ソースのエンコーディング](README.md#ソースのエンコーディング)）は、固定形式のブロックの行で領域の境目をまたぐ文字を上の規則に任せます。こうした行の規則は一つなので、二つの検査が食い違うことはありません。

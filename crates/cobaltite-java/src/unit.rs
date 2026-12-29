@@ -70,10 +70,12 @@ impl Translator<'_> {
 /// The name of the class which runs a test case of the suite.
 pub const DRIVER: &str = "CobaltiteUnitTest";
 
-/// The class which runs a test case of the suite in `class`, whose program is `program`: with
+/// The class which runs a test case of the suite, the first program of `world`: with
 /// the numbers of the entry points to call after the program, as `cobaltite test --java` gives
 /// them, as `CobolUnit.run` tells.
-pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: bool, is_counted: bool) -> crate::Class {
+pub(crate) fn driver(world: &crate::calls::World, uses_files: bool) -> crate::Class {
+    let (class, program) = (&world.classes[0], world.all[0].1);
+    let is_counted = world.sharing.running.is_counted(0);
     let rule = program.rules.invalid_zoned;
     let mut lines = vec![
         "/** [MF] Runs a test case of the test suite, as the test runner of the Micro Focus Unit Testing Framework calls it (GUID-E3D17BF8, GUID-E6B7EBE0). */".to_string(),
@@ -102,15 +104,13 @@ pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: b
     let cast = if program.return_code.size == 8 { "(int) " } else { "" };
     let code = if crate::calls::gives(program) { "(int) program.systemArea()".to_string() } else { format!("{cast}program.returnCode") };
     let end = if uses_files { "CobolFile::closeAll" } else { "() -> { }" };
-    // [MF] WRITETHRU of the file handler configuration file, as in the main of a program (HRFLRHEXFH26). The program itself refuses
+    // [MF] The file handler configuration file, as in the main of a program (HRFLRHEXFH0P). The program itself refuses
     // the variable COBFSTATCONV before its first statement (HRCDRHCDIR1W).
-    let run = match (program.rules.reads_configuration, is_counted) {
-        (true, false) => format!("() -> {{ Cobol.handlerConfiguration({}); program.run(); }}", crate::procedures::on_windows(program.windows)),
-        (true, true) => {
-            format!("() -> {{ Cobol.handlerConfiguration({}); Cobol.counted(\"{class}\", program::run); }}", crate::procedures::on_windows(program.windows))
-        }
-        (false, false) => "program::run".to_string(),
-        (false, true) => format!("() -> Cobol.counted(\"{class}\", program::run)"),
+    let run = match (crate::files::reads_handler_file(world, 0, true), is_counted) {
+        (Some(reads), false) => format!("() -> {{ {reads} program.run(); }}"),
+        (Some(reads), true) => format!("() -> {{ {reads} Cobol.counted(\"{class}\", program::run); }}"),
+        (None, false) => "program::run".to_string(),
+        (None, true) => format!("() -> Cobol.counted(\"{class}\", program::run)"),
     };
     lines.push(format!("        CobolUnit.run(args, {run}, {enter}, () -> {code}, {end});"));
     lines.push("    }".into());

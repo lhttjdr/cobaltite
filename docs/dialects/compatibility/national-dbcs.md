@@ -433,7 +433,7 @@ How the currency string is edited:
 
 Refused as well: a currency string with characters not in ASCII, in which numbers are edited here, and the Java backend, whose editing has the symbol for itself (the test `currency_signs` in cobaltite-interp).
 
-Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM and Micro Focus it is `"before"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
+Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM it is `"before"` and for Micro Focus `"before-and-in-exponent"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. The diagram of Micro Focus has no way around the sign of the exponent: `1.5E+3` is a number, `1.5E3` is not, nor is one with more than 16 digits before an exponent ([what to change](../../using/strings-functions.md)). For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
 
 For GnuCOBOL a power with an integer exponent has all its digits, others have 96, and
 `2 ** 3 ** 2` is 2 ** 9. For IBM it is 8 ** 2, and an exponent with decimals makes the whole
@@ -653,7 +653,8 @@ the `FILE STATUS` 71, and reading a line which has one gives 09. Tabs and a few 
 error when they are read. For IBM they are written and read like others.
 
 `RECORD DELIMITER`, `PADDING CHARACTER` and `VALUE OF` do nothing, as there are no blocks and
-no tapes. Only for GnuCOBOL `RECORD DELIMITER IS LINE-SEQUENTIAL` makes a file `LINE SEQUENTIAL`.
+no tapes. For GnuCOBOL `RECORD DELIMITER IS LINE-SEQUENTIAL` makes a file `LINE SEQUENTIAL`. For Micro Focus from 4.0 on `LINE-SEQUENTIAL` and `BINARY-SEQUENTIAL` are refused
+where they name another kind than the file has, as the pages disagree: [`UFI053`](../../using/record-delimiter.md).
 
 The same goes for a number which is too long for a picture with floating signs. cobc 3.2
 moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the

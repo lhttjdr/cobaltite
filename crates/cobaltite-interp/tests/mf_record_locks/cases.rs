@@ -25,7 +25,7 @@ fn ran_as(sources: &[String], syntax: &str, levels: &[&str]) -> Ran {
     ran
 }
 
-fn ran_by(source: &str, levels: &[&str]) -> Ran {
+pub fn ran_by(source: &str, levels: &[&str]) -> Ran {
     ran_as(&[source.to_string()], "MF:VC-2.3-U2", levels)
 }
 
@@ -620,16 +620,17 @@ fn unlock_and_another_select_ufi036_hrlhlhpdfc0a() {
 }
 
 /// UFI037: whether the RELATIVE KEY has the number of the record after READ NEXT or PREVIOUS with 9/068. It gets that of "the record made available"
-/// (HRLHLHPDFB03), and no page tells whether a locked one is. No question where it has that number already, and without a RELATIVE KEY.
+/// (HRLHLHPDFB03), and no page tells whether a locked one is. The next use of the item is refused, also under another name. No question where it has that
+/// number already, and without a RELATIVE KEY.
 #[test]
 fn relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03_bkfhfhshafs010() {
-    let start = "not supported: READ NEXT or PREVIOUS of the file G, whose next record another file of the run unit has locked, as its RELATIVE KEY has another number";
+    let start = "not supported: GNX is used, but READ NEXT or PREVIOUS of the file G came to a locked record (9/068), and no page tells whether its RELATIVE KEY has the number of that record";
     for (procedure, before, all) in [
-        ("MOVE 77 TO GN READ G NEXT ~ DISPLAY GNX", "", "9/068 0077"),
-        ("<G2> READ G ~ MOVE 77 TO GN READ G PREVIOUS ~ DISPLAY GNX", "00", "00 9/068 0077"),
-        ("<G2> READ G ~ MOVE ALL '*' TO GNX READ G PREVIOUS ~ DISPLAY GNX", "00", "00 9/068 ****"),
+        ("MOVE 77 TO GN READ G NEXT ~ DISPLAY GNX", "9/068", "9/068 0077"),
+        ("<G2> READ G ~ MOVE 77 TO GN READ G PREVIOUS ~ DISPLAY GNX", "00 9/068", "00 9/068 0077"),
+        ("<G2> READ G ~ MOVE ALL '*' TO GNX READ G PREVIOUS ~ DISPLAY GNX", "00 9/068", "00 9/068 ****"),
         // What the item has need not be a number.
-        ("MOVE ALL '*' TO GNX READ G NEXT ~ DISPLAY GNX", "", "9/068 ****"),
+        ("MOVE ALL '*' TO GNX READ G NEXT ~ DISPLAY GNX", "9/068", "9/068 ****"),
     ] {
         let source = opened(Of::Relative, AUTOMATIC, MANUAL, &format!("<F1> READ F {procedure}"));
         point("UFI037", &source.replace("01 GN PIC 9(4).\n", "01 GN PIC 9(4).\n01 GNX REDEFINES GN PIC X(4).\n"), start, before, all);
@@ -640,6 +641,55 @@ fn relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03_bkfhfhshafs010() {
     assert_eq!(shown(&without), "9/068 01one");
     // An indexed file has none.
     assert_eq!(shown(&opened(Of::Indexed, AUTOMATIC, MANUAL, "<F1> READ F MOVE 77 TO GN READ G NEXT ~G DISPLAY GN")), "9/068 01one 0077");
+}
+
+#[path = "relative_key.rs"]
+pub mod relative_key;
+
+/// Each case by default and with UFI037=unguaranteed.
+fn relative_key_cases(cases: Vec<relative_key::Case>) {
+    for c in cases {
+        let r = ran_by(&c.source, &[]);
+        assert_eq!(r.out, c.before, "{}: {:?}\n{}", c.name, r.ended, c.source);
+        match c.refusal.is_empty() {
+            true => assert_eq!(r.ended, None, "{}\n{}", c.name, c.source),
+            false => assert!(r.ended.as_ref().is_some_and(|text| text.starts_with(&c.refusal)), "{}: {:?}\n{}", c.name, r.ended, c.source),
+        }
+        let r = ran_by(&c.source, &["UFI037=unguaranteed"]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, c.all), "{}\n{}", c.name, c.source);
+        assert_eq!(r.noticed.iter().any(|n| n == "UFI037"), !c.refusal.is_empty(), "{}: {:?}", c.name, r.noticed);
+    }
+}
+
+/// After 9/068 the item can have two numbers (HRLHLHPDFB03): each statement which uses it is refused before it does anything.
+#[test]
+fn relative_key_in_doubt_used_by_statements_ufi037_hrlhlhpdfb03() {
+    relative_key_cases(relative_key::statements());
+}
+
+/// So are READ by the key, START, WRITE, REWRITE and DELETE (HRLHLHPDFB03, HRLHLHPDFB07, HRLHLHPDF80B), which with sequential access do not look at it, and the
+/// statements for another file which has it for its lines or its length.
+#[test]
+fn relative_key_in_doubt_used_by_files_ufi037_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdf80b() {
+    relative_key_cases(relative_key::files());
+}
+
+/// So is a CALL which passes it, or something before it in its record. After CANCEL the item has its VALUE.
+#[test]
+fn relative_key_in_doubt_passed_by_call_ufi037_hrlhlhpdfb03() {
+    relative_key_cases(relative_key::calls());
+}
+
+/// A program which does not use it, or puts something into it first, goes on (HRLHLHPDFB03): READ NEXT until the record is free gives it its number.
+#[test]
+fn relative_key_in_doubt_without_use_hrlhlhpdfb03() {
+    relative_key_cases(relative_key::without_use());
+}
+
+/// Where its uses are not followed the READ is refused, as another program, a pointer or a file could use it unseen (UFI037, HRLHLHPDFB03).
+#[test]
+fn relative_key_whose_uses_are_not_followed_ufi037_hrlhlhpdfb03() {
+    relative_key_cases(relative_key::not_followed());
 }
 
 /// READ PREVIOUS with locks (HRLHLHPDFB03): it locks as READ NEXT does, has 9/068 for a record which another file has locked, and comes to the same one again.
@@ -1079,7 +1129,8 @@ fn the_example_of_the_guide_hrlhlhpdf209_bkfhfhshafs012() {
         refusal(&directed(Of::Indexed, "$SET RETRYLOCK", AUTOMATIC, MANUAL, "<F1> READ F <G1> READ G")),
         refusal(&opened(Of::Indexed, AUTOMATIC, MANUAL, "<F1> READ F UNLOCK G <G1> READ G")),
         refusal(&program(Of::Indexed, "", "SHARING WITH READ ONLY", "SHARING WITH ALL OTHER", &format!("{MADE} OPEN I-O F OPEN INPUT G"))),
-        refusal(&opened(Of::Relative, AUTOMATIC, MANUAL, "<F1> READ F MOVE 77 TO GN READ G NEXT")),
+        refusal(&opened(Of::Relative, AUTOMATIC, MANUAL, "<F1> READ F MOVE 77 TO GN READ G NEXT DISPLAY GN")),
+        refusal(&relative_key::not_followed()[0].source),
         ran_as(&[opened(Of::Indexed, AUTOMATIC, AUTOMATIC, "")], "MF:NE-3.0", &[]).ended.unwrap(),
         refusal(&opened(Of::Sequential, AUTOMATIC, AUTOMATIC, "").replace(" 05 GT PIC X(3)", " 05 GT PIC X(4)")),
     ];
@@ -1091,11 +1142,49 @@ fn the_example_of_the_guide_hrlhlhpdf209_bkfhfhshafs012() {
             "with NORETRYLOCK its status is 9/068",
             "as it is not known whether another file of the run unit still has it locked",
             "UFI033",
+            "no page tells whether its RELATIVE KEY has the number of that record",
             "as its RELATIVE KEY has another number",
             "with locks for each record, which are not done here",
             "the two do not describe its records in the same way",
         ].into_iter().zip(&ended) {
             assert!(text.contains(&format!("| `{told}` |")) && ended.contains(told), "{folder} {told}: {ended}");
         }
+    }
+}
+
+/// The other example there: a loop which uses the RELATIVE KEY after READ NEXT is refused at the use, after what it has written (UFI037, HRLHLHPDFB03), and the one which
+/// asks for the status first ends well.
+#[test]
+fn the_example_of_the_guide_with_a_relative_key_ufi037_hrlhlhpdfb03() {
+    let blocks = |folder: &str| {
+        let path = format!("{}/../../docs/{folder}using/input/README.md", env!("CARGO_MANIFEST_DIR"));
+        let guide = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}")).replace("\r\n", "\n");
+        let block = |text: &str| guide.split("```cobol\n").find(|b| b.contains(text)).unwrap().split("```").next().unwrap().to_string();
+        [block("\"orders.dat\""), block("\"the order is in use\"")]
+    };
+    let [stops, ends] = blocks("");
+    for folder in ["zh/", "ja/"] {
+        assert_eq!(blocks(folder), [stops.clone(), ends.clone()], "{folder}");
+    }
+    let (select, rest) = stops.split_once("      *> ...\n").unwrap();
+    let (items, stops) = rest.split_once("      *> In the PROCEDURE DIVISION:\n").unwrap();
+    for (procedure, out, refused, report) in [(stops, "0001", true, "one\ntwo\n"), (ends.as_str(), "0001 the order is in use", false, "one\n")] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{}\
+             SELECT OTHER ASSIGN TO '@/orders.dat' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY OTHER-NUMBER LOCK MODE IS AUTOMATIC FILE STATUS IS OTHER-STATUS.\n\
+             SELECT REPORT-FILE ASSIGN TO '@/report.txt' ORGANIZATION LINE SEQUENTIAL.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD ORDERS.\n01 ORDER-RECORD PIC X(3).\nFD OTHER.\n01 OTHER-RECORD PIC X(3).\nFD REPORT-FILE.\n01 REPORT-LINE PIC X(3).\n\
+             WORKING-STORAGE SECTION.\n{items}01 OTHER-NUMBER PIC 9(4).\n01 OTHER-STATUS PIC X(2).\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT OTHER MOVE 1 TO OTHER-NUMBER MOVE 'one' TO OTHER-RECORD WRITE OTHER-RECORD MOVE 2 TO OTHER-NUMBER MOVE 'two' TO OTHER-RECORD WRITE OTHER-RECORD CLOSE OTHER\n\
+             OPEN I-O OTHER OPEN I-O ORDERS OPEN OUTPUT REPORT-FILE\nMOVE 2 TO OTHER-NUMBER READ OTHER\n{procedure}\nCLOSE REPORT-FILE\nSTOP RUN.\n",
+            select.replace("\"orders.dat\"", "'@/orders.dat'")
+        );
+        let dir = folder();
+        let r = ran_in(&dir, &[source.clone()], "MF:VC-2.3-U2", &[]);
+        assert_eq!(r.out, out, "{:?}\n{source}", r.ended);
+        assert_eq!(r.ended.as_ref().is_some_and(|text| text.starts_with("not supported: ORDER-NUMBER is used, but READ NEXT") && text.contains("UFI037")), refused, "{:?}\n{source}", r.ended);
+        assert!(refused || r.ended.is_none(), "{:?}\n{source}", r.ended);
+        assert_eq!(std::fs::read_to_string(dir.join("report.txt")).unwrap().replace("\r\n", "\n"), report, "{source}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -188,7 +188,7 @@ The other differences between these drawings and the grammar are written in the 
 - the literals `N` and `NX`, `ISO2002` `MF`, `U` and `UX`, `ENTCOBOL` `MF`, and `N` of the double-byte characters, `VSC2` `MF` (HRLHLHCLAN31IMG, HRLHLHCLAN32IMG, GUID-384CA591, GUID-9CE96DF9, HRLHLHDBCS01IMG);
 - `DISPLAY-1`, `VSC2` `MF`, and `NCHAR` and `JAPANESE`, `MF` (HRLHLHDBCS02IMG, HRLHLHEDBC01IMG);
 - a relative subscript of a data name, `ANS85`, now reported for ANS74, while that of an index name is of the standard of 1974 and is not; `(DN2 + DN3)` is an arithmetic expression, not a relative subscript (GUID-651DDF89);
-- `READY TRACE` and `RESET TRACE`, which the directives read before the program, are reported by FLAG of the dialects without the icons `OSVS` and `VSC2` of their pages (HRLHLHDEBU08, HRLHLHDEBU09), as the other compiler-directing statements are.
+- `READY TRACE` and `RESET TRACE` are reported by FLAG of the dialects without the icons `OSVS` and `VSC2` of their pages (HRLHLHDEBU08, HRLHLHDEBU09), as the other compiler-directing statements are.
 
 The boxes of the file description of the report writer and of `CODE` (HRLHLHRWRI01IMG, HRLHLHRWRI05IMG) can be read when enlarged three times, and match the grammar. The 12 formats of RM/COBOL and BS2000 set the refused dialect, and known lines pin what happens now: the sentences which no level of Micro Focus takes are refused, and FLAG reports the others, as their pages have no icons and the syntax is for the dialect alone (HRLHLHDRMF01, HRLHLHDSNI01). A text name qualified by a library name (HRLHLHCLAN22IMG) has the icons `MF` and `XOPEN` under its format, but the page of `COPY` draws it outside any box (HRLHLHCOMP02IMG), which FLAG follows; known lines pin the disagreement.
 

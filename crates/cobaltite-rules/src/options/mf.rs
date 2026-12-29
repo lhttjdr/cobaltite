@@ -664,6 +664,32 @@ pub(crate) fn knows_setting(key: &str) -> bool {
     )
 }
 
+/// [MF] The file of INDD or OUTDD (HRCDRHCDIR3O, 4Z), as the directive tells it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StatementFile {
+    pub name: String,
+    /// The length of its records, `None` where the directive does not tell it.
+    pub size: Option<usize>,
+    /// L, the default: it is line sequential; else R, record sequential.
+    pub is_lines: bool,
+    /// The character set of the file up to level 12, A, the default, or E (cyadir); `None` where the directive has none.
+    pub characters: Option<char>,
+}
+
+impl StatementFile {
+    /// Of a directive which [`file_of_statement`] took, such as `INDD"SYSIN 80 R"`, where a plain one has the name `default`.
+    pub fn of(directive: &str, default: &str, rules: &Rules) -> StatementFile {
+        let value = directive.find(['"', '\'', '(']).map_or("", |at| &directive[at..]);
+        let mut parts = value.trim_matches(['"', '\'', '(', ')', ' ']).split_whitespace();
+        let name = parts.next().unwrap_or(default).to_string();
+        let size = parts.next().and_then(|n| n.parse().ok());
+        let is_lines = parts.next().is_none_or(|kind| kind.eq_ignore_ascii_case("L"));
+        let has_characters = rules.mf_level().is_some_and(|level| level <= 12);
+        let characters = has_characters.then(|| parts.next().and_then(|c| c.chars().next()).map_or('A', |c| c.to_ascii_uppercase()));
+        StatementFile { name, size, is_lines, characters }
+    }
+}
+
 /// Whether the value of INDD or OUTDD is right: the name of the file, the size of its records and L or R (HRCDRHCDIR3O, 4Z).
 /// Up to level 12 also A or E, the character set (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1). The page of
 /// INDD has only the name from REUZE Developer 6.0d to 2.3 Update 1. The dialects of 2.2 Update 2 to 2.3 Update 1 set the size and the

@@ -1,9 +1,9 @@
       $SET NOKEYCHECK
       * NOKEYCHECK (HRCDRHCDIR3Z) and SORT USING: F1 and F2 describe the
       * same indexed file with other keys. SORT USING F1, whose keys
-      * match, sorts; the open which SORT USING F2 does, which gives 39
-      * with KEYCHECK, is refused as OPEN is, as the page does not tell
-      * what I/O which names no key does with such a file; compiled as
+      * match, sorts; SORT USING F2, whose open gives 39 with KEYCHECK,
+      * is refused at its first READ, as the page does not tell what I/O
+      * does which uses another record key without naming it; compiled as
       * with run.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. NOKEYS.

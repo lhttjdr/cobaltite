@@ -258,7 +258,7 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             std::iter::once(into).chain(pointer).for_each(|p| place(p, out));
         }
         Operation::Unstring { from, delimiters, into, pointer, tally } => {
-            place(from, out);
+            operand(from, out);
             delimiters.iter().for_each(|d| operand(&d.0, out));
             let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));
             fields.chain(pointer).chain(tally).for_each(|p| place(p, out));

@@ -123,6 +123,7 @@ fn run_rules_not_told() {
         "run.files.status",
         "run.files.record-contains",
         "run.files.into-with-varying",
+        "run.files.longer-in-indd-outdd",
         "run.reports",
         "run.sort.sort-return",
         "run.sort.tables",
