@@ -12,6 +12,7 @@ use cobaltite_ir::{Address, Expression, Operand, Place, Pointers, Relation};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::{ItemId, LocalRole, Section};
 
+use crate::calls::Call;
 use crate::data::size_of;
 use crate::syntax::Result;
 use crate::Translator;
@@ -144,6 +145,32 @@ impl<'a> Translator<'a> {
                 self.no(format!("the address of {name}, whose record is not in an area"))
             }
         }
+    }
+
+    /// The arguments of a CALL are found before the program is entered, whether it uses them or not: one in a record where a
+    /// pointer says, or a copy of it, ends the run there if the record has no storage. With the rules of GnuCOBOL what has no
+    /// address is passed as nothing.
+    pub(crate) fn check_have_storage(&mut self, call: &Call) -> Result<()> {
+        if self.ir.rules.has_gnucobol_pointers() {
+            return Ok(());
+        }
+        let mut checked = HashSet::new();
+        for a in call.arguments {
+            let place = match call.copy_of(&a.place) {
+                Some(Operand::Item(from)) => from,
+                Some(_) => continue,
+                None if call.address_of(&a.place).is_some() => continue,
+                None => &a.place,
+            };
+            let Some(record) = place.item.map(|i| self.record_of(i)).filter(|r| self.based_records().contains(r)) else { continue };
+            // Not a parameter of this program: one which it was called without can be passed on.
+            let Some(name) = self.ir.based.iter().find(|b| b.record == record && b.parameter.is_none()).map(|b| crate::encoded::quoted_text(&b.name)) else { continue };
+            if checked.insert(record) {
+                let area = self.area_name(record)?;
+                self.method.line(format!("Cobol.hasStorage({area}, {name});"));
+            }
+        }
+        Ok(())
     }
 
     fn is_pointer_item(&self, p: &Place) -> bool {

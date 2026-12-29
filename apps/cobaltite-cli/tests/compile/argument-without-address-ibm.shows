@@ -1,0 +1,5 @@
+CALLED
+BEFORE
+L is used, but it has no address
+!AFTER
+exit Some(3)

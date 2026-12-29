@@ -4732,12 +4732,23 @@ final class Cobol {
         return copy;
     }
 
-    /** The address of an argument, which has to have one but with the rules of GnuCOBOL. */
+    /** The address of an argument, a parameter of the program, which has to have one but with the rules of GnuCOBOL. */
     static long argumentAt(long address, String name) {
         if (address == 0) {
             throw new IllegalStateException(name + " is used, but it has no address");
         }
         return address;
+    }
+
+    /** The record of an argument, where a pointer says, has to have storage, but with the rules of GnuCOBOL. */
+    static void hasStorage(Area record, String name) {
+        Area root = record.rootArea();
+        if (root.nowhere || root.gone) {
+            throw new IllegalStateException(name + " is used, but its address is not that of any storage, or of storage which is gone");
+        }
+        if (root.all == null) {
+            throw new IllegalStateException(name + " is used, but it has no address");
+        }
     }
 
     /** The address in the bytes of a pointer. */

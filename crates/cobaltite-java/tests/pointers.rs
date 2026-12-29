@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups_by, translated_together};
+use common::{check_groups_by, java_failures, translated_together};
 use cobaltite_semantics::Dialect;
 
 fn program(name: &str, data: &str, procedure: &str) -> String {
@@ -506,5 +506,35 @@ fn missing_program_with_on_exception_hrlhlhpdf804() {
     let source = program("NOTHERE", "", "CALL 'NOTTHERE' ON EXCEPTION DISPLAY 'NONE' END-CALL. STOP RUN.");
     for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
         check_groups_by("ptr-missing", &[vec![source.clone()]], &[], dialect);
+    }
+}
+
+/// The arguments of a CALL are found before the program is entered, whether it uses them or not: a record without storage ends the
+/// run at the CALL, as in the interpreter (`arguments_without_address` there), also where only a copy of it is passed.
+#[test]
+fn argument_without_storage_which_the_program_does_not_use() {
+    let main = |statements: &str, using: &str| {
+        let data = "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n01 W PIC X(8) VALUE 'ABCDEFGH'.\nLINKAGE SECTION.\n01 L. 05 A PIC X(4). 05 B PIC X(4).";
+        heading("T", data, "", &format!("SET ADDRESS OF L TO ADDRESS OF W CALL 'S' USING {using} DISPLAY 'BEFORE'\n{statements}\nCALL 'S' USING {using} DISPLAY 'AFTER' STOP RUN.\nEND PROGRAM T."))
+    };
+    let sub = |statements: &str| {
+        heading("S", "LINKAGE SECTION.\n01 K PIC X(4).\n01 M PIC X(4).", " USING K M", &format!("DISPLAY 'CALLED' {statements} GOBACK.\nEND PROGRAM S."))
+    };
+    let none = "SET ADDRESS OF L TO NULL";
+    let gone = "ALLOCATE 8 CHARACTERS RETURNING P SET ADDRESS OF L TO P FREE P";
+    let cases = [
+        (main(none, "L W"), sub(""), "L is used, but it has no address"),
+        (main(none, "B W"), sub(""), "L is used, but it has no address"),
+        (main(none, "BY CONTENT L W"), sub(""), "L is used, but it has no address"),
+        (main(none, "W L"), sub("DISPLAY M"), "L is used, but it has no address"),
+        (main(gone, "L W"), sub(""), "L is used, but its address is not that of any storage, or of storage which is gone"),
+    ];
+    for (what, dialect) in [("PSTOI", Dialect::Ibm), ("PSTOM", Dialect::MicroFocus)] {
+        let pairs: Vec<(String, String)> = cases.iter().map(|(m, s, _)| (m.clone(), s.clone())).collect();
+        check_calls(what, dialect, &pairs);
+        for (n, (main, sub, message)) in cases.iter().enumerate() {
+            let failures = java_failures(&format!("{}-{n}", what.to_lowercase()), &[vec![main.clone(), sub.clone()]], dialect);
+            assert!(failures.contains(message), "{dialect:?} {n}: {failures}");
+        }
     }
 }

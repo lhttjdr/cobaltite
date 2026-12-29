@@ -43,7 +43,7 @@ impl<'a> Call<'a> {
         self.copies.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
     }
 
-    fn address_of(&self, p: &Place) -> Option<&'a ir::Address> {
+    pub(crate) fn address_of(&self, p: &Place) -> Option<&'a ir::Address> {
         self.addresses.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
     }
 }
@@ -1162,6 +1162,7 @@ impl<'a> Translator<'a> {
             _ => None,
         };
         let returning = found.as_ref().or(call.returning);
+        self.check_have_storage(call)?;
         for (a, passing, p) in &passed {
             if is_based(p) {
                 continue;
@@ -1706,15 +1707,11 @@ impl<'a> Translator<'a> {
                 }
                 Some(a) => {
                     let address = self.pointer_value(&Address::Of(Place { cut: None, ..a.place.clone() }))?;
-                    // Without the rules of GnuCOBOL what has no address cannot be passed.
-                    let based = a.place.item.map(|i| self.record_of(i)).filter(|r| self.based_records().contains(r));
-                    match based {
-                        // The message names the record, as the interpreter's `based` does (T0312).
-                        Some(record) if !self.ir.rules.has_gnucobol_pointers() => {
-                            // FILLER for a record without a name, as `based_record` of cobaltite-ir names it.
-                            let name = self.ir.based.iter().find(|b| b.record == record).map(|b| b.name.as_str()).unwrap_or("FILLER");
-                            format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(name))
-                        }
+                    // Without the rules of GnuCOBOL what has no address cannot be passed: here a parameter of this program, as
+                    // `check_have_storage` has the other records.
+                    let record = a.place.item.map(|i| self.record_of(i));
+                    match self.ir.based.iter().find(|b| Some(b.record) == record && b.parameter.is_some()) {
+                        Some(b) if !self.ir.rules.has_gnucobol_pointers() => format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(&b.name)),
                         _ => address,
                     }
                 }
