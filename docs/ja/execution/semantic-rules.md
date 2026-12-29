@@ -208,7 +208,7 @@ value = "2"
 point = "UDI073"
 why = "ssrange-2-untold"
 since."VC-3.0" = { has = true }
-setting = { allows_empty_parts = false }
+setting = { part_checks = "inside" }
 
 [[CHECKDIV.form]]
 value = "ACOS"

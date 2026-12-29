@@ -245,7 +245,7 @@ The CALL gives DFHEIBLK, DFHCOMMAREA and then the names written after USING, wha
 - A header which names an item that redefines DFHCOMMAREA, and not DFHCOMMAREA, has two parameters with one storage: refused by `no_repeated_names` (CALLS-1062). With DFHCOMMAREA, or without USING, the item is the COMMAREA (CALLS-1063).
 - The EIB is no parameter, and with it every number would be one too high. `run` drops it before `taken` puts the arguments in order; compiled programs drop it after that, which is the same, as `taken` leaves arguments alone that are in the order of the parameters.
 - The names of the header are numbered in the order of `parameters`, so that the order of the CALL is kept.
-- An ENTRY without USING takes no arguments, also not the EIB; the program uses that of its last CALL (CALLS-1038, CALLS-1039). An ENTRY with USING is refused.
+- An ENTRY without USING takes no arguments, also not the EIB; the program uses that of its last CALL (CALLS-1038, CALLS-1039). An ENTRY with USING is refused in such a program.
 
 ## Entry points with USING
 

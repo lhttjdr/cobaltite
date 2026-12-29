@@ -346,7 +346,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 其中的程序各有一个对象，因为解释器对它们只有一份存储。
   - 调用使用指针或带有节的 `BY REFERENCE` 参数的此类程序会被拒绝，因为解释器不给这种框架地址。
 - Micro Focus 的**带参数的节**与其他节一样是方法。它的参数、RETURNING 数据项和 DECLARE 的数据项是字段。PERFORM（包括把节当作函数使用）先把实参算到局部变量里，再把节的字段保存到另一些局部变量里，设置参数，调用方法，然后把字段恢复原值，所以节可以执行它自己（`sections.rs`）。`BY REFERENCE` 的参数是一个与实参（同样是区域）共享存储的 `Cobol.Area`，直到其框架被恢复为止，所以节按实参名称修改的内容它也能看到；`BY CONTENT` 复制进去。控制落入这样的节时抛出 `IllegalStateException`。
-- **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，或者不带 `GIVING` 的 `CALL` 可能调用在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序（Micro Focus），就在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
+- **RETURN-CODE** 对 IBM 和 GnuCOBOL，是一个程序及其中包含的程序共用的一个字段。对 Micro Focus，每个程序有自己的字段（HRLHLHCLANU020），一个类有一个。在各有自己字段的程序之间，如果任何程序使用它，或者不带 `GIVING` 的 `CALL` 可能调用在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序（Micro Focus），就在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
 - **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。
   - 调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `Cobol.ends`。
   - `STOP RUN GIVING` 抛出带有该数的 `Cobol.StopRun`，与不带它的 `STOP RUN` 带着 RETURN-CODE 抛出一样。
@@ -444,7 +444,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 程序只是继续传给其地址被使用的参数的参数，与实参连同其所在的那块存储一起共享（`Cobol.shareWith(parameter, area, first, size)`），`Cobol.addressShared` 由那块存储给出地址。
   - 其地址被使用的参数化节的参数也是如此，它的 `BY CONTENT` 副本是每个实参一个的 `Cobol.copyAt`，每次是同一块存储，与解释器相同。
   - 被拒绝的有：把指针所指的记录继续传给这样的参数，因为不知道它在哪块存储中。
-- `ALLOCATE` 给出新的存储（全为零，或 `INITIALIZED` 放入的内容），作为有自己地址的 `Cobol.Area`；与解释器相同，总共至多 2^30 字节，没有空间时（包括堆中没有空间）指针得到 `NULL`。它的字符是一个 Java `char` 数组，直接以零创建，从不复制，所以最大的 `ALLOCATE`（2^30 个字符）占 2 GiB 堆。以前用中间的 `String` 创建零，同时有三个这么大的数组（6 GiB），分配最多的那个测试的 Java 进程在内存紧张时被系统结束（第 80 批）。
+- `ALLOCATE` 给出新的存储（全为零，或 `INITIALIZED` 放入的内容），作为有自己地址的 `Cobol.Area`；与解释器相同，总共至多 2^30 字节，没有空间时（包括堆中没有空间）指针得到 `NULL`。它的字符是一个 Java `char` 数组，直接以零创建，从不复制，所以最大的 `ALLOCATE`（2^30 个字符）占 2 GiB 堆。
 - `FREE` 忘掉它的地址并使指针为 `NULL`；不是 `ALLOCATE` 给出的地址结束程序，但 GnuCOBOL 下什么也不做。位于指针所指记录中的实参与参数共享，所以该存储被释放后，被调程序也不能再用它。
 - `SET ... TO ENTRY` 用同一套数给程序一个地址，每次相同，记在从地址到程序的表中，通过指针的 `CALL` 在那里找到它；`CANCEL` 使它失效，但 GnuCOBOL 下不会。嵌套在其他程序中的程序没有地址，会被拒绝；未知的名字也被拒绝，GnuCOBOL 下则为 `NULL`。
 

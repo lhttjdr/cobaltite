@@ -781,7 +781,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206），从 Net Express 3.1 和 Server Express 2.0 起。程序自己的名称与所设版本的函数同名时会被拒绝。
 - `CURSOR IS` 和 `CRT STATUS IS` 中的限定名（HRLHLHPDF205）。
 
-尚不支持：用户定义的函数、`ADDRESS OF PROGRAM`、带 `CHAINING` 的 `CHAIN`、使用 text-name 的 `EXEC`。
+用户函数见[单独的一页](../../using/functions.md)。尚不支持：`ADDRESS OF PROGRAM`、带 `CHAINING` 的 `CHAIN`、使用 text-name 的 `EXEC`。
 
 ### Micro Focus 中 77 级的 TYPEDEF
 

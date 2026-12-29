@@ -868,7 +868,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   had, so a section can perform itself (`sections.rs`). A parameter `BY REFERENCE` is a `Cobol.Area` which shares the
   storage of the argument, an area as well, until its frame is given back, so the section also sees what it changes by
   the name of the argument; `BY CONTENT` copies into it. Control which goes on into such a section throws an `IllegalStateException`.
-- **RETURN-CODE** is one field for a program and those in it. Otherwise it is handed
+- **RETURN-CODE** is one field for a program and those in it for IBM and GnuCOBOL. For Micro Focus each program has a field of
+  its own (HRLHLHCLANU020), and a class has one. Between programs with fields of their own it is handed
   on after each call if any of the programs uses it, or if a `CALL` without `GIVING` can call a program which has
   `GIVING` after `GOBACK` or `EXIT PROGRAM` (Micro Focus). For GnuCOBOL `CALL ... RETURNING` of a
   program without `RETURNING` in its header moves its field to the item, and the one which calls
@@ -1108,8 +1109,6 @@ Refused:
   `Cobol.Area` with an address of its own; as in the interpreter there are at most
   2^30 bytes in all, and without room, also in the heap, the pointer gets `NULL`. Its characters are one array
   of Java `char`, made with zeros directly and never copied, so the most (2^30 characters) takes 2 GiB of the heap.
-  Before, zeros were made as a `String` in the middle, three arrays of that size at once (6 GiB), and the Java process
-  of the test which allocates the most was ended by the system under memory pressure (batch 80). 
 - `FREE` forgets its addresses and makes the pointer `NULL`; an address which `ALLOCATE` did
   not give ends the program, but for GnuCOBOL nothing happens. An argument in a record where a
   pointer says is shared with the parameter, so that it is gone for the program called when

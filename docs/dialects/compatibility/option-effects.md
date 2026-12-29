@@ -20,7 +20,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `IGNOREEXEC`, `INIT-BY-TYPE`,
 `INITPTR`, `INTDATE`, `LANGLEVEL`, `LITVAL-SIZE`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`,
 `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `NULL-ESCAPE`, `ODOSLIDE`,
-`OLDBLANKLINE`, `OLDINDEX`, `OLDNEXTSENTENCE`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`,
+`OLDBLANKLINE`, `OLDCOPY`, `OLDINDEX`, `OLDNEXTSENTENCE`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`,
 `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`,
 `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `RUNTIME-ENCODING`, `SAA`, `SEG`,
 `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `SSRANGE`, `STICKY-LINKAGE`,
@@ -797,7 +797,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   are not parameters, so that what `SET ADDRESS` gave them is gone in the next call. `STICKY-LINKAGE"1"` unlinks only the
   parameters of the entry point which is called, and the others keep their address: a call of an `ENTRY` without `USING`
   leaves the parameters of the header linked, unless the call before passed them `BY CONTENT`, which `run` refuses at the
-  `CALL`, and compiled programs and Java before the run, where a copy can reach that program. `ENTRY` with `USING` is refused. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
+  `CALL`, and compiled programs and Java before the run, where a copy can reach that program. `ENTRY` with `USING` links the parameters which it names ([ENTRY](../../execution/mfunit.md#entry)). `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
   not pass either, keeps all links but in the initial state (see "Run-time directives, second batch"). Java refuses records which are
   unlinked in a program which is called.
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
