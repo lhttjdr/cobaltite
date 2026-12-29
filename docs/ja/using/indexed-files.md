@@ -51,6 +51,30 @@ warning: the keys of F (f.dat) cannot be checked, as KEYCHECK asks (HRCDRHCDIR3Z
 - ファイルにないキーを `READ` または `START` の `KEY` に書くと 39 になります（HRCDRHCDIR3Z）。
 - Object COBOL 4.1、Net Express 3、Server Express 2.0 では、検査しないのはキーの数だけです。ファイルにないキーは `OPEN` で 39 になります。そのため、キーの位置や長さが違う場合、これらのリリースでは `NOKEYCHECK` は役に立ちません。キーをファイルのとおりに書いてください。副キーなら書かなくてもかまいません。
 
+## ファイル ハンドラー構成ファイル
+
+`extfh.cfg` には `IDXFORMAT` と `KEYCHECK` を書けます。どちらも指令でもあります。Server Express と Net Express（レベル 11 と 12 を含む）では**ファイルが指令より優先し**、Enterprise Developer 2.1（レベル 16）以降ではプログラムの `IDXFORMAT` が優先します。書いた `KEYCHECK=ON` と `NOKEYCHECK` のどちらに従うかは、前の 2 つだけで決まっています。
+
+| プログラム | 以前 | 現在 | 対処 |
+| --- | --- | --- | --- |
+| Server Express、Net Express：`IDXFORMAT"0"`、`IDXFORMAT"8"`、`FILETYPE"0"` のどれかがあり、`extfh.cfg` には別の形式がある | 指令に従って実行 | 開始時に拒否、終了コード 3 | `extfh.cfg` から `IDXFORMAT` を取り除くか、`0` か `8` にする |
+| Object COBOL 4.1：同じ場合で、指令が `IDXFORMAT"0"` | 同上 | 開始時に拒否 | 同上、またはプログラムで `IDXFORMAT"8"` を使う |
+| COBOL 3.2 以前、レベル 13 から 15：同じ場合 | 同上 | 開始時に拒否：`UFI050` | 同上、または指令に従う `--unspecified UFI050=unguaranteed` を使う |
+| Server Express、Net Express：`NOKEYCHECK` があり、`extfh.cfg` の `[XFH-DEFAULT]` の下に `KEYCHECK=ON` がある | 違うキー：00 | 違うキー：`OPEN` で 39 | その行を取り除くか、ファイルのキーを書く |
+| 同じ行がファイルやフォルダーのタグの下にある | 違うキー：00 | 開始時に拒否 | 同上 |
+| Visual COBOL と Enterprise Developer を含む、その他のすべてのリリース：`NOKEYCHECK` があり、`extfh.cfg` のどれかのタグの下に `KEYCHECK=ON` がある | 違うキー：00 | 開始時に拒否：`UFI051` | `ON` はデフォルトなので、`extfh.cfg` から `KEYCHECK` を取り除く。または指令に従う `--unspecified UFI051=unguaranteed` を使う |
+
+対象は、索引ファイルを開く文のあるプログラムだけです。Java に翻訳したプログラムは今までどおり指令に従って実行します。これらの項目をまだ読まず、メッセージも出しません。
+
+たとえば `--dialect MF:SX-4.0-SP2` では、`$set idxformat"0"` のあるプログラムは、次の `extfh.cfg` があると
+
+```ini
+[XFH-DEFAULT]
+IDXFORMAT=3
+```
+
+最初の文の前に止まります：`not supported: opening FA, an indexed file, as the file handler configuration file extfh.cfg has IDXFORMAT=3 under [XFH-DEFAULT]`。メッセージの終わりは `the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8` です。
+
 ## `IDXFORMAT"21"` と `FILETYPE"21"`
 
 2.2 Update 2 から、どちらかを持つプログラムを実行できます。索引ファイルは指令がないときと同じで、RM/COBOL のファイルではありません。エラー出力がファイルごとに一度知らせます。RM/COBOL の印があるファイルは拒否し、そのまま残します。`FILETYPE"21"` と `FILE STATUS` の組み合わせは、状態が RM/COBOL のものになるはずなので拒否します。

@@ -51,6 +51,30 @@ warning: the keys of F (f.dat) cannot be checked, as KEYCHECK asks (HRCDRHCDIR3Z
 - `READ` 或 `START` 用 `KEY` 写出文件中没有的键时，得到 39（HRCDRHCDIR3Z）。
 - 在 Object COBOL 4.1、Net Express 3 和 Server Express 2.0 中，只有键的数量不检查：文件中没有的键在 `OPEN` 时就得到 39。所以键的位置或长度不同时，`NOKEYCHECK` 在这些版本中没有帮助：请按文件写这个键；如果是副键，也可以不写。
 
+## 文件处理器配置文件
+
+`extfh.cfg` 可以包含 `IDXFORMAT` 和 `KEYCHECK`，它们同时也是指令。在 Server Express 和 Net Express（包括级别 11 和 12）中，**文件优先于指令**；从 Enterprise Developer 2.1（级别 16）起，程序的 `IDXFORMAT` 优先。写出的 `KEYCHECK=ON` 与 `NOKEYCHECK` 哪个优先，只有前两者有定论。
+
+| 程序 | 以前 | 现在 | 怎么办 |
+| --- | --- | --- | --- |
+| Server Express、Net Express：带有 `IDXFORMAT"0"`、`IDXFORMAT"8"` 或 `FILETYPE"0"`，而 `extfh.cfg` 中是其他格式 | 程序按指令运行 | 开始时被拒绝，退出码 3 | 从 `extfh.cfg` 中去掉 `IDXFORMAT`，或设为 `0` 或 `8` |
+| Object COBOL 4.1：同样的情况，指令为 `IDXFORMAT"0"` | 同上 | 开始时被拒绝 | 同上，或在程序中使用 `IDXFORMAT"8"` |
+| COBOL 3.2 及更早、级别 13 到 15：同样的情况 | 同上 | 开始时被拒绝：`UFI050` | 同上，或使用 `--unspecified UFI050=unguaranteed`，这时以指令为准 |
+| Server Express、Net Express：带有 `NOKEYCHECK`，而 `extfh.cfg` 的 `[XFH-DEFAULT]` 之下有 `KEYCHECK=ON` | 键不同：00 | 键不同：`OPEN` 返回 39 | 去掉这一行，或写出文件的键 |
+| 同样的一行在某个文件或文件夹的标签之下 | 键不同：00 | 开始时被拒绝 | 同上 |
+| 其他所有版本，包括 Visual COBOL 和 Enterprise Developer：带有 `NOKEYCHECK`，而 `extfh.cfg` 的任一标签之下有 `KEYCHECK=ON` | 键不同：00 | 开始时被拒绝：`UFI051` | 从 `extfh.cfg` 中去掉 `KEYCHECK`，因为 `ON` 就是默认值；或使用 `--unspecified UFI051=unguaranteed`，这时以指令为准 |
+
+只涉及带有打开索引文件的语句的程序。翻译成 Java 的程序仍按指令运行：它目前不读取这些项，也不给出提示。
+
+例如，使用 `--dialect MF:SX-4.0-SP2` 时，带有 `$set idxformat"0"` 的程序遇到这个 `extfh.cfg`
+
+```ini
+[XFH-DEFAULT]
+IDXFORMAT=3
+```
+
+会在第一条语句之前停止：`not supported: opening FA, an indexed file, as the file handler configuration file extfh.cfg has IDXFORMAT=3 under [XFH-DEFAULT]`。消息的结尾是 `the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8`。
+
 ## `IDXFORMAT"21"` 和 `FILETYPE"21"`
 
 从 2.2 Update 2 起，带有其中之一的程序可以运行。它的索引文件与没有该指令时相同，不是 RM/COBOL 的文件，错误输出对每个文件提示一次。带有 RM/COBOL 标记的文件被拒绝，并保持原样。`FILETYPE"21"` 与 `FILE STATUS` 同时使用时被拒绝，因为状态应是 RM/COBOL 的状态。

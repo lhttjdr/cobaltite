@@ -522,6 +522,9 @@ pub struct Keyed {
     /// only with the run-time tunable isam_open_key_check TRUE (BB243390046.15153/19), see
     /// `cobaltite_runtime::connection::KeyedShape::unchecked`.
     pub edition: cobaltite_runtime::configuration::Edition,
+    /// [MF] What its IDXFORMAT is against that of the file handler configuration file, and what KEYCHECK=ON of that file is for it, by the release.
+    pub against_handler: cobaltite_runtime::handler::Directive,
+    pub key_check_of_handler: cobaltite_runtime::handler::KeyCheck,
     /// [MF] What NOKEYCHECK does with a file which has the record of its keys, by the release.
     pub unchecked_as: cobaltite_runtime::keyed::UncheckedKeys,
 }

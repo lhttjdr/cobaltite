@@ -57,6 +57,30 @@ pub(crate) fn index(rules: &Rules, bytes: Option<u64>) -> Number {
     }
 }
 
+/// [MF] What IDXFORMAT of a program with these rules is against that of the file handler configuration file.
+pub(crate) fn against_handler(index_format: Option<u8>, rules: &cobaltite_rules::Rules) -> cobaltite_runtime::handler::Directive {
+    use cobaltite_rules::HandlerEntries;
+    use cobaltite_runtime::handler::Directive;
+    let Some(format) = index_format else { return Directive::None };
+    match rules.mf_handler_entries() {
+        HandlerEntries::AfterDirectivesButZero if format == 0 => Directive::IsZero,
+        HandlerEntries::AfterDirectives | HandlerEntries::AfterDirectivesButZero => Directive::Wins,
+        HandlerEntries::BeforeDirectives => Directive::Loses,
+        HandlerEntries::Untold => Directive::Untold,
+    }
+}
+
+/// [MF] What KEYCHECK=ON of the file handler configuration file is against NOKEYCHECK of a program with these rules. Only the page of Server Express
+/// names all entries; that of Object COBOL 4.1 and those of Enterprise Developer and Visual COBOL speak of IDXFORMAT alone.
+pub(crate) fn key_check_of_handler(checks_keys: bool, rules: &cobaltite_rules::Rules) -> cobaltite_runtime::handler::KeyCheck {
+    use cobaltite_runtime::handler::KeyCheck;
+    match rules.mf_handler_entries() {
+        _ if checks_keys => KeyCheck::Same,
+        cobaltite_rules::HandlerEntries::BeforeDirectives => KeyCheck::Wins,
+        _ => KeyCheck::Untold,
+    }
+}
+
 /// [MF] What NOKEYCHECK of a program with these rules does.
 pub(crate) fn unchecked_as(rules: &cobaltite_rules::Rules) -> cobaltite_runtime::keyed::UncheckedKeys {
     match rules.mf_unchecked_keys() {
@@ -73,7 +97,8 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
         access: k.access,
         unchecked_keys: !k.checks_keys,
         edition: k.edition,
-        index_format_given: k.index_format.is_some(),
+        index_format_directive: k.against_handler,
+        key_check_of_handler: k.key_check_of_handler,
         is_rm_cobol: k.index_format == Some(cobaltite_runtime::connection::RM_COBOL),
         is_opened: k.is_opened,
         records_keys: !k.keys.is_empty() && matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }),

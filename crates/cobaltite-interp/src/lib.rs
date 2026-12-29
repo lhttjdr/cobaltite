@@ -228,23 +228,39 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         // statement which opens such a file is refused before anything runs (HRFLRHEXFH15; `cobaltite_runtime::handler`).
         // Of several, that with the first name, as compiled programs tell (`cbl_start` of cobaltite-native).
         // An EXTERNAL file which one program opens is opened for each program which describes it, and is refused if
-        // one of them does not have IDXFORMAT: no page tells which program's directive it is opened with (HRCDRHCDIR3N,
+        // it is for one of them: no page tells which program's directive it is opened with (HRCDRHCDIR3N,
         // HRLHLHPDF409). It has the name of the first program which describes it, as compiled programs have it.
         let handler = cobaltite_runtime::handler::current();
-        let all = || programs.iter().flat_map(|p| p.files.iter().map(move |f| (p, f)));
         let same = |p: &Program, f: &cobaltite_ir::File, g: &cobaltite_ir::File| match (&f.external, &g.external) {
             (Some(a), Some(b)) => if p.rules.external_files_have_case { a == b } else { a.eq_ignore_ascii_case(b) },
             _ => false,
         };
-        let is_opened = |f: &cobaltite_ir::File| f.keyed.as_ref().is_some_and(|k| k.is_opened);
-        let refused = all()
-            .filter_map(|(p, f)| {
-                let k = f.keyed.as_ref().filter(|k| !k.keys.is_empty())?;
-                if !is_opened(f) && !all().any(|(_, g)| same(p, f, g) && is_opened(g)) {
-                    return None;
-                }
-                let first = all().find(|(_, g)| g.outer.is_none() && same(p, f, g)).map(|(_, g)| g).unwrap_or(f);
-                handler.refused_open(&first.name, k.index_format.is_some()).map(|text| (first.name.clone(), text))
+        let ids = || programs.iter().enumerate().flat_map(|(i, p)| (0..p.files.len()).map(move |id| (i, id)));
+        // Each file once, by the program and the number of its first description, with whether one opens it, the least of the
+        // directives and what KEYCHECK=ON is for them, as `opened` of cobaltite-llvm has it.
+        let mut opened = std::collections::BTreeMap::new();
+        for (i, id) in ids() {
+            let (f, rules) = (&programs[i].files[id], &programs[i].rules);
+            let Some(k) = f.keyed.as_ref().filter(|k| !k.keys.is_empty()) else { continue };
+            let (i, id) = match f.outer {
+                Some((up, theirs)) => ((0..up).fold(i, |x, _| programs[x].parent.expect("there are as many")), theirs),
+                None => (i, id),
+            };
+            let of = &programs[i].files[id];
+            let first = ids().find(|&(j, g)| programs[j].files[g].outer.is_none() && same(&programs[i], of, &programs[j].files[g])).unwrap_or((i, id));
+            let entry = opened.entry(first).or_insert((false, cobaltite_runtime::handler::Directive::Wins, cobaltite_runtime::handler::KeyCheck::Same));
+            entry.0 |= k.is_opened;
+            entry.1 = entry.1.min(cobaltite_ir::against_handler(k, rules));
+            entry.2 = entry.2.max(cobaltite_ir::key_check_of_handler(k, rules));
+        }
+        let refused = opened
+            .into_iter()
+            .filter(|(_, (is_opened, ..))| *is_opened)
+            .filter_map(|((i, id), (_, directive, key_check))| {
+                let name = &programs[i].files[id].name;
+                let policy = &programs[i].unspecified;
+                let key_check = || handler.refused_key_check(name, key_check, policy);
+                handler.refused_open(name, directive, policy).or_else(key_check).map(|text| (name.clone(), text))
             })
             .min();
         if let Some((_, text)) = refused {

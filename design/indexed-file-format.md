@@ -19,7 +19,8 @@ What an indexed file has on the disk, which keys it records, and what `OPEN` doe
 | `crates/cobaltite-runtime/src/connection.rs` | `OPEN` in general: a sequential or relative file which has the header; the order of the checks |
 | `crates/cobaltite-runtime/src/run_records.rs` | `Description`: the keys as bytes, the same in the header and in the side file |
 | `crates/cobaltite-ir/src/files.rs` | `check_index_format`: which `IDXFORMAT` is done |
-| `crates/cobaltite-rules/src/lib.rs` | `mf_unchecked_keys` and `mf_index_format_has_rm`: the rules by release |
+| `crates/cobaltite-runtime/src/handler.rs` | extfh.cfg: `refused_open` and `refused_key_check` |
+| `crates/cobaltite-rules/src/lib.rs` | `mf_unchecked_keys`, `mf_index_format_has_rm` and `mf_handler_entries`: the rules by release |
 | `crates/cobaltite-java/src/KeyedFile.java` | The same bytes and the same steps in Java |
 
 `run` and compiled programs use the Rust runtime.
@@ -117,6 +118,23 @@ Server Express 4.0 to 5.1 and Net Express 5.1 reserve 16 to 255 (rhcdir3n). The 
 - **The mark `RMKF` at offset 6** comes from two third parties, and is used only to refuse. No byte of these files is interpreted.
 - Which of 0, 8 and 21 made a file is not compared.
 
+### extfh.cfg against the directives
+
+`Rules::mf_handler_entries` has the order by release, `handler::Directive` what it makes of the program's `IDXFORMAT`.
+
+| Releases | Which counts | Source |
+| --- | --- | --- |
+| Object COBOL 4.1 | the directive, but not `"0"` | mgdirs of Server Express 2.0 to 5.1 |
+| Server Express | the entry, of each directive which has one | the same |
+| Net Express | the entry | ours: as Server Express of the same generation. mgdirs of 5.1 WrapPack 1 names only Server Express, and 3.0 to 5.0 have no such page |
+| Enterprise Developer, Visual COBOL | the directive | HRCDRHCDIR3N, HRFLRHEXFH15 |
+| COBOL 3.2 and earlier, levels 13 to 15 | not settled: UFI050 | none |
+
+- The check is made once, when the run starts and all programs are known, for each file which some statement opens. A file counts once however many programs describe it, so UFI050 and UFI051 are told once.
+- Of an `EXTERNAL` file the least of its programs counts: no directive, one which loses, `"0"` of Object COBOL, not settled, one which wins. No page tells whose directive it is opened with (HRLHLHPDF409).
+- `KEYCHECK=ON` against `NOKEYCHECK`: only the page of Server Express names all entries, and Net Express is taken as it. In all other releases it is UFI051, asked only where the entry is written: HRCDRHCDIR3Z and HRFLRHEXFH1C contradict each other.
+- Under another tag than `[XFH-DEFAULT]` both entries refuse the run where they count: to which files a tag applies is not decided.
+
 ## Refusals
 
 | What | Where | Code |
@@ -131,6 +149,10 @@ Server Express 4.0 to 5.1 and Net Express 5.1 reserve 16 to 255 (rhcdir3n). The 
 | `NOKEYCHECK`: the record key is not that of the file | the first statement which uses it without naming it | URR055 |
 | `NOKEYCHECK`: a file without the record contradicts the keys | `OPEN` | URR055 |
 | COBOL 3.2, `isam_open_key_check=FALSE`: other keys | `OPEN` | URR054 |
+| `IDXFORMAT` of extfh.cfg is another format than 0 and 8, and the directive does not win | the start of the run | none |
+| The same, and no page tells which one wins | the start of the run; `unguaranteed`: the directive | UFI050 |
+| `KEYCHECK=ON` under the tag of a file, `NOKEYCHECK`, Server Express and Net Express | the start of the run | none |
+| `KEYCHECK=ON` written, `NOKEYCHECK`, all other releases | the start of the run; `unguaranteed`: the directive | UFI051 |
 
 ## Known limits
 
@@ -140,4 +162,4 @@ Server Express 4.0 to 5.1 and Net Express 5.1 reserve 16 to 255 (rhcdir3n). The 
 - Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0 and 2.0.11 SP1, and Visual COBOL 13.0 have no name here, so no rule of their own.
 - Split keys and `SUPPRESS` are refused in a program, so the header has no place for them. They need a later version of it.
 - Files of RM/COBOL without the mark `RMKF` would not be known: whether its versions 3 and 4 have it was not found.
-- In Server Express 4.0 the entry `IDXFORMAT` of extfh.cfg wins over the directive (mgdirs); here the directive wins in each release.
+- Java does not read `IDXFORMAT` and `KEYCHECK` of extfh.cfg: a translated program runs by its directives where the entry wins, without a message.

@@ -244,6 +244,19 @@ pub enum UncheckedKeys {
     AtOpen,
 }
 
+/// See [`Rules::mf_handler_entries`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandlerEntries {
+    /// The directive counts, and the entry only without one.
+    AfterDirectives,
+    /// The directive counts, but not IDXFORMAT"0".
+    AfterDirectivesButZero,
+    /// The entry counts, whatever the program has.
+    BeforeDirectives,
+    /// No page of the release tells: UFI050.
+    Untold,
+}
+
 /// How many bytes `BINARY (n)` and the like take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GivenBytes {
@@ -728,6 +741,28 @@ impl Rules {
             Some("SX-2.2") => UncheckedKeys::AtUse,
             _ if self.mf_level().is_some_and(|l| l <= 11) => UncheckedKeys::AtOpen,
             _ => UncheckedKeys::AtUse,
+        }
+    }
+
+    /// [MF] Whether the entry IDXFORMAT of the file handler configuration file or the directive counts, by the release. For KEYCHECK only the sentence of
+    /// Server Express holds; in all other releases that is UFI051:
+    /// - Object COBOL 4.1: IDXFORMAT with "a non-zero value ... took priority over the IDXFORMAT entry" (mgdirs of each Server Express, 2.0 to 5.1);
+    /// - Server Express: "all applicable entries in extfh.cfg, including the idxformat entry, take priority over the equivalent Compiler
+    ///   directives" (the same pages);
+    /// - Net Express: ours: mgdirs of 5.1 WrapPack 1 has the sentence on Server Express and none on Net Express, and 3.0 to 5.0 have no such page, so the
+    ///   file handler of the same generation is taken for it;
+    /// - Enterprise Developer and Visual COBOL: the directive (HRCDRHCDIR3N of Enterprise Developer 2.1; HRFLRHEXFH15 of Visual COBOL 2.3 Update 2).
+    ///
+    /// No page tells it for the levels 13 to 15, between the two, and for COBOL 3.2 and the levels before it.
+    pub fn mf_handler_entries(&self) -> HandlerEntries {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return HandlerEntries::AfterDirectives };
+        let all = releases::micro_focus();
+        match all.meant(version).map(|r| r.name) {
+            None => HandlerEntries::AfterDirectives,
+            Some("OC-4.1") => HandlerEntries::AfterDirectivesButZero,
+            Some(name) if all.descends(name, "VC-2.1") => HandlerEntries::AfterDirectives,
+            Some(name) if all.descends(name, "SX-2.0") || matches!(name, "NE-3.0" | "NE-3.1" | "NE-4.0" | "NE-5.0" | "NE-5.1") => HandlerEntries::BeforeDirectives,
+            Some(_) => HandlerEntries::Untold,
         }
     }
 

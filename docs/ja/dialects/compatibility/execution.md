@@ -1137,16 +1137,32 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 | --- | --- |
 | `COMMITFLUSH`、`FASTREAD`、`FILEPOINTERSIZE`、`FSIDXINTEGRITY`、`IDXDATBUF`、`INDEXCOUNT`、`LOADONTOHEAP`、`LOG`、`LOGFILENAME`、`NODESIZE`、`RELDATBUF`、`SEQDATBUF`、`TRACE`、`TRACEFILEEXTEND`、`TRACEFILENAME`（15 個） | どの値も。速度、メモリ、トレース、ログ、Fileshare、ディスク上でのファイルの持ち方だけを変えるため |
 | `WRITETHRU` | デフォルトの `OFF` と `ON`（HRFLRHEXFH26）。どのタグの下でも、実行のすべてのファイルに効きます。[ディスクへの直接の書き込み](#writing-through)を参照。小文字の `on` を含むほかの値の働きを述べたページはないので、実行は始まる前に止まります。Java でも同じです |
-| `IDXFORMAT` | デフォルトの `0` と、`0` と同じ `8`（「8 と同等」、HRFLRHEXFH15）。`17` ～ `21` は `[XFH-DEFAULT]` の下には置けず（HRFLRHEXFH15）、そこでは拒否します。その他の形式も受け付けますが、索引ファイルを開く文（`OPEN`、または `USING`、`GIVING` 付きの `SORT`、`MERGE`）を持つ実行を、開始時、最初の文の前に拒否します。ただしプログラムに `IDXFORMAT` 指令があれば、指令がこのファイルより優先します |
+| `IDXFORMAT` | デフォルトの `0` と、`0` と同じ `8`（「8 と同等」、HRFLRHEXFH15）。`17` ～ `21` は `[XFH-DEFAULT]` の下には置けず（HRFLRHEXFH15）、そこでは拒否します。その他の形式も受け付けますが、索引ファイルを開く文（`OPEN`、または `USING`、`GIVING` 付きの `SORT`、`MERGE`）を持つ実行を、開始時、最初の文の前に拒否します。ただしプログラムに `IDXFORMAT` 指令があり、それがこのファイルより優先する場合は除きます。どちらが優先するかは[リリースによります](#directives-and-the-file-handler-configuration-file) |
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | プラットフォームのデフォルトだけ（Windows では `0`、`ON`、`0D0A`、`0D0A`、UNIX では `1`、`OFF`、`0A`、`0A`）。プラットフォームがわからなければ拒否 |
 | `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | まったく受け付けません。デフォルトがなく、その働きをここでは行わないため |
 | `MAXSTRIPEDIGITS`、`MAXSTRIPEFILES`、`MAXSTRIPESIZE`、`STRIPENAMETYPE`、`STRIPING`（ストライプ化、BKFHFHCNFGS008） | デフォルトだけ。`2`、`16`、`1073741824`（1 GB）、`0`、`OFF` |
 | `SEARCHONCREATE` | デフォルトの `OFF`、および `[XFH-DEFAULT]` の下の `ON`。このとき OPEN OUTPUT はリストの各パスでファイルを探します（HRFLRHEXFH29、[ファイルの環境変数：Micro Focus](#ファイルの環境変数micro-focus) を参照）。ほかのタグの下の `ON` は拒否します："[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
-| その他の 43 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8` |
+| その他の 43 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8`。書いた `KEYCHECK=ON` が `NOKEYCHECK` のあるプログラムに与える影響は[リリースによります](#directives-and-the-file-handler-configuration-file) |
+
+<a id="directives-and-the-file-handler-configuration-file"></a>
+**指令とファイル ハンドラー構成ファイル。** どちらに従うかはリリースによります：
+
+| リリース | プログラムとファイルの `IDXFORMAT` | `NOKEYCHECK` とファイルに書いた `KEYCHECK=ON` |
+| --- | --- | --- |
+| COBOL 3.2 以前、レベル 13 から 15 | 未確定：拒否します。[UFI050](../../unspecified-behaviour.md#登録済みの点)。`unguaranteed` では指令 | 未確定：拒否します。[UFI051](../../unspecified-behaviour.md#登録済みの点)。`unguaranteed` では指令 |
+| Object COBOL 4.1（レベル 10） | 指令。ただし指令が `"0"` ならファイル（Server Express の mgdirs） | 同上 |
+| Server Express、レベル 11 | ファイル（mgdirs） | ファイル：キーが違えば `OPEN` で 39。`[XFH-DEFAULT]` 以外のタグの下にあれば、実行を開始時に拒否します |
+| Net Express、レベル 12 | ファイル。これは当方の選択です。Net Express 5.1 の mgdirs は Server Express しか挙げていないので、同じ世代の Server Express と同じに扱います | 同上 |
+| Enterprise Developer、Visual COBOL、レベル 16 以降 | 指令（HRCDRHCDIR3N、HRFLRHEXFH15） | 未確定：拒否します。UFI051。HRCDRHCDIR3Z と HRFLRHEXFH1C が矛盾するためです |
+
+- このファイルが影響するのは、索引ファイルを開く文を持つ実行だけです。両方が `0` か `8` なら、結果は優先順位によりません。
+- ここで扱わない形式の指令は、ファイルが優先する場合でも、プログラムの検査時に拒否します。
+- Java はこの 2 つの項目をまだ読みません。翻訳したプログラムは指令に従って、メッセージなしで実行します。
+- テスト：`cobaltite-cli` の `file_cases` の IXF-109 から IXF-111 と IXF-142 以降の行、`cobaltite-rules` の `every_release_has_its_order_of_directive_and_handler_file`。
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。`"21"`（2.2 Update 2 から）では、索引ファイルの形式は指令がないときと同じで、RM/COBOL の形式ではなく、エラー出力がファイルごとに一度知らせます。RM/COBOL の印があるファイルは `OPEN` で拒否し、そのまま残します。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
 
-`FILETYPE` 指令（Visual COBOL 11.0 の HRCDRHCDIR37、12.0 の nip1742952235334）は、`"0"`（既定値）と `"21"`（RM/COBOL のファイル）を受け付けます。`"21"` は Enterprise Developer と Visual COBOL の 2.2 Update 2 以降にあります（2.1 から 2.2 Update 1 のページでは 12 から 255 が予約済みです）。ほかの値は拒否します。`FILETYPE"integer"` は `IDXFORMAT"integer"` をただちに設定します：`"0"` は `IDXFORMAT"0"` を設定するので、直接指定した `IDXFORMAT"0"` と同じくファイル ハンドラー構成ファイルに優先し（`filetype-0-extfh-mf`）、後で指定した `IDXFORMAT` は `"21"` が設定した形式を変えます。`$SET`：任意。プログラムの中の `$SET FILETYPE"0"` は何も設定を変えないので、それのあるプログラムはないときと同じように実行します。プログラムの中の `$SET FILETYPE"21"` は `IDXFORMAT"21"` と同じく拒否します。
+`FILETYPE` 指令（Visual COBOL 11.0 の HRCDRHCDIR37、12.0 の nip1742952235334）は、`"0"`（既定値）と `"21"`（RM/COBOL のファイル）を受け付けます。`"21"` は Enterprise Developer と Visual COBOL の 2.2 Update 2 以降にあります（2.1 から 2.2 Update 1 のページでは 12 から 255 が予約済みです）。ほかの値は拒否します。`FILETYPE"integer"` は `IDXFORMAT"integer"` をただちに設定します：`"0"` は `IDXFORMAT"0"` を設定するので、ファイル ハンドラー構成ファイルとの優先順位は直接指定した `IDXFORMAT"0"` と同じで（`filetype-0-extfh-mf`）、後で指定した `IDXFORMAT` は `"21"` が設定した形式を変えます。`$SET`：任意。プログラムの中の `$SET FILETYPE"0"` は何も設定を変えないので、それのあるプログラムはないときと同じように実行します。プログラムの中の `$SET FILETYPE"21"` は `IDXFORMAT"21"` と同じく拒否します。
 
 `FILETYPE"21"` では、索引ファイルだけが RM/COBOL の形式になります："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13）。`INTEROP=RM` はここでは拒否します（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）。そのため記録順ファイル、行順ファイル、相対ファイルは指令なしとバイトごとに同じです。索引ファイルは `IDXFORMAT"21"` のときと同じように保存し、警告を出します。既存の RM/COBOL ファイルに `FILETYPE"21"` を求めるページ（sjz1742952238557、GUID-DE0AF376）は編成を挙げていないので、編成を挙げているページに従います。`FILETYPE"21"` では、後で `IDXFORMAT` を指定しても、すべてのファイルの状態が RM/COBOL の状態になります："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 から 11.0 の BKCGCGRMSCS003、12.0 の uxs1742952241456）。そのため `FILE STATUS` と `FILETYPE"21"` のあるプログラムは、ファイルの編成にかかわらず、実行の前に拒否します。`IDXFORMAT"21"` だけでは状態は変わりません。
 

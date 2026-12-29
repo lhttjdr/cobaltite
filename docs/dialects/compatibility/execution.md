@@ -1667,12 +1667,28 @@ BKFHFHCNFGS008 for striping):
 | --- | --- |
 | `COMMITFLUSH`, `FASTREAD`, `FILEPOINTERSIZE`, `FSIDXINTEGRITY`, `IDXDATBUF`, `INDEXCOUNT`, `LOADONTOHEAP`, `LOG`, `LOGFILENAME`, `NODESIZE`, `RELDATBUF`, `SEQDATBUF`, `TRACE`, `TRACEFILEEXTEND`, `TRACEFILENAME` (15) | any value: they change only the speed, the memory, traces, logs, Fileshare or how a file is kept on the disk |
 | `WRITETHRU` | `OFF`, the default, and `ON` (HRFLRHEXFH26), under any tag for all files of the run: see [writing through](#writing-through). No page tells what another value does, `on` in small letters included, so it stops the run before it starts, in Java too |
-| `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT`, which wins over the file |
+| `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT` and that wins over the file, which [depends on the release](#directives-and-the-file-handler-configuration-file) |
 | `IDXNAMETYPE`, `LSFILETERM`, `LSRECDELIM`, `RELRECDELIM` | only the default of the platform (`0`, `ON`, `0D0A`, `0D0A` on Windows; `1`, `OFF`, `0A`, `0A` on UNIX); refused where the platform is not known |
 | `C$FORMAT`, `CONVERTSTATUS`, `DATAFILE`, `FILESUFFIX`, `INDEXFILE`, `INTEROP`, `STRIPE-x` | not at all: they have no default, and what they do is not done here |
 | `MAXSTRIPEDIGITS`, `MAXSTRIPEFILES`, `MAXSTRIPESIZE`, `STRIPENAMETYPE`, `STRIPING` (striping, BKFHFHCNFGS008) | only with their defaults, `2`, `16`, `1073741824` (1 GB), `0` and `OFF` |
 | `SEARCHONCREATE` | `OFF`, the default, and `ON` under `[XFH-DEFAULT]`, where OPEN OUTPUT looks for the file in the paths of a list (HRFLRHEXFH29, see [Micro Focus mapping](#environment-variables-of-files-for-micro-focus)); `ON` under another tag is refused: "[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
-| the other 43 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8` |
+| the other 43 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8`. What a written `KEYCHECK=ON` does to a program with `NOKEYCHECK` [depends on the release](#directives-and-the-file-handler-configuration-file) |
+
+<a id="directives-and-the-file-handler-configuration-file"></a>
+**Directives and the file handler configuration file.** Which one counts depends on the release:
+
+| Releases | `IDXFORMAT` of the program and of the file | `NOKEYCHECK`, and `KEYCHECK=ON` written in the file |
+| --- | --- | --- |
+| COBOL 3.2 and earlier, levels 13 to 15 | not settled: refused, [UFI050](../../unspecified-behaviour.md#registered-points); with `unguaranteed` the directive | not settled: refused, [UFI051](../../unspecified-behaviour.md#registered-points); with `unguaranteed` the directive |
+| Object COBOL 4.1 (level 10) | the directive, but the file if the directive is `"0"` (mgdirs of Server Express) | the same |
+| Server Express, level 11 | the file (mgdirs) | the file: other keys give 39 at `OPEN`. Under another tag than `[XFH-DEFAULT]` the run is refused when it starts |
+| Net Express, level 12 | the file. This is our choice: it is taken as Server Express of the same generation, as mgdirs of Net Express 5.1 names only Server Express | the same |
+| Enterprise Developer, Visual COBOL, from level 16 on | the directive (HRCDRHCDIR3N, HRFLRHEXFH15) | not settled: refused, UFI051, as HRCDRHCDIR3Z and HRFLRHEXFH1C contradict each other |
+
+- The file counts only against a run with a statement which opens an indexed file. With `0` or `8` in both, nothing depends on the order.
+- A directive with a format which is not done is refused when the program is checked, also where the file would win.
+- Java does not read these two entries yet: a translated program runs by its directives, without a message.
+- Tests: the rows IXF-109 to IXF-111 and from IXF-142 on in `file_cases` of `cobaltite-cli`, and `every_release_has_its_order_of_directive_and_handler_file` of `cobaltite-rules`.
 
 The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255 but `"2"`, which cannot be with
 `ANS85`. With `"0"` or `"8"` a program runs as without it; with `"21"`, from 2.2 Update 2 on, its
@@ -1683,7 +1699,7 @@ opens an indexed file is refused at that statement when it is compiled, and one 
 The directive `FILETYPE` (HRCDRHCDIR37 of Visual COBOL 11.0, nip1742952235334 of 12.0) is taken with `"0"`, the
 default, and with `"21"`, the files of RM/COBOL, from Enterprise Developer and Visual COBOL 2.2 Update 2 on (the pages
 of 2.1 to 2.2 Update 1 have 12 to 255 as reserved). Another value is refused. `FILETYPE"integer"` sets `IDXFORMAT"integer"`
-at once: `"0"` sets `IDXFORMAT"0"` and so wins over a file handler configuration file as a given `IDXFORMAT"0"` does
+at once: `"0"` sets `IDXFORMAT"0"` and so counts against a file handler configuration file as a given `IDXFORMAT"0"` does
 (`filetype-0-extfh-mf`), and a later `IDXFORMAT` changes the format which `"21"` set. `$SET: 任意`: in a program `$SET FILETYPE"0"` changes
 nothing, so that a program with it runs as without it, and `$SET FILETYPE"21"` there is refused as `IDXFORMAT"21"` is.
 

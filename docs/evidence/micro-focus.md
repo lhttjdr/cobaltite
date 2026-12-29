@@ -2065,7 +2065,7 @@ Questions beside the rule of `KEYCHECK` (HRCDRHCDIR3Z: all key definitions have 
 
 - fhexfh of Object COBOL 4.1, `KeyCheck`, default `on`: "All key position and attributes must match, otherwise a 3/9 error is returned". With `off` the file is opened "regardless of whether the keys match or not", and access by a key without a corresponding one gives 3/9.
 - fhcnfg of Server Express 1.0, default `ON`: the text "All key defnitions must match; otherwise a 3/9 error is returned" stands at `OFF`, and "Open the file, regardless" at `ON`. The sentence above it says that `KEYCHECK` is what checks. Object COBOL 4.1 before it, and fhcnfg of Server Express 2.0 and of the Japanese Server Express of 2002 after it, have the check at `ON`.
-- The directive `KEYCHECK` of these products (cyadir) is about the number of keys only. No page tells what `NOKEYCHECK` does while the configuration file has the default `on`: not settled.
+- The directive `KEYCHECK` of these products (cyadir) is about the number of keys only. While the configuration file does not have the entry, its default `on` is not taken to undo the directive: that is ours, as no page tells it. For an entry that is written see [below](#mf-directives-and-the-file-handler-configuration).
 - lrpdf2 of both: place, data description and number of the keys must be those with which the file was created; lrpdf6: 39 for a conflict with the fixed file attributes; lrglos of 4.1: the keys are such attributes.
 
 **The same alternate keys in another order: 00 is the reading of these pages; no page names the order.**
@@ -2104,3 +2104,20 @@ Searched without more:
 - Examples: the configuration file in fhexfh of Object COBOL 4.1 (`KeyCheck=off` for all files, `on` for one; no result shown). The pages on alternate keys (HRLHLHCPRO01U917 and U918 of Enterprise Developer 2.1) have no code. The class sources of Personal COBOL 1.1 have no `ALTERNATE RECORD KEY`. No vendor program was found that opens a file with other keys.
 - The web in English, Japanese and Chinese, without a browser, as none was available. Yahoo! JAPAN gave `https://www.amc.rocketsoftware.co.jp/manuals/SE/books/fhcnfg.htm` (Server Express, 2002, Japanese) and `https://www.microfocus.com/documentation/reuze/60d/rhcdir3z.htm`, whose text is that of HRCDRHCDIR3Z. Bing's answer had no readable results, DuckDuckGo answered 202 without any, and Google was not asked.
 - The Wayback Machine has no copy of the page of 2002.
+
+<a id="mf-directives-and-the-file-handler-configuration"></a>
+## Micro Focus: directives and the file handler configuration file
+
+**Question.** Which one counts if a program has `IDXFORMAT` and `extfh.cfg` has it too.
+
+| Release | Page | What it says |
+| --- | --- | --- |
+| Server Express 2.0 to 5.1 | mgdirs, "IDXFORMAT and File Handler Configuration" | "all applicable entries in extfh.cfg, including the idxformat entry, take priority over the equivalent Compiler directives" |
+| Object COBOL 4.1 | the same pages, on the earlier product | "a non-zero value" of the directive "took priority over the IDXFORMAT entry" |
+| Net Express 5.1 WrapPack 1 | mgdirs | the same paragraph, which names Server Express only |
+| Enterprise Developer 2.1 | HRCDRHCDIR3N | the directive |
+| Visual COBOL 2.3 Update 2 | HRFLRHEXFH15 | the directive |
+
+- Net Express: no page has the rule for it, and 3.0 to 5.0 have no such page at all. It is taken as Server Express of the same generation, which is our choice.
+- Not settled (`UFI050`): COBOL 3.2, whose pages have no `extfh.cfg`, and the levels 13 to 15 between Net Express and Enterprise Developer. The page of the directive of Reuze Developer 6.0 (`https://www.microfocus.com/documentation/reuze/60d/rhcdir3n.htm`) does not name the file.
+- `KEYCHECK=ON` written in the file, and `NOKEYCHECK`: only the sentence of Server Express names all entries. Elsewhere it is not settled (`UFI051`). HRCDRHCDIR3Z of Visual COBOL 11.0 has nothing checked at `OPEN` with the directive, HRFLRHEXFH1C of 2.3 Update 2 has all keys match with the entry, and neither names the other; HRCDRHCDIR3N and HRFLRHEXFH15 speak of the index format only. For Object COBOL 4.1 mgdirs names `IDXFORMAT` alone.

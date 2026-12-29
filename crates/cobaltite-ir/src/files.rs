@@ -489,6 +489,8 @@ impl Lowerer<'_> {
         let edition = cobaltite_runtime::configuration::Edition::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
         let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, asks_for_key_check: self.program.settings.key_check_given && is_indexed, index_format, is_opened: false,
             edition,
+            against_handler: crate::rules::against_handler(index_format, &self.program.settings.rules),
+            key_check_of_handler: crate::rules::key_check_of_handler(checks_keys, &self.program.settings.rules),
             unchecked_as: crate::rules::unchecked_as(&self.program.settings.rules),
         });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {

@@ -360,6 +360,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI046` | `unspecified.files.line-sequential-open-of-indexed` | unknown | MF | refuse, unguaranteed |
 | `UFI047` | `unspecified.files.mf-indexed-file-gc` | unknown | GC | refuse |
 | `UFI049` | `unspecified.files.sequential-open-of-mf-indexed-gc` | unknown | GC | refuse, measured |
+| `UFI050` | `unspecified.files.idxformat-of-directive-and-handler` | unknown | MF | refuse, unguaranteed |
+| `UFI051` | `unspecified.files.nokeycheck-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -868,6 +870,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI046`（MF）：以 `LINE SEQUENTIAL` 打开作为索引文件创建的文件。HRLHLPDF613U907 只对其他组织方式给出 39。默认在 `OPEN` 处拒绝；`unguaranteed` 给出 39。
 - `UFI047`（GC）：GnuCOBOL 的程序打开由 Micro Focus 的程序创建的索引文件，而文件的键或记录长度不同，或文件已损坏，或程序把它写成 `RELATIVE`。每一级都在 `OPEN` 处拒绝，文件保持原样。
 - `UFI049`（GC）：GnuCOBOL 的程序以 `SEQUENTIAL` 或 `LINE SEQUENTIAL` 打开由 Micro Focus 的程序创建的索引文件。默认在 `OPEN` 处拒绝；`measured` 打开文件并读取包括文件头在内的字节，与 `cobc` 3.2 相同。
+- `UFI050`（MF）：在 COBOL 3.2 及更早和级别 13 到 15 中，`IDXFORMAT` 指令与文件处理器配置文件中的另一个 `IDXFORMAT` 以哪一个为准。默认在运行开始时拒绝；`unguaranteed` 以指令为准，与 Enterprise Developer 2.1 起相同。
+- `UFI051`（MF）：在 Server Express 和 Net Express 以外的所有版本中，`NOKEYCHECK` 指令与文件处理器配置文件中写出的 `KEYCHECK=ON` 以哪一个为准。默认在运行开始时拒绝；`unguaranteed` 以指令为准，`OPEN` 不检查键。
   - 四个点均见[索引文件及其键](using/indexed-files.md)和[证据](../evidence/micro-focus.md#mf-keys-of-an-indexed-file)。测试：`cobaltite-cli` 的 `file_cases`，程序在 `indexed_cases.txt` 中。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。

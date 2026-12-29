@@ -4327,7 +4327,8 @@ impl<'a> Gen<'a> {
 fn opened(meta: &mut FileMeta, f: &cobaltite_ir::File) {
     if let (Some(k), Some(theirs)) = (meta.shape.keyed.as_mut(), f.keyed.as_ref()) {
         k.is_opened |= theirs.is_opened;
-        k.index_format_given &= theirs.index_format.is_some();
+        k.index_format_directive = k.index_format_directive.min(theirs.against_handler);
+        k.key_check_of_handler = k.key_check_of_handler.max(theirs.key_check_of_handler);
     }
 }
 

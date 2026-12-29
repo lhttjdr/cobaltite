@@ -63,11 +63,12 @@ pub struct Shape {
 
 impl Shape {
     /// [MF] Why the run is refused when it starts, before its first statement: the file `name` is indexed, some statement
-    /// opens it, the program does not have IDXFORMAT, and the file handler configuration file of the run has a format of
-    /// indexed files which is not done here (HRFLRHEXFH15; see [`crate::handler`]).
+    /// opens it, and the file handler configuration file of the run has a format of indexed files which is not done here and wins over
+    /// IDXFORMAT of the program (HRFLRHEXFH15; see [`crate::handler::Directive`]), or KEYCHECK=ON for some files against its NOKEYCHECK.
     pub fn refused_by_handler(&self, name: &str, handler: &crate::handler::Handler) -> Option<String> {
         let k = self.keyed.as_ref().filter(|k| k.is_opened && !k.keys.is_empty())?;
-        handler.refused_open(name, k.index_format_given)
+        let key_check = || handler.refused_key_check(name, k.key_check_of_handler, &k.unspecified);
+        handler.refused_open(name, k.index_format_directive, &k.unspecified).or_else(key_check)
     }
 }
 
@@ -88,11 +89,14 @@ pub struct KeyedShape {
     /// the run-time tunable isam_open_key_check, see [`KeyedShape::unchecked`].
     #[serde(default)]
     pub edition: crate::configuration::Edition,
-    /// [MF] The program has IDXFORMAT for this indexed file, which wins over the file handler configuration file
-    /// (HRCDRHCDIR3N), see [`Shape::refused_by_handler`]. For an EXTERNAL file: each program which describes it has
-    /// IDXFORMAT, as no page tells which program's directive it is opened with (HRLHLHPDF409).
+    /// [MF] What IDXFORMAT of the program is against that of the file handler configuration file, see [`Shape::refused_by_handler`]. For an
+    /// EXTERNAL file the least of the programs which describe it, as no page tells which program's directive it is opened with (HRLHLHPDF409).
     #[serde(default)]
-    pub index_format_given: bool,
+    pub index_format_directive: crate::handler::Directive,
+    /// [MF] What KEYCHECK=ON of the file handler configuration file is against NOKEYCHECK of the program. Of an EXTERNAL file the greatest of the
+    /// programs which describe it.
+    #[serde(default)]
+    pub key_check_of_handler: crate::handler::KeyCheck,
     /// [MF] The program has IDXFORMAT"21" for this indexed file ([`RM_COBOL`]): see [`crate::rm_cobol`]. The programs which describe an
     /// EXTERNAL file agree in it.
     #[serde(default)]
@@ -128,6 +132,8 @@ impl KeyedShape {
         use crate::keyed::Unchecked;
         let later = matches!(read_by, Some(Edition::Later | Edition::Underscored));
         match self.edition {
+            // KEYCHECK=ON of the file handler, which wins over NOKEYCHECK (mgdirs of Server Express).
+            _ if self.key_check_of_handler == crate::handler::KeyCheck::Wins && crate::handler::current().checks_all_keys() => None,
             _ if self.unchecked_keys => Some(Unchecked::Directive),
             _ if self.keys.is_empty() => None,
             Edition::Cobol32 | Edition::Level10 if later => Some(Unchecked::NotRead(self.edition == Edition::Level10)),

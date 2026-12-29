@@ -6,7 +6,8 @@
 //!
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
 //! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
-//! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet) or `wrong` (a known defect, `defect` in the table). A case which
+//! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet), `read` (not run that way: another row tells what it does) or
+//! `wrong` (a known defect, `defect` in the table). A case which
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
 //! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
 //! <text>` a variable of the environment, `--- file <name> <text>` a file which has to be there afterwards, `--- told <text>` what the
@@ -205,6 +206,7 @@ fn file_cases() {
         fs::write(here.join("m.cbl"), &case.source).unwrap();
         // What a way which is marked wrong does may not be right.
         let mut judge = |way: &str, mark: &str, differs: Option<String>| match (mark, differs) {
+            ("read", _) => {}
             ("wrong", None) => wrong.push(format!("{way} is marked wrong and holds")),
             // Refused: it says so, and nothing was executed.
             ("no", Some(is)) if refused(&is) => {}
@@ -227,6 +229,9 @@ fn file_cases() {
             // What run refuses before anything is executed, compile refuses too.
             let done = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).envs(case.variables.iter().cloned()).stdin(Stdio::null()).output().unwrap() } else { made };
             judge("compiled", &case.compiled, differs(case, &done, &compiled).or_else(|| as_run(&done, &compiled)));
+        }
+        if case.java == "read" {
+            return (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")));
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
         if !made.status.success() {
@@ -287,7 +292,7 @@ fn rows_of_indexed_files_have_their_programs() {
     let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for case in cases("indexed_cases.txt") {
         let id = case.title.split(' ').next().unwrap();
-        let ways: Vec<String> = [&case.run, &case.compiled, &case.java].map(|w| if w == "no" { "no" } else { "yes" }.to_string()).to_vec();
+        let ways: Vec<String> = [&case.run, &case.compiled, &case.java].map(|w| if w == "wrong" { "yes" } else { w.as_str() }.to_string()).to_vec();
         let ways_of_row = marked.entry(id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string()).or_insert(ways.clone());
         assert_eq!(*ways_of_row, ways, "{id}");
     }

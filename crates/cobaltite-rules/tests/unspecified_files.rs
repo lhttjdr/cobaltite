@@ -4,13 +4,13 @@
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018, UFI023, UFI026, UFI027, UFI029 and UFI032 in
 //! crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
-//! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 and UFI040 in mf_hostfd.rs, and those for UFI045 to UFI049 in
+//! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 and UFI040 in mf_hostfd.rs, and those for UFI045 to UFI051 in
 //! apps/cobaltite-cli/tests/indexed_cases.txt, which `file_cases` runs.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI045", "UFI046", "UFI047", "UFI049"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -329,6 +329,26 @@ fn indexed_file_points_hrlhlpdf613u907_hrlhlhglos01_hrlhlhpdfa07() {
                     let way = if value.is_some() { "accepts it with unguaranteed" } else { "no level accepts it" };
                     assert!((level != Level::Unguaranteed || value.is_none()) && r.level == level && r.text.ends_with(way), "{}", r.text);
                 }
+            }
+        }
+    }
+}
+
+/// UFI050 and UFI051, a directive and the entry of the file handler configuration file where no page tells which one counts: Server Express has the file
+/// win (mgdirs), Enterprise Developer the directive IDXFORMAT (HRCDRHCDIR3N), and for KEYCHECK two pages contradict each other (HRCDRHCDIR3Z,
+/// HRFLRHEXFH1C). Nothing may be measured for Micro Focus.
+#[test]
+fn directive_and_handler_file_ufi050_ufi051_hrcdrhcdir3n_hrcdrhcdir3z_hrflrhexfh1c() {
+    for (code, name, page) in [("UFI050", "idxformat-of-directive-and-handler", "HRCDRHCDIR3N"), ("UFI051", "nokeycheck-and-handler", "HRFLRHEXFH1C")] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), true));
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/micro-focus.md#mf-directives-and-the-file-handler-configuration"), "{code}");
+        for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value, .. } => assert!(level == Level::Unguaranteed && value == "directive", "{code} {level}: {value}"),
+                Decision::Refuse(r) => assert!(level != Level::Unguaranteed && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
             }
         }
     }

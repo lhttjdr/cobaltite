@@ -51,6 +51,30 @@ With `NOKEYCHECK` a program can name other keys than the file has. The keys of t
 - A key which is none of the file gives 39 where `READ` or `START` names it with `KEY` (HRCDRHCDIR3Z).
 - In Object COBOL 4.1, Net Express 3 and Server Express 2.0 only the number of keys is not checked: a key which is none of the file gives 39 at `OPEN`. So `NOKEYCHECK` does not help there for a key at another place or of another length: name it as the file has it, or leave it out if it is an alternate key.
 
+## The file handler configuration file
+
+`extfh.cfg` can have `IDXFORMAT` and `KEYCHECK`, which are directives too. In Server Express and Net Express, levels 11 and 12 included, **the file wins over the directives**; from Enterprise Developer 2.1 on, level 16, `IDXFORMAT` of the program wins. A written `KEYCHECK=ON` against `NOKEYCHECK` is settled only for the first two.
+
+| Program | Old | New | What to do |
+| --- | --- | --- | --- |
+| Server Express, Net Express: has `IDXFORMAT"0"`, `IDXFORMAT"8"` or `FILETYPE"0"`, and `extfh.cfg` has another format | the program ran by its directive | refused when it starts, exit code 3 | Take `IDXFORMAT` out of `extfh.cfg`, or set it to `0` or `8` |
+| Object COBOL 4.1: the same with `IDXFORMAT"0"` | the same | refused when it starts | the same, or `IDXFORMAT"8"` in the program |
+| COBOL 3.2 and earlier, levels 13 to 15: the same | the same | refused when it starts: `UFI050` | the same, or `--unspecified UFI050=unguaranteed`, with which the directive counts |
+| Server Express, Net Express: has `NOKEYCHECK`, and `extfh.cfg` has `KEYCHECK=ON` under `[XFH-DEFAULT]` | other keys: 00 | other keys: 39 at `OPEN` | Take the line out, or name the keys of the file |
+| The same under the tag of a file or a folder | other keys: 00 | refused when it starts | the same |
+| Every other release, Visual COBOL and Enterprise Developer too: has `NOKEYCHECK`, and `extfh.cfg` has `KEYCHECK=ON` under any tag | other keys: 00 | refused when it starts: `UFI051` | Take `KEYCHECK` out of `extfh.cfg`, as `ON` is its default; or `--unspecified UFI051=unguaranteed`, with which the directive counts |
+
+Only programs with a statement which opens an indexed file are concerned. A program translated to Java still runs by its directives: it does not read these entries yet, and says nothing.
+
+For example, with `--dialect MF:SX-4.0-SP2` a program with `$set idxformat"0"` and this `extfh.cfg`
+
+```ini
+[XFH-DEFAULT]
+IDXFORMAT=3
+```
+
+stops before its first statement: `not supported: opening FA, an indexed file, as the file handler configuration file extfh.cfg has IDXFORMAT=3 under [XFH-DEFAULT]`. The end of the message is `the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express). Take IDXFORMAT out of the file, or set it to 0 or 8`.
+
 ## `IDXFORMAT"21"` and `FILETYPE"21"`
 
 A program with one of them runs, from 2.2 Update 2 on. Its indexed files are the same as without it, not files of RM/COBOL, and the error output says so once for each file. A file with the mark of RM/COBOL is refused and left as it is. `FILETYPE"21"` together with `FILE STATUS` is refused, as the statuses would be those of RM/COBOL.
