@@ -2,7 +2,7 @@
 id: T0997
 title: Micro Focus - CASE is the default on UNIX
 short: MF：UNIX 上程序名区分大小写
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 6
@@ -11,9 +11,9 @@ worktree: ../koopa-rs-c-t0997-names
 branch: t0997-names-code
 depends: [T0967, T0987, T0886]
 claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
-progress: 95
+progress: 100
 actual_min: 195
-commits: [a6cd3a9dd, b3be935ec, 9e5eb39d2, 45495cd67, a8967c4bf, 817121c9b, 00d007f09, 0e99ec5a9]
+commits: [a6cd3a9dd, b3be935ec, 9e5eb39d2, 45495cd67, a8967c4bf, 817121c9b, 00d007f09, 0e99ec5a9, 494871194]
 batch: 299
 ---
 
@@ -22,6 +22,7 @@ batch: 299
 HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has NOCASE, and HRCDRHCDIR3F speaks of upper-case names. Research by version and platform: the default, what CASE does to PROGRAM-ID, CALL literal, ENTRY and CANCEL, and how FOLD-CALL-NAME goes with it. Then implement for platform = unix with the versions whose page says it. Affected: CALL "s" no longer finds S (calls-128); the guide says who, old, new and what to set.
 
 ## Log
+- 2026-12-30 08:16 runtime-engineer: **take 494871194, not 0e99ec5a9**: that commit was red in unit_test.rs (every_jvm_is_started_without_a_performance_file), as its new Java run lacked the options which every JVM of the tests has. I had not run that test. Corrected: name_letters 11 and unit_test 20 passed.
 - 2026-12-30 07:57 runtime-engineer: **handed in 0e99ec5a9** on t0997-names-code: CALLS-1358 run in Java (second.cbl with a description without SUB): the same as run and compiled, the row stays yes; it names the WHENEVER ... DO CALL program, which crates/cobaltite-java/tests/sql.rs runs in Java.
   name_letters 11 passed, whenever_do_call_settles in Java 1 passed, design_cases 5 passed.
 - 2026-12-30 07:41 runtime-engineer: **handed in 00d007f09** on t0997-names-code: the two texts after the pass (design section 7, self-check line 12); docs_contents, manual_pages, design_cases passed. (A message to the PM ends my run, so while T1108 goes on a hand-in is told here.)

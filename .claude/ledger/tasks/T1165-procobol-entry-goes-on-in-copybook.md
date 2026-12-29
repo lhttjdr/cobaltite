@@ -2,7 +2,7 @@
 id: T1165
 title: Pro*COBOL: a host variable whose entry begins in the program and goes on in a copybook is accepted
 short: Pro*COBOL：描述写到 COPY 里的宿主变量未报错
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -11,11 +11,11 @@ worktree: ../koopa-rs-t1165-entry-in-copybook
 branch: t1165-entry-in-copybook
 depends: [T0964]
 claims: []
-commits: [1f4f41bad, 6c346ea68, df907466a, 3ab0ff6e4, 9332ee1fd, 75ab847b8]
-actual_min: 196
+commits: [1f4f41bad, 6c346ea68, df907466a, 3ab0ff6e4, 9332ee1fd, 75ab847b8, 171ca86a0, cc60082c7, e72122c44, 53b357ad9]
+actual_min: 245
 progress: 95
 started: 2026-12-30 04:15
-updated: 2026-12-30 07:40
+updated: 2026-12-30 08:35
 batch: 299
 ---
 
@@ -37,23 +37,29 @@ Without OLDCOPY: `01 X COPY PICM.` with `:X`, and `COPY M REPLACING ==01 OLD== B
 - 2026-12-30 07:40 procobol-engineer: USQ141 by the PM's rule, constants of a PICTURE only between parentheses, their chain; 19 conditions dropped really (conditions.log). Precheck of the tip ok.
 
 - 2026-12-30 07:41 pm: cause of the rounds: each round followed one more way by which an item can be described, and brought its own fault. The walk is cut to a simple rule; what is not followed is a known limit. It does not go with batch 298.
+- 2026-12-30 08:07 procobol-engineer: 171ca86a0: the walk of constants is one loop (75ab847b8 ran into an endless recursion with LENGTH OF); VARYING asks its PICTURE (USQ141). 9 conditions dropped really; precheck of the tip ok; cobaltite-semantics and cobaltite-backend whole on the tip.
+- 2026-12-30 08:25 procobol-engineer: cc60082c7, e72122c44: the warning of a point is compared in compile and java too (source_cases, evaluate_when); none was lost. Joined with batch298 (b2407d84e) two rows met the new rules of T1063 for level 78; corrected, green on both trees.
+- 2026-12-30 08:35 procobol-engineer: branch at batch299 (9ad6eb810); 53b357ad9: PHC-062c has the exact words. source_cases 7/7, design_cases 5/5.
 
 ## Time
 - 2026-12-30 04:15 → 2026-12-30 05:03 procobol-engineer (48 min)
 - 2026-12-30 05:06 → 2026-12-30 06:16 procobol-engineer (70 min)
 - 2026-12-30 06:19 → 2026-12-30 07:01 procobol-engineer (42 min)
 - 2026-12-30 07:04 → 2026-12-30 07:40 procobol-engineer (36 min)
+- 2026-12-30 07:41 → 2026-12-30 08:07 procobol-engineer (26 min)
+- 2026-12-30 08:10 → 2026-12-30 08:25 procobol-engineer (15 min)
+- 2026-12-30 08:27 → 2026-12-30 08:35 procobol-engineer (8 min)
 
 ## Result
 
 - Commit 1f4f41bad in t1165-entry-in-copybook. Code: `CopyStatements` in crates/cobaltite-semantics/src/pro_cobol.rs, asked by resolve.rs; the mark of OLDCOPY is gone from trees.rs and old_copy.rs.
-- Rows: PHC-001 to 060 (design/cases/procobol-copybooks.tsv, page design/procobol-copybooks.md), OLC-072, 073.
+- Rows: PHC-001 to 062 (design/cases/procobol-copybooks.tsv, page design/procobol-copybooks.md), OLC-072, 073.
 - Tests: related suites 83 binaries, 2311 passed, 1 failed (scan, the wording of the message; its list corrected, then green); source_cases 7/7; golden full 0 differ. Not run: whole workspace, NIST, Oracle suites.
 - Self-check: selfcheck/T1165-design.tsv, T1165-code.tsv, logs in selfcheck/T1165-logs/.
 
 ## Notes for others
 
-- row-ids.md: PHC 001 to 060 for T1165.
+- row-ids.md: PHC 001 to 062 for T1165.
 - The codes USQ140 and USQ141 are taken for the new points.
 - Open: a block of EXEC SQL in the text of REPLACING runs; in a copybook it is refused.
 - Open: an entry with words which REPLACE writes is accepted as a host variable; only text in EXEC SQL is USR013.

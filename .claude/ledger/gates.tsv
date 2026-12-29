@@ -521,13 +521,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 07:39	T0997	return	code	a940153f5b3091374	small: two texts (design line 208, a stale line of the self-check); the code passes	
 2026-12-30 07:40	T1165	submit	design	a20e41030ff5681e4	small: 75ab847b8	
 2026-12-30 07:40	T1165	return	design	af7242a2a37f9db9a	small: VARYING with a constant of a copybook told but not done	
-2026-12-30 07:41	T1171	submit	study	a85729c6ad8f3c81e	studies/T1171.md	
-2026-12-30 07:41	T1172	submit	study	a85729c6ad8f3c81e	studies/T1172.md	
-2026-12-30 07:41	T1161	submit	study	a85729c6ad8f3c81e	studies/T1161.md	
-2026-12-30 07:41	T0651	submit	study	a85729c6ad8f3c81e	studies/T0651.md	
-2026-12-30 07:41	T0816	submit	study	a85729c6ad8f3c81e	studies/T0816.md	
-2026-12-30 07:41	T0374	submit	study	a85729c6ad8f3c81e	studies/T0374.md	
-2026-12-30 07:41	T1151	submit	study	a85729c6ad8f3c81e	studies/T1151.md	
 2026-12-30 07:40	T1165	submit	code	a20e41030ff5681e4	75ab847b8 (entered late)	
 2026-12-30 07:42	T1165	return	code	a6ff34113a0f5e2c6	endless recursion through LENGTH OF; wrong item by name; old reason in the evidence (entered late)	
 2026-12-30 07:46	T1169	submit	design	a436cbbf8ccdae318	small: 55cb6a0b5	
@@ -543,3 +536,36 @@ time	task	verb	gate	who	what	back to
 2026-12-30 08:07	T1137	submit	code	a27f30c7bd44c778d	small: 610184bb1, b2407d84e (integration case 42)	
 2026-12-30 08:07	T1137	pass	code	a51cb69a03f57039a	610184bb1 PASS with the second commit for GnuCOBOL	
 2026-12-30 08:07	T1137	submit	unit	a27f30c7bd44c778d	evaluate_when 14, gnucobol 40, looks 15, micro_focus 166; full test follows	
+2026-12-30 08:08	T1165	submit	design	a20e41030ff5681e4	small: 171ca86a0	
+2026-12-30 08:08	T1165	pass	design	af7242a2a37f9db9a	171ca86a0	
+2026-12-30 08:08	T1165	submit	code	a20e41030ff5681e4	small: 171ca86a0	
+2026-12-30 08:08	T1165	pass	code	a6ff34113a0f5e2c6	171ca86a0	
+2026-12-30 08:08	T1165	submit	unit	a20e41030ff5681e4	precheck of the tip, semantics and backend 434, source_cases 7/7, golden full before the last round	
+2026-12-30 08:09	T1161	submit	design	a3f3a9c71d188e242	small: 631e5d88d, GRF-095 to 108	
+2026-12-30 08:10	T1165	return	unit	a4c3cbe01dfbf4793	warning of a point compared for run only (PHC-043, 050; also WHN-214, 240)	code
+2026-12-30 08:09	T1161	submit	code	a3f3a9c71d188e242	small: 631e5d88d (passed by a4f900b22962ef11b at 08:11; entered when the design passes)	
+2026-12-30 08:11	T1161	return	design	ae7cd6d706f29783a	IBM rows on the page of MF; program before ENTRY; table of older versions	
+2026-12-30 08:17	T0997	submit	code	aaa8f7169513172cf	small: 494871194, a test	
+2026-12-30 08:17	T0997	pass	code	a940153f5b3091374	00d007f09; after it only a test	
+2026-12-30 08:17	T0997	submit	unit	aaa8f7169513172cf	494871194	
+2026-12-30 08:18	T0997	pass	unit	a4c3cbe01dfbf4793	494871194	
+2026-12-30 08:25	T1161	submit	design	a3f3a9c71d188e242	small: b223f7e06	
+2026-12-30 08:26	T1161	return	design	ae7cd6d706f29783a	HRLHLHPDF902 cited for an order of program before ENTRY which it does not state; words only	
+2026-12-30 08:27	T1165	submit	code	a20e41030ff5681e4	small: e72122c44: tests and rows only, product code as at 171ca86a0	
+2026-12-30 08:27	T1165	pass	code	a6ff34113a0f5e2c6	e72122c44	
+2026-12-30 08:27	T1165	submit	unit	a20e41030ff5681e4	e72122c44; warnings.log; joined with batch298 green	
+2026-12-30 08:27	T1165	return	unit	a4c3cbe01dfbf4793	PHC-062c: expected text loosened to a.cbl:	code
+2026-12-30 08:31	T1168	return	design	af7242a2a37f9db9a	6 points, see the task file	
+2026-12-30 08:33	T1161	submit	design	a3f3a9c71d188e242	small: cd17d4e8e, words only	
+2026-12-30 08:33	T1161	pass	design	ae7cd6d706f29783a	cd17d4e8e	
+2026-12-30 08:33	T1161	submit	code	a3f3a9c71d188e242	small: cd17d4e8e	
+2026-12-30 08:33	T1161	pass	code	a4f900b22962ef11b	cd17d4e8e	
+2026-12-30 08:33	T1161	submit	unit	a3f3a9c71d188e242	graph_cases 37/37, suites.log, conditions.log	
+2026-12-30 08:34	T1161	pass	unit	a4c3cbe01dfbf4793	cd17d4e8e	
+2026-12-30 08:35	T1165	submit	code	a20e41030ff5681e4	small: 53b357ad9: one expected text	
+2026-12-30 08:35	T1165	pass	code	a4c3cbe01dfbf4793	53b357ad9	
+2026-12-30 08:35	T1165	submit	unit	a20e41030ff5681e4	53b357ad9	
+2026-12-30 08:35	T1165	pass	unit	a4c3cbe01dfbf4793	53b357ad9	
+2026-12-30 08:37	T1137	pass	unit	a4c3cbe01dfbf4793	b2407d84e	
+2026-12-30 08:37	B298	submit	it	a51cb69a03f57039a	pm-20261230-081644 on b2407d84e; b298-nist.log; b298-odbc.log	
+2026-12-30 08:37	B298	pass	it	a4c3cbe01dfbf4793	PASS; case 38 known red (found.md), 33 on GitHub	

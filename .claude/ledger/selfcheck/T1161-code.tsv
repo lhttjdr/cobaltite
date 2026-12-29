@@ -1,4 +1,4 @@
-# T1161, points P1 to P12 of T1161-points.md. The rows are GRF-095 to 108 (105 to 108 are new against the study)
+# T1161, points P1 to P12 of T1161-points.md. The rows are GRF-095 to 110 (105 to 110 are new against the study)
 reader	P1: one function decides, Scopes::reached: CALLS, PASSES, ambiguous, not_found, can_leave and linkage_memory (is_there) all ask it; can_name is called only from it (grep can_name in crates/cobaltite-graph)	crates/cobaltite-graph/src/calls.rs:307 ; crates/cobaltite-graph/src/calls.rs:479 ; crates/cobaltite-graph/src/calls.rs:619
 reader	run and compiled programs: the same search, nearest scope first, was right before	crates/cobaltite-runtime/src/programs.rs:139 ; design/calls.md:51
 reader	check, lint and the USES of a graph within one file: Linker::find, right before; it takes the first of two of one name in a scope, the graph tells both	crates/cobaltite-semantics/src/calls.rs:2141
@@ -25,3 +25,9 @@ question	ENTRY with the name of a contained program: the container gets the prog
 question	CANCEL and SET TO ENTRY: the graph makes no edge for them; a CALL by pointer has no name and is call-target as before	none: grep CANCEL and ENTRY in crates/cobaltite-graph/src finds only handles.rs and comments
 question	two copies of one program with one name, reached and not reached; the name in another order of files	GRF-098, 101: apps/cobaltite-cli/tests/graph_cases.rs
 question	a result which changes: two rows in the table of older versions of the guide, no program runs differently	docs/ai/graph-export/README.md
+when	a program before an ENTRY only for a caller of Micro Focus: ours: as cobaltite run; the pages give no order (HRLHLHPDF804 allows both names, HRLHLHPDF902 says only that with nothing loaded an entry-name may fail); run refuses ENTRY of IBM and GnuCOBOL ("not supported: ENTRY"), so both are told there, ambiguous	GRF-110: apps/cobaltite-cli/tests/graph_cases.rs ; crates/cobaltite-ir/src/entries.rs:57
+reader	Linker::find (check, lint) takes a program and an ENTRY of one name in two files as not known: careful, not wrong; not changed, reported	crates/cobaltite-semantics/src/calls.rs:2141
+control	round 2: the preference off, always on, with ENTRY not told apart, for every dialect: each turns GRF-110 red	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1161-logs/conditions.log
+claim	Enterprise COBOL 6.4 Language Reference: pp. 86, 87 have the scope and the search, p. 102 allows RECURSIVE only on the outermost program, which then contains none; read in the PDF	reference/ibm/enterprise-cobol-6.4-language-reference.pdf
+claim	p. 86 also wants unique names within one separate program, so the last program of GRF-099 is not valid IBM either: marked ours, as run	design/cases/graph-and-dataflow.tsv
+told	the table of older versions: from the contained INN to a separate one, an ENTRY or a Routine; a line for program and ENTRY; en, zh, ja	docs/ai/graph-export/README.md ; docs/zh/ai/graph-export/README.md ; docs/ja/ai/graph-export/README.md

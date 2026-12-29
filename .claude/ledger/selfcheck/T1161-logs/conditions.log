@@ -121,3 +121,30 @@ thread 'routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008
 test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 3.18s
 error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
 error: 2 targets failed:
+== round 2: program before ENTRY (1 rule off, 2 always, 3 no ENTRY known, 4 every dialect)
+MUT 0
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.98s
+MUT 1
+test calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804 ... FAILED
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.16s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+MUT 2
+test contained_return_codes_and_names_of_an_entry_hrlhlhclanu020_hrlhlhpdf902 ... FAILED
+test names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001 ... FAILED
+test passes_of_arguments_hrlhlhpdf804 ... FAILED
+test calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804 ... FAILED
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... FAILED
+test result: FAILED. 32 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.13s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+MUT 3
+test calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804 ... FAILED
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.79s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+MUT 4
+test calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804 ... FAILED
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.37s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
