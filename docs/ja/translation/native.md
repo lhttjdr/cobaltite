@@ -79,7 +79,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - プログラムの関数は、その呼び出しがそれらをどこに持つかをランタイムに問い合わせ（`cbl_local`、`%local`）、それらの場所は `@m<n>` ではなくそこから求めます。`cbl_came_back` がその記憶域を手放します。
   - インタプリタは `Frame::local` と `area_at` で同じことを行います。
 - **ポインタ。** アドレスは機械のアドレスではなく、インタプリタも使う `cobaltite_runtime::pointer::Addresses` のアドレスです。
-  - プログラムのレコード（`ProgramMeta::records`、`cbl_memories` から）、`EXTERNAL` レコード、最初のプログラムを呼び出すときの引数、または `ALLOCATE` が与えたものは、初めて問い合わされたとき（`cbl_address_of`）にアドレスを得ます。同じアドレスが二度与えられることはありません。
+  - プログラムのレコード（`ProgramMeta::records`、`cbl_memories` から）、`EXTERNAL` レコード、最初のプログラムを呼び出すときの引数、または `ALLOCATE` が与えたものは、初めて問い合わされたとき（`cbl_address_of`）にアドレスを得ます。なくなった記憶域のアドレスを再び与えるのは、未使用のアドレスが残っていないときだけです。
   - ポインタが指す場所にあるレコードは `cbl_based` で見つけます。これはバイト数も知らせ、パラメータと同じ検査に使われます。
   - なくなった記憶域（`cbl_came_back` が手放す呼び出し固有のもの、`CANCEL` と `FREE`、呼び出し後の `BY CONTENT` のコピー（`cbl_forget_copy`））はアドレスを失います。そこにあったパラメータは `@cbl_gone` を得て、コードは使う前にそれを検査します。そのために、プログラムがポインタを持つ場合、ランタイムは各呼び出しが何を持つかを知っています（`cbl_frame_enter`）。
   - ポインタを持つプログラムは、インタプリタと同じく、戻る前に再び呼び出されることはありません。

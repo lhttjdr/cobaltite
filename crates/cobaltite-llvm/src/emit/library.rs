@@ -3,7 +3,8 @@
 
 use cobaltite_ir::{undefined, Argument, BlockId, Passing, Place, Returning};
 use cobaltite_native::library::{LibraryMeta, RefusedRoutine};
-use cobaltite_rules::libraries::{all_executed, executed, Library};
+use cobaltite_rules::libraries::{all_executed, answered, executed, Library};
+use cobaltite_runtime::unit_test::routine;
 
 use super::Gen;
 
@@ -11,6 +12,7 @@ use super::Gen;
 pub(super) const DECLARATIONS: &str = "\
 %library.argument = type { ptr, i64, i64, i32, i32 }
 declare zeroext i1 @cbl_library_is(ptr, i32, i32, ptr, i64)
+declare zeroext i1 @cbl_calls_routine(ptr, i32, ptr, i64, i1 zeroext, i1 zeroext)
 declare void @cbl_library_call(ptr, i32, i32, ptr, i64, ptr, i64, ptr, i64, i32, i1 zeroext)
 ";
 
@@ -21,6 +23,51 @@ impl Gen<'_> {
             let position = self.t.position(&r.position, &self.sources[r.program]);
             self.t.meta.library_refused.push(RefusedRoutine { program: r.program as u32, position, name: r.name, text: r.text });
         }
+    }
+
+    /// Whether a CALL in this program can be one of a routine which is executed: of the library, of the unit tests, or of SQLLIB for a
+    /// program of Pro*COBOL. `literal` is the name if it is not in an item, for which only the runtime knows it.
+    pub(super) fn can_call_routine(&self, literal: Option<&str>) -> bool {
+        let program = &self.programs[self.program];
+        literal.is_none_or(|n| executed(program.library, n).is_some() || routine(n).is_some() || program.oracle.is_some() && answered(n).is_some())
+    }
+
+    /// Whether the CALL of the name at `name` is one of such a routine, asked when the program runs.
+    pub(super) fn calls_routine(&mut self, name: &str, length: &str, is_dynamic: bool) -> String {
+        let (caller, is_oracle) = (self.program, self.programs[self.program].oracle.is_some());
+        self.call("i1", "cbl_calls_routine", &format!("ptr %ctx, i32 {caller}, ptr {name}, i64 {length}, i1 zeroext {is_dynamic}, i1 zeroext {is_oracle}"))
+    }
+
+    /// Before a CALL of a program which is not there: its arguments have to be known, as [`Self::check_known`] has it. A routine which is
+    /// executed asks itself for the bytes which it reads of those BY REFERENCE and BY CONTENT, so only its numbers BY VALUE are looked at.
+    pub(super) fn check_known_given(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[Argument]) {
+        let given = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted));
+        if !self.follows_not_known || given.clone().next().is_none() {
+            return;
+        }
+        let is_value = |a: &Argument| matches!(a.passing, Passing::Value(_));
+        let some = self.call("i1", "cbl_some_not_known", "ptr %ctx");
+        let (look, on) = (self.label(), self.label());
+        self.line(format!("br i1 {some}, label %{look}, label %{on}"));
+        self.start(&look);
+        let is_routine = (self.can_call_routine(literal) && given.clone().any(|a| !is_value(a))).then(|| self.calls_routine(name, length, true));
+        for a in given {
+            let next = is_routine.as_ref().filter(|_| !is_value(a)).map(|is| {
+                let (used, next) = (self.label(), self.label());
+                self.line(format!("br i1 {is}, label %{next}, label %{used}"));
+                self.start(&used);
+                next
+            });
+            let item = self.place(&a.place);
+            let text = self.text(&a.place.name);
+            self.line(format!("call void @cbl_known(ptr %ctx, ptr {}, i64 {}, i32 {text})", item.ptr, item.len));
+            if let Some(next) = next {
+                self.line(format!("br label %{next}"));
+                self.start(&next);
+            }
+        }
+        self.line(format!("br label %{on}"));
+        self.start(&on);
     }
 
     /// A CALL of a program which is not there, which can be one of a routine: `literal` is its name if it is not in an item. If
@@ -39,7 +86,11 @@ impl Gen<'_> {
         };
         let follows_arguments = arguments.iter().map(|a| !matches!(a.passing, Passing::Omitted) && !a.is_copy && is_followed(&a.place)).collect();
         let refused = all_executed().iter().filter_map(|e| Some((e.routine.name.to_string(), cobaltite_ir::library::refused_call(program, e, arguments, returning)?)));
-        let meta = LibraryMeta { refused: refused.collect(), follows_status, follows_arguments };
+        let name_of_status = match returning {
+            Some(Returning::Item(to)) => Some(to.name.clone()),
+            _ => None,
+        };
+        let meta = LibraryMeta { refused: refused.collect(), follows_status, follows_arguments, returning: name_of_status, below_01: arguments.first().is_some_and(|a| a.below_01) };
         // No routine has such arguments: the run ends at the CALL if it is one, and none is executed.
         let is_never = meta.refused.len() == all_executed().len();
         let index = self.t.meta.library.len();

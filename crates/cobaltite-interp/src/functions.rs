@@ -256,6 +256,7 @@ impl Machine<'_> {
         let file = &programs[self.current.program].files[id];
         let mut target = self.memory[range.clone()].to_vec();
         let is_whole = statements::accept_from_file(&mut target, file.record.size, |record| self.next_record(id, record))?;
+        self.unknown.knows(range.clone());
         self.memory[range].copy_from_slice(&target);
         if is_whole {
             return Ok(());
@@ -302,6 +303,7 @@ impl Machine<'_> {
                     line
                 }
             };
+            self.unknown.knows(range.clone());
             return statements::accept_line(&to.kind, &mut self.memory[range], &line, converts, &to.name).map_err(not_accepted);
         }
         let now = self.time()?;
@@ -312,6 +314,7 @@ impl Machine<'_> {
         let source = Source::Literal(Decimal::new(number, 0), digits);
         // [MF] COMP without a value: ACCEPT FROM DATE into a binary item too small for it (HRCDRHCDIR1Z).
         self.comp_fits(to, &range, source)?;
+        self.unknown.knows(range.clone());
         move_to(&to.kind, &mut self.memory[range], source)?;
         Ok(())
     }

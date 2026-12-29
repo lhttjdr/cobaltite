@@ -10,7 +10,7 @@ mod library;
 mod parallel;
 mod selection;
 
-use library::{cases, cobaltite, differs, folder, shown, warns, work, Case, Java};
+use library::{cases, cobaltite, differs, folder, shown, warns, work, wrongly_left, Case, Java};
 
 fn javac(folder: &Path, runtime: Option<&Path>, files: &[String]) -> Output {
     let mut c = Command::new("javac");
@@ -86,6 +86,9 @@ fn library_cases_in_java() {
         if !is_right {
             wrong.push(format!("java: {}", shown(&ran)));
         }
+        if case.java == Java::Runs {
+            wrong.extend(wrongly_left(case, &here).map(|w| format!("java: {w}")));
+        }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
     })
     .into_iter()
@@ -108,12 +111,14 @@ fn examples_of_the_guide_in_java() {
         ("both", &["PRINTIT.cbl", "PC_PRINT_FILE.cbl"], "start\nprinted\nend\n", None),
         ("texts", &["TEXTS.cbl"], "ABCdef\n", None),
         ("own", &["TEXTS.cbl", "CBL_TOUPPER.cbl"], "own\nabcdef\n", None),
+        ("held", &["HELD.cbl"], blocks[11], None),
     ] {
         let here = work.join(folder);
         fs::create_dir_all(&here).unwrap();
         fs::write(here.join("PRINTIT.cbl"), blocks[0]).unwrap();
         fs::write(here.join("PC_PRINT_FILE.cbl"), blocks[2]).unwrap();
         fs::write(here.join("TEXTS.cbl"), blocks[6]).unwrap();
+        fs::write(here.join("HELD.cbl"), blocks[10]).unwrap();
         fs::write(here.join("CBL_TOUPPER.cbl"), "identification division.\nprogram-id. CBL_TOUPPER.\nprocedure division.\ndisplay \"own\"\ngoback.\n").unwrap();
         let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--format", "FREE", "--dialect", "MF", "-o", "."]).args(files).current_dir(&here).stdin(Stdio::null()).output().unwrap();
         assert!(made.status.success(), "{}", shown(&made));
@@ -129,6 +134,26 @@ fn examples_of_the_guide_in_java() {
     fs::write(work.join("FAULTY.cbl"), blocks[8]).unwrap();
     let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--format", "FREE", "--dialect", "MF", "-o", ".", "FAULTY.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
     assert!(!made.status.success() && shown(&made).contains(blocks[9].trim().split_once("not supported: ").unwrap().1), "{}", shown(&made));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// MLM-075: the configuration file with `default_cancel_mode` is that of native COBOL (HRRTRHRTCF01), and CANCEL frees the memory all the same
+/// (qdb1742951686781, HRCLRHCALL1B).
+#[test]
+fn cancel_frees_the_memory_with_each_cancel_mode_in_java_qdb1742951686781() {
+    let work = work("library-cancel-mode-java");
+    let cases = cases();
+    let case = cases.iter().find(|c| c.title.starts_with("mlm-066-0 ")).unwrap();
+    let here = folder(&work, case);
+    let made = cobaltite("java", case, &here).args(["-o", "."]).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let made = javac(&here, None, &java_files(&here));
+    assert!(made.status.success(), "{}", shown(&made));
+    for mode in 0..3 {
+        fs::write(here.join("cobconfig"), format!("set default_cancel_mode={mode}\n")).unwrap();
+        let ran = Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", "M"]).current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_INPUT").env("COBCONFIG", here.join("cobconfig")).output().unwrap();
+        assert!(!differs(case, case.told.as_ref(), &ran), "{mode}: {}", shown(&ran));
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

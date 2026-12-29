@@ -120,6 +120,83 @@ final class CobolLibrary {
         return new IllegalStateException("not supported: CALL " + name + ' ' + what + " (" + page + ")");
     }
 
+    /** "Unable to allocate memory" and "Contradictory flags specification" (prcblr of Server Express 2.0). */
+    private static final int NO_MEMORY = 157;
+    private static final int CONTRADICTORY = 181;
+
+    /** A parameter without a sign, passed BY VALUE in so many bytes: a negative number is a large one (HRLHLHPDF804). */
+    private static java.math.BigInteger unsigned(Object number, int bytes) {
+        return new BigDecimal(number.toString()).toBigInteger().and(java.math.BigInteger.ONE.shiftLeft(8 * bytes).subtract(java.math.BigInteger.ONE));
+    }
+
+    /**
+     * CBL_ALLOC_MEM (HRCLRHCALL1B), as `cobaltite_runtime::memory`: the status and the address. `owner`: the class of the program which calls; `points`: UCA070, UCA069, UCA071 and UCA072.
+     */
+    static long[] allocate(Object size, int sizeBytes, Object flags, int flagBytes, String owner, String... points) {
+        java.math.BigInteger bytes = unsigned(size, sizeBytes);
+        long bits = unsigned(flags, flagBytes).longValue();
+        // "Bit 1 and bit 2 or bit 3 are mutually exclusive".
+        if ((bits & 0b10) != 0 && (bits & 0b1100) != 0) {
+            return new long[] {CONTRADICTORY, 0};
+        }
+        if ((bits & ~0b1101L) != 0) {
+            point(points[0]);
+        }
+        if (bytes.signum() == 0) {
+            point(points[1]);
+            bytes = java.math.BigInteger.ONE;
+        }
+        boolean isShared = (bits & 1) != 0;
+        if (isShared && bytes.add(java.math.BigInteger.valueOf(Cobol.Addresses.shared())).compareTo(java.math.BigInteger.valueOf(64000)) > 0) {
+            point(points[2]);
+        }
+        long address = Cobol.Addresses.allocate(new BigDecimal(bytes));
+        if (address == 0) {
+            return new long[] {NO_MEMORY, 0};
+        }
+        Cobol.Addresses.isOfRoutine(address, (bits & 0b101) != 0 ? null : owner, isShared);
+        if (points[3].startsWith("-")) {
+            Cobol.notKnown(Cobol.Addresses.block(address), points[3].substring(1));
+        } else {
+            point(points[3]);
+        }
+        return new long[] {0, address};
+    }
+
+    /**
+     * The pointer after a status which is not 0, with `address` in it before: NULL stays so, and else what it has is not known
+     * (UCA073). `refusal` is that of the CALL, for ADDRESS OF a record, which has no `area`.
+     */
+    static void leaves(Cobol.Area area, long address, String point, String refusal) {
+        if (address == 0) {
+            return;
+        }
+        if (!point.startsWith("-")) {
+            point(point);
+        } else if (area == null) {
+            throw new IllegalStateException(refusal);
+        } else {
+            Cobol.notKnown(area, point.substring(1));
+        }
+    }
+
+    /**
+     * CBL_FREE_MEM (HRCLRHCALL27): `points` are UCA075 and UCA076. `ofStatus`: the item after RETURNING, or null; in the memory it has no
+     * place, which `refusal` tells, and nothing is freed.
+     */
+    static void free(long address, Cobol.Area ofStatus, String refusal, String... points) {
+        if (address == 0) {
+            point(points[0]);
+        } else if (Cobol.Addresses.isOfRoutine(address)) {
+            if (ofStatus != null && Cobol.Area.overlap(ofStatus, Cobol.Addresses.block(address))) {
+                throw new IllegalStateException(refusal);
+            }
+            Cobol.Addresses.release(address);
+        } else {
+            point(points[1]);
+        }
+    }
+
     /** A point which no manual settles: `-` and the refusal, or `+` and the warning. */
     private static void point(String decision) {
         if (decision.startsWith("-")) {
@@ -128,13 +205,142 @@ final class CobolLibrary {
         Cobol.noted(decision.substring(1));
     }
 
+    /** Where a text in an argument ends: `End` of `cobaltite_runtime::library`. A name ends at a space outside quotation marks, or at x"00". */
+    enum End {
+        NAME, NULL, SPACE;
+
+        /**
+         * How many of these characters the text has, with the one which ends it, or -1 if they do not tell it. A quotation mark is only
+         * looked at with what is behind it, as two together are one. None of these is the second byte of a character in the encodings
+         * which Java reads names in.
+         */
+        private int within(CharSequence seen, boolean isAll) {
+            boolean isQuoted = false;
+            for (int i = 0; i < seen.length(); i++) {
+                char c = seen.charAt(i);
+                if (this == NAME && c == '"') {
+                    if (isQuoted && i + 1 == seen.length() && !isAll) {
+                        return -1;
+                    }
+                    if (isQuoted && i + 1 < seen.length() && seen.charAt(i + 1) == '"') {
+                        i++;
+                    } else {
+                        isQuoted = !isQuoted;
+                    }
+                } else if (c == 0 && this != SPACE || c == ' ' && this != NULL && !isQuoted) {
+                    return i + 1;
+                }
+            }
+            return -1;
+        }
+    }
+
+    /**
+     * The arguments of a routine but the numbers BY VALUE, with the names of their items. The routines read them only by this, so that
+     * exactly what they ask for has to be known and not undefined (design/mf-library-memory.md, "The bytes which a routine uses").
+     */
+    static final class Arguments {
+        /** What was asked for, each as "which from count", if somebody wants to know. */
+        static java.util.List<String> asked;
+
+        private final Cobol.Area[] areas;
+        private final String[] names;
+
+        Arguments(Cobol.Area[] areas, String... names) {
+            this.areas = areas;
+            this.names = names;
+        }
+
+        int count() {
+            return areas.length;
+        }
+
+        String name(int which) {
+            return names[which];
+        }
+
+        int size(int which) {
+            return areas[which].size();
+        }
+
+        int room(int which) {
+            return areas[which].room();
+        }
+
+        /** The storage of `count` bytes from `from` on, which counts from 0; they can go behind the item, as far as the storage goes. */
+        private Cobol.Area part(int which, int from, int count) {
+            Cobol.Area area = areas[which];
+            return (from + count <= area.size() ? area : area.reaching(from + count)).part(from + 1, count);
+        }
+
+        String read(int which, int from, int count) {
+            if (asked != null) {
+                asked.add(which + " " + from + " " + count);
+            }
+            if (count == 0) {
+                return "";
+            }
+            Cobol.Area part = part(which, from, count);
+            String why = Cobol.unknownWhy(part);
+            if (why != null) {
+                throw new IllegalStateException(Cobol.unknownText(names[which], why));
+            }
+            Cobol.used(part, names[which]);
+            return part.text();
+        }
+
+        /** A text which starts at `from`, with the character which ends it, or its `most` characters if none does: `text_up_to` of the Rust. */
+        String text(int which, int from, int most, End end) {
+            StringBuilder seen = new StringBuilder();
+            while (true) {
+                if (seen.length() < most) {
+                    Cobol.Area rest = part(which, from + seen.length(), most - seen.length());
+                    seen.append(rest.rawText(), 0, Cobol.knownUpTo(rest));
+                }
+                boolean isAll = seen.length() == most;
+                int count = end.within(seen, isAll);
+                if (count >= 0 || isAll) {
+                    return read(which, from, count >= 0 ? count : most);
+                }
+                // Refused here, unless a level takes what is there.
+                seen.append(read(which, from + seen.length(), 1));
+            }
+        }
+
+        /** What is there before and behind them stays, also not known. */
+        void put(int which, int from, String bytes) {
+            if (!bytes.isEmpty()) {
+                part(which, from, bytes.length()).set(bytes);
+            }
+        }
+
+        /** Two places which share only some of their bytes are a point (UCA044). How far the second is behind the first, or null. */
+        private Integer apart(int first, int second, String overlap) {
+            Cobol.Area a = areas[first];
+            Cobol.Area b = areas[second];
+            if (Cobol.Area.overlap(a, b) && (a.size() != b.size() || Cobol.Area.distance(a, b) != 0)) {
+                point(overlap);
+            }
+            return Cobol.Area.distance(a, b);
+        }
+
+        /** The same arguments, each of so many bytes. */
+        private Arguments of(int... sizes) {
+            Cobol.Area[] all = new Cobol.Area[areas.length];
+            for (int i = 0; i < all.length; i++) {
+                all[i] = sizes[i] <= areas[i].size() ? areas[i].part(1, sizes[i]) : areas[i].reaching(sizes[i]);
+            }
+            return new Arguments(all, names);
+        }
+    }
+
     /** `checked_sizes` of the Rust, for the length: a long, or a BigDecimal of an item which can have more. */
-    private static int checked(String name, String page, Number length, Cobol.Area a, String parameter) {
+    private static int checked(String name, String page, Number length, Arguments at, int which, String parameter) {
         BigDecimal n = new BigDecimal(length.toString());
         if (n.signum() < 0) {
             throw refusal(name, page, "with the length " + n.toPlainString() + ", and no page tells what a negative one does");
         }
-        int room = a.room();
+        int room = at.room(which);
         if (n.compareTo(BigDecimal.valueOf(room)) > 0) {
             throw refusal(name, page, "with the length " + n.toPlainString() + ", more than the " + room + " bytes from the start of " + parameter
                 + " to the end of the storage which it is in, and what is behind that storage is not used yet");
@@ -143,13 +349,9 @@ final class CobolLibrary {
     }
 
     /** CBL_TOUPPER and CBL_TOLOWER: `leads` are the bytes which begin a character of two, or null if no encoding tells them (HRCLRHCALL53, HRCLRHCALL52). */
-    static void inCase(String name, String page, boolean isUpper, Cobol.Area string, Number length, String leads, String inside) {
-        int size = checked(name, page, length, string, "string");
-        if (size == 0) {
-            return;
-        }
-        Cobol.Area area = string.reaching(size);
-        char[] bytes = area.text().toCharArray();
+    static void inCase(String name, String page, boolean isUpper, Arguments at, Number length, String leads, String inside) {
+        int size = checked(name, page, length, at, 0, "string");
+        char[] bytes = at.read(0, 0, size).toCharArray();
         boolean hasKept = false;
         boolean isUtf8 = leads == null && isUtf8(bytes);
         for (int i = 0; i < size; i++) {
@@ -171,7 +373,7 @@ final class CobolLibrary {
         if (hasKept) {
             point(inside);
         }
-        area.put(1, size, new String(bytes));
+        at.put(0, 0, new String(bytes));
     }
 
     /** Whether they are UTF-8; the length can end within a character of it. */
@@ -186,40 +388,23 @@ final class CobolLibrary {
     }
 
     /** CBL_NOT (HRCLRHCALL3F). */
-    static void not(String name, String page, Cobol.Area target, Number length) {
-        int size = checked(name, page, length, target, "target");
-        if (size == 0) {
-            return;
-        }
-        Cobol.Area area = target.reaching(size);
-        char[] bytes = area.text().toCharArray();
+    static void not(String name, String page, Arguments at, Number length) {
+        int size = checked(name, page, length, at, 0, "target");
+        char[] bytes = at.read(0, 0, size).toCharArray();
         for (int i = 0; i < size; i++) {
             bytes[i] ^= 0xFF;
         }
-        area.put(1, size, new String(bytes));
-    }
-
-    /** Two places which share only some of their bytes are a point (UCA044). */
-    private static void checkOverlap(Cobol.Area first, Cobol.Area second, String overlap) {
-        if (Cobol.Area.overlap(first, second) && (first.size() != second.size() || Cobol.Area.distance(first, second) != 0)) {
-            point(overlap);
-        }
+        at.put(0, 0, new String(bytes));
     }
 
     /** The routines with a source and a target, by their truth tables (HRCLRHCALL0E). */
-    static void logic(String name, String page, String does, Cobol.Area source, Cobol.Area target, Number length, String overlap) {
-        int size = checked(name, page, length, source, "source");
-        checked(name, page, length, target, "target");
-        if (size == 0) {
-            return;
-        }
-        Cobol.Area first = source.reaching(size);
-        Cobol.Area second = target.reaching(size);
-        checkOverlap(first, second, overlap);
-        String from = first.text();
-        char[] bytes = second.text().toCharArray();
+    static void logic(String name, String page, String does, Arguments at, Number length, String overlap) {
+        int size = checked(name, page, length, at, 0, "source");
+        checked(name, page, length, at, 1, "target");
+        Integer distance = size == 0 ? null : at.of(size, size).apart(0, 1, overlap);
+        String from = at.read(0, 0, size);
+        char[] bytes = at.read(1, 0, size).toCharArray();
         // From the left, on what is there then: of a target which begins in the source, the source has the new bytes.
-        Integer distance = Cobol.Area.distance(first, second);
         int behind = distance != null && distance > 0 ? distance : size;
         for (int i = 0; i < size; i++) {
             int s = i >= behind ? bytes[i - behind] : from.charAt(i);
@@ -233,38 +418,38 @@ final class CobolLibrary {
                 default -> throw new IllegalStateException("no routine with a source and a target: " + does);
             });
         }
-        second.put(1, size, new String(bytes));
+        at.put(1, 0, new String(bytes));
     }
 
     /** X"F4": the lowest bit of each of eight bytes, the first of which becomes bit 7 (HRCLRHCALL74). */
-    static void pack(Cobol.Area whole, Cobol.Area array, String noByte, String noArray, String overlap) {
-        Cobol.Area one = first(whole, 1, noByte);
-        Cobol.Area eight = first(array, 8, noArray);
-        checkOverlap(one, eight, overlap);
+    static void pack(Arguments at, String noByte, String noArray, String overlap) {
+        checkFirst(at, noByte, noArray);
+        at.of(1, 8).apart(0, 1, overlap);
         int packed = 0;
-        for (char b : eight.text().toCharArray()) {
+        for (char b : at.read(1, 0, 8).toCharArray()) {
             packed = packed << 1 | b & 1;
         }
-        one.put(1, 1, String.valueOf((char) packed));
+        at.put(0, 0, String.valueOf((char) packed));
     }
 
     /** X"F5": the other way (HRCLRHCALL75). */
-    static void unpack(Cobol.Area whole, Cobol.Area array, String noByte, String noArray, String overlap) {
-        Cobol.Area one = first(whole, 1, noByte);
-        Cobol.Area eight = first(array, 8, noArray);
-        checkOverlap(one, eight, overlap);
-        char packed = one.text().charAt(0);
+    static void unpack(Arguments at, String noByte, String noArray, String overlap) {
+        checkFirst(at, noByte, noArray);
+        at.of(1, 8).apart(0, 1, overlap);
+        char packed = at.read(0, 0, 1).charAt(0);
         StringBuilder bits = new StringBuilder();
         for (int i = 7; i >= 0; i--) {
             bits.append((char) (packed >> i & 1));
         }
-        eight.put(1, 8, bits.toString());
+        at.put(1, 0, bits.toString());
     }
 
-    private static Cobol.Area first(Cobol.Area a, int size, String shorter) {
-        if (a.size() < size) {
-            throw new IllegalStateException(shorter);
+    private static void checkFirst(Arguments at, String noByte, String noArray) {
+        if (at.size(0) < 1) {
+            throw new IllegalStateException(noByte);
         }
-        return a.reaching(size);
+        if (at.size(1) < 8) {
+            throw new IllegalStateException(noArray);
+        }
     }
 }

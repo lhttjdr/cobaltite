@@ -2,17 +2,17 @@
 //! `design/cases/library-routines.tsv`. `library_routines.rs` runs them with `run` and compiled, `library_routines_java.rs`
 //! in Java. Those of `library_text_cases.txt` are the same for routines which Cobaltite executes, rows of
 //! `design/cases/mf-library-text-logic.tsv`; `library_byte_cases.txt` has those of `mf-library-byte-streams.tsv` and
-//! `library_file_cases.txt` those of `mf-library-files.tsv`.
+//! `library_file_cases.txt` those of `mf-library-files.tsv`, `library_memory_cases.txt` those of `mf-library-memory.tsv`.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `lib-001` is the row LIB-001. The line after it has the status
 //! (`stops`: any but that of a program which ended well), the dialect, the encoding of the source if it is not UTF-8, and
 //! `yes`, `no` or `refused` for Java (`no`: it needs an answer of `[[calls]]`, which Java does not take; `refused`: it is not
 //! translated, for the reason of `--- java`; `stops`: only in Java it stops, for that reason, after it displayed `--- java out`).
 //! `accept UCA042` runs it with `--unspecified UCA042=unguaranteed`. `compiled no`: it is refused before the run, by `compile` or by the compiled program before it
-//! displays anything, for the reason of `--- told`. `format`, `sql` and `preprocess yes` are options of the command. Then come the source, `--- input` (the description of the input), `--- out` (what the program displays),
+//! displays anything, for the reason of `--- told`. `format`, `sql`, `preprocess yes` and `precompiler` are options of the command. Then come the source, `--- input` (the description of the input), `--- out` (what the program displays),
 //! `--- warned` (the warnings before the first statement, one a line, or `nothing`), `--- told` (why the run stops) and
 //! `--- java` (the same in Java). Where Windows does something else than UNIX by the page: `--- windows status` with the status, `--- windows out` and
-//! `--- windows told`, and `--- windows has` with lines `<text> => <text>` for what its program and its description have there instead.
+//! `--- windows told`; `--- left` has the files which are there after each run, `<name>=<contents>` or `<name> missing`; and `--- windows has` with lines `<text> => <text>` for what its program and its description have there instead.
 #![allow(dead_code)]
 
 use std::fs;
@@ -41,6 +41,8 @@ pub struct Case {
     pub format: String,
     pub sql: Option<String>,
     pub preprocess: bool,
+    /// An option of Pro*COBOL.
+    pub precompiler: Option<String>,
     /// The point which is accepted.
     pub accept: Option<String>,
     pub compiled: bool,
@@ -53,11 +55,13 @@ pub struct Case {
     pub told_by_java: Option<String>,
     /// What it displays in Java before it stops there.
     pub out_of_java: Option<String>,
+    /// The files after a run.
+    pub left: Option<String>,
 }
 
 pub fn cases() -> Vec<Case> {
     let read = |file: &str| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(file)).unwrap().replace("\r\n", "\n");
-    let text = read("library_cases.txt") + &read("library_text_cases.txt") + &read("library_byte_cases.txt") + &read("library_file_cases.txt");
+    let text = read("library_cases.txt") + &read("library_text_cases.txt") + &read("library_byte_cases.txt") + &read("library_file_cases.txt") + &read("library_memory_cases.txt");
     let of = |(number, case): (usize, &str)| {
         let mut parts = case.split("\n--- ");
         let title = parts.next().unwrap().to_string();
@@ -85,6 +89,7 @@ pub fn cases() -> Vec<Case> {
             format: fact("format").unwrap_or_else(|| "FREE".into()),
             sql: fact("sql"),
             preprocess: fact("preprocess").is_some(),
+            precompiler: fact("precompiler"),
             accept: fact("accept"),
             compiled: fact("compiled").unwrap() == "yes",
             java: match fact("java").unwrap().as_str() {
@@ -101,6 +106,7 @@ pub fn cases() -> Vec<Case> {
             told: section("told"),
             told_by_java: section("java").or_else(|| section("told")),
             out_of_java: section("java out"),
+            left: section("left"),
             title,
         }
     };
@@ -120,6 +126,9 @@ pub fn cobaltite(command: &str, case: &Case, folder: &Path) -> Command {
     }
     if case.preprocess {
         c.arg("--preprocess");
+    }
+    if let Some(option) = &case.precompiler {
+        c.args(["--precompiler-option", option]);
     }
     if let Some(encoding) = &case.encoding {
         c.args(["--encoding", encoding]);
@@ -157,6 +166,19 @@ pub fn differs(case: &Case, told: Option<&String>, o: &Output) -> bool {
     let errors = String::from_utf8_lossy(&o.stderr);
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
     o.status.success() != case.ends_well || out.trim_end_matches('\n') != case.out || told.is_some_and(|t| !errors.contains(t.as_str()))
+}
+
+/// What is wrong with the files which a run left in `folder`.
+pub fn wrongly_left(case: &Case, folder: &Path) -> Option<String> {
+    let wrong = |line: &str| match line.split_once('=') {
+        Some((name, contents)) => {
+            let found = fs::read(folder.join(name)).map(|b| String::from_utf8_lossy(&b).into_owned());
+            (found.as_deref().ok() != Some(contents)).then(|| format!("{line}, and there is {found:?}"))
+        }
+        None => folder.join(line.strip_suffix(" missing").expect("a file and its contents, or missing")).exists().then(|| format!("{line}, and it is there")),
+    };
+    let all: Vec<String> = case.left.iter().flat_map(|l| l.lines()).filter_map(wrong).collect();
+    (!all.is_empty()).then(|| format!("left: {}", all.join("; ")))
 }
 
 /// Whether the messages of a command have the warnings of the case, each once, and no other.

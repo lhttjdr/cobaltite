@@ -581,6 +581,16 @@ fn storage_of_the_task() {
     check_all("[cics]", &none, "FF000000\n");
 }
 
+/// [MF] CBL_FREE_MEM of what GETMAIN gave (MLM-104 of design/cases/mf-library-memory.tsv): its page has "returned when the memory
+/// was allocated using CBL_ALLOC_MEM" (HRCLRHCALL27), and none tells what happens else: UCA076.
+#[test]
+fn storage_of_the_task_is_not_of_cbl_free_mem_hrclrhcall27() {
+    let source = program("P", "01 P1 POINTER.", "", "CICS{GETMAIN SET(P1) FLENGTH(4)}. DISPLAY 'start'. CALL 'CBL_FREE_MEM' USING BY VALUE P1. DISPLAY 'end'.");
+    let (out, result, _) = outcome_of("[cics]", &lowered_as(&source, cobaltite_semantics::Dialect::MicroFocus).unwrap_or_else(|e| panic!("{e:?}")));
+    assert_eq!(out, "start\n");
+    assert!(result.as_ref().is_err_and(|e| e.contains("UCA076")), "{result:?}");
+}
+
 /// ADDRESS CWA, TCTUA and TWA ("ADDRESS" of the API reference), which Enterprise Developer
 /// 11.0 fully supports (HRRHCAPIAA04). The CWA has CWALENG bytes, "initially set to binary zeros"
 /// (WRKAREA of the system initialization parameters), and is there as long as CICS is; the TWA

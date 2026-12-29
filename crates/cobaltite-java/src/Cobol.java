@@ -5766,6 +5766,33 @@ final class Cobol {
         return c;
     }
 
+    /** No byte of `area` is known, for this reason. */
+    static void notKnown(Area area, String why) {
+        area.fill(unknownChar(why));
+    }
+
+    /** How many characters of `area`, from its start, are known and not undefined: to look for the end of a text in them. */
+    static int knownUpTo(Area area) {
+        int from = area.offset();
+        int to = from + area.size;
+        char[] all = area.root();
+        int end = from;
+        while (end < to && !isUnknown(all[end])) {
+            end++;
+        }
+        for (Unknown u : unknown) {
+            if (u.all == all && u.from < end && from < u.to) {
+                end = Math.max(from, u.from);
+            }
+        }
+        for (Undefined u : undefined) {
+            if (u.all == all && u.from < end && from < u.to) {
+                end = Math.max(from, u.from);
+            }
+        }
+        return end - from;
+    }
+
     static boolean isUnknown(char c) {
         return c >= UNKNOWN_FIRST && c <= UNKNOWN_LAST;
     }
@@ -6227,6 +6254,8 @@ final class Cobol {
         private final char[] all;
         /** The program which has it was cancelled, or its LOCAL-STORAGE is gone after a call. */
         private boolean gone;
+        /** [MF] The refusal of its use, as the INITIAL program which it went with has ended (UCA077). */
+        private String inDoubt;
         /** An EXTERNAL record, of which a program can have a shorter view. */
         private boolean external;
         private final int size;
@@ -6621,6 +6650,9 @@ final class Cobol {
             if (root.calledWithout != null) {
                 throw new CalledWithout(root.calledWithout);
             }
+            if (root.inDoubt != null) {
+                throw new IllegalStateException(root.inDoubt);
+            }
             return root;
         }
 
@@ -6635,12 +6667,21 @@ final class Cobol {
             pad(text, size).getChars(0, size, there, at);
             defines(a.all, at, at + size);
         }
+
+        /** This character everywhere, without a copy of them all, for which the heap can have no room. */
+        final void fill(char c) {
+            int at = offset();
+            char[] there = characters(at, size);
+            java.util.Arrays.fill(there, at, at + size, c);
+            defines(there, at, at + size);
+        }
     }
 
     /**
      * The addresses of storage, as the interpreter gives them (cobaltite_runtime::pointer): a
      * piece of storage, a record, gets one when it is first asked for, after those given before;
-     * there is always something free after it, and no address is given twice. So an address of
+     * there is always something free after it, and an address of storage which is gone is given again only when no
+     * unused one is left: the one gone longest ago first, until pieces side by side had to be put together. So an address of
      * storage which is gone, or one beyond its piece, is found out when it is used.
      */
     static final class Addresses {
@@ -6664,29 +6705,121 @@ final class Cobol {
 
         /** All which ALLOCATE can give at the same time, in bytes. */
         private static final long MAX_ALLOCATED = 1L << 30;
-        /** What ALLOCATE keeps for the storage which it gave, by its address. */
-        private static final java.util.HashMap<Long, Long> blocks = new java.util.HashMap<>();
+        /**
+         * Storage which is there until it is given back. `isOfRoutine`: [MF] CBL_ALLOC_MEM gave it, or "malloc" of the class
+         * library, which FREE takes too (`takesFree`). `owner`: the program whose CANCEL gives it back (HRCLRHCALL1B).
+         */
+        private static final class Block {
+            final int size;
+            boolean isOfRoutine;
+            boolean takesFree = true;
+            boolean isShared;
+            String owner;
+
+            Block(int size) {
+                this.size = size;
+            }
+        }
+
+        private static final java.util.HashMap<Long, Block> blocks = new java.util.HashMap<>();
+        /** The bytes which were asked for, of all of them. */
         private static long allocated;
+        /** The addresses which the pointers of the run can have, from 0 to before this: with 4 bytes they come to an end. */
+        static long limit = Long.MAX_VALUE;
+        /** The next one from there on, which no pointer of that size can have. */
+        private static long beyond;
+        /** Those of storage which is gone, each from and to, in the order in which it went, or as joinGone left them. Only where they come to an end. */
+        private static final java.util.ArrayDeque<long[]> gone = new java.util.ArrayDeque<>();
+
+        /** The bytes of the smallest pointer of the run, which tells how many addresses there are. Each class which can give one tells it when it is loaded. */
+        static void pointers(int bytes) {
+            limit = bytes < 8 ? 1L << 8 * Math.max(bytes, 4) : Long.MAX_VALUE;
+        }
 
         /**
          * ALLOCATE of so many bytes, what is after the point counting as one more: the address of new
-         * storage with zeros, or 0 if there is no room. A power of 2 is kept for it, as in the
-         * interpreter.
+         * storage with zeros, or 0 if there is no room, also in the heap.
          */
         static long allocate(java.math.BigDecimal bytes) {
             java.math.BigDecimal whole = bytes.setScale(0, java.math.RoundingMode.CEILING);
-            if (whole.signum() <= 0 || whole.compareTo(java.math.BigDecimal.valueOf(MAX_ALLOCATED)) > 0) {
+            if (whole.signum() <= 0 || whole.compareTo(java.math.BigDecimal.valueOf(MAX_ALLOCATED - allocated)) > 0) {
                 return 0;
             }
             int size = whole.intValueExact();
-            long kept = Long.highestOneBit(size) == size ? size : Long.highestOneBit(size) << 1;
-            if (allocated + kept > MAX_ALLOCATED) {
+            Area root;
+            try {
+                root = new Area(new char[size]);
+            } catch (OutOfMemoryError e) {
                 return 0;
             }
-            allocated += kept;
-            long address = give(new Area(new char[size]), 0, size);
-            blocks.put(address, kept);
+            long address = freeAddress(size);
+            if (address == 0) {
+                return 0;
+            }
+            allocated += size;
+            has(root, 0, size, address);
+            blocks.put(address, new Block(size));
             return address;
+        }
+
+        /** [MF] The storage at this address is of CBL_ALLOC_MEM, and goes with the program `owner` if there is one. */
+        static void isOfRoutine(long address, String owner, boolean isShared) {
+            Block block = blocks.get(address);
+            block.isOfRoutine = true;
+            block.takesFree = false;
+            block.owner = owner;
+            block.isShared = isShared;
+        }
+
+        /** [MF] The same for "malloc" of the class library, whose storage FREE takes too. */
+        static void isOfClassLibrary(long address) {
+            blocks.get(address).isOfRoutine = true;
+        }
+
+        /** [MF] The bytes of all shared memory. */
+        static long shared() {
+            return blocks.values().stream().filter(b -> b.isShared).mapToLong(b -> b.size).sum();
+        }
+
+        /** [MF] Whether CBL_FREE_MEM can give back what starts at this address; ends the run if its program has ended (UCA077). */
+        static boolean isOfRoutine(long address) {
+            Block block = blocks.get(address);
+            if (block != null && pieces.get(address).root().inDoubt != null) {
+                throw new IllegalStateException(pieces.get(address).root().inDoubt);
+            }
+            return block != null && block.isOfRoutine;
+        }
+
+        /** The storage at this address, which is a block, is given back. */
+        static void release(long address) {
+            allocated -= blocks.remove(address).size;
+            pieces.get(address).root().forget();
+        }
+
+        /** [MF] CANCEL of these programs: what they have from CBL_ALLOC_MEM goes with them (HRCLRHCALL1B). */
+        static void ended(String... programs) {
+            for (String program : programs) {
+                owned(program).forEach(Addresses::release);
+            }
+        }
+
+        private static java.util.List<Long> owned(String program) {
+            return blocks.entrySet().stream().filter(b -> program.equals(b.getValue().owner)).map(java.util.Map.Entry::getKey).sorted().toList();
+        }
+
+        /**
+         * [MF] The INITIAL program `program`, or one in it, has ended: what went with it stays to the end of the run. `point` is what
+         * is decided at UCA077: `-` and the refusal of its use, or `+` and the warning.
+         */
+        static void outlives(String program, String point) {
+            java.util.List<Long> all = owned(program);
+            for (long address : all) {
+                blocks.get(address).owner = null;
+                pieces.get(address).root().inDoubt = point.startsWith("-") ? point.substring(1) : null;
+            }
+            if (!all.isEmpty() && point.startsWith("+")) {
+                noted(point.substring(1));
+            }
         }
 
         /** The storage which ALLOCATE gave at an address. */
@@ -6699,15 +6832,14 @@ final class Cobol {
          * good any more. With the rules of GnuCOBOL another address is left alone.
          */
         static boolean free(long address, String name, boolean hasGnucobolPointers) {
-            Long kept = blocks.remove(address);
-            if (kept == null) {
+            Block block = blocks.get(address);
+            if (block == null || !block.takesFree) {
                 if (hasGnucobolPointers) {
                     return false;
                 }
                 throw new IllegalStateException("FREE for " + name + ", which does not have the address of storage from ALLOCATE");
             }
-            allocated -= kept;
-            pieces.get(address).root().forget();
+            release(address);
             return true;
         }
 
@@ -6759,22 +6891,83 @@ final class Cobol {
             programs.values().removeIf(p -> p.equals(program) || p.startsWith(program + "#"));
         }
 
-        /** For a new run unit in the same Java: no address was given. */
+        /** For a new run unit in the same Java: no address was given. The limit stays, as the classes which tell it are loaded once. */
         static void startAgain() {
             copies.clear();
             programs.clear();
             blocks.clear();
             allocated = 0;
+            gone.clear();
+            beyond = 0;
             next = 0x1_0000L;
             given.clear();
             pieces.clear();
         }
 
-        /** A new address, with `size` bytes after it: at least 16 after them are not used. */
+        /** The addresses which `size` bytes take, with at least 16 after them which are not used. */
+        private static long withGap(int size) {
+            return ((long) size + 15) / 16 * 16 + 16;
+        }
+
+        /** A new address, with `size` bytes after it. Without room for it, one which does not fit in the pointers of the run. */
         static long take(int size) {
-            long address = next;
-            next = (address + size + 15) / 16 * 16 + 16;
+            long address = freeAddress(size);
+            if (address == 0) {
+                address = Math.max(beyond, limit);
+                beyond = address + withGap(size);
+            }
             return address;
+        }
+
+        /** The same, or 0 if there is none. */
+        private static long freeAddress(int size) {
+            long needed = withGap(size);
+            if (limit - next >= needed) {
+                long address = next;
+                next += needed;
+                return address;
+            }
+            long address = goneAddress(needed);
+            if (address == 0) {
+                joinGone();
+                address = goneAddress(needed);
+            }
+            return address;
+        }
+
+        private static long goneAddress(long needed) {
+            for (var i = gone.iterator(); i.hasNext();) {
+                long[] r = i.next();
+                if (r[1] - r[0] >= needed) {
+                    long address = r[0];
+                    r[0] += needed;
+                    if (r[0] == r[1]) {
+                        i.remove();
+                    }
+                    return address;
+                }
+            }
+            return 0;
+        }
+
+        /** Puts free addresses together which are side by side, with those which were never used. */
+        private static void joinGone() {
+            java.util.List<long[]> all = new ArrayList<>(gone);
+            all.add(new long[] {next, limit});
+            all.sort((a, b) -> Long.compare(a[0], b[0]));
+            next = limit;
+            gone.clear();
+            all.forEach(Addresses::isGone);
+            gone.removeIf(r -> r[0] == r[1]);
+        }
+
+        private static void isGone(long[] r) {
+            long[] last = gone.peekLast();
+            if (last != null && last[1] == r[0]) {
+                last[1] = r[1];
+            } else {
+                gone.addLast(r);
+            }
         }
 
         /** The address of a piece of storage. That of an EXTERNAL record is all of it, however short the view of the program is. */
@@ -6788,9 +6981,13 @@ final class Cobol {
                 return known;
             }
             long address = take(size);
-            given.put(key, address);
-            pieces.put(address, new Piece(root, start, size, address));
+            has(root, start, size, address);
             return address;
+        }
+
+        private static void has(Area root, int start, int size, long address) {
+            given.put(new Key(root, start), address);
+            pieces.put(address, new Piece(root, start, size, address));
         }
 
         /** The piece which an address is in, or just after the end of: null if there is none. */
@@ -6805,7 +7002,17 @@ final class Cobol {
         /** The storage of an area is gone: its addresses are not good any more. */
         static void forget(Area root) {
             given.keySet().removeIf(k -> k.root() == root);
-            pieces.values().removeIf(p -> p.root() == root);
+            for (var i = pieces.values().iterator(); i.hasNext();) {
+                Piece p = i.next();
+                if (p.root() != root) {
+                    continue;
+                }
+                i.remove();
+                // With pointers of 8 bytes the unused ones do not come to an end.
+                if (limit != Long.MAX_VALUE && p.first() < limit) {
+                    isGone(new long[] {p.first(), p.first() + withGap(p.size())});
+                }
+            }
         }
 
         /**
@@ -7137,6 +7344,9 @@ final class Cobol {
         if (root.all == null) {
             throw new IllegalStateException(name + " is used, but it has no address");
         }
+        if (root.inDoubt != null) {
+            throw new IllegalStateException(root.inDoubt);
+        }
     }
 
     /** The address in the bytes of a pointer. */
@@ -7151,7 +7361,7 @@ final class Cobol {
     /** The bytes of a pointer with an address, if it fits into them. */
     static String pointerBytes(long address, int size, boolean isLittle, String name) {
         if (size < 8 && address >>> (8 * size) != 0) {
-            throw new IllegalStateException("there are no more addresses for " + name + ", as each is only used once");
+            throw new IllegalStateException("there are no more addresses for " + name);
         }
         char[] bytes = new char[size];
         for (int i = 0; i < size; i++) {
@@ -14809,6 +15019,7 @@ final class Cobol {
             if (address == 0) {
                 return raiseNumber(target, byName, "malloc", NO_MEMORY, gives, given);
             }
+            Addresses.isOfClassLibrary(address);
             return address;
         }
 
@@ -16108,7 +16319,7 @@ final class Cobol {
                     if (!Addresses.blocks.containsKey(address)) {
                         throw fail("\"dealloc\" with " + arguments[0].name + ", which does not have the address of memory which \"malloc\" gave: \"This memory must have been allocated using malloc method\" (clbase0f)");
                     }
-                    Addresses.free(address, arguments[0].name, false);
+                    Addresses.release(address);
                     return null;
                 }
                 // The methods which answer false, "isMetaClass", "doIdleProcessing", those which do nothing, "species",

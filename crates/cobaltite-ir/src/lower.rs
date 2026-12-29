@@ -1012,6 +1012,10 @@ fn program<'a>(
         decisions: std::mem::take(&mut l.decisions),
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
+        pointer_size: {
+            let items = p.items.iter().filter(|i| i.usage.is_pointer()).filter_map(|i| i.layout.map(|l| l.size as usize));
+            items.chain(l.based.iter().map(|b| b.pointer.size)).filter(|&size| size > 0).min().unwrap_or(8)
+        },
         // [MF] What a PERFORM left open does not stay for the next activation of a function (HRLHLHCPRO01U955).
         buckets: buckets(p).map(|b| cobaltite_runtime::performs::Buckets { sticky: b.sticky && !is_function, ..b }),
         byte_moves: p.settings.moves_overlapping(),

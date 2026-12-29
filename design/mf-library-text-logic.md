@@ -31,6 +31,8 @@ What `CBL_TOUPPER`, `CBL_TOLOWER`, the logic routines (`CBL_AND`, `CBL_OR`, `CBL
 
 The length is `X(4) COMP-5`, in programs with addresses of 8 bytes also `X(8) COMP-5`, or a literal, or `LENGTH OF`, with `SIZE 4` too. BY VALUE passes `COMP`, `COMP-4`, `BINARY` and `COMP-X` as `COMP-5` with the same contents (HRLHLHPDF804), so those of 4 bytes are lengths as well.
 
+Only the bytes which a routine reads in a call have to be known: [the accessor of all routines](mf-library-memory.md#the-bytes-which-a-routine-uses).
+
 ## Steps
 
 1. **The name** is looked up without regard to case and to the spaces behind it, from a literal or an item. A program or an entry point which the user gives, and then an answer of `[[calls]]`, come before the routine.

@@ -20,23 +20,25 @@ final class CobolUnit {
     private static final List<String> said = new ArrayList<>();
 
     /** MFU_ASSERT_FAIL and MFUFMSG (GUID-4F11D926, GUID-7412461D): the message has this length. */
-    static void say(String routine, String message, int size, long length, String what) {
+    static void say(String routine, CobolLibrary.Arguments message, long length) {
+        int size = message.size(0);
         if (length < 0) {
             throw new IllegalStateException("CALL \"" + routine + "\": the length of the message is not a number of 0 or more");
         }
         if (length > size) {
-            throw new IllegalStateException("CALL \"" + routine + "\": the length " + length + " is more than the " + size + " bytes of " + what);
+            throw new IllegalStateException("CALL \"" + routine + "\": the length " + length + " is more than the " + size + " bytes of " + message.name(0));
         }
-        said.add(message.substring(0, (int) length));
+        said.add(message.read(0, 0, (int) length));
     }
 
     /** MFU_ASSERT_FAIL_Z and MFUFMSGZ (GUID-E42A30E9, GUID-655B7E7E): the message ends with a null. */
-    static void sayZ(String routine, String message, String what) {
-        int end = message.indexOf('\0');
-        if (end < 0) {
-            throw new IllegalStateException("CALL \"" + routine + "\": " + what + " has no null, which ends the message");
+    static void sayZ(String routine, CobolLibrary.Arguments message) {
+        String text = message.text(0, 0, message.size(0), CobolLibrary.End.NULL);
+        int end = text.length() - 1;
+        if (end < 0 || text.charAt(end) != 0) {
+            throw new IllegalStateException("CALL \"" + routine + "\": " + message.name(0) + " has no null, which ends the message");
         }
-        said.add(message.substring(0, end));
+        said.add(text.substring(0, end));
     }
 
     /**

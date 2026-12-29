@@ -12,7 +12,7 @@ use cobaltite_rules::libraries::Does;
 
 use crate::byte_files::{self, is_in_library, name_of, names_a_folder, Call, Done, Located, Status, UntoldBuffer, IS_FOLDER, NOT_FOUND, NO_FOLDER, NO_NAME, NO_RIGHTS};
 use crate::current_folder;
-use crate::library::{place, Changed};
+use crate::library::{place, Changed, End};
 use crate::one_path::{self, is_same, Apart, LOCK};
 use crate::run_lock::{self, RunLock, Taken, TRIES};
 
@@ -115,7 +115,7 @@ impl Call<'_> {
 
     /// The name of a file or folder in a parameter, as it is written; None without any (UCA057).
     fn name(&self, which: usize) -> Result<Option<Vec<u8>>, String> {
-        let name = name_of(&self.caller.read(which, self.at[which].size)?, &|b| self.caller.starts(b));
+        let name = name_of(&self.caller.read_text(which, 0, self.at[which].size, End::Name)?, &|b| self.caller.starts(b));
         if name.windows(3).any(|w| w == b"://") {
             return self.refuse(URL);
         }
@@ -208,7 +208,7 @@ impl Call<'_> {
             Found::There(m) => {
                 self.without_changes(&path, false)?;
                 let time = m.modified().map_err(|e| self.system(&e))?;
-                Ok(changed(vec![Changed { which: 1, bytes: details(m.len(), &time.into()) }]))
+                Ok(changed(vec![Changed { which: 1, start: 0, bytes: details(m.len(), &time.into()) }]))
             }
             Found::Missing => Ok(untold(number(NOT_FOUND))),
             Found::Fails(done) => Ok(untold(done)),
@@ -353,7 +353,7 @@ impl Call<'_> {
         if folder.len() > length {
             return Ok(self.fails(NOT_KNOWN));
         }
-        Ok(changed(vec![Changed { which: 0, bytes: filled(folder, length, b' ') }]))
+        Ok(changed(vec![Changed { which: 0, start: 0, bytes: filled(folder, length, b' ') }]))
     }
 
     fn current_folder(&self, values: &[i128]) -> Result<Done, String> {
@@ -373,7 +373,7 @@ impl Call<'_> {
         if folder.len() > length {
             return Ok(number(128));
         }
-        Ok(changed(vec![Changed { which: 0, bytes: filled(folder, length, b' ') }]))
+        Ok(changed(vec![Changed { which: 0, start: 0, bytes: filled(folder, length, b' ') }]))
     }
 
     // -- names ----------------------------------------------------------------
@@ -400,18 +400,22 @@ impl Call<'_> {
         name
     }
 
-    /// The group of split and join.
-    fn group(&self) -> Result<Group, String> {
-        let size = self.at[0].size.min(24);
-        let group = Group(self.caller.read(0, size)?);
-        let length = group.word(0);
+    /// A number of the group of split and join, X(2) COMP-X.
+    fn word(&self, at: usize) -> Result<usize, String> {
+        let bytes = self.caller.read(0, at, 2)?;
+        Ok(usize::from(u16::from_be_bytes([bytes[0], bytes[1]])))
+    }
+
+    /// The first fields of the group of split and join: that it is one of these, and its flag1.
+    fn flag_of_group(&self) -> Result<u8, String> {
+        let length = self.word(0)?;
         if length != 24 {
             return self.never("UCA061", &format!("with cblte-sj-param-length {length}"));
         }
-        if size < 24 {
+        if self.at[0].size < 24 {
             self.decide("UCA065", SHORT_GROUP)?;
         }
-        Ok(group)
+        Ok(self.caller.read(0, 2, 1)?[0])
     }
 
     fn illegal<T>(&self, why: &str) -> Result<T, String> {
@@ -442,13 +446,13 @@ impl Call<'_> {
     }
 
     fn split(&self) -> Result<Done, String> {
-        let mut group = self.group()?;
-        let (flag, length) = (group.0[2], usize::from(group.word(18)));
+        let flag = self.flag_of_group()?;
+        let length = self.word(18)?;
         if length > self.at[1].size {
             return self.never("UCA061", &format!("with cblte-sj-split-buf-len {length}, more than the {} bytes of split-buffer", self.at[1].size));
         }
-        let buffer = self.caller.read(1, length)?;
         let by_null = flag & 2 != 0;
+        let buffer = self.caller.read_text(1, 0, length, end_of_name(by_null))?;
         let mut name = self.text(&buffer, by_null)?;
         let separators = self.separators(&name, true);
         if !ON_WINDOWS && separators.iter().any(|i| name[*i] != b'/') {
@@ -477,36 +481,41 @@ impl Call<'_> {
             Some(i) => (i + 2, name.len() - i - 1),
             None => (name.len() + 1, 0),
         };
-        group.0[3] = flags;
+        // The fields of "On Exit": 3 to 17, and first-path-component-length at 22, of which a group of 23 bytes has one byte (UCA065).
+        let mut fields = vec![flags];
         let first = separators.first().map_or(path, |i| i + 1);
-        for (at, n) in [(4, 1), (6, path), (8, end_of_path + 1), (10, end - end_of_path), (12, extension.0), (14, extension.1), (16, name.len()), (22, first)] {
-            group.put(at, n);
+        for n in [1, path, end_of_path + 1, end - end_of_path, extension.0, extension.1, name.len()] {
+            fields.extend(word_of(n));
         }
-        let mut all = vec![Changed { which: 0, bytes: group.0 }];
+        let last = if self.at[0].size < 24 { vec![first as u8] } else { word_of(first).to_vec() };
+        let mut all = vec![Changed { which: 0, start: 3, bytes: fields }, Changed { which: 0, start: 22, bytes: last }];
         if flag & 1 != 0 {
             name = self.folded(name);
         }
         if is_quoted {
             name = filled(name, length, b' ');
         }
-        all.push(Changed { which: 1, bytes: name });
+        all.push(Changed { which: 1, start: 0, bytes: name });
         Ok(changed(all))
     }
 
-    /// A part of the name to join: `which` is the buffer, `at` the place of its offset and length in the group.
-    fn part(&self, group: &Group, which: usize, at: usize, what: &str) -> Result<Vec<u8>, String> {
-        let (offset, length) = (usize::from(group.word(at)), usize::from(group.word(at + 2)));
+    /// A part of the name to join: `which` is the buffer, `at` the place of its offset in the group, which is only read for a part
+    /// with a length. `end`: what ends it before that.
+    fn part(&self, which: usize, at: usize, length: usize, end: Option<End>, what: &str) -> Result<Vec<u8>, String> {
         if length == 0 {
             return Ok(Vec::new());
         }
+        let offset = self.word(at)?;
         let size = self.at[which].size;
         if offset == 0 || offset - 1 + length > size {
             return self.never("UCA061", &format!("with offset {offset} and length {length} of the {what}, whose buffer has {size} bytes"));
         }
-        let mut bytes = self.caller.read(which, offset - 1 + length)?.split_off(offset - 1);
-        let (by_null, is_exact) = (group.0[2] & 2 != 0, group.0[3] & 4 != 0);
-        if by_null || !is_exact {
-            let end = if by_null { 0 } else { b' ' };
+        let mut bytes = match end {
+            Some(end) => self.caller.read_text(which, offset - 1, length, end)?,
+            None => self.caller.read(which, offset - 1, length)?,
+        };
+        if let Some(end) = end {
+            let end = if end == End::Null { 0 } else { b' ' };
             bytes.truncate(bytes.iter().position(|b| *b == end).unwrap_or(length));
         }
         if bytes.contains(&0) || bytes.contains(&b'"') {
@@ -516,14 +525,21 @@ impl Call<'_> {
     }
 
     fn join(&self) -> Result<Done, String> {
-        let mut group = self.group()?;
-        let length = usize::from(group.word(20));
+        let flag = self.flag_of_group()?;
+        let length = self.word(20)?;
         if length > self.at[1].size {
             return self.never("UCA061", &format!("with cblte-sj-join-buf-len {length}, more than the {} bytes of join-buffer", self.at[1].size));
         }
-        let mut name = self.part(&group, 2, 4, "path")?;
-        let base = self.part(&group, 3, 8, "basename")?;
-        let extension = self.part(&group, 4, 12, "extension")?;
+        let (of_path, of_base, of_extension) = (self.word(6)?, self.word(10)?, self.word(14)?);
+        let by_null = flag & 2 != 0;
+        // flag2 "is ignored" with bit 1 of flag1 (HRCLRHCALL2S).
+        let end = match by_null {
+            true => Some(End::Null),
+            false => (self.caller.read(0, 3, 1)?[0] & 4 == 0).then_some(End::Space),
+        };
+        let mut name = self.part(2, 4, of_path, end, "path")?;
+        let base = self.part(3, 8, of_base, end, "basename")?;
+        let extension = self.part(4, 12, of_extension, end, "extension")?;
         if let [letter] = name[..] {
             if letter.is_ascii_alphabetic() {
                 if ON_WINDOWS {
@@ -551,12 +567,12 @@ impl Call<'_> {
         if name.len() > length {
             return Ok(number(1));
         }
-        if group.0[2] & 1 != 0 {
+        if flag & 1 != 0 {
             name = self.folded(name);
         }
-        group.put(16, name.len());
-        let fill = if group.0[2] & 2 != 0 { 0 } else { b' ' };
-        Ok(changed(vec![Changed { which: 0, bytes: group.0 }, Changed { which: 1, bytes: filled(name, length, fill) }]))
+        let total = word_of(name.len()).to_vec();
+        let fill = if by_null { 0 } else { b' ' };
+        Ok(changed(vec![Changed { which: 0, start: 16, bytes: total }, Changed { which: 1, start: 0, bytes: filled(name, length, fill) }]))
     }
 
     fn locate(&self) -> Result<Done, String> {
@@ -565,15 +581,16 @@ impl Call<'_> {
             return self.never("UCA061", &format!("with user-mode {mode}"));
         }
         let by_null = mode & 0x80 != 0;
-        let name = self.text(&self.caller.read(0, self.at[0].size)?, by_null)?;
-        let head = self.caller.read(2, 2)?;
+        let name = self.text(&self.caller.read_text(0, 0, self.at[0].size, end_of_name(by_null))?, by_null)?;
+        let head = self.caller.read(2, 0, 2)?;
         let length = usize::from(u16::from_be_bytes([head[0], head[1]]));
         if length + 2 > self.at[2].size {
             return self.never("UCA061", &format!("with buffer-len {length}, more than the {} bytes of buffer", self.at[2].size - 2));
         }
-        let given = self.byte(4)?;
-        let flag = |which: usize, n: u8| Changed { which, bytes: vec![n] };
         let next = mode & 3;
+        // path-flag tells only with user-mode 2 which path comes next.
+        let given = if next == 2 { self.byte(4)? } else { 0 };
+        let flag = |which: usize, n: u8| Changed { which, start: 0, bytes: vec![n] };
         if next == 2 && LOCATED.with_borrow(|l| l.as_ref().is_none_or(|(n, of)| *n != given || *of != name)) {
             return self.never("UCA061", &format!("with user-mode {mode} and path-flag {given}, which no call before it gave for this name"));
         }
@@ -611,9 +628,8 @@ impl Call<'_> {
         if next != 0 {
             LOCATED.set(Some((path_flag, name)));
         }
-        let mut buffer = head;
-        buffer.extend(filled(found, length, if by_null { 0 } else { b' ' }));
-        Ok(changed(vec![Changed { which: 2, bytes: buffer }, flag(3, if is_there { 3 } else { 0 }), flag(4, path_flag)]))
+        let buffer = filled(found, length, if by_null { 0 } else { b' ' });
+        Ok(changed(vec![Changed { which: 2, start: 2, bytes: buffer }, flag(3, if is_there { 3 } else { 0 }), flag(4, path_flag)]))
     }
 
     /// The names which "$DATA/a.dat" stands for, one for each path in the variable; the name itself without a variable. None if
@@ -645,23 +661,14 @@ impl Call<'_> {
     }
 }
 
-/// The group cblt-splitjoin-buf, whose numbers are COMP-X.
-struct Group(Vec<u8>);
+/// A number of the group of split and join, X(2) COMP-X.
+fn word_of(n: usize) -> [u8; 2] {
+    (n as u16).to_be_bytes()
+}
 
-impl Group {
-    fn word(&self, at: usize) -> u16 {
-        u16::from_be_bytes([self.0[at], self.0[at + 1]])
-    }
-
-    fn put(&mut self, at: usize, n: usize) {
-        let [high, low] = (n as u16).to_be_bytes();
-        // Of 23 bytes the last item has one (UCA065).
-        if self.0.len() == at + 1 {
-            self.0[at] = low;
-        } else {
-            (self.0[at], self.0[at + 1]) = (high, low);
-        }
-    }
+/// What ends the name of split and locate.
+fn end_of_name(by_null: bool) -> End {
+    if by_null { End::Null } else { End::Name }
 }
 
 fn filled(mut bytes: Vec<u8>, length: usize, with: u8) -> Vec<u8> {
@@ -694,16 +701,5 @@ mod tests {
     fn details_of_a_file() {
         let time = chrono::Local.with_ymd_and_hms(2026, 7, 5, 13, 4, 59).unwrap() + chrono::Duration::milliseconds(999);
         assert_eq!(details(0x0102_0304_0506, &time), [0, 0, 1, 2, 3, 4, 5, 6, 5, 7, 0x07, 0xEA, 13, 4, 59, 99]);
-    }
-
-    /// HRCLRHCALL4D: a number of the group is X(2) COMP-X; the last one of a group of 23 bytes has one (UCA065).
-    #[test]
-    fn numbers_of_the_group() {
-        let mut group = Group(vec![0; 24]);
-        group.put(22, 0x1234);
-        assert_eq!((group.word(22), &group.0[22..]), (0x1234, &[0x12, 0x34][..]));
-        let mut short = Group(vec![0; 23]);
-        short.put(22, 7);
-        assert_eq!(short.0[22], 7);
     }
 }

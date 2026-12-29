@@ -41,6 +41,7 @@ mod in_place;
 pub mod json;
 pub mod keyed;
 pub mod library;
+pub mod memory;
 pub mod markup;
 pub mod objects;
 mod moves;

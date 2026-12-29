@@ -983,6 +983,12 @@ fn arguments_of_library_routines_which_are_executed() {
     assert_eq!(of("CALL 'CBL_NOT' USING W BY VALUE 8.", 0), changed);
     assert_eq!([of("CALL X'F4' USING A W.", 0), of("CALL X'F4' USING A W.", 1)], [written, read]);
     assert_eq!([of("CALL X'F5' USING A W.", 0), of("CALL X'F5' USING A W.", 1)], [read, written]);
+    // MLM-136: with 128 for flags CBL_READ_FILE gives the size of the file in file-offset and does not look at byte-count
+    // (HRCLRHCALL3K). What flags in an item have is not known.
+    let reading = |flags: &str| [1, 2, 4].map(|a| of(&format!("CALL 'CBL_READ_FILE' USING W W A {flags} W."), a));
+    assert_eq!(reading("X'80'"), [written, Some((false, false)), written]);
+    assert_eq!(reading("X'00'"), [read, read, written]);
+    assert_eq!(reading("A"), [changed, read, written]);
     // Another routine, one which is refused, and a program of the user with the name (HRLHLHPDF804).
     assert_eq!(of("CALL 'PC_PRINT_FILE' USING W.", 0), None);
     assert_eq!(of("CALL 'CBL_TOUPPER' USING W.", 0), None);

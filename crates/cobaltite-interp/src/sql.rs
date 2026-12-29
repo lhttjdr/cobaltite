@@ -193,39 +193,38 @@ impl Machine<'_> {
         Ok(range.start + offset..range.start + offset + length)
     }
 
-    /// The integer in an argument of a routine of SQLLIB.
-    fn oracle_argument(&self, a: &Argument, what: &str) -> Result1<i128> {
+    /// The integer in an argument of a routine of SQLLIB, which was found at `range`.
+    fn oracle_argument(&self, a: &Argument, range: &Range<usize>, what: &str) -> Result1<i128> {
+        self.argument_bytes(range.clone(), &a.place.name).map_err(Problem::Text)?;
         let value = self.memory.during(STORAGE, || self.evaluate(&Expression::Item(a.place.clone())))?;
         value.to_integer().ok_or_else(|| Problem::Text(format!("{what} {} is not an integer", a.place.name)))
     }
 
     /// The handle in an argument of CALL "SQLROWIDGET", see [`sql::handle_in`].
-    fn oracle_handle(&self, a: &Argument, what: &str) -> Result1<u64> {
-        let range = self.range(&a.place)?;
-        self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
-        sql::handle_in(&a.place.kind, self.memory.during(STORAGE, || &self.memory[range]), what).map_err(Problem::Text)
+    fn oracle_handle(&self, a: &Argument, range: &Range<usize>, what: &str) -> Result1<u64> {
+        let bytes = self.argument_bytes(range.clone(), &a.place.name).map_err(Problem::Text)?;
+        sql::handle_in(&a.place.kind, &bytes, what).map_err(Problem::Text)
     }
 
     /// The runtime context of CALL "SQLROWIDGET", `None` for the default one: a null address, as
     /// NULL and OMITTED pass, or 0 BY VALUE (Pro*COBOL Programmer's Guide 10.2, 4-27); else an
     /// item of SQL-CONTEXT, see [`sql::context_in`].
-    fn oracle_context(&self, a: &Argument) -> Result1<Option<u64>> {
+    fn oracle_context(&self, a: &Argument, range: &Range<usize>) -> Result1<Option<u64>> {
         if matches!(a.passing, Passing::Omitted) {
             return Ok(None);
         }
-        let range = self.range(&a.place)?;
-        self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
-        let bytes = self.memory.during(STORAGE, || &self.memory[range]);
+        let bytes = self.argument_bytes(range.clone(), &a.place.name).map_err(Problem::Text)?;
         match a.passing {
-            Passing::Value(_) => sql::default_context_in(&a.place.kind, bytes).map(|()| None),
-            _ => sql::context_in(&a.place.kind, bytes).map(Some),
+            Passing::Value(_) => sql::default_context_in(&a.place.kind, &bytes).map(|()| None),
+            _ => sql::context_in(&a.place.kind, &bytes).map(Some),
         }
         .map_err(Problem::Text)
     }
 
-    /// Puts an integer into an argument of a routine of SQLLIB.
-    fn oracle_put(&mut self, a: &Argument, n: i128) -> Result1<()> {
-        let range = self.range(&a.place)?;
+    /// Puts an integer into an argument of a routine of SQLLIB, which was found at `range`.
+    fn oracle_put(&mut self, a: &Argument, range: &Range<usize>, n: i128) -> Result1<()> {
+        let range = range.clone();
+        self.defines(&range);
         let kind = a.place.kind.clone();
         self.give(&a.place.name, &kind, range, &cobaltite_description::Value::Number(Decimal::new(n, 0)))
     }
@@ -251,23 +250,24 @@ impl Machine<'_> {
         if args.len() != count {
             return Err(Problem::Text(format!("CALL \"{routine}\" needs {count} arguments, not {}", args.len())));
         }
+        // All are found before the routine reads or changes one, as those of every CALL: one of them can be a subscript of another.
+        let at = args.iter().map(|a| if matches!(a.passing, Passing::Omitted) { Ok(0..0) } else { self.range(&a.place) }).collect::<Result1<Vec<Range<usize>>>>()?;
         match routine.as_str() {
             // "A call to SQLADR stores the address of BUFFER in ADDRESS."
             "SQLADR" => {
-                let range = self.range(&args[0].place)?;
-                let address = self.address_at(range.start, &args[0].place.name)?;
-                self.oracle_put(args[1], address as i128)?;
+                let address = self.address_at(at[0].start, &args[0].place.name)?;
+                self.oracle_put(args[1], &at[1], address as i128)?;
             }
             // "VALUE-TYPE: a 2-byte integer variable that stores the datatype code of a
             // select-list column. TYPE-CODE: ... the datatype code of the select-list column
             // with the high-order bit cleared. NULL-STATUS: ... 1 means that the column allows
             // NULLs; 0 means that it does not."
             "SQLNUL" => {
-                let bits = (self.oracle_argument(args[0], "VALUE-TYPE")? & 0xFFFF) as u16;
+                let bits = (self.oracle_argument(args[0], &at[0], "VALUE-TYPE")? & 0xFFFF) as u16;
                 let status = i128::from(bits & 0x8000 != 0);
                 let code = i128::from(bits & 0x7FFF);
-                self.oracle_put(args[1], code)?;
-                self.oracle_put(args[2], status)?;
+                self.oracle_put(args[1], &at[1], code)?;
+                self.oracle_put(args[2], &at[2], status)?;
             }
             // "LENGTH: an integer variable that stores the length of a NUMBER value. The scale
             // and precision of the value are stored in the low and next-higher bytes,
@@ -275,7 +275,7 @@ impl Machine<'_> {
             // complement. For the datatypes of Table 11-4 on 11-15, whose scale is -127, SQLPRC
             // gives zero and SQLPR2 gives what the table has.
             "SQLPRC" | "SQLPR2" => {
-                let len = self.oracle_argument(args[0], "LENGTH")?;
+                let len = self.oracle_argument(args[0], &at[0], "LENGTH")?;
                 let precision = (len >> 8) & 0xFF;
                 let scale = i128::from((len & 0xFF) as u8 as i8);
                 let floating = scale == -127;
@@ -283,18 +283,18 @@ impl Machine<'_> {
                     ("SQLPRC", true) => (0, 0),
                     _ => (precision, scale),
                 };
-                self.oracle_put(args[1], p)?;
-                self.oracle_put(args[2], s)?;
+                self.oracle_put(args[1], &at[1], p)?;
+                self.oracle_put(args[2], &at[2], s)?;
             }
             // "SQLROWIDGET enables you to retrieve the ROWID of the last row inserted, updated, or
             // selected. SQLROWIDGET requires a context or NULL and a ROWID as its arguments"
             // (Pro*COBOL Programmer's Guide 10.2, 4-27).
             "SQLROWIDGET" => {
-                let context = self.oracle_context(args[0])?;
+                let context = self.oracle_context(args[0], &at[0])?;
                 if matches!(args[1].passing, Passing::Omitted) {
                     return Err(Problem::Text("CALL \"SQLROWIDGET\" needs a universal ROWID, not a null address (Pro*COBOL Programmer's Guide 10.2, 4-27)".into()));
                 }
-                let rowid = self.oracle_handle(args[1], "the universal ROWID")?;
+                let rowid = self.oracle_handle(args[1], &at[1], "the universal ROWID")?;
                 self.sql.rowid_get(context, rowid).map_err(Problem::Text)?;
             }
             // "MSG-TEXT ... The field in which to store the error message. (Oracle9i blank-pads
@@ -305,8 +305,8 @@ impl Machine<'_> {
                 return Err(Problem::Text(format!("CALL \"{routine}\" gives what is not known, as it comes from {why}")));
             }
             "SQLGLM" => {
-                let max = self.oracle_argument(args[1], "MAX-SIZE")?;
-                let size = self.range(&args[0].place)?.len();
+                let max = self.oracle_argument(args[1], &at[1], "MAX-SIZE")?;
+                let size = at[0].len();
                 let message = self.sql.last_message.clone().unwrap_or_default();
                 let limit = if max < 0 { 0 } else { usize::try_from(max).unwrap_or(usize::MAX).min(size).min(512) };
                 if !matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) {
@@ -317,21 +317,22 @@ impl Machine<'_> {
                     Some(d) => sql::message_start_in(&d, &message, self.sql.last_message_chars.as_ref(), limit).map_err(Problem::Text)?,
                     None => prefix_text(&message, limit).as_bytes().to_vec(),
                 };
-                let range = self.range(&args[0].place)?;
+                let range = at[0].clone();
+                self.defines(&range);
                 let kind = args[0].place.kind.clone();
                 cobaltite_description::given::give_text_bytes(&args[0].place.name, &kind, &mut self.memory[range], &bytes, &message).map_err(|w| match w {
                     Wrong::Text(t) => Problem::Text(t),
                     Wrong::Fault(f) => Problem::Fault(f),
                 })?;
-                self.oracle_put(args[2], bytes.len() as i128)?;
+                self.oracle_put(args[2], &at[2], bytes.len() as i128)?;
             }
             // "SQLSTM ... blank padded to the length of the buffer. STMLEN returns the actual
             // number of bytes in the returned statement text, not counting the blank padding.
             // However, STMLEN returns a zero if an error occurred. ... SQLFC ... the SQL
             // function code for the SQL command in the statement" (G 10.2, 8-16, 8-17).
             "SQLGLS" => {
-                let stmlen_in = self.oracle_argument(args[1], "STMLEN")?;
-                let size = self.range(&args[0].place)?.len();
+                let stmlen_in = self.oracle_argument(args[1], &at[1], "STMLEN")?;
+                let size = at[0].len();
                 let valid = matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) && stmlen_in >= 0 && (stmlen_in as usize) <= size;
                 if !matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) {
                     return Err(Problem::Text(format!("CALL \"SQLGLS\": {} is not PIC X", args[0].place.name)));
@@ -349,14 +350,15 @@ impl Machine<'_> {
                     }
                     _ => (Vec::new(), String::new(), 0),
                 };
-                let range = self.range(&args[0].place)?;
+                let range = at[0].clone();
+                self.defines(&range);
                 let kind = args[0].place.kind.clone();
                 cobaltite_description::given::give_text_bytes(&args[0].place.name, &kind, &mut self.memory[range], &bytes, &text).map_err(|w| match w {
                     Wrong::Text(t) => Problem::Text(t),
                     Wrong::Fault(f) => Problem::Fault(f),
                 })?;
-                self.oracle_put(args[1], bytes.len() as i128)?;
-                self.oracle_put(args[2], code as i128)?;
+                self.oracle_put(args[1], &at[1], bytes.len() as i128)?;
+                self.oracle_put(args[2], &at[2], code as i128)?;
             }
             _ => unreachable!("it is one of the routines"),
         }

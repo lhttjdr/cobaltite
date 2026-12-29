@@ -184,6 +184,7 @@ impl<'a> Machine<'a> {
     /// The same where the pointer `to` was found before.
     pub(crate) fn put_address_at(&mut self, to: &Place, range: Range<usize>, address: u64) -> Result1<()> {
         let Kind::Pointer(p) = &*to.kind else { unreachable!("it is a pointer") };
+        self.unknown.knows(range.clone());
         match p.put(&mut self.memory[range], address) {
             true => Ok(()),
             false => wrong(addresses::no_more_addresses(&to.name)),
@@ -232,7 +233,8 @@ impl<'a> Machine<'a> {
     /// Storage of so many bytes for ALLOCATE or GETMAIN, with zeros in it, and its address.
     /// `None` if there is no room for it.
     pub(crate) fn new_storage(&mut self, size: Decimal) -> Option<(Range<usize>, u64)> {
-        let (size, kept) = self.addresses.get_mut().room_for(size)?;
+        let room = self.addresses.get_mut().room_for(size)?;
+        let (size, kept) = (room.size, room.kept);
         // A program which LINK started only uses memory which goes with it.
         let lowest = self.cics.start();
         let free = self.addresses.get_mut().free.get_mut(&kept);
@@ -246,7 +248,7 @@ impl<'a> Machine<'a> {
         };
         let block = start..start + size;
         self.memory[block.clone()].fill(0);
-        Some((block.clone(), self.addresses.get_mut().allocated(block, kept)))
+        Some((block.clone(), self.addresses.get_mut().allocated(block, room)))
     }
 
     /// Gives back the storage of ALLOCATE or GETMAIN which is at that address, if there is
@@ -262,7 +264,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn free(&mut self, pointer: &Place) -> Result1<()> {
         let address = address_in(pointer, &self.memory[self.range(pointer)?]);
         let range = self.range(pointer)?;
-        if self.give_back(address).is_none() {
+        if !self.addresses.borrow().is_for_free(address) || self.give_back(address).is_none() {
             if self.rules().has_gnucobol_pointers() {
                 return Ok(());
             }

@@ -48,6 +48,11 @@ impl<'a> Call<'a> {
     pub(crate) fn address_of(&self, p: &Place) -> Option<&'a ir::Address> {
         self.addresses.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
     }
+
+    /// The same for a routine which gives nothing back.
+    pub(crate) fn without_returning(&self) -> Call<'a> {
+        Call { copies: self.copies.clone(), addresses: self.addresses.clone(), arguments: self.arguments, returning: None }
+    }
 }
 
 /// What the programs have to know of each other.
@@ -73,6 +78,8 @@ pub(crate) struct World<'a> {
     /// Some program uses the special register.
     pub uses_return_code: bool,
     pub sharing: Sharing,
+    /// [MF] A program of the run calls CBL_ALLOC_MEM.
+    pub allocates: bool,
     /// The CALLs with fewer arguments than parameters.
     pub missing: crate::missing::Missing,
     /// [MF] Some program uses Callback, entryCallback, the ExceptionManager or SortedCollection of
@@ -128,7 +135,7 @@ impl<'a> World<'a> {
     /// The errors have the index of the program which they are about.
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<(usize, Error)>> {
         let mut errors = Vec::new();
-        let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
+        let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), allocates: ir::library::can_allocate(all.iter().map(|(_, l)| *l)), ..World::default() };
         let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "CobolLibrary", "CobolByteFiles", "CobolWholeFiles", "Unspecified", "Factory", "Instance"]);
         names::JAVA_LANG.iter().chain(&names::IMPORTED).for_each(|n| classes.reserve(n));
         for (i, (p, lowered)) in all.iter().enumerate() {
@@ -150,7 +157,7 @@ impl<'a> World<'a> {
             let is_code = |p: &&Place| p.item.is_none() && p.name == "RETURN-CODE";
             out.uses_return_code |= crate::data::places(lowered).iter().any(is_code);
             // [MF] The status of a routine for byte-stream files goes to the system too (HRCLRHCALL18).
-            out.uses_return_code |= lowered.follows_statuses;
+            out.uses_return_code |= lowered.follows_statuses || out.allocates;
             // For GnuCOBOL RETURNING of a CALL can get the RETURN-CODE of the program.
             let gets_code = |b: &ir::Block| matches!(b.end, End::Call { returning: Some(Returning::Item(_)), .. });
             out.uses_return_code |= lowered.rules.passes_integers() && lowered.blocks.iter().any(gets_code);
@@ -410,6 +417,21 @@ impl<'a> World<'a> {
         }
     }
 
+    /// Whether this end is the CALL, by a literal, of a routine which Java executes: of the library of Micro Focus, of the unit tests or
+    /// of SQLLIB. Such a CALL has its looks in `looks_of_routine`, and none before the statement.
+    pub(crate) fn calls_routine(&self, program: usize, end: &End) -> bool {
+        let End::Call { program: Operand::Text(name), .. } = end else { return false };
+        crate::encoded::literal_name(self.all[program].1, name).is_ok_and(|name| self.is_routine(program, &name))
+    }
+
+    /// The same for the name which the literal gives: no program, entry point or class extension has it, as `call_program` looks for them.
+    fn is_routine(&self, program: usize, name: &str) -> bool {
+        let lowered = self.all[program].1;
+        let is_dynamic = !lowered.calls_statically;
+        let is_executed = libraries::executed(lowered.library, name).is_some() || cobaltite_runtime::unit_test::routine(name).is_some() || crate::sql::sqllib_named(lowered, name).is_some();
+        is_executed && self.lookup(program, name, is_dynamic) == Ok(None) && self.find_entry(name, is_dynamic) == Ok(None) && self.extension_named(name).is_none()
+    }
+
     /// The program which a name stands for, if one alone has it.
     fn find(&self, from: usize, name: &str, is_dynamic: bool) -> Option<usize> {
         self.lookup(from, name, is_dynamic).ok().flatten()
@@ -630,16 +652,22 @@ impl<'a> Translator<'a> {
             // NULL passes a null address too (`null_argument` of the IR).
             return self.no("CALL with OMITTED or NULL, which pass a null address");
         }
-        if let Some(name) = self.passes_on_omittable(arguments) {
-            return self.no(passed_on_text(&name));
-        }
-        self.check_copied(&call)?;
         let called = match program {
-            Operand::Text(called) => called,
-            Operand::Item(name) => return self.call_by_item(s, name, &call),
+            Operand::Text(called) => Some(self.name_of_literal(called, "CALL")?),
+            _ => None,
+        };
+        // A routine asks for its arguments itself (`looks_of_routine`), and none of them can be omitted.
+        if !called.as_ref().is_some_and(|name| self.world.is_routine(self.id, name)) {
+            if let Some(name) = self.passes_on_omittable(arguments) {
+                return self.no(passed_on_text(&name));
+            }
+            self.check_copied(&call)?;
+        }
+        let called = match (&called, program) {
+            (Some(called), _) => called,
+            (None, Operand::Item(name)) => return self.call_by_item(s, name, &call),
             _ => return unsupported(s),
         };
-        let called = &self.name_of_literal(called, "CALL")?;
         let found = match self.world.lookup(self.id, called, !self.ir.calls_statically) {
             Ok(found) => found,
             Err(text) => return Ok(self.ends_here(&text)),
@@ -663,7 +691,6 @@ impl<'a> Translator<'a> {
             }
             // [MF] A routine of the run-time library which is executed (`library.rs`).
             if let Some(e) = libraries::executed(self.ir.library, called) {
-                self.check_given(called, &call)?;
                 self.call_library(e, &call)?;
                 return Ok(self.phrase(body(s, "notOnException").as_ref()));
             }
@@ -679,7 +706,7 @@ impl<'a> Translator<'a> {
                     self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
                     return Ok(Reach::No);
                 }
-                self.sqllib(&routine, arguments)?;
+                self.sqllib(&routine, &call)?;
                 return Ok(self.phrase(body(s, "notOnException").as_ref()));
             }
             return self.not_given(called, s, &call);
@@ -736,7 +763,6 @@ impl<'a> Translator<'a> {
     /// Before a CALL of a name which no program has: the items which it gives are checked, as `check_known` of the
     /// interpreter does.
     fn check_given(&mut self, called: &str, call: &Call<'a>) -> Result<()> {
-        let has_sql = self.has_sql();
         // A copy BY CONTENT has the bytes of what it copies; one of a literal is known.
         let given: Vec<&Place> = call
             .arguments
@@ -748,21 +774,30 @@ impl<'a> Translator<'a> {
                 None => Some(&a.place),
             })
             .collect();
-        for place in given {
-            if self.tracks_unknown() {
-                for line in self.known_places(&[place], crate::looks::Form::Before)? {
-                    self.method.line(line);
-                }
-            }
-            let Some(item) = place.item.filter(|_| has_sql) else { continue };
-            // Only the items of a `Cobol.Area` can have bytes which are not known, as EXEC SQL marks those.
-            if self.is_viewed(item) {
-                self.look_at_marks(item, place)?;
-            } else if self.has_member_inside(item) {
-                return self.no(format!("CALL of {called}, which is not among the given programs, with {}, which has items which EXEC SQL can leave unknown", place.name));
+        given.into_iter().try_for_each(|place| self.known_argument(called, place))
+    }
+
+    /// Ends the run if a byte of this argument is not known.
+    pub(crate) fn known_argument(&mut self, called: &str, place: &Place) -> Result<()> {
+        if self.tracks_unknown() {
+            for line in self.known_places(&[place], crate::looks::Form::Before)? {
+                self.method.line(line);
             }
         }
-        Ok(())
+        let Some(item) = place.item.filter(|_| self.has_sql()) else { return Ok(()) };
+        // Only the items of a `Cobol.Area` can have bytes which are not known, as EXEC SQL marks those.
+        if self.is_viewed(item) {
+            return self.look_at_marks(item, place);
+        }
+        self.check_no_member_inside(called, place)
+    }
+
+    /// Refuses an argument which is no `Cobol.Area` and has one inside, which EXEC SQL can leave unknown.
+    pub(crate) fn check_no_member_inside(&self, called: &str, place: &Place) -> Result<()> {
+        match place.item.is_some_and(|item| self.has_member_inside(item)) {
+            true => self.no(format!("CALL of {called}, which is not among the given programs, with {}, which has items which EXEC SQL can leave unknown", place.name)),
+            false => Ok(()),
+        }
     }
 
     /// A CALL of a program which is not among those translated together does what it does in the
@@ -1377,12 +1412,14 @@ impl<'a> Translator<'a> {
             self.method.open(&format!("if (Boolean.TRUE.equals({}.calledDynamically))", self.world.classes[id]));
             self.check_not_running(id);
             self.start_anew(id);
+            self.memory_ends(id);
             if forgets {
                 self.method.line(format!("Cobol.Addresses.cancelled(\"{}\");", self.world.classes[id]));
             }
             self.method.close("");
         } else {
             self.start_anew(id);
+            self.memory_ends(id);
             if forgets {
                 self.method.line(format!("Cobol.Addresses.cancelled(\"{}\");", self.world.classes[id]));
             }
@@ -1916,7 +1953,7 @@ impl<'a> Translator<'a> {
                     if a.size < size {
                         bytes += &format!(".substring(0, {})", a.size);
                     }
-                    let keeps_all = a.item.is_some_and(|i| self.program.items[i].is_group()) || Format::of(a).is_some();
+                    let keeps_all = a.item.is_some_and(|i| self.program.items[i].is_group()) || Format::of(a).is_some() || matches!(&*a.kind, Kind::Pointer(_));
                     let code = self.put_bytes(a, &if keeps_all { bytes } else { format!("Cobol.strip({bytes})") })?;
                     self.method.line(code + ";");
                     None
@@ -2018,6 +2055,7 @@ impl<'a> Translator<'a> {
             self.method.line(code + ";");
         }
         if to.ir.is_initial {
+            self.memory_outlives(id);
             self.start_anew(id);
         }
         Ok(())
@@ -2125,6 +2163,37 @@ impl<'a> Translator<'a> {
         Ok(Some((on, cases.into_iter().map(|(label, code)| format!("case {label} -> {code};")).collect())))
     }
 
+    /// The program and those in it, and in these.
+    fn with_contained(&self, id: usize) -> Vec<usize> {
+        let mut out = vec![id];
+        let mut i = 0;
+        while let Some(&outer) = out.get(i) {
+            out.extend((0..self.world.parents.len()).filter(|&c| self.world.parents[c] == Some(outer)));
+            i += 1;
+        }
+        out
+    }
+
+    /// [MF] CANCEL: what the program and those in it have from CBL_ALLOC_MEM goes with them (HRCLRHCALL1B).
+    fn memory_ends(&mut self, id: usize) {
+        if self.world.allocates {
+            let owners: Vec<String> = self.with_contained(id).into_iter().map(|i| crate::encoded::quoted_text(&self.world.classes[i])).collect();
+            self.method.line(format!("Cobol.Addresses.ended({});", owners.join(", ")));
+        }
+    }
+
+    /// [MF] The end of an INITIAL program, whose memory is the point UCA077.
+    fn memory_outlives(&mut self, id: usize) {
+        if !self.world.allocates {
+            return;
+        }
+        for i in self.with_contained(id) {
+            let program = self.world.all[i].1;
+            let point = crate::library::decided("UCA077", &program.unspecified, &cobaltite_runtime::memory::of_initial(&program.name));
+            self.method.line(format!("Cobol.Addresses.outlives({}, {point});", crate::encoded::quoted_text(&self.world.classes[i])));
+        }
+    }
+
     /// The next call of a program starts with its data as they were at first.
     fn start_anew(&mut self, id: usize) {
         let object = self.object_of(id);
@@ -2216,7 +2285,7 @@ impl<'a> Translator<'a> {
 
     /// Ends the program here if a subscript of this place, the number of occurrences which its length depends on, or its reference
     /// modification is out of range now.
-    fn check_occurrence(&mut self, a: &Place) -> Result<()> {
+    pub(crate) fn check_occurrence(&mut self, a: &Place) -> Result<()> {
         let Some(cut) = &a.cut else {
             let held = self.held_place(a, true)?;
             if let (Some(part), None) = (&held.part, held.known_size()) {
@@ -2251,7 +2320,7 @@ impl<'a> Translator<'a> {
 
     /// [MF] The same for the item after RETURNING of a CALL or INVOKE: where subscripts which can be out of their own range lead to is looked
     /// at here, before the statement does anything, as run does (`held_subscripts`).
-    fn held_returning(&mut self, a: &Place) -> Result<Place> {
+    pub(crate) fn held_returning(&mut self, a: &Place) -> Result<Place> {
         let is_reached = a.item.is_some_and(|i| self.is_reached(i));
         let mut held = self.held_place(&Place { part: None, ..a.clone() }, is_reached)?;
         if let Some(last) = self.reached_indexes(&held)?.and_then(|all| all.last().cloned()) {
@@ -2705,7 +2774,7 @@ impl<'a> Translator<'a> {
         }
         // As for other texts, the spaces at the end are only for groups.
         let is_group = a.item.is_some_and(|i| self.program.items[i].is_group());
-        let keeps_all = size < a.size || is_group || Format::of(a).is_some();
+        let keeps_all = size < a.size || is_group || Format::of(a).is_some() || matches!(&*a.kind, Kind::Pointer(_));
         let code = if i.is_group() || p.is_area {
             if !p.is_area {
                 self.demands.push((id, p.item, false));

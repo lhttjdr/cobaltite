@@ -30,6 +30,8 @@
 | Java：IBM 大型机方言，读入较短的记录后 [`MOVE` 到记录区的一部分](#记录区的其余部分) | 其余部分当作已有定义 | 使用其余部分时运行停止，与 `run` 相同 | 只读取记录中有的内容，或填满整个记录区 |
 | IBM 大型机方言：在指针比较、`ADVANCING`、`LINAGE`、`JSON GENERATE`、`XML GENERATE` 中，或作为 `RELATIVE KEY`、`LINK` 与 `XCTL` 的程序名，使用[较短的记录留下的未定义数据项](#较短的记录留下的未定义数据项) | 用这些字节里原有的内容继续运行 | 运行在该处停止 | 先检查记录的长度 |
 | Java，且[输入描述](input/README.md)没有说明参数的全部内容：`GO TO … DEPENDING ON` 的数字或 `CALL` 的名称[在没有说明的部分中](#描述没有说明的数字和名称) | `GO TO` 继续执行下一条语句；`CALL` 停止，消息中没有可读的程序名 | 运行在该处停止，与 `run` 相同 | 在描述中给该数据项一个值，并重新翻译 |
+| `run`，且[输入描述](input/README.md)没有说明参数的全部内容：对该部分中[含有 `FILLER` 的组执行 `INITIALIZE`](#initialize-不改变的-filler)，然后使用整个组 | 用没有人给出的字节继续运行 | 运行在该处停止，与 Java 相同 | 在 `INITIALIZE` 之前向该组传送内容，或在描述中给出其余部分 |
+| `run`，且有这样的描述：对该部分中的指针执行 `SET`，或对其中的数据项执行 `ACCEPT`，然后使用它 | 运行停止，因为该数据项未知 | 运行继续，因为该数据项已有值 | 无需处理 |
 | Java：[类名会与翻译所用的 Java 类同名的程序](#java-的类名)，例如 `SHORT`、`INTEGER` 或 `LOCAL-DATE` | javac 拒绝这些类 | 类名带数字，如 `Short2` 或 `LocalDate2` | 启动带数字的类 |
 | Java：没有 `FILE STATUS` 和 `USE` 过程的[文件语句失败](files.md)，文件名在数据项中（`ASSIGN TO DYNAMIC`），而文件从未打开，或该项后来改变了 | 消息中没有文件名，`reading F () failed with the status 47`，或是上次 `OPEN` 时的文件名 | 消息中是该项当时的文件名，`reading F (f.dat) failed with the status 47`，与 `run` 相同 | 无需处理。重新翻译后消息才会改变 |
 | Java：[对数据项的一部分执行 `INITIALIZE`](#对数据项的一部分执行-initialize)，如 `INITIALIZE A(3:2)` | 翻译被拒绝 | 该部分变成空格，与 `run` 相同；数值项的一部分尚不支持 | 重新翻译 |
@@ -498,6 +500,40 @@ AB  EF
 ```
 
 Java 尚不支持数值项（如 `PIC 9(6)`）的一部分：翻译被拒绝，消息是 `not supported in Java: setting some of the digits of CODE-1`。
+
+## INITIALIZE 不改变的 FILLER
+
+**`INITIALIZE` 不向 `FILLER` 放入任何内容，所以输入描述没有说明的 `FILLER` 仍然未知。** 此后使用整个组会使运行停止（HRLHLHPDF90B）。组中有名称的数据项可以使用。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EMPTIED.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P.
+          05 K PIC X.
+          05 FILLER PIC XX.
+          05 N PIC 9.
+       PROCEDURE DIVISION USING P.
+           INITIALIZE P
+           DISPLAY N
+           IF P = SPACES DISPLAY 'EMPTY' END-IF
+           GOBACK.
+```
+
+使用上面程序 `CHOICE` 的描述，但不给出 `K` 的值，程序显示以下内容后停止：
+
+```text
+0
+```
+
+消息：
+
+```text
+P is used, but what is in it is not known, as it comes from the parameter P, of which the description of the input does not tell all
+```
+
+在 `INITIALIZE` 之前写 `MOVE SPACES TO P`，或在描述中给出 `rest = "spaces"`。
 
 ## Java 的类名
 

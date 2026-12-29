@@ -3,16 +3,20 @@
 //! (design/mf-library-byte-streams.md).
 
 use std::cell::RefCell;
+use std::ops::Range;
 use std::path::PathBuf;
 
-use cobaltite_rules::libraries::{executed, leads, Usage};
+use cobaltite_rules::libraries::{answered, executed, leads, Does, Executed, Usage};
 use cobaltite_rules::unspecified::{registry, Policy};
 use cobaltite_runtime::byte_files::{self, Caller, Located, Status};
 use cobaltite_runtime::library::{execute, At};
 use cobaltite_runtime::files::os_path_of;
+use cobaltite_runtime::memory::{self, Asked};
 use cobaltite_runtime::outside::os_name;
+use cobaltite_runtime::pointer::{no_more_addresses, Origin};
 use cobaltite_runtime::statements;
 use cobaltite_runtime::whole_files::FOLDER_NOT_UTF_8;
+use cobaltite_runtime::{Decimal, Kind};
 use serde::{Deserialize, Serialize};
 
 use crate::{bytes, bytes_mut, Ctx};
@@ -29,6 +33,12 @@ pub struct LibraryMeta {
     pub follows_status: bool,
     #[serde(default)]
     pub follows_arguments: Vec<bool>,
+    /// The name of the item after RETURNING, for CBL_FREE_MEM of the memory which it is in.
+    #[serde(default)]
+    pub returning: Option<String>,
+    /// CBL_ALLOC_MEM: the pointer is below level 01, which a level accepts (UCA074).
+    #[serde(default)]
+    pub below_01: bool,
 }
 
 /// A CALL by a literal which is refused before the run, if no answer of `[[calls]]` has the name.
@@ -83,6 +93,28 @@ pub unsafe extern "C" fn cbl_library_is(ctx: &mut Ctx, caller: u32, call: u32, n
     true
 }
 
+/// Whether a CALL in program `caller` of the name in an item, or of a literal which is given as one, is one of a routine which is
+/// executed, as `calls_routine` of the interpreter: no program and no entry point has the name, and it is a routine of the library
+/// which no answer of `[[calls]]` is before, of the unit tests, or of SQLLIB if the program is one of Pro*COBOL (`is_oracle`). Such
+/// a routine asks itself for the bytes which it reads. What is wrong with the name is told where the CALL looks for it.
+///
+/// # Safety
+///
+/// `name` has `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_calls_routine(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, is_oracle: bool) -> bool {
+    if ctx.undefined.check_known(name, len as usize, "").is_err() {
+        return false;
+    }
+    let from = &ctx.meta.programs[caller as usize];
+    let Some(name) = ctx.name_if_read(bytes(name, len), from.library) else { return false };
+    let is_routine = match executed(from.library, &name) {
+        Some(_) => !ctx.is_described(caller, &name),
+        None => answered(&name).is_some() && (cobaltite_runtime::unit_test::routine(&name).is_some() || is_oracle),
+    };
+    is_routine && ctx.is_no_program(caller, &name, is_dynamic)
+}
+
 /// Executes the routine after [`cbl_library_is`], with `count` arguments, as many as it has parameters. `status` is the item
 /// of RETURNING, or RETURN-CODE if `is_code`, or a null pointer: neither changes then.
 ///
@@ -108,12 +140,19 @@ pub unsafe extern "C" fn cbl_library_call(
     let program = &ctx.meta.programs[caller as usize];
     let e = executed(program.library, &name).expect("cbl_library_is came before");
     let arguments = std::slice::from_raw_parts(arguments, count as usize);
+    if e.does.is_memory() {
+        let item = (!status.is_null() && !is_code).then(|| status as usize..status as usize + status_len as usize);
+        let given = memory_call(ctx, call, e, arguments, item).unwrap_or_else(|text| ctx.fail(&text));
+        give_status(ctx, given, (status, status_len, status_kind, is_code));
+        return;
+    }
     let mut at = Vec::new();
     let mut names = Vec::new();
     let mut values = Ok(Vec::new());
     for (p, a) in e.parameters.iter().zip(arguments) {
         if p.usage == Usage::Length {
-            let value = statements::integer_of(ctx.kind(a.kind), bytes(a.ptr, a.size), ctx.text(a.name));
+            let read = ctx.undefined.argument_bytes(a.ptr, a.size as usize, ctx.text(a.name), ctx.policy());
+            let value = read.and_then(|bytes| statements::integer_of(ctx.kind(a.kind), &bytes, ctx.text(a.name)));
             values = values.and_then(|mut all: Vec<i128>| value.map(|n| { all.push(n); all }));
         } else {
             at.push(At { start: a.ptr as usize, size: a.size as usize, room: a.room as usize });
@@ -133,17 +172,14 @@ pub unsafe extern "C" fn cbl_library_call(
         return;
     }
     // SAFETY: only what is within the storage of the argument is read, which `execute` checks before.
-    let read = |which: usize, n: usize| {
-        ctx.undefined.check_known(at[which].start as *const u8, n, names[which])?;
-        Ok::<Vec<u8>, String>(bytes(at[which].start as *const u8, n as u64).to_vec())
-    };
+    let read = |which: usize, from: usize, n: usize| ctx.undefined.argument_bytes((at[which].start + from) as *const u8, n, names[which], ctx.policy());
     let encoding = ctx.meta.source_encoding.as_deref();
     let changed = values.and_then(|values| execute(e, &at, values.first().copied(), &read, &|| leads(encoding), ctx.policy()));
     let changed = match changed {
         Ok(changed) => changed,
         Err(text) => ctx.fail(&text),
     };
-    let (start, size) = (at[changed.which].start as *mut u8, changed.bytes.len() as u64);
+    let (start, size) = ((at[changed.which].start + changed.start) as *mut u8, changed.bytes.len() as u64);
     ctx.undefined.defines(start, size);
     bytes_mut(start, size).copy_from_slice(&changed.bytes);
     // The status, which is always 0 (HRCLRHCALL18).
@@ -154,6 +190,92 @@ pub unsafe extern "C" fn cbl_library_call(
     let kind = ctx.kind(status_kind).clone();
     if let Err(text) = statements::put_integer(&kind, bytes_mut(status, status_len), 0, if is_code { "RETURN-CODE" } else { "the item after RETURNING" }) {
         ctx.fail(&text);
+    }
+}
+
+/// CBL_ALLOC_MEM and CBL_FREE_MEM (design/mf-library-memory.md), as `call_memory` of the interpreter: the status. `status`: where the
+/// item after RETURNING is.
+unsafe fn memory_call(ctx: &mut Ctx, call: u32, e: &'static Executed, arguments: &[Argument], status: Option<Range<usize>>) -> Result<u16, String> {
+    let policy = ctx.policy().clone();
+    let pointer = &arguments[0];
+    let Kind::Pointer(kind) = ctx.kind(pointer.kind).clone() else { unreachable!("another one is refused") };
+    let name = ctx.text(pointer.name).to_string();
+    if e.does == Does::FreeMem {
+        let returning = ctx.meta.library[call as usize].returning.clone().unwrap_or_default();
+        let address = kind.get(&ctx.undefined.argument_bytes(pointer.ptr, pointer.size as usize, &name, &policy)?);
+        if memory::frees(e, address, &ctx.storage.addresses, status.map(|at| (at, returning.as_str())), &policy)? {
+            ctx.give_back(address);
+        }
+        return Ok(0);
+    }
+    let mut values = [memory::Value { number: 0, bytes: 0 }; 2];
+    for (value, a) in values.iter_mut().zip(&arguments[1..]) {
+        let bytes = ctx.undefined.argument_bytes(a.ptr, a.size as usize, ctx.text(a.name), &policy)?;
+        let number = statements::integer_of(ctx.kind(a.kind), &bytes, ctx.text(a.name))?;
+        *value = memory::Value { number, bytes: a.size as usize };
+    }
+    if ctx.meta.library[call as usize].below_01 {
+        registry().decide("UCA074", &policy).noted().map_err(|r| r.with(&cobaltite_rules::libraries::below_level_01(&name)))?;
+    }
+    let (status, given) = match memory::asked(e, values[0], values[1], ctx.storage.addresses.shared(), &policy)? {
+        Asked::Status(status) => (status, None),
+        Asked::Memory { size, is_shared, is_of_run } => match ctx.allocate(Decimal::new(size, 0)) {
+            None => (memory::NO_MEMORY, None),
+            Some((block, len, address)) => {
+                let owner = (!is_of_run).then(|| ctx.running());
+                ctx.storage.addresses.is_of(address, Origin::Routine, owner, is_shared);
+                (0, Some((block as usize..block as usize + len, address)))
+            }
+        },
+    };
+    let follows = ctx.meta.follows_not_known;
+    let item = pointer.ptr as usize..pointer.ptr as usize + pointer.size as usize;
+    match given {
+        Some((block, address)) => {
+            if let Some(why) = memory::not_known(e, false, follows, &policy)? {
+                ctx.undefined.not_known(block, &why);
+            }
+            ctx.undefined.defines(pointer.ptr, pointer.size);
+            if !kind.put(bytes_mut(pointer.ptr, pointer.size), address) {
+                return Err(no_more_addresses(&name));
+            }
+        }
+        // A pointer which was NULL is NULL, whether it is left or set to NULL.
+        None if ctx.undefined.check_known(pointer.ptr, item.len(), "").is_err() || kind.get(bytes(pointer.ptr, pointer.size)) == 0 => {}
+        None => {
+            if let Some(why) = memory::not_known(e, true, follows, &policy)? {
+                ctx.undefined.not_known(item, &why);
+            }
+        }
+    }
+    Ok(status)
+}
+
+/// Stores the status, as `to` tells: the item, its size and its kind, and whether it is RETURN-CODE.
+unsafe fn give_status(ctx: &mut Ctx, status: u16, to: (*mut u8, u64, u32, bool)) {
+    let (ptr, len, kind, is_code) = to;
+    if ptr.is_null() {
+        return;
+    }
+    ctx.undefined.defines(ptr, len);
+    let kind = ctx.kind(kind).clone();
+    let name = if is_code { "RETURN-CODE" } else { "the item after RETURNING" };
+    if let Err(text) = statements::put_integer(&kind, bytes_mut(ptr, len), i128::from(status), name) {
+        ctx.fail(&text);
+    }
+}
+
+impl Ctx {
+    /// Before the INITIAL program `id` is unloaded, as `memory_outlives` of the interpreter (UCA077).
+    pub(crate) fn memory_outlives(&mut self, id: usize) {
+        if !self.storage.addresses.owned_by(id).is_empty() {
+            let program = &self.meta.programs[id];
+            let refusal = memory::after_initial(&program.name, &program.unspecified);
+            self.storage.addresses.outlive(id, refusal.as_deref());
+        }
+        for i in (0..self.meta.programs.len()).filter(|&i| self.meta.programs[i].parent == Some(id as u32)).collect::<Vec<_>>() {
+            self.memory_outlives(i);
+        }
     }
 }
 
@@ -178,7 +300,7 @@ unsafe fn byte_file_done(ctx: &mut Ctx, call: u32, done: byte_files::Done, at: &
         }
     }
     for changed in &done.changed {
-        let (start, size) = (at[changed.which].start as *mut u8, changed.bytes.len() as u64);
+        let (start, size) = ((at[changed.which].start + changed.start) as *mut u8, changed.bytes.len() as u64);
         ctx.undefined.defines(start, size);
         bytes_mut(start, size).copy_from_slice(&changed.bytes);
     }
@@ -210,11 +332,15 @@ struct OfFiles<'a> {
 }
 
 impl Caller for OfFiles<'_> {
-    fn read(&self, which: usize, n: usize) -> Result<Vec<u8>, String> {
-        let start = self.at[which].start as *const u8;
-        self.ctx.borrow().undefined.check_known(start, n, &self.names[which])?;
+    fn read(&self, which: usize, from: usize, count: usize) -> Result<Vec<u8>, String> {
+        let start = (self.at[which].start + from) as *const u8;
         // SAFETY: `byte_files` reads no more of an argument than its item has.
-        Ok(unsafe { bytes(start, n as u64) }.to_vec())
+        unsafe { self.ctx.borrow().undefined.argument_bytes(start, count, &self.names[which], &self.policy) }
+    }
+
+    fn known(&self, which: usize, from: usize, most: usize) -> Vec<u8> {
+        // SAFETY: as above.
+        unsafe { self.ctx.borrow().undefined.known_argument_bytes((self.at[which].start + from) as *const u8, most) }
     }
 
     fn starts(&self, bytes: &[u8]) -> Vec<bool> {

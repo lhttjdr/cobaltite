@@ -29,10 +29,22 @@ pub enum Check<'a> {
     Defined(&'a Place),
     /// No byte of it is one whose value is not known ([`crate::unknown`]).
     Known(&'a Place),
+    /// As `Defined`: what a CALL gives to the program or routine. A routine which Cobaltite executes asks itself for the bytes which it
+    /// reads, so it is left out there ([`defined_for_routine`]; design/mf-library-memory.md).
+    Given(&'a Place),
 }
 
 /// The places which must not have undefined bytes, in their order.
 pub(crate) fn defined(all: Vec<Check<'_>>) -> Vec<&Place> {
+    let place = |c| match c {
+        Check::Defined(p) | Check::Given(p) => Some(p),
+        Check::Known(_) => None,
+    };
+    all.into_iter().filter_map(place).collect()
+}
+
+/// The same for the CALL of a routine which Cobaltite executes: without what it is given.
+pub(crate) fn defined_for_routine(all: Vec<Check<'_>>) -> Vec<&Place> {
     all.into_iter().filter_map(|c| if let Check::Defined(p) = c { Some(p) } else { None }).collect()
 }
 
@@ -69,7 +81,7 @@ impl<'a> List<'a> {
         self.both(out);
     }
 
-    /// The place gets something, its address is taken, or it is known only later which of its bytes are read.
+    /// Its address is taken, or it is known only later which of its bytes are read.
     fn named(&mut self, p: &'a Place) {
         self.found(p);
         self.0.push(Check::Known(p));
@@ -291,12 +303,12 @@ pub(crate) fn of_operation<'a>(operation: &'a Operation, program: Option<&'a Pro
         Operation::SetObject { to: _, from: _, class: _, returned: true } => {}
         Operation::SetObject { to, from, class: _, returned: false } => {
             l.each_used(from);
-            l.named(to);
+            l.found(to);
         }
-        Operation::SetClass { to, class: _ } => l.named(to),
+        Operation::SetClass { to, class: _ } => l.found(to),
         Operation::Point { to, at } => {
             l.address(at);
-            to.iter().for_each(|p| l.named(p));
+            to.iter().for_each(|p| l.found(p));
         }
         Operation::PointBy { pointer, by } => {
             l.used(pointer);
@@ -305,7 +317,7 @@ pub(crate) fn of_operation<'a>(operation: &'a Operation, program: Option<&'a Pro
         Operation::Allocate { size, first, pieces: _, to } => {
             l.number(size);
             first.iter().for_each(|o| l.value(o));
-            to.iter().for_each(|p| l.named(p));
+            to.iter().for_each(|p| l.found(p));
         }
         Operation::Free { pointer } => l.used(pointer),
         Operation::SortTable { table, stride: _, keys: _ } => l.used(table),
@@ -513,7 +525,7 @@ pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
         }
         End::StopSort { file: _, implied: false, next: _ } => l.sort_return(program),
         End::Call { program: name, arguments, returning: _, convention: _, then: _, otherwise: _ } => {
-            l.0.extend(crate::undefined::call_uses(program, end).into_iter().map(Check::Defined));
+            l.0.extend(crate::undefined::call_uses(program, end));
             l.told(name);
             let mut out = Vec::new();
             arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| inside(&a.place, &mut out));
@@ -527,7 +539,7 @@ pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
             l.0.extend(out.into_iter().map(Check::Known));
         }
         End::Invoke(i) => {
-            l.0.extend(crate::undefined::call_uses(program, end).into_iter().map(Check::Defined));
+            l.0.extend(crate::undefined::call_uses(program, end));
             let mut out = Vec::new();
             match &i.target {
                 Invoked::Object(p) => place(p, &mut out),
@@ -546,7 +558,7 @@ pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
             l.0.extend(out.into_iter().map(Check::Known));
         }
         End::Cics { command, then: _ } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
-            l.0.extend(crate::undefined::call_uses(program, end).into_iter().map(Check::Defined));
+            l.0.extend(crate::undefined::call_uses(program, end));
             // The name of the program and the lengths too.
             l.both(crate::undefined::command_uses(end));
         }

@@ -580,3 +580,111 @@ END PROGRAM U.
     }
     check_groups_by("ptr-global-passed", &[vec![source("CALL 'T' USING L DISPLAY L2", "MOVE 'WXYZ' TO A")]], &[], Dialect::MicroFocus);
 }
+
+/// Addresses of 4 bytes which come to an end, with a small space in the place of 4 GiB, and a heap without room.
+const ADDRESSES: &str = r#"
+import java.math.BigDecimal;
+
+public class AddressesProbe {
+    static long allocate(long size) {
+        return Cobol.Addresses.allocate(BigDecimal.valueOf(size));
+    }
+
+    static void is(long found, long expected, String what) {
+        if (found != expected) {
+            throw new AssertionError(what + ": " + found + ", not " + expected);
+        }
+    }
+
+    public static void main(String[] args) {
+        long first = 0x1_0000L;
+        Cobol.Addresses.limit = first + 3 * 48;
+        long[] given = {allocate(32), allocate(32), allocate(32)};
+        for (int i = 0; i < 3; i++) {
+            is(given[i], first + 48 * i, "a new one");
+        }
+        is(allocate(32), 0, "none is left");
+        Cobol.Addresses.release(given[1]);
+        Cobol.Addresses.release(given[0]);
+        is(allocate(32), given[1], "the one gone longest ago");
+        is(allocate(32), given[0], "the next");
+        for (int i = 0; i < 5000; i++) {
+            Cobol.Addresses.release(given[2]);
+            is(allocate(32), given[2], "in a loop");
+        }
+        for (int i : new int[] {2, 0, 1}) {
+            Cobol.Addresses.release(given[i]);
+        }
+        is(allocate(128), first, "joined");
+        is(allocate(1), 0, "none is left again");
+        // A class tells it when it is loaded, once; a new run keeps it.
+        Cobol.Addresses.pointers(4);
+        Cobol.Addresses.startAgain();
+        is(Cobol.Addresses.limit, 1L << 32, "the limit");
+        // The bytes which were asked for count (MLM-031).
+        long size = args.length > 0 && args[0].equals("full") ? 1 << 29 : 0;
+        if (size > 0) {
+            // -Xmx64m: the heap has no room (MLM-102).
+            is(allocate(size), 0, "no heap");
+            is(CobolLibrary.allocate(size, 4, 0, 4, "P", "-a", "-b", "-c", "-d")[0], 157, "status");
+        }
+        if (args.length > 0 && args[0].equals("copy")) {
+            // -Xmx512m: there is room for the characters, 2 bytes each, but not for a second copy of them (MLM-102).
+            is(CobolLibrary.allocate(150L << 20, 4, 0, 4, "P", "-a", "-b", "-c", "-d")[0], 0, "no copy");
+            Cobol.Addresses.startAgain();
+        }
+        is(allocate(16), first, "after it");
+        System.out.println("done");
+    }
+}
+"#;
+
+/// MLM-034, MLM-095 and MLM-096 of design/cases/mf-library-memory.tsv, as `addresses_are_given_again` and `free_addresses_are_joined` of
+/// cobaltite-runtime; MLM-102: status 157 "Unable to allocate memory" (prcblr of Server Express 2.0, HRCLRHCALL1B) where the heap
+/// has no room, and 0 where it has room for the memory only once.
+#[test]
+fn addresses_and_the_heap_come_to_an_end_hrclrhcall1b() {
+    let shown = common::probed("addresses", "AddressesProbe", ADDRESSES, &[], &[(&[], &[]), (&["-Xmx64m"], &["full"]), (&["-Xmx512m"], &["copy"])]);
+    assert_eq!(shown, ["done\n"; 3]);
+}
+
+/// MLM-077 and MLM-078: a program which Java code runs without its `main` has the memory of CBL_ALLOC_MEM at the next run too, until
+/// the storage of the run is new (HRCLRHCALL1B).
+#[test]
+fn memory_of_a_program_run_by_java_code_hrclrhcall1b() {
+    let source = program("KEEPS", "WORKING-STORAGE SECTION.\n01 P POINTER.\n01 K PIC 9 VALUE 0.\n01 RC PIC X(4) COMP-5.\nLINKAGE SECTION.\n01 A PIC X(8).",
+        "ADD 1 TO K\nIF K = 1 CALL 'CBL_ALLOC_MEM' USING P BY VALUE 8 0 RETURNING RC END-IF\nSET ADDRESS OF A TO P\nIF K = 1 MOVE 'abc' TO A END-IF\nDISPLAY K A(1:3)\nGOBACK.");
+    let classes = translated_together(&[source], Dialect::MicroFocus).unwrap();
+    let name = &classes[0].name;
+    let driver = format!(
+        "public class Driver {{ public static void main(String[] a) {{ {name} k = new {name}(); k.run(); k.run(); new {name}().run(); \
+         long next = Cobol.Addresses.allocate(java.math.BigDecimal.ONE); Cobol.Addresses.startAgain(); \
+         System.out.println(next > 0x10000L && Cobol.Addresses.allocate(java.math.BigDecimal.ONE) == 0x10000L); }} }}\n"
+    );
+    assert_eq!(common::probed("keeps", "Driver", &driver, &classes, &[(&[], &[])]), ["1abc\n2abc\n1abc\ntrue\n"]);
+}
+
+/// MLM-163: where the numbers BY VALUE of a routine can be in memory of CBL_ALLOC_MEM they are looked at before the CALL, so the variable of
+/// the loop around it is a field; without such memory in the run it stays a variable of the loop (design/calls.md; HRCLRHCALL53, HRCLRHCALL1B).
+/// In the first program, and in a second one which gets the numbers as its parameter.
+#[test]
+fn loop_around_a_routine_with_a_number_in_memory_hrclrhcall53_hrclrhcall1b() {
+    let table = "01 LNS.\n03 LN PIC X(4) COMP-5 OCCURS 3.";
+    let own = "01 P POINTER.\n01 I PIC 9(4) COMP-5.\n01 W PIC X(4) VALUE 'abcd'.";
+    let around = "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2\nCALL 'CBL_TOUPPER' USING W BY VALUE LN(I)\nDISPLAY W\nEND-PERFORM.\nGOBACK.";
+    let second = program("SECOND-ONE", &format!("WORKING-STORAGE SECTION.\n{own}\nLINKAGE SECTION.\n{table}"), around).replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING LNS.");
+    assert!(second.contains("USING LNS."), "{second}");
+    for (section, before, is_field) in [
+        ("LINKAGE SECTION.\n", "CALL 'CBL_ALLOC_MEM' USING P BY VALUE 12 0\nSET ADDRESS OF LNS TO P\n", true),
+        ("", "", false),
+    ] {
+        let data = format!("WORKING-STORAGE SECTION.\n{own}\n{section}{table}");
+        let fill = format!("{before}MOVE 2 TO LN(1) MOVE 4 TO LN(2)\n");
+        let alone = translated_together(&[program("LOOPS", &data, &format!("{fill}{around}"))], Dialect::MicroFocus).unwrap().remove(0).source;
+        let calls = program("CALLS", &data, &format!("{fill}CALL 'SECOND-ONE' USING LNS.\nGOBACK."));
+        let called = translated_together(&[calls, second.clone()], Dialect::MicroFocus).unwrap().remove(1).source;
+        for source in [alone, called] {
+            assert_eq!((source.contains("for (i = 1; "), source.contains("for (int i = 1; ")), (is_field, !is_field), "{source}");
+        }
+    }
+}

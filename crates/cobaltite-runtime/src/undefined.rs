@@ -192,6 +192,12 @@ impl Marks {
         }
     }
 
+    /// Where the first byte of `range` is, from its start, which has a mark, whatever a level says of it.
+    pub fn first(&self, range: &Range<usize>) -> Option<usize> {
+        let there = self.marks.iter().filter(|(r, _)| r.start < range.end && range.start < r.end);
+        there.map(|(r, _)| r.start.max(range.start) - range.start).min()
+    }
+
     /// The bytes of `name` are used: the message if some of them are undefined. For a mark of HOSTFD
     /// the point UFI040 (nothing filled since OPEN, HRCDRHCDIR8S) or UFI041 (the rest after a shorter record,
     /// HRLHLHPDFB02) is asked with `policy`, and for one of a RELATIVE KEY after a locked record UFI037 (HRLHLHPDFB03).

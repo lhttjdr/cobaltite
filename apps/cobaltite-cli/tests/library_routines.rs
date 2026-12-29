@@ -13,7 +13,7 @@ mod native;
 mod parallel;
 mod selection;
 
-use library::{cases, cobaltite, differs, folder, shown, warns, work, WARNING};
+use library::{cases, cobaltite, differs, folder, shown, warns, work, wrongly_left, WARNING};
 
 /// The rows of the table which a program can show, each with its page: PC_PRINT_FILE (HRCLRHCALL5R), PC_FIND_DRIVES
 /// (HRCLRHCALL5Q), the numbers (HRCLRHCALL6Q, HRCLRHCALL70, HRCLRHCALL73), ON EXCEPTION
@@ -27,7 +27,7 @@ use library::{cases, cobaltite, differs, folder, shown, warns, work, WARNING};
 fn library_cases() {
     let work = work("library-cases");
     let cases = cases();
-    assert!(cases.len() > 420, "{} cases", cases.len());
+    assert!(cases.len() > 530, "{} cases", cases.len());
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -44,6 +44,7 @@ fn library_cases() {
         if differs(case, case.told.as_ref(), &ran) || !warns(case.warned.as_ref(), &ran) {
             wrong.push(format!("run: {}", shown(&ran)));
         }
+        wrong.extend(wrongly_left(case, &here).map(|w| format!("run: {w}")));
         if let Ok(options) = options {
             let made = cobaltite("compile", case, &here).args(options).args(["-o", "program"]).output().unwrap();
             // The description of the input is not known when the program is compiled: the warning is there also for a CALL
@@ -74,6 +75,7 @@ fn library_cases() {
                 if differs(case, case.told.as_ref(), &ran) {
                     wrong.push(format!("compiled: {}", shown(&ran)));
                 }
+                wrong.extend(wrongly_left(case, &here).map(|w| format!("compiled: {w}")));
             }
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
@@ -217,7 +219,7 @@ fn examples_of_the_guide_on_library_routines() {
     let all = blocks("using/library-routines.md");
     assert_eq!(all, blocks("zh/using/library-routines.md"));
     assert_eq!(all, blocks("ja/using/library-routines.md"));
-    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty, bytes, shown_of_bytes, files, shown_of_files] = &all[..] else { panic!("{} blocks", all.len()) };
+    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty, held, shown_of_held, bytes, shown_of_bytes, files, shown_of_files, memory, shown_of_memory, below, told_of_below] = &all[..] else { panic!("{} blocks", all.len()) };
     let work = work("library-guide");
     let write = |name: &str, block: &str| fs::write(work.join(name), block.split_once('\n').unwrap().1).unwrap();
     write("PRINTIT.cbl", program);
@@ -259,6 +261,11 @@ fn examples_of_the_guide_on_library_routines() {
     assert!(!out.status.success() && out.stdout.is_empty() && String::from_utf8_lossy(&out.stderr).lines().any(|l| l == told_of_faulty), "{}", shown(&out));
     let out = run(&["--input", "no-texts.toml", "FAULTY.cbl"]);
     assert_eq!((String::from_utf8_lossy(&out.stdout).trim_end(), out.status.code()), ("start", Some(0)), "{}", shown(&out));
+    // The status goes to the occurrence of the time of the CALL (MLM-142; ANSI X3.23-1985 IV-18, HRCLRHCALL18), compiled too: below.
+    write("HELD.cbl", held);
+    let shown_of_held = shown_of_held.split_once('\n').unwrap().1;
+    let out = run(&["HELD.cbl"]);
+    assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), (shown_of_held.to_string(), Some(0)), "{}", shown(&out));
     // Byte-stream files (HRCLRHCALL3K, HRCLRHCALL7C): the status of a read over the end is UCA051, asked where it is looked at.
     write("BYTES.cbl", bytes);
     let shown_of_bytes = shown_of_bytes.split_once('\n').unwrap().1;
@@ -274,6 +281,18 @@ fn examples_of_the_guide_on_library_routines() {
     let out = run(&["--unspecified", "UCA057=unguaranteed", "FILES.cbl"]);
     let displayed = String::from_utf8_lossy(&out.stdout);
     assert!(displayed.starts_with(shown_of_files) && displayed.contains("14601") && shown(&out).contains("UCA057"), "{}", shown(&out));
+    // Memory (HRCLRHCALL1B, HRCLRHCALL27): the record is on storage which is gone; a pointer below level 01, in a branch which is not
+    // reached, is refused before the run (UCA074).
+    write("MEMORY.cbl", memory);
+    let shown_of_memory = shown_of_memory.split_once('\n').unwrap().1;
+    let out = run(&["MEMORY.cbl"]);
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stdout).replace('\r', "") == *shown_of_memory && shown(&out).contains("storage which is gone"), "{}", shown(&out));
+    write("BELOW.cbl", below);
+    let out = run(&["BELOW.cbl"]);
+    let told_of_below = told_of_below.trim();
+    assert!(!out.status.success() && out.stdout.is_empty() && String::from_utf8_lossy(&out.stderr).lines().any(|l| l.starts_with(told_of_below) && l.contains("UCA074")), "{}", shown(&out));
+    let out = run(&["--unspecified", "UCA074=unguaranteed", "BELOW.cbl"]);
+    assert_eq!((String::from_utf8_lossy(&out.stdout).trim_end(), out.status.code()), ("start", Some(0)), "{}", shown(&out));
     // Compiled, the description comes from COBALTITE_INPUT.
     match native::options() {
         Err(why) => eprintln!("Skipped: compiled programs: {why}."),
@@ -299,6 +318,7 @@ fn examples_of_the_guide_on_library_routines() {
                 (&["TEXTS.cbl"], Some("no-texts.toml"), "no routine\nabcdef\n"),
                 (&["TEXTS.cbl", "CBL_TOUPPER.cbl"], None, "own\nabcdef\n"),
                 (&["FAULTY.cbl"], Some("no-texts.toml"), "start\n"),
+                (&["HELD.cbl"], None, shown_of_held),
             ] {
                 let (_, out) = compiled(files, input);
                 assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), (displayed.to_string(), Some(0)), "{files:?}: {}", shown(&out));
@@ -309,6 +329,38 @@ fn examples_of_the_guide_on_library_routines() {
     fs::write(work.join("D.cbl"), "identification division.\nprogram-id. D.\ndata division.\nworking-storage section.\n01 d pic 9(6).\nprocedure division.\naccept d from date\ndisplay \"end\"\nstop run.\n").unwrap();
     assert_eq!(run(&["D.cbl"]).status.code(), Some(0));
     assert!(!run(&["--input", "in.toml", "D.cbl"]).status.success());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// MLM-075: a physical and a logical cancel free the memory alike, so `default_cancel_mode` is accepted and changes nothing
+/// (qdb1742951686781; HRCLRHCALL1B, "canceled (logically or physically)").
+#[test]
+fn cancel_frees_the_memory_with_each_cancel_mode_qdb1742951686781() {
+    let work = work("library-cancel-mode");
+    let cases = cases();
+    let case = cases.iter().find(|c| c.title.starts_with("mlm-066-0 ")).unwrap();
+    let here = folder(&work, case);
+    let is_compiled = match native::options() {
+        Err(why) => {
+            eprintln!("Skipped: compiled programs: {why}.");
+            false
+        }
+        Ok(options) => {
+            let made = cobaltite("compile", case, &here).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            true
+        }
+    };
+    for mode in 0..3 {
+        fs::write(here.join("cobconfig"), format!("set default_cancel_mode={mode}\n")).unwrap();
+        let ran = |mut c: Command| c.current_dir(&here).stdin(Stdio::null()).env("COBCONFIG", here.join("cobconfig")).output().unwrap();
+        let out = ran(cobaltite("run", case, &here));
+        assert!(!differs(case, case.told.as_ref(), &out), "run, {mode}: {}", shown(&out));
+        if is_compiled {
+            let out = ran(Command::new(here.join("program")));
+            assert!(!differs(case, case.told.as_ref(), &out), "compiled, {mode}: {}", shown(&out));
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -523,6 +575,93 @@ stop run.
     let found = all["diagnostics"].as_array().unwrap().iter().find(|d| d["text"].as_str().unwrap().contains("with 1 of the 2 parameters of its page")).unwrap_or_else(|| panic!("{all}"));
     assert!(found["severity"] != "info" && found["position"]["line"] == 9, "{all}");
     assert_ne!(code, Some(0), "{all}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// CBL_ALLOC_MEM and CBL_FREE_MEM (HRCLRHCALL1B, HRCLRHCALL27), MLM-088 to MLM-094 of design/cases/mf-library-memory.tsv: the graph has
+/// their pages and what they read and write. Check says nothing of a right CALL, also of ADDRESS OF a record of LINKAGE; it
+/// names each CALL which is refused before the run, and an address which only a copy gets (HRLHLHPDF804).
+#[test]
+fn graph_and_check_of_the_routines_for_memory() {
+    let work = work("library-memory-check");
+    let program = |data: &str, statements: &str| {
+        format!("identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 p pointer.\n01 n pic x(4) comp-5 value 64.\n01 f pic x(4) comp-5 value 0.\n01 rc pic x(4) comp-5.\n{data}linkage section.\n01 a pic x(64).\nprocedure division.\n{statements}\nif rc not = 0 display \"no\" end-if\nstop run.\n")
+    };
+    let right = program("", "call \"CBL_ALLOC_MEM\" using p by value n f returning rc\nset address of a to p\nmove \"x\" to a\ndisplay a\ncall \"CBL_FREE_MEM\" using by value p returning rc");
+    fs::create_dir_all(work.join("p/src")).unwrap();
+    fs::write(work.join("p/src/m.cbl"), &right).unwrap();
+    fs::write(work.join("p/cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let out = command(&work, &["analyze", "--compress", "none", "--project", "p", "-o", "out"]);
+    assert_eq!(out.status.code(), Some(0), "{}", shown(&out));
+    let lines = |file: &str| fs::read_to_string(work.join("out").join(file)).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect::<Vec<Value>>();
+    let graph = [lines("graph.ndjson"), lines("links.jsonl")].concat();
+    for (name, page, expected) in [
+        ("CBL_ALLOC_MEM", "HRCLRHCALL1B", &[("F", "read"), ("N", "read"), ("P", "write"), ("RC", "write")][..]),
+        ("CBL_FREE_MEM", "HRCLRHCALL27", &[("P", "read"), ("RC", "write")]),
+    ] {
+        let of = graph.iter().find(|v| v["id"] == format!("routine:{name}")).unwrap_or_else(|| panic!("{name}"));
+        assert_eq!((&of["properties"]["page"], &of["properties"]["executed"]), (&json!(page), &json!(true)), "{of}");
+        let call = graph.iter().find(|v| v["label"] == "CALLS" && v["end"]["id"] == format!("routine:{name}")).unwrap();
+        let of_call = graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == call["start"]["id"]);
+        let mut uses: Vec<(&str, &str)> = of_call.map(|v| (v["end"]["id"].as_str().unwrap().rsplit(['/', '.']).next().unwrap(), v["properties"]["access"].as_str().unwrap())).collect();
+        uses.sort();
+        assert_eq!(uses, expected, "{name}");
+    }
+    // MLM-091 to MLM-093: the memory is no item, so each statement which gives a record an address there tells `address` (the CALL
+    // too, for ADDRESS OF), and what is written by the name of a record reaches the reads by that name. That B is the same memory
+    // is told so at its SET.
+    let records = program("", "call \"CBL_ALLOC_MEM\" using p by value n f returning rc\nset address of a to p\nset address of b to p\nmove \"x\" to a\ndisplay b\ndisplay a\n\
+                               call \"CBL_ALLOC_MEM\" using address of a by value n f returning rc\ndisplay a")
+        .replace("01 a pic x(64).", "01 a pic x(64).\n01 b pic x(64).");
+    fs::write(work.join("p/src/m.cbl"), &records).unwrap();
+    let out = command(&work, &["analyze", "--compress", "none", "--project", "p", "-o", "records"]);
+    assert_eq!(out.status.code(), Some(0), "{}", shown(&out));
+    let graph: Vec<Value> = fs::read_to_string(work.join("records/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let number = |id: &Value| id.as_str().unwrap().rsplit('#').next().unwrap().parse::<usize>().unwrap();
+    let is_untold = |v: &&Value| v["properties"]["unknown"].as_array().is_some_and(|all| all.contains(&json!("address")));
+    let mut untold: Vec<usize> = graph.iter().filter(|v| v["labels"][0] == "Statement").filter(is_untold).map(|v| number(&v["id"])).collect();
+    untold.sort();
+    assert_eq!(untold, [2, 3, 7]);
+    let sets: Vec<&Value> = graph.iter().filter(|v| v["label"] == "DEFINES_INTO" && number(&v["start"]["id"]) == 4).map(|v| &v["end"]["id"]).collect();
+    let reads: Vec<usize> = graph.iter().filter(|v| v["label"] == "REACHES" && sets.contains(&&v["start"]["id"])).map(|v| number(&v["end"]["id"])).collect();
+    assert!(reads.contains(&6) && reads.contains(&8) && !reads.contains(&5), "{reads:?}");
+    let check = |source: &str, more: &[&str]| {
+        fs::write(work.join("m.cbl"), source).unwrap();
+        document(&work, &[&["check", "--json"][..], &MF, more, &["m.cbl"]].concat())
+    };
+    let texts = |all: &Value| all["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains("CBL_")).map(|d| (d["severity"].as_str().unwrap().to_string(), d["text"].as_str().unwrap().to_string())).collect::<Vec<_>>();
+    let register = program("", "call \"CBL_ALLOC_MEM\" using address of a by value n f returning rc\nmove \"x\" to a\ndisplay a");
+    for source in [&right, &register] {
+        let (all, code) = check(source, &[]);
+        assert_eq!((texts(&all).len(), told(&all, RULE).len(), code), (0, 0, Some(0)), "{all}");
+    }
+    let alloc = |pointer: &str, rest: &str| format!("call \"CBL_ALLOC_MEM\" using {pointer} {rest} returning rc");
+    let no_pointer = "is no POINTER with as many bytes as an address";
+    for (data, statement, text) in [
+        ("", alloc("p", "by value n"), "with 2 of the 3 parameters of its page"),
+        ("", alloc("p", "n f"), "with mem-size BY REFERENCE"),
+        ("", alloc("by value p", "n f"), "with mem-pointer BY VALUE"),
+        ("", "call \"CBL_FREE_MEM\" using p returning rc".to_string(), "with mem-pointer BY REFERENCE"),
+        ("01 x pic x(4) comp-5.\n", alloc("x", "by value n f"), no_pointer),
+        ("01 x.\n03 y pointer.\n", alloc("x", "by value n f"), no_pointer),
+        ("01 x procedure-pointer.\n", alloc("x", "by value n f"), no_pointer),
+        ("01 x pic 9(4).\n", alloc("p", "by value x f"), "with mem-size in an item which is no binary integer of 4 bytes"),
+        ("01 x.\n03 y pointer.\n", alloc("y", "by value n f"), "allocate into a pointer at level 01, then SET y TO it"),
+        ("01 w pic x.\n", "call \"CBL_FREE_MEM\" using by value p returning w".to_string(), "the status is one (HRCLRHCALL18)"),
+    ] {
+        let (all, code) = check(&program(data, &statement), &[]);
+        let found = texts(&all);
+        assert!(found.len() == 1 && found[0].0 != "info" && found[0].1.contains(text) && code != Some(0), "{statement}: {all}");
+    }
+    // The point UCA074 where it is accepted, and what only a copy gets.
+    let below = program("01 x.\n03 y pointer.\n", &alloc("y", "by value n f"));
+    let (all, code) = check(&below, &["--unspecified", "UCA074=unguaranteed"]);
+    assert_eq!((texts(&all).len(), code), (0, Some(0)), "{all}");
+    for pointer in ["by content p", "address of n"] {
+        let (all, code) = check(&program("", &alloc(pointer, "by value n f")), &[]);
+        let found = texts(&all);
+        assert!(found.len() == 1 && found[0].1.contains("what it gives is lost") && code == Some(0), "{pointer}: {all}");
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

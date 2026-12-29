@@ -231,6 +231,9 @@ impl Translator<'_> {
             let Some(code) = n.decoded(to.size, text, &to.name) else { return self.no(format!("{} as characters", to.name)) };
             return Ok(assigned(&target, &code));
         }
+        if matches!(&*to.kind, Kind::Pointer(_)) {
+            return Ok(assigned(&target, &format!("Cobol.pointerOf({text}, {})", self.ir.rules.has_little_pointers())));
+        }
         Ok(self.set_text(to, &target, text))
     }
 

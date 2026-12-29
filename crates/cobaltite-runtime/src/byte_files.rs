@@ -15,7 +15,7 @@ use std::rc::Rc;
 use cobaltite_rules::libraries::{Does, Executed, Usage};
 use cobaltite_rules::unspecified::{registry, Policy};
 
-use crate::library::{place, At, Changed};
+use crate::library::{place, text_up_to, At, Changed, End};
 use crate::one_path::{self, is_same, LOCK};
 use crate::record_locks::run_unit;
 use crate::run_lock::{self, RunLock, Taken, TRIES};
@@ -100,10 +100,18 @@ pub fn located(found: Result<Result<PathBuf, crate::files::Device>, crate::files
     }
 }
 
-/// What the interpreter and compiled programs give.
+/// What the interpreter and compiled programs give. A routine reads its arguments only by this, so that exactly the bytes which it
+/// asks for have to be known (design/mf-library-memory.md, "The bytes which a routine uses").
 pub trait Caller {
-    /// The first bytes of a parameter.
-    fn read(&self, which: usize, bytes: usize) -> Result<Vec<u8>, String>;
+    /// `count` bytes of a parameter from the place `from` on, which have to be known and not undefined. Of 0 nothing is asked.
+    fn read(&self, which: usize, from: usize, count: usize) -> Result<Vec<u8>, String>;
+    /// The bytes of a parameter from `from` on, at most so many, up to the first which is not known or undefined. This is no read:
+    /// what the routine uses of them it gets by [`Caller::read`].
+    fn known(&self, which: usize, from: usize, most: usize) -> Vec<u8>;
+    /// A text which starts at `from`, up to its end and with the byte which ends it, or its `most` bytes if none does.
+    fn read_text(&self, which: usize, from: usize, most: usize, end: End) -> Result<Vec<u8>, String> {
+        text_up_to(end, most, &|at, count| self.read(which, from + at, count), &|at, most| self.known(which, from + at, most), &|b| self.starts(b))
+    }
     /// Which of these bytes start a character, in the encoding of the source.
     fn starts(&self, bytes: &[u8]) -> Vec<bool>;
     /// Where the file of this name is, as OPEN finds it, with the description of the input before; `creating` as OPEN OUTPUT.
@@ -219,7 +227,7 @@ pub fn execute(e: &Executed, at: &[At], values: &[i128], caller: &dyn Caller) ->
         Does::ReadFile => call.read(),
         Does::WriteFile => call.write(),
         Does::CloseFile => call.close(),
-        Does::FlushFile => call.on_handle(NOT_OPEN_FOR_IT, |h| h.file.sync_data().map(|_| number(0))),
+        Does::FlushFile => call.on_handle(call.handle()?, NOT_OPEN_FOR_IT, |h| h.file.sync_data().map(|_| number(0))),
         does if does.is_whole_file() => crate::whole_files::execute(&call, values),
         _ => unreachable!("no routine for a file"),
     }
@@ -229,6 +237,15 @@ const NOT_OPEN_FOR_IT: u16 = WRONG_MODE;
 
 fn number(n: u16) -> Done {
     Done { changed: Vec::new(), untold_buffer: None, status: Status::Number(n) }
+}
+
+/// What CBL_READ_FILE and CBL_WRITE_FILE get in numbers.
+struct Numbers {
+    handle: u32,
+    offset: u64,
+    count: usize,
+    /// CBL_READ_FILE with flags 128: only the size of the file is asked for.
+    is_size: bool,
 }
 
 pub(crate) struct Call<'a> {
@@ -247,26 +264,25 @@ impl Call<'_> {
     }
 
     pub(crate) fn byte(&self, which: usize) -> Result<u8, String> {
-        Ok(self.caller.read(which, 1)?[0])
+        Ok(self.caller.read(which, 0, 1)?[0])
     }
 
     /// X(4) COMP-X or X(8) COMP-X.
     fn count(&self, which: usize, bytes: usize) -> Result<u64, String> {
-        Ok(self.caller.read(which, bytes)?.iter().fold(0, |n, b| n << 8 | u64::from(*b)))
+        Ok(self.caller.read(which, 0, bytes)?.iter().fold(0, |n, b| n << 8 | u64::from(*b)))
     }
 
     /// X(4) COMP-5.
     fn handle(&self) -> Result<u32, String> {
-        Ok(u32::from_ne_bytes(self.caller.read(0, 4)?.try_into().expect("it has four bytes")))
+        Ok(u32::from_ne_bytes(self.caller.read(0, 0, 4)?.try_into().expect("it has four bytes")))
     }
 
     pub(crate) fn system(&self, why: &io::Error) -> String {
         place(self.e, &format!("which the system ended with an error for which no status is told: {why}"))
     }
 
-    /// Does something with the file of the handle; `none` is the status if there is none.
-    fn on_handle(&self, none: u16, what: impl FnOnce(&mut Handle) -> io::Result<Done>) -> Result<Done, String> {
-        let number = self.handle()?;
+    /// Does something with the file of the handle `number`; `none` is the status if there is none.
+    fn on_handle(&self, number: u32, none: u16, what: impl FnOnce(&mut Handle) -> io::Result<Done>) -> Result<Done, String> {
         FILES.with_borrow_mut(|f| match f.open.iter_mut().find(|h| h.number == number && h.unit == run_unit()) {
             Some(h) => what(h).map_err(|e| self.system(&e)),
             None => Ok(self.failed(none)),
@@ -292,7 +308,7 @@ impl Call<'_> {
         if device != 0 {
             self.decide("UCA055", &format!("with device {device}"))?;
         }
-        let name = name_of(&self.caller.read(0, self.at[0].size)?, &|b| self.caller.starts(b));
+        let name = name_of(&self.caller.read_text(0, 0, self.at[0].size, End::Name)?, &|b| self.caller.starts(b));
         if name.is_empty() {
             return Ok(self.failed(NO_NAME));
         }
@@ -351,7 +367,7 @@ impl Call<'_> {
             f.open.push(Handle { number: f.last, unit: run_unit(), file, path, mode, lease });
             f.last
         });
-        Ok(Done { changed: vec![Changed { which: 4, bytes: handle.to_ne_bytes().to_vec() }], ..number(0) })
+        Ok(Done { changed: vec![Changed { which: 4, start: 0, bytes: handle.to_ne_bytes().to_vec() }], ..number(0) })
     }
 
     /// Keeps other runs from the file, as far as the deny modes tell; `own`: what other handles of this run have. None if another
@@ -402,34 +418,35 @@ impl Call<'_> {
         Ok(Some(lease))
     }
 
-    /// The offset, the count and the flags of CBL_READ_FILE or CBL_WRITE_FILE, and that these can be.
-    fn numbers(&self) -> Result<(u64, usize, u8), String> {
-        let (offset, count, flags) = (self.count(1, 8)?, self.count(2, 4)?, self.byte(3)?);
+    /// The numbers of CBL_READ_FILE or CBL_WRITE_FILE, each read once, and that these can be. With flags 128 CBL_READ_FILE uses
+    /// neither the offset, which only gets the size, nor the count (HRCLRHCALL3K).
+    fn numbers(&self) -> Result<Numbers, String> {
+        let (handle, flags) = (self.handle()?, self.byte(3)?);
         let is_size = self.e.does == Does::ReadFile && flags == 128;
+        let (offset, count) = if is_size { (0, 0) } else { (self.count(1, 8)?, self.count(2, 4)?) };
         if flags != 0 && !is_size {
             self.decide("UCA055", &format!("with flags {flags}"))?;
         }
         // "It is your responsibility to ensure that the buffer is large enough" (HRCLRHCALL3K).
-        if !is_size && count > self.at[4].size as u64 {
+        if count > self.at[4].size as u64 {
             self.decide("UCA055", &format!("with byte-count {count}, more than the {} bytes of buffer", self.at[4].size))?;
         }
-        let handle = self.handle()?;
         let is_large = FILES.with_borrow(|f| f.open.iter().find(|h| h.number == handle && h.unit == run_unit()).is_none_or(|h| h.mode.is_large));
-        if !is_size && offset > u64::from(u32::MAX) && !is_large {
+        if offset > u64::from(u32::MAX) && !is_large {
             self.decide("UCA055", &format!("with file-offset {offset}, for which 64 has to be added to access-mode"))?;
         }
-        Ok((offset, count as usize, flags))
+        Ok(Numbers { handle, offset, count: count as usize, is_size })
     }
 
     fn read(&self) -> Result<Done, String> {
-        let (offset, count, flags) = self.numbers()?;
-        self.on_handle(NOT_OPEN_FOR_IT, |h| {
+        let Numbers { handle, offset, count, is_size } = self.numbers()?;
+        self.on_handle(handle, NOT_OPEN_FOR_IT, |h| {
             if !h.mode.reads {
                 return Ok(self.failed(WRONG_MODE));
             }
             let size = h.file.metadata()?.len();
-            if flags == 128 {
-                let changed = vec![Changed { which: 1, bytes: size.to_be_bytes().to_vec() }];
+            if is_size {
+                let changed = vec![Changed { which: 1, start: 0, bytes: size.to_be_bytes().to_vec() }];
                 return Ok(Done { changed, untold_buffer: Some(UntoldBuffer { which: 4, code: "UCA052", place: place(self.e, SIZE_ONLY) }), status: Status::Number(0) });
             }
             if offset >= size {
@@ -439,13 +456,14 @@ impl Call<'_> {
             let mut bytes = Vec::new();
             (&mut h.file).take(count as u64).read_to_end(&mut bytes)?;
             let status = if bytes.len() < count { Status::Untold(place(self.e, OVER_THE_END)) } else { Status::Number(0) };
-            Ok(Done { changed: vec![Changed { which: 4, bytes }], untold_buffer: None, status })
+            Ok(Done { changed: vec![Changed { which: 4, start: 0, bytes }], untold_buffer: None, status })
         })
     }
 
     fn write(&self) -> Result<Done, String> {
-        let (offset, count, _) = self.numbers()?;
-        let bytes = self.caller.read(4, count)?;
+        let Numbers { handle, offset, count, .. } = self.numbers()?;
+        // Before the handle and the file are looked at: a buffer which is not known ends the run whatever these are.
+        let bytes = if count > 0 { self.caller.read(4, 0, count)? } else { Vec::new() };
         let gap = std::cell::Cell::new(false);
         let write = |h: &mut Handle, accepts_gap: bool| {
             if !h.mode.writes {
@@ -464,12 +482,12 @@ impl Call<'_> {
             h.file.write_all(&bytes)?;
             Ok(number(0))
         };
-        let done = self.on_handle(NOT_OPEN_FOR_IT, |h| write(h, false))?;
+        let done = self.on_handle(handle, NOT_OPEN_FOR_IT, |h| write(h, false))?;
         if !gap.get() {
             return Ok(done);
         }
         self.decide("UCA054", GAP)?;
-        self.on_handle(NOT_OPEN_FOR_IT, |h| write(h, true))
+        self.on_handle(handle, NOT_OPEN_FOR_IT, |h| write(h, true))
     }
 }
 
@@ -524,8 +542,12 @@ mod tests {
     }
 
     impl Caller for Given {
-        fn read(&self, which: usize, bytes: usize) -> Result<Vec<u8>, String> {
-            Ok(self.arguments[which][..bytes].to_vec())
+        fn read(&self, which: usize, from: usize, count: usize) -> Result<Vec<u8>, String> {
+            Ok(self.arguments[which][from..from + count].to_vec())
+        }
+
+        fn known(&self, which: usize, from: usize, most: usize) -> Vec<u8> {
+            self.arguments[which][from..from + most].to_vec()
         }
 
         fn starts(&self, bytes: &[u8]) -> Vec<bool> {
@@ -603,10 +625,10 @@ mod tests {
             assert_eq!(f.write(&h, offset, bytes), Ok(number(0)));
         }
         assert_eq!(f.has("a.dat"), b"HE--OWORLD");
-        assert_eq!(f.read(&h, 5, 5, 0, 8).unwrap(), Done { changed: vec![Changed { which: 4, bytes: b"WORLD".to_vec() }], ..number(0) });
+        assert_eq!(f.read(&h, 5, 5, 0, 8).unwrap(), Done { changed: vec![Changed { which: 4, start: 0, bytes: b"WORLD".to_vec() }], ..number(0) });
         assert_eq!(f.read(&h, 3, 0, 0, 8).unwrap().status, Status::Number(0));
         let size = f.read(&h, 9, 0, 128, 8).unwrap();
-        assert_eq!((size.changed, size.untold_buffer.is_some()), (vec![Changed { which: 1, bytes: 10u64.to_be_bytes().to_vec() }], true));
+        assert_eq!((size.changed, size.untold_buffer.is_some()), (vec![Changed { which: 1, start: 0, bytes: 10u64.to_be_bytes().to_vec() }], true));
         assert_eq!(f.call("CBL_FLUSH_FILE", &[&h]), Ok(number(0)));
         assert_eq!(f.write(&h, 3, b"").map(|d| d.status), Ok(Status::Number(0)));
         assert_eq!(f.write(&h, 6, b"").map(|d| d.status), Ok(Status::Number(0)));

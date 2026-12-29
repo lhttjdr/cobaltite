@@ -77,5 +77,5 @@ Refused without a point: literals which the page forbids, `UPON`, positions and 
 - `EXHIBIT CHANGED` compares as a relation condition of texts does. Under an alphabet with `ALSO`, a change between two characters of the same rank is not seen.
 - `EXHIBIT CHANGED` is not in Java yet, nor of an item whose length changes or of bits. `EXHIBIT` with `UPON`, a position or `ERASE` of `MS`, and `EXHIBIT` of the register `TALLY`, are not there yet.
 - A part of an item after `GOBACK` and `EXIT PROGRAM` needs the size of the system area.
-- `CBL_ALLOC_MEM` is not there, so the example HRLHLHEXAM04 does not run as it is written.
+- The example HRLHLHEXAM04 needs `CBL_ALLOC_MEM` ([mf-library-memory.md](mf-library-memory.md)) and the parts behind an item of LINKAGE ([mf-linkage-parts.md](mf-linkage-parts.md)).
 - Java does not have records of the `LINKAGE SECTION` which are not parameters and get an address.

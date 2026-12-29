@@ -26,6 +26,8 @@ What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL
 - **What is not told is a mark** on the bytes of the item, as for undefined bytes (`Marks::mark_point`), with the point and whether the status is a failure. A `RETURN-CODE` which goes from a called program to its caller takes the mark along (`Marks::pass`). In Java `RETURN-CODE` is a field: an area `codeMarks` beside it has the marks.
 - **The lock of other runs** is that of COBOL files, `.cobaltite-lock`, taken together by those which only read and deny no reading, else alone. `.cobaltite-bytes` beside it tells that the deny-mode of one which has it would let others in.
 
+Only the bytes which a routine reads in a call have to be known: [the accessor of all routines](mf-library-memory.md#the-bytes-which-a-routine-uses).
+
 ## Steps
 
 1. The name: end, quotation marks, then the mapping of file names, as for `OPEN`.

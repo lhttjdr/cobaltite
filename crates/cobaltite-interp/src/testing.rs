@@ -4,6 +4,7 @@
 //! GUID-D6AC86CD of Visual COBOL 11.0).
 
 use cobaltite_ir::{Argument, Expression, Passing, Position, Program, Returning};
+use cobaltite_runtime::library::{text_up_to, End};
 
 use crate::memory::STORAGE;
 use crate::{start, At, Coverage, Failure, Frame, Machine, Problem, Result1, World};
@@ -116,18 +117,21 @@ impl Machine<'_> {
             if !matches!(args[1].passing, Passing::Value(_)) {
                 return fail(routine.not_by_value());
             }
+            self.argument_bytes(self.range(&args[1].place)?, &args[1].place.name).map_err(Problem::Text)?;
             let length = self.memory.during(STORAGE, || self.evaluate(&Expression::Item(args[1].place.clone())))?.to_integer();
             let Some(length) = length.and_then(|n| usize::try_from(n).ok()) else { return fail(routine.not_a_length()) };
             if length > range.len() {
                 return fail(routine.too_long(length, range.len(), &args[0].place.name));
             }
-            self.memory.during(STORAGE, || self.memory[range.start..range.start + length].to_vec())
+            self.argument_bytes(range.start..range.start + length, &args[0].place.name).map_err(Problem::Text)?
         } else {
-            let bytes = self.memory.during(STORAGE, || &self.memory[range.clone()]);
-            let Some(end) = bytes.iter().position(|&b| b == 0) else {
+            let read = |from: usize, count: usize| self.argument_bytes(range.start + from..range.start + from + count, &args[0].place.name);
+            let known = |from: usize, most: usize| self.known_argument_bytes(range.start + from..range.start + from + most);
+            let mut bytes = text_up_to(End::Null, range.len(), &read, &known, &|b| vec![true; b.len()]).map_err(Problem::Text)?;
+            if bytes.pop() != Some(0) {
                 return fail(routine.no_null(&args[0].place.name));
-            };
-            bytes[..end].to_vec()
+            }
+            bytes
         };
         self.asserted.push(message);
         Ok(true)

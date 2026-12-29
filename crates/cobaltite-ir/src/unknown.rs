@@ -23,7 +23,7 @@
 //!
 //! Compiled programs follow them by the same rules in a run which [`can_arise`] tells: what a statement of SQL leaves
 //! unknown in the SQLCA and the ORACA, in the host variables of a block of PL/SQL, and in those which get a NULL with
-//! UNSAFE_NULL=YES.
+//! UNSAFE_NULL=YES; and memory of CBL_ALLOC_MEM of Micro Focus which nothing was put into (design/mf-library-memory.md).
 
 use cobaltite_runtime::calls::TextFunction;
 use cobaltite_runtime::sql::{AreasUse, SqlAction, SqlNumber};
@@ -80,7 +80,8 @@ pub fn can_arise(programs: &[Program]) -> bool {
     let uses = AreasUse::of(programs.iter().map(|p| &p.sql_area));
     let all = uses.whole || uses.passes;
     let looks = all || uses.count || uses.state || uses.warnings || uses.offset || uses.message || uses.oraca_text || uses.oraca_statistics;
-    programs.iter().any(|p| {
+    // [MF] Memory of CBL_ALLOC_MEM, before something is put into it (UCA072).
+    crate::library::can_allocate(programs.iter()) || programs.iter().any(|p| {
         // The SQLCODE is there in each SQLCA; the ORACA only where a statement of Pro*COBOL fills it.
         let has_area = p.sql_area.code.is_some() || p.sql_area.state.is_some() || p.sql_area.oraca.is_some();
         p.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| match o {

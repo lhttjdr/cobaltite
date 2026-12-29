@@ -1080,6 +1080,57 @@ fn the_guide_on_unknown_parameters() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The program EMPTIED of docs/using/other-results.md, in each way which takes the description (compiled programs do not take `rest = "unknown"`): INITIALIZE leaves FILLER as it was (HRLHLHPDF90B), so what the description
+/// of the input does not tell of it stays not known, and a use of the group stops the run. SET of a pointer and ACCEPT put a value into an item
+/// which was not known, so its use goes on (docs/using/input/README.md, "Parameters").
+#[test]
+fn the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b() {
+    let page = include_str!("../../../docs/using/other-results.md").replace('\r', "");
+    let blocks: Vec<&str> = page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
+    let at = blocks.iter().position(|b| b.contains("PROGRAM-ID. EMPTIED.")).unwrap();
+    let [program, shows, message] = blocks[at..at + 3] else { panic!("{blocks:?}") };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-filler-{}", std::process::id()));
+    let runtimes = Runtimes::default();
+    let program: String = program.lines().map(|l| format!("{}\n", l.trim_start())).collect::<String>().replace("PROGRAM-ID. EMPTIED.", "PROGRAM-ID. M.");
+    let filled = program.replace("INITIALIZE P\n", "MOVE SPACES TO P\nINITIALIZE P\n");
+    assert_ne!(filled, program);
+    let puts = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P.\n05 K PIC X(3).\n05 Q POINTER.\nPROCEDURE DIVISION USING P.\n\
+                SET Q TO NULL\nIF Q = NULL DISPLAY 'NULL' END-IF\nGOBACK.\n";
+    // Java takes no answers for ACCEPT from the description.
+    let accepts = &puts.replace("GOBACK.", "ACCEPT K\nDISPLAY K\nGOBACK.");
+    let unknown = "format = 1\n[[parameters]]\nname = \"P\"\nrest = \"unknown\"\n";
+    let spaces = unknown.replace("unknown", "spaces");
+    let answer = unknown.replace("format = 1\n", "format = 1\naccept = [\"abc\"]\n");
+    for (source, input_text, out, told) in [
+        (program.as_str(), unknown, shows, Some(message.trim())),
+        (&filled, unknown, shows, None),
+        (&program, &spaces, shows, None),
+        (puts, unknown, "NULL\n", None),
+        (accepts, &answer, "NULL\nabc\n", None),
+    ] {
+        let _ = fs::remove_dir_all(work.join("ways"));
+        let folders = WAYS.map(|w| work.join("ways").join(w));
+        folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        fs::write(work.join("ways/m.cbl"), source).unwrap();
+        let input = work.join("in.toml");
+        fs::write(&input, input_text).unwrap();
+        let mut all = vec![cobaltite("run", "IBM", &folders[0], None).arg("--input").arg(&input).output().unwrap()];
+        if input_text != answer {
+            all.push(in_java_with("IBM", &folders[2], &work, &runtimes, None, &[("COBALTITE_INPUT", &input)]).output);
+        }
+        if let (Ok(options), true) = (native::options(), input_text == spaces) {
+            let made = cobaltite("compile", "IBM", &folders[1], None).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).env("COBALTITE_INPUT", &input).stdin(Stdio::null()).output().unwrap());
+        }
+        for o in all {
+            let is_told = told.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t));
+            assert!(is_told && o.status.success() == told.is_none() && String::from_utf8_lossy(&o.stdout) == out, "{source}{input_text}{}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has (the last one: `java_names.rs`): an intermediate
 /// result with more than 30 digits (Enterprise COBOL 6.5 Programming Guide, pp. 837-840), a record which is too short for a file
 /// which is not open (cobc 3.2), and what Java had otherwise (HRLHLHPDF80D, GUID-FC6FFD2F, Language Reference of 6.4, pp. 75, 338, 429).

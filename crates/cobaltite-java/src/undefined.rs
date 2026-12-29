@@ -221,6 +221,8 @@ impl<'a> Translator<'a> {
     fn end_uses(&self, operations: &[&Operation], end: &End) -> Vec<Place> {
         match end {
             End::Leave { given: Some(area), .. } | End::Stop { given: Some(area) } => self.given_from(operations, end).map(|from| Place { name: area.name.clone(), ..from.clone() }).into_iter().collect(),
+            // [MF] A routine asks itself for the bytes which it reads (`CobolLibrary.Arguments`).
+            _ if self.world.calls_routine(self.id, end) => undefined::end_uses_of_routine(self.ir, end).into_iter().cloned().collect(),
             _ => undefined::end_uses(self.ir, end).into_iter().cloned().collect(),
         }
     }
@@ -293,8 +295,8 @@ impl<'a> Translator<'a> {
             for line in self.defined_places(&used, Form::Before)? {
                 self.method.line(line);
             }
-            // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
-            let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(self.ir, e)).collect();
+            // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`), a routine only those of what it puts.
+            let called: Vec<&Place> = ends.iter().filter(|e| !self.world.calls_routine(self.id, e)).flat_map(|e| undefined::call_forgotten(self.ir, e)).collect();
             let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || undefined::called(e).is_some());
             let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
             match forgotten.filter(|_| ends_known) {

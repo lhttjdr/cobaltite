@@ -79,6 +79,9 @@ pub enum Does {
     SplitName,
     JoinName,
     LocateFile,
+    /// Memory (design/mf-library-memory.md).
+    AllocMem,
+    FreeMem,
 }
 
 /// A parameter as its page has it.
@@ -88,6 +91,44 @@ pub struct Parameter {
     pub usage: Usage,
     /// How many bytes of it are used, if it is not the length which tells that.
     pub bytes: Option<u64>,
+    /// It is a pointer: with [`Usage::Length`] the address in it, BY VALUE.
+    pub is_pointer: bool,
+    /// Where the number of the bytes is which are used of it, if an argument has that.
+    pub count: Option<Count>,
+    pub address: AddressUse,
+}
+
+/// Where the number of the bytes of an argument is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Count {
+    /// The argument which has it, from 0; it can be the one which is counted.
+    pub argument: usize,
+    /// The place of the number in that argument, from 0.
+    pub from: usize,
+    /// Its size there; `None`: that item is the number, BY VALUE or of any integer type.
+    pub size: Option<usize>,
+    pub reach: Reach,
+}
+
+/// How far the bytes can go.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    /// Not behind the item: more is refused, or the item is the limit.
+    Item,
+    /// To the end of the storage which the item is in.
+    Storage,
+}
+
+/// What a routine does with the address of an argument, or with the one in it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AddressUse {
+    No,
+    /// The address of the argument itself is given out.
+    GivenOut,
+    /// The argument gets an address.
+    Given,
+    /// The address in it ends.
+    Ended,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,6 +149,10 @@ pub struct Given {
     pub size: Option<u64>,
     /// BY VALUE: whether it is an integer of a size which a length can have ([`is_length`]). `None` if not known.
     pub is_length: Option<bool>,
+    /// BY VALUE: whether it is a binary integer of 1 or 2 bytes, which the flags of CBL_ALLOC_MEM can be.
+    pub is_short: bool,
+    /// Whether it is a pointer to data which has as many bytes as an address. `None` if not known.
+    pub is_pointer: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,6 +172,7 @@ pub enum Fault {
     Passing,
     Length,
     Size,
+    Pointer,
 }
 
 const fn of_micro_focus(name: &'static str, page: &'static str) -> Routine {
@@ -134,17 +180,33 @@ const fn of_micro_focus(name: &'static str, page: &'static str) -> Routine {
 }
 
 const fn parameter(name: &'static str, usage: Usage) -> Parameter {
-    Parameter { name, usage, bytes: None }
+    Parameter { name, usage, bytes: None, is_pointer: false, count: None, address: AddressUse::No }
 }
 
 const fn of_bytes(name: &'static str, usage: Usage, bytes: u64) -> Parameter {
-    Parameter { name, usage, bytes: Some(bytes) }
+    Parameter { bytes: Some(bytes), ..parameter(name, usage) }
+}
+
+/// `length`, the argument from 0, tells how many bytes of it are used, also behind the item: "No size checking is done"
+/// (BKPPPPLIBRS092).
+const fn of_length(name: &'static str, usage: Usage, length: usize) -> Parameter {
+    Parameter { count: Some(Count { argument: length, from: 0, size: None, reach: Reach::Storage }), ..parameter(name, usage) }
+}
+
+/// The number is the whole item of that argument, and the bytes stay in the item.
+const fn of_number(name: &'static str, usage: Usage, argument: usize) -> Parameter {
+    Parameter { count: Some(Count { argument, from: 0, size: None, reach: Reach::Item }), ..parameter(name, usage) }
+}
+
+/// The number is in these bytes of that argument, and the bytes stay in the item.
+const fn counted(name: &'static str, usage: Usage, argument: usize, from: usize, size: usize) -> Parameter {
+    Parameter { count: Some(Count { argument, from, size: Some(size), reach: Reach::Item }), ..parameter(name, usage) }
 }
 
 const LENGTH: Parameter = parameter("length", Usage::Length);
-const OF_TEXT: &[Parameter] = &[parameter("string", Usage::Changed), LENGTH];
-const OF_LOGIC: &[Parameter] = &[parameter("source", Usage::Read), parameter("target", Usage::Changed), LENGTH];
-const OF_NOT: &[Parameter] = &[parameter("target", Usage::Changed), LENGTH];
+const OF_TEXT: &[Parameter] = &[of_length("string", Usage::Changed, 1), LENGTH];
+const OF_LOGIC: &[Parameter] = &[of_length("source", Usage::Read, 2), of_length("target", Usage::Changed, 2), LENGTH];
+const OF_NOT: &[Parameter] = &[of_length("target", Usage::Changed, 1), LENGTH];
 const OF_PACK: &[Parameter] = &[of_bytes("byte", Usage::Written, 1), of_bytes("array", Usage::Read, 8)];
 const OF_UNPACK: &[Parameter] = &[of_bytes("byte", Usage::Read, 1), of_bytes("array", Usage::Written, 8)];
 
@@ -166,9 +228,9 @@ const OF_OPEN: &[Parameter] = &[
 ];
 /// The offset gets the size of the file where flags is 128; the rest of the buffer stays behind the bytes which were read.
 const OF_READ: &[Parameter] =
-    &[HANDLE, of_bytes("file-offset", Usage::Changed, 8), of_bytes("byte-count", Usage::Read, 4), of_bytes("flags", Usage::Read, 1), parameter("buffer", Usage::Written)];
+    &[HANDLE, of_bytes("file-offset", Usage::Changed, 8), of_bytes("byte-count", Usage::Read, 4), of_bytes("flags", Usage::Read, 1), counted("buffer", Usage::Written, 2, 0, 4)];
 const OF_WRITE: &[Parameter] =
-    &[HANDLE, of_bytes("file-offset", Usage::Read, 8), of_bytes("byte-count", Usage::Read, 4), of_bytes("flags", Usage::Read, 1), parameter("buffer", Usage::Read)];
+    &[HANDLE, of_bytes("file-offset", Usage::Read, 8), of_bytes("byte-count", Usage::Read, 4), of_bytes("flags", Usage::Read, 1), counted("buffer", Usage::Read, 2, 0, 4)];
 const OF_HANDLE: &[Parameter] = &[HANDLE];
 
 const OF_CHECK: &[Parameter] = &[parameter("filename", Usage::Read), of_bytes("file-details", Usage::Written, 16)];
@@ -176,22 +238,23 @@ const OF_COPY: &[Parameter] = &[parameter("filename1", Usage::Read), parameter("
 const OF_DELETE: &[Parameter] = &[parameter("filename", Usage::Read)];
 const OF_RENAME: &[Parameter] = &[parameter("old-filename", Usage::Read), parameter("new-filename", Usage::Read)];
 const OF_DIR: &[Parameter] = &[parameter("pathname", Usage::Read)];
-const OF_READ_DIR: &[Parameter] = &[parameter("path-name", Usage::Written), of_bytes("path-name-length", Usage::Read, 1)];
-const OF_CURRENT_DIR: &[Parameter] = &[parameter("flags", Usage::Length), parameter("name-length", Usage::Length), parameter("directory-name", Usage::Written)];
+const OF_READ_DIR: &[Parameter] = &[counted("path-name", Usage::Written, 1, 0, 1), of_bytes("path-name-length", Usage::Read, 1)];
+const OF_CURRENT_DIR: &[Parameter] = &[parameter("flags", Usage::Length), parameter("name-length", Usage::Length), of_number("directory-name", Usage::Written, 1)];
 /// The group has 24 bytes; one of 23, as an older example declares it, is asked at the CALL (UCA065).
 const SPLIT_JOIN: Parameter = of_bytes("sj-param", Usage::Changed, 23);
-const OF_SPLIT: &[Parameter] = &[SPLIT_JOIN, parameter("split-buffer", Usage::Changed)];
+const OF_SPLIT: &[Parameter] = &[SPLIT_JOIN, counted("split-buffer", Usage::Changed, 0, 18, 2)];
 const OF_JOIN: &[Parameter] = &[
     SPLIT_JOIN,
-    parameter("join-buffer", Usage::Written),
-    parameter("path-buffer", Usage::Read),
-    parameter("basename-buffer", Usage::Read),
-    parameter("extension-buffer", Usage::Read),
+    counted("join-buffer", Usage::Written, 0, 20, 2),
+    counted("path-buffer", Usage::Read, 0, 6, 2),
+    counted("basename-buffer", Usage::Read, 0, 10, 2),
+    counted("extension-buffer", Usage::Read, 0, 14, 2),
 ];
 const OF_LOCATE: &[Parameter] = &[
     parameter("user-file-spec", Usage::Read),
     of_bytes("user-mode", Usage::Read, 1),
-    of_bytes("actual-file-spec", Usage::Changed, 3),
+    // Behind its own number, buffer-len.
+    Parameter { bytes: Some(3), ..counted("actual-file-spec", Usage::Changed, 2, 0, 2) },
     of_bytes("exist-flag", Usage::Written, 1),
     of_bytes("path-flag", Usage::Changed, 1),
 ];
@@ -200,7 +263,39 @@ const fn file(name: &'static str, page: &'static str, does: Does, parameters: &'
     Executed { routine: of_micro_focus(name, page), does, parameters, sets_return_code: true }
 }
 
-static EXECUTED: [Executed; 28] = [
+const OF_ALLOC: &[Parameter] = &[Parameter { is_pointer: true, address: AddressUse::Given, ..parameter("mem-pointer", Usage::Written) }, parameter("mem-size", Usage::Length), parameter("flags", Usage::Length)];
+const OF_FREE: &[Parameter] = &[Parameter { is_pointer: true, address: AddressUse::Ended, ..parameter("mem-pointer", Usage::Length) }];
+
+const fn memory(name: &'static str, page: &'static str, does: Does, parameters: &'static [Parameter]) -> Executed {
+    Executed { routine: of_micro_focus(name, page), does, parameters, sets_return_code: true }
+}
+
+const OF_SQLADR: &[Parameter] = &[Parameter { address: AddressUse::GivenOut, ..of_bytes("BUFFER", Usage::Read, 0) }, parameter("ADDRESS", Usage::Written)];
+const OF_SQLNUL: &[Parameter] = &[parameter("VALUE-TYPE", Usage::Read), parameter("TYPE-CODE", Usage::Written), parameter("NULL-STATUS", Usage::Written)];
+const OF_SQLPRC: &[Parameter] = &[parameter("LENGTH", Usage::Read), parameter("PRECISION", Usage::Written), parameter("SCALE", Usage::Written)];
+const OF_SQLGLM: &[Parameter] = &[of_number("MSG-TEXT", Usage::Written, 1), parameter("MAX-SIZE", Usage::Read), parameter("MSG-LENGTH", Usage::Written)];
+const OF_SQLGLS: &[Parameter] = &[of_number("SQLSTM", Usage::Written, 1), parameter("STMLEN", Usage::Changed), parameter("SQLFC", Usage::Written)];
+const OF_SQLROWIDGET: &[Parameter] = &[parameter("context", Usage::Read), parameter("ROWID", Usage::Read)];
+const OF_MESSAGE: &[Parameter] = &[of_number("message", Usage::Read, 1), LENGTH];
+const OF_MESSAGE_Z: &[Parameter] = &[parameter("message", Usage::Read)];
+
+/// The routines which Cobaltite answers and which are no part of the libraries above: SQLLIB of Pro*COBOL (Programmer's Guide 10.2,
+/// 11-10, 11-14, 11-15, 8-9, 8-16, 4-27) and those of the unit tests (GUID-4F11D926, GUID-7412461D, GUID-E42A30E9, GUID-655B7E7E).
+static ANSWERED: [(&str, &[Parameter]); 11] = [
+    ("SQLADR", OF_SQLADR),
+    ("SQLNUL", OF_SQLNUL),
+    ("SQLPRC", OF_SQLPRC),
+    ("SQLPR2", OF_SQLPRC),
+    ("SQLGLM", OF_SQLGLM),
+    ("SQLGLS", OF_SQLGLS),
+    ("SQLROWIDGET", OF_SQLROWIDGET),
+    ("MFU_ASSERT_FAIL", OF_MESSAGE),
+    ("MFUFMSG", OF_MESSAGE),
+    ("MFU_ASSERT_FAIL_Z", OF_MESSAGE_Z),
+    ("MFUFMSGZ", OF_MESSAGE_Z),
+];
+
+static EXECUTED: [Executed; 30] = [
     text("CBL_TOUPPER", "HRCLRHCALL53", Does::Upper),
     text("CBL_TOLOWER", "HRCLRHCALL52", Does::Lower),
     logic("CBL_AND", "HRCLRHCALL1E", Does::And),
@@ -232,6 +327,8 @@ static EXECUTED: [Executed; 28] = [
     file("CBL_SPLIT_FILENAME", "HRCLRHCALL4D", Does::SplitName, OF_SPLIT),
     file("CBL_JOIN_FILENAME", "HRCLRHCALL2S", Does::JoinName, OF_JOIN),
     file("CBL_LOCATE_FILE", "HRCLRHCALL2T", Does::LocateFile, OF_LOCATE),
+    memory("CBL_ALLOC_MEM", "HRCLRHCALL1B", Does::AllocMem, OF_ALLOC),
+    memory("CBL_FREE_MEM", "HRCLRHCALL27", Does::FreeMem, OF_FREE),
 ];
 
 impl Does {
@@ -255,6 +352,11 @@ impl Does {
     /// The routines for byte-stream files.
     pub fn is_byte_stream(self) -> bool {
         matches!(self, Does::CreateFile | Does::OpenFile | Does::ReadFile | Does::WriteFile | Does::CloseFile | Does::FlushFile)
+    }
+
+    /// Memory: `cobaltite_runtime::memory` executes them.
+    pub fn is_memory(self) -> bool {
+        matches!(self, Does::AllocMem | Does::FreeMem)
     }
 
     /// The page which has the routine as "not supported when CHARSET"EBCDIC" is in effect".
@@ -287,6 +389,13 @@ impl Executed {
                 (Passed::Omitted, _) => (Fault::Omitted, format!("CALL {name} with OMITTED for {what}, which its page does not make optional ({page})")),
                 (Passed::Reference, true) => (Fault::Passing, format!("CALL {name} with {what} BY REFERENCE, which its page has BY VALUE ({page})")),
                 (Passed::Value, false) => (Fault::Passing, format!("CALL {name} with {what} BY VALUE, which its page has BY REFERENCE ({page})")),
+                (Passed::Value | Passed::Reference, _) if p.is_pointer => {
+                    // "If pointers are expected by an API, then pointers must be provided" (utsc64 of Server Express 4.0 SP2).
+                    let text = format!("CALL {name} with {what} in an item which is no POINTER with as many bytes as an address: its page has a pointer ({page})");
+                    return (g.is_pointer == Some(false)).then_some((Fault::Pointer, text));
+                }
+                // The class library of the vendor passes the flags in one byte (persist.cbl of Personal COBOL 1.1).
+                (Passed::Value, true) if self.does == Does::AllocMem && what == "flags" && g.is_short => return None,
                 (Passed::Value, true) if g.is_length == Some(false) => {
                     let text = format!("CALL {name} with {what} in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5 ({page})");
                     (Fault::Length, text)
@@ -302,6 +411,14 @@ impl Executed {
         let bytes = p.bytes.unwrap_or_default();
         format!("CALL {} with an item for {} which is shorter than its {bytes} byte{} ({})", shown(self.routine.name), p.name, if bytes == 1 { "" } else { "s" }, self.routine.page)
     }
+}
+
+/// The place of the refusal UCA074, with the way out.
+pub fn below_level_01(pointer: &str) -> String {
+    format!(
+        "not supported: CALL \"CBL_ALLOC_MEM\" with {pointer}, which is below level 01: its page has \"Must be level 01\" for mem-pointer and does not tell what \
+         happens else (HRCLRHCALL1B); allocate into a pointer at level 01, then SET {pointer} TO it"
+    )
 }
 
 /// Whether a binary integer of `size` bytes can be a length: X(4) COMP-5, and X(8) COMP-5 "(64-bit native programs only)"
@@ -326,6 +443,28 @@ pub fn leads(encoding: Option<&str>) -> Option<Vec<u8>> {
     let is_one = |first: u8, second: u8| cobaltite_core::util::decode_strict_with(&[first, second], encoding).is_ok_and(|t| t.chars().count() == 1);
     let letters = || (b'A'..=b'Z').chain(b'a'..=b'z');
     Some((0x80..=0xFF).filter(|&first| letters().any(|second| is_one(first, second))).collect())
+}
+
+/// The parameters of a routine of SQLLIB or of the unit tests. The first are those of a program with Pro*COBOL only.
+pub fn answered(name: &str) -> Option<&'static [Parameter]> {
+    let name = name.trim_matches([' ', '\0']);
+    ANSWERED.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, p)| *p)
+}
+
+/// The parameters of a routine of either list, for a CALL whose name no program or entry point has. `None`: not known, as for a
+/// program, which is not the same as a routine that does nothing with an argument.
+pub fn parameters(library: Option<Library>, name: &str) -> Option<&'static [Parameter]> {
+    executed(library, name).map(|e| e.parameters).or_else(|| answered(name))
+}
+
+/// Whether the routine gives out the address of this argument, from 0, as SQLADR does. `None`: not known.
+pub fn gives_address(library: Option<Library>, name: &str, argument: usize) -> Option<bool> {
+    Some(parameters(library, name)?.get(argument)?.address == AddressUse::GivenOut)
+}
+
+/// The number, if the routine uses as many bytes of this argument, from 0, as it tells, also behind the item. `None`: not known.
+pub fn reaches_behind(library: Option<Library>, name: &str, argument: usize) -> Option<Option<Count>> {
+    Some(parameters(library, name)?.get(argument)?.count.filter(|c| c.reach == Reach::Storage))
 }
 
 /// All which Cobaltite executes.
@@ -585,7 +724,7 @@ mod tests {
             assert!(routine(MF, name).is_none(), "{name}");
             assert_eq!(executed(MF, &format!("{} ", name.to_lowercase())), Some(e));
             // Only for Micro Focus: GnuCOBOL has most of them too, and Cobaltite not its.
-            let is_of_both = !matches!(name, "CBL_READ_DIR" | "CBL_SPLIT_FILENAME" | "CBL_JOIN_FILENAME" | "CBL_LOCATE_FILE");
+            let is_of_both = !matches!(name, "CBL_READ_DIR" | "CBL_SPLIT_FILENAME" | "CBL_JOIN_FILENAME" | "CBL_LOCATE_FILE" | "CBL_ALLOC_MEM" | "CBL_FREE_MEM");
             assert!(executed(GC, name).is_none() && routine(GC, name).is_some() == is_of_both, "{name}");
             assert!(refused(MF, name, "CALL", false, Way::Run).is_none() && warned(MF, name, "CALL", false).is_none(), "{name}");
             let set = refused(MF, name, "SET ... TO ENTRY", false, Way::Run).unwrap();
@@ -594,6 +733,34 @@ mod tests {
         // On no list of Micro Focus (HRCLRHCALL0E).
         for name in ["CBL_NOR", "CBL_NIMP"] {
             assert!(executed(MF, name).is_none() && routine(MF, name).is_none(), "{name}");
+        }
+    }
+
+    /// What is known of an argument without a run (design/mf-library-memory.md): HRCLRHCALL53, HRCLRHCALL57, HRCLRHCALL4D,
+    /// HRCLRHCALL1B, HRCLRHCALL27; Pro*COBOL Programmer's Guide 10.2, 11-10, 8-9. A routine of neither list is not known.
+    #[test]
+    fn numbers_and_addresses_of_arguments() {
+        let behind = |name, argument| reaches_behind(MF, name, argument).map(|c| c.map(|c| (c.argument, c.size)));
+        for (name, number) in [("CBL_TOUPPER", 1), ("CBL_TOLOWER", 1), ("CBL_NOT", 1), ("CBL_AND", 2), ("CBL_OR", 2), ("CBL_XOR", 2), ("CBL_EQ", 2), ("CBL_IMP", 2)] {
+            for argument in 0..number {
+                assert_eq!(behind(name, argument), Some(Some((number, None))), "{name}");
+            }
+            assert_eq!(behind(name, number), Some(None), "{name}");
+        }
+        assert_eq!((behind("CBL_WRITE_FILE", 4), behind("X\"F4\"", 1), behind("MFUFMSG", 0), behind("sqlglm ", 0)), (Some(None), Some(None), Some(None), Some(None)));
+        assert_eq!((behind("MYPROG", 0), behind("CBL_AND", 3), behind("MQPUT", 5), reaches_behind(GC, "CBL_AND", 0)), (None, None, None, None));
+        let gives = |name, argument| gives_address(MF, name, argument);
+        assert_eq!((gives("SQLADR", 0), gives("SQLADR", 1), gives("CBL_ALLOC_MEM", 0), gives("CBL_FREE_MEM", 0)), (Some(true), Some(false), Some(false), Some(false)));
+        assert_eq!((gives("MYPROG", 0), gives("CBLTDLI", 1)), (None, None));
+        let address = |name: &str| parameters(MF, name).unwrap()[0].address;
+        assert_eq!((address("SQLADR"), address("CBL_ALLOC_MEM"), address("CBL_FREE_MEM"), address("CBL_NOT")), (AddressUse::GivenOut, AddressUse::Given, AddressUse::Ended, AddressUse::No));
+        // The number of each is in an argument which is there, and one BY VALUE is a whole item.
+        for (name, all) in EXECUTED.iter().map(|e| (e.routine.name, e.parameters)).chain(ANSWERED) {
+            for c in all.iter().filter_map(|p| p.count) {
+                let of = &all[c.argument];
+                assert!(of.usage != Usage::Written && (of.usage != Usage::Length || c.size.is_none()), "{name}");
+                assert!(of.bytes.zip(c.size).is_none_or(|(bytes, size)| c.from + size <= bytes as usize), "{name}");
+            }
         }
     }
 
@@ -608,7 +775,7 @@ mod tests {
     /// HRCLRHCALL1E, HRCLRHCALL53 and HRCLRHCALL74: number, passing and length of the parameters.
     #[test]
     fn faults_of_a_call() {
-        let by = |passed, size, is_length| Given { passed, size, is_length };
+        let by = |passed, size, is_length| Given { passed, size, is_length, is_short: false, is_pointer: None };
         let (item, length) = (by(Passed::Reference, Some(3), None), by(Passed::Value, Some(4), Some(true)));
         let fault = |name: &str, given: &[Given]| executed(MF, name).unwrap().fault(given).map(|(f, _)| f);
         assert_eq!(fault("CBL_AND", &[item, item, length]), None);

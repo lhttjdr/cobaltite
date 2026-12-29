@@ -121,7 +121,7 @@ writes LLVM IR as text. What the generated code does itself:
   `cobaltite_runtime::pointer::Addresses`, which the interpreter uses as well.
   - A record of a program (`ProgramMeta::records`, from `cbl_memories`), an `EXTERNAL` record,
     what the first program is called with, or what `ALLOCATE` gave gets one when it is first
-    asked for (`cbl_address_of`), and it is never given twice.
+    asked for (`cbl_address_of`). One of storage which is gone is given again only when no unused one is left.
   - A record which is where a pointer says is found with `cbl_based`, which also tells how many
     bytes there are, for the same check as of a parameter.
   - Storage which is gone loses its addresses: what a call has of its own, as `cbl_came_back`

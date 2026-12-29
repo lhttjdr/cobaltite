@@ -17,6 +17,8 @@ What `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FIL
 - **flag1:** bit 0 capitals, bit 1 ended by `x"00"`. **flag2:** bit 0 wildcard in basename or extension, bit 1 in the path, bit 2 significant spaces.
 - **The status** of the routines of files and folders is a file status as a number, with the three states of [the byte streams](mf-library-byte-streams.md#data-and-states). Split, join, locate and `CBL_GET_CURRENT_DIR` have small numbers of their own.
 
+Only the bytes which a routine reads in a call have to be known: [the accessor of all routines](mf-library-memory.md#the-bytes-which-a-routine-uses).
+
 ## Decisions
 
 - **A missing file is 14605**, 9/013, in check, copy, delete and rename (HRCLRHCALL7J shows it for delete and has one rule for all).

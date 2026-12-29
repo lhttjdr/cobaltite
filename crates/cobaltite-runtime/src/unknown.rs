@@ -60,6 +60,11 @@ impl Unknown {
         out
     }
 
+    /// Where the first byte of `range` is, from its start, which is not known.
+    pub fn first(&self, range: &Range<usize>) -> Option<usize> {
+        self.within(range).first().map(|(r, _)| r.start)
+    }
+
     /// The bytes of `name` are used: the message if some of them are not known.
     pub fn check(&self, range: Range<usize>, name: &str) -> Result<(), String> {
         match self.within(&range).first() {

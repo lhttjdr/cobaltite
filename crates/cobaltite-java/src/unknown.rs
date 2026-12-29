@@ -1,6 +1,6 @@
 //! Bytes whose value is not known, by the rules of `cobaltite_ir::unknown` and
 //! `cobaltite_interp::unknown`: the parts of the parameters of the first program which the
-//! description of the input does not tell. They are characters of `Cobol.unknownChar` in the
+//! description of the input does not tell, and memory of CBL_ALLOC_MEM which nothing was put into. They are characters of `Cobol.unknownChar` in the
 //! strings of Java, so they move with the characters, and the operations which use them check
 //! where the interpreter checks, in the order in which it does.
 //!
@@ -64,21 +64,35 @@ fn is_text(p: &Place) -> bool {
 }
 
 impl<'a> Translator<'a> {
-    /// Whether bytes of parameters can be not known: the first program has parameters, which the
-    /// description of the input can leave without a value or only tell in part.
+    /// Whether bytes can be not known: the first program has parameters, which the
+    /// description of the input can leave without a value or only tell in part; or a program of the run calls
+    /// CBL_ALLOC_MEM (`cobaltite_ir::library::can_allocate`).
     pub fn tracks_unknown(&self) -> bool {
-        self.id == 0 && !self.ir.parameters.is_empty()
+        self.id == 0 && !self.ir.parameters.is_empty() || self.world.allocates
     }
 
-    /// The text of a place, with all of its characters, for a check that it is known.
-    fn known_text(&mut self, p: &Place) -> Result<String> {
+    /// The text of a place, with all of its characters, for a check that it is known. `None` for a number in floating point or a
+    /// pointer which is not in an area, for the ADDRESS OF a record, and for a counter which the program does not name, such as that of
+    /// PERFORM ... TIMES: its value is always known.
+    fn known_text(&mut self, p: &Place) -> Result<Option<String>> {
+        if p.item.is_none() && p.name.starts_with('(') {
+            return Ok(None);
+        }
+        let is_apart = p.item.map_or_else(|| self.based_at(p).is_some(), |i| !self.is_viewed(i));
+        if is_apart && matches!(&*p.kind, Kind::Floating(_) | Kind::Pointer(_)) {
+            return Ok(None);
+        }
+        self.text_which_is_known(p).map(Some)
+    }
+
+    fn text_which_is_known(&mut self, p: &Place) -> Result<String> {
         if matches!(&*p.kind, Kind::Object) && p.part.is_none() {
             // The number of an object, a `long`; in an area it can have been made unknown with its group.
             let path = self.path(p)?;
             return Ok(crate::areas::text_of_number(&path).unwrap_or_else(|| format!("Cobol.pointerBytes({path}, {}, false, {})", p.size, quoted_text(&p.name))));
         }
         // The bytes of a number in an area, which its value would not tell.
-        if let Some(item) = p.item.filter(|&i| matches!(&*p.kind, Kind::Number(_)) && self.is_viewed(i) && self.can_carry(p) && self.program.items[i].layout.is_some()) {
+        if let Some(item) = p.item.filter(|&i| matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) && self.is_viewed(i) && self.can_carry(p) && self.program.items[i].layout.is_some()) {
             return Ok(format!("{}.text()", self.area_of(item, p)?));
         }
         Ok(self.text_of(p)?.full)
@@ -89,7 +103,7 @@ impl<'a> Translator<'a> {
         let name = quoted_text(l.name);
         self.look_at_bytes(Bytes::Known, form, l.place, &name, |t| match l.file {
             Some(file) => t.area_text(file).map(|text| Some(text.full)),
-            None => t.known_text(l.place).map(Some),
+            None => t.known_text(l.place),
         })
     }
 
@@ -389,6 +403,29 @@ impl Translator<'_> {
         }
         for check in self.unbounded_places(&places)? {
             self.method.line(format!("{check};"));
+        }
+        Ok(())
+    }
+
+    /// Both questions for one place which a routine of the run-time system gets: is it within the bytes which are there?
+    pub(crate) fn check_within_given(&mut self, p: &Place) -> Result<()> {
+        self.reach_of_places([p])?;
+        for check in self.unbounded_places(&[p])? {
+            self.method.line(format!("{check};"));
+        }
+        Ok(())
+    }
+
+    /// What tells where a place is, its subscripts and numbers of occurrences, has to be known.
+    pub(crate) fn check_known_inside(&mut self, p: &Place) -> Result<()> {
+        if !self.tracks_unknown() {
+            return Ok(());
+        }
+        let mut inside = Vec::new();
+        crate::data::place(p, &mut inside);
+        // The first is the place itself.
+        for line in self.known_places(&inside[1..], Form::Before)? {
+            self.method.line(line);
         }
         Ok(())
     }

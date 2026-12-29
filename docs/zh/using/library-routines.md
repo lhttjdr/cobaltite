@@ -108,6 +108,7 @@ repeat = true
 | `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FILE` | HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL1S, HRCLRHCALL3R | 给出文件的大小和日期，复制、删除和重命名文件：[文件、文件夹和名字](#文件文件夹和名字) |
 | `CBL_CREATE_DIR`, `CBL_DELETE_DIR`, `CBL_CHANGE_DIR`, `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR` | HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H, fhdire (Server Express 4.0 SP2), HRCLRHCALL2C | 创建、删除和切换文件夹，并给出当前文件夹 |
 | `CBL_SPLIT_FILENAME`, `CBL_JOIN_FILENAME`, `CBL_LOCATE_FILE` | HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T | 拆开文件名，组成文件名，并按环境变量查找文件 |
+| `CBL_ALLOC_MEM`, `CBL_FREE_MEM` | HRCLRHCALL1B, HRCLRHCALL27 | 按程序给出的大小分配内存，并收回它：[内存](#内存) |
 
 ```cobol
 identification division.
@@ -142,6 +143,12 @@ ABCdef
 | 同上，没有 `ON EXCEPTION` | `there is no program "CBL_TOUPPER"` | 执行例程 |
 | 对 `CBL_DELETE_FILE`、`CBL_RENAME_FILE`、`CBL_COPY_FILE`、`CBL_CREATE_FILE`、`CBL_WRITE_FILE` 或文件夹例程的 `CALL`，带 `ON EXCEPTION` | 执行该分支，文件不变 | 真正删除、重命名、替换、清空或写入文件，或创建、删除文件夹（`CBL_CREATE_FILE` 会清空已有的文件）：请在单独的文件夹中运行这样的程序，或使用 `--input`，这样它只能使用其中写出的文件 |
 | 对这些例程的、其页面不允许的 `CALL`（如没有长度），带 `ON EXCEPTION` | 执行该分支；没有到达该 `CALL` 时可以运行 | 在运行任何内容之前拒绝：按页面的形式书写 `CALL`，或用 `missing = true` 回答它；Java 只能用前一种 |
+| 未到达的分支中的 `CALL "CBL_ALLOC_MEM"` 或 `"CBL_FREE_MEM"`，其指针低于 01 层、数据项不是指针、数字 `BY REFERENCE` 传递，或参数个数不同 | 可以运行，并有警告 | 在运行任何内容之前拒绝：按[内存](#内存)中的形式书写 `CALL`；指针低于 01 层时也可用 `--unspecified UCA074=unguaranteed` |
+| 地址为 4 字节时，循环中的 `ALLOCATE` 和 `FREE` | 总计 4 GiB 后以 `there are no more addresses` 结束 | 可以运行 |
+| 多个大小不是 2 的幂的 `ALLOCATE`，例如三个 300000000 字节的块 | 第三个得到 `NULL`，因为每个都按下一个 2 的幂计算 | 都能得到：按所要求的字节数计算，合计不超过 1 GiB |
+| `CALL "CBL_READ_FILE" ... RETURNING RC(I)` 或对其他这类例程的 `CALL`，而例程改变了 `I`：[示例](#returning-之后的数据项) | 状态放入新的 `I` 所指的元素；编译的程序放入旧的 `I` 所指的元素 | 放入 `CALL` 开始时 `I` 所指的元素。需要另一个时，在 `RETURNING` 之后使用没有下标的数据项，`CALL` 之后再 `MOVE` 到 `RC(I)` |
+| `CALL "SQLNUL" USING V T S(T)`，或 `"SQLPRC"`、`"SQLPR2"`、`"SQLGLM"`、`"SQLGLS"`，其中一个输出是后面参数的下标 | `run` 把后面的参数放到新的 `T` 所指之处；编译的程序和 Java 放到旧的 `T` 所指之处 | 都放到 `CALL` 开始时 `T` 所指之处。需要另一个时，使用没有下标的数据项，`CALL` 之后再 `MOVE` 到 `S(T)` |
+| 这些例程的 `RETURNING RC(I)`，其中 `I` 超出范围；或参数在没有存储的 `LINKAGE` 记录中 | `run` 和 Java 在文件已经创建、清空或删除之后才结束运行 | 运行在触及文件之前结束，消息相同 |
 | 对这些例程的 `CALL` 中有第二个字节是字母的字符（如 Shift_JIS 的“ア”），或两个参数重叠，带 `ON EXCEPTION` | 执行该分支 | 运行在 `CALL` 处结束：`--unspecified UCA042=unguaranteed`（`UCA044`）接受它，或用 `missing = true` 执行该分支；Java 只能用前一种 |
 | 同上，长度超出记录的末尾 | 执行该分支 | 运行在 `CALL` 处结束：给出数据项的长度，或用 `missing = true`，后者 Java 不接受 |
 | 对 Cobaltite 没有的例程的 `CALL`，带 `ON EXCEPTION`，用字面量或数据项 | 不作提示就执行该分支，退出码 0 | 运行在 `CALL` 处结束 |
@@ -176,6 +183,38 @@ FAULTY.cbl:9:5: not supported: CALL "CBL_TOUPPER" with 1 of the 2 parameters of 
 ```
 
 `X"41"` 是名字 `A`，不是编号：与以前一样是缺少的程序。
+
+### RETURNING 之后的数据项
+
+**状态放入 `CALL` 开始时下标所指的元素**，即使例程改变了该下标。这里文件把 2 放入 `i`：
+
+```cobol
+identification division.
+program-id. HELD.
+data division.
+working-storage section.
+01 file-name pic x(8) value "held.dat".
+01 access-mode pic x comp-x value 3.
+01 no-flags pic x comp-x value 0.
+01 file-handle pic x(4) comp-5.
+01 file-offset pic x(8) comp-x value 0.
+01 byte-count pic x(4) comp-x value 1.
+01 buffer.
+    03 i pic 9 value 1.
+01 status-codes.
+    03 status-code pic x(4) comp-5 occurs 2 value 9.
+procedure division.
+call "CBL_CREATE_FILE" using file-name access-mode no-flags no-flags file-handle
+call "CBL_WRITE_FILE" using file-handle file-offset byte-count no-flags "2"
+call "CBL_READ_FILE" using file-handle file-offset byte-count no-flags buffer returning status-code(i)
+if status-code(1) = 0 display "occurrence 1, and i is " i end-if
+if status-code(2) = 0 display "occurrence 2, and i is " i end-if
+stop run.
+```
+
+```
+occurrence 1, and i is 2
+```
 
 ## 字节流文件
 
@@ -273,3 +312,66 @@ no folder
 - **中途失败的复制**（例如磁盘已满）会使目标文件为空，或只有源文件的一部分；原来的内容已丢失。如果旧内容重要，请先复制到新的名字。
 - **以“/”结尾的名字**绝不是文件的名字：对 `"a.dat/"` 使用 `CBL_DELETE_FILE` 会失败，`a.dat` 保持不变。用这个名称 `OPEN` 时，每种方式的状态都是 30。早期构建生成的 Java 程序会打开 `a.dat`，`OPEN OUTPUT` 还会清空它。如果指的是文件，请去掉“/”。
 - **尚未支持：**库（`.lbr`）中的文件，以及数据存储 URL（`sql://`）。
+
+## 内存
+
+**`CBL_ALLOC_MEM` 按程序要求的字节数分配内存，`SET ADDRESS OF` 把 `LINKAGE` 中的记录放到那里，`CBL_FREE_MEM` 收回内存。** 使用已经收回的内存会使运行停止，前提是其地址没有再次分配：4 字节的指针在总计 4 GiB 之后可能再次分配，8 字节的指针则从不。
+
+```cobol
+identification division.
+program-id. MEMORY.
+data division.
+working-storage section.
+01 mem-pointer pointer.
+01 mem-size pic x(4) comp-5 value 64.
+01 flags pic x(4) comp-5 value 0.
+01 status-code pic x(4) comp-5.
+linkage section.
+01 work-area pic x(64).
+procedure division.
+call "CBL_ALLOC_MEM" using mem-pointer by value mem-size flags returning status-code
+if status-code not = 0 display "no memory" stop run end-if
+set address of work-area to mem-pointer
+move "Hello!" to work-area
+display work-area(1:6)
+call "CBL_FREE_MEM" using by value mem-pointer
+display work-area(1:6)
+stop run.
+```
+
+```
+Hello!
+```
+
+- **运行在第二个 `display` 处停止**，此前显示 `Hello!`：记录所在的存储已经不存在。
+- **状态**为 0；没有这么多内存时为 157，上限是与 `ALLOCATE` 合计 1 GiB；flags 的位 1 与位 2 或位 3 同时设置时为 181。这些情况都不执行 `ON EXCEPTION`。
+- **先写入内存，再查看它。** 页面说内存 "not initialized to any value"，因此查看没有写入过的字节会使运行结束（[UCA072](../unspecified-behaviour.md#已登记的点)）。`INITIALIZE` 会跳过 `FILLER`；对整个记录使用 `MOVE SPACES TO` 则全部写入。`--unspecified UCA072=unguaranteed` 给出 `x"00"`，并发出警告。
+- **`CANCEL` 会释放由该程序分配的内存。** 用 flags 4（位 2）或 1（共享内存）时，内存保留到运行结束。`INITIAL` 程序结束之后如何，没有页面说明：下一次使用会使运行结束（`UCA077`）；可以改用 flags 4。
+- **没有页面说明，因此运行在 `CALL` 处结束：**大小为 0（`UCA069`），flags 中有保留位（`UCA070`），共享内存超过 64000 字节（`UCA071`），对 `NULL`（`UCA075`）或对不属于这种内存的地址（`UCA076`）使用 `CBL_FREE_MEM`。状态不为 0 时，原先不是 `NULL` 的指针的值没有说明（`UCA073`）：请在 `CALL` 之前把它设为 `NULL`。
+- **`FREE` 不接受这种内存**，`CBL_FREE_MEM` 也不接受 `ALLOCATE` 的内存。类库的 `malloc` 和 `dealloc` 可以与这两个例程配合使用。
+- **在 Java 中**，被调用的程序尚不能把 `LINKAGE` 的记录放到这种内存上，运行之前就会拒绝；第一个程序可以。
+
+**指针必须在 01 层或 77 层**（"Must be level 01"，HRCLRHCALL1B）。更低层的指针在运行之前被拒绝，即使所在分支从未到达；`check` 也会报告：
+
+```cobol
+identification division.
+program-id. BELOW.
+data division.
+working-storage section.
+01 list-head.
+    03 first-node pointer.
+01 status-code pic x(4) comp-5.
+01 is-wanted pic x value "N".
+procedure division.
+display "start"
+if is-wanted = "Y"
+    call "CBL_ALLOC_MEM" using first-node by value 64 0 returning status-code
+end-if
+stop run.
+```
+
+```
+BELOW.cbl:12:5: not supported: CALL "CBL_ALLOC_MEM" with FIRST-NODE, which is below level 01
+```
+
+消息的后半部分给出解决办法：先分配到 01 层的指针，再用 `SET first-node TO` 赋值。也可以用 `--unspecified UCA074=unguaranteed` 接受它：按 01 层处理，并发出警告。

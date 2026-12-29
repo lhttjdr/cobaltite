@@ -230,6 +230,19 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// The same for one place which a routine of the run-time system gets: also in a parameter of this program, as a routine cannot get
+    /// it as omitted.
+    pub(crate) fn check_storage_of(&mut self, p: &Place) -> Result<()> {
+        if self.ir.rules.has_gnucobol_pointers() {
+            return Ok(());
+        }
+        let Some(record) = p.item.map(|i| self.record_of(i)).filter(|r| self.based_records().contains(r)) else { return Ok(()) };
+        let Some(based) = self.ir.based_with(record) else { return Ok(()) };
+        let area = self.area_name(record)?;
+        self.method.line(crate::looks::has_storage(&area, &based.name));
+        Ok(())
+    }
+
     fn is_pointer_item(&self, p: &Place) -> bool {
         p.item.is_some_and(|i| self.program.items[i].usage.is_pointer()) && matches!(&*p.kind, Kind::Pointer(_))
     }
@@ -307,7 +320,7 @@ impl<'a> Translator<'a> {
     }
 
     /// Pointers, or records where pointers say, get an address.
-    fn point_to(&mut self, to: &[Place], address: String) -> Result<()> {
+    pub(crate) fn point_to(&mut self, to: &[Place], address: String) -> Result<()> {
         // The address is found once.
         let value = match to.len() > 1 && !address.ends_with('L') {
             true => {

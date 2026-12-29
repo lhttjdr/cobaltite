@@ -2,13 +2,15 @@
 //!
 //! An address is a number which the program can keep, move and calculate with, but it does not
 //! tell where something is. A piece of storage, such as a record, gets one when it is first
-//! asked for. There is always something free after it, and no address is given twice. So one
+//! asked for. There is always something free after it, and an address of storage which is gone is given again only when
+//! no unused one is left ([`Addresses::limit`]), the one gone longest ago first until pieces side by side had to be
+//! put together, and from then on by address. So one
 //! which goes beyond its piece, or is of something which is gone, is found out when it is used.
 //! [`Addresses`] keeps them for the interpreter, where storage is at positions of its memory,
 //! and for compiled programs, where it is at addresses of the machine.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::ops::Range;
 
 use crate::Decimal;
@@ -29,17 +31,67 @@ struct Held {
     next: u64,
 }
 
+/// The addresses which pointers of `size` bytes can have, from 0 to before this.
+pub fn addresses_of(size: usize) -> u64 {
+    match size {
+        0..=7 => 1 << (8 * size),
+        _ => FIRST_HELD,
+    }
+}
+
+/// Who gave storage, which tells what can give it back.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Origin {
+    /// ALLOCATE, GETMAIN of CICS and the like.
+    #[default]
+    Statement,
+    /// [MF] `malloc` of the class library, which FREE takes too, and CBL_FREE_MEM, as `dealloc` calls that (base.cbl of
+    /// Personal COBOL 1.1).
+    ClassLibrary,
+    /// [MF] CBL_ALLOC_MEM: FREE does not take it (GUID-FBF60E44 of Enterprise Developer 11.0).
+    Routine,
+}
+
+/// Storage which is there until it is given back.
+#[derive(Clone, Debug)]
+struct Block {
+    range: Range<usize>,
+    /// What is kept for it.
+    kept: usize,
+    origin: Origin,
+    /// [MF] The program whose CANCEL gives it back (HRCLRHCALL1B).
+    owner: Option<usize>,
+    is_shared: bool,
+    /// [MF] The refusal of its next use, as its INITIAL program has ended (UCA077).
+    in_doubt: Option<String>,
+}
+
+/// Room for new storage, see [`Addresses::room_for`].
+#[derive(Clone, Copy, Debug)]
+pub struct Room {
+    pub size: usize,
+    /// What is kept for it.
+    pub kept: usize,
+    address: u64,
+}
+
 /// The addresses which were given, and the storage of ALLOCATE. Storage is at positions, which
 /// [`Addresses::give`] and the like take; `P` is what a program which has an address is.
 pub struct Addresses<P> {
     next: u64,
+    /// The addresses which the pointers of the run can have, from 0 to before this: with 4 bytes they come to an end.
+    limit: u64,
+    /// The next one from there on, which no pointer of that size can have.
+    beyond: u64,
+    /// Those of storage which is gone, with the free ones after them, in the order in which it went. Only where they come to an end.
+    gone: VecDeque<Range<u64>>,
     /// The pieces which have one, by where they start.
     given: BTreeMap<usize, u64>,
     /// Where they are, by their addresses.
     pieces: BTreeMap<u64, Range<usize>>,
-    /// What ALLOCATE gave and is not free, by where it starts, and the storage which is kept for
-    /// each.
-    blocks: BTreeMap<usize, (Range<usize>, usize)>,
+    /// What ALLOCATE gave and is not free, by where it starts.
+    blocks: BTreeMap<usize, Block>,
+    /// The bytes which were asked for, of all of them. What is kept for them can be more.
     allocated: usize,
     /// Storage which was given back, by its size, for the interpreter to use again.
     pub free: BTreeMap<usize, Vec<usize>>,
@@ -49,17 +101,73 @@ pub struct Addresses<P> {
 
 impl<P> Default for Addresses<P> {
     fn default() -> Addresses<P> {
-        Addresses { next: FIRST, given: BTreeMap::new(), pieces: BTreeMap::new(), blocks: BTreeMap::new(), allocated: 0, free: BTreeMap::new(), programs: BTreeMap::new(), held: RefCell::default() }
+        Addresses { next: FIRST, limit: FIRST_HELD, beyond: 0, gone: VecDeque::new(), given: BTreeMap::new(), pieces: BTreeMap::new(), blocks: BTreeMap::new(), allocated: 0, free: BTreeMap::new(), programs: BTreeMap::new(), held: RefCell::default() }
     }
 }
 
 impl<P: PartialEq> Addresses<P> {
-    /// A new address, with `size` bytes after it.
+    /// How many bytes the smallest pointer of the run has, which tells how many addresses there are.
+    pub fn set_pointer_size(&mut self, size: usize) {
+        self.limit = addresses_of(size.max(4));
+    }
+
+    /// A new address, with `size` bytes after it. Without room for it, one which does not fit in the pointers of the run.
     pub fn take(&mut self, size: usize) -> u64 {
-        let address = self.next;
-        // At least 16 bytes after it are not used.
-        self.next = (address + size as u64).next_multiple_of(16) + 16;
-        address
+        self.free_address(size).unwrap_or_else(|| {
+            let address = self.beyond.max(self.limit);
+            self.beyond = address + with_gap(size);
+            address
+        })
+    }
+
+    /// The same, if there is one. At least 16 bytes after it are not used.
+    fn free_address(&mut self, size: usize) -> Option<u64> {
+        let needed = with_gap(size);
+        if self.limit - self.next >= needed {
+            let address = self.next;
+            self.next += needed;
+            return Some(address);
+        }
+        let mut found = self.gone.iter().position(|r| r.end - r.start >= needed);
+        if found.is_none() {
+            self.join_gone();
+            found = self.gone.iter().position(|r| r.end - r.start >= needed);
+        }
+        let i = found?;
+        let address = self.gone[i].start;
+        self.gone[i].start += needed;
+        if self.gone[i].is_empty() {
+            self.gone.remove(i);
+        }
+        Some(address)
+    }
+
+    /// Puts free addresses together which are side by side, with those which were never used. They are in the order of the
+    /// addresses then, and what goes later comes after them.
+    fn join_gone(&mut self) {
+        let mut all: Vec<Range<u64>> = std::mem::take(&mut self.gone).into();
+        all.push(self.next..self.limit);
+        all.sort_by_key(|r| r.start);
+        self.next = self.limit;
+        for r in all {
+            match self.gone.back_mut().filter(|last| last.end == r.start) {
+                Some(last) => last.end = r.end,
+                None => self.gone.push_back(r),
+            }
+        }
+        self.gone.retain(|r| !r.is_empty());
+    }
+
+    /// The address of `size` bytes is free. With pointers of 8 bytes the unused ones do not come to an end, so it is not kept.
+    fn is_gone(&mut self, address: u64, size: usize) {
+        if self.limit == FIRST_HELD || address >= self.limit {
+            return;
+        }
+        let r = address..address + with_gap(size);
+        match self.gone.back_mut().filter(|last| last.end == r.start) {
+            Some(last) => last.end = r.end,
+            None => self.gone.push_back(r),
+        }
     }
 
     /// The address of a piece of storage.
@@ -68,6 +176,10 @@ impl<P: PartialEq> Addresses<P> {
             return address;
         }
         let address = self.take(piece.len());
+        self.has_address(piece, address)
+    }
+
+    fn has_address(&mut self, piece: Range<usize>, address: u64) -> u64 {
         self.given.insert(piece.start, address);
         self.pieces.insert(address, piece);
         address
@@ -94,8 +206,8 @@ impl<P: PartialEq> Addresses<P> {
 
     /// The storage of ALLOCATE which `at` is in.
     pub fn block_with(&self, at: usize) -> Option<Range<usize>> {
-        let (_, (block, _)) = self.blocks.range(..=at).next_back()?;
-        block.contains(&at).then(|| block.clone())
+        let (_, block) = self.blocks.range(..=at).next_back()?;
+        block.range.contains(&at).then(|| block.range.clone())
     }
 
     /// The storage from an address to the end of its piece. `name` is for what is there.
@@ -107,8 +219,11 @@ impl<P: PartialEq> Addresses<P> {
         let all = if address >= FIRST_HELD { &held.by_number } else { &self.pieces };
         let found = all.range(..=address).next_back();
         match found.map(|(first, piece)| (piece, address - first)).filter(|(piece, offset)| *offset <= piece.len() as u64) {
-            Some((piece, offset)) => Ok(piece.start + offset as usize..piece.end),
-            None => Err(format!("{name} is used, but its address is not that of any storage, or of storage which is gone")),
+            Some((piece, offset)) => match self.blocks.get(&piece.start).and_then(|b| b.in_doubt.as_ref()) {
+                Some(refusal) => Err(refusal.clone()),
+                None => Ok(piece.start + offset as usize..piece.end),
+            },
+            None => Err(no_storage(name)),
         }
     }
 
@@ -118,35 +233,72 @@ impl<P: PartialEq> Addresses<P> {
         let all: Vec<usize> = self.given.range(gone.clone()).map(|g| *g.0).collect();
         for start in all {
             if let Some(address) = self.given.remove(&start) {
-                self.pieces.remove(&address);
+                if let Some(piece) = self.pieces.remove(&address) {
+                    self.is_gone(address, piece.len());
+                }
             }
         }
         self.held.get_mut().by_number.retain(|_, r| !gone.contains(&r.start));
     }
 
-    /// How much storage ALLOCATE keeps for `size` bytes, if there is room for them.
-    pub fn room_for(&self, size: Decimal) -> Option<(usize, usize)> {
+    /// The room for `size` bytes, with their address, if there is some. It has to be used by [`Addresses::allocated`].
+    pub fn room_for(&mut self, size: Decimal) -> Option<Room> {
         let size = allocated_size(size);
         // As if there was no room for more.
-        let kept = usize::try_from(size).ok().filter(|&n| n > 0 && n <= MAX_ALLOCATED).map(|n| n.next_power_of_two())?;
-        (self.allocated + kept <= MAX_ALLOCATED).then_some((size as usize, kept))
+        let size = usize::try_from(size).ok().filter(|&n| n > 0 && n <= MAX_ALLOCATED - self.allocated)?;
+        Some(Room { size, kept: size.next_power_of_two(), address: self.free_address(size)? })
     }
 
-    /// ALLOCATE gave this storage, and keeps `kept` bytes for it: its address.
-    pub fn allocated(&mut self, block: Range<usize>, kept: usize) -> u64 {
-        self.allocated += kept;
-        self.blocks.insert(block.start, (block.clone(), kept));
-        self.give(block)
+    /// ALLOCATE gave this storage, for which there was `room`: its address.
+    pub fn allocated(&mut self, block: Range<usize>, room: Room) -> u64 {
+        self.allocated += room.size;
+        self.blocks.insert(block.start, Block { range: block.clone(), kept: room.kept, origin: Origin::Statement, owner: None, is_shared: false, in_doubt: None });
+        self.has_address(block, room.address)
+    }
+
+    /// The storage at this address is of `origin`. With `owner` it goes with that program ([`Addresses::owned_by`]).
+    pub fn is_of(&mut self, address: u64, origin: Origin, owner: Option<usize>, is_shared: bool) {
+        let block = self.pieces.get(&address).and_then(|p| self.blocks.get_mut(&p.start)).expect("it was allocated");
+        (block.origin, block.owner, block.is_shared) = (origin, owner, is_shared);
+    }
+
+    /// [MF] The bytes of all shared memory.
+    pub fn shared(&self) -> usize {
+        self.blocks.values().filter(|b| b.is_shared).map(|b| b.range.len()).sum()
+    }
+
+    /// [MF] Whether CBL_FREE_MEM can give back what starts at this address; the refusal if its program has ended (UCA077).
+    pub fn is_of_routine(&self, address: u64) -> Result<bool, String> {
+        match self.pieces.get(&address).and_then(|p| self.blocks.get(&p.start)) {
+            Some(Block { in_doubt: Some(refusal), .. }) => Err(refusal.clone()),
+            Some(b) => Ok(b.origin != Origin::Statement),
+            None => Ok(false),
+        }
+    }
+
+    /// [MF] The addresses of what goes with this program.
+    pub fn owned_by(&self, program: usize) -> Vec<u64> {
+        self.blocks.values().filter(|b| b.owner == Some(program)).filter_map(|b| self.given.get(&b.range.start).copied()).collect()
+    }
+
+    /// [MF] The INITIAL program `program` has ended: what went with it stays to the end of the run, and its use is refused with
+    /// `refusal` if there is one.
+    pub fn outlive(&mut self, program: usize, refusal: Option<&str>) {
+        for b in self.blocks.values_mut().filter(|b| b.owner == Some(program)) {
+            (b.owner, b.in_doubt) = (None, refusal.map(str::to_string));
+        }
+    }
+
+    /// Whether FREE takes what starts at this address, if it is a block: not that of CBL_ALLOC_MEM.
+    pub fn is_for_free(&self, address: u64) -> bool {
+        self.pieces.get(&address).and_then(|p| self.blocks.get(&p.start)).is_none_or(|b| b.origin != Origin::Routine)
     }
 
     /// FREE of the storage of ALLOCATE at this address, if it is that: the storage, and how
     /// much was kept for it. Its addresses are not good any more.
     pub fn freed(&mut self, address: u64) -> Option<(Range<usize>, usize)> {
         let start = self.pieces.get(&address).map(|p| p.start)?;
-        let (block, kept) = self.blocks.remove(&start)?;
-        self.allocated -= kept;
-        self.forget(&block);
-        Some((block, kept))
+        self.release(start)
     }
 
     /// Whether an address was given of storage which starts in `range`.
@@ -162,10 +314,10 @@ impl<P: PartialEq> Addresses<P> {
     /// The storage of ALLOCATE which starts at `start` is free, as after FREE: the storage, and
     /// how much was kept for it.
     pub fn release(&mut self, start: usize) -> Option<(Range<usize>, usize)> {
-        let (block, kept) = self.blocks.remove(&start)?;
-        self.allocated -= kept;
-        self.forget(&block);
-        Some((block, kept))
+        let block = self.blocks.remove(&start)?;
+        self.allocated -= block.range.len();
+        self.forget(&block.range);
+        Some((block.range, block.kept))
     }
 
     /// The storage from `start` on is not there any more.
@@ -177,12 +329,12 @@ impl<P: PartialEq> Addresses<P> {
     /// before the end of the last one. Gives what is kept for each of them, in their order.
     pub fn give_up_but(&mut self, start: usize, keeps: impl Fn(usize) -> bool) -> Vec<Range<usize>> {
         let mut out: Vec<Range<usize>> = Vec::new();
-        for (at, (block, kept)) in self.blocks.split_off(&start) {
+        for (at, block) in self.blocks.split_off(&start) {
             if keeps(at) {
-                out.push(at..at + kept);
-                self.blocks.insert(at, (block, kept));
+                out.push(at..at + block.kept);
+                self.blocks.insert(at, block);
             } else {
-                self.allocated -= kept;
+                self.allocated -= block.range.len();
             }
         }
         let mut from = start;
@@ -278,6 +430,11 @@ impl Addresses<Callable> {
     }
 }
 
+/// The addresses which `size` bytes take, with at least 16 after them which are not used.
+fn with_gap(size: usize) -> u64 {
+    (size as u64).next_multiple_of(16) + 16
+}
+
 /// The bytes which ALLOCATE gives for a number of them: what is after the point counts as one
 /// more.
 fn allocated_size(size: Decimal) -> i128 {
@@ -310,7 +467,7 @@ impl<P> Addresses<P> {
 
 /// Why a pointer cannot have an address.
 pub fn no_more_addresses(name: &str) -> String {
-    format!("there are no more addresses for {name}, as each is only used once")
+    format!("there are no more addresses for {name}")
 }
 
 /// Why something has no address.
@@ -330,6 +487,11 @@ pub fn without_address(offset: usize, name: &str, has_gnucobol_pointers: bool) -
 /// Why FREE cannot give back what a pointer has.
 pub fn not_allocated(name: &str) -> String {
     format!("FREE for {name}, which does not have the address of storage from ALLOCATE")
+}
+
+/// Why what is at an address cannot be used.
+pub fn no_storage(name: &str) -> String {
+    format!("{name} is used, but its address is not that of any storage, or of storage which is gone")
 }
 
 /// Why a parameter cannot be used.
@@ -399,6 +561,74 @@ mod tests {
         assert!(little.put(&mut eight, 0x1020));
         assert_eq!(eight, [0x20, 0x10, 0, 0, 0, 0, 0, 0]);
         assert_eq!(little.get(&eight), 0x1020);
+    }
+
+    fn four_bytes() -> Addresses<usize> {
+        let mut all = Addresses::default();
+        all.set_pointer_size(4);
+        all
+    }
+
+    /// Storage of `size` bytes at the position `at`.
+    fn allocate(all: &mut Addresses<usize>, at: usize, size: usize) -> Option<u64> {
+        let room = all.room_for(Decimal::new(size as i128, 0))?;
+        Some(all.allocated(at..at + size, room))
+    }
+
+    /// MLM-034, MLM-095: with a small space of addresses in the place of 4 GiB. The address gone longest ago comes first, and only when
+    /// no unused one is left.
+    #[test]
+    fn addresses_are_given_again() {
+        let mut all = four_bytes();
+        all.limit = FIRST + 3 * 48;
+        let given: Vec<u64> = (0..3).map(|i| allocate(&mut all, 100 * i, 32).unwrap()).collect();
+        assert_eq!(given, [FIRST, FIRST + 48, FIRST + 96]);
+        assert_eq!(allocate(&mut all, 900, 32), None);
+        for i in [1, 0] {
+            all.freed(given[i]).unwrap();
+            assert!(!all.is_there(given[i]));
+        }
+        assert_eq!(allocate(&mut all, 300, 32), Some(given[1]));
+        assert_eq!(allocate(&mut all, 400, 32), Some(given[0]));
+        for i in 0..5000 {
+            let address = allocate(&mut all, 1000, 32);
+            assert_eq!(address.is_some(), i > 0);
+            all.freed(address.unwrap_or(given[2])).unwrap();
+        }
+        // With 8 bytes there are always unused ones, and nothing is kept.
+        let mut all: Addresses<usize> = Addresses::default();
+        for i in 0..5000 {
+            let address = allocate(&mut all, 0, 1 << 20).unwrap();
+            assert_eq!(address, FIRST + i * ((1 << 20) + 16));
+            all.freed(address).unwrap();
+        }
+        assert!(all.gone.is_empty());
+    }
+
+    /// MLM-096: smaller free addresses side by side are put together, whatever the order in which they were free.
+    #[test]
+    fn free_addresses_are_joined() {
+        let mut all = four_bytes();
+        all.limit = FIRST + 3 * 48;
+        let given: Vec<u64> = (0..3).map(|i| allocate(&mut all, 100 * i, 32).unwrap()).collect();
+        for i in [2, 0, 1] {
+            all.freed(given[i]).unwrap();
+        }
+        assert_eq!(allocate(&mut all, 0, 128), Some(FIRST));
+        assert_eq!(allocate(&mut all, 200, 1), None);
+        // A record which gets an address then has one which does not fit in its pointer.
+        assert_eq!(all.give(500..510), all.limit);
+    }
+
+    /// MLM-031: the bytes which were asked for count, not those which are kept.
+    #[test]
+    fn bytes_asked_for_count() {
+        let mut all: Addresses<usize> = Addresses::default();
+        let size = 300_000_000;
+        let given: Vec<u64> = (0..3).map(|i| allocate(&mut all, i * size, size).unwrap()).collect();
+        assert_eq!(allocate(&mut all, 3 * size, size), None);
+        all.freed(given[0]).unwrap();
+        assert!(allocate(&mut all, 0, MAX_ALLOCATED - 2 * size).is_some());
     }
 
     /// Storage which is held is found by its number until it is gone, and takes no address from the pointers.

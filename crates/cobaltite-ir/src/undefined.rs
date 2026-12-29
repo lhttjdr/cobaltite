@@ -62,7 +62,7 @@ use cobaltite_rules::Surroundings;
 
 use cobaltite_runtime::markup::AtNull;
 
-use crate::checks::{self, expression, inside, operand, place};
+use crate::checks::{self, expression, inside, operand, Check};
 use crate::{Area, Condition, End, Expression, File, FileId, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, Relation, RestOfArea, Rules, Unit};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
@@ -482,32 +482,50 @@ pub fn called(end: &End) -> Option<Called<'_>> {
 /// can be had to a record area otherwise (ADDRESS OF is only of items of the LINKAGE, LOCAL-STORAGE
 /// and WORKING-STORAGE SECTION, "ADDRESS OF", p. 19); and, for a CALL, the records of GLOBAL files,
 /// which a program contained in this one uses as its own.
-pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
+///
+/// [MF] A routine which Cobaltite executes uses only the bytes which it reads, and asks for them itself: what is passed BY REFERENCE
+/// or BY CONTENT, and what else the program called could reach, is [`Check::Given`], which [`end_uses_of_routine`] leaves out. Where
+/// an argument is, its subscripts and OCCURS DEPENDING ON, is used by every CALL, and so is a number BY VALUE.
+pub(crate) fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
     let mut out = Vec::new();
+    let found = |p: &'a Place| {
+        let mut places = Vec::new();
+        inside(p, &mut places);
+        places.into_iter().map(Check::Defined)
+    };
     if let Some((e, arguments, _)) = crate::library::byte_file_call(program, end) {
         // What it only gets is not used, but what finds it is.
         for (p, a) in e.parameters.iter().zip(arguments) {
-            if p.usage == cobaltite_rules::libraries::Usage::Written { inside(&a.place, &mut out) } else { place(&a.place, &mut out) }
+            out.extend(found(&a.place));
+            match p.usage {
+                cobaltite_rules::libraries::Usage::Written => {}
+                cobaltite_rules::libraries::Usage::Length => out.push(Check::Defined(&a.place)),
+                _ => out.push(Check::Given(&a.place)),
+            }
         }
         return out;
     }
     let Some(c) = called(end) else { return out };
     if let Some(name) = c.name {
-        operand(name, &mut out);
+        let mut places = Vec::new();
+        operand(name, &mut places);
+        out.extend(places.into_iter().map(Check::Defined));
     }
+    let is_value = |p: &Place| matches!(end, End::Call { arguments, .. } if arguments.iter().any(|a| std::ptr::eq(&a.place, p) && matches!(a.passing, crate::Passing::Value(_))));
     for &(p, _) in &c.arguments {
-        place(p, &mut out);
+        out.extend(found(p));
+        out.push(if is_value(p) { Check::Defined(p) } else { Check::Given(p) });
     }
     let overlap = |a: &Place, b: &Place| a.area == b.area && a.extent().start < b.extent().end && b.extent().start < a.extent().end;
     for r in program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record) {
         let passed = c.arguments.iter().any(|&(a, by_reference)| by_reference && overlap(a, r));
         let global = matches!(end, End::Call { .. }) && program.global_storage.iter().any(|g| g.start < r.extent().end && r.extent().start < g.end);
         if passed || global {
-            out.push(r);
+            out.push(Check::Given(r));
         }
     }
     // [MF] A RELATIVE KEY after an argument, in the same record: the program called can reach it.
-    out.extend(numbers(program).filter(|n| passed_by_reference(end).any(|a| reaches(program, a, n))));
+    out.extend(numbers(program).filter(|n| passed_by_reference(end).any(|a| reaches(program, a, n))).map(Check::Given));
     out
 }
 
@@ -936,4 +954,11 @@ pub fn condition_uses(condition: &Condition) -> Vec<&Place> {
 /// bytes go into the system area.
 pub fn end_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     checks::defined(checks::of_end(program, end))
+}
+
+/// The same for the CALL of a routine which Cobaltite executes, so not where a program of the user, an entry point or an answer of
+/// `[[calls]]` has the name: without the arguments BY REFERENCE and BY CONTENT, of which the routine asks for the bytes it reads.
+/// After it only the marks of what the routine puts are forgotten, and not [`call_forgotten`].
+pub fn end_uses_of_routine<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
+    checks::defined_for_routine(checks::of_end(program, end))
 }

@@ -69,7 +69,7 @@ pub fn returning_first(called: &Program, gives: bool, convention: Convention, ar
     let mut notice = None;
     match (item, gives) {
         (None, false) => return Ok(None),
-        (Some(place), true) => all.push(Argument { place: place.clone(), passing: Passing::Reference, end: convention.end, is_copy: false, null: false }),
+        (Some(place), true) => all.push(Argument { place: place.clone(), passing: Passing::Reference, end: convention.end, is_copy: false, null: false, below_01: false }),
         (item, _) => {
             let what = match item {
                 Some(item) => format!("the CALL has {} after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING", item.name),
@@ -82,7 +82,7 @@ pub fn returning_first(called: &Program, gives: bool, convention: Convention, ar
             }
             if gives {
                 let place = Place { size: 0, kind: Rc::new(Kind::Text), ..crate::lower::hidden("OMITTED", 0, 4) };
-                all.push(Argument { place, passing: Passing::Omitted, end: None, is_copy: false, null: false });
+                all.push(Argument { place, passing: Passing::Omitted, end: None, is_copy: false, null: false, below_01: false });
             }
         }
     }

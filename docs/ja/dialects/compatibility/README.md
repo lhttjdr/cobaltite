@@ -815,8 +815,9 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | `CBL_CHECK_FILE_EXIST`、`CBL_COPY_FILE`、`CBL_DELETE_FILE`、`CBL_RENAME_FILE` | HRCLRHCALL1I、HRCLRHCALL1M、HRCLRHCALL1S、HRCLRHCALL3R、HRCLRHCALL7J | ◐ ライブラリ（`.lbr`）の中のファイル、データストアの URL、`CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA057`、`UCA059`、`UCA060`）を除く | ◐ リテラルで | ✔ |
 | `CBL_CREATE_DIR`、`CBL_DELETE_DIR`、`CBL_CHANGE_DIR`、`CBL_READ_DIR`、`CBL_GET_CURRENT_DIR` | HRCLRHCALL1N、HRCLRHCALL1R、HRCLRHCALL1H、fhdire（Server Express 4.0 SP2）、HRCLRHCALL2C | ◐ `CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA057`、`UCA058`、`UCA060`、`UCA061`）を除く | ◐ リテラルで | ✔ |
 | `CBL_SPLIT_FILENAME`、`CBL_JOIN_FILENAME`、`CBL_LOCATE_FILE` | HRCLRHCALL4D、HRCLRHCALL2S、HRCLRHCALL2T | ◐ ライブラリ（`.lbr`）の中のファイル、`CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA061` から `UCA065`）を除く | ◐ リテラルで | ✔ |
+| `CBL_ALLOC_MEM`、`CBL_FREE_MEM` | HRCLRHCALL1B、HRCLRHCALL27 | ◐ どのページも述べないこと（`UCA069` から `UCA077`）を除く | ◐ リテラルで。呼ばれたプログラムが `LINKAGE` のレコードをそのメモリに置くものを除く | ✔ |
 
-- 状態は `RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。バイトストリームファイル、ファイル全体、フォルダーのルーチンではファイル状態（HRCLRHCALL7J）、`CBL_GET_CURRENT_DIR` と名前のルーチンでは独自の番号、ほかでは 0 です。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
+- 状態は `RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。バイトストリームファイル、ファイル全体、フォルダーのルーチンではファイル状態（HRCLRHCALL7J）、`CBL_GET_CURRENT_DIR`、名前のルーチン、メモリのルーチン（157 と 181）では独自の番号、ほかでは 0 です。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
 - Java がさらに拒否するもの：長さや位置が `OCCURS DEPENDING ON` で決まる引数と、`LINKAGE SECTION` の項目の終わりを越える長さ。
 - `BY VALUE LENGTH OF item SIZE 4` は、HRCLRHCALL2C の書き方のとおり、どの `CALL` でも受け付けます。
 

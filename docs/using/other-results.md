@@ -28,6 +28,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: a dialect of the IBM mainframe, [a `MOVE` to a part of a record area](#the-rest-of-a-record-area) after a shorter record was read | The rest was taken as defined | The run stops where the rest is used, as with `run` | Read only what the record has, or fill all of it |
 | Dialects of the IBM mainframe: [an item which a shorter record left undefined](#items-which-a-shorter-record-leaves-undefined) in a comparison of pointers, `ADVANCING`, `LINAGE`, `JSON GENERATE`, `XML GENERATE`, as `RELATIVE KEY` or as the program name of `LINK` or `XCTL` | The run went on with what was in the bytes | The run stops there | Test the length of the record first |
 | Java with a [description of the input](input/README.md) which does not tell all of a parameter: [`GO TO … DEPENDING ON` a number, or `CALL` of a name](#numbers-and-names-which-the-description-does-not-tell) in that part | `GO TO` went on with the next statement; `CALL` stopped with a message without a readable name | The run stops there, as with `run` | Give the item a value in the description, and translate again |
+| `run` with a [description of the input](input/README.md) which does not tell all of a parameter: [`INITIALIZE` of a group with `FILLER`](#filler-which-initialize-leaves) in that part, and then a use of the whole group | The run went on with bytes which nobody gave | The run stops there, as in Java | Move something to the group before the `INITIALIZE`, or give the rest in the description |
+| `run` with such a description: `SET` of a pointer in that part, or `ACCEPT` of an item in it, and then its use | The run stopped, as the item is not known | The run goes on, as the item has a value | Nothing |
 | Java: [a program whose class would have the name of one of Java](#names-of-classes-of-java) which the translation uses, such as `SHORT`, `INTEGER` or `LOCAL-DATE` | javac refused the classes | The class has a number, `Short2` or `LocalDate2` | Start the class with the number |
 | Java: [a file statement which fails](files.md) without `FILE STATUS` and `USE` procedure, where the file name is in an item (`ASSIGN TO DYNAMIC`) and the file was never opened, or the item has changed since | The message had no name, `reading F () failed with the status 47`, or that of the last `OPEN` | It has the name which is in the item, `reading F (f.dat) failed with the status 47`, as with `run` | Nothing. The message changes when you translate again |
 | Java: [`INITIALIZE` of a part of an item](#initialize-of-a-part), such as `INITIALIZE A(3:2)` | The translation was refused | The part gets spaces, as with `run`; not yet for a part of a numeric item | Translate again |
@@ -496,6 +498,40 @@ AB  EF
 ```
 
 Not yet in Java: a part of a numeric item, such as `PIC 9(6)`; the translation is refused with `not supported in Java: setting some of the digits of CODE-1`.
+
+## FILLER which INITIALIZE leaves
+
+**`INITIALIZE` puts nothing into `FILLER`, so what the description of the input does not tell of it stays not known.** A use of the whole group then stops the run (HRLHLHPDF90B). Its named items can be used.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EMPTIED.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P.
+          05 K PIC X.
+          05 FILLER PIC XX.
+          05 N PIC 9.
+       PROCEDURE DIVISION USING P.
+           INITIALIZE P
+           DISPLAY N
+           IF P = SPACES DISPLAY 'EMPTY' END-IF
+           GOBACK.
+```
+
+With the description of the program `CHOICE` above, without the value of `K`, the program shows this and stops:
+
+```text
+0
+```
+
+The message:
+
+```text
+P is used, but what is in it is not known, as it comes from the parameter P, of which the description of the input does not tell all
+```
+
+Write `MOVE SPACES TO P` before the `INITIALIZE`, or give `rest = "spaces"` in the description.
 
 ## Names of classes of Java
 

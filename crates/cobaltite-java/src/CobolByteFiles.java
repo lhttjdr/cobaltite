@@ -138,7 +138,7 @@ final class CobolByteFiles {
     private final String does;
     private final String name;
     private final String page;
-    final Cobol.Area[] at;
+    final CobolLibrary.Arguments at;
     /** The numbers which are passed BY VALUE. */
     final Number[] values;
     final CobolFile names;
@@ -152,7 +152,7 @@ final class CobolByteFiles {
     private String decisionOfBuffer;
     private int status;
 
-    private CobolByteFiles(String does, String name, String page, Cobol.Area[] at, Number[] values, CobolFile names, String[] points) {
+    private CobolByteFiles(String does, String name, String page, CobolLibrary.Arguments at, Number[] values, CobolFile names, String[] points) {
         this.does = does;
         this.name = name;
         this.page = page;
@@ -167,10 +167,10 @@ final class CobolByteFiles {
      * and `shorter` what is said if it has fewer, `names` the mapping of file names, `points` the decision of each point: `-` and the
      * refusal, or `+` and the warning.
      */
-    static CobolByteFiles call(String does, String name, String page, Cobol.Area[] at, int[] sizes, String[] shorter, Number[] values,
+    static CobolByteFiles call(String does, String name, String page, CobolLibrary.Arguments at, int[] sizes, String[] shorter, Number[] values,
             CobolFile names, String[] points) {
-        for (int i = 0; i < at.length; i++) {
-            if (at[i].size() < sizes[i]) {
+        for (int i = 0; i < at.count(); i++) {
+            if (at.size(i) < sizes[i]) {
                 throw new IllegalStateException(shorter[i]);
             }
         }
@@ -263,12 +263,12 @@ final class CobolByteFiles {
     }
 
     int number(int which) {
-        return at[which].text().charAt(0);
+        return at.read(which, 0, 1).charAt(0);
     }
 
     /** COMP-X; one of eight bytes is a number without a sign. */
     private long count(int which, int size) {
-        String bytes = at[which].text();
+        String bytes = at.read(which, 0, size);
         long n = 0;
         for (int i = 0; i < size; i++) {
             n = n << 8 | bytes.charAt(i);
@@ -286,7 +286,7 @@ final class CobolByteFiles {
 
     /** X(4) COMP-5. */
     private int handle() {
-        return ByteBuffer.wrap(bytes(at[0].text().substring(0, 4))).order(ByteOrder.nativeOrder()).getInt();
+        return ByteBuffer.wrap(bytes(at.read(0, 0, 4))).order(ByteOrder.nativeOrder()).getInt();
     }
 
     private int close() {
@@ -311,14 +311,15 @@ final class CobolByteFiles {
         boolean creating = does.equals("CreateFile");
         int access = number(1);
         int deny = number(2);
+        int device = number(3);
         Mode mode = Mode.of(creating, access, deny);
         if (mode == null) {
             throw notAllowed("with access-mode " + access + " and deny-mode " + deny);
         }
-        if (number(3) != 0) {
-            throw notAllowed("with device " + number(3));
+        if (device != 0) {
+            throw notAllowed("with device " + device);
         }
-        String file = nameOf(at[0].text());
+        String file = nameOf(at.text(0, 0, at.size(0), CobolLibrary.End.NAME));
         if (file.isEmpty()) {
             return failed(NO_NAME);
         }
@@ -401,7 +402,7 @@ final class CobolByteFiles {
         }
         OPEN.put(++last, new Handle(channel, path, mode, locks));
         byte[] handle = ByteBuffer.allocate(4).order(ByteOrder.nativeOrder()).putInt(last).array();
-        at[4].put(1, 4, chars(handle, 4));
+        at.put(4, 0, chars(handle, 4));
         return 0;
     }
 
@@ -486,48 +487,52 @@ final class CobolByteFiles {
         }
     }
 
-    /** The checks of `numbers` there; whether only the size is asked for. */
-    private boolean asksSize() {
-        long offset = count(1, 8);
-        long count = count(2, 4);
+    /** What CBL_READ_FILE and CBL_WRITE_FILE get in numbers; `isSize`: with flags 128 only the size of the file is asked for. */
+    private record Numbers(int handle, long offset, int count, boolean isSize) {
+    }
+
+    /** As `numbers` there: each is read once, and with flags 128 CBL_READ_FILE uses neither the offset nor the count (HRCLRHCALL3K). */
+    private Numbers numbers() {
+        int handle = handle();
         int flags = number(3);
         boolean isSize = does.equals("ReadFile") && flags == 128;
+        long offset = isSize ? 0 : count(1, 8);
+        long count = isSize ? 0 : count(2, 4);
         if (flags != 0 && !isSize) {
             throw notAllowed("with flags " + flags);
         }
-        if (!isSize && count > at[4].size()) {
-            throw notAllowed("with byte-count " + count + ", more than the " + at[4].size() + " bytes of buffer");
+        if (count > at.size(4)) {
+            throw notAllowed("with byte-count " + count + ", more than the " + at.size(4) + " bytes of buffer");
         }
-        Handle h = OPEN.get(handle());
-        if (!isSize && Long.compareUnsigned(offset, 0xFFFFFFFFL) > 0 && h != null && !h.mode.isLarge) {
+        Handle h = OPEN.get(handle);
+        if (Long.compareUnsigned(offset, 0xFFFFFFFFL) > 0 && h != null && !h.mode.isLarge) {
             throw notAllowed("with file-offset " + Long.toUnsignedString(offset) + ", for which 64 has to be added to access-mode");
         }
-        return isSize;
+        return new Numbers(handle, offset, (int) count, isSize);
     }
 
     private int read() throws IOException {
-        boolean isSize = asksSize();
-        Handle h = OPEN.get(handle());
+        Numbers n = numbers();
+        Handle h = OPEN.get(n.handle);
         if (h == null || !h.mode.reads) {
             return failed(WRONG_MODE);
         }
         long size = h.file.size();
-        if (isSize) {
-            at[1].put(1, 8, chars(ByteBuffer.allocate(8).putLong(size).array(), 8));
+        if (n.isSize) {
+            at.put(1, 0, chars(ByteBuffer.allocate(8).putLong(size).array(), 8));
             leavesBuffer("UCA052", SIZE_ONLY);
             return 0;
         }
-        long offset = count(1, 8);
-        int count = (int) count(2, 4);
+        long offset = n.offset;
         if (Long.compareUnsigned(offset, size) >= 0) {
             return AT_END;
         }
-        ByteBuffer into = ByteBuffer.allocate(count);
+        ByteBuffer into = ByteBuffer.allocate(n.count);
         while (into.hasRemaining() && h.file.read(into, offset + into.position()) > 0) {
             // It goes on until the count or the end of the file.
         }
         if (into.position() > 0) {
-            at[4].put(1, into.position(), chars(into.array(), into.position()));
+            at.put(4, 0, chars(into.array(), into.position()));
         }
         if (into.hasRemaining()) {
             code = "UCA051";
@@ -537,10 +542,11 @@ final class CobolByteFiles {
     }
 
     private int write() throws IOException {
-        asksSize();
-        long offset = count(1, 8);
-        int count = (int) count(2, 4);
-        Handle h = OPEN.get(handle());
+        Numbers n = numbers();
+        long offset = n.offset;
+        // Before the handle and the file are looked at: a buffer which is not known ends the run whatever these are.
+        ByteBuffer from = ByteBuffer.wrap(n.count > 0 ? bytes(at.read(4, 0, n.count)) : new byte[0]);
+        Handle h = OPEN.get(n.handle);
         if (h == null || !h.mode.writes) {
             return failed(WRONG_MODE);
         }
@@ -548,7 +554,7 @@ final class CobolByteFiles {
             throw new IOException("the offset " + Long.toUnsignedString(offset) + " is too large");
         }
         long size = h.file.size();
-        if (count == 0) {
+        if (n.count == 0) {
             if (offset < size) {
                 h.file.truncate(offset);
             } else if (offset > size) {
@@ -559,7 +565,6 @@ final class CobolByteFiles {
         if (offset > size) {
             decide(points[GAP]);
         }
-        ByteBuffer from = ByteBuffer.wrap(bytes(at[4].text().substring(0, count)));
         while (from.hasRemaining()) {
             h.file.write(from, offset + from.position());
         }

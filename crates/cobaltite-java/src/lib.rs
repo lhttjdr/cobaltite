@@ -241,7 +241,8 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         // The decisions at the points of behaviour no manual settles which CobolSql asks for.
         (uses(|c| c.uses_sql), "Unspecified", UNSPECIFIED),
         (uses(|c| c.uses_markup), "CobolMarkup", MARKUP),
-        (uses(|c| c.uses_library), "CobolLibrary", library()),
+        // CobolByteFiles, CobolWholeFiles and CobolUnit ask for their arguments as the routines of the library do.
+        (uses(|c| c.uses_library || c.uses_files || c.uses_unit_test), "CobolLibrary", library()),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_files), "CobolByteFiles", byte_files()),
@@ -1133,6 +1134,11 @@ impl<'a> Translator<'a> {
         // The fields for its DECLARATIVES are made with "this", which javac warns of (this-escape) in a class which others can extend.
         let is_final = if matches!(self.ir.unit, ir::Unit::Program) && !self.declaratives.is_empty() { "final " } else { "" };
         lines.push(format!("public {is_final}class {}{} {{", self.class, self.entered()));
+        // Before the run gives an address, which can come to an end where a pointer has 4 bytes (`Cobol.Addresses`).
+        let pointer_size = cobaltite_ir::pointer_size(self.world.all.iter().map(|(_, l)| *l));
+        if pointer_size < 8 && ["Cobol.address", "Cobol.Addresses.", "Cobol.Objects.", "CobolLibrary."].iter().any(|w| uses(w)) {
+            lines.extend(["    static {".to_string(), format!("        Cobol.Addresses.pointers({pointer_size});"), "    }".into(), String::new()]);
+        }
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
         let (mut lines, table, subscripts) = lines::table(lines);
         let table_start = table.clone();

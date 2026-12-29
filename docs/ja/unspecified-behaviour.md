@@ -246,6 +246,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA069` | `unspecified.calls.alloc-mem-of-no-bytes-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA070` | `unspecified.calls.alloc-mem-reserved-flag-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA071` | `unspecified.calls.alloc-mem-of-much-shared-memory-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA072` | `unspecified.calls.contents-of-allocated-memory-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA073` | `unspecified.calls.pointer-of-failed-alloc-mem-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA074` | `unspecified.calls.alloc-mem-pointer-below-level-01-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA075` | `unspecified.calls.free-mem-of-null-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA076` | `unspecified.calls.free-mem-of-other-address-mf` | undefined | MF | refuse |
+| `UCA077` | `unspecified.calls.memory-of-ended-initial-program-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA078` | `unspecified.calls.address-beside-redefined-parameters` | unknown | MF, IBM | refuse, unguaranteed |
 | `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
@@ -834,6 +843,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA063`：Linux と UNIX での、`CBL_SPLIT_FILENAME` の名前の中の逆斜線やコロン。そこでは名前の文字です（HRCLRHCALL4D）。`unguaranteed`：ページのとおり区切り文字です。
   - `UCA064`：ドライブのない Linux と UNIX での、1 文字のパスの `CBL_JOIN_FILENAME`（HRCLRHCALL2S）。`unguaranteed`：フォルダーとし、コロンは付けません。
   - `UCA065`：古い例にある、分割と組み立ての 23 バイトの集団（Server Express 2.0 の fhdire）。`unguaranteed`：最後の項目は、ある 1 バイトだけを受け取ります。
+- `UCA069` から `UCA077`（MF）：メモリ、`CBL_ALLOC_MEM` と `CBL_FREE_MEM`。対処は[ライブラリのルーチン](using/library-routines.md#メモリ)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-alloc-mem)にあります。
+  - `UCA069`：大きさ 0 の `CBL_ALLOC_MEM`（HRCLRHCALL1B）。`unguaranteed`：1 バイトで、状態は 0 です。
+  - `UCA070`：flags の予約ビット（ビット 1、または 4 から 31）を立てた `CBL_ALLOC_MEM`。マニュアルは 0 を求めます（HRCLRHCALL1B）。`unguaranteed`：そのビットは何もしません。
+  - `UCA071`：共有メモリ（flags のビット 0）を、すべて合わせて 64000 バイトを超えて求める `CBL_ALLOC_MEM`（HRCLRHCALL1B、HRCLRHCALL1C）。`unguaranteed`：メモリを渡します。
+  - `UCA072`：プログラムが書き込む前の、`CBL_ALLOC_MEM` のメモリの内容。マニュアルはどの値にも初期化しないとしています（HRCLRHCALL1B）。実行は `CALL` ではなく、内容を使う所で終わります。`unguaranteed`：`x"00"`。
+  - `UCA073`：`CBL_ALLOC_MEM` の状態が 0 でないときの、前に `NULL` でなかったポインターの値（HRCLRHCALL1B）。実行はポインターを使う所で終わります。`unguaranteed`：前の値のままです。
+  - `UCA074`：レベル 01 より下のポインターを渡す `CBL_ALLOC_MEM`。マニュアルはレベル 01 を求めます（HRCLRHCALL1B）。レベル 01 のポインターに割り当ててから、`SET` でもう一方に移してください。`unguaranteed`：レベル 01 と同じです。
+  - `UCA075`：`NULL` のポインターを渡す `CBL_FREE_MEM`（HRCLRHCALL27）。`unguaranteed`：何もせず、状態は 0 です。
+  - `UCA076`：`CBL_ALLOC_MEM` のメモリの番地でないもの、または解放済みのメモリの番地を渡す `CBL_FREE_MEM`（HRCLRHCALL27）。どのレベルでも受け入れません。
+  - `UCA077`：`INITIAL` のプログラムが終わった後での、その `CBL_ALLOC_MEM` のメモリの使用や解放（HRCLRHCALL1B、HRLHLHPDF907、HRLHLHPDF805）。`unguaranteed`：メモリは残っていて、解放できます。
   - `UCA057` から `UCA059` は、プログラムが状態や詳細を見るところで問われます。実行の終わりに実行の状態として見るときも同じです。ほかは `CALL` で、ファイルが変わる前に問われます。コンパイルしたプログラムと Java も同じです。
 - `UCA066` と `UCA067`（MF）：1 つのパラメーターに 2 つの記憶域を渡す `CALL`。対処は[呼び出し](using/calls.md#1-つのパラメーターに-2-つの引数)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-parameter-named-twice)にあります。
   - `UCA066`：見出しの `USING` の後に同じ名前が 2 回以上ある（HRLHLHDPF602）。`unguaranteed`：最後の引数を使います。

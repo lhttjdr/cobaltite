@@ -17,7 +17,7 @@ pub(super) const DECLARATIONS: &str = "\
 declare void @cbl_sql(ptr, i32, ptr, ptr)
 declare i1 @cbl_sql_ended(ptr, i32)
 declare zeroext i1 @cbl_is_oracle_call(ptr, ptr, i64)
-declare void @cbl_oracle_call(ptr, ptr, i64, ptr, ptr, ptr, i64, i64)
+declare void @cbl_oracle_call(ptr, ptr, i64, ptr, ptr, ptr, ptr, i64, i64)
 ";
 
 /// Why the run needs a description of the input, as `cobaltite run` tells it.
@@ -190,8 +190,8 @@ impl Gen<'_> {
                 _ => 0,
             })
             .sum();
-        let (ptrs, lens, kinds) =
-            (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))), self.alloca(&format!("[{} x i32]", count.max(1))));
+        let (ptrs, lens, kinds, names) =
+            (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))), self.alloca(&format!("[{} x i32]", count.max(1))), self.alloca(&format!("[{} x i32]", count.max(1))));
         for (i, a) in args.iter().enumerate() {
             // The item itself, not the rest of its storage which a called program can reach; a
             // null address for one which is OMITTED or NULL.
@@ -209,8 +209,11 @@ impl Gen<'_> {
             self.line(format!("store i64 {len}, ptr {ls}"));
             self.line(format!("{ks} = getelementptr [{} x i32], ptr {kinds}, i64 0, i64 {i}", count.max(1)));
             self.line(format!("store i32 {kind}, ptr {ks}"));
+            let (text, ns) = (self.text(&a.place.name), self.value());
+            self.line(format!("{ns} = getelementptr [{} x i32], ptr {names}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("store i32 {text}, ptr {ns}"));
         }
-        self.line(format!("call void @cbl_oracle_call(ptr %ctx, ptr {name}, i64 {length}, ptr {ptrs}, ptr {lens}, ptr {kinds}, i64 {count}, i64 {})", passing as i64));
+        self.line(format!("call void @cbl_oracle_call(ptr %ctx, ptr {name}, i64 {length}, ptr {ptrs}, ptr {lens}, ptr {kinds}, ptr {names}, i64 {count}, i64 {})", passing as i64));
         let then = self.to(then);
         self.line(format!("br label %{then}"));
         self.start(&no);

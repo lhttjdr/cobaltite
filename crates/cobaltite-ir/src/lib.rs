@@ -53,6 +53,7 @@ mod operands;
 mod os_vs;
 mod outside;
 mod pointers;
+pub use pointers::pointer_size;
 mod prototypes;
 mod registers;
 mod reports;
@@ -359,6 +360,9 @@ pub struct Program {
     /// without RETURNING gives back its value: those of an address (HRLHLHPDF804). `None` for
     /// others, or if the length of addresses is not known.
     pub system_area: Option<usize>,
+    /// The bytes of its smallest pointer, those of ADDRESS OF its records included; 8 without one. It tells how many addresses
+    /// there are (`cobaltite_runtime::pointer::Addresses::set_pointer_size`).
+    pub pointer_size: usize,
     /// PERFORM-TYPE"OSVS", "RM" and those like them of Micro Focus, with which the end of a
     /// procedure comes back from any PERFORM which ends there, see [`cobaltite_runtime::performs`].
     /// `None` with PERFORM-TYPE"MF", and for others, where only the innermost one does.
@@ -994,6 +998,8 @@ pub struct Argument {
     /// [GC] It is NULL, which is passed as a null address, as OMITTED is (calls.null-arguments = "null-address"):
     /// whether the parameter is then omitted is the point UCA002.
     pub null: bool,
+    /// It is a pointer below level 01, which CBL_ALLOC_MEM of Micro Focus does not take (UCA074).
+    pub below_01: bool,
 }
 
 /// How a program gets an argument.

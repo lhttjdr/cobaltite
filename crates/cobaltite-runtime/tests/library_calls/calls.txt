@@ -1,0 +1,106 @@
+# What the routines of the library ask of their arguments: rows MLM-134 and MLM-119 of design/cases/mf-library-memory.tsv.
+# `<routine> | <argument> | ... => <reads>`; the calls are made one after the other, in Rust (tests/library_reads.rs) and in Java
+# (crates/cobaltite-java/tests/library_reads.rs), and both have to ask for these bytes, in this order.
+# An argument: 'characters' with \0 for x"00"; x and hexadecimal digits; h and the number of a file-handle; # and a number BY VALUE.
+# A read: which argument of those not BY VALUE, from which byte on, how many bytes, all from 0. `!` at the end: the call is refused.
+# HRCLRHCALL53, HRCLRHCALL52, HRCLRHCALL3F
+CBL_TOUPPER | 'abcdef' | #4 => 0 0 4
+CBL_TOUPPER | 'abcdef' | #0 => 0 0 0
+CBL_TOUPPER | 'abcdef' | #9 => !
+CBL_TOLOWER | 'abcdef' | #4 => 0 0 4
+CBL_TOLOWER | 'abcdef' | #0 => 0 0 0
+CBL_TOLOWER | 'abcdef' | #9 => !
+CBL_NOT | 'abcdef' | #4 => 0 0 4
+CBL_NOT | 'abcdef' | #0 => 0 0 0
+CBL_NOT | 'abcdef' | #9 => !
+# HRCLRHCALL0E, HRCLRHCALL1E, HRCLRHCALL3I, HRCLRHCALL5H, HRCLRHCALL1T, HRCLRHCALL2Q
+CBL_AND | 'abcd' | 'wxyz' | #3 => 0 0 3, 1 0 3
+CBL_AND | 'abcd' | 'wxyz' | #0 => 0 0 0, 1 0 0
+CBL_OR | 'abcd' | 'wxyz' | #3 => 0 0 3, 1 0 3
+CBL_OR | 'abcd' | 'wxyz' | #0 => 0 0 0, 1 0 0
+CBL_XOR | 'abcd' | 'wxyz' | #3 => 0 0 3, 1 0 3
+CBL_XOR | 'abcd' | 'wxyz' | #0 => 0 0 0, 1 0 0
+CBL_EQ | 'abcd' | 'wxyz' | #3 => 0 0 3, 1 0 3
+CBL_EQ | 'abcd' | 'wxyz' | #0 => 0 0 0, 1 0 0
+CBL_IMP | 'abcd' | 'wxyz' | #3 => 0 0 3, 1 0 3
+CBL_IMP | 'abcd' | 'wxyz' | #0 => 0 0 0, 1 0 0
+# HRCLRHCALL74, HRCLRHCALL75
+X"F4" | x00 | x0100000000000001 => 1 0 8
+X"F5" | x81 | x0000000000000000 => 0 0 1
+# HRCLRHCALL1O, HRCLRHCALL57, HRCLRHCALL3K, HRCLRHCALL25, HRCLRHCALL1K, HRCLRHCALL3G
+CBL_CREATE_FILE | 'a.dat   ' | x03 | x00 | x00 | x00000000 => 1 0 1, 2 0 1, 3 0 1, 0 0 6
+CBL_WRITE_FILE | h1 | x0000000000000000 | x00000004 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4, 4 0 4
+CBL_WRITE_FILE | h1 | x0000000000000004 | x00000000 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4
+CBL_WRITE_FILE | h1 | x0000000000000064 | x00000004 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4, 4 0 4 !
+CBL_WRITE_FILE | h1 | x0000000000000000 | x00000007 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4 !
+CBL_WRITE_FILE | h1 | x0000000000000000 | x00000004 | x01 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4 !
+CBL_WRITE_FILE | h1 | x0000000000000000 | x00000004 | x80 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4 !
+CBL_READ_FILE | h1 | x0000000000000000 | x00000004 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4
+CBL_READ_FILE | h1 | x0000000000000000 | x00000000 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4
+CBL_READ_FILE | h1 | x0000000000000064 | x00000004 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4
+CBL_READ_FILE | h1 | x0000000000000000 | x00000007 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4 !
+CBL_READ_FILE | h1 | x0000000000000000 | x00000004 | x01 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4 !
+CBL_READ_FILE | h1 | x0000000000000000 | x00000004 | x80 | 'abcdef' => 0 0 4, 3 0 1
+CBL_READ_FILE | h1 | x0000000100000000 | x00000004 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4 !
+CBL_FLUSH_FILE | h1 => 0 0 4
+CBL_CLOSE_FILE | h1 => 0 0 4
+CBL_CLOSE_FILE | h1 => 0 0 4
+CBL_OPEN_FILE | 'a.dat\0xx' | x01 | x00 | x00 | x00000000 => 1 0 1, 2 0 1, 3 0 1, 0 0 6
+CBL_WRITE_FILE | h2 | x0000000000000000 | x00000002 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4, 4 0 2
+CBL_CLOSE_FILE | h2 => 0 0 4
+CBL_OPEN_FILE | '"a.dat"  ' | x02 | x00 | x00 | x00000000 => 1 0 1, 2 0 1, 3 0 1, 0 0 8
+CBL_READ_FILE | h3 | x0000000000000000 | x00000002 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4
+CBL_READ_FILE | h3 | x0000000000000000 | x00000002 | x80 | 'abcdef' => 0 0 4, 3 0 1
+CBL_CLOSE_FILE | h3 => 0 0 4
+CBL_READ_FILE | h99 | x0000000000000000 | x00000004 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4
+CBL_WRITE_FILE | h99 | x0000000000000000 | x00000004 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4, 4 0 4
+CBL_WRITE_FILE | h99 | x0000000000000000 | x00000000 | x00 | 'abcdef' => 0 0 4, 3 0 1, 1 0 8, 2 0 4
+CBL_FLUSH_FILE | h99 => 0 0 4
+CBL_OPEN_FILE | 'a.dat ' | x09 | x00 | x00 | x00000000 => 1 0 1, 2 0 1, 3 0 1 !
+CBL_OPEN_FILE | 'a.dat ' | x01 | x00 | x01 | x00000000 => 1 0 1, 2 0 1, 3 0 1 !
+CBL_OPEN_FILE | '  ' | x01 | x00 | x00 | x00000000 => 1 0 1, 2 0 1, 3 0 1, 0 0 1
+CBL_OPEN_FILE | 'none' | x01 | x00 | x00 | x00000000 => 1 0 1, 2 0 1, 3 0 1, 0 0 4
+# HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL3R, HRCLRHCALL1S, HRCLRHCALL1N, HRCLRHCALL1H, HRCLRHCALL1R, fhdire, HRCLRHCALL2C
+CBL_CHECK_FILE_EXIST | 'a.dat   ' | x00000000000000000000000000000000 => 0 0 6
+CBL_CHECK_FILE_EXIST | 'none  ' | x00000000000000000000000000000000 => 0 0 5
+CBL_CHECK_FILE_EXIST | '"a b""c"' | x00000000000000000000000000000000 => 0 0 8
+CBL_COPY_FILE | 'a.dat  ' | 'b.dat\0x' => 0 0 6, 1 0 6
+CBL_RENAME_FILE | 'b.dat  ' | 'c.dat  ' => 0 0 6, 1 0 6
+CBL_DELETE_FILE | 'c.dat  ' => 0 0 6
+CBL_CREATE_DIR | 'd  ' => 0 0 2
+CBL_DELETE_DIR | 'd  ' => 0 0 2
+CBL_CHANGE_DIR | '.  ' => 0 0 2
+CBL_READ_DIR | '                                                                                                                                                                                                                                                               ' | xFF => 1 0 1
+CBL_READ_DIR | '                                                                                                                                                                                                                                                               ' | x00 => 1 0 1
+CBL_READ_DIR | '    ' | x05 => 1 0 1 !
+CBL_GET_CURRENT_DIR | #0 | #255 | '                                                                                                                                                                                                                                                               ' =>
+CBL_GET_CURRENT_DIR | #1 | #255 | '                                                                                                                                                                                                                                                               ' =>
+CBL_GET_CURRENT_DIR | #0 | #256 | '                                                                                                                                                                                                                                                               ' => !
+# HRCLRHCALL4D
+CBL_SPLIT_FILENAME | x001800000000000000000000000000000000000c00000000 | '/d/e.f      ' => 0 0 2, 0 2 1, 0 18 2, 1 0 7
+CBL_SPLIT_FILENAME | x001800000000000000000000000000000000000600000000 | '/d/e.f      ' => 0 0 2, 0 2 1, 0 18 2, 1 0 6
+CBL_SPLIT_FILENAME | x001802000000000000000000000000000000000c00000000 | '/d d/e.f\0xxx' => 0 0 2, 0 2 1, 0 18 2, 1 0 9
+CBL_SPLIT_FILENAME | x001800000000000000000000000000000000000c00000000 | '"/d d/e"    ' => 0 0 2, 0 2 1, 0 18 2, 1 0 9
+CBL_SPLIT_FILENAME | x001800000000000000000000000000000000000c00000000 | 'ab\0         ' => 0 0 2, 0 2 1, 0 18 2, 1 0 3 !
+CBL_SPLIT_FILENAME | x001800000000000000000000000000000000000000000000 | '/d/e.f      ' => 0 0 2, 0 2 1, 0 18 2, 1 0 0 !
+CBL_SPLIT_FILENAME | x001800000000000000000000000000000000000d00000000 | '/d/e.f      ' => 0 0 2, 0 2 1, 0 18 2 !
+CBL_SPLIT_FILENAME | x001700000000000000000000000000000000000c00000000 | '/d/e.f      ' => 0 0 2 !
+# HRCLRHCALL2S
+CBL_JOIN_FILENAME | x001800000001000800020007000100040000000000100000 | '                ' | '/dd     ' | 'xbase   ' | 'ext ' => 0 0 2, 0 2 1, 0 20 2, 0 6 2, 0 10 2, 0 14 2, 0 3 1, 0 4 2, 2 0 4, 0 8 2, 3 1 5, 0 12 2, 4 0 4
+CBL_JOIN_FILENAME | x001800000000000000020007000100030000000000100000 | '                ' | '/dd     ' | 'xbase   ' | 'ext ' => 0 0 2, 0 2 1, 0 20 2, 0 6 2, 0 10 2, 0 14 2, 0 3 1, 0 8 2, 3 1 5, 0 12 2, 4 0 3
+CBL_JOIN_FILENAME | x001800000001000800020007000000000000000000100000 | '                ' | '/dd     ' | 'xbase   ' | 'ext ' => 0 0 2, 0 2 1, 0 20 2, 0 6 2, 0 10 2, 0 14 2, 0 3 1, 0 4 2, 2 0 4, 0 8 2, 3 1 5
+CBL_JOIN_FILENAME | x001800000001000800000000000100040000000000100000 | '                ' | '/dd     ' | 'xbase   ' | 'ext ' => 0 0 2, 0 2 1, 0 20 2, 0 6 2, 0 10 2, 0 14 2, 0 3 1, 0 4 2, 2 0 4, 0 12 2, 4 0 4
+CBL_JOIN_FILENAME | x001802000001000800020006000100040000000000100000 | '                ' | '/dd\0xxxx' | 'xbas\0xx' | 'ext\0' => 0 0 2, 0 2 1, 0 20 2, 0 6 2, 0 10 2, 0 14 2, 0 4 2, 2 0 4, 0 8 2, 3 1 4, 0 12 2, 4 0 4
+CBL_JOIN_FILENAME | x001800040001000300020004000100030000000000100000 | '                ' | '/dd     ' | 'xbase   ' | 'ext ' => 0 0 2, 0 2 1, 0 20 2, 0 6 2, 0 10 2, 0 14 2, 0 3 1, 0 4 2, 2 0 3, 0 8 2, 3 1 4, 0 12 2, 4 0 3
+CBL_JOIN_FILENAME | x001800000000000000000000000000000000000000100000 | '                ' | '/dd     ' | 'xbase   ' | 'ext ' => 0 0 2, 0 2 1, 0 20 2, 0 6 2, 0 10 2, 0 14 2, 0 3 1 !
+CBL_JOIN_FILENAME | x001800000002000800020007000000000000000000100000 | '                ' | '/dd     ' | 'xbase   ' | 'ext ' => 0 0 2, 0 2 1, 0 20 2, 0 6 2, 0 10 2, 0 14 2, 0 3 1, 0 4 2 !
+CBL_JOIN_FILENAME | x001800000000000000000000000000000000000000110000 | '                ' | '/dd     ' | 'xbase   ' | 'ext ' => 0 0 2, 0 2 1, 0 20 2 !
+# HRCLRHCALL2T
+CBL_LOCATE_FILE | 'a.dat  ' | x00 | x00142020202020202020202020202020202020202020 | x00 | x00 => 1 0 1, 0 0 6, 2 0 2
+CBL_LOCATE_FILE | 'a.dat  ' | x01 | x00142020202020202020202020202020202020202020 | x00 | x00 => 1 0 1, 0 0 6, 2 0 2
+CBL_LOCATE_FILE | 'a.dat  ' | x02 | x00142020202020202020202020202020202020202020 | x00 | x00 => 1 0 1, 0 0 6, 2 0 2, 4 0 1
+CBL_LOCATE_FILE | 'a.dat  ' | x02 | x00142020202020202020202020202020202020202020 | x00 | x05 => 1 0 1, 0 0 6, 2 0 2, 4 0 1 !
+CBL_LOCATE_FILE | 'a b\0xx' | x80 | x00142020202020202020202020202020202020202020 | x00 | x00 => 1 0 1, 0 0 4, 2 0 2
+CBL_LOCATE_FILE | '"a b" ' | x00 | x00142020202020202020202020202020202020202020 | x00 | x00 => 1 0 1, 0 0 6, 2 0 2
+CBL_LOCATE_FILE | 'a.dat  ' | x03 | x00142020202020202020202020202020202020202020 | x00 | x00 => 1 0 1 !
+CBL_LOCATE_FILE | 'a.dat  ' | x00 | x00152020202020202020202020202020202020202020 | x00 | x00 => 1 0 1, 0 0 6, 2 0 2 !

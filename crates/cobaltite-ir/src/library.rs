@@ -2,11 +2,12 @@
 //! design/mf-library-text-logic.md): what is refused of it before the run, or at the CALL for a name in an item. The
 //! interpreter, compiled programs and Java ask this.
 
-use cobaltite_rules::libraries::{all_executed, executed, is_length, shown, Does, Executed, Given, Library, Passed};
+use cobaltite_rules::libraries::{all_executed, below_level_01, executed, is_length, shown, Does, Executed, Given, Library, Passed};
+use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_runtime::Kind;
 
 use crate::programs::{find_entry, find_program};
-use crate::{is_little, Argument, End, Operand, Passing, Position, Program, Returning};
+use crate::{is_little, Argument, End, Operand, Operation, Passing, Position, Program, Returning};
 
 /// How the name of a file is mapped which a routine of the library gets: as the value of a data item in ASSIGN (gkf1742952583527 of
 /// Visual COBOL 12.0 counts CBL_OPEN_FILE and CBL_CREATE_FILE among the uses of the mapping).
@@ -24,12 +25,61 @@ pub fn refused_call(program: &Program, e: &Executed, arguments: &[Argument], ret
     if let Some((_, text)) = e.fault(&given) {
         return Some(format!("not supported: {text}"));
     }
+    if e.does == Does::AllocMem && arguments[0].below_01 {
+        if let Decision::Refuse(r) = registry().decide("UCA074", &program.unspecified) {
+            return Some(r.with(&below_level_01(&arguments[0].place.name)));
+        }
+    }
     match returning {
         // The status is an integer (HRCLRHCALL18).
         Some(Returning::Item(to)) if !matches!(&*to.kind, Kind::Number(_)) => {
             Some(format!("not supported: {} after RETURNING of CALL {name}, which is no fixed-point number: the status is one (HRCLRHCALL18)", to.name))
         }
         _ => None,
+    }
+}
+
+/// Whether a program of the run can call CBL_ALLOC_MEM: by a literal, or by a name in an item where the storage of a program has
+/// its text at first, or a statement has it in a literal, as MOVE to that item. Then the run follows the bytes which nothing was put into (UCA072), and the pointer after a status which is not 0
+/// (UCA073); else both are decided at the CALL.
+pub fn can_allocate<'a>(programs: impl Iterator<Item = &'a Program> + Clone) -> bool {
+    let name = "CBL_ALLOC_MEM";
+    // Also as a program with EBCDIC data has it.
+    let names = [name.as_bytes().to_vec(), in_ebcdic(name), in_ebcdic(&name.to_lowercase())];
+    let mut calls = programs.clone().filter(|p| p.library == Some(Library::MicroFocus)).flat_map(|p| p.blocks.iter().map(move |b| (p, &b.end)));
+    let mut has_name = None;
+    calls.any(|(p, end)| match end {
+        End::Call { program: Operand::Text(bytes), .. } => p.called_name(bytes).is_ok_and(|n| executed(p.library, &n).is_some_and(|e| e.does == Does::AllocMem)),
+        End::Call { program: Operand::Item(_), .. } => *has_name.get_or_insert_with(|| programs.clone().any(|p| names.iter().any(|n| has_text(&p.memory, n) || puts_text(p, n)))),
+        _ => false,
+    })
+}
+
+fn in_ebcdic(text: &str) -> Vec<u8> {
+    text.bytes().map(cobaltite_runtime::charset::to_ebcdic).collect()
+}
+
+/// Whether a statement of the program puts a literal with this text somewhere.
+fn puts_text(program: &Program, name: &[u8]) -> bool {
+    let has = |o: &Operand| operand_has_text(o, name);
+    let pieces_have = |pieces: &[(usize, Vec<u8>)]| pieces.iter().any(|(_, bytes)| has_text(bytes, name));
+    program.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| match o {
+        Operation::Move { from, .. } => has(from),
+        Operation::String { items, .. } => items.iter().any(|(item, _)| has(item)),
+        Operation::Unstring { from, .. } => has(from),
+        Operation::Replace { phrases, .. } => phrases.iter().any(|(_, by)| has(by)),
+        Operation::Fill { pieces, .. } => pieces_have(pieces),
+        Operation::Allocate { first, pieces, .. } => first.as_ref().is_some_and(has) || pieces_have(pieces),
+        _ => false,
+    })
+}
+
+fn operand_has_text(o: &Operand, name: &[u8]) -> bool {
+    match o {
+        Operand::Text(bytes) => has_text(bytes, name),
+        Operand::Figurative(cobaltite_runtime::Figurative::All(bytes)) => has_text(bytes, name),
+        Operand::Function(f) => f.arguments.iter().any(|a| matches!(a, crate::Given::One(o) if operand_has_text(o, name))),
+        _ => false,
     }
 }
 
@@ -44,7 +94,9 @@ fn given(program: &Program, a: &Argument) -> Given {
     let is_integer = matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some());
     let address = program.system_area.map(|s| s as u64);
     let length = matches!(passed, Passed::Value).then(|| is_integer && is_length(place.size as u64, address));
-    Given { passed, size: (!varies).then_some(place.size as u64), is_length: length }
+    let is_short = is_integer && matches!(place.size, 1 | 2);
+    let is_pointer = matches!(&*place.kind, Kind::Pointer(p) if !p.of_program) && address.is_none_or(|size| size == place.size as u64);
+    Given { passed, size: (!varies).then_some(place.size as u64), is_length: length, is_short, is_pointer: Some(is_pointer) }
 }
 
 /// Finds the CALLs of the routines for byte-stream files in the programs of a run, and whether there can be one. RETURN-CODE goes

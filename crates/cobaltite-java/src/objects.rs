@@ -926,8 +926,7 @@ impl<'a> Translator<'a> {
     /// CALL of a class extension, by its name: it registers its methods "with the OO runtime
     /// system" (17.3), and nothing else.
     pub(crate) fn extension_called(&self, name: &str) -> Option<usize> {
-        let name = name.to_lowercase();
-        (0..self.world.all.len()).find(|&k| matches!(self.world.unit(k), ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name))
+        self.world.extension_named(name)
     }
 
     /// The class extensions of the run, for a CALL whose program is in an item.
@@ -939,6 +938,14 @@ impl<'a> Translator<'a> {
     pub(crate) fn extension_call_text(&self, k: usize) -> String {
         let ir::Unit::Class { name, .. } = self.world.unit(k) else { unreachable!("it is a class") };
         format!("CALL of the class extension {name} with USING or RETURNING, as the manual tells only that the CALL registers its methods")
+    }
+}
+
+impl World<'_> {
+    /// The class extension of this name.
+    pub(crate) fn extension_named(&self, name: &str) -> Option<usize> {
+        let name = name.to_lowercase();
+        (0..self.all.len()).find(|&k| matches!(self.unit(k), ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name))
     }
 }
 

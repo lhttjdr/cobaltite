@@ -12,6 +12,7 @@
 
 use std::io::Write;
 
+use cobaltite_runtime::library::{text_up_to, End};
 use cobaltite_runtime::statements;
 use cobaltite_runtime::unit_test::{routine, ROUTINES};
 use cobaltite_runtime::Kind;
@@ -186,8 +187,11 @@ pub unsafe extern "C" fn cbl_unit_fail(ctx: *mut Ctx, which: u32, message: *cons
         let what = String::from_utf8_lossy(bytes(what, what_len)).into_owned();
         ctx.fail(&routine.too_long(given, message_len as usize, &what));
     }
-    let message = bytes(message, given as u64).to_vec();
-    ctx.said(&message);
+    let what = String::from_utf8_lossy(bytes(what, what_len)).into_owned();
+    match ctx.undefined.argument_bytes(message, given, &what, ctx.policy()) {
+        Ok(message) => ctx.said(&message),
+        Err(text) => ctx.fail(&text),
+    }
 }
 
 /// The message of MFU_ASSERT_FAIL_Z or MFUFMSGZ (GUID-E42A30E9, GUID-655B7E7E), which is routine
@@ -195,11 +199,15 @@ pub unsafe extern "C" fn cbl_unit_fail(ctx: *mut Ctx, which: u32, message: *cons
 #[no_mangle]
 pub unsafe extern "C" fn cbl_unit_fail_z(ctx: *mut Ctx, which: u32, message: *const u8, message_len: u64, what: *const u8, what_len: u64) {
     let ctx = &mut *ctx;
-    let all = bytes(message, message_len);
-    let Some(end) = all.iter().position(|&b| b == 0) else {
-        let what = String::from_utf8_lossy(bytes(what, what_len)).into_owned();
-        ctx.fail(&ROUTINES[which as usize].no_null(&what))
-    };
-    let message = all[..end].to_vec();
-    ctx.said(&message);
+    let what = String::from_utf8_lossy(bytes(what, what_len)).into_owned();
+    // SAFETY: only what is within the item is read.
+    let read = |from: usize, count: usize| unsafe { ctx.undefined.argument_bytes(message.add(from), count, &what, ctx.policy()) };
+    let known = |from: usize, most: usize| unsafe { ctx.undefined.known_argument_bytes(message.add(from), most) };
+    match text_up_to(End::Null, message_len as usize, &read, &known, &|b| vec![true; b.len()]) {
+        Ok(mut text) => match text.pop() {
+            Some(0) => ctx.said(&text),
+            _ => ctx.fail(&ROUTINES[which as usize].no_null(&what)),
+        },
+        Err(text) => ctx.fail(&text),
+    }
 }

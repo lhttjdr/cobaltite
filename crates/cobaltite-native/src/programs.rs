@@ -83,6 +83,28 @@ impl Ctx {
         name.trim_matches([' ', '\0']).to_string()
     }
 
+    /// The same, or `None` for bytes which are no characters.
+    pub(crate) fn name_if_read(&self, raw: &[u8], library: Option<libraries::Library>) -> Option<String> {
+        let written = statements::written(raw);
+        let decode = |b: &[u8]| cobaltite_core::util::decode_strict_with(b, self.meta.source_encoding.as_deref());
+        let read = match cobaltite_runtime::charset::ebcdic() {
+            true => libraries::called_name_in_ebcdic(raw, library, || decode(&written)),
+            false => libraries::called_name(&written, library, decode),
+        };
+        read.ok().map(|name| name.trim_matches([' ', '\0']).to_string())
+    }
+
+    /// Whether no program, entry point or class extension is found by this name.
+    pub(crate) fn is_no_program(&self, caller: u32, name: &str, is_dynamic: bool) -> bool {
+        let from = &self.meta.programs[caller as usize];
+        let all = &self.meta.programs;
+        let lower = name.to_lowercase();
+        let is_program = !libraries::is_before_programs(from.library, name) && !matches!(programs::find_program(all, from.rules.program_names, caller as usize, name, is_dynamic), Ok(None));
+        !is_program
+            && matches!(programs::find_entry(all, name, is_dynamic), Ok(None))
+            && !all.iter().any(|p| matches!(&p.unit, crate::UnitMeta::Class { name: n, extends: Some(_), .. } if *n == lower))
+    }
+
     /// The number of a routine which the byte of the letter `name` in an item of EBCDIC data is as well, as the
     /// interpreter's `number_for_letter`; the run ends if nothing answers either.
     pub(crate) fn number_for_letter(&mut self, caller: u32, raw: &[u8], name: &str, statement: &str) -> Option<String> {
@@ -304,6 +326,10 @@ impl Ctx {
             // What the next CALL finds there is as at first: nothing of it is undefined.
             self.undefined.defines(self.memories[id], self.meta.programs[id].size as u64);
             self.close_files(id);
+            // [MF] What it has from CBL_ALLOC_MEM goes with it (HRCLRHCALL1B).
+            for address in self.storage.addresses.owned_by(id) {
+                self.give_back(address);
+            }
         }
         let inside: Vec<usize> = (0..self.meta.programs.len()).filter(|&i| self.meta.programs[i].parent == Some(id as u32)).collect();
         for i in inside {
@@ -528,6 +554,7 @@ pub extern "C" fn cbl_caller_back(ctx: &mut Ctx) {
 pub extern "C" fn cbl_leave(ctx: &mut Ctx, id: u32) {
     let id = id as usize;
     if ctx.meta.programs[id].is_initial {
+        ctx.memory_outlives(id);
         ctx.unload(id);
     }
 }

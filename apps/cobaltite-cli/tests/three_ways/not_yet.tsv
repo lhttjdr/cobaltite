@@ -113,6 +113,9 @@ java	ThreadedCallback	refused by run too, but only when the statement is reached
 java	 parameters of its page: 	refused by run too, before its first statement
 java	, which its page does not make optional	refused by run too, before its first statement
 java	, which its page has BY VALUE	refused by run too, before its first statement
+java	, which its page has BY REFERENCE	refused by run too, before its first statement
+java	 in an item which is no POINTER with as many bytes as an address	refused by run too, before its first statement
+java	, which is below level 01: its page has "Must be level 01"	refused by run too, before its first statement
 java	 in an item which is no binary integer of 	refused by run too, before its first statement
 java	 which is shorter than its 	refused by run too, before its first statement
 java	, which is no fixed-point number: the status is one	refused by run too, before its first statement

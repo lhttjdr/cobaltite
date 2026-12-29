@@ -855,6 +855,7 @@ impl Ctx {
                 let asked = callbacks::integer_of(size) as u32;
                 match self.allocate(cobaltite_runtime::Decimal::new(library::malloc_size(asked) as i128, 0)) {
                     Some((_, _, address)) => {
+                        self.storage.addresses.is_of(address, cobaltite_runtime::pointer::Origin::ClassLibrary, None, false);
                         let done = Call { ctx: self, program, given }.give_address(method, address);
                         done.unwrap_or_else(|text| self.fail(&text));
                     }
@@ -1065,6 +1066,7 @@ pub unsafe extern "C" fn cbl_set_object(ctx: &mut Ctx, to: *mut u8, to_len: u64,
             ctx.fail(&text);
         }
     }
+    ctx.undefined.knows(to, to_len);
     put(to, to_len, object);
 }
 
@@ -1076,6 +1078,7 @@ pub unsafe extern "C" fn cbl_set_class(ctx: &mut Ctx, to: *mut u8, to_len: u64, 
         Some(c) => ctx.class_object(c),
         None => library::class_object(ctx, &name).unwrap_or_else(|text| ctx.fail(&text)),
     };
+    ctx.undefined.knows(to, to_len);
     put(to, to_len, Some(object));
 }
 

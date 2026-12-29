@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::libraries::{self, Library};
+use cobaltite_rules::unspecified::{registry, Decision};
 
 use crate::flow::{StepId, StepKind};
 use crate::given::{self, Way};
@@ -76,6 +77,9 @@ pub struct Call<P = Rc<Tree>> {
     pub misused: Vec<Misused>,
     /// [MF] The flags of a CBL_READ_FILE are a literal other than 128, so that it does not change its file-offset (HRCLRHCALL3K).
     pub(crate) keeps_offset: bool,
+    /// [MF] They are the literal 128, with which it only gives the size of the file in file-offset: it reads neither that nor
+    /// byte-count (HRCLRHCALL3K).
+    pub(crate) asks_size: bool,
 }
 
 /// A program whose address SET ... TO ENTRY takes.
@@ -347,6 +351,7 @@ impl Unit {
             step: c.step,
             tells_library: c.tells_library,
             keeps_offset: c.keeps_offset,
+            asks_size: c.asks_size,
             misused: c.misused.clone(),
         };
         let pending = |r: &Pending| Pending {
@@ -435,7 +440,11 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
             let text = flags.text.to_ascii_uppercase();
             flags.place.child_named("literal").is_some() && !text.contains("80") && !text.contains("128")
         });
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, step });
+        let asks_size = arguments.as_ref().and_then(|a| a.get(3)).and_then(|flags| flags.place.child_named("literal")).is_some_and(|literal| {
+            let text = text_of(&literal).to_ascii_uppercase();
+            matches!(text.trim(), "128" | "X\"80\"" | "X'80'" | "H\"80\"" | "H'80'")
+        });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, step });
     }
     out
 }
@@ -455,6 +464,16 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
         _ => None,
     };
     let is_text = |node: &Rc<Tree>, i: &DataItem| first_below(node, "referenceModifier").is_some() || i.is_group() || number(i).is_none() && i.usage == Usage::Display;
+    // Of ADDRESS OF, NULL and a pointer whose size is not known it is not told.
+    let is_pointer = |a: &Argument| match a.place.child_named("identifier") {
+        Some(node) => item(&node).and_then(|i| {
+            let is_data = i.usage == Usage::Pointer || matches!(&i.usage, Usage::Other(u) if u.starts_with("POINTER-32"));
+            let is_whole = first_below(&node, "referenceModifier").is_none();
+            let is_long = i.layout.is_none_or(|l| address.is_none_or(|bytes| l.size == bytes));
+            Some(is_data && is_whole && is_long)
+        }),
+        None => (a.is_number || a.place.has_child("lengthOf") || first_below(&a.place, "alphanumericLiteral").is_some()).then_some(false),
+    };
     let given = |a: &Argument| {
         // A literal or LENGTH OF is as long as it has to be, but for SIZE.
         let is_length = match (a.is_number, &a.number, a.size) {
@@ -473,7 +492,11 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
             Passing::Value => libraries::Passed::Value,
             _ => libraries::Passed::Reference,
         };
-        libraries::Given { passed, size: a.size, is_length }
+        let is_short = match (&a.number, a.place.child_named("identifier").and_then(|n| item(&n).map(|i| !is_text(&n, i)))) {
+            (Some(n), Some(true) | None) => n.form == Form::Binary && n.scale == 0 && matches!(a.size, Some(1 | 2)),
+            _ => false,
+        };
+        libraries::Given { passed, size: a.size, is_length, is_short, is_pointer: is_pointer(a) }
     };
     let given: Vec<_> = arguments.iter().map(given).collect();
     if let Some((fault, text)) = e.fault(&given) {
@@ -484,8 +507,18 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
             Fault::Passing => ids::CALLS_PASSING,
             Fault::Length => ids::CALLS_NUMBERS,
             Fault::Size => ids::CALLS_SIZE,
+            Fault::Pointer => ids::CALLS_NUMBERS,
         };
         return certain(id, text);
+    }
+    // "Must be level 01" (HRCLRHCALL1B); 77 is a record of its own too.
+    if e.does == libraries::Does::AllocMem {
+        let pointer = arguments[0].place.child_named("identifier").filter(|_| arguments[0].passing == Passing::Reference);
+        if pointer.is_some_and(|n| item(&n).is_some_and(|i| i.parent.is_some())) {
+            if let Decision::Refuse(r) = registry().decide("UCA074", &p.settings.rules.unspecified) {
+                return vec![Misused { id: ids::CALLS_ROUTINE, certainty: Certainty::Sure, text: r.with(&libraries::below_level_01(&arguments[0].text)) }];
+            }
+        }
     }
     // The status is an integer (HRCLRHCALL18).
     let status = call.child_named("giving").filter(|_| p.settings.passes_returning).and_then(|g| g.child_named("identifier"));
@@ -497,7 +530,12 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
     // BY CONTENT passes a copy (HRLHLHPDF804). The offset of CBL_READ_FILE is given back only with flags 128, for which a program asks by
     // an item (HRCLRHCALL3K).
     let is_changed = |usage| matches!(usage, libraries::Usage::Changed | libraries::Usage::Written) && !(e.does.is_byte_stream() && usage == libraries::Usage::Changed);
-    let lost = e.parameters.iter().zip(arguments).filter(|(q, a)| is_changed(q.usage) && a.name.is_none());
+    // The address of a record of LINKAGE is passed itself, that of another item as a copy (HRLHLHPDF804).
+    let is_register = |a: &Argument| {
+        let of = a.place.child_named("addressOf").filter(|_| a.passing == Passing::Reference);
+        of.and_then(|n| item(&n)).is_some_and(|i| i.section == Section::Linkage && i.parent.is_none())
+    };
+    let lost = e.parameters.iter().zip(arguments).filter(|(q, a)| is_changed(q.usage) && a.name.is_none() && !is_register(a));
     let mut out: Vec<Misused> = lost
         .map(|(q, a)| {
             let text = format!("CALL {name} changes only a copy of {}, which is passed for {}: what it gives is lost", a.text, q.name);
@@ -564,7 +602,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, asks_size: false, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -2164,6 +2202,14 @@ impl<'a, P: Clone> Linker<'a, P> {
         // The status (HRCLRHCALL18).
         if a == RETURNED {
             return Some(Does { writes: true, ..Default::default() });
+        }
+        // With 128 the offset only gets the size, and byte-count is not looked at (HRCLRHCALL3K).
+        if e.does == libraries::Does::ReadFile && call.asks_size {
+            match e.parameters.get(a)?.name {
+                "file-offset" => return Some(Does { writes: true, extent: 8, ..Default::default() }),
+                "byte-count" => return Some(Does::default()),
+                _ => {}
+            }
         }
         let usage = match e.parameters.get(a)?.usage {
             // The offset gets the size of the file only where flags is 128 (HRCLRHCALL3K), which a literal tells.

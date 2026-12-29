@@ -1211,7 +1211,10 @@ impl<'a> Machine<'a> {
                 }
                 let asked = self.integer(&size.place)? as u32;
                 match self.new_storage(cobaltite_runtime::Decimal::new(malloc_size(asked) as i128, 0)) {
-                    Some((_, address)) => Call { m: self, invoke }.put_address(address)?,
+                    Some((_, address)) => {
+                        self.addresses.get_mut().is_of(address, cobaltite_runtime::pointer::Origin::ClassLibrary, None, false);
+                        Call { m: self, invoke }.put_address(address)?
+                    }
                     None => return self.raise_number(method, object, invoke, NO_MEMORY),
                 }
             }

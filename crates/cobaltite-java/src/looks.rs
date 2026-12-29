@@ -617,6 +617,7 @@ impl<'a> Translator<'a> {
     /// their places, then at the places which control comes to.
     pub(crate) fn looks_before(&mut self, s: &Rc<Tree>, looks: &Looks<'a>) -> Result<()> {
         self.undefined_before(s, looks)?;
+        let looks = &self.without_routine(looks);
         self.unknown_before(looks)?;
         self.given_before(looks)?;
         self.reach_before(s, looks)?;

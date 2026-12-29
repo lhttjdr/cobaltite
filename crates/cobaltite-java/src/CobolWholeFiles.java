@@ -56,7 +56,7 @@ final class CobolWholeFiles {
     }
 
     private final CobolByteFiles call;
-    private final Cobol.Area[] at;
+    private final CobolLibrary.Arguments at;
 
     CobolWholeFiles(CobolByteFiles call) {
         this.call = call;
@@ -131,7 +131,7 @@ final class CobolWholeFiles {
 
     /** The name of a file or folder in a parameter, as it is written; null without any. */
     private String name(int which) {
-        String name = CobolByteFiles.nameOf(at[which].text());
+        String name = CobolByteFiles.nameOf(at.text(which, 0, at.size(which), CobolLibrary.End.NAME));
         if (name.contains("://")) {
             throw call.refusal(URL);
         }
@@ -258,7 +258,7 @@ final class CobolWholeFiles {
             return found.isMissing() ? CobolByteFiles.NOT_FOUND : found.failure;
         }
         withoutChanges(place.path, false);
-        at[1].put(1, 16, details(found.attributes));
+        at.put(1, 0, details(found.attributes));
         return 0;
     }
 
@@ -511,14 +511,14 @@ final class CobolWholeFiles {
 
     private int readFolder() {
         int length = call.number(1);
-        if (length > at[0].size()) {
-            throw neverWith("with path-name-length " + length + ", more than the " + at[0].size() + " bytes of path-name");
+        if (length > at.size(0)) {
+            throw neverWith("with path-name-length " + length + ", more than the " + at.size(0) + " bytes of path-name");
         }
         String folder = nameOfCurrent();
         if (folder.length() > length) {
             return fails(NOT_KNOWN);
         }
-        put(0, filled(folder, length, ' '));
+        at.put(0, 0, filled(folder, length, ' '));
         return 0;
     }
 
@@ -528,7 +528,7 @@ final class CobolWholeFiles {
         if (flags.signum() != 0) {
             return 129;
         }
-        int size = at[0].size();
+        int size = at.size(0);
         if (length.signum() < 0 || length.compareTo(BigInteger.valueOf(size)) > 0) {
             throw call.refusal("with name-length " + length + ", and directory-name has " + size + " bytes");
         }
@@ -539,7 +539,7 @@ final class CobolWholeFiles {
         if (folder.length() > length.intValue()) {
             return 128;
         }
-        put(0, filled(folder, length.intValue(), ' '));
+        at.put(0, 0, filled(folder, length.intValue(), ' '));
         return 0;
     }
 
@@ -548,12 +548,6 @@ final class CobolWholeFiles {
     }
 
     // -- names ----------------------------------------------------------------
-
-    private void put(int which, String bytes) {
-        if (!bytes.isEmpty()) {
-            at[which].put(1, bytes.length(), bytes);
-        }
-    }
 
     private static String filled(String bytes, int length, char with) {
         return bytes + String.valueOf(with).repeat(Math.max(0, length - bytes.length()));
@@ -589,32 +583,31 @@ final class CobolWholeFiles {
         return out.toString();
     }
 
-    private static int word(char[] group, int at) {
-        return group[at] << 8 | group[at + 1];
+    /** Two bytes of the group of split and join, COMP-X. */
+    private int word(int from) {
+        String bytes = at.read(0, from, 2);
+        return bytes.charAt(0) << 8 | bytes.charAt(1);
     }
 
-    private static void word(char[] group, int at, int n) {
-        // Of 23 bytes the last item has one (UCA065).
-        if (group.length == at + 1) {
-            group[at] = (char) (n & 0xFF);
-        } else {
-            group[at] = (char) (n >> 8 & 0xFF);
-            group[at + 1] = (char) (n & 0xFF);
-        }
+    private static String wordOf(int n) {
+        return "" + (char) (n >> 8 & 0xFF) + (char) (n & 0xFF);
     }
 
-    /** The group of split and join. */
-    private char[] group() {
-        int size = Math.min(at[0].size(), 24);
-        char[] group = at[0].text().substring(0, size).toCharArray();
-        int length = word(group, 0);
+    /** The first fields of that group: that it is one of these, and its flag1. */
+    private int flagOfGroup() {
+        int length = word(0);
         if (length != 24) {
             throw neverWith("with cblte-sj-param-length " + length);
         }
-        if (size < 24) {
+        if (at.size(0) < 24) {
             call.decide(SHORT_GROUP);
         }
-        return group;
+        return at.read(0, 2, 1).charAt(0);
+    }
+
+    /** What ends the name of split and locate. */
+    private static CobolLibrary.End endOfName(boolean byNull) {
+        return byNull ? CobolLibrary.End.NULL : CobolLibrary.End.NAME;
     }
 
     /** The name in `bytes`, ended by a space or by x"00". */
@@ -650,14 +643,13 @@ final class CobolWholeFiles {
     }
 
     private int split() {
-        char[] group = group();
-        int flag = group[2];
-        int length = word(group, 18);
-        if (length > at[1].size()) {
-            throw neverWith("with cblte-sj-split-buf-len " + length + ", more than the " + at[1].size() + " bytes of split-buffer");
+        int flag = flagOfGroup();
+        int length = word(18);
+        if (length > at.size(1)) {
+            throw neverWith("with cblte-sj-split-buf-len " + length + ", more than the " + at.size(1) + " bytes of split-buffer");
         }
-        String buffer = at[1].text().substring(0, length);
         boolean byNull = (flag & 2) != 0;
+        String buffer = at.text(1, 0, length, endOfName(byNull));
         String name = text(buffer, byNull);
         List<Integer> separators = separators(name, true);
         String own = name;
@@ -684,43 +676,38 @@ final class CobolWholeFiles {
                 period = i;
             }
         }
-        group[3] = (char) ((has(name, starts, endOfPath, size, "*?") ? 1 : 0) | (has(name, starts, 0, endOfPath, "*?") ? 2 : 0)
-            | (has(name, starts, 0, size, " ") ? 4 : 0));
-        word(group, 4, 1);
-        word(group, 6, path);
-        word(group, 8, endOfPath + 1);
-        word(group, 10, (period < 0 ? size : period) - endOfPath);
+        // The fields of "On Exit": 3 to 17, and first-path-component-length at 22, of which a group of 23 bytes has one byte (UCA065).
+        StringBuilder fields = new StringBuilder().append((char) ((has(name, starts, endOfPath, size, "*?") ? 1 : 0) | (has(name, starts, 0, endOfPath, "*?") ? 2 : 0)
+            | (has(name, starts, 0, size, " ") ? 4 : 0)));
+        fields.append(wordOf(1)).append(wordOf(path)).append(wordOf(endOfPath + 1)).append(wordOf((period < 0 ? size : period) - endOfPath));
         // "if the extension is spaces": its length is 1, and it is the period.
         boolean isPeriod = period == size - 1;
-        word(group, 12, period < 0 ? size + 1 : isPeriod ? period + 1 : period + 2);
-        word(group, 14, period < 0 ? 0 : isPeriod ? 1 : size - period - 1);
-        word(group, 16, size);
-        word(group, 22, separators.isEmpty() ? path : separators.get(0) + 1);
+        fields.append(wordOf(period < 0 ? size + 1 : isPeriod ? period + 1 : period + 2));
+        fields.append(wordOf(period < 0 ? 0 : isPeriod ? 1 : size - period - 1)).append(wordOf(size));
+        String first = wordOf(separators.isEmpty() ? path : separators.get(0) + 1);
         if ((flag & 1) != 0) {
             name = folded(name);
         }
-        put(0, new String(group));
-        put(1, isQuoted ? filled(name, length, ' ') : name);
+        at.put(0, 3, fields.toString());
+        at.put(0, 22, at.size(0) < 24 ? first.substring(1) : first);
+        at.put(1, 0, isQuoted ? filled(name, length, ' ') : name);
         return 0;
     }
 
-    /** A part of the name to join: `which` is the buffer, `from` the place of its offset and length in the group. */
-    private String part(char[] group, int which, int from, String what) {
-        int offset = word(group, from);
-        int length = word(group, from + 2);
+    /** A part of the name to join: `which` is the buffer, `from` the place of its offset in the group; `end` is null if only the length ends it. */
+    private String part(int which, int from, int length, CobolLibrary.End end, String what) {
         if (length == 0) {
             return "";
         }
-        int size = at[which].size();
+        int offset = word(from);
+        int size = at.size(which);
         if (offset == 0 || offset - 1 + length > size) {
             throw neverWith("with offset " + offset + " and length " + length + " of the " + what + ", whose buffer has " + size + " bytes");
         }
-        String bytes = at[which].text().substring(offset - 1, offset - 1 + length);
-        boolean byNull = (group[2] & 2) != 0;
-        boolean isExact = (group[3] & 4) != 0;
-        if (byNull || !isExact) {
-            int end = bytes.indexOf(byNull ? '\0' : ' ');
-            bytes = end < 0 ? bytes : bytes.substring(0, end);
+        String bytes = end == null ? at.read(which, offset - 1, length) : at.text(which, offset - 1, length, end);
+        if (end != null) {
+            int last = bytes.indexOf(end == CobolLibrary.End.NULL ? '\0' : ' ');
+            bytes = last < 0 ? bytes : bytes.substring(0, last);
         }
         if (bytes.indexOf('\0') >= 0 || bytes.indexOf('"') >= 0) {
             throw illegal("a " + what + " with x\"00\" or a quotation mark in it");
@@ -729,14 +716,20 @@ final class CobolWholeFiles {
     }
 
     private int join() {
-        char[] group = group();
-        int length = word(group, 20);
-        if (length > at[1].size()) {
-            throw neverWith("with cblte-sj-join-buf-len " + length + ", more than the " + at[1].size() + " bytes of join-buffer");
+        int flag = flagOfGroup();
+        int length = word(20);
+        if (length > at.size(1)) {
+            throw neverWith("with cblte-sj-join-buf-len " + length + ", more than the " + at.size(1) + " bytes of join-buffer");
         }
-        String name = part(group, 2, 4, "path");
-        String base = part(group, 3, 8, "basename");
-        String extension = part(group, 4, 12, "extension");
+        int ofPath = word(6);
+        int ofBase = word(10);
+        int ofExtension = word(14);
+        boolean byNull = (flag & 2) != 0;
+        // flag2 "is ignored" with bit 1 of flag1 (HRCLRHCALL2S).
+        CobolLibrary.End end = byNull ? CobolLibrary.End.NULL : (at.read(0, 3, 1).charAt(0) & 4) == 0 ? CobolLibrary.End.SPACE : null;
+        String name = part(2, 4, ofPath, end, "path");
+        String base = part(3, 8, ofBase, end, "basename");
+        String extension = part(4, 12, ofExtension, end, "extension");
         if (name.length() == 1 && (name.charAt(0) >= 'a' && name.charAt(0) <= 'z' || name.charAt(0) >= 'A' && name.charAt(0) <= 'Z')) {
             if (Cobol.onWindows()) {
                 name += ':';
@@ -761,12 +754,11 @@ final class CobolWholeFiles {
         if (name.length() > length) {
             return 1;
         }
-        if ((group[2] & 1) != 0) {
+        if ((flag & 1) != 0) {
             name = folded(name);
         }
-        word(group, 16, name.length());
-        put(0, new String(group));
-        put(1, filled(name, length, (group[2] & 2) != 0 ? '\0' : ' '));
+        at.put(0, 16, wordOf(name.length()));
+        at.put(1, 0, filled(name, length, byNull ? '\0' : ' '));
         return 0;
     }
 
@@ -776,21 +768,22 @@ final class CobolWholeFiles {
             throw neverWith("with user-mode " + mode);
         }
         boolean byNull = (mode & 0x80) != 0;
-        String name = text(at[0].text(), byNull);
-        String head = at[2].text().substring(0, 2);
+        String name = text(at.text(0, 0, at.size(0), endOfName(byNull)), byNull);
+        String head = at.read(2, 0, 2);
         int length = head.charAt(0) << 8 | head.charAt(1);
-        if (length + 2 > at[2].size()) {
-            throw neverWith("with buffer-len " + length + ", more than the " + (at[2].size() - 2) + " bytes of buffer");
+        if (length + 2 > at.size(2)) {
+            throw neverWith("with buffer-len " + length + ", more than the " + (at.size(2) - 2) + " bytes of buffer");
         }
-        int given = call.number(4);
         int next = mode & 3;
+        // path-flag tells only with user-mode 2 which path comes next.
+        int given = next == 2 ? call.number(4) : 0;
         if (next == 2 && (lastFlag != given || !name.equals(lastName))) {
             throw neverWith("with user-mode " + mode + " and path-flag " + given + ", which no call before it gave for this name");
         }
         List<String> all = expanded(name);
         if (all == null) {
             lastName = null;
-            put(3, "\0");
+            at.put(3, 0, "\0");
             return 1;
         }
         boolean hasVariable = name.charAt(0) == '$';
@@ -807,7 +800,7 @@ final class CobolWholeFiles {
         } else if (next == 2) {
             // The path-flag counts the paths from 1, and is 0 without a variable.
             if (given >= all.size() || !hasVariable) {
-                put(3, "\0");
+                at.put(3, 0, "\0");
                 return 2;
             }
             index = given;
@@ -817,7 +810,7 @@ final class CobolWholeFiles {
             found = '"' + found + '"';
         }
         if (found.length() > length) {
-            put(3, "\0");
+            at.put(3, 0, "\0");
             return 3;
         }
         int pathFlag = hasVariable ? index + 1 : 0;
@@ -825,9 +818,9 @@ final class CobolWholeFiles {
             lastFlag = pathFlag;
             lastName = name;
         }
-        put(2, head + filled(found, length, byNull ? '\0' : ' '));
-        put(3, isThere ? "\3" : "\0");
-        put(4, String.valueOf((char) pathFlag));
+        at.put(2, 2, filled(found, length, byNull ? '\0' : ' '));
+        at.put(3, 0, isThere ? "\3" : "\0");
+        at.put(4, 0, String.valueOf((char) pathFlag));
         return 0;
     }
 

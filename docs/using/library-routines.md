@@ -106,6 +106,7 @@ These of Micro Focus are executed by `run`, compiled programs and Java, so `ON E
 | `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FILE` | HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL1S, HRCLRHCALL3R | tell size and date of a file, copy, delete and rename it: [files, folders and names](#files-folders-and-names) |
 | `CBL_CREATE_DIR`, `CBL_DELETE_DIR`, `CBL_CHANGE_DIR`, `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR` | HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H, fhdire (Server Express 4.0 SP2), HRCLRHCALL2C | make, remove and change folders, and tell the current one |
 | `CBL_SPLIT_FILENAME`, `CBL_JOIN_FILENAME`, `CBL_LOCATE_FILE` | HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T | take the name of a file apart, put one together, and find a file by a variable of the environment |
+| `CBL_ALLOC_MEM`, `CBL_FREE_MEM` | HRCLRHCALL1B, HRCLRHCALL27 | give memory of a size which the program tells, and take it back: [memory](#memory) |
 
 ```cobol
 identification division.
@@ -140,6 +141,12 @@ The same holds for compiled programs and for Java, unless the row says otherwise
 | the same without `ON EXCEPTION` | `there is no program "CBL_TOUPPER"` | the routine is executed |
 | `CALL "CBL_DELETE_FILE"`, `"CBL_RENAME_FILE"`, `"CBL_COPY_FILE"`, `"CBL_CREATE_FILE"`, `"CBL_WRITE_FILE"` or a routine for folders, with `ON EXCEPTION` | took the branch, and no file changed | the file or folder is really deleted, renamed, replaced, emptied, written or made (`CBL_CREATE_FILE` empties a file which exists): run such a program in a folder of its own, or with `--input`, which lets it have only the files it names |
 | a `CALL` of one of them which its page does not allow, as without the length, with `ON EXCEPTION` | took the branch, or ran if the `CALL` was not reached | refused before anything runs: write the `CALL` as the page has it, or answer it with `missing = true`; in Java only the first |
+| `CALL "CBL_ALLOC_MEM"` or `"CBL_FREE_MEM"` in a branch which is not reached, with a pointer below level 01, an item which is no pointer, a number `BY REFERENCE` or another number of parameters | ran, with the warning | refused before anything runs: write the `CALL` as [memory](#memory) has it; for the pointer below level 01 `--unspecified UCA074=unguaranteed` too |
+| `ALLOCATE` and `FREE` in a loop, with addresses of 4 bytes | ended after 4 GiB in all with `there are no more addresses` | runs |
+| `ALLOCATE` of several blocks whose sizes are no powers of two, as three of 300000000 bytes | gave `NULL` for the third, as each counted as the next power of two | gives them: the bytes which were asked for count, up to 1 GiB in all |
+| `CALL "CBL_READ_FILE" ... RETURNING RC(I)`, or that of another of the routines, where the routine changes `I`: [example](#the-item-after-returning) | the status went to the occurrence of the new `I`; compiled programs had that of the old one | it goes to the occurrence which `I` had at the time of the `CALL`. For the other one, take an item without a subscript after `RETURNING` and `MOVE` it to `RC(I)` after the `CALL` |
+| `CALL "SQLNUL" USING V T S(T)`, or `"SQLPRC"`, `"SQLPR2"`, `"SQLGLM"`, `"SQLGLS"`, with an output as the subscript of a later argument | `run` put the later one where the new `T` leads; compiled programs and Java where the old one does | all put it where `T` leads at the time of the `CALL`. For the other one, take an item without a subscript and `MOVE` it to `S(T)` after the `CALL` |
+| `RETURNING RC(I)` of one of the routines with `I` out of range, or an argument in a record of `LINKAGE` which has no storage | `run` and Java ended the run after the file was already created, emptied or deleted | the run ends before the file is touched, with the same message |
 | a `CALL` of one of them with a character such as "ア" in Shift_JIS, whose second byte is a letter, or with two arguments which overlap, with `ON EXCEPTION` | took the branch | the run ends at the `CALL`: `--unspecified UCA042=unguaranteed` (`UCA044`) accepts it, or `missing = true` takes the branch; in Java only the first |
 | the same with a length over the end of the record | took the branch | the run ends at the `CALL`: give the length of the item, or `missing = true`, which Java does not take |
 | `CALL` of a routine which Cobaltite does not have, with `ON EXCEPTION`, by a literal or an item | took the branch without a word, exit code 0 | the run ends at the `CALL` |
@@ -174,6 +181,38 @@ FAULTY.cbl:9:5: not supported: CALL "CBL_TOUPPER" with 1 of the 2 parameters of 
 ```
 
 `X"41"` is the name `A`, not a number: a missing program, as before.
+
+### The item after RETURNING
+
+**The status goes to the occurrence which the subscript names when the `CALL` starts**, also where the routine changes the subscript. Here the file puts 2 into `i`:
+
+```cobol
+identification division.
+program-id. HELD.
+data division.
+working-storage section.
+01 file-name pic x(8) value "held.dat".
+01 access-mode pic x comp-x value 3.
+01 no-flags pic x comp-x value 0.
+01 file-handle pic x(4) comp-5.
+01 file-offset pic x(8) comp-x value 0.
+01 byte-count pic x(4) comp-x value 1.
+01 buffer.
+    03 i pic 9 value 1.
+01 status-codes.
+    03 status-code pic x(4) comp-5 occurs 2 value 9.
+procedure division.
+call "CBL_CREATE_FILE" using file-name access-mode no-flags no-flags file-handle
+call "CBL_WRITE_FILE" using file-handle file-offset byte-count no-flags "2"
+call "CBL_READ_FILE" using file-handle file-offset byte-count no-flags buffer returning status-code(i)
+if status-code(1) = 0 display "occurrence 1, and i is " i end-if
+if status-code(2) = 0 display "occurrence 2, and i is " i end-if
+stop run.
+```
+
+```
+occurrence 1, and i is 2
+```
 
 ## Byte-stream files
 
@@ -271,3 +310,66 @@ no folder
 - **A copy which fails half way**, as on a full disk, leaves the target empty or with a part of the source; what it had is gone. Copy to a new name first if the old content matters.
 - **A name which ends with "/"** is never that of a file: `CBL_DELETE_FILE` of `"a.dat/"` fails and leaves `a.dat`. `OPEN` of that name gives the status 30 in each mode. A program in Java from an earlier build opened `a.dat`, and `OPEN OUTPUT` emptied it. Take the "/" away if the file is meant.
 - **Not yet:** a file in a library (`.lbr`), and a datastore URL (`sql://`).
+
+## Memory
+
+**`CBL_ALLOC_MEM` gives as many bytes as the program asks for, `SET ADDRESS OF` puts a record of `LINKAGE` there, and `CBL_FREE_MEM` takes them back.** A use of memory which is gone stops the run, as long as its address was not given again: with pointers of 4 bytes that can be after 4 GiB in all, with 8 bytes never.
+
+```cobol
+identification division.
+program-id. MEMORY.
+data division.
+working-storage section.
+01 mem-pointer pointer.
+01 mem-size pic x(4) comp-5 value 64.
+01 flags pic x(4) comp-5 value 0.
+01 status-code pic x(4) comp-5.
+linkage section.
+01 work-area pic x(64).
+procedure division.
+call "CBL_ALLOC_MEM" using mem-pointer by value mem-size flags returning status-code
+if status-code not = 0 display "no memory" stop run end-if
+set address of work-area to mem-pointer
+move "Hello!" to work-area
+display work-area(1:6)
+call "CBL_FREE_MEM" using by value mem-pointer
+display work-area(1:6)
+stop run.
+```
+
+```
+Hello!
+```
+
+- **The run stops at the second `display`**, after `Hello!`: the record is on storage which is gone.
+- **The status** is 0; 157 if there is not so much memory, at most 1 GiB with that of `ALLOCATE`; 181 for bit 1 of the flags together with bit 2 or 3. `ON EXCEPTION` is not taken for these.
+- **Fill the memory before you look at it.** The page has it "not initialized to any value", so a look at bytes which nothing was put into ends the run ([UCA072](../unspecified-behaviour.md#registered-points)). `INITIALIZE` leaves `FILLER` out: `MOVE SPACES TO` the record fills all. `--unspecified UCA072=unguaranteed` gives `x"00"`, with a warning.
+- **`CANCEL` frees the memory of the program which allocated it.** With flags 4 (bit 2) or 1 (shared memory) it stays to the end of the run. For an `INITIAL` program which has ended no page tells it: the next use ends the run (`UCA077`); flags 4 is the way out.
+- **Not settled, so the run ends at the `CALL`:** a size of 0 (`UCA069`), a reserved bit in the flags (`UCA070`), more than 64000 bytes of shared memory (`UCA071`), `CBL_FREE_MEM` of `NULL` (`UCA075`) or of an address which is not that of such memory (`UCA076`). After a status which is not 0 a pointer which was not `NULL` before is not told (`UCA073`): set it to `NULL` before the `CALL`.
+- **`FREE` does not take this memory**, and `CBL_FREE_MEM` not that of `ALLOCATE`. `malloc` and `dealloc` of the class library go with both routines.
+- **In Java** a called program cannot put a record of `LINKAGE` on the memory, not yet: it is refused before the run. The first program can.
+
+**The pointer has to be at level 01 or 77** ("Must be level 01", HRCLRHCALL1B). One below it is refused before the run, also in a branch which is never reached, and `check` tells it:
+
+```cobol
+identification division.
+program-id. BELOW.
+data division.
+working-storage section.
+01 list-head.
+    03 first-node pointer.
+01 status-code pic x(4) comp-5.
+01 is-wanted pic x value "N".
+procedure division.
+display "start"
+if is-wanted = "Y"
+    call "CBL_ALLOC_MEM" using first-node by value 64 0 returning status-code
+end-if
+stop run.
+```
+
+```
+BELOW.cbl:12:5: not supported: CALL "CBL_ALLOC_MEM" with FIRST-NODE, which is below level 01
+```
+
+The message goes on with the way out: allocate into a pointer at level 01, then `SET first-node TO` it. Or accept it with `--unspecified UCA074=unguaranteed`: it is taken as one at level 01, with a warning.

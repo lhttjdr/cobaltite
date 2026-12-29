@@ -13,8 +13,8 @@ use crate::syntax::Result;
 use crate::texts::quoted;
 use crate::Translator;
 
-impl Translator<'_> {
-    pub(crate) fn call_unit_routine(&mut self, routine: &Routine, call: &Call) -> Result<Reach> {
+impl<'a> Translator<'a> {
+    pub(crate) fn call_unit_routine(&mut self, routine: &Routine, call: &Call<'a>) -> Result<Reach> {
         if !self.world.unit_test {
             // Only the runner calls a test case, in which the routines are (GUID-D6AC86CD).
             return self.no(routine.outside().trim_start_matches("not supported: "));
@@ -36,18 +36,17 @@ impl Translator<'_> {
         if !matches!(args[0].passing, Passing::Reference) {
             return fails(self, routine.not_by_reference());
         }
-        let place = &args[0].place;
-        let text = match call.copy_of(place) {
-            Some(literal) => self.text(literal, place.size)?,
-            None => self.bytes_of(place)?,
-        };
-        let message = if text.varies { format!("Cobol.pad({}, {})", text.full, place.size) } else { text.full };
-        let (name, what) = (quoted(routine.name.as_bytes()), crate::encoded::quoted_text(&place.name));
+        if with_length && !matches!(args[1].passing, Passing::Value(_)) {
+            return fails(self, routine.not_by_value());
+        }
+        self.looks_of_routine(&call.without_returning())?;
+        let name = quoted(routine.name.as_bytes());
         if !with_length {
-            self.method.line(format!("CobolUnit.sayZ({name}, {message}, {what});"));
+            let message = self.arguments_of_library(routine.name, call, &args[..1])?;
+            self.method.line(format!("CobolUnit.sayZ({name}, {message});"));
             return Ok(Reach::Yes);
         }
-        let Passing::Value(length) = &args[1].passing else { return fails(self, routine.not_by_value()) };
+        let Passing::Value(length) = &args[1].passing else { unreachable!("another one ended the run") };
         let length = match length {
             Operand::Number(n, _) => match n.to_integer().filter(|n| *n >= 0) {
                 Some(n) => format!("{n}L"),
@@ -62,7 +61,8 @@ impl Translator<'_> {
             }
             _ => return self.no(format!("CALL \"{}\" with the length of the message which is not a number", routine.name)),
         };
-        self.method.line(format!("CobolUnit.say({name}, {message}, {}, {length}, {what});", place.size));
+        let message = self.arguments_of_library(routine.name, call, &args[..1])?;
+        self.method.line(format!("CobolUnit.say({name}, {message}, {length});"));
         Ok(Reach::Yes)
     }
 }

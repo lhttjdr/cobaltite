@@ -296,6 +296,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         Some(_) => Vec::new(),
         None => arguments.into_iter().map(String::into_bytes).collect(),
     };
+    let mut storage = pointers::Storage::default();
+    storage.addresses.set_pointer_size(meta.pointer_size as usize);
     let ctx = Ctx {
         meta,
         called_name: Vec::new(),
@@ -359,7 +361,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         lengths: Vec::new(),
         memories: Vec::new(),
         externals: Vec::new(),
-        storage: Default::default(),
+        storage,
         undefined: Default::default(),
         cics: Default::default(),
         dli: Default::default(),
@@ -1088,7 +1090,8 @@ pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, least: u64, max:
 
 /// Puts bytes of INITIALIZE at `offset` of an item whose length changes.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_fill(ptr: *mut u8, len: u64, offset: u64, from: *const u8, length: u64) {
+pub unsafe extern "C" fn cbl_fill(ctx: *mut Ctx, ptr: *mut u8, len: u64, offset: u64, from: *const u8, length: u64) {
+    (*ctx).undefined.knows(ptr.wrapping_add(offset as usize), length.min(len.saturating_sub(offset)));
     statements::fill(bytes_mut(ptr, len), offset as usize, bytes(from, length));
 }
 

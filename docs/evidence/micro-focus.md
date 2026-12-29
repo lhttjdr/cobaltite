@@ -2262,7 +2262,20 @@ Searched without result:
 
 ## Micro Focus: CBL_ALLOC_MEM and CBL_FREE_MEM
 
-The interface, the flags and the status codes are settled. Not told: a size of 0, and what `CBL_FREE_MEM` does with a pointer which is null, freed already or not from `CBL_ALLOC_MEM`.
+The interface, the flags and the status codes are settled. Not told:
+
+- a size of 0; the status with a reserved bit; the exact largest size of shared memory, and the status above it;
+- the pointer after a status which is not 0;
+- what a pointer below level 01 gives: "Must be level 01" (HRCLRHCALL1B, `rhcall1b` of Server Express 5.1, `prconc` of Object COBOL 4.1), "Must be an 01-level data item" (System Reference of HP); `prcblr` of Server Express 2.0 does not ask for it;
+- whether the end of an `INITIAL` program frees the memory: it is as a `CANCEL` "except that the statement does not free any memory" (HRLHLHPDF907), and HRLHLHPDF805 has the program canceled then;
+- what `CBL_FREE_MEM` does with a pointer which is null, freed already or not from `CBL_ALLOC_MEM`.
+
+What else the pages settle:
+
+- **CANCEL:** "canceled (logically or physically)" (HRCLRHCALL1B); both "behave identically" for a program (`default_cancel_mode`, qdb1742951686781 of Visual COBOL 12.0). It takes contained programs along (HRLHLHPDF805).
+- **Shared memory over a CANCEL:** only "standard memory" is freed; `prconc` of Object COBOL 4.1 ("Shared memory is owned by the COBOL run-unit") and the System Reference of HP have shared memory owned by the run-unit.
+- **Shared memory, all together:** "The maximum total size of shared memory" for the same tunable (HRCLRHCALL1C, `CBL_ALLOC_SHMEM`).
+- **A pointer has to be passed as a pointer**, not as a group or `X(4)` (`utsc64` of Server Express 4.0 SP2).
 
 - **Pages with the full text:** `prcblr` of Server Express 2.0 (17.4) and, in Japanese, of 4.0 SP2; `prconc` of Object COBOL 4.1 (14.3.2); System Reference volume 1 of HP MPE/iX 5.0. HRCLRHCALL1B and HRCLRHCALL27 of Enterprise Developer 7.0, and `pvv1742952958145` and `tzt1742953325454` of Visual COBOL 12.0, have the same flags and do not settle the open points either.
 - **Call:** `call "CBL_ALLOC_MEM" using mem-pointer by value mem-size flags returning status-code`; `call "CBL_FREE_MEM" using by value mem-pointer returning status-code`. Without `RETURNING` the status is in `RETURN-CODE`.
@@ -2272,7 +2285,7 @@ The interface, the flags and the status codes are settled. Not told: a size of 0
   - bit 0 shared; bit 1 and bits 4 to 31 reserved, "Must be set to 0";
   - bit 2 independent from the calling program: freed when the run unit ends, or with bit 3 when the thread ends;
   - bit 3 thread local.
-  - "Bit 1 and bit 2 or bit 3 are mutually exclusive", else 181. In Object COBOL 4.1 the values are 0, 1 (shared) and 2 (fixed, DOS only); in HP bit 1 is fixed memory. The class library of 1996 passes 3 for shared memory.
+  - "Bit 1 and bit 2 or bit 3 are mutually exclusive", else 181. In Object COBOL 4.1 the values are 0, 1 (shared) and 2 (fixed, DOS only); in HP bit 1 is fixed memory, with "no effect on UNIX, OS/2 or Windows". The class library of 1996 passes 3 for shared memory.
 - **Contents:** "The memory allocated is not initialized to any value".
 - **End of the memory:** without bit 2 it is freed when the program which allocated it is canceled.
 - **Size:** only the system limits memory which is not shared. Shared memory is limited by the tunable `shared_memory_segment_size`, 65536 by default (HRCLRHCALL1B); about 64000 bytes in Server Express.
@@ -2315,6 +2328,11 @@ Searched for the two sections above:
 
 - **Local:** the 128 pages and programs of `reference/micro-focus/` with `CBL_ALLOC_MEM` or `CBL_FREE_MEM`; every page and program with a LINKAGE item of `PIC X` and a longer reference modification; the pages of `SSRANGE`, `BOUND`, `BOUNDOPT`, `CHECK` and `CHECKREFMOD`; the change list of Enterprise Developer 7.0.
 - **Web, in English:** searched with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for HRCLRHCALL1B, amc.rocketsoftware.co.jp did not answer, and dl.microfocus.com leads to microfocus.com, which refuses.
+- **Web, for what `CBL_ALLOC_MEM` and `CBL_FREE_MEM` do not tell**, with a headless browser, in English, Japanese and Chinese: both names with null, invalid and freed pointer, size zero, サイズ 0, 内存 释放, and `site:community.rocketsoftware.com`.
+  - Yahoo! JAPAN answered. Its hits are the pages above, a post on error 105 on AIX (`malloc()` and `CBL_ALLOC_MEM` over 256 megabytes), of which only the excerpt was read, and tutorials. None tells a point of the list.
+  - Bing had no hit for the names, or unrelated ones; its Chinese site showed no results. DuckDuckGo gave an error, Google a captcha. The page of the routine at amc.rocketsoftware.co.jp came up empty, and Stack Overflow could not be read.
+  - NetCOBOL of Fujitsu and Elastic COBOL have routines of the same names. They are other products, and no evidence here.
+- **Examples and programs read:** HRLHLHEXAM04 in all editions, GUID-82574520, `demo2.cbl` and `demo3.cbl` as `utsc64` tells of them, `base.cbl` and `persist.cbl` of Personal COBOL 1.1. None passes a size of 0 to the routine or frees a pointer twice.
 
 <a id="mf-binlit-acusync-current-date"></a>
 

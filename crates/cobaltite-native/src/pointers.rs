@@ -96,7 +96,8 @@ impl Ctx {
     /// its address. `None` if there is no room.
     pub(crate) fn allocate(&mut self, size: cobaltite_runtime::Decimal) -> Option<(*mut u8, usize, u64)> {
         let storage = &mut self.storage;
-        let (size, kept) = storage.addresses.room_for(size)?;
+        let room = storage.addresses.room_for(size)?;
+        let (size, kept) = (room.size, room.kept);
         // As the interpreter, which uses its memory again.
         let free = storage.addresses.free.get_mut(&kept);
         let start = match free.filter(|all| !all.is_empty()).map(|all| all.swap_remove(0)) {
@@ -111,7 +112,7 @@ impl Ctx {
         let block = &mut storage.allocations.get_mut(&start).expect("it was allocated")[..size];
         block.fill(0);
         let ptr = block.as_mut_ptr();
-        Some((ptr, size, storage.addresses.allocated(start..start + size, kept)))
+        Some((ptr, size, storage.addresses.allocated(start..start + size, room)))
     }
 
     /// Gives back what was allocated at the address, as the interpreter's `give_back`.
@@ -239,7 +240,8 @@ pub unsafe extern "C" fn cbl_allocate(ctx: &mut Ctx, h: u32, ptr: *mut *mut u8, 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_free(ctx: &mut Ctx, program: u32, ptr: *mut u8, len: u64, is_little: bool, name: u32) {
     let address = cbl_get_address(ptr, len, is_little);
-    let Some((block, kept)) = ctx.storage.addresses.freed(address) else {
+    let is_free = ctx.storage.addresses.is_for_free(address);
+    let Some((block, kept)) = is_free.then(|| ctx.storage.addresses.freed(address)).flatten() else {
         if ctx.rules(program).has_gnucobol_pointers() {
             return;
         }

@@ -417,6 +417,109 @@ values = ["own"]
 value = "own"
 why = "each of the two names has its own argument, as for IBM; outside the LINKAGE SECTION, where they stay one storage, the last argument counts"
 
+[UCA069]
+name = "unspecified.calls.alloc-mem-of-no-bytes-mf"
+class = "unknown"
+scope = "MF"
+what = "CBL_ALLOC_MEM with a size of 0"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: HRCLRHCALL1B, prcblr of Server Express 2.0 and prconc of Object COBOL 4.1 name no smallest size; base.cbl of Personal COBOL 1.1 adds 1 to a size of 0 before the call"
+values = ["one-byte"]
+
+[UCA069.unguaranteed]
+value = "one-byte"
+why = "there is one byte, and the status is 0"
+
+[UCA070]
+name = "unspecified.calls.alloc-mem-reserved-flag-mf"
+class = "undefined"
+scope = "MF"
+what = "CBL_ALLOC_MEM with bit 1 or one of the bits 4 to 31 in flags, which are reserved"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: they \"must be set to zero\" (HRCLRHCALL1B), and no status is told for them; bit 1 is for fixed memory in prconc of Object COBOL 4.1, for DOS only"
+values = ["no-effect"]
+
+[UCA070.unguaranteed]
+value = "no-effect"
+why = "the bit does nothing"
+
+[UCA071]
+name = "unspecified.calls.alloc-mem-of-much-shared-memory-mf"
+class = "unknown"
+scope = "MF"
+what = "CBL_ALLOC_MEM for more than 64000 bytes of shared memory, all of it together"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: the limit is a tunable of the system, 65536 by default (HRCLRHCALL1B), and around 64000 bytes in rhcall1b of Server Express 5.1; no page tells the exact size or the status above it"
+values = ["given"]
+
+[UCA071.unguaranteed]
+value = "given"
+why = "the memory is given, status 0"
+
+[UCA072]
+name = "unspecified.calls.contents-of-allocated-memory-mf"
+class = "undefined"
+scope = "MF"
+what = "the contents of memory of CBL_ALLOC_MEM before the program puts something there"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: \"The memory allocated is not initialized to any value\" (HRCLRHCALL1B)"
+values = ["low-values"]
+
+[UCA072.unguaranteed]
+value = "low-values"
+why = "each byte is x'00'"
+
+[UCA073]
+name = "unspecified.calls.pointer-of-failed-alloc-mem-mf"
+class = "unknown"
+scope = "MF"
+what = "the pointer of CBL_ALLOC_MEM after a status which is not 0, if it was not NULL before"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: HRCLRHCALL1B tells the status only; base.cbl of Personal COBOL 1.1 looks at the pointer for NULL and at RETURN-CODE"
+values = ["as-before"]
+
+[UCA073.unguaranteed]
+value = "as-before"
+why = "the pointer keeps its value"
+
+[UCA074]
+name = "unspecified.calls.alloc-mem-pointer-below-level-01-mf"
+class = "undefined"
+scope = "MF"
+what = "CBL_ALLOC_MEM with a pointer below level 01"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: \"Must be level 01\" (HRCLRHCALL1B, rhcall1b of Server Express 5.1, prconc of Object COBOL 4.1); prcblr of Server Express 2.0 does not ask for it, and no page tells what happens else"
+values = ["as-level-01"]
+
+[UCA074.unguaranteed]
+value = "as-level-01"
+why = "the pointer gets the address as one at level 01"
+
+[UCA075]
+name = "unspecified.calls.free-mem-of-null-mf"
+class = "unknown"
+scope = "MF"
+what = "CBL_FREE_MEM with a pointer which is NULL"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: HRCLRHCALL27 has only the pointer of a CALL of CBL_ALLOC_MEM"
+values = ["nothing"]
+
+[UCA075.unguaranteed]
+value = "nothing"
+why = "nothing is done, and the status is 0"
+
+[UCA076]
+name = "unspecified.calls.free-mem-of-other-address-mf"
+class = "undefined"
+scope = "MF"
+what = "CBL_FREE_MEM with an address which is not that of memory from CBL_ALLOC_MEM, or of memory which is freed"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: HRCLRHCALL27 has only \"the pointer returned\" by CBL_ALLOC_MEM, and tells no status for another one"
+
+[UCA077]
+name = "unspecified.calls.memory-of-ended-initial-program-mf"
+class = "unknown"
+scope = "MF"
+what = "memory of CBL_ALLOC_MEM which is used or freed after its INITIAL program has ended"
+searched = "docs/evidence/micro-focus.md#mf-alloc-mem: a CANCEL frees it (HRCLRHCALL1B); the end of an INITIAL program is as a CANCEL \"except that the statement does not free any memory\" (HRLHLHPDF907), and HRLHLHPDF805 has the program canceled then"
+values = ["still-there"]
+
+[UCA077.unguaranteed]
+value = "still-there"
+why = "the memory is there, and can be freed"
+
 [UCA078]
 name = "unspecified.calls.address-beside-redefined-parameters"
 class = "unknown"

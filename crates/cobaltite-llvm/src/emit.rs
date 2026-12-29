@@ -221,7 +221,7 @@ declare void @cbl_accept_clock(ptr, i32, i32, ptr, i64)
 declare zeroext i1 @cbl_characters(ptr, ptr, i64, i32)
 declare zeroext i1 @cbl_like(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i64 @cbl_occurrences(ptr, i32, i64, i64, i1 zeroext, i32)
-declare void @cbl_fill(ptr, i64, i64, ptr, i64)
+declare void @cbl_fill(ptr, ptr, i64, i64, ptr, i64)
 declare void @cbl_call_begin(ptr)
 declare void @cbl_call_number(ptr, i32)
 declare void @cbl_call_text(ptr, i32, i32, i32, ptr, i64)
@@ -2308,11 +2308,10 @@ impl<'a> Gen<'a> {
             }
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
-                self.knows(&a.ptr, &a.len);
                 let Some(size) = a.fixed else {
                     for (offset, bytes) in pieces {
                         let from = self.bytes_global(bytes);
-                        self.line(format!("call void @cbl_fill(ptr {}, i64 {}, i64 {offset}, ptr {from}, i64 {})", a.ptr, a.len, bytes.len()));
+                        self.line(format!("call void @cbl_fill(ptr %ctx, ptr {}, i64 {}, i64 {offset}, ptr {from}, i64 {})", a.ptr, a.len, bytes.len()));
                     }
                     return;
                 };
@@ -2324,6 +2323,8 @@ impl<'a> Gen<'a> {
                         let at = self.value();
                         self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
                         self.line(format!("call void @llvm.memcpy.p0.p0.i64(ptr {at}, ptr {from}, i64 {}, i1 false)", end - offset));
+                        // INITIALIZE leaves FILLER as it was, so what was not known stays so.
+                        self.knows(&at, &(end - offset).to_string());
                     }
                 }
             }
@@ -3793,8 +3794,7 @@ impl<'a> Gen<'a> {
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
         // What is not of the run uses its arguments, as the interpreter's `call` has it.
-        let given: Vec<&Place> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).map(|a| &a.place).collect();
-        self.check_known(&given);
+        self.check_known_given(name, length, literal, arguments);
         self.library_call(name, length, literal, arguments, returning, then);
         self.unit_call(name, length, literal, arguments, returning, then);
         if literal.is_none_or(|n| cobaltite_native::dli::is_dli_call(n).is_some()) {
@@ -4817,6 +4817,7 @@ impl<'a> Gen<'a> {
     pub fn finish(&mut self) -> String {
         self.t.meta.version = VERSION;
         self.t.meta.follows_not_known = self.follows_not_known;
+        self.t.meta.pointer_size = cobaltite_ir::pointer_size(self.programs.iter()) as u32;
         let programs = self.programs;
         // The first program which ends with GIVING gives the system area to the system
         // (HRLHLHPDF908), as COMP-5 of its size, as RETURN-CODE would get it.

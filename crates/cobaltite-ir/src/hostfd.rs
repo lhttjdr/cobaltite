@@ -370,7 +370,7 @@ pub fn end_files(program: &Program, end: &End) -> Vec<(FileId, String)> {
         }
         End::XmlEvent(p) => xml_item_places(p, &mut places),
         End::Call { returning, .. } => {
-            places.extend(crate::undefined::call_uses(program, end));
+            places.extend(crate::checks::defined(crate::undefined::call_uses(program, end)));
             if let Some(Returning::Item(p)) = returning {
                 places.push(p);
             }

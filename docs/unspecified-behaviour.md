@@ -246,6 +246,15 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA069` | `unspecified.calls.alloc-mem-of-no-bytes-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA070` | `unspecified.calls.alloc-mem-reserved-flag-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA071` | `unspecified.calls.alloc-mem-of-much-shared-memory-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA072` | `unspecified.calls.contents-of-allocated-memory-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA073` | `unspecified.calls.pointer-of-failed-alloc-mem-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA074` | `unspecified.calls.alloc-mem-pointer-below-level-01-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA075` | `unspecified.calls.free-mem-of-null-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA076` | `unspecified.calls.free-mem-of-other-address-mf` | undefined | MF | refuse |
+| `UCA077` | `unspecified.calls.memory-of-ended-initial-program-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA078` | `unspecified.calls.address-beside-redefined-parameters` | unknown | MF, IBM | refuse, unguaranteed |
 | `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
@@ -834,6 +843,16 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA063`: a backslash or a colon in a name for `CBL_SPLIT_FILENAME` on Linux and UNIX, where they are characters of a name (HRCLRHCALL4D). `unguaranteed`: they separate, as the page has it.
   - `UCA064`: `CBL_JOIN_FILENAME` with a path of one letter on Linux and UNIX, where no drives are (HRCLRHCALL2S). `unguaranteed`: it is a folder, and no colon is added.
   - `UCA065`: a group of 23 bytes for split and join, as an older example has it (fhdire of Server Express 2.0). `unguaranteed`: its last item gets the one byte it has.
+- `UCA069` to `UCA077` (MF): memory, `CBL_ALLOC_MEM` and `CBL_FREE_MEM`. What to do: [library routines](using/library-routines.md#memory). The search is in [evidence](evidence/micro-focus.md#mf-alloc-mem).
+  - `UCA069`: `CBL_ALLOC_MEM` with a size of 0 (HRCLRHCALL1B). `unguaranteed`: one byte, status 0.
+  - `UCA070`: `CBL_ALLOC_MEM` with a reserved bit in flags, bit 1 or 4 to 31, which "must be set to zero" (HRCLRHCALL1B). `unguaranteed`: the bit does nothing.
+  - `UCA071`: `CBL_ALLOC_MEM` for more than 64000 bytes of shared memory (flags with bit 0), all of it together (HRCLRHCALL1B, HRCLRHCALL1C). `unguaranteed`: the memory is given.
+  - `UCA072`: what is in memory of `CBL_ALLOC_MEM` before the program puts something there: "not initialized to any value" (HRCLRHCALL1B). The run ends where it is used, not at the `CALL`. `unguaranteed`: `x"00"`.
+  - `UCA073`: the pointer after a status of `CBL_ALLOC_MEM` which is not 0, if it was not `NULL` before (HRCLRHCALL1B). The run ends where the pointer is used. `unguaranteed`: it keeps its value.
+  - `UCA074`: `CBL_ALLOC_MEM` with a pointer below level 01: "Must be level 01" (HRCLRHCALL1B). Allocate into a pointer at level 01, then `SET` the other one `TO` it. `unguaranteed`: as at level 01.
+  - `UCA075`: `CBL_FREE_MEM` with a pointer which is `NULL` (HRCLRHCALL27). `unguaranteed`: nothing is done, status 0.
+  - `UCA076`: `CBL_FREE_MEM` with an address which is not that of memory from `CBL_ALLOC_MEM`, or of memory which is freed (HRCLRHCALL27). No level accepts it.
+  - `UCA077`: memory of `CBL_ALLOC_MEM` which is used or freed after the end of its `INITIAL` program (HRCLRHCALL1B, HRLHLHPDF907, HRLHLHPDF805). `unguaranteed`: it is there, and can be freed.
   - `UCA057` to `UCA059` are asked where the program looks at the status or the details, also at the end of the run, for the status of the run. The others are asked at the `CALL`, before a file changes. Compiled programs and Java do the same.
 - `UCA066` and `UCA067` (MF): a `CALL` which gives one parameter two storages. What to do: [calls](using/calls.md#a-parameter-with-two-arguments). The search is in [evidence](evidence/micro-focus.md#mf-parameter-named-twice).
   - `UCA066`: a name which is more than once after `USING` of the header (HRLHLHDPF602). `unguaranteed`: the last argument counts.

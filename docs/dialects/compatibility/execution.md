@@ -573,7 +573,8 @@ the threads of the run-time system, and so do `START` and `WAIT` with a `THREAD-
 Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
 `MOVE` of a group or a file.
 
-- They are never given out twice, so a pointer to storage which is gone, such as the
+- One of storage which is gone is given out again only when no unused one is left: with pointers of 4 bytes after 4 GiB in all,
+  the one gone longest ago first, or by address once free parts side by side had to be put together; with 8 bytes never. So a pointer to storage which is gone, such as the
   `LOCAL-STORAGE` of a program which has ended, one which was cancelled, or what `FREE` gave back, is an error where it is
   used, as is an item of `LINKAGE` without an address, `CALL` of `NULL`, and `FREE` of an address which `ALLOCATE` did not
   give. The manual of IBM says that what happens then is not defined; cobc 3.2 reads other storage, crashes or does nothing.

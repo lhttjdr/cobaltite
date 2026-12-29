@@ -182,6 +182,31 @@ impl Undefined {
         self.marks.check(ptr as usize..ptr as usize + len, name, policy)
     }
 
+    /// The bytes of an argument which a routine reads, those at `ptr` of the item `name`: the only way in which one reads them
+    /// (design/mf-library-memory.md, "The bytes which a routine uses").
+    ///
+    /// # Safety
+    ///
+    /// The storage has them.
+    pub(crate) unsafe fn argument_bytes(&self, ptr: *const u8, count: usize, name: &str, policy: &Policy) -> Result<Vec<u8>, String> {
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        self.check_read(ptr, count, name, policy)?;
+        Ok(crate::bytes(ptr, count as u64).to_vec())
+    }
+
+    /// Those up to the first which is not known or undefined, to look for the end of a text.
+    ///
+    /// # Safety
+    ///
+    /// The storage has them.
+    pub(crate) unsafe fn known_argument_bytes(&self, ptr: *const u8, most: usize) -> Vec<u8> {
+        let range = ptr as usize..ptr as usize + most;
+        let first = [self.unknown.first(&range), self.marks.first(&range)].into_iter().flatten().min();
+        crate::bytes(ptr, first.unwrap_or(most) as u64).to_vec()
+    }
+
     /// The item of ACCEPT ... FROM ENVIRONMENT, whose variable is not there.
     pub(crate) fn mark_accepted(&mut self, ptr: *const u8, len: u64) {
         self.marks.mark_accepted(ptr as usize..ptr as usize + len as usize);

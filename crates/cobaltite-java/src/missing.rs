@@ -112,6 +112,8 @@ fn unchecked(world: &World, id: usize, reached: &mut HashSet<usize>, begins: &mu
     // EXIT PROGRAM GIVING goes on in the program which runs first, and evaluates nothing (`Translator::goes_on`).
     let goes_on = |s: &Rc<Tree>| world.starts(id) && !program.settings_at(s).exit_program_goes_back && s.has_child("returningPhrase");
     let passed_over: HashSet<_> = all_named(&program.node, &["exitStatement"]).iter().filter(|s| goes_on(s)).map(|s| key(&position(s))).collect();
+    // [MF] The CALL of a routine looks for all of its arguments itself (`Translator::looks_of_routine`).
+    let routines: HashSet<_> = lowered.blocks.iter().filter(|b| world.calls_routine(id, &b.end)).map(|b| key(&b.end_position)).collect();
     let mut in_blocks: Vec<&Place> = Vec::new();
     for (i, b) in lowered.blocks.iter().enumerate() {
         let is_checked = |at: crate::At| statements.contains(&at) && first[&at] == i;
@@ -123,7 +125,8 @@ fn unchecked(world: &World, id: usize, reached: &mut HashSet<usize>, begins: &mu
             if is_checked(key(p)) {
                 reached.insert(identity(o));
             }
-            if !(is_always_used(o) && is_checked(key(p)) || passed_over.contains(&key(p))) {
+            let is_of_routine = routines.contains(&key(p)) && is_copy_for_call(o);
+            if !(is_always_used(o) && is_checked(key(p)) || passed_over.contains(&key(p)) || is_of_routine) {
                 find(format!("{o:?}"), &own);
             }
         }
@@ -138,6 +141,7 @@ fn unchecked(world: &World, id: usize, reached: &mut HashSet<usize>, begins: &mu
             End::Branch { .. } => {}
             End::Switch { .. } if is_checked(key(&b.end_position)) => {}
             _ if passed_over.contains(&key(&b.end_position)) => {}
+            end if world.calls_routine(id, end) => {}
             // All arguments are looked for before anything of the CALL is done. By the rules of Micro Focus and GnuCOBOL the program
             // which is called finds its parameter omitted instead (HRLHLHPDF60L).
             e @ End::Call { .. } if lowered.parameter_items.is_empty() && calls(e) => {}
@@ -246,6 +250,25 @@ pub(crate) fn has_few_digits(e: &Expression) -> bool {
     digits.sum::<usize>() <= 30
 }
 
+/// Whether an operation makes the copy of an argument BY CONTENT or BY VALUE, before its CALL.
+pub(crate) fn is_copy_for_call(o: &Operation) -> bool {
+    matches!(o, Operation::Move { to, .. } | Operation::Point { to, .. } if to.iter().all(|t| t.item.is_none()))
+}
+
+impl<'a> Translator<'a> {
+    /// What of these is looked at before the statement: not the CALL of a routine by a literal, nor the copies made for it, as
+    /// [`Translator::looks_of_routine`] asks at the CALL, in the order of the interpreter. For [`Translator::given_before`],
+    /// [`Translator::reach_before`], [`Translator::unbounded_before`] and [`Translator::unknown_before`].
+    pub(crate) fn without_routine(&self, looks: &Looks<'a>) -> Looks<'a> {
+        let (mut operations, mut ends) = (looks.operations.clone(), looks.ends.clone());
+        if ends.iter().any(|e| self.world.calls_routine(self.id, e)) {
+            operations.retain(|o| !is_copy_for_call(o));
+            ends.retain(|e| !self.world.calls_routine(self.id, e));
+        }
+        Looks { operations, ends }
+    }
+}
+
 impl Translator<'_> {
     /// The area of the parameter which a place is in, if that is one of the first program of the run, which can be called without it.
     pub(crate) fn area_which_can_miss(&self, p: &Place) -> Option<String> {
@@ -321,6 +344,27 @@ impl Translator<'_> {
     /// The same for the end of a block.
     pub(crate) fn is_end_checked_before(&self, e: &End) -> bool {
         self.world.missing.first.contains(&identity(e))
+    }
+
+    /// One place which a routine gets: what it uses has an argument, else the run ends.
+    pub(crate) fn check_given_place(&mut self, p: &Place) -> Result<()> {
+        let mut steps = Vec::new();
+        found(p, &mut steps);
+        self.check_given_steps(&steps)
+    }
+
+    /// The same for an address, which a parameter without an argument has too.
+    pub(crate) fn check_given_address(&mut self, a: &Address) -> Result<()> {
+        let mut steps = Vec::new();
+        address_steps(a, &mut steps);
+        self.check_given_steps(&steps)
+    }
+
+    fn check_given_steps(&mut self, steps: &[Step]) -> Result<()> {
+        for check in self.given_checks(steps)? {
+            self.method.line(check.statement());
+        }
+        Ok(())
     }
 
     /// Whether some CALL gives this program fewer arguments than it has parameters.
@@ -443,9 +487,7 @@ impl Translator<'_> {
             self.arguments_checked |= matches!(e, End::Call { .. });
             self.end_steps(e, &mut steps);
         }
-        for check in self.given_checks(&steps)? {
-            self.method.line(check.statement());
-        }
+        self.check_given_steps(&steps)?;
         self.there_before(looks)
     }
 

@@ -633,3 +633,8 @@ impl Lowerer<'_> {
         sem::at_pointer(at).is_some_and(|p| self.program.dereferences.iter().any(|d| Rc::ptr_eq(&d.pointer, &p)))
     }
 }
+
+/// The bytes of the smallest pointer of the programs of a run.
+pub fn pointer_size<'a>(programs: impl Iterator<Item = &'a crate::Program>) -> usize {
+    programs.map(|p| p.pointer_size).min().unwrap_or(8)
+}

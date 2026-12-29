@@ -4,6 +4,7 @@
 
 use std::collections::HashSet;
 
+use cobaltite_ir::programs::{find_entry, find_program};
 use cobaltite_ir::undefined::{self, At};
 use cobaltite_ir::unknown;
 use cobaltite_ir::{Condition, End, File, FileId, Operand, Operation, Place, Position, Program, Reading};
@@ -165,15 +166,23 @@ impl Gen<'_> {
         if !tracks {
             return;
         }
+        if let Some(is_routine) = self.is_routine_called(end) {
+            // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
+            let (routine, program, on) = (self.label(), self.label(), self.label());
+            self.line(format!("br i1 {is_routine}, label %{routine}, label %{program}"));
+            self.start(&routine);
+            self.check_used(&undefined::end_uses_of_routine(&self.programs[self.program], end));
+            self.line(format!("br label %{on}"));
+            self.start(&program);
+            self.check_used(&undefined::end_uses(&self.programs[self.program], end));
+            self.forget_called(end);
+            self.line(format!("br label %{on}"));
+            self.start(&on);
+            return;
+        }
         self.check_used(&undefined::end_uses(&self.programs[self.program], end));
         if undefined::called(end).is_some() {
-            let program = &self.programs[self.program];
-            let places = undefined::call_forgotten(program, end);
-            let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
-            for p in &watched {
-                let a = self.place(p);
-                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-            }
+            self.forget_called(end);
         } else if !undefined::end_is_followed(end) {
             match undefined::end_forgotten(end) {
                 None => self.forget_own(),
@@ -186,6 +195,41 @@ impl Gen<'_> {
                     }
                 }
             }
+        }
+    }
+
+    /// Whether this end calls a routine which is executed, asked when the program runs, or `None` if it cannot: as `calls_routine` of
+    /// the interpreter. The name in an item is found here, so what it is found with has to be defined.
+    fn is_routine_called(&mut self, end: &End) -> Option<String> {
+        let End::Call { program: name, .. } = end else { return None };
+        let (programs, is_dynamic) = (self.programs, !self.programs[self.program].calls_statically);
+        match name {
+            Operand::Text(bytes) => {
+                let (name, source) = self.literal_name(bytes).ok()?;
+                let is_none = matches!(find_program(programs, self.program, &name, is_dynamic), Ok(None)) && matches!(find_entry(programs, &name, is_dynamic), Ok(None));
+                if !is_none || !self.can_call_routine(Some(&name)) {
+                    return None;
+                }
+                let (at, length) = self.name_global(source);
+                Some(self.calls_routine(&at, &length, is_dynamic))
+            }
+            Operand::Item(p) if matches!(&*p.kind, cobaltite_runtime::Kind::Text) => {
+                self.check_used(&unknown::place_uses(p));
+                let at = self.place(p);
+                Some(self.calls_routine(&at.ptr, &at.len, true))
+            }
+            _ => None,
+        }
+    }
+
+    /// The marks of what the program called can fill.
+    fn forget_called(&mut self, end: &End) {
+        let program = &self.programs[self.program];
+        let places = undefined::call_forgotten(program, end);
+        let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
+        for p in &watched {
+            let a = self.place(p);
+            self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
         }
     }
 

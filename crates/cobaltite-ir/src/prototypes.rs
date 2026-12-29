@@ -87,7 +87,7 @@ impl Lowerer<'_> {
             let Operand::Number(n, digits) = &given else { return unsupported(&node) };
             let is_length = self.length_of(&node).is_some();
             let place = self.number_to_pass(*n, *digits, (is_length, true), Some(size as usize), &node, s)?;
-            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given), is_copy: true, null: false });
+            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given), is_copy: true, null: false, below_01: false });
         }
         self.argument(a, by, size, s)
     }
@@ -178,7 +178,7 @@ impl Lowerer<'_> {
             self.move_to(from, vec![(place.clone(), node.clone())], s)?;
         }
         self.prototype_copies.push(position(node));
-        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false })
+        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false })
     }
 
     /// The kind of a parameter of another program, as `kind_of` has it for an item.

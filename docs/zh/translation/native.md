@@ -79,7 +79,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 程序的函数向运行时询问其本次调用把它们放在哪里（`cbl_local`、`%local`），这些位置就从那里计算，而不是从 `@m<n>` 计算；`cbl_came_back` 释放该存储。
   - 解释器用 `Frame::local` 和 `area_at` 做同样的事。
 - **指针。** 地址不是机器的地址，而是解释器也使用的 `cobaltite_runtime::pointer::Addresses` 中的地址。
-  - 程序的记录（`ProgramMeta::records`，来自 `cbl_memories`）、`EXTERNAL` 记录、第一个程序被调用时的参数，或 `ALLOCATE` 给出的存储，在第一次被询问时得到一个地址（`cbl_address_of`），且同一地址决不给出两次。
+  - 程序的记录（`ProgramMeta::records`，来自 `cbl_memories`）、`EXTERNAL` 记录、第一个程序被调用时的参数，或 `ALLOCATE` 给出的存储，在第一次被询问时得到一个地址（`cbl_address_of`），已不存在的存储的地址，只有在没有未用过的地址时才会再次给出。
   - 指针所指位置的记录由 `cbl_based` 找到，它同时给出有多少字节，以便做与参数相同的检查。
   - 已经不存在的存储会失去其地址：`cbl_came_back` 释放的调用自有存储、`CANCEL` 和 `FREE`，以及调用之后的 `BY CONTENT` 副本（`cbl_forget_copy`）。原来在那里的参数得到 `@cbl_gone`，代码在使用参数之前会检查它。为此，当程序有指针时，运行时知道每次调用拥有什么（`cbl_frame_enter`）。
   - 与解释器中一样，带指针的程序在返回之前不会被再次调用。

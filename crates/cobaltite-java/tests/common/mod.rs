@@ -568,6 +568,30 @@ pub fn runtime_classes() -> &'static Path {
     })
 }
 
+/// Runs a class of Java code beside the runtime and `classes`: what it prints, for each of `runs` with options of Java and arguments. The current folder is a new one.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn probed(what: &str, name: &str, source: &str, classes: &[Class], runs: &[(&[&str], &[&str])]) -> Vec<String> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut files = vec![format!("{name}.java")];
+    std::fs::write(folder.join(&files[0]), source).unwrap();
+    for c in classes {
+        files.push(format!("{}.java", c.name));
+        std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
+    }
+    let path = std::env::join_paths([runtime_classes(), folder.as_path()]).unwrap();
+    let made = Command::new("javac").args(JAVAC_FLAGS).args(["-encoding", "UTF-8", "-cp"]).arg(&path).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let run = |(options, arguments): &(&[&str], &[&str])| {
+        let ran = Command::new("java").args(JAVA_FLAGS).args(*options).arg("-cp").arg(&path).arg(name).args(*arguments).current_dir(&folder).env_remove("COBALTITE_INPUT").output().unwrap();
+        assert!(ran.status.success(), "{}", String::from_utf8_lossy(&ran.stderr));
+        String::from_utf8(ran.stdout).unwrap().replace("\r\n", "\n")
+    };
+    let shown = runs.iter().map(run).collect();
+    std::fs::remove_dir_all(&folder).unwrap();
+    shown
+}
+
 /// The compilers of the test threads (see [`compiler`]), each in a JVM which starts once. Each
 /// `javac` process of a test took 0.3 s or more just to start; the programs are small.
 fn servers() -> &'static [std::sync::Mutex<compiler::Server>] {

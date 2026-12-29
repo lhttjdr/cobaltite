@@ -18,21 +18,87 @@ pub struct At {
     pub room: usize,
 }
 
-/// The parameter which gets bytes, and these.
+/// The parameter which gets bytes, where they start in it, and these. What it has before and behind them stays, also not known.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Changed {
     pub which: usize,
+    pub start: usize,
     pub bytes: Vec<u8>,
 }
 
+/// Where a text in an argument ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum End {
+    /// At a space outside quotation marks, or at x"00" anywhere, as a name of a file does ([`crate::byte_files`]).
+    Name,
+    Null,
+    Space,
+}
+
+impl End {
+    /// How many of these bytes the text has, with the one which ends it, if that can be told from them: `is_all` tells that
+    /// nothing comes behind them. A quotation mark is only looked at with the byte behind it, as two together are one.
+    fn within(self, bytes: &[u8], starts: &dyn Fn(&[u8]) -> Vec<bool>, is_all: bool) -> Option<usize> {
+        let byte = match self {
+            End::Null => 0,
+            End::Space => b' ',
+            End::Name => {
+                let starts = starts(bytes);
+                let is = |i: usize, b: u8| bytes.get(i) == Some(&b) && starts.get(i).copied().unwrap_or(true);
+                let (mut i, mut is_quoted) = (0, false);
+                while i < bytes.len() {
+                    if is(i, b'"') {
+                        if is_quoted && i + 1 == bytes.len() && !is_all {
+                            return None;
+                        }
+                        if is_quoted && is(i + 1, b'"') {
+                            i += 1;
+                        } else {
+                            is_quoted = !is_quoted;
+                        }
+                    } else if is(i, 0) || is(i, b' ') && !is_quoted {
+                        return Some(i + 1);
+                    }
+                    i += 1;
+                }
+                return None;
+            }
+        };
+        bytes.iter().position(|b| *b == byte).map(|i| i + 1)
+    }
+}
+
+/// A text of an argument up to its end, with the byte which ends it, or its `most` bytes if none does. It is looked at from the left,
+/// in what is known, so that what is behind the end need not be known; a byte before the end which is not is refused by `read`
+/// (design/mf-library-memory.md). `read` gives the bytes from a place on, as many as asked for, and `known` those from a place on,
+/// at most so many, up to the first which is not known or undefined. `starts` as [`crate::byte_files::Caller::starts`].
+pub fn text_up_to(
+    end: End,
+    most: usize,
+    read: &dyn Fn(usize, usize) -> Result<Vec<u8>, String>,
+    known: &dyn Fn(usize, usize) -> Vec<u8>,
+    starts: &dyn Fn(&[u8]) -> Vec<bool>,
+) -> Result<Vec<u8>, String> {
+    let mut seen = Vec::new();
+    loop {
+        seen.extend(known(seen.len(), most - seen.len()));
+        let is_all = seen.len() == most;
+        if let Some(count) = end.within(&seen, starts, is_all).or(is_all.then_some(most)) {
+            return read(0, count);
+        }
+        // Refused here, unless a level takes what is there.
+        seen.extend(read(seen.len(), 1)?);
+    }
+}
+
 /// Executes a CALL whose arguments have no fault (`Executed::fault`), but for the store: `at` has a place for each parameter
-/// but the length, and `length` its number. `read` gives the first bytes of a parameter, as many as it is asked for. `leads`:
-/// see `cobaltite_rules::libraries::leads`. All which is refused is found before anything is changed.
+/// but the length, and `length` its number. `read` gives bytes of a parameter, from a place on as many as it is asked for, as
+/// [`crate::byte_files::Caller::read`]. `leads`: see `cobaltite_rules::libraries::leads`. All which is refused is found before anything is changed.
 pub fn execute(
     e: &Executed,
     at: &[At],
     length: Option<i128>,
-    read: &dyn Fn(usize, usize) -> Result<Vec<u8>, String>,
+    read: &dyn Fn(usize, usize, usize) -> Result<Vec<u8>, String>,
     leads: &dyn Fn() -> Option<Vec<u8>>,
     policy: &Policy,
 ) -> Result<Changed, String> {
@@ -40,16 +106,16 @@ pub fn execute(
     let decide = |code: &str, what: &str| registry().decide(code, policy).noted().map(|_| ()).map_err(|r| r.with(&place(e, what)));
     if e.does.is_text() {
         // "No size checking is done": a length over the end of the item changes the bytes behind it (BKPPPPLIBRS092).
-        let bytes = read(0, sizes[0])?;
+        let bytes = read(0, 0, sizes[0])?;
         let leads = if bytes.is_ascii() { Some(Vec::new()) } else { leads() };
         let (bytes, has_kept) = in_case(bytes, e.does == Does::Upper, leads.as_deref());
         if has_kept {
             decide("UCA042", in_character(leads.is_some()))?;
         }
-        return Ok(Changed { which: 0, bytes });
+        return Ok(Changed { which: 0, start: 0, bytes });
     }
     if e.does == Does::Not {
-        return Ok(Changed { which: 0, bytes: read(0, sizes[0])?.into_iter().map(|b| !b).collect() });
+        return Ok(Changed { which: 0, start: 0, bytes: read(0, 0, sizes[0])?.into_iter().map(|b| !b).collect() });
     }
     let (first, second) = (range(&at[0], sizes[0]), range(&at[1], sizes[1]));
     let overlaps = first.start < second.end && second.start < first.end;
@@ -58,13 +124,13 @@ pub fn execute(
     }
     Ok(match e.does {
         // "The least significant bit of each byte": the first one becomes bit 7 (HRCLRHCALL74).
-        Does::Pack => Changed { which: 0, bytes: vec![read(1, 8)?.iter().fold(0, |byte, b| byte << 1 | b & 1)] },
+        Does::Pack => Changed { which: 0, start: 0, bytes: vec![read(1, 0, 8)?.iter().fold(0, |byte, b| byte << 1 | b & 1)] },
         Does::Unpack => {
-            let byte = read(0, 1)?[0];
-            Changed { which: 1, bytes: (0..8).map(|i| byte >> (7 - i) & 1).collect() }
+            let byte = read(0, 0, 1)?[0];
+            Changed { which: 1, start: 0, bytes: (0..8).map(|i| byte >> (7 - i) & 1).collect() }
         }
         _ => {
-            let (source, mut target) = (read(0, sizes[0])?, read(1, sizes[1])?);
+            let (source, mut target) = (read(0, 0, sizes[0])?, read(1, 0, sizes[1])?);
             // From the left, on what is there then: of a target which begins in the source, the source has the new bytes.
             let behind = second.start.checked_sub(first.start).filter(|d| (1..source.len()).contains(d));
             for i in 0..target.len() {
@@ -74,7 +140,7 @@ pub fn execute(
                 };
                 target[i] = logic(e.does, from, target[i]);
             }
-            Changed { which: 1, bytes: target }
+            Changed { which: 1, start: 0, bytes: target }
         }
     })
 }
@@ -175,10 +241,10 @@ mod tests {
     fn call(name: &str, memory: &[u8], at: &[(usize, usize)], length: Option<i128>, policy: &Policy) -> Result<Vec<u8>, String> {
         let e = executed(Some(Library::MicroFocus), name).unwrap();
         let at: Vec<At> = at.iter().map(|&(start, size)| At { start, size, room: memory.len() - start }).collect();
-        let read = |which: usize, n: usize| Ok::<Vec<u8>, String>(memory[at[which].start..at[which].start + n].to_vec());
+        let read = |which: usize, from: usize, n: usize| Ok::<Vec<u8>, String>(memory[at[which].start + from..at[which].start + from + n].to_vec());
         let changed = execute(e, &at, length, &read, &|| Some(vec![0x83]), policy)?;
         let mut out = memory.to_vec();
-        let start = at[changed.which].start;
+        let start = at[changed.which].start + changed.start;
         out[start..start + changed.bytes.len()].copy_from_slice(&changed.bytes);
         Ok(out)
     }
@@ -233,6 +299,39 @@ mod tests {
         ] {
             assert_eq!(in_case(bytes.to_vec(), is_upper, None), (new.to_vec(), has_kept), "{bytes:02X?}");
         }
+    }
+
+    /// MLM-111, 120, 121, 126, 132, 151, 152 (HRCLRHCALL0A, HRCLRHCALL4D): of a text what is behind its end is not read, and a byte before
+    /// it which is not known is.
+    #[test]
+    fn a_text_ends_where_it_is_known() {
+        // `known`: so many bytes of the item are.
+        let text = |end: End, item: &[u8], known: usize| {
+            let read = |from: usize, n: usize| if from + n <= known { Ok(item[from..from + n].to_vec()) } else { Err("not known".to_string()) };
+            text_up_to(end, item.len(), &read, &|from, most| item[from..known.min(from + most)].to_vec(), &|b| vec![true; b.len()]).ok()
+        };
+        for (end, item, known, found) in [
+            (End::Name, &b"a.dat ??"[..], 6, Some(&b"a.dat "[..])),
+            (End::Name, b"a.dat???", 5, None),
+            (End::Name, b"a.dat\0??", 6, Some(b"a.dat\0")),
+            (End::Name, b"a.dat", 5, Some(b"a.dat")),
+            (End::Name, b"\"a b\" ??", 6, Some(b"\"a b\" ")),
+            // Its first space, and its closing quotation mark, which another one could follow.
+            (End::Name, b"\"a b\" ??", 3, None),
+            (End::Name, b"\"a b\" ??", 5, None),
+            (End::Name, b"\"a b\"", 5, Some(b"\"a b\"")),
+            (End::Name, b"\"a\"\"b\" ?", 7, Some(b"\"a\"\"b\" ")),
+            (End::Name, b"\"ab\0???", 4, Some(b"\"ab\0")),
+            (End::Null, b"a b\0??", 4, Some(b"a b\0")),
+            (End::Null, b"a b???", 3, None),
+            (End::Space, b"a\"\0 ?", 4, Some(b"a\"\0 ")),
+            (End::Name, b"", 0, Some(b"")),
+        ] {
+            assert_eq!(text(end, item, known).as_deref(), found, "{end:?} {item:?} {known}");
+        }
+        // A level which takes what is there: the text goes on behind it.
+        let taken = text_up_to(End::Name, 4, &|from, n| Ok(b"ab c"[from..from + n].to_vec()), &|_, _| Vec::new(), &|b| vec![true; b.len()]);
+        assert_eq!(taken, Ok(b"ab ".to_vec()));
     }
 
     /// HRCLRHCALL1E: overlapping storage is a point; the same storage is not.

@@ -61,6 +61,8 @@ pub struct Meta {
     /// the statement which would leave it so ends the run.
     #[serde(default)]
     pub follows_not_known: bool,
+    /// The bytes of the smallest pointer of the programs, which tells how many addresses there are.
+    pub pointer_size: u32,
     /// Each EXEC CICS command.
     pub cics: Vec<crate::cics::CicsMeta>,
     /// Each EXEC DLI command.

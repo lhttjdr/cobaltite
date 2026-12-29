@@ -246,6 +246,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA069` | `unspecified.calls.alloc-mem-of-no-bytes-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA070` | `unspecified.calls.alloc-mem-reserved-flag-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA071` | `unspecified.calls.alloc-mem-of-much-shared-memory-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA072` | `unspecified.calls.contents-of-allocated-memory-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA073` | `unspecified.calls.pointer-of-failed-alloc-mem-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA074` | `unspecified.calls.alloc-mem-pointer-below-level-01-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA075` | `unspecified.calls.free-mem-of-null-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA076` | `unspecified.calls.free-mem-of-other-address-mf` | undefined | MF | refuse |
+| `UCA077` | `unspecified.calls.memory-of-ended-initial-program-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA078` | `unspecified.calls.address-beside-redefined-parameters` | unknown | MF, IBM | refuse, unguaranteed |
 | `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
@@ -834,6 +843,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA063`：在 Linux 和 UNIX 上，`CBL_SPLIT_FILENAME` 的名字中的反斜杠或冒号；它们在那里是名字的字符（HRCLRHCALL4D）。`unguaranteed`：按页面的说法，它们是分隔符。
   - `UCA064`：在没有驱动器的 Linux 和 UNIX 上，`CBL_JOIN_FILENAME` 的路径只有一个字母（HRCLRHCALL2S）。`unguaranteed`：它是文件夹，不加冒号。
   - `UCA065`：拆分和组合使用 23 字节的组，如较早的示例所写（Server Express 2.0 的 fhdire）。`unguaranteed`：最后一项得到它仅有的一个字节。
+- `UCA069` 到 `UCA077`（MF）：内存，`CBL_ALLOC_MEM` 和 `CBL_FREE_MEM`。处理办法见[库例程](using/library-routines.md#内存)。检索记录见[证据](../evidence/micro-focus.md#mf-alloc-mem)。
+  - `UCA069`：`CBL_ALLOC_MEM` 的大小为 0（HRCLRHCALL1B）。`unguaranteed`：一个字节，状态为 0。
+  - `UCA070`：`CBL_ALLOC_MEM` 的 flags 中有保留位，即位 1 或位 4 到 31，手册要求它们为零（HRCLRHCALL1B）。`unguaranteed`：该位不起作用。
+  - `UCA071`：`CBL_ALLOC_MEM` 申请共享内存（flags 的位 0），全部合计超过 64000 字节（HRCLRHCALL1B、HRCLRHCALL1C）。`unguaranteed`：照样分配。
+  - `UCA072`：程序写入之前，`CBL_ALLOC_MEM` 所给内存的内容：手册说没有初始化为任何值（HRCLRHCALL1B）。运行在使用这些内容时结束，而不是在 `CALL` 处。`unguaranteed`：`x"00"`。
+  - `UCA073`：`CBL_ALLOC_MEM` 的状态不为 0 时，原先不是 `NULL` 的指针的值（HRCLRHCALL1B）。运行在使用该指针时结束。`unguaranteed`：指针保持原值。
+  - `UCA074`：`CBL_ALLOC_MEM` 的指针低于 01 层：手册要求它在 01 层（HRCLRHCALL1B）。可先分配到 01 层的指针，再用 `SET` 把它赋给另一个指针。`unguaranteed`：与 01 层相同。
+  - `UCA075`：`CBL_FREE_MEM` 的指针为 `NULL`（HRCLRHCALL27）。`unguaranteed`：什么也不做，状态为 0。
+  - `UCA076`：`CBL_FREE_MEM` 的地址不是 `CBL_ALLOC_MEM` 所给内存的地址，或者该内存已经释放（HRCLRHCALL27）。任何级别都不接受。
+  - `UCA077`：`INITIAL` 程序结束之后，使用或释放它用 `CBL_ALLOC_MEM` 得到的内存（HRCLRHCALL1B、HRLHLHPDF907、HRLHLHPDF805）。`unguaranteed`：内存还在，可以释放。
   - `UCA057` 到 `UCA059` 在程序查看状态或详细信息时询问，运行结束时对运行的状态也是如此。其他的在 `CALL` 处询问，在文件改变之前。编译的程序和 Java 也是如此。
 - `UCA066` 和 `UCA067`（MF）：一次 `CALL` 给同一个参数两处存储。处理办法见[调用](using/calls.md#一个参数得到两个实参)。检索记录见[证据](../evidence/micro-focus.md#mf-parameter-named-twice)。
   - `UCA066`：首部的 `USING` 之后同一个名字出现多次（HRLHLHDPF602）。`unguaranteed`：以最后一个实参为准。

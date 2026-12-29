@@ -672,6 +672,11 @@ fn micro_focus_methods_of_base_from_its_source() {
         mf_run(&data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"dealloc\" USING P", &mf_account()),
         "\"dealloc\" with P, which does not have the address of memory which \"malloc\" gave: \"This memory must have been allocated using malloc method\" (clbase0f)"
     );
+    // They call CBL_ALLOC_MEM and CBL_FREE_MEM (base.cbl), so each frees what the other one gave (HRCLRHCALL27).
+    let data = format!("{MF_DATA}\n01 P POINTER.\n01 Q POINTER.\n01 S PIC 9(9) COMP-5 VALUE 8.");
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"malloc\" USING S RETURNING P\nCALL \"CBL_FREE_MEM\" USING BY VALUE P\n\
+                      IF RETURN-CODE = 0 DISPLAY \"freed\" END-IF\nCALL \"CBL_ALLOC_MEM\" USING Q BY VALUE 8 0\nINVOKE A \"dealloc\" USING Q\nDISPLAY \"both\"";
+    assert_eq!(mf_run(&data, statements, &mf_account()), "freed\nboth\n");
     // Without an exception handler, as "raiseException": the system exception handler of the class
     // library (exptnmgr.cbl of Personal COBOL for Windows 1.1) with the text of error 10.
     mf_check(

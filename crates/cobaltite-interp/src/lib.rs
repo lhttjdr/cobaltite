@@ -33,7 +33,7 @@ mod unknown;
 mod unspecified;
 pub use unspecified::reached;
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::{Arc, Mutex};
@@ -376,7 +376,9 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    let addresses: RefCell<pointers::Addresses> = Default::default();
+    addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -579,6 +581,8 @@ struct Machine<'a> {
     zero_power: Cell<bool>,
     sql: sql::Session<cobaltite_ir::Place>,
     addresses: RefCell<pointers::Addresses>,
+    /// Whether compiled programs would follow what is not known (`cobaltite_ir::unknown::can_arise`), found when it is asked for.
+    follows_not_known: OnceCell<bool>,
     cics: cics::Session<'a>,
     dli: crate::description::dli::exec::Session,
     /// The C client of IBM MQ, for the mode "ibm-mq" of `[mq]`.
@@ -1187,8 +1191,17 @@ impl<'a> Machine<'a> {
                         return Err(Problem::Text(text));
                     }
                 }
-                for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
-                    self.check_known(&[&a.place])?;
+                // A routine which is executed asks itself for what it reads of the others.
+                let is_routine = self.is_routine(&name);
+                for a in arguments {
+                    let is_whole = match a.passing {
+                        Passing::Omitted => false,
+                        Passing::Value(_) => true,
+                        Passing::Reference => !is_routine,
+                    };
+                    if is_whole {
+                        self.check_known(&[&a.place])?;
+                    }
                 }
                 if self.call_library(&name, arguments, returning)? {
                     return Ok(then);
@@ -1776,6 +1789,7 @@ impl<'a> Machine<'a> {
             self.forget(copy);
         }
         if self.programs[left.program].is_initial {
+            self.memory_outlives(left.program);
             self.unload(left.program)?;
         }
         if let Some(block) = left.again {
@@ -1827,6 +1841,10 @@ impl<'a> Machine<'a> {
             // What the next CALL finds there is as at first: nothing of it is undefined.
             self.undefined.defines(own.clone());
             self.forget(own);
+            // [MF] What it has from CBL_ALLOC_MEM goes with it (HRCLRHCALL1B).
+            for address in self.addresses.get_mut().owned_by(id) {
+                self.give_back(address);
+            }
         }
         for i in 0..self.programs.len() {
             if self.programs[i].parent == Some(id) {
@@ -1852,11 +1870,18 @@ impl<'a> Machine<'a> {
             let program = &self.programs[self.current.program];
             [undefined::end_uses(program, end), cobaltite_ir::unknown::end_places(end, program)]
         });
+        // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
+        let mut is_routine = false;
         if !self.undefined.is_empty() {
-            self.check_all(&undefined::end_uses(&self.programs[self.current.program], end))?;
+            let program = &self.programs[self.current.program];
+            if let End::Call { program: Operand::Item(name), .. } = end {
+                self.check_all(&cobaltite_ir::unknown::place_uses(name))?;
+            }
+            is_routine = self.calls_routine(end);
+            self.check_all(&if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses(program, end) })?;
         }
         if undefined::called(end).is_some() {
-            if !self.undefined.is_empty() {
+            if !self.undefined.is_empty() && !is_routine {
                 self.forget_called(end);
             }
         } else if !undefined::end_is_followed(end) {
@@ -2247,13 +2272,14 @@ impl<'a> Machine<'a> {
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
                 let range = self.range(to)?;
-                self.unknown.knows(range.clone());
                 // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills. Those of
                 // READ and ACCEPT ... FROM ENVIRONMENT are forgotten in the whole area, as before.
                 self.undefined.forget_reads(range.clone());
                 for (offset, bytes) in pieces {
                     let at = range.start + *offset;
                     self.undefined.defines(at..at + bytes.len());
+                    // INITIALIZE leaves FILLER as it was, so what was not known stays so. There is less of a table with fewer occurrences.
+                    self.unknown.knows(at..range.end.min(at + bytes.len()).max(at));
                 }
                 let target = self.memory.part(range.clone());
                 for (offset, bytes) in pieces {
