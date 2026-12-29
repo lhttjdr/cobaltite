@@ -12,7 +12,7 @@ branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 60
-actual_min: 94
+actual_min: 96
 batch: 297
 ---
 
@@ -21,6 +21,7 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-30 00:05 runtime-engineer (design): three points of design-additions-review.md: LKP-164 new (a section used as a function gives nothing away and is no reason), `Given`/`Ended` of T1009's table named, LKP-157 and 162 with a positive control (D), state defect; 162 waits for the table. design-additions.diff renewed.
 - 2026-12-30 00:02 runtime-engineer (design): K5 to K8 of it/B297.md: LKP-160 to 163, DFL-835 new; LKP-001 and LKP-083 run with r and c, Java refuses; their two limits are gone. design-additions.diff, on design-simple-rule.patch; unstaged in the worktree. No tests. Open: the column `address` of T1009 has to tell SQLADR from CBL_ALLOC_MEM; LKP-157 needs a reason to leave in its project, or it passes without the rule.
 - 2026-12-29 23:41 runtime-engineer: review of 23:39: the storage root joins the files of one SAME RECORD AREA already (DFL-819 needs only the bytes); new folders are named in FOLDERS. No row changed. design-simple-rule.patch renewed, difference in design-simple-rule-round6.diff.
 - 2026-12-29 23:34 runtime-engineer: another agent writes the code. No code was begun, so there is no code-begun.patch. Design completed ("Where it is in the code"); LKP-129 corrected (cobaltite.296: a use of A silences remarks on what redefines it); LKP-156 to 159 new. The design changed after its pass: look again.
@@ -68,6 +69,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 23:28 → 23:34 runtime-engineer (read the code for loop 2, design completed, no code written, 6 min)
 - 2026-12-29 23:39 → 23:41 runtime-engineer (one sentence and FOLDERS, no code, 2 min)
 - 2026-12-29 23:59 → 2026-12-30 00:02 runtime-engineer (design, K5 to K8, 3 min)
+- 2026-12-30 00:04 → 00:05 runtime-engineer (design, review of the additions, 2 min)
 - 2026-12-29 23:43 → (open) runtime-engineer (loop 2, code)
 
 ## Result

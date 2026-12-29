@@ -182,6 +182,16 @@ impl Board {
         for event in sources.gates["events"].as_array().into_iter().flatten() {
             events.entry(event["task"].as_str().unwrap_or("")).or_default().push(event);
         }
+        // The batch of a closed task whose file has no such field (batches.py), and the reviews that returned a task.
+        let known = std::fs::read_to_string(self.ledger.join("batches.tsv")).unwrap_or_default();
+        let known: HashMap<&str, &str> = known.lines().filter_map(|l| l.split_once('\t')).collect();
+        let mut returns = HashMap::<String, u32>::new();
+        for line in std::fs::read_to_string(self.ledger.join("returns.tsv")).unwrap_or_default().lines() {
+            let mut cells = line.split('\t');
+            if let (Some(batch), _, Some("return")) = (cells.next(), cells.next(), cells.next()) {
+                *returns.entry(batch.to_string()).or_default() += 1;
+            }
+        }
         let (mut shown, mut archive, mut closed, mut work) = (Vec::new(), Vec::new(), 0, 0);
         for task in &sources.tasks {
             let id = task["id"].as_str().unwrap_or("");
@@ -191,6 +201,9 @@ impl Board {
             work += i64::from(matches!(task["state"].as_str(), Some("running" | "review" | "blocked")));
             let is_old = is_closed && end.is_none_or(|e| now - e > 3 * DAY);
             let mut task = task.clone();
+            if let Some(batch) = known.get(id).filter(|_| is_closed && task["batch"] == "") {
+                task.insert("batch".into(), json!(batch.split('\t').next()));
+            }
             task.insert("start".into(), json!(start));
             task.insert("end".into(), json!(end.filter(|_| is_closed)));
             task.insert("points".into(), json!(sources.points.get(id)));
@@ -203,7 +216,7 @@ impl Board {
         let burn = burn(&std::fs::read_to_string(self.ledger.join("burn.tsv")).unwrap_or_default());
         let state = json!({
             "tasks": shown, "archive": archive, "total": sources.tasks.len(), "closed": closed, "work": work, "burn": burn,
-            "batches": sources.gates["batches"], "pool": sources.pool, "agents": agents(&self.home),
+            "batches": sources.gates["batches"], "returns": returns, "pool": sources.pool, "agents": agents(&self.home),
         });
         drop(sources);
         let text = state.to_string();

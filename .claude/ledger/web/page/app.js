@@ -4,7 +4,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const LOOPS = {study: ['先行调查', '--s1'], design: ['内部设计', '--s2'], code: ['代码', '--s3'], unit: ['单体测试', '--s4']};
 const PRIO = {high: '高', medium: '中', low: '低'};
 const VERB = {submit: '提交审查', pass: '审查通过', return: '退回'};
-const VIEWS = [['kanban', '看板'], ['gantt', '甘特图'], ['burn', '燃尽图'], ['aoe', 'AOE'], ['aov', 'AOV'], ['table', '表格'], ['done', '已完成']];
+const VIEWS = [['kanban', '看板'], ['gantt', '甘特图'], ['burn', '燃尽图'], ['aoe', 'AOE'], ['aov', 'AOV'], ['table', '表格'], ['batches', '批次'], ['done', '已完成']];
 const closed = t => t.state === 'merged' || t.state === 'dropped';
 const inWork = t => ['running', 'review', 'blocked', 'ready-to-merge'].includes(t.state) || !closed(t) && t.events.length > 0;
 const pad = n => String(n).padStart(2, '0');
@@ -127,7 +127,16 @@ function done(T, S, ui) {
     L.slice(0, max).map(t => `<tr data-id="${esc(t.id)}"><td>${esc(t.id)}</td><td>${esc(t.short)}</td><td class="${badge(t)[1]}">${badge(t)[0]}</td><td>${PRIO[t.priority] || ''}</td><td>${esc(t.batch)}</td><td class="n">${t.est || ''}</td><td>${t.end ? clock(t.end) : ''}</td></tr>`).join('') +
     `</tbody></table></div>` + (L.length > 200 ? `<button class="more" data-more="done">${ui.all?.done ? '收起' : `显示其余 ${L.length - 200} 个`}</button>` : '');
 }
-const MAKE = {kanban, gantt, burn, table, done, aoe: () => network('aoe'), aov: () => network('aov')};
+// Every batch, the newest first: how much it held, when it was closed, how often reviews returned a task.
+function batches(T, S) {
+  const B = new Map(); for (const t of T) if (t.batch) (B.get(t.batch) || B.set(t.batch, []).get(t.batch)).push(t);
+  const rows = [...B].sort((a, b) => b[0] - a[0]).map(([b, L]) => {
+    const fin = L.filter(closed), ends = fin.map(t => t.end).filter(Boolean).sort((x, y) => x - y), left = L.length - fin.length, no = fin.filter(t => t.state === 'dropped').length;
+    return `<tr data-batch="${esc(b)}"><td><button class="link">第 ${esc(b)} 批</button></td><td class="${left ? '' : 'good'}">${left ? (fin.length || L.some(inWork) ? '进行中' : '计划') : '✓ 已合并'}</td><td class="n">${L.length}</td><td class="n">${fin.length - no}</td><td class="n">${no || ''}</td><td class="n">${left || ''}</td><td class="n">${L.reduce((s, t) => s + t.est, 0).toFixed(1)}</td><td class="n">${S.returns[b] ?? '–'}</td><td>${!left && ends.length ? clock(ends[ends.length >> 1]) : ''}</td></tr>`;
+  });
+  return `<p>共 ${rows.length} 批。点一行看这一批的任务。</p><div class="chart" style="padding:0"><table><thead><tr><th>批次</th><th>状态</th><th class="n">任务</th><th class="n">合并</th><th class="n">不做</th><th class="n">未完成</th><th class="n">估计 h</th><th class="n">审查退回</th><th>合并时间</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="note">较早的任务文件没有写批次，这里按任务记录和合并时间推出；第 187 批以前没有账本记录，审查退回从第 291 批开始记。</p>`;
+}
+const MAKE = {kanban, gantt, burn, table, batches, done, aoe: () => network('aoe'), aov: () => network('aov')};
 
 function figures(S) {
   const w = S.tasks.filter(t => !closed(t)), wait = w.filter(t => inWork(t) && t.gates?.[t.loop] === 'submitted').length, back = w.filter(t => inWork(t) && t.gates?.[t.loop] === 'returned').length;
@@ -153,11 +162,12 @@ function start() {
   const draw = () => {
     if (!S) return;
     S.now = Date.now() / 1000; S.open = new Set(S.tasks.filter(t => !closed(t)).map(t => t.id)); ui.width = $('view').clientWidth - 40;
-    const nums = [...new Set(S.tasks.filter(t => !closed(t)).map(t => t.batch).filter(Boolean))].sort((a, b) => b - a), opts = '<option value="">全部</option>' + nums.map(b => `<option value="${esc(b)}">第 ${esc(b)} 批</option>`).join('');
-    if ($('batch').dataset.made !== opts) { $('batch').innerHTML = opts; $('batch').dataset.made = opts; $('batch').value = nums.includes(ui.batch) ? ui.batch : ''; }
+    const old = ['done', 'batches'].includes(ui.view), All = old ? [...S.tasks, ...S.archive] : S.tasks, nums = [...new Set(All.filter(t => old || !closed(t)).map(t => t.batch).filter(Boolean))].sort((a, b) => b - a), opts = '<option value="">全部</option>' + nums.map(b => `<option value="${esc(b)}">第 ${esc(b)} 批</option>`).join('');
+    if ($('batch').dataset.made !== opts) { $('batch').innerHTML = opts; $('batch').dataset.made = opts; }
+    const batch = nums.includes(ui.batch) ? ui.batch : ''; $('batch').value = batch;
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === ui.view)));
     $('rangebox').hidden = !['gantt', 'burn'].includes(ui.view); $('filters').hidden = ['aoe', 'aov'].includes(ui.view);
-    const q = (ui.find || '').toLowerCase(), T = (ui.view === 'done' ? [...S.tasks, ...S.archive] : S.tasks).filter(t => (!ui.batch || t.batch === ui.batch) && (!ui.prio || t.priority === ui.prio) && (!q || `${t.id} ${t.short} ${t.title}`.toLowerCase().includes(q)));
+    const q = (ui.find || '').toLowerCase(), T = All.filter(t => (!batch || t.batch === batch) && (!ui.prio || t.priority === ui.prio) && (!q || `${t.id} ${t.short} ${t.title}`.toLowerCase().includes(q)));
     $('figures').innerHTML = figures(S);
     const html = MAKE[ui.view](T, S, ui);
     if (html !== shown) {
@@ -179,6 +189,7 @@ function start() {
   $('batch').onchange = e => { ui.batch = e.target.value; save(); }; $('prio').onchange = e => { ui.prio = e.target.value; save(); };
   $('range').onchange = e => { ui.hours = +e.target.value; save(); }; $('find').oninput = e => { ui.find = e.target.value; save(); };
   $('view').onclick = e => {
+    const b = e.target.closest('[data-batch]'); if (b) { ui.batch = b.dataset.batch; ui.view = S.tasks.some(t => t.batch === ui.batch && !closed(t)) ? 'table' : 'done'; history.replaceState(null, '', '#' + ui.view); return save(); }
     const v = e.target.closest('[data-view]'); if (v) { ui.view = v.dataset.view; history.replaceState(null, '', '#' + ui.view); return save(); }
     const m = e.target.closest('[data-more]'); if (m) { ui.all[m.dataset.more] = !ui.all[m.dataset.more]; return draw(); }
     const c = e.target.closest('[data-id]'), t = c && [...S.tasks, ...S.archive].find(t => t.id === c.dataset.id); if (t) { $('detail').innerHTML = detail(t); $('detail').showModal(); }

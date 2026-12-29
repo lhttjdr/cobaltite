@@ -56,6 +56,7 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 PM: this task is slice C (DESCRIBE CURSOR); design next. Shares execSQL files with T0913: coded on the joined tree after it. Two PostgreSQL trials named in studies/T0739.md belong to its unit tests.
 - 2026-12-29 PM: decisions on studies/T0739.md: slices C, A, B, E in this order; DISCONNECT first as T1153; compiled programs through ODBC are T1154, until then "not yet" and told; E alone, with FOR UPDATE a point after a web search; A at a closed cursor or another connection as in static SQL; FETCH ABSOLUTE with answers stays.
 
 - 2026-12-29 12:24 docs-writer: case table written; no code, as no new task starts before written work is on main (PM). The worktree has only the T0970 patch.

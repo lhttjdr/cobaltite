@@ -35,3 +35,6 @@ tr[data-id]{cursor:pointer}tr[data-id]:hover{background:var(--bg)}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);max-width:680px;width:calc(100vw - 40px);max-height:85vh;overflow:auto;padding:18px 20px}
 dialog::backdrop{background:#0006}dialog h2{margin:0 0 6px;font-size:16px}dialog ol{padding-left:20px;margin:8px 0}dialog li{margin-bottom:4px;overflow-wrap:anywhere}
 dialog .close{float:right;font:inherit;background:none;border:1px solid var(--line);border-radius:6px;color:inherit;cursor:pointer;padding:2px 10px}
+
+tr[data-batch] { cursor: pointer; }
+button.link { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; }

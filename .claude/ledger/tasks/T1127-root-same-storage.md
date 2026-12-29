@@ -2,7 +2,7 @@
 id: T1127
 title: Root 6: the question whether two items share storage is answered in one place (ir shared.rs of T1045)
 short: 根源：重叠判断分散在 8 处
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -12,7 +12,7 @@ branch: t1127-shared-storage
 depends: [T1045]
 claims: [design/shared-storage.md, design/cases/shared-storage.tsv, design/probes/shared-storage]
 progress: 25
-batch: 297
+batch: 298
 ---
 
 ## Brief
@@ -20,10 +20,12 @@ batch: 297
 Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 
 ## Log
+- 2026-12-30 PM: returned; slices 1 and 2 are coded after T1126 and T1017, so the task moves to batch 298.
 - 2026-12-29 PM: this task is slices 1 and 2 of design/shared-storage.md; 3 to 8 are T1156. `gives_away` becomes one function for all dialects, made here, used by T1017. DFL-279 is changed in slice 4.
 - 2026-12-29 23:59 Loop 1 written: design/shared-storage.md, 57 rows SHS-001 to 057, probes. Commit 1c134e09d. Tried with target/debug/cobaltite.296 (run, Java, check, some graphs) and cobc 3.2; compiled programs and batch 297 only read.
 
 ## Time
+- 2026-12-30 00:04 → (open) runtime-engineer (design, round 2)
 - 2026-12-29 23:26 → 2026-12-29 23:59 runtime-engineer (loop 1, design)
 
 ## Result

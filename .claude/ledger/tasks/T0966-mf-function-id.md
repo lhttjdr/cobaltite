@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 8
@@ -32,6 +32,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:43 runtime-engineer: design corrected for design-review-2, all points, 8d48ee950.
 - 2026-12-29 23:49 runtime-engineer: design corrected for Review 3, 167490d7f.
 - 2026-12-30 00:01 runtime-engineer: K1 (MUF-290 gate, 291 and 292 slice 2) and MUF-293 (slice 4), 35a2bd201; 218 rows, slices 81, 43, 72, 17, 5.
+- 2026-12-30 00:04 runtime-engineer: loop 2 of slice 1 started; no machine, nothing is compiled.
 
 ## Time
 
@@ -42,6 +43,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - 2026-12-29 23:36 → 23:43 runtime-engineer (7 min)
 - 2026-12-29 23:45 → 23:49 runtime-engineer (4 min)
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (2 min)
+- 2026-12-30 00:04 → (open) runtime-engineer (code, slice 1)
 
 ## Result
 

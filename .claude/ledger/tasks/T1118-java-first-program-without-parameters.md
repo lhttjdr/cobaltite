@@ -20,6 +20,7 @@ batch: 297
 Wrong result: Java exit 0, run ends with 'P is used, but the program was called without it' (exit 3). 137 lines of three_ways/differences.tsv have this cause. First version f206bc639 (taken back from batch 294), returned by the review: see the note to a41397, points in the review of 2026-12-29 12:12 (ADDRESS OF, UNSTRING, STRING overflow, SIZE ERROR are not reached; FILE STATUS, RELATIVE KEY, ASSIGN are missed; READ INTO AT END in the guide).
 
 ## Log
+- 2026-12-30 PM: K4 (looks before a CALL of a library routine) leaves this task: the order of a routine is T1009's design. This task keeps K3. Cause of the return: one order was described in two designs.
 - 2026-12-29 PM: the run and compiled side of CALLS-1220 to 1231 goes to T1125, slice 2.
 
 - 2026-12-29 pm: takes over T0778 (brief: tasks/done/T0778-java-reach-and-or.md); its points are part of this task.

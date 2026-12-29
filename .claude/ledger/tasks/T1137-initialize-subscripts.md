@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,8 @@ worktree:
 branch:
 depends: [T1126]
 claims: []
-progress: 0
+progress: 100
+actual_min: 24
 batch: 298
 ---
 
@@ -23,8 +24,14 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 
 ## Log
 
+- 2026-12-30 00:06 task-investigator: study written, studies/T1137.md. progress 100 % is of loop 0 only. Pages read, cobc 3.2 measured, run and Java tried, web searched. No code, no commit.
+
 ## Time
 
+- 2026-12-29 23:42 → 2026-12-30 00:06 task-investigator (study)
+
 ## Result
+
+Loop 0: [studies/T1137.md](../studies/T1137.md). Once for IBM, ISO 1985/2002 and RM by the general rule; Micro Focus by ANSI only; GC again for each item, measured. Four decisions in section 8, one of them for T1126.
 
 ## Notes for others

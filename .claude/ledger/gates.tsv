@@ -118,3 +118,13 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:03	T1063	submit	study	a28cd296d7b198a7f	studies/T1063.md, slice 1 of 5	
 2026-12-30 00:04	T1017	submit	design	a0b3be8e0af3100eb	design-additions.diff: K5 to K8	
 2026-12-30 00:04	T1017	return	design	a9d3ad5529121b558	is_argument also counts a section used as a function; no value of address for CBL_ALLOC_MEM; LKP-157/162 without control	
+2026-12-30 00:04	T1127	return	design	ad56dc5370ef99b33	slice 1 stops a right program; given-away list too short; gives_away with T1017 not designed; GC INSPECT without mechanism; SET one row for many forms	
+2026-12-30 00:05	T0739	pass	study	a5822d3b0a1850249	slice C passes; cursor's own text; case C1 refuted for NUMERIC	
+2026-12-30 00:05	T1153	submit	study	a5822d3b0a1850249x	studies/T0739.md, DISCONNECT	
+2026-12-30 00:05	T1153	return	study	a5822d3b0a1850249	five vendor examples change data and DISCONNECT without COMMIT: USQ058's evidence searched again	
+2026-12-30 00:05	T1126	return	design	af29aa955037cd918	K2: the way out in the guide gives another result when a receiver changes the length; no row for STRING/UNSTRING/INSPECT	
+2026-12-30 00:05	T1001	pass	study	a7988cb7182abe16d	slice 1 with the corrections in Checked	
+2026-12-30 00:05	T1017	submit	design	a0b3be8e0af3100eb	design-additions.diff, three points in	
+2026-12-30 00:07	T1017	pass	design	a9d3ad5529121b558	design-additions.diff of 00:04	
+2026-12-30 00:07	T1126	submit	design	a607cd9c0f37f8700	3bee8f855: WHN-186 to 188	
+2026-12-30 00:07	T1118	return	design	a1ff6e4f9fc6c99ee	K4 only: order of the looks is not that of run; K3 and the rest pass	

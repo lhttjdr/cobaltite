@@ -20,6 +20,7 @@ batch: 297
 Found by studies/T0739.md, section 8. Check which forms (CURRENT, ALL, a name) the pages have, run and Java, and what happens with open cursors and transactions.
 
 ## Log
+- 2026-12-30 PM: option (b): the evidence of USQ058 is searched again with the five VC 12.0 examples; `commit` as a possible value, still refused by default; touches CONNECT RESET and USQ055.
 
 ## Time
 

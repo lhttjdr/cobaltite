@@ -24,6 +24,7 @@ updated: 2026-12-29 23:51
 HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run and compiled do not have; Java also refuses its LINKAGE records. Pages of the call-by-name routines, flags, status, sizes; memory reached by SET ADDRESS OF; CBL_FREE_MEM; then see which other CBL_ routines the examples in ~/.cobaltite/patches/examples/micro-focus.tsv use and which of them are missing, as a list with estimates.
 
 ## Log
+- 2026-12-30 PM: takes over K4: the order of the looks before a routine, in run, compiled and Java, is described here only (t1118/design-review-5.md, points 1, 3, 4, 5, 6).
 
 - 2026-12-29 22:18 pm: step 1: case table, reviewed before the code.
 - 2026-12-29 22:26 runtime-engineer: step 1 committed, fe4fc3049: 94 cases MLM-001 to 094, design page, evidence. progress 20: step 1 of table, code, tests, docs. Checked: precheck.py text, and ids and columns of the table by a script; the test design_cases not run (no machine). The binary of Dec 29 00:53 was used for `run` and `java` of small programs.

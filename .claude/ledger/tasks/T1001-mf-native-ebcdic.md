@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 7
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1001-ebcdic
+branch: t1001-ebcdic
 depends: [T0993]
 claims: [comparisons, SORT, functions of cobaltite-ir, runtime, java]
 progress: 25
@@ -25,6 +25,8 @@ The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf
 
 ## Time
 - 2026-12-29 09:15 → 09:31 manual-researcher (T1003, T1001 and T1000 together, search and tables), see T1003
+
+- 2026-12-30 00:05 → (open) internal-designer
 
 ## Result
 
