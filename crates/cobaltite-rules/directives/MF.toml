@@ -103,7 +103,7 @@ since."VC-11.0" = false
 "no-sourcetabstop-came-with-2.3-u1" = 'which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP"number", as those of the products before it have'
 "noprint-ext-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of PRINT-EXT of 2.3 (HRCDRHCDIR58 of Enterprise Developer 2.3) has no NO form, as those of the products before it have none"
 "perform-type-cobol370-came-with-3.0" = 'which came with Visual COBOL and Enterprise Developer 3.0 (HRCDRHCDIR53 of Visual COBOL 3.0, in English): the page of PERFORM-TYPE of 2.1 to 2.3 Update 2 names it COB370; those of level 12 (rhcdir53 of Server Express 4.0 to 5.1) have MF, RM, COB370, ENTCOBOL, OSVS and VSC2, and the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370", which none of their pages describes'
-"perform-type-os390-came-with-2.1" = 'which came with Visual COBOL and Enterprise Developer 2.1, whose DIALECT"OS390" sets it (HRCDRHCDIRB9): those of level 12 (rhcdir53 of Server Express 4.0 to 5.1) have MF, RM, COB370, ENTCOBOL, OSVS and VSC2, and the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370", which none of their pages describes'
+"perform-type-os390-came-with-level-12" = 'which came with level 12, whose DIALECT"OS390" sets it (rhcdirb9 of REUZE Developer 6.0d, HRCDRHCDIRB9 of Visual COBOL and Enterprise Developer 2.1), though the page of PERFORM-TYPE names it only from 3.0 on (HRCDRHCDIR53 of Visual COBOL 3.0, in English): the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1)'
 "perform-type-came-with-level-12" = 'which came with level 12: the pages of PERFORM-TYPE up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370", which none of their pages describes; that of Server Express 4.0 (rhcdir53) describes also COB370, ENTCOBOL and VSC2'
 "perform-type-cob370-up-to-4.0" = 'which is the name on the page of PERFORM-TYPE of Visual COBOL and Enterprise Developer 2.1 to 4.0 only (HRCDRHCDIR53): from 5.0 on it is COBOL370 alone (HRCDRHCDIR53 of 5.0 to 11.0); the pages of level 12 (rhcdir53 of Server Express 4.0 to 5.1) and of REUZE Developer 6.0d name it COB370 too, while the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370", which none of their pages describes'
 "recmode-came-with-level-12" = "which came with level 12: the pages of RECMODE up to level 11 have F, V and OSVS, and VSC23 under Comments (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1), that of Server Express 4.0 (rhcdir5h) has also COB370, ENTCOBOL, MVS, OS390, VSC21, VSC22 and VSC24"
@@ -3872,12 +3872,13 @@ why = "perform-type-cobol370-came-with-3.0"
 since."VC-3.0" = { has = true }
 setting = { "perform_depth" = 2 }
 
-# The page of 2.1 to 2.3 (in Japanese) does not list it, but DIALECT"OS390" of these releases sets it (HRCDRHCDIRB9).
+# The pages of level 12 to 2.3 do not list it, but DIALECT"OS390" of these releases sets it (rhcdirb9 of REUZE Developer 6.0d,
+# whose lists are those of levels 12 to 15, see directive-sets/MF.toml; HRCDRHCDIRB9).
 [[PERFORM-TYPE.form]]
 value = "OS390"
 has = false
-why = "perform-type-os390-came-with-2.1"
-since."VC-2.1" = { has = true }
+why = "perform-type-os390-came-with-level-12"
+since."level 12" = { has = true }
 setting = { "perform_depth" = 2 }
 
 # The tables of DIALECT in the books up to level 11 set VSC2 and COB370, which no page of theirs describes.

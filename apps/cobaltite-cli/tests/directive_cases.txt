@@ -9158,6 +9158,81 @@ A
 B
 C
 BACK
+=== mpt-025-sx-4.0-sp2 PERFORM-TYPE"OS390" of SX-4.0-SP2, which DIALECT"OS390" sets there (rhcdirb9)
+--- status 0 run yes compiled yes java no
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-4.0-SP2
+--- out
+A
+B
+C
+BACK
+=== mpt-025-level-15 PERFORM-TYPE"OS390" of LEVEL-15, which DIALECT"OS390" sets there (rhcdirb9)
+--- status 0 run yes compiled yes java no
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release LEVEL-15
+--- out
+A
+B
+C
+BACK
+=== mpt-025-sx-2.2 PERFORM-TYPE"OS390" of SX-2.2 (cyadir)
+--- status stops run yes compiled yes java yes
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-2.2
+--- told perform-type"os390", which came with level 12, whose DIALECT"OS390" sets it
+--- out
 === mpt-017-vc-2.1 PERFORM-TYPE"COBOL370" of VC-2.1 is refused: its name there is COB370 (HRCDRHCDIR53)
 --- status stops run yes compiled yes java yes
 $set perform-type"cobol370"

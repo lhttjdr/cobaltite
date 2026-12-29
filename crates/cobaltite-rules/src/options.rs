@@ -1517,8 +1517,8 @@ mod tests {
             }
         }
         assert_eq!(refused("MF:LEVEL-12", "RECMODE\"COBOL370\""), [format!("not supported: the option RECMODE\"COBOL370\", {}", why("recmode-cobol370-came-with-2.3-u1"))]);
-        // PERFORM-TYPE: COB370 up to 4.0, COBOL370 from 3.0 (HRCDRHCDIR53, 3.0 in English), OS390 from 2.1, whose DIALECT"OS390"
-        // sets it (HRCDRHCDIRB9).
+        // PERFORM-TYPE: COB370 up to 4.0, COBOL370 from 3.0 (HRCDRHCDIR53, 3.0 in English), OS390 from level 12, whose
+        // DIALECT"OS390" sets it (rhcdirb9 of REUZE Developer 6.0d, HRCDRHCDIRB9).
         for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15"] {
             assert_eq!(taken(syntax, "PERFORM-TYPE\"COB370\"").perform_depth, taken("MF", "PERFORM-TYPE\"COBOL370\"").perform_depth, "{syntax}");
         }
@@ -1531,9 +1531,9 @@ mod tests {
             ),
             (
                 "PERFORM-TYPE\"OS390\"",
-                "perform-type-os390-came-with-2.1",
-                &["MF:LEVEL-11", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"][..],
-                &["MF:VC-2.1", "MF:LEVEL-16", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF"][..],
+                "perform-type-os390-came-with-level-12",
+                &["MF:LEVEL-11", "MF:SX-2.2", "MF:LEVEL-10", "MF:OC-4.1"][..],
+                &["MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-13", "MF:LEVEL-15", "MF:VC-2.1", "MF:LEVEL-16", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF"][..],
             ),
         ] {
             for syntax in before {

@@ -20,7 +20,7 @@ Which end of a procedure brings which `PERFORM` back. Cases: [cases/mf-perform-t
 
 ## Decisions
 
-- **English pages win over their Japanese translation.** The Japanese pages of 2.1 to 4.0 have the text of an older release: the end of a section as "the same" place, `COB370`, no `OS390`. The English page of 3.0 has a separate place, `COBOL370` and `OS390`. `OS390` is taken from 2.1 on, as `DIALECT"OS390"` of these releases sets it.
+- **English pages win over their Japanese translation.** The Japanese pages of 2.1 to 4.0 have the text of an older release: the end of a section as "the same" place, `COB370`, no `OS390`. The English page of 3.0 has a separate place, `COBOL370` and `OS390`. `OS390` is taken from level 12 on, as `DIALECT"OS390"` of these releases sets it.
 - **Deeper than allowed is refused where it happens.** The page says that they "do not return correctly", and not what they do.
 
 ## Refusals
