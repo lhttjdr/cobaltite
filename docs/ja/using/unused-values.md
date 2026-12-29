@@ -1,6 +1,6 @@
 # `check` や `lint` が使われない値について違うことを言うとき
 
-プログラムを変えていないのに、`cobaltite check` や `cobaltite lint` の指摘 `DAT001`、`DAT003` が古い版の Cobaltite より増えた、または減ったときに知っておくことです。
+プログラムを変えていないのに、`cobaltite check` や `cobaltite lint` の指摘 `DAT001`、`DAT002`、`DAT003` が古い版の Cobaltite より増えた、または減ったときに知っておくことです。
 
 関連：[lint](lint.md) · [グラフ](../ai/graph-export/README.md#古い版が書いたグラフ) · [文書の目次](../README.md#文書の目次)
 
@@ -20,9 +20,44 @@
 | Micro Focus：`SELF::N` | ほかで N を名指さなければ `lint` が `DAT010`（参照されない） | 指摘なし：N は参照されている |
 | Micro Focus：クラス C の中の `C::N`（[その STATIC の項目](methods.md#クラスの名前で指す項目)） | ほかで N を名指さなければ `lint` が `DAT010` | 指摘なし：N は参照されている |
 | RM/COBOL：`CALL` の `GIVING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：プログラムが項目をその値とともに受け取る |
+| Micro Focus：`CALL 'SUB' USING A RETURNING A` で、SUB の見出しに `RETURNING` がなく、SUB がパラメーターを使う場合 | 指摘のない版と、`DAT002` の版がある | `CALL` の前に A に値がなければ `DAT002` |
 
+- このような `CALL` の `RETURNING` の後の項目が値を得るのは、プログラムの終了時です（HRLHLHPDF804）。
 - ストアドプロシージャの引数（`CALL P(:A)` の `:A` など）は読まれることも書かれることもあるので、指摘はありません。
 - 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9、6-16、9-22、HRLHLHDPF602、HRLHLHCLANU045F001、Enterprise Developer 11.0 の GUID-DC9A6B61 と GUID-C5989ABA、RM/COBOL Language Reference 12 の p. 283。
+
+## 新しい指摘：CALL に同じ項目が 2 回ある場合
+
+```cobol
+       identification division.
+       program-id. pays.
+       data division.
+       working-storage section.
+       01 amount  pic s9(9) comp-5.
+       procedure division.
+       main-paragraph.
+           call "sub" using amount returning amount
+           display amount
+           stop run.
+       end program pays.
+       identification division.
+       program-id. sub.
+       data division.
+       linkage section.
+       01 p  pic s9(9) comp-5.
+       procedure division using p.
+       main-paragraph.
+           display p
+           move 3 to return-code
+           goback.
+       end program sub.
+```
+
+| 項目 | `cobaltite check --dialect MF` | 古い版 |
+| --- | --- | --- |
+| `amount` | `AMOUNT is used by SUB, but it is not given a value before that` | 指摘のない版と、同じ指摘の版がある |
+
+`sub` が `amount` を表示する時点では、まだ値がありません。3 が入るのは `sub` の終了時です。`CALL` の前に `amount` に値を与えてください。
 
 ## 新しい指摘：Pro\*COBOL
 

@@ -1358,6 +1358,7 @@ impl<'a> Judge<'a> {
         let mut effect = Effect {
             reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
             writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
+            takes: self.taken(&uses, entry),
             ..Default::default()
         };
         if by_value {
@@ -1419,6 +1420,92 @@ impl<'a> Judge<'a> {
         }
         let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none() && !u.in_out);
         (effect, is_tested)
+    }
+
+    /// Which of these uses may get the value which there is at an entry, if only to change it: on a way to it no statement
+    /// gives all of its item another. All of them, where what the program does is not known.
+    fn taken(&self, uses: &[&Use], entry: StepId) -> Depends {
+        let p = self.p;
+        let is_here = |u: &Use| u.program == self.id && u.step.is_some();
+        let is_known = p.flow.complete && p.gaps.is_empty() && !p.flow.asynchronous && uses.iter().all(|u| is_here(u));
+        let mut out = Depends::default();
+        // What is reached without one of these steps before it.
+        let mut reached: HashMap<Vec<StepId>, HashSet<StepId>> = HashMap::new();
+        for u in uses.iter().filter(|u| !matches!(u.access, Access::Write | Access::Length)) {
+            let argument = u.argument.filter(|_| u.program == self.id);
+            if argument.is_none() && out.always {
+                continue;
+            }
+            if let Some(step) = u.step.filter(|_| is_known) {
+                let mut sets: Vec<StepId> = uses.iter().filter(|w| self.surely_sets(w, u.item)).filter_map(|w| w.step).collect();
+                sets.sort_unstable();
+                sets.dedup();
+                // What PERFORM varies has its first value when UNTIL is tested.
+                let is_tested = sets.contains(&step) && path(&u.node).iter().any(|n| n.is_node_named("until"));
+                let others = sets.iter().copied().collect();
+                if is_tested || !reached.entry(sets).or_insert_with(|| self.before(entry, &others)).contains(&step) {
+                    continue;
+                }
+            }
+            match argument {
+                Some(a) => out.on.push(a),
+                None => out.always = true,
+            }
+        }
+        out
+    }
+
+    /// Whether a use certainly gives all of an item another value.
+    fn surely_sets(&self, w: &Use, item: ItemId) -> bool {
+        const ARITHMETIC: [&str; 5] = ["computeStatement", "addStatement", "subtractStatement", "multiplyStatement", "divideStatement"];
+        if w.access != Access::Write || w.implicit || w.may_keep || w.item != item && !self.contains(w.item, item) {
+            return false;
+        }
+        let is_table = |i: ItemId| self.p.items[i].occurs.is_some();
+        if is_table(w.item) || self.groups_of(w.item).any(is_table) || calls::varies(self.p, w.item) || says_part(&w.node) {
+            return false;
+        }
+        let path = path(&w.node);
+        let Some(statement) = path.first() else { return false };
+        match statement.name().unwrap_or_default() {
+            "moveStatement" | "performStatement" | "setStatement" => true,
+            // FILLER keeps its value.
+            "initializeStatement" => !self.p.items[w.item].is_group() && !statement.has_child("replacing"),
+            kind => ARITHMETIC.contains(&kind) && !self.may_keep_target(statement, kind),
+        }
+    }
+
+    /// Whether the targets of an arithmetic statement may have the values from before it: with ON SIZE ERROR; with NOT ON SIZE ERROR
+    /// alone where that keeps them too; and after a division, or a power, where the program goes on after a division by zero.
+    fn may_keep_target(&self, statement: &Rc<Tree>, kind: &str) -> bool {
+        use cobaltite_rules::{DivisionByZero, NotAlone};
+        let run = &self.p.settings.rules.run;
+        if statement.has_child("onSizeError") || statement.has_child("notOnSizeError") && run.not_alone_size_errors != Some(NotAlone::NoPhrase) {
+            return true;
+        }
+        let words: Vec<String> = statement.tokens().iter().filter(|t| counts(t)).map(|t| t.text().to_string()).collect();
+        // `**` is two tokens.
+        let has_power = words.iter().any(|w| w == "**" || w == "^") || words.windows(2).any(|w| w[0] == "*" && w[1] == "*");
+        let divides = kind == "divideStatement" || words.iter().any(|w| w == "/");
+        match run.division_by_zero {
+            Some(DivisionByZero::Error) => false,
+            // The program ends, or the quotient gets the dividend; a power which cannot be calculated leaves the target.
+            Some(DivisionByZero::Undefined | DivisionByZero::Dividend) => has_power,
+            Some(DivisionByZero::Ignored) | None => has_power || divides,
+        }
+    }
+
+    /// The steps which can be executed after an entry, the entry included, without one of the others before them.
+    fn before(&self, entry: StepId, others: &HashSet<StepId>) -> HashSet<StepId> {
+        let mut seen = HashSet::from([entry]);
+        let mut todo = vec![entry];
+        while let Some(i) = todo.pop() {
+            if !others.contains(&i) {
+                let next = following(&self.p.flow, &self.returns, &self.leaves, false, i);
+                todo.extend(next.into_iter().filter(|&n| seen.insert(n)));
+            }
+        }
+        seen
     }
 
     /// How many bytes of the item a statement certainly uses. Often that
@@ -2055,6 +2142,7 @@ mod tests {
             let mut effect = Effect {
                 reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
                 writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
+                takes: self.taken(&uses, entry),
                 ..Default::default()
             };
             if by_value {

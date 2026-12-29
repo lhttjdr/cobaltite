@@ -508,3 +508,101 @@ fn item_after_returning_hrlhlhdpf602_hhmxchmixl19() {
         assert_eq!((t.reads, t.writes, t.unsure), expected, "{set}{called}");
     }
 }
+
+/// The way of an argument into a program: it is there if the program may use the value from before the CALL, if only to change it, on
+/// any path; not if every path gives the item another value first. [MF] The same for the item after RETURNING (HRLHLHDPF602). What
+/// arithmetic does without ON SIZE ERROR is `run.division-by-zero` and `run.not-on-size-error-alone`, for GnuCOBOL measured with cobc 3.2.
+#[test]
+fn way_of_an_argument_into_a_program_hrlhlhdpf602() {
+    let way = |dialect: Dialect, phrase: &str, linkage: &str, statements: &str| {
+        let main = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(4).\nPROCEDURE DIVISION.\nA.\n    CALL 'SUB' {phrase} R.\n    STOP RUN.\nEND PROGRAM T.\n");
+        // After `|` the programs which it contains.
+        let program = |name: &str, linkage: &str, header: &str, statements: &str| {
+            let (statements, contained) = statements.split_once('|').unwrap_or((statements, ""));
+            format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 V PIC 9(4) VALUE 1.\n01 W PIC X(4) VALUE 'ABCD'.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{header}.\nB.\n    {statements}\n    GOBACK.\nC.\n    MOVE 5 TO V.\n{contained}END PROGRAM {name}.\n")
+        };
+        let sub = program("SUB", linkage, &format!(" {phrase} L"), statements);
+        // Another one, which adds to its parameter.
+        let adds = program("ADDS", "01 L PIC 9(4).", " USING L", "ADD 1 TO L.");
+        let m = analyze(&parse(&format!("{main}{sub}{adds}")), Options::of(dialect));
+        let passed = calls::passed(&m, others());
+        let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &[], oracle: false, varchar: m.oracle.varchar });
+        let [t] = &d.transfers[..] else { panic!("{:?}", d.transfers) };
+        let way = match (t.writes, t.reads) {
+            (true, true) => "both",
+            (true, false) => "in",
+            (false, true) => "out",
+            _ => "none",
+        };
+        format!("{way}{}", if t.unsure { ", unsure" } else { "" })
+    };
+    let number = "01 L PIC 9(4).";
+    let group = "01 L.\n 03 L1 PIC 99.\n 03 L2 PIC 99.";
+    let cases: &[(&str, &str, &str)] = &[
+        // One path sets it.
+        (number, "IF V = 1 MOVE 2 TO L. ADD 1 TO L.", "both"),
+        (number, "IF V = 1 MOVE 2 TO L. SUBTRACT 1 FROM L.", "both"),
+        (number, "IF V = 1 MOVE 2 TO L. MULTIPLY 2 BY L.", "both"),
+        (number, "IF V = 1 MOVE 2 TO L. INSPECT W TALLYING L FOR ALL 'A'.", "both"),
+        (number, "IF V = 1 MOVE 2 TO L. INSPECT L REPLACING ALL '1' BY '2'.", "both"),
+        (number, "IF V = 1 MOVE 2 TO L. STRING 'A' DELIMITED BY SIZE INTO W POINTER L.", "both"),
+        (number, "IF V = 1 MOVE 2 TO L. UNSTRING W DELIMITED BY 'B' INTO V TALLYING IN L.", "both"),
+        (number, "IF V = 1 MOVE 2 TO L. DISPLAY L.", "both"),
+        (number, "IF V = 1 MOVE 2 TO L. CALL 'ADDS' USING L.", "both"),
+        (number, "IF V = 1 GO TO C. MOVE 2 TO L. ADD 1 TO L.", "out"),
+        // Every path sets all of it first.
+        (number, "MOVE 2 TO L. ADD 1 TO L.", "out"),
+        (number, "IF V = 1 MOVE 2 TO L ELSE MOVE 3 TO L. ADD 1 TO L.", "out"),
+        (number, "MOVE 2 TO L. DISPLAY L.", "out"),
+        (number, "MOVE 2 TO L. CALL 'ADDS' USING L.", "out"),
+        (number, "INITIALIZE L. ADD 1 TO L.", "out"),
+        (number, "COMPUTE L = V + 1. ADD 1 TO L.", "out"),
+        (number, "PERFORM VARYING L FROM 1 BY 1 UNTIL L > 3 DISPLAY L END-PERFORM.", "out"),
+        // The value from before is the first one, or may stay.
+        (number, "ADD 1 TO L. MOVE 2 TO L.", "both"),
+        (number, "PERFORM VARYING L FROM L BY 1 UNTIL L > 3 CONTINUE END-PERFORM.", "both"),
+        (number, "PERFORM UNTIL V > 3 ADD 1 TO L V MOVE 0 TO L END-PERFORM.", "both"),
+        (number, "COMPUTE L = V * 9999 ON SIZE ERROR CONTINUE END-COMPUTE. ADD 1 TO L.", "both"),
+        (number, "MOVE 1 TO L(1:1). ADD 1 TO L.", "both"),
+        // A group and its fields.
+        (group, "MOVE '0101' TO L. ADD 1 TO L1.", "out"),
+        (group, "MOVE 1 TO L1. ADD 1 TO L1.", "out"),
+        (group, "MOVE 1 TO L1. ADD 1 TO L2.", "both"),
+        (group, "MOVE 1 TO L1. DISPLAY L.", "both"),
+        (group, "IF V = 1 MOVE '0101' TO L. ADD 1 TO L2.", "both"),
+        // It is only given a value.
+        (number, "IF V = 1 MOVE 2 TO L.", "out"),
+    ];
+    for &(linkage, statements, expected) in cases {
+        for (dialect, phrase) in [(Dialect::MicroFocus, "USING"), (Dialect::Ibm, "USING"), (Dialect::MicroFocus, "RETURNING")] {
+            assert_eq!(way(dialect, phrase, linkage, statements), expected, "{dialect:?} {phrase} {linkage} {statements}");
+        }
+    }
+    // Whether arithmetic without ON SIZE ERROR gives its target a value in any case.
+    let not_alone = "COMPUTE L = V * 9999 NOT ON SIZE ERROR CONTINUE END-COMPUTE. ADD 1 TO L.";
+    for (dialect, statements, expected) in [
+        // A division by zero leaves the target of GnuCOBOL; the others end the program.
+        (Dialect::GnuCobol, "COMPUTE L = 5 / V. ADD 1 TO L.", "both"),
+        (Dialect::GnuCobol, "DIVIDE 5 BY V GIVING L. ADD 1 TO L.", "both"),
+        (Dialect::GnuCobol, "COMPUTE L = V * 9999. ADD 1 TO L.", "out"),
+        (Dialect::GnuCobol, "MULTIPLY 9999 BY V GIVING L. ADD 1 TO L.", "out"),
+        (Dialect::Ibm, "COMPUTE L = 5 / V. ADD 1 TO L.", "out"),
+        (Dialect::Ibm, "COMPUTE L = V ** 2. ADD 1 TO L.", "out"),
+        (Dialect::MicroFocus, "DIVIDE 5 BY V GIVING L. ADD 1 TO L.", "out"),
+        (Dialect::MicroFocus, "COMPUTE L = V ** 2. ADD 1 TO L.", "both"),
+        // NOT ON SIZE ERROR alone keeps the target on overflow, but for Micro Focus.
+        (Dialect::GnuCobol, not_alone, "both"),
+        (Dialect::Ibm, not_alone, "both"),
+        (Dialect::MicroFocus, not_alone, "out"),
+    ] {
+        assert_eq!(way(dialect, "USING", number, statements), expected, "{dialect:?} {statements}");
+    }
+    // The use is in a contained program, whose order is not looked at.
+    let contained = "MOVE 2 TO L. CALL 'IN-IT'.|IDENTIFICATION DIVISION.\nPROGRAM-ID. IN-IT.\nPROCEDURE DIVISION.\nA.\n    ADD 1 TO L.\nEND PROGRAM IN-IT.\n";
+    // The text of a COPY is missing, so that nothing is known of the program.
+    let gap = "MOVE 2 TO L. ADD 1 TO L. COPY MISSING.";
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+        assert_eq!(way(dialect, "USING", "01 L GLOBAL PIC 9(4).", contained), "both", "{dialect:?}");
+        assert_eq!(way(dialect, "USING", number, gap), "both, unsure", "{dialect:?}");
+    }
+}

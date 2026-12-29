@@ -1,6 +1,6 @@
 # When `check` or `lint` says something else about unused values
 
-What to know when `cobaltite check` or `cobaltite lint` has a new remark `DAT001` or `DAT003` for a program that did not change, or has one less than an older version of Cobaltite.
+What to know when `cobaltite check` or `cobaltite lint` has a new remark `DAT001`, `DAT002` or `DAT003` for a program that did not change, or has one less than an older version of Cobaltite.
 
 Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-written-by-an-older-version) · [all docs](../README.md)
 
@@ -20,9 +20,44 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | Micro Focus: `SELF::N` | `lint` said `DAT010` (never referenced) for N if nothing else named it | nothing: N is referenced |
 | Micro Focus: `C::N` in the class C ([its STATIC item](methods.md#an-item-named-by-its-class)) | `lint` said `DAT010` for N if nothing else named it | nothing: N is referenced |
 | RM/COBOL: the item after `GIVING` of `CALL` | `DAT001` if nothing else used it | nothing: the program gets the item, with its value |
+| Micro Focus: `CALL 'SUB' USING A RETURNING A`, if SUB has no `RETURNING` in its header and uses its parameter | nothing in some versions, `DAT002` in others | `DAT002` if A has no value before the `CALL` |
 
+- The value after `RETURNING` of such a `CALL` comes when the program is done, not before (HRLHLHPDF804).
 - An argument of a stored procedure, as `:A` in `CALL P(:A)`, can be read and written: it has no remark.
 - The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283.
+
+## New remarks: a CALL with the same item twice
+
+```cobol
+       identification division.
+       program-id. pays.
+       data division.
+       working-storage section.
+       01 amount  pic s9(9) comp-5.
+       procedure division.
+       main-paragraph.
+           call "sub" using amount returning amount
+           display amount
+           stop run.
+       end program pays.
+       identification division.
+       program-id. sub.
+       data division.
+       linkage section.
+       01 p  pic s9(9) comp-5.
+       procedure division using p.
+       main-paragraph.
+           display p
+           move 3 to return-code
+           goback.
+       end program sub.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `amount` | `AMOUNT is used by SUB, but it is not given a value before that` | nothing in some versions, the same in others |
+
+`sub` shows `amount` before it has a value: 3 comes only when `sub` is done. Give `amount` a value before the `CALL`.
 
 ## New remarks: Pro\*COBOL
 

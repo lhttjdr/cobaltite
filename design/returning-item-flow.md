@@ -29,7 +29,7 @@ It tells what a CALL and the program which it calls do with the item after RETUR
 - `Entry::returned`: the item of RETURNING in the header. `Entry::returns_unknown`: there is one, in a dialect which does not tell what a CALL of Micro Focus gets.
 - `Call::shared`: the pairs of places whose items share storage.
 - `ArgumentId (call, RETURNED)`: the item as an argument of its own, beside those of USING, which keep their numbers.
-- `Does`, for each item of each entry: `reads`, `writes`, `needs` (it uses the value from before the CALL), `is_needed` (so whatever other places of the CALL have the same storage), `is_guess` (not known).
+- `Does`, for each item of each entry: `reads`, `writes`, `needs` (it uses the value from before the CALL), `is_needed` (so whatever other places of the CALL have the same storage), `takes` (it may use the value from before the CALL, if only to change it), `is_guess` (not known).
 - `Pending`: a remark with its conditions on arguments: none reads, none writes, one is needed, one is given a value.
 
 ## Steps
@@ -48,6 +48,9 @@ It tells what a CALL and the program which it calls do with the item after RETUR
 - **An item which only RETURNING gives a value, and which nothing uses, is told as never used** if the program is known, gives it a value, and neither reads nor needs it. An unknown program may read it.
 - **Unknown is not "no RETURNING".** ADDRESS OF, an ENTRY with RETURNING, two conventions and another dialect each make the effect unknown.
 - **`PASSES` from an item to itself** has `<` in the id of the return edge, so that each edge has its own id. Two entries of one program which join the same two items give one edge.
+
+- **The way into a program is `takes`, not `reads` or `needs`.** `needs` asks that no statement can give a value before the use, `takes` that not every path does. A statement ends the old value if it surely gives all of the item another (`surely_sets`): MOVE, SET, INITIALIZE of one item, what PERFORM varies, and arithmetic where the dialect cannot keep the old value: not with ON SIZE ERROR, not with NOT ON SIZE ERROR alone where that keeps it (`run.not-on-size-error-alone`), and not with a division or a power where the program goes on after one which cannot be calculated (`run.division-by-zero`, as in GnuCOBOL; for Micro Focus and RM/COBOL only a power). Every other one leaves it possible, and two fields which make up a group are not added up, so a way may be told which no run takes.
+- **The system area is given after the program.** A program without RETURNING in its header gives the item of the CALL its value when it comes back (HRLHLHPDF804), so that is no value for what the program reads through USING.
 
 ## Refusals
 

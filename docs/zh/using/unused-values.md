@@ -1,6 +1,6 @@
 # `check` 或 `lint` 对未使用的值有不同说法时
 
-程序没有改动，而 `cobaltite check` 或 `cobaltite lint` 比旧版 Cobaltite 多了或少了 `DAT001`、`DAT003` 提示时，需要知道的内容。
+程序没有改动，而 `cobaltite check` 或 `cobaltite lint` 比旧版 Cobaltite 多了或少了 `DAT001`、`DAT002`、`DAT003` 提示时，需要知道的内容。
 
 相关：[lint](lint.md) · [图](../ai/graph-export/README.md#旧版本写出的图) · [文档目录](../README.md#文档目录)
 
@@ -20,9 +20,44 @@
 | Micro Focus：`SELF::N` | 别处都不提到 N 时，`lint` 给出 `DAT010`（从未引用） | 没有提示：N 已被引用 |
 | Micro Focus：类 C 中的 `C::N`（[其 STATIC 项](methods.md#用类名指明的数据项)） | 别处都不提到 N 时，`lint` 给出 `DAT010` | 没有提示：N 已被引用 |
 | RM/COBOL：`CALL` 的 `GIVING` 之后的项 | 别处都不使用它时为 `DAT001` | 没有提示：程序得到该项及其值 |
+| Micro Focus：`CALL 'SUB' USING A RETURNING A`，SUB 的程序头中没有 `RETURNING`，并且使用了它的形参 | 部分版本没有提示，其他版本为 `DAT002` | A 在 `CALL` 之前没有值时为 `DAT002` |
 
+- 这种 `CALL` 的 `RETURNING` 之后的项，要到程序结束时才得到值（HRLHLHPDF804）。
 - 存储过程的实参（如 `CALL P(:A)` 中的 `:A`）可以被读也可以被写，没有提示。
 - 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；HRLHLHCLANU045F001；Enterprise Developer 11.0 的 GUID-DC9A6B61 和 GUID-C5989ABA；RM/COBOL Language Reference 12 的 p. 283。
+
+## 新的提示：同一项在 CALL 中出现两次
+
+```cobol
+       identification division.
+       program-id. pays.
+       data division.
+       working-storage section.
+       01 amount  pic s9(9) comp-5.
+       procedure division.
+       main-paragraph.
+           call "sub" using amount returning amount
+           display amount
+           stop run.
+       end program pays.
+       identification division.
+       program-id. sub.
+       data division.
+       linkage section.
+       01 p  pic s9(9) comp-5.
+       procedure division using p.
+       main-paragraph.
+           display p
+           move 3 to return-code
+           goback.
+       end program sub.
+```
+
+| 数据项 | `cobaltite check --dialect MF` | 旧版 |
+| --- | --- | --- |
+| `amount` | `AMOUNT is used by SUB, but it is not given a value before that` | 部分版本没有提示，其他版本相同 |
+
+`sub` 显示 `amount` 时它还没有值：`sub` 结束时才得到 3。请在 `CALL` 之前给 `amount` 赋值。
 
 ## 新的提示：Pro\*COBOL
 
