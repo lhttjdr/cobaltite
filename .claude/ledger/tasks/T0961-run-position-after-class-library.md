@@ -27,6 +27,8 @@ After a method which the class library called (Dictionary "atPut", detect), an e
   - Correction: run goes back to the block of the INVOKE and executes only its end again (`Frame::again` is that block, `Machine::repeats`); compiled `cbl_at` after the label `again`. Java was right in all six cases (seen with main's old binary).
   - T0960 changes Java only (what GOBACK GIVING gives back stays at the GOBACK in run): no overlap in code. T1025: conflicts by hand in interp `leave` (T1025 has `invoke_again(invoke)` there: call it in `run_at` where this patch has `self.invoke(invoke)` for `repeats`), in the literal of Machine and in objects.rs.
 
+- 2026-12-29 09:06 Joined (05); points 6 to 8 of the review are so in the joined tree. worktree koopa-rs-join-calls-294, patches in ~/.cobaltite/patches/batch294/join-calls/joined/; not compiled.
+
 ## Time
 
 - 2026-12-29 08:18 → 08:25 grammar-engineer

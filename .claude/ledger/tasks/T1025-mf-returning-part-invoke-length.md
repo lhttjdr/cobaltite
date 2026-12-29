@@ -28,6 +28,8 @@ INVOKE ... RETURNING T(2:3) is refused, though the class library of Personal COB
   - Point 2: unspecified-behaviour.md (3 languages); UCA022 at the CALL also at `unguaranteed` and `measured`, GIV-114.
   - Points 3 to 7: GIV-112, 113, texts in the Java tests, execution.md, oo-micro-focus.md. PIC N is refused by Java, so GIV-113 is run and compiled.
 
+- 2026-12-29 09:06 Joined (03). worktree koopa-rs-join-calls-294, patches in ~/.cobaltite/patches/batch294/join-calls/joined/; not compiled.
+
 ## Time
 
 - 2026-12-29 07:41 → 07:58 grammar-engineer (from 07:41 to 07:49 also the second review of T0884)

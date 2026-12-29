@@ -2,16 +2,16 @@
 id: T1034
 title: Java: DISPLAY of a numeric EXTERNAL item without a value stops (IBM)
 short: Java：无初值 EXTERNAL 数值项 DISPLAY 停止
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1
 owner: java-engineer
-worktree:
+worktree: koopa-rs-join-calls-294
 branch:
 depends: [T0953]
 claims: [crates/cobaltite-java]
-progress: 0
+progress: 70
 batch: 294
 ---
 
@@ -20,6 +20,9 @@ batch: 294
 Found by T0953 (its task file, Open): Java stops where run goes on. Page first (EXTERNAL without VALUE), rows, then the same in run, compiled and Java.
 
 ## Log
+
+
+- 2026-12-29 09:06 Written (07): numbers of EXTERNAL records keep their characters in Java (`with_characters`). CALLS-600; five lines of three_ways/differences.tsv out, from reading only: put one back if three_ways shows it. No page tells what they start with (HRLHLHPDF40R: undefined); the bytes 0 are ours and are no registered point. The DECLARATIVES point of the notes (ddfd8042) is not done. worktree koopa-rs-join-calls-294, patches in ~/.cobaltite/patches/batch294/join-calls/joined/; not compiled.
 
 ## Time
 

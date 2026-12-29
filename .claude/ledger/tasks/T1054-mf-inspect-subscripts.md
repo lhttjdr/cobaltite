@@ -26,3 +26,5 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 ## Result
 
 ## Notes for others
+
+- 2026-12-29 09:06 runtime-engineer: from the coordinator: only STF-243 (format 1, TALLYING ... N(I)) is a sound defect of late subscripts. Format 3 (STF-242, STF-244) stays as it is until the search of the page (once at the start, against two successive INSPECT statements) settles it.

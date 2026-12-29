@@ -44,6 +44,8 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 - 08:29 Review 1 answered. Guide row 1: also a program which never reaches its EXEC (CALLS-534, needs-description-unreached-ibm). EXTERNAL with ADVANCING: IBM and MF apart in the guide, MF "not supported yet" with its own reason (FILES-422); the search in the MF manuals is the researcher's, no answer so far. Remedies tested: FILES-423, CALLS-536. Two tests in compile.rs: the guide in 3 languages has the tested programs; Java refuses the EXTERNAL programs, IBM and MF. Patch renewed: ebfbc5845a69. Nothing compiled; the new programs were run with main's old binary, their compiled form only for needs-description-given-ibm.
 - At the merge with T1025: metadata version 39.
 
+- 2026-12-29 09:06 Joined (04). Point 1 done for Micro Focus: UFI052 (refused by default at the WRITE, in Java before the run; `unguaranteed` writes as AFTER ADVANCING 1 LINE); ASSIGN TO PRINTER is written. Rows FILES-422, 424, 425. Open: ADVANCING for LINE SEQUENTIAL is refused in any program, though HRLHLHPDFC0E tells it; the evidence section mf-external-advancing is also in t0997-mf-research (same text). worktree koopa-rs-join-calls-294, patches in ~/.cobaltite/patches/batch294/join-calls/joined/; not compiled.
+
 ## Result
 
 - 28: done by T0953 (tests call-missing-ibm, -gc, -mf); nothing left.

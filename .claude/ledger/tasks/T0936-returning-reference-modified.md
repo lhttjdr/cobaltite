@@ -26,6 +26,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
 
 - 2026-12-29 07:41: researched and written on top of T0884, **not compiled, not tested, not committed** (no machine). Patch ~/.cobaltite/patches/batch294/t0936-on-t0884.patch, applies after t0884-review1.patch.
 
+- 2026-12-29 09:06 Joined (02). worktree koopa-rs-join-calls-294, patches in ~/.cobaltite/patches/batch294/join-calls/joined/; not compiled.
+
 ## Result
 
 - Evidence: docs/evidence/README.md#part-after-returning. MF allows it (HRLHLHCLANU045F005; HRLHLHPDF804 has no exception), RM/COBOL too (LRM 12 p. 283); IBM forbids it (LR 6.4 p. 323), cobc 3.2 refuses it (measured).

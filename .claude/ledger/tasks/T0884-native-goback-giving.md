@@ -68,6 +68,8 @@ design/cases/calls.tsv; new rows there.
   - New, GIV-091: compiled programs found the item before a CALL which only the description answers, wrong for IBM and GC. `cbl_described_given` gives the value afterwards; runtime VERSION 37.
   - Patch ~/.cobaltite/patches/batch294/t0884-review1.patch (on 6b97c66f2). Not compiled, not tested, not committed. The worktree has T0936 on top.
 
+- 2026-12-29 09:06 Joined (01). worktree koopa-rs-join-calls-294, patches in ~/.cobaltite/patches/batch294/join-calls/joined/; not compiled.
+
 ## Result
 
 - H"nn" after GIVING also in the dialects of GnuCOBOL.

@@ -46,6 +46,9 @@ A batch does not wait for one late task: it moves to the next.
 | Order | Task | Agent | Needs |
 | --- | --- | --- | --- |
 | 1 | batch293 is complete at 6392beb6e, docs check done: golden full, docs_contents, manual_pages, json, check_for, then the full test and the push; then T0960 (20 min) | merge-tester a0189c6a992de3b58; T0960: a4fa61e1dd340653e | up to 3 machines, about 22 min |
+| 1b | koopa-rs-join-sql-294 (patches join-sql/01-07: T0933, T0934, T0909, T0939, T1028, T0911, T1016), then join-sql2-294 (08-10: T1024, T1036, T1040), then T0912, T0907 | a47fa1f6f4d8f93d9, aeb6b6bad1430491a | the kept machine with Oracle; join-sql/commands.txt |
+| 1c | koopa-rs-join-files-294 (join-files/01-07: T0794, T0695, T1015, T1044, T0708/9, T0957, T0958) | a6e28e92842e92fe5 | join-files/commands.txt |
+| 1d | koopa-rs-join-calls-294 (join-calls/01-07, 08 T1030 later) | a2070999b06986733 | join-calls/tests.txt |
 | 1a | T1010, T0981, T1019, T1026, T1032, T1038, then T0914 (t0914.patch), T0999 (being put on batch293 as one tree, koopa-rs-join-graph-294; patches/batch294: t1019/t1010-staged, t1019/t0981, t1019/t1019, t1019/t1026, t1032/t1032, t1032/review-fixes, t1032/review-2, t1038/t1038, in this order on ccad0fab3; each new test once against the old code); T1019 corrects a silent wrong result of WITH DATA in run and compile | aee1f359a2476d442 | commands in the task files; before row 13 (T0959), whose rows from DFL-401 move up; both edit uses.rs |
 | 2 | T0907 PL/SQL with connect | ab7f3299d1a48192a | Oracle; five red tests alone first |
 | 3 | T0903, T0975, T0976 formatter and lint | a116c33b83e7541e0 | lint, format, precheck |

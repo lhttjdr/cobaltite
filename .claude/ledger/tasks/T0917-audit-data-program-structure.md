@@ -2,13 +2,13 @@
 id: T0917
 title: Audit of finished work - data description entries and the structure of programs
 short: 补查：数据定义和程序结构
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0917-audit-data-descriptions
 branch: t0917-audit-data-descriptions
 depends: [T0889]
-claims: [apps/cobaltite-cli/tests/data_cases.rs, apps/cobaltite-cli/tests/data_cases.txt, design/cases/data-descriptions.tsv, design/data-descriptions.md, design/open-forms/data-description.txt]
+claims: [apps/cobaltite-cli/tests/data_cases.rs, apps/cobaltite-cli/tests/data_cases.txt, design/cases/data-descriptions.tsv, design/data-descriptions.md, design/open-forms/data-description.txt, apps/cobaltite-cli/tests/structure_cases.rs, apps/cobaltite-cli/tests/structure_cases.txt, design/cases/program-structure.tsv, design/program-structure.md, design/open-forms/program-structure.txt]
 size: M
 estimate_h: 3
 progress: 50
@@ -37,6 +37,7 @@ Seen with the binary of main of 00:53. The diff from it to batch293 (6392beb6e) 
 
 ## Time
 - 2026-12-29 08:16 → 2026-12-29 09:05 runtime-engineer (49 min)
+- 2026-12-29 09:06 → (open) runtime-engineer
 
 ## Log
 - 2026-12-29 09:05: list data-description.txt from 331 to 65 forms; the 65 are classes, screens, reports, communication, sort files, PROPERTY and like. program-structure.txt (357 forms) is not begun. Test file, table and page written; nothing compiled, no test run, nothing committed.

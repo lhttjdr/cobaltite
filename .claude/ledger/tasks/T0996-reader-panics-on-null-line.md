@@ -7,11 +7,11 @@ priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
-worktree: ../koopa-rs-t0996-null-line
+worktree: /home/demo/Workspaces/koopa-rs-t0996-on-293
 branch: t0996-null-line
 depends: []
 claims: [crates/cobaltite-core/src/data.rs, crates/cobaltite-cobol/src/sources/source_characters.rs, crates/cobaltite-cobol/src/sources/tokens.rs, tests of both]
-progress: 70
+progress: 85
 batch: 294
 ---
 
@@ -35,9 +35,16 @@ crates/cobaltite-core/src/data.rs:393 panics for a line with only x"00" in colum
 
 - 2026-12-29 06:54 cause: `tokens::without` with every character left out makes a token with no range. Second panic of the same kind, on valid code: `subtoken_from` on a name of COPY PREFIXING, whose text is longer than its place (REPLACE LEADING ==LONGPREFA==, batch 292 binary). Both written with tests; uncommitted, not built. Copy: /tmp/claude-1000/s/124976812947/scratchpad/t0996/t0996.patch
 
+- Review 1 answered, not built, not tested. Work goes on in koopa-rs-t0996-on-293 (6392beb6e, detached, staged): T0903 group (T0903, T0975, T0976: their table and pages cannot be taken apart) and T0996 on it. Patches in ~/.cobaltite/patches/batch294: t0996.patch (all, on 6392beb6e), t0996-only-on-t0903.patch (T0996 alone, for reading).
+- Point 6: `outgrows_its_places` is gone. `tokens::put_around` gives each character put before or after a name a place, so every cut has its columns; `SourceBytes` counts a shared place once. Tests places_of_a_changed_name, put_around_keeps_the_places.
+- Point 2: x"00" in the areas and in comments stays, as text it is refused with status 1 (format_keeps_a_null). Point 3: the manifest tells the warning with T0999 (its test has the line of only x"00" too), so T0999 needs T0996.
+- Points 1, 4, 5: design/copy-replace.md and design/cases/copy-replace.tsv (SRL-001 to 007, CPN-001 to 003), FML-100, FML-101; compile and java; the literal; changed_names_of_copy in the three ways (file_cases.rs).
+- With a machine: cargo check --tests; -p cobaltite-core -p cobaltite-cobol -p cobaltite-parser; CLI line_endings, format, format_corpus, file_cases, lint; golden full; -p cobaltite-semantics -p cobaltite-interp -p cobaltite-lint; design_cases, manual_pages, every_form, docs_contents.
+
 ## Time
 
 - 2026-12-29 06:50 → 06:54 runtime-engineer (written, not built)
+- 2026-12-29 08:58 → 09:25 review 1
 
 ## Result
 
