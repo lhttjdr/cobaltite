@@ -2,7 +2,7 @@
 id: T1063
 title: Data descriptions - forbidden forms executed
 short: 数据描述：非法写法未报
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 3

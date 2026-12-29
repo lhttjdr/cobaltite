@@ -817,3 +817,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 07:29 pm: cut: batch 298 is pushed with T1063, T1137, T1132 (all through); T0997, T1108, T1165, T1169, T1170 go to 299.
 - 2026-12-30 08:01 pm: i-0572c386aee9afbd6 (ends 08:26) gets no new runs; places for the full test of 298.
 - 2026-12-30 08:17 pm: full test of batch 298 (b2407d84e) on 3 machines; one shared machine for the others.
+- 2026-12-30 08:38 pm: batch 298 pushed (998d853e3); day 18.3 USD at the end of the full test.

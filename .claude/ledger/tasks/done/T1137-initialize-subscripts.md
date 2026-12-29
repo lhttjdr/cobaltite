@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 3.5
