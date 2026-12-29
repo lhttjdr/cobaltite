@@ -2,7 +2,7 @@
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
 
-# Each point but UXJ029 offers no level but refuse: none has a value which the statements could take. Where a
+# Each point but UXJ029 and UXJ030 offers no level but refuse: none has a value which the statements could take. Where a
 # place is reached for IBM and for Micro Focus, which uses the implementation of IBM, each has a
 # point of its own, as the manuals searched differ. Tests: crates/cobaltite-interp/tests/unspecified_markup.rs.
 
@@ -203,6 +203,18 @@ values = ["source-encoding"]
 [UXJ029.unguaranteed]
 value = "source-encoding"
 why = "the item gets the characters in the encoding of the source, as a literal has them; what does not fit is cut off, with JSON-STATUS 256"
+
+[UXJ030]
+name = "unspecified.markup.json-parse-detail-mf"
+class = "unknown"
+scope = "MF"
+what = "the messages of JSON PARSE WITH DETAIL of Micro Focus: where they go, their text and order, and whether an offset counts from 0 or 1"
+searched = "rO5PKRtYxXpyRfrc_2cbqw, AseJ0ppO6JrB4gBS5rE5FA, XFDxownIyb4srCaYz71Jpw and fuBtLnZ~pzGPW_x~V7aQ5g of Visual COBOL 11.0 (run-time messages for exception and non-exception conditions; the tables of codes have a sentence for each), the tutorial of Enterprise Developer 12.0 (urd1742952287901, no picture of them); docs/evidence/micro-focus.md#mf-json-detail"
+values = ["stderr"]
+
+[UXJ030.unguaranteed]
+value = "stderr"
+why = "each reason is a line on the error output with the sentence of the tables of codes, in the order of the text, offsets in bytes from 1"
 
 [UXJ031]
 name = "unspecified.markup.unused-occurrences-mf"

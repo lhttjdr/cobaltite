@@ -442,10 +442,10 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
   - 探した記録：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)、および[登録集を探した記録](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again)。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
-ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ029` と `UXJ031`（[unspecified-behaviour.md](../../unspecified-behaviour.md#登録済みの点)）。
+ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ031`（[unspecified-behaviour.md](../../unspecified-behaviour.md#登録済みの点)）。
 
 - メッセージは、プログラムがそこで行うことの後に、コード、点、調べたものを示します。
-- `[unspecified]` と `--unspecified` のどのレベルも受け入れません。文に取れる値がないためです。値があるのは `UXJ029` の `unguaranteed` だけです。
+- `[unspecified]` と `--unspecified` のどのレベルも受け入れません。文に取れる値がないためです。値があるのは `UXJ029` と `UXJ030` の `unguaranteed` だけです。
 - 実行中に出会う点は実行前に決まるので、コンパイルしたプログラムも同じ文で拒否します。
 - テスト：`crates/cobaltite-interp/tests/unspecified_markup.rs` の `markup_points_are_refused_at_every_level` と、`apps/cobaltite-cli/tests/compile` の `markup-unspecified-mf`。
 
@@ -464,8 +464,10 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
   - 受け取り項目、`COUNT` の項目、テキストのどれかが、表に今はない出現の領域にあると、実行が終わります。その領域が集団項目の一部かどうかを述べるページがないためです（`UXJ031`）。
 - `JSON PARSE` はプログラムの実行時に、英数字項目への ASCII 以外の文字を拒否します。そこでのコードページを述べるページがないためです（`UXJ029`）。`--unspecified UXJ029=unguaranteed` はソースのエンコーディングで入れます。
 - `JSON GENERATE` はプログラムの実行時に次を拒否します：何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
-- `WITH DETAIL` は IBM と同じく拒否します：実行時のメッセージを書くためです。
 - データ名の先頭の `#` は JSON の名前に含まれません（Visual COBOL 11.0 の AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg）。除かれるのは一つだけで、`XML GENERATE` でも同じです（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` で指定した名前では残ります。それより古い版は触れておらず、ここでは同じ規則です。[プログラムへの影響](../../using/json-names.md)。
+- `JSON PARSE WITH DETAIL` は、書くメッセージがなければ、この句がないときと同じに実行します（ap9ZLBEBQgJvQ8RYDXbucA）。
+  - `JSON-CODE` や `JSON-STATUS` の理由ごとに一つのメッセージがあり、どこに、どの順で書かれ、オフセットをどう数えるかを述べるページがありません（`UXJ030`）。そのとき実行はこの文で終わります。
+  - `--unspecified UXJ030=unguaranteed` は警告を出し、コードの表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）の文をエラー出力に書きます。
 
 ### Micro Focus の XML
 

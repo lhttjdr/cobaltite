@@ -646,6 +646,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 | `UXJ029` | `unspecified.markup.json-parse-characters-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ030` | `unspecified.markup.json-parse-detail-mf` | unknown | MF | refuse, unguaranteed |
 | `UXJ031` | `unspecified.markup.unused-occurrences-mf` | unknown | MF | refuse |
 
 - `UCA001`、`UCA002`（GC）：形式参数以 OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2，注 6，p. 6-6）未提到的方式没有得到存储时的省略实参条件（`IS OMITTED`）；GnuCOBOL Manual 3.2 没有这一条件。
@@ -879,7 +880,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `USR001`：Micro Focus 只规定了 `SOURCEFORMAT"TERMINAL"`，其行在 CR 或换行处结束（GUID-69AC447D）；在该格式下不是点（该格式本身因不读取而被拒绝，HRCDRHCDIR63）。对其他格式，`unguaranteed` 按该页面的方式读取：CR、LF 和 CR LF 各自结束一行，警告中写明该页面。
   - `USR002`：`unguaranteed` 按 GnuCOBOL 3.2（实测）的方式读取：每个 LF 结束一行，前面有没有 CR 都一样，单独的 CR 不结束行。对 GC 这种读法是规则。
   - 测试：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`every_command_decides_the_line_endings_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d` 和 `gnucobol_reads_mixed_endings_as_measured`（apps/cobaltite-cli/tests/line_endings.rs）。
-- `UXJ001` 至 `UXJ029` 以及 `UXJ031`：XML 和 JSON 中 IBM 和 Micro Focus 的手册页没有写到的地方（检索记录见 [compatibility.md](dialects/compatibility/execution.md#xml-和-json) 和 [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。没有哪个级别接受它们，因为这些语句没有可取的值，只有 `UXJ029` 例外：Micro Focus 的 `JSON PARSE` 放入字母数字数据项的 ASCII 以外的字符，没有页面说明其代码页。`unguaranteed` 按源程序的编码放入，并给出警告。文本要到运行时才知道，所以程序的每个 `JSON PARSE` 都会有警告，即使文本只有 ASCII。Java 目前只支持 UTF-8。
+- `UXJ001` 至 `UXJ031`：XML 和 JSON 中 IBM 和 Micro Focus 的手册页没有写到的地方（检索记录见 [compatibility.md](dialects/compatibility/execution.md#xml-和-json) 和 [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。没有哪个级别接受它们，因为这些语句没有可取的值，只有两个例外。`UXJ029`：Micro Focus 的 `JSON PARSE` 放入字母数字数据项的 ASCII 以外的字符，没有页面说明其代码页。`unguaranteed` 按源程序的编码放入，并给出警告；Java 目前只支持 UTF-8。`UXJ030`：Micro Focus 的 `JSON PARSE WITH DETAIL` 的消息，没有页面说明它们写到哪里；`unguaranteed` 把代码表中的句子写到错误输出，并给出警告。`UXJ029` 的警告对程序的每个 `JSON PARSE` 都会出现，即使文本只有 ASCII，因为文本要到运行时才知道。
   - 同一处在 IBM 和 Micro Focus 下都会遇到时，每个方言各有一个点，因为查过的手册页不同。
   - 程序运行时才遇到的点在降级（lowering）时就已决定，并随语句一起保存，因此编译后的程序以解释器的文本拒绝。Java 对 `JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 也是如此；`XML PARSE` 在翻译时就被拒绝。
   - `UXJ007` 和 `UXJ026` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），属于规则文件的事。

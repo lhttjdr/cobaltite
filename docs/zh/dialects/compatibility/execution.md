@@ -442,10 +442,10 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
   - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)，以及[对这些 copybook 的查找](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again)。
 - 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、`COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
 
-依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ029` 以及 `UXJ031`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
+依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ031`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
 
 - 消息在程序在该处做的事之后，写出代码、点和查过的内容。
-- `[unspecified]` 和 `--unspecified` 的任何级别都不接受它们，因为这些语句没有可取的值；只有 `UXJ029` 在 `unguaranteed` 级别有值。
+- `[unspecified]` 和 `--unspecified` 的任何级别都不接受它们，因为这些语句没有可取的值；只有 `UXJ029` 和 `UXJ030` 在 `unguaranteed` 级别有值。
 - 运行时才遇到的点在运行前就已决定，所以编译后的程序以同样的文本拒绝。
 - 测试：`crates/cobaltite-interp/tests/unspecified_markup.rs` 中的 `markup_points_are_refused_at_every_level`，以及 `apps/cobaltite-cli/tests/compile` 中的 `markup-unspecified-mf`。
 
@@ -464,8 +464,10 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
   - 接收项、`COUNT` 的数据项或文本位于表当前没有的元素的空间内时，运行结束，因为没有页面说明这部分空间是否属于组项（`UXJ031`）。
 - `JSON PARSE` 在程序运行时拒绝把 ASCII 以外的字符放入字母数字数据项，因为没有页面说明它们在那里的代码页（`UXJ029`）；`--unspecified UXJ029=unguaranteed` 按源程序的编码放入。
 - `JSON GENERATE` 在程序运行时拒绝：什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
-- `WITH DETAIL` 与 IBM 一样被拒绝：它写出运行时的消息。
 - 数据名开头的 `#` 在 JSON 中不属于名字（Visual COBOL 11.0 的 AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg），只去掉一个，`XML GENERATE` 也是如此（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` 给出的名字保留它。更早的版本没有提到，这里按同一规则。[对程序的影响](../../using/json-names.md)。
+- `JSON PARSE WITH DETAIL` 在没有消息要写时，与不写该短语时一样执行（ap9ZLBEBQgJvQ8RYDXbucA）。
+  - `JSON-CODE` 或 `JSON-STATUS` 的每个原因是一条消息，而没有页面说明消息写到哪里、按什么顺序、偏移量怎样计数（`UXJ030`）：这时运行在该语句处结束。
+  - `--unspecified UXJ030=unguaranteed` 把代码表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）中的句子写到错误输出，并给出警告。
 
 ### Micro Focus 的 XML
 

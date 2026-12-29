@@ -23,7 +23,8 @@ pub trait Parts {
 /// The points of behaviour no manual settles (docs/unspecified-behaviour.md, area `UXJ`) which a
 /// statement can reach while it runs, each with the text of its refusal. They are decided when the
 /// statement is lowered, with the policy of the program, so that the interpreter and compiled
-/// programs refuse them with the same text. Only UXJ029 has a value which a statement could take ([`ParseJson::encoding`]).
+/// programs refuse them with the same text. Only UXJ029 and UXJ030 have a value which a statement could take
+/// ([`ParseJson::encoding`], [`ParseJson::detail`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Unsettled(pub Vec<(String, String)>);
 
@@ -81,8 +82,19 @@ pub struct ParseJson<P: Parts> {
     /// The encoding of characters other than ASCII in an alphanumeric item, if the policy accepts the
     /// point UXJ029.
     pub encoding: Option<String>,
+    /// WITH DETAIL of Micro Focus.
+    pub detail: Option<Detail>,
     /// The points of behaviour no manual settles which it can reach while it runs.
     pub unsettled: Unsettled,
+}
+
+/// [MF] WITH DETAIL: the statement writes a message for each reason of JSON-CODE and JSON-STATUS.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Detail {
+    /// The line of the statement, which the messages have.
+    pub line: usize,
+    /// The policy accepts the point UXJ030: the messages are written. Else a statement which has one to write is refused.
+    pub is_written: bool,
 }
 
 /// The items of XML PARSE, and of its special registers.

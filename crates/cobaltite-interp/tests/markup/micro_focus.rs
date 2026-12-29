@@ -580,3 +580,100 @@ fn guide_on_the_number_of_occurrences_hrlhlhpdf40f() {
     assert_eq!(remedied, "{\"g\":{\"t\":[\"v\"],\"k\":\"k\"}}\n");
     assert!(pages.iter().all(|p| p.contains(&format!("`{}`", remedied.trim_end()))));
 }
+
+/// WITH DETAIL (AseJ0ppO6JrB4gBS5rE5FA, Te7r39ko5rMv~XQbY~dwAg of Visual COBOL 11.0): a message for each reason of JSON-STATUS
+/// (XFDxownIyb4srCaYz71Jpw) and JSON-CODE (fuBtLnZ~pzGPW_x~V7aQ5g). Without a reason the statement runs as without the phrase
+/// (ap9ZLBEBQgJvQ8RYDXbucA). No page tells where the messages go and how an offset counts (UXJ030): with a reason the run ends
+/// at the statement by default; `unguaranteed` writes the sentences of the tables.
+#[test]
+fn json_parse_with_detail_xfdxowniyb4srcayz71jpw_fubtlnz_pzgpw_x_v7aq5g() {
+    let data = "01 G.\n   05 A PIC X(2) VALUE 'o'.\n   05 N PIC 9(2) VALUE 7.\n   05 T PIC X OCCURS 2 VALUE '-'.\n01 D PIC X(99).\n01 I PIC 9(3).";
+    let program = |text: &str, phrases: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\nMOVE '{text}' TO D\nJSON PARSE D INTO G WITH DETAIL{phrases} END-JSON\n\
+             MOVE JSON-CODE TO I\nDISPLAY I\nMOVE JSON-STATUS TO I\nDISPLAY I\nDISPLAY G\nGOBACK.\n"
+        )
+    };
+    let run = |text: &str, phrases: &str, policy: &str| shown(lowered_with(&program(text, phrases), SourceFormat::FREE, policy));
+    let plain = r#"{"G":{"A":"x","N":1,"T":["a","b"]}}"#;
+    assert_eq!(run(plain, "", "refuse"), "000\n000\nx 01ab\n");
+    assert_eq!(run(plain, " ON EXCEPTION DISPLAY 'E' NOT ON EXCEPTION DISPLAY 'N'", "refuse"), "N\n000\n000\nx 01ab\n");
+    // The text, JSON-CODE, JSON-STATUS, G after it, and the messages.
+    let cases = [
+        (r#"{"G":{"B":"x","N":1,"T":["a","b"]}}"#, 0, 3, "o 01ab", "no data item matched JSON name B.|no JSON name matched A."),
+        (r#"{"G":{"A":"x","N":1,"T":["a"]}}"#, 0, 8, "x 01a-", "JSON array T at offset 25 had fewer elements than matching table."),
+        (r#"{"G":{"A":"x","N":1,"T":["a","b","c"]}}"#, 0, 16, "x 01ab", "JSON array T at offset 25 had more elements than matching table."),
+        (r#"{"G":{"A":null,"N":1,"T":["a","b"]}}"#, 0, 32, "o 01ab", "data item matching JSON name A was unmodified because of value null at offset 11."),
+        (r#"{"G":{"A":"x","N":1,"T":["a",null]}}"#, 0, 64, "x 01a-", "JSON array T included null at offset 30, corresponding element unmodified."),
+        (r#"{"G":{"A":"x","N":123,"T":["a","b"]}}"#, 0, 128, "x 23ab", "SIZE ERROR during assignment to numeric item from JSON name N at offset 19."),
+        (r#"{"G":{"A":"xyz","N":1,"T":["a","b"]}}"#, 0, 256, "xy01ab", "truncation during assignment from JSON name A at offset 11."),
+        (r#"{"G":{"A":x}}"#, 100, 0, "o 07--", "JSON text invalid at offset 11."),
+        (" ", 101, 0, "o 07--", "JSON text zero-length or entirely whitespace."),
+        (r#"{"G":{"A":["x"]}}"#, 104, 0, "o 07--", "JSON name/value pair with name A at offset 11 was incompatible with matching data item."),
+        (r#"{"G":{"A":true}}"#, 105, 0, "o 07--", "matching JSON name had value true or false at offset 11."),
+        (r#"{"H":1}"#, 106, 3, "o 07--", "no data item matched JSON name H.|no JSON name matched G.|no JSON name matched any data item. Target was unmodified."),
+    ];
+    for (text, code, status, items, messages) in cases {
+        let codes = format!("{code:03}\n{status:03}\n{items}\n");
+        let line = program(text, "").lines().position(|l| l.starts_with("JSON PARSE")).unwrap() + 1;
+        assert_eq!(run(text, "", "UXJ030=unguaranteed"), codes, "{text}");
+        assert_eq!(details(), messages.split('|').map(|m| format!("JSON PARSE on line {line}, {m}\n")).collect::<String>(), "{text}");
+        let phrase = if code == 0 { "N" } else { "E" };
+        assert_eq!(run(text, " ON EXCEPTION DISPLAY 'E' NOT ON EXCEPTION DISPLAY 'N'", "UXJ030=unguaranteed"), format!("{phrase}\n{codes}"), "{text}");
+        for phrases in ["", " ON EXCEPTION DISPLAY 'E'"] {
+            let refused = run(text, phrases, "refuse");
+            let place = format!("not supported: the messages of JSON PARSE WITH DETAIL on line {line}, for JSON-CODE {code} and JSON-STATUS {status} (UXJ030 ");
+            assert!(refused.starts_with(&place) && refused.contains("accepts it with unguaranteed") && details().is_empty(), "{refused}");
+        }
+        // Without the phrase nothing is written.
+        let without = program(text, "").replace(" WITH DETAIL", "");
+        assert_eq!((shown(lowered_as(&without, SourceFormat::FREE)), details()), (codes, String::new()), "{text}");
+    }
+}
+
+/// WITH DETAIL, NAME and SUPPRESS in one statement, as in the pages of the statement (f9Gu28s2yme4ufQn9E818A of Visual COBOL 11.0,
+/// urd1742952287901 of Enterprise Developer 12.0): the suppressed item keeps its value, and its name counts as one without an item.
+#[test]
+fn json_parse_with_detail_and_suppress_f9gu28s2yme4ufqn9e818a() {
+    let data = "01 G.\n   05 pid PIC 9(4) VALUE 1300.\n   05 A PIC X(2).\n01 D PIC X(99) VALUE '{\"G\":{\"pid\":7,\"b\":\"x\"}}'.\n01 I PIC 9(3).";
+    let source = |policy| {
+        let procedure = "JSON PARSE D INTO G WITH DETAIL NAME A IS 'b' SUPPRESS pid END-JSON\nMOVE JSON-STATUS TO I\nDISPLAY I\nDISPLAY G";
+        shown(lowered_with(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"), SourceFormat::FREE, policy))
+    };
+    assert_eq!(source("UXJ030=unguaranteed"), "002\n1300x \n");
+    assert_eq!(details(), "JSON PARSE on line 11, no data item matched JSON name pid.\n");
+    assert!(source("refuse").starts_with("not supported: the messages of JSON PARSE WITH DETAIL on line 11, for JSON-CODE 0 and JSON-STATUS 2 (UXJ030 "));
+}
+
+/// The third run of the tutorial (urd1742952287901 of Enterprise Developer 12.0, its program omh1742952288002 and its text
+/// cpb1742952288102): NAME for the group and for _reference, SUPPRESS of lastName, names without an item, and tables with
+/// more occurrences than the text has elements. The statement works, and lastName keeps its value.
+#[test]
+fn third_run_of_the_tutorial_on_json_parse_with_detail_urd1742952287901() {
+    let data = "01 basic-person-info.\n   03 firstName PIC X(50).\n   03 lastName PIC X(50) VALUE 'before'.\n   03 age PIC 9(04).\n   03 postalAddress.\n      05 town PIC X(50).\n   \
+                03 phoneNumber occurs 1 to 5 times\n         depending on num-of-phones.\n      05 typ PIC X(06).\n      05 num PIC 9(09).\n   03 _reference PIC X(12).\n   \
+                03 pets PIC X(10) occurs 1 to 5 times\n         depending on num-of-pets.\n01 num-of-phones PIC 9(04) comp-5 value 5.\n01 num-of-pets PIC 9(04) comp-5 value 5.\n01 I PIC 9(3).\n\
+                01 J.\n   03 PIC X(50) VALUE '{\"COBOL-STRUCTURE\":{\"firstName\":\"Justin\",'.\n   03 PIC X(50) VALUE '\"lastName\":\"Case\",\"age\":24,\"postalAddress\":'.\n   \
+                03 PIC X(50) VALUE '{\"street\":\"221B Baker Street\",'.\n   03 PIC X(50) VALUE '\"town\":\"Westminster\",\"county\":\"London\"},'.\n   \
+                03 PIC X(50) VALUE '\"phoneNumber\":[{\"typ\":\"Work\",\"num\":972301212},'.\n   03 PIC X(50) VALUE '{\"typ\":\"Home\",\"num\":972243688}],'.\n   \
+                03 PIC X(50) VALUE '\"reference\":\"NS9999\",\"children\":{\"child\":[]},'.\n   03 PIC X(50) VALUE '\"pets\":[\"Cat\",\"Dog\",\"Canary\"],'.\n   03 PIC X(50) VALUE '\"salary\":\"€40,000\"}}'.";
+    let procedure = "    JSON PARSE J INTO basic-person-info WITH DETAIL\n        NAME OF basic-person-info IS 'COBOL-STRUCTURE'\n        _reference of basic-person-info IS 'reference'\n        \
+                     SUPPRESS lastName of basic-person-info\n        ON EXCEPTION DISPLAY 'exception'\n    END-JSON\n    MOVE JSON-CODE TO I\n    DISPLAY I\n    MOVE JSON-STATUS TO I\n    DISPLAY I\n    \
+                     DISPLAY firstName(1:7) lastName(1:7) age\n    DISPLAY town(1:12) num(2) ' ' _reference(1:7) pets(3)";
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+    assert_eq!(
+        shown(lowered_with(&source, SourceFormat::FREE, "UXJ030=unguaranteed")),
+        "000\n010\nJustin before 0024\nWestminster 972243688 NS9999 Canary    \n"
+    );
+    let line = source.lines().position(|l| l.trim_start().starts_with("JSON PARSE")).unwrap() + 1;
+    let messages = [
+        "no data item matched JSON name lastName.",
+        "no data item matched JSON name street.",
+        "no data item matched JSON name county.",
+        "JSON array phoneNumber at offset 215 had fewer elements than matching table.",
+        "no data item matched JSON name children.",
+        "JSON array pets at offset 358 had fewer elements than matching table.",
+        "no data item matched JSON name salary.",
+    ];
+    assert_eq!(details(), messages.map(|m| format!("JSON PARSE on line {line}, {m}\n")).concat());
+}

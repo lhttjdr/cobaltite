@@ -93,6 +93,11 @@ impl<'m> Executes for Machine<'m> {
         self.put(i, Decimal::new(n, 0), false, false)
     }
 
+    fn tell(&mut self, line: &str) -> Result1<()> {
+        writeln!(self.errors, "{line}")?;
+        Ok(())
+    }
+
     fn set_failed(&mut self, failed: bool) {
         self.outcome = if failed { Outcome::Failed } else { Outcome::Succeeded };
     }

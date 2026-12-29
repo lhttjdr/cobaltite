@@ -646,6 +646,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 | `UXJ029` | `unspecified.markup.json-parse-characters-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ030` | `unspecified.markup.json-parse-detail-mf` | unknown | MF | refuse, unguaranteed |
 | `UXJ031` | `unspecified.markup.unused-occurrences-mf` | unknown | MF | refuse |
 
 - `UCA001`、`UCA002`（GC）：OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2、注 6、p. 6-6）が挙げていない形で記憶域を受け取らなかった仮引数の省略引数条件（`IS OMITTED`）。GnuCOBOL Manual 3.2 にはこの条件がありません。
@@ -879,7 +880,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `USR001`：Micro Focus が定めるのは `SOURCEFORMAT"TERMINAL"` だけで、その行は CR または改行で終わります（GUID-69AC447D）。そこでは点ではありません（形式自体は読まないため拒否、HRCDRHCDIR63）。ほかの形式では `unguaranteed` はそのページと同じく、CR、LF、CR LF のそれぞれが行を終えるものとして読み、そのページを示す警告を出します。
   - `USR002`：`unguaranteed` は GnuCOBOL 3.2（実測）と同じく、各 LF が前の CR の有無にかかわらず行を終え、単独の CR は終えないものとして読みます。GC ではこの読み方が規則です。
   - テスト：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`every_command_decides_the_line_endings_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d`、`gnucobol_reads_mixed_endings_as_measured`（apps/cobaltite-cli/tests/line_endings.rs）。
-- `UXJ001` から `UXJ029` と `UXJ031`：XML と JSON で、IBM と Micro Focus のページが何も書いていないところ（検索の記録は [compatibility.md](dialects/compatibility/execution.md#xml-と-json) と [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。文に取れる値がないので、どのレベルも受け入れません。例外は `UXJ029` だけです。Micro Focus の `JSON PARSE` が英数字項目に入れる ASCII 以外の文字で、そのコードページを述べるページがありません。`unguaranteed` は警告を出し、ソースのエンコーディングで入れます。テキストは実行時にしか分からないので、警告はプログラムの `JSON PARSE` ごとに出ます。テキストが ASCII だけのときも同じです。Java はまだ UTF-8 だけです。
+- `UXJ001` から `UXJ031`：XML と JSON で、IBM と Micro Focus のページが何も書いていないところ（検索の記録は [compatibility.md](dialects/compatibility/execution.md#xml-と-json) と [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。文に取れる値がないので、どのレベルも受け入れません。例外は二つだけです。`UXJ029`：Micro Focus の `JSON PARSE` が英数字項目に入れる ASCII 以外の文字で、そのコードページを述べるページがありません。`unguaranteed` は警告を出し、ソースのエンコーディングで入れます。Java はまだ UTF-8 だけです。`UXJ030`：Micro Focus の `JSON PARSE WITH DETAIL` のメッセージで、どこに書かれるかを述べるページがありません。`unguaranteed` は警告を出し、コードの表の文をエラー出力に書きます。テキストは実行時にしか分からないので、`UXJ029` の警告はプログラムの `JSON PARSE` ごとに出ます。テキストが ASCII だけのときも同じです。
   - 同じ箇所が IBM でも Micro Focus でも通るときは、調べたページが違うので方言ごとに点があります。
   - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java も `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` では同じです。`XML PARSE` は変換の時点で拒否します。
   - `UXJ007` と `UXJ026` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則ファイルの扱いです。

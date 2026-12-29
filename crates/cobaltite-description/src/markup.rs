@@ -56,6 +56,8 @@ pub trait Executes {
     fn number_in(&mut self, i: &Item<Self>) -> Done<Decimal>;
     /// Puts an integer into an item which is a number.
     fn put_number(&mut self, i: &Item<Self>, n: i128) -> Done<()>;
+    /// Writes a line to the error output.
+    fn tell(&mut self, line: &str) -> Done<()>;
     /// What the statement ended with, for ON EXCEPTION.
     fn set_failed(&mut self, failed: bool);
 }
@@ -642,16 +644,23 @@ trait Shared: Executes {
         }
         let mut status = 0;
         let mut numbers = self.numbers(&p.into.place)?;
-        let code = match Json::parse(&self.document(&p.text)?) {
+        let document = self.document(&p.text)?;
+        // The reasons of JSON-STATUS, and then that of JSON-CODE.
+        let mut reasons = Vec::new();
+        let code = match Json::parse(&document) {
             Err(JsonError::Invalid) => 100,
             Err(JsonError::Empty) => 101,
             Err(JsonError::Rest) if p.micro_focus => return Err(Problem::Text(p.unsettled.refusal("UXJ027", "JSON text with more after it, for which the manuals of Micro Focus have no code"))),
             Err(JsonError::Rest) => 102,
             Err(JsonError::TooDeep) => return unsupported("JSON with so many objects and arrays in each other"),
             Ok(json) => {
-                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, encoding: p.encoding.as_deref(), unsettled: &p.unsettled };
+                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, encoding: p.encoding.as_deref(), path: Vec::new(), called: None, reasons: Vec::new(), unsettled: &p.unsettled };
                 let done = filler.whole(&p.into, &json, &mut numbers);
                 status = filler.status;
+                if let Err(Wrong::Code(code)) = done {
+                    filler.because(code, None);
+                }
+                reasons = std::mem::take(&mut filler.reasons);
                 match done {
                     Ok(()) if filler.has_matches => 0,
                     Ok(()) => 106,
@@ -660,6 +669,18 @@ trait Shared: Executes {
                 }
             }
         };
+        if let Some(detail) = &p.detail {
+            if matches!(code, 100 | 101 | 106) {
+                reasons.push(Reason { code, name: String::new(), path: Vec::new() });
+            }
+            if !reasons.is_empty() && !detail.is_written {
+                let place = format!("the messages of JSON PARSE WITH DETAIL on line {}, for JSON-CODE {code} and JSON-STATUS {status}", detail.line);
+                return Err(Problem::Text(p.unsettled.refusal("UXJ030", place)));
+            }
+            for r in &reasons {
+                self.tell(&r.message(detail.line, &document))?;
+            }
+        }
         self.put_number(&p.status, status)?;
         self.put_number(&p.code, code)?;
         self.set_failed(code != 0);
@@ -801,8 +822,47 @@ struct Filler<'m, 'u, E: Executes + ?Sized> {
     encoding: Option<&'u str>,
     /// At least one item has a value.
     has_matches: bool,
+    /// Where it is in the text, see [`Json::place`].
+    path: Vec<usize>,
+    /// The name of the pair which it is in.
+    called: Option<String>,
+    /// For WITH DETAIL.
+    reasons: Vec<Reason>,
     /// The decisions at the points of behaviour no manual settles.
     unsettled: &'u Unsettled,
+}
+
+/// [MF] Why JSON-STATUS or JSON-CODE has a code, for the messages of WITH DETAIL.
+struct Reason {
+    code: i128,
+    name: String,
+    path: Vec<usize>,
+}
+
+impl Reason {
+    /// The text which the tables of JSON-STATUS (XFDxownIyb4srCaYz71Jpw) and JSON-CODE (fuBtLnZ~pzGPW_x~V7aQ5g of Visual COBOL
+    /// 11.0) have for the code. No page tells whether an offset counts from 0 or 1 (UXJ030): here from 1, in bytes.
+    fn message(&self, line: usize, text: &[u8]) -> String {
+        let name = &self.name;
+        let at = 1 + if self.code == 100 { Json::invalid_at(text) } else { Json::place(text, &self.path) };
+        let what = match self.code {
+            1 => format!("no JSON name matched {name}."),
+            2 => format!("no data item matched JSON name {name}."),
+            8 => format!("JSON array {name} at offset {at} had fewer elements than matching table."),
+            16 => format!("JSON array {name} at offset {at} had more elements than matching table."),
+            32 => format!("data item matching JSON name {name} was unmodified because of value null at offset {at}."),
+            64 => format!("JSON array {name} included null at offset {at}, corresponding element unmodified."),
+            128 => format!("SIZE ERROR during assignment to numeric item from JSON name {name} at offset {at}."),
+            256 => format!("truncation during assignment from JSON name {name} at offset {at}."),
+            100 => format!("JSON text invalid at offset {at}."),
+            101 => "JSON text zero-length or entirely whitespace.".to_string(),
+            104 => format!("JSON name/value pair with name {name} at offset {at} was incompatible with matching data item."),
+            105 => format!("matching JSON name had value true or false at offset {at}."),
+            106 => "no JSON name matched any data item. Target was unmodified.".to_string(),
+            code => unreachable!("Micro Focus does not have the code {code}"),
+        };
+        format!("JSON PARSE on line {line}, {what}")
+    }
 }
 
 enum Wrong {
@@ -826,6 +886,20 @@ impl From<cobaltite_runtime::Fault> for Wrong {
 type Filled = Result<(), Wrong>;
 
 impl<E: Executes + ?Sized> Filler<'_, '_, E> {
+    /// A code of JSON-STATUS, by the name of the pair, or that of an item without a pair.
+    fn counts(&mut self, code: i128, name: Option<&str>) {
+        self.status |= code;
+        self.because(code, name);
+    }
+
+    fn because(&mut self, code: i128, name: Option<&str>) {
+        // The items of IBM have no messages here.
+        if self.micro_focus {
+            let name = name.or(self.called.as_deref()).unwrap_or_default().to_string();
+            self.reasons.push(Reason { code, name, path: self.path.clone() });
+        }
+    }
+
     /// What JSON PARSE does with the text is not known: UXJ006, or UXJ024 for Micro Focus.
     fn unknown(&self, text: impl std::fmt::Display) -> Filled {
         let code = if self.micro_focus { "UXJ024" } else { "UXJ006" };
@@ -853,15 +927,15 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
         let is_for = |e: &Element<E::Parts>, name: &str| if e.is_exact { e.name == name } else { e.name.eq_ignore_ascii_case(name) };
         let mut had: Vec<(usize, &Json)> = Vec::new();
         let mut suppressed = Vec::new();
-        for (name, value) in pairs {
+        for (at, (name, value)) in pairs.iter().enumerate() {
             let Some(i) = items.iter().position(|e| is_for(e, name)) else {
-                self.status |= 2;
+                self.counts(2, Some(name));
                 continue;
             };
             if items[i].is_suppressed {
                 if self.micro_focus {
                     // As if there was no such item (Appendix E of JSON PARSE).
-                    self.status |= 2;
+                    self.counts(2, Some(name));
                     suppressed.push(i);
                     continue;
                 }
@@ -877,7 +951,12 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
                 Some(_) => return Err(Wrong::Code(103)),
                 None => {
                     had.push((i, value));
+                    self.path.push(at);
+                    let outer = self.called.replace(name.clone());
+                    // What is wrong in it keeps its place, for `because`.
                     self.all(&items[i], value, numbers)?;
+                    self.called = outer;
+                    self.path.pop();
                 }
             }
         }
@@ -886,7 +965,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
                 if has_indicator(e) {
                     return self.unknown(format_args!("no value for {}, for which there is INDICATING", e.name));
                 }
-                self.status |= 1;
+                self.counts(1, Some(&e.name));
             }
         }
         // Its example only has a name for the item which is suppressed.
@@ -912,16 +991,18 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
         };
         let count = occurrences(self.machine, &e.name, table)?;
         match values.len().cmp(&count) {
-            std::cmp::Ordering::Less => self.status |= 8,
-            std::cmp::Ordering::Greater => self.status |= 16,
+            std::cmp::Ordering::Less => self.counts(8, None),
+            std::cmp::Ordering::Greater => self.counts(16, None),
             std::cmp::Ordering::Equal => {}
         }
         self.has_matches = true;
         for (i, value) in values.iter().take(count).enumerate() {
             numbers.push(i);
+            self.path.push(i);
             let done = self.one(e, value, numbers, true);
             numbers.pop();
             done?;
+            self.path.pop();
         }
         Ok(())
     }
@@ -939,7 +1020,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
                 let kind = self.machine.kind(&e.place).clone();
                 self.machine.change(&e.place, numbers, |bytes| move_to(&kind, bytes, Source::Figurative(f)))??;
             } else if e.indicator.is_none() && !e.ignores_null {
-                self.status |= if in_table { 64 } else { 32 };
+                self.counts(if in_table { 64 } else { 32 }, None);
             }
             return Ok(());
         }
@@ -1013,7 +1094,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             Ok(true)
         })??;
         if !is_exact {
-            self.status |= 128;
+            self.counts(128, None);
         }
         Ok(())
     }
@@ -1047,7 +1128,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             _ => room,
         };
         if length > size {
-            self.status |= 256;
+            self.counts(256, None);
         }
         self.machine.change(&e.place, numbers, |bytes| move_to(&kind, bytes, source))??;
         Ok(())

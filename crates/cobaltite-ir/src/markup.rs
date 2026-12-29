@@ -16,7 +16,7 @@ use cobaltite_semantics::{self as sem, Category, Definition, ItemId, Outcome, Ta
 
 use crate::lower::Lowerer;
 use crate::statements::Context;
-use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{error, nodes, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -381,11 +381,15 @@ impl<'a> Lowerer<'a> {
     pub fn parse_json(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let is_micro_focus = self.is_micro_focus();
         self.knows_markup(s, true)?;
-        let (mut text, mut into, mut encoding) = (None, None, None);
+        let (mut text, mut into, mut encoding, mut detail) = (None, None, None, None);
         let mut word = String::new();
         let mut rest = Vec::new();
         for p in parts(s) {
             match p {
+                Part::Word(w) if w == "DETAIL" && is_micro_focus => {
+                    let is_written = self.decide("UXJ030", "").is_ok();
+                    detail = Some(generic::Detail { line: position(s).line.max(0) as usize, is_written });
+                }
                 Part::Word(w) if w == "DETAIL" => return error(s, "not supported: WITH DETAIL, which issues messages of the runtime of IBM"),
                 // Micro Focus counts it (Appendix E of JSON PARSE).
                 Part::Word(w) if w == "SUPPRESS" && self.uses("JSON-STATUS") && !is_micro_focus => {
@@ -416,7 +420,7 @@ impl<'a> Lowerer<'a> {
             return error(&into, "OMITTED is only for groups and tables here");
         }
         let (code, status) = (self.needed_register("JSON-CODE", s)?, self.needed_register("JSON-STATUS", s)?);
-        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: is_micro_focus, encoding: self.encoding_of_json(), unsettled: run_time_points(self) }))), s);
+        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: is_micro_focus, encoding: self.encoding_of_json(), detail, unsettled: run_time_points(self) }))), s);
         self.markup_phrases(s, context)
     }
 
@@ -1149,8 +1153,8 @@ impl Root<'_, '_> {
 // -- behaviour no manual settles ---------------------------------------------
 
 /// The decision at the point `code` of the area `UXJ` (docs/unspecified-behaviour.md), under the policy
-/// of the program, as the text of a refusal. Only UXJ029 has a value which the statements could take
-/// (`Lowerer::encoding_of_json`), and every level refuses the others; a value which a policy could choose
+/// of the program, as the text of a refusal. Only UXJ029 and UXJ030 have a value which the statements could
+/// take (`Lowerer::encoding_of_json`, `Lowerer::parse_json`), and every level refuses the others; a value which a policy could choose
 /// is refused with its code ("The interpreter, Java and compiled programs" there).
 fn decide(code: &str, l: &Lowerer) -> (String, String) {
     use cobaltite_rules::unspecified::{registry, Decision};
@@ -1184,6 +1188,7 @@ fn run_time_points(l: &Lowerer) -> generic::Unsettled {
         decide("UXJ027", l),
         decide("UXJ028", l),
         decide("UXJ029", l),
+        decide("UXJ030", l),
         decide("UXJ031", l),
     ])
 }

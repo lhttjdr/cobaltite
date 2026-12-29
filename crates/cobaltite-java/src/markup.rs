@@ -179,7 +179,7 @@ impl<'a> Maker<'a> {
     }
 
     fn parse(&mut self, p: &'a ParseJson<InProgram>) -> ParseJson<InJava> {
-        ParseJson { text: item(&p.text), into: self.shape(&p.into), code: None, status: None, micro_focus: p.micro_focus, encoding: p.encoding.clone(), unsettled: p.unsettled.clone() }
+        ParseJson { text: item(&p.text), into: self.shape(&p.into), code: None, status: None, micro_focus: p.micro_focus, encoding: p.encoding.clone(), detail: p.detail, unsettled: p.unsettled.clone() }
     }
 }
 

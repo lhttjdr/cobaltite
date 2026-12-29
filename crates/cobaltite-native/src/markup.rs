@@ -4,6 +4,7 @@
 //! value of a number ([`MarkupLocate`]); an item of a group is found by the numbers of its
 //! occurrences, which the runtime gives it.
 
+use std::io::Write as _;
 use std::ops::Range;
 
 use cobaltite_description::executing::Problem;
@@ -189,6 +190,10 @@ impl Executes for MarkupRun<'_> {
         // SAFETY: as `bytes`.
         statements::put_number(&kind, unsafe { bytes_mut(ptr, len) }, Decimal::new(n, 0), false, false)?;
         Ok(())
+    }
+
+    fn tell(&mut self, line: &str) -> Result<(), Problem> {
+        writeln!(self.ctx_mut().errors, "{line}").map_err(Problem::Output)
     }
 
     fn set_failed(&mut self, failed: bool) {

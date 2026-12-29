@@ -630,10 +630,10 @@ These are refused, as it is not known what the compiler does:
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
   writing until the disk is full.
 
-Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ029` and `UXJ031` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
+Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ031` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
 
 - The message names the code, the point and what was searched, after what the program does there.
-- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take; only `UXJ029` has one, at `unguaranteed`.
+- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take; only `UXJ029` and `UXJ030` have one, at `unguaranteed`.
 - Those met while the program runs are decided before it runs, so a compiled program refuses them with the same text.
 - Tests: `markup_points_are_refused_at_every_level` in `crates/cobaltite-interp/tests/unspecified_markup.rs`, and `markup-unspecified-mf` in `apps/cobaltite-cli/tests/compile`.
 
@@ -667,8 +667,10 @@ these differences:
   Appendix C gives `COMP-2` a picture which it calls invalid, and does not tell how `COMP-1` is rounded.
   Names other than ASCII in `NAME` are refused for the same reason as the
   characters.
-- `WITH DETAIL` is refused, as for IBM: it writes messages of the runtime.
 - A `#` at the start of a data name is not part of the name in JSON (AseJ0ppO6JrB4gBS5rE5FA, c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0), one only, in `XML GENERATE` too (Su1UnFQnEH6nn8hS27gU_Q). A name from `NAME` keeps it. The older editions do not mention it, and have the same rule here. [What changes for programs](../../using/json-names.md).
+- `JSON PARSE WITH DETAIL` runs as without the phrase when no message is due (ap9ZLBEBQgJvQ8RYDXbucA).
+  - A reason of `JSON-CODE` or `JSON-STATUS` is a message, and no page tells where it goes, in which order, or how its offset counts (`UXJ030`): the run ends at the statement then.
+  - `--unspecified UXJ030=unguaranteed` writes the sentences of the tables of codes (XFDxownIyb4srCaYz71Jpw, fuBtLnZ~pzGPW_x~V7aQ5g) to the error output, with a warning.
 
 ### XML of Micro Focus
 

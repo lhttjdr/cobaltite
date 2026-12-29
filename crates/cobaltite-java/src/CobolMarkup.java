@@ -379,6 +379,9 @@ final class CobolMarkup {
         private final boolean isMicroFocus;
         /** `ParseJson::encoding`; null where characters other than ASCII are refused. */
         private final String encoding;
+        /** `ParseJson::detail`: the line of the statement for WITH DETAIL, else 0, and whether its messages are written. */
+        private final int detailLine;
+        private final boolean isDetailWritten;
         private final Unsettled unsettled;
 
         private Parse(Map<String, Object> o) {
@@ -389,6 +392,9 @@ final class CobolMarkup {
             isOmitted = CobolSql.bool(shape.get("is_omitted"));
             isMicroFocus = CobolSql.bool(o.get("micro_focus"));
             encoding = (String) o.get("encoding");
+            Map<String, Object> detail = o.get("detail") == null ? null : CobolSql.object(o.get("detail"));
+            detailLine = detail == null ? 0 : ((Number) detail.get("line")).intValue();
+            isDetailWritten = detail != null && CobolSql.bool(detail.get("is_written"));
             unsettled = new Unsettled(o.get("unsettled"));
         }
     }
@@ -1295,6 +1301,47 @@ final class CobolMarkup {
             return value;
         }
 
+        /** `Json::invalid_at` */
+        static int invalidAt(byte[] text) {
+            Reader r = new Reader(text);
+            try {
+                r.value(0);
+            } catch (NotJson e) {
+                // It is where it stopped.
+            }
+            return Math.min(r.at, text.length);
+        }
+
+        /** `Json::place` */
+        static int place(byte[] text, List<Integer> path) {
+            Reader r = new Reader(text);
+            r.spaces();
+            for (int n : path) {
+                r.goTo(n);
+                r.spaces();
+            }
+            return r.at;
+        }
+
+        /** `Reader::go_to` */
+        private void goTo(int n) {
+            boolean isObject = peek() == '{';
+            at++;
+            for (int i = 0; i <= n; i++) {
+                spaces();
+                if (isObject) {
+                    string();
+                    spaces();
+                    needs(":");
+                }
+                if (i < n) {
+                    value(0);
+                    spaces();
+                    needs(",");
+                }
+            }
+        }
+
         /** The next byte, or -1. */
         private int peek() {
             return at < text.length ? text[at] & 0xFF : -1;
@@ -1518,9 +1565,10 @@ final class CobolMarkup {
             throw wrong(p.text.name + " overlaps " + p.place.name);
         }
         status = 0;
+        byte[] document = document(p.text, text);
         Object json;
         try {
-            json = Reader.parse(document(p.text, text));
+            json = Reader.parse(document);
         } catch (NotJson e) {
             if (e.code == TOO_DEEP) {
                 throw unsupported("JSON with so many objects and arrays in each other");
@@ -1528,6 +1576,7 @@ final class CobolMarkup {
             if (e.code == REST && p.isMicroFocus) {
                 throw p.unsettled.refusal("UXJ027", "JSON text with more after it, for which the manuals of Micro Focus have no code");
             }
+            detail(p, document, List.of(new Reason(e.code, "", List.of())), e.code, 0);
             return e.code;
         }
         Filler filler = new Filler(p, into, counts);
@@ -1536,9 +1585,52 @@ final class CobolMarkup {
             filler.whole(json);
         } catch (NotFilled e) {
             code = e.code;
+            filler.because(code, null);
         }
+        if (code == 0 && !filler.hasMatches) {
+            code = 106;
+            filler.because(code, "");
+        }
+        detail(p, document, filler.reasons, code, filler.status);
         status = filler.status;
-        return code != 0 || filler.hasMatches ? code : 106;
+        return code;
+    }
+
+    /** `Reason`: why JSON-STATUS or JSON-CODE has a code, for the messages of WITH DETAIL. */
+    private record Reason(int code, String name, List<Integer> path) {
+        String message(int line, byte[] text) {
+            int at = 1 + (code == INVALID ? Reader.invalidAt(text) : Reader.place(text, path));
+            String what = switch (code) {
+                case 1 -> "no JSON name matched " + name + ".";
+                case 2 -> "no data item matched JSON name " + name + ".";
+                case 8 -> "JSON array " + name + " at offset " + at + " had fewer elements than matching table.";
+                case 16 -> "JSON array " + name + " at offset " + at + " had more elements than matching table.";
+                case 32 -> "data item matching JSON name " + name + " was unmodified because of value null at offset " + at + ".";
+                case 64 -> "JSON array " + name + " included null at offset " + at + ", corresponding element unmodified.";
+                case 128 -> "SIZE ERROR during assignment to numeric item from JSON name " + name + " at offset " + at + ".";
+                case 256 -> "truncation during assignment from JSON name " + name + " at offset " + at + ".";
+                case INVALID -> "JSON text invalid at offset " + at + ".";
+                case EMPTY -> "JSON text zero-length or entirely whitespace.";
+                case 104 -> "JSON name/value pair with name " + name + " at offset " + at + " was incompatible with matching data item.";
+                case 105 -> "matching JSON name had value true or false at offset " + at + ".";
+                case 106 -> "no JSON name matched any data item. Target was unmodified.";
+                default -> throw new IllegalStateException("internal error: Micro Focus does not have the code " + code);
+            };
+            return "JSON PARSE on line " + line + ", " + what;
+        }
+    }
+
+    /** WITH DETAIL: writes the messages, or ends the run if there are some and the policy does not accept them (UXJ030). */
+    private static void detail(Parse p, byte[] text, List<Reason> reasons, int code, int status) {
+        if (p.detailLine == 0 || reasons.isEmpty()) {
+            return;
+        }
+        if (!p.isDetailWritten) {
+            throw p.unsettled.refusal("UXJ030", "the messages of JSON PARSE WITH DETAIL on line " + p.detailLine + ", for JSON-CODE " + code + " and JSON-STATUS " + status);
+        }
+        for (Reason r : reasons) {
+            Cobol.errPrintln(new String(r.message(p.detailLine, text).getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1));
+        }
     }
 
     /** `Wrong::Code`: JSON-CODE, for text which is not for the items. */
@@ -1563,11 +1655,31 @@ final class CobolMarkup {
         private int status;
         /** At least one item has a value. */
         private boolean hasMatches;
+        /** Where it is in the text, see {@link Reader#place}. */
+        private final List<Integer> path = new ArrayList<>();
+        /** The name of the pair which it is in. */
+        private String called;
+        /** For WITH DETAIL. */
+        private final List<Reason> reasons = new ArrayList<>();
 
         Filler(Parse p, Cobol.Area root, IntFunction<BigDecimal> counts) {
             this.p = p;
             this.root = root;
             this.counts = counts;
+        }
+
+        /** `Filler::counts` */
+        private void counts(int code, String name) {
+            status |= code;
+            because(code, name);
+        }
+
+        /** `Filler::because` */
+        private void because(int code, String name) {
+            if (p.isMicroFocus) {
+                String of = name != null ? name : called != null ? called : "";
+                reasons.add(new Reason(code, of, List.copyOf(path)));
+            }
         }
 
         /** What JSON PARSE does with the text is not known. */
@@ -1626,19 +1738,26 @@ final class CobolMarkup {
         private void object(List<Element> items, List<Pair> pairs) {
             Object[] had = new Object[items.size()];
             boolean[] suppressed = new boolean[items.size()];
-            for (Pair pair : pairs) {
+            for (int at = 0; at < pairs.size(); at++) {
+                Pair pair = pairs.get(at);
                 int i = itemFor(items, pair.name);
                 if (i < 0) {
-                    status |= 2;
+                    counts(2, pair.name);
                 } else if (items.get(i).isSuppressed && p.isMicroFocus) {
                     // As if there was no such item (Appendix E of JSON PARSE).
-                    status |= 2;
+                    counts(2, pair.name);
                     suppressed[i] = true;
                 } else if (items.get(i).isSuppressed) {
                     hasMatches = true;
                 } else if (had[i] == null) {
                     had[i] = pair.value;
+                    String outer = called;
+                    called = pair.name;
+                    path.add(at);
+                    // What is wrong in it keeps its place, for `because`.
                     all(items.get(i), pair.value);
+                    path.remove(path.size() - 1);
+                    called = outer;
                 } else if (p.isMicroFocus) {
                     throw unknown(pair.name + " twice in an object");
                 } else if (had[i].equals(pair.value)) {
@@ -1657,7 +1776,7 @@ final class CobolMarkup {
                 if (e.hasIndicator()) {
                     throw unknown("no value for " + e.name + ", for which there is INDICATING");
                 }
-                status |= 1;
+                counts(1, e.name);
             }
             // Its example only has a name for the item which is suppressed.
             for (int i = 0; i < had.length; i++) {
@@ -1678,14 +1797,16 @@ final class CobolMarkup {
             }
             int count = occurrences(e.name, e.occurs, counts);
             if (values.all.size() < count) {
-                status |= 8;
+                counts(8, null);
             } else if (values.all.size() > count) {
-                status |= 16;
+                counts(16, null);
             }
             hasMatches = true;
             for (int i = 0; i < Math.min(count, values.all.size()); i++) {
                 numbers.add(i);
+                path.add(i);
                 one(e, values.all.get(i), true);
+                path.remove(path.size() - 1);
                 numbers.remove(numbers.size() - 1);
             }
         }
@@ -1700,7 +1821,7 @@ final class CobolMarkup {
                 if (e.nothing != null) {
                     move(e.place, area, e.nothing);
                 } else if (e.indicator == null && !e.ignoresNull) {
-                    status |= isInTable ? 64 : 32;
+                    counts(isInTable ? 64 : 32, null);
                 }
                 return;
             }
@@ -1775,7 +1896,7 @@ final class CobolMarkup {
 
         private void numeric(Element e, Cobol.Area area, BigDecimal value) {
             if (!putNumber(e.place, area, value)) {
-                status |= 128;
+                counts(128, null);
             }
         }
 
@@ -1795,7 +1916,7 @@ final class CobolMarkup {
             source = isNational ? CobolDescription.national(source) : source;
             int room = e.place.isEdited() ? e.place.places() : area.size() / width;
             if (source.length / width > room) {
-                status |= 256;
+                counts(256, null);
             }
             moveText(e.place, area, source);
         }

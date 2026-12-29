@@ -120,17 +120,29 @@ fn in_java(classes: &[cobaltite_java::Class], name: &str) -> (String, Result<i32
         None => Err(format!("ended by a signal: {errors}")),
     };
     let _ = std::fs::remove_dir_all(&folder);
+    ERRORS.set(errors);
     (shown, end)
+}
+
+thread_local! {
+    /// What the last run of [`ran`] wrote to the error output.
+    static ERRORS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// The messages of JSON PARSE WITH DETAIL which the last run wrote.
+fn details() -> String {
+    ERRORS.with_borrow(|e| e.lines().filter(|l| l.starts_with("JSON PARSE on line ")).map(|l| format!("{l}\n")).collect())
 }
 
 fn interpreted(programs: &[cobaltite_ir::Program]) -> (String, Result<i32, String>) {
     use cobaltite_interp::{run_in, Failure, World};
-    let mut out = Vec::new();
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let end = run_in(programs, world).map_err(|e| match e {
         Failure::Program { text, .. } => text,
         other => panic!("{other}"),
     });
+    ERRORS.set(String::from_utf8_lossy(&errors).into_owned());
     (String::from_utf8_lossy(&out).into_owned(), end)
 }
 
@@ -138,6 +150,7 @@ fn interpreted(programs: &[cobaltite_ir::Program]) -> (String, Result<i32, Strin
 /// does, after checking that Java does the same.
 fn ran(source: &str, model: &cobaltite_semantics::Model, programs: &[cobaltite_ir::Program]) -> (String, Result<i32, String>) {
     let ours = interpreted(programs);
+    let told = details();
     let name = test_name();
     let classes = match translated(model) {
         Ok(classes) => classes,
@@ -153,6 +166,7 @@ fn ran(source: &str, model: &cobaltite_semantics::Model, programs: &[cobaltite_i
     assert!(!source.contains("XML PARSE"), "{name}: XML PARSE is translated\n{source}");
     let theirs = in_java(&classes, &name);
     assert!(theirs == ours, "{name}: it gives {ours:?}, but in Java {theirs:?}\n{source}\n{}", classes[0].source);
+    assert_eq!(details(), told, "{name}: the messages of Java and of the interpreter\n{source}");
     ours
 }
 
@@ -167,7 +181,7 @@ mod unspecified {
 
 /// What Micro Focus does otherwise than IBM.
 mod micro_focus {
-    use super::ran;
+    use super::{details, ran};
 
     include!("../../cobaltite-interp/tests/markup/micro_focus.rs");
 }

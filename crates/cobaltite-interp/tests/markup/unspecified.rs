@@ -68,6 +68,8 @@ const INDEX: &str = "01 G.\n   05 A PIC X VALUE 'a'.\n   05 X USAGE INDEX.\n01 D
 const UNUSED: &str = "01 N PIC 9 VALUE 1.\n01 G.\n   05 T PIC X(20) OCCURS 1 TO 4 DEPENDING ON N.\n   05 K PIC X.\n01 R REDEFINES G.\n   05 PIC X(20).\n   05 D PIC X(60).";
 /// The code of the point which has a value for `unguaranteed`, and a case of it.
 const ENCODING: &str = "UXJ029";
+/// The other one: `json_parse_with_detail_xfdxowniyb4srcayz71jpw_fubtlnz_pzgpw_x_v7aq5g` of micro_focus.rs has its cases.
+const DETAIL: &str = "UXJ030";
 
 /// rO5PKRtYxXpyRfrc_2cbqw, Te7r39ko5rMv~XQbY~dwAg: the text is UTF-8, and no page tells the code page of the item.
 fn encoding_case() -> Case {
@@ -192,14 +194,14 @@ fn characters_of_json_parse_uxj029_ro5pkrtyxxpyrfrc_2cbqw() {
     assert_eq!(outcome(c.dialect, &short, &policy("UXJ029=unguaranteed")), "after\n256\n");
 }
 
-/// The cases are those of the registry: one for each point of the area, and none of the area but UXJ029 offers a
+/// The cases are those of the registry: one for each point of the area, and none of the area but UXJ029 and UXJ030 offers a
 /// level but `refuse`, as none has a value which the statements could take.
 #[test]
 fn markup_cases_cover_the_area() {
     let area: BTreeSet<&str> = registry().points().filter(|p| p.code.starts_with("UXJ")).map(|p| p.code.as_str()).collect();
     let cased: BTreeSet<&str> = cases().iter().map(|c| c.code).collect();
-    assert_eq!(area, cased.into_iter().chain([ENCODING]).collect());
-    for p in registry().points().filter(|p| p.code.starts_with("UXJ") && p.code != ENCODING) {
+    assert_eq!(area, cased.into_iter().chain([ENCODING, DETAIL]).collect());
+    for p in registry().points().filter(|p| p.code.starts_with("UXJ") && ![ENCODING, DETAIL].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         assert_eq!(registry().decide(&p.code, &Policy::all(Level::Unguaranteed)), registry().decide(&p.code, &policy(&format!("{}=unguaranteed", p.code))));
     }
