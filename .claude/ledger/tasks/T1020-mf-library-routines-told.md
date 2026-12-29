@@ -160,3 +160,8 @@ T1020: RETURN, by two small code points (1, 2); the rest is sound. By reading on
 ### PM decision, 2026-12-29
 
 Batch 294 raises the graph format once, to 23, for T1010, T1026, T1032 and T1020 together, with one joined table "22 | 23"; whoever is merged later adds his lines to it.
+
+
+## Review of the code
+
+Pass by reading; text at the end of the last review in `tasks/T1021-mf-library-logic-case.md`.

@@ -2,7 +2,7 @@
 id: T1021
 title: Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines
 short: MF 库例程：大小写与位运算
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -74,3 +74,36 @@ The other unsettled rows (007, 009, 021, 024, 035 to 037, 039) are really open.
 **T1023**
 9. **MLF-012** (copy onto an existing file) is nearly settled, and it is the everyday use. fhdire (OC 4.1): on UNIX the routine "emulates the equivalent operating system call"; mgcblr (SE 4.0 SP2) gives 9/37 only for a read-only target. I would run it: 0, replaced, as `ours:` with both pages. Your decision.
 10. **Add:** `BY VALUE LENGTH OF d SIZE 4` for `CBL_GET_CURRENT_DIR`, the form HRCLRHCALL2C recommends. **MLF-074:** say whether the joined name gets its quotation marks back; the page does not.
+
+## Review 3 (RETURN)
+
+**T1021: RETURN, small** (no wrong result found; check/guide mismatch and missing tests). **T1020: PASS**, its six points are done. By reading only: nothing compiled, no new test run. Paths are in /home/demo/Workspaces/koopa-rs-t1021-library-text-logic.
+
+**T1021, must fix**
+1. **The guide says `check` tells what it does not** (docs/using/library-routines.md, en/zh/ja, "Refused before the run, and told by `check`"). `misused` in crates/cobaltite-semantics/src/calls.rs:406 lacks two of the cases:
+   - `CHARSET"EBCDIC"` with a text routine: no such test there; the table itself says check "no" (MLT-045), the compatibility table says ✔.
+   - Length BY VALUE in a `PIC X(4)` item or a group: `a.number` is `None`, so `is_length` is `None` and there is no finding, while `refused_call` refuses it. Only DISPLAY and short binary items are tested.
+   Tell both in check, with tests. design/mf-library-text-logic.md ("before the run, and check") also lists MLT-063 (RETURNING of a non-number), which check does not tell.
+2. **"Results of earlier builds and now" is incomplete.** It says only "the routine is executed". Programs with `ON EXCEPTION` that took the branch and ended 0 can now also stop: before the run for a faulty CALL (length BY REFERENCE, a missing argument), even if it is never reached; at the CALL for UCA042 to 044 or a length over the record. Add the row with the remedy (page's form, `missing = true`, `--unspecified`; in Java only the form or the level) and a tested example, in three languages.
+3. **Refusals without a test at their place:**
+   - Java, java/src/library.rs:54 (length over the end of a LINKAGE item; constant and variable are two paths) and :140 (OCCURS DEPENDING ON). The compatibility page claims both.
+   - UCA044 for `X"F4"`/`X"F5"`: only `CBL_OR` is tested, and Java has its own code in `pack`/`unpack`. Both levels.
+   - `X"F4"`/`X"F5"` with a part shorter than 8 bytes whose length is known only at the CALL (`t(1:n)`): MLT-062 covers only the refusal before the run.
+   - UCA021 with convention 1024 for an executed routine, new in cobaltite-description/src/services.rs: MLT-051 is `no-test`, and `routines_of_the_run_time_system_with_1024_...` names none of the ten. Add one there, literal and item. Convention 4 needs its test too.
+4. **MLT-049 claims more than its case.** "In the same source and in another one": only the same source, by literal, is run. Add another file, an ENTRY of the name, and the name in an item (Java too: the user's program must win there).
+
+**T1021, missing rows**
+5. In a called program: a length over the LINKAGE item but inside the caller's record (runs in run and compiled, refused in Java); two parameters given overlapping or identical storage by the caller (`CALL "SUB" USING g(1:2) g(2:2)`, then `CBL_OR`). `sharing.rs` looks right for the second, but nothing pins it.
+6. `X"F4"` with its byte in an item, also in a Shift_JIS source; `[[calls]]` for a name in an item.
+
+**T1021, minor**
+7. Too many arguments: run refuses, but check gives only a remark, so check can pass a program that cannot start. Make it certain for these routines.
+8. The guide's TEXTS example and its `missing = true` are tested in `run` only; add compiled, and the program in Java.
+9. The general row "`CALL` of a routine with `ON EXCEPTION`" now overlaps the new one: say "which Cobaltite does not have" (three languages). In zh the new rows come after it, in en and ja before.
+
+**T1021, checked and good:** all ten results against their pages; length 0; RETURN-CODE and RETURNING; order of checks and texts equal in Rust and Java; overlap from the left; programs and `[[calls]]` before the routine; faults by literal refused before the run; read/write in data flow and graph. All six points of Review 2 are answered.
+
+**T1020:** (1) cobc named only where its routine comes first; LIB-022, LIB-143 (item) and LIB-147. (2) `name_in` uses the running program; `programs_of_two_dialects`, run and compiled. (3) All listed rows have cases. (4) LIB-069 and LIB-129 are in T1042. (5) Guide compiled and in Java. (6) SET ... TO ENTRY no longer speaks of ON EXCEPTION.
+
+**Not checked:** the joined patches in batch294/join-library, `cited_pages_are_tested`, warnings.
+**For cases.md:** "A sentence 'told by check' needs a check test for each item it lists."
