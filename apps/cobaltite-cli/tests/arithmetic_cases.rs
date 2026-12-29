@@ -341,7 +341,7 @@ fn data_inaccuracies_prwrit() {
         let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
         let made = javac(&folder, None, &files);
         assert!(made.status.success(), "{}", shown(&made));
-        all.push(Command::new("java").args(["-cp", ".", "M"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        all.push(Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", "M"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
         for o in all {
             assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end() == expected, "{options:?}: {}", shown(&o));
         }

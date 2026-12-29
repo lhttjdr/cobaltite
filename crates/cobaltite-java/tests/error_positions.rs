@@ -85,7 +85,7 @@ fn condition_of_a_when_hrlhlhpdfc01_hrlhlhpdf903() {
     ];
     for (n, statement) in statements.into_iter().enumerate() {
         let source = source(&format!("POSW{n}"), statement);
-        fails_at(&format!("positions-when-{n}"), &[&source], Dialect::MicroFocus, "a subscript of E is 0, and has to be from 1 to 5", "Index -1 out of bounds for length 5");
+        fails_at(&format!("positions-when-{n}"), &[&source], Dialect::MicroFocus, "a subscript of E is 0, and has to be from 1 to 5", "");
     }
 }
 

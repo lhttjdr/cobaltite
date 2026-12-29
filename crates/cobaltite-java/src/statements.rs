@@ -1624,6 +1624,10 @@ impl<'a> Translator<'a> {
                     while let Condition::Or(a, _) = first {
                         first = a;
                     }
+                    // It was written before, at the place of the statement.
+                    for p in cobaltite_ir::undefined::condition_uses(first) {
+                        crate::lines::subscripts(t.method.lines.current, p);
+                    }
                     for line in t.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
                         t.method.line(line);
                     }

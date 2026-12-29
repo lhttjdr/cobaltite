@@ -41,7 +41,7 @@ impl Made {
         let made = cobaltite("java").arg("-o").arg(&java).output().unwrap();
         assert!(made.status.success(), "{}", shown(&made));
         let sources = fs::read_dir(&java).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java"));
-        let made = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&java).args(sources).output().expect("javac has to be on the PATH");
+        let made = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d"]).arg(&java).args(sources).output().expect("javac has to be on the PATH");
         assert!(made.status.success(), "{}", shown(&made));
         ways.push(("java", java));
         Made { folder: folder.to_path_buf(), ways, options }

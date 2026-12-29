@@ -67,7 +67,7 @@ fn programs_and_groups_named_as_classes_of_java() {
     assert!(is_right(&run), "{}", shown(&run));
     let made = cobaltite("java").args(["--classes", "-o", "java"]).args(&files).output().unwrap();
     assert!(made.status.success(), "{}", shown(&made));
-    let java = Command::new("java").args(["-cp", "java", "Firstone"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    let java = Command::new("java").args(["-XX:-UsePerfData", "-cp", "java", "Firstone"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
     assert!(is_right(&java), "{}", shown(&java));
     // A number after the name, or the name as it is where the runtime has the one of Java in full.
     ["Short2", "String2", "System2", "BigDecimal2", "Process", "List", "Error", "InterruptedException", "ProcessBuilder", "ProcessHandle", "Runnable", "SafeVarargs", "StackOverflowError", "UnsupportedOperationException"].iter().for_each(|c| assert!(work.join(format!("java/{c}.class")).is_file(), "{c}"));
