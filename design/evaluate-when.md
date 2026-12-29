@@ -48,8 +48,17 @@ impl Statement {
 }
 /// What the page wants, and the page.
 fn wanted(statement: Statement, role: Role, rules: &Rules) -> (When, &'static str);
-/// What an operation is sent, and what it changes, with what the user functions in it can change.
-fn operands(operation: &Operation) -> (Vec<&Place>, Vec<&Place>);
+/// What an operation uses, and what it changes, with what the user functions in it can change.
+fn operands(operation: &Operation) -> Uses;
+struct Uses<'a> {
+    /// What is sent, with what tells where it is.
+    sent: Vec<&'a Place>,
+    is_plain: bool,
+    /// What tells where the receivers are.
+    found: Vec<&'a Place>,
+    /// The receivers, in the order in which they are stored.
+    changed: Vec<&'a Place>,
+}
 
 /// What a look asks of a place.
 pub enum Look {
@@ -69,11 +78,14 @@ pub enum Known {
     /// Just before this receiver of this operation is stored.
     Turn { operation: usize, receiver: usize },
 }
-pub fn known(operations: &[Operation], operation: usize, place: &Place, look: Look) -> Known;
+/// `operations`: those of the statement in their order, without `Shares`. `operation`: the one which uses the operand.
+/// `receiver`: which of its receivers the operand is, in the order in which they are stored; `None` for what is sent.
+/// `place`: the operand, or an item in its subscript, position or length.
+pub fn known(statement: &Tree, operations: &[&Operation], operation: usize, receiver: Option<usize>, place: &Place, look: Look) -> Known;
 ```
 
 - `wanted` is a `match` on the statement, and in each arm a `match` on the role. Neither has a `_`, and they are nested, as clippy's `wildcard_enum_match_arm`, which the file denies, does not look into a `match` on a pair. `operands` is a `match` on the operation without `_`. A new statement in the type, role or operation does not compile without an answer.
-- `Statement::of` is a `match` on names, which the compiler cannot check. A statement with a name it does not have is an internal error when it is lowered (WHN-125), and a unit test goes through all names in `lower_statement_itself`. A statement whose answer is `Unasked` has a name, and so is no error (WHN-167).
+- `Statement::of` is a `match` on names, which the compiler cannot check. A statement with a name it does not have is an internal error when it is lowered (WHN-125), but only after it was lowered without another error: a statement which is not supported keeps its own message. And a unit test goes through all names in `lower_statement_itself`. A statement whose answer is `Unasked` has a name, and so is no error (WHN-167).
 
 ### What is held
 
@@ -93,6 +105,16 @@ pub fn known(operations: &[Operation], operation: usize, place: &Place, look: Lo
 - **The check of shared storage (URR061) keeps the original place.** The lowerer remembers of which item a hidden one is the copy; `Operation::Shares` compares that place, with the held subscript, and not the copy. A receiver whose subscript an earlier operation of the same MOVE changes is looked at when its turn comes, as within one operation.
 - In a recursive program a hidden item belongs to the call.
 - In Java a hidden item is a local variable: a number for a number, and for bytes one variable for each way they are read.
+
+### How it is held, for the code
+
+- **Names.** A hidden item has no item of the program, lies in the storage of the program, and has one of these names, constants of `held.rs`: a number which tells where something is, the bytes of a sender, the bytes of an argument, the result of a function. Java and `known` find them by these.
+- **Whether a function depends on what is changed is asked for all occurrences** of an argument with the subscript ALL. `checks.rs` gives the first one only, so `held.rs` adds the range of the tables: `stride * (max - 1)` more bytes for each (WHN-171).
+- **The copy of a table with ALL** starts where the first occurrence does and has the whole range. The argument points into it with its own subscripts and strides. With one table, no other subscript and a count of its own, the copy is only as long as the count says, as a parameter can be shorter than its description.
+- **A function in Java** whose argument is held gets one variable with its value. It is declared behind the variables of the hidden numbers, before the first receiver is stored: Java has no storage for a copy of bytes to compute with. `held.rs` gives the functions of an operation which use a held argument.
+- **A hidden number in Java** has the Java type of the item, `BigDecimal` for one with more than 18 digits or with P. So a MOVE is not refused in Java for its subscript (WHN-172). For STRING, UNSTRING and INSPECT that refusal stays (SSC-036).
+- **The result of a function which is sent**, where the receivers are stored one by one: the function is computed by one operation into a place with the kind and the longest size of each receiver. A number goes on as a number of the same kind. All other results go on as bytes, so that nothing is edited or aligned twice.
+- **`Operation::Shares` in Java**: a pair which is asked at the turn of a receiver belongs to the operation behind the check, and its receivers are numbered in that one. A MOVE of several operations so has several such checks.
 
 ## 4. The statements
 
@@ -118,6 +140,7 @@ An operation is right by itself. **A result is wrong where one statement becomes
    - Hidden items are left out: they are no operands of the statement.
    - `Shares` changes nothing, and so does not need `add`.
    - `Late` and `Unasked` are passed over.
+   - For STRING, UNSTRING and INSPECT only where the operands are is compared, and not what is in them: the text after a counting is that of then. A function which is an operand itself is left out, as [string-subscripts.md](string-subscripts.md) refuses it where it depends on a counter. RM/COBOL is not compared there, as it has no value for the rule.
    - An implied MOVE (INTO, FROM, SOURCE, the arguments of a section) has one receiver, so no later operation finds its sender again. A second receiver there is an internal error (WHN-148).
 
 **No cost without a dependency.** A statement with no operand that depends on an earlier receiver keeps its operations, their number and their grouping (WHN-123).
@@ -182,7 +205,7 @@ What falls away with MOVE:
 
 - the refusal "moving … to itself or to what is in the same record, and to groups as well", but for section 9;
 - the refusal of STRING, UNSTRING and INSPECT "a function which can have decimals in a subscript, with an argument which this statement can change", with its rows, its test and its lines in the guide and in [string-subscripts.md](string-subscripts.md);
-- `is_taken` in `crates/cobaltite-java/src/sent.rs`, and the refusal of Java which goes with it: a sender which the MOVE changes and READ can leave undefined.
+- nothing in `crates/cobaltite-java/src/sent.rs`: `is_taken` stays. It does not decide when a statement finds its sender; it is how Java writes one operation, which reads its sender once for all its receivers (WHN-011). A copy which `held.rs` makes needs no refusal for bytes which READ left undefined.
 
 ## 9. Refusals and changed programs
 
@@ -190,6 +213,9 @@ What falls away with MOVE:
 | --- | --- | --- |
 | MOVE, MF and IBM | A MOVE of several operations changes the sender, and a later one moves its characters to an item which starts behind its first byte and within it (WHN-100). Refused today too | Characters go one by one there, and what is there then is sent: no copy has that |
 | Java | TRUNC"ACU" with COMP-5 | As now, the rule `run.comp-5-moves` |
+| Java | A function which goes to RETURN-CODE and to an edited item, or one in floating point, whose place RETURN-CODE tells (WHN-173) | Java has no variable for such a result. It ran before, with a wrong result |
+
+Whether a receiver starts behind the first byte of the sender is asked of the addresses. A receiver whose subscript or position is no literal counts as one which can. A MOVE of one operation is never refused for this.
 
 ISO 1985 and GC run WHN-100, as WHN-143.
 
@@ -198,13 +224,22 @@ ISO 1985 and GC run WHN-100, as WHN-143.
 **Programs whose result changes, and who tells it.** A page `docs/using/move-subscripts.md` (en, zh, ja) has the old and the new result, with an example which a test runs, and a line in `docs/using/other-results.md`; the commit has `Changed-results:` lines.
 
 - Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF).
-- Runs now, was refused or stopped: WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158; in Java also 150, 151, 153, 162, NUM-529 and NUM-580. Java stops with another message, that of `run`: WHN-170.
-- **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). In Java also WHN-152, where `run` stops already. The guide names both.
+- Runs now, was refused or stopped: WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 171, 155, 156, 158; in Java also 150, 151, 153, 162, NUM-529 and NUM-580. Java stops with another message, that of `run`: WHN-170.
+- With another result in Java too: WHN-172.
+- **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). In Java also WHN-152, where `run` stops already, and WHN-173. The guide names them.
 
 A program without a dependent operand keeps its operations as they are. The list of results of run ([three-ways.md](three-ways.md)) shows it.
 
 ## 10. Known limits
 
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
+- No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask; WHN-168 is tested as a refusal until then.
 - Whether an operand depends on what is changed is asked of the addresses, with the limits of [string-subscripts.md](string-subscripts.md#known-limits).
 - A user function which is sent is evaluated before the subscript of a receiver (WHN-168, MUF-132). One in the subscript of a receiver is evaluated at the turn of that receiver; what it changes there for later receivers has no rows, as user functions are refused.
+
+## 11. Tests
+
+- `apps/cobaltite-cli/tests/evaluate_when.rs`: a program for each row, with `run`, compiled and Java, and the examples of the guide. A row for `check` runs `check --json --for run,compile,java`.
+- `when.rs` has unit tests for what no program reaches (WHN-124, 125, 148), and for `known`: one for each row WHN-150 to 162, 169 and 170, from the lowered program.
+- The looks of Java are changed by the design of [calls.md](calls.md), which uses `known`. Until then the rows WHN-150 to 153, 155, 156, 158, 162 and 170 have their test with `run` and compiled programs, and stay `defect` for Java.
+- With WHN-141 the row SSC-030, its test in `string_subscripts.rs`, the line in `docs/using/string-subscripts.md` (en, zh, ja), and in [string-subscripts.md](string-subscripts.md) the refusal and the first known limit change in the same commit.
