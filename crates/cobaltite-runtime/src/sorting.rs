@@ -9,7 +9,8 @@ use std::rc::Rc;
 use crate::connection::Opened;
 use crate::exact::Arithmetic;
 use crate::files::Status;
-use crate::{compare, statements, Collation, Kind, Source};
+use crate::moves::compare_and_tell;
+use crate::{collation, compare, statements, Collation, Kind, Source};
 
 /// A key of SORT: a part of the record, or of an occurrence.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -53,9 +54,22 @@ pub fn ends_file(name: &str, what: &str, status: Status, is_merge: bool, policy:
     Ok(matches!(what, "reading" | "writing"))
 }
 
-/// Which record comes first by the keys.
+/// Which record comes first by the keys. [MF] An order which the pages leave open with NATIVE"EBCDIC" is asked for (UDI084).
 pub fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result<Ordering, String> {
+    let (order, open) = compared(keys, a, b)?;
+    if let Some((order, pair)) = open {
+        order.ask(pair).map_err(collation::no_place_text)?;
+    }
+    Ok(order)
+}
+
+/// Two bytes whose order decides, and the pages leave open in this one ([`Collation::undecided`]).
+type Open<'a> = Option<(&'a Collation, (u8, u8))>;
+
+/// [`order`], with the pair which it would ask for.
+fn compared<'a>(keys: &'a [SortKey], a: &[u8], b: &[u8]) -> Result<(Ordering, Open<'a>), String> {
     for k in keys {
+        let mut open = None;
         let (x, y) = (&a[k.place.clone()], &b[k.place.clone()]);
         let by_key = match &*k.kind {
             Kind::Number(n) => {
@@ -71,20 +85,29 @@ pub fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result<Ordering, String> {
             // By the bytes, whatever the collating sequence (HRLHLHDBCS0ZU902 of Micro Focus).
             Kind::Dbcs(..) => x.cmp(y),
             // Characters as they are, also for numbers in a group.
-            _ => compare(Source::Text(x), Source::Text(y), k.collation.as_deref()).map_err(|f| f.to_string())?,
+            _ => {
+                let (order, pair) = compare_and_tell(Source::Text(x), Source::Text(y), k.collation.as_deref()).map_err(|f| f.to_string())?;
+                open = k.collation.as_deref().zip(pair);
+                order
+            }
         };
         if by_key.is_ne() {
-            return Ok(if k.descends { by_key.reverse() } else { by_key });
+            return Ok((if k.descends { by_key.reverse() } else { by_key }, open));
         }
     }
-    Ok(Ordering::Equal)
+    Ok((Ordering::Equal, None))
 }
 
-/// Puts records, or the occurrences of a table, in the order of the keys.
+/// Puts records, or the occurrences of a table, in the order of the keys. [MF] With NATIVE"EBCDIC" each is then compared with the next
+/// one, and UDI084 asked for each pair whose order the pages leave open: that finds one exactly if there is one among all pairs
+/// (design/mf-native-ebcdic.md, "A sort"), and the same one whatever the algorithm is.
 pub fn in_order(all: &mut [Vec<u8>], keys: &[SortKey]) -> Result<(), String> {
     // Finds keys which are not valid, so that the others can be compared.
     all.iter().try_for_each(|r| order(keys, r, r).map(|_| ()))?;
-    all.sort_by(|a, b| order(keys, a, b).unwrap_or(Ordering::Equal));
+    all.sort_by(|a, b| compared(keys, a, b).map_or(Ordering::Equal, |(order, _)| order));
+    if keys.iter().any(|k| k.collation.as_ref().is_some_and(|c| c.is_native())) {
+        all.windows(2).try_for_each(|pair| order(keys, &pair[0], &pair[1]).map(drop))?;
+    }
     Ok(())
 }
 
@@ -277,6 +300,42 @@ mod tests {
                 assert_eq!(ends_file("F", what, status, is_merge, &accepts), Ok(closes), "{what}");
             }
         }
+    }
+
+    /// NATIVE"EBCDIC" (HRCDRHCDIR4I, HRLHLHACHA01): a sort by one or two keys, up or down, asks for the place of a byte exactly if the
+    /// order of some two of its records hangs on one.
+    #[test]
+    fn a_sort_asks_if_some_pair_is_undecided_hrcdrhcdir4i() {
+        let native = Rc::new(Collation::native_ebcdic());
+        let key = |place: Range<usize>, descends| SortKey { name: "K".into(), place, kind: Rc::new(Kind::Text), descends, collation: Some(native.clone()) };
+        let characters = [0, b' ', b'.', b'1', b'A', b'a', b'|', b'[', 0x8A, 0xFF];
+        // Any numbers do: those of a linear congruential generator, always the same.
+        let mut state = 20_261_230u32;
+        let mut next = |n: usize| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (state >> 16) as usize % n
+        };
+        let mut asked = [0; 2];
+        for round in 0..4000 {
+            let count = 2 + next(4);
+            let mut records: Vec<Vec<u8>> = (0..count).map(|_| (0..3).map(|_| characters[next(characters.len())]).collect()).collect();
+            let keys = match round % 4 {
+                0 => vec![key(0..3, false)],
+                1 => vec![key(0..2, true)],
+                2 => vec![key(1..3, false), key(0..1, true)],
+                _ => vec![key(0..1, true), key(1..3, true)],
+            };
+            let is_open = records.iter().enumerate().any(|(i, a)| records[..i].iter().any(|b| compared(&keys, a, b).unwrap().1.is_some()));
+            let before = records.clone();
+            let sorted = in_order(&mut records, &keys);
+            assert_eq!(sorted.is_err(), is_open, "{before:02X?}: {sorted:?}");
+            assert!(records.windows(2).all(|p| compared(&keys, &p[0], &p[1]).unwrap().0.is_le()), "{before:02X?}");
+            asked[usize::from(is_open)] += 1;
+        }
+        assert!(asked.iter().all(|n| *n > 400), "{asked:?}");
+        let mut records = vec![b"1".to_vec(), b"[".to_vec(), b"A".to_vec()];
+        let why = in_order(&mut records, &[key(0..1, true)]).unwrap_err();
+        assert!(why.starts_with("not supported: the order of X\"5B\" and X\"41\" with NATIVE\"EBCDIC\"") && why.contains("(UDI084 "), "{why}");
     }
 
     /// 16 in SORT-RETURN at the end of a SORT or MERGE, when no RELEASE or RETURN is left (HRLHLHPDFC04, HRLHLHPDFA01): UFI060.

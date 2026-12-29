@@ -14,7 +14,7 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
-**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行；[`INDD` 和 `OUTDD`](#大型机方言) 的文件的 `UDI030`、`UDI078` 和 `UDI079` 也可以接受，其中后两个在程序运行时才出现。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或没有页面说明结果（[大型机方言](#大型机方言)），或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
+**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行；[`INDD` 和 `OUTDD`](#大型机方言) 的文件的 `UDI030`、`UDI078` 和 `UDI079` 也可以接受，其中后两个在程序运行时才出现；同样在运行时才出现的 [`UDI084`](#使用-nativeebcdic-时字符的顺序) 也可以接受。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或没有页面说明结果（[大型机方言](#大型机方言)），或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
 
 ## 从消息到办法
 
@@ -61,6 +61,9 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | 带 `SYNC` 的数据项是别的大小，例如 3 个字节 | 让该项为 2、4 或 8 个字节，或去掉 `SYNC`：`NOMFSYNC` 对所有项有同样的作用 |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | 使用 `ACUSYNC` 时，没有页面说明超过 8 字节的项的边界，也没有说明 `MFSYNC` 的值更小时、或所重定义的项不在该边界上时的边界 | [写 `MFSYNC"8"`，或把填充写成一个项](#使用-acusync-时的-sync) |
 | `not supported: … as a number here, as … (UDI083 …` | `b""` 字面量默认是数，没有页面说明它有几位 | [写 `BINLIT"BOOLEAN"`，或先传送给数字项](#二进制字面量与-binlit) |
+| `not supported: the order of … and … with NATIVE"EBCDIC", as no page gives … one place … (UDI084 …` | 在 EBCDIC 的顺序中没有位置的字符（例如 `[` 或汉字）决定比较或排序的结果 | [接受 `UDI084`，或采用 ASCII 的顺序](#使用-nativeebcdic-时字符的顺序) |
+| `not supported: the order of characters of …, which is …, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; …` | 与 `NATIVE"EBCDIC"` 一起，用字母表规定字符的顺序，或在 `CODE-SET` 中使用字母表 | [按消息所说的修改](#使用-nativeebcdic-时字符的顺序) |
+| `not supported: the … with NATIVE"EBCDIC", as its … goes by the native order …` | 类中有 `THRU` 或编号，或者符号字符没有 `IN` | [写出字符，或 ASCII 中的编号](#使用-nativeebcdic-时字符的顺序) |
 | `the special register CURRENT-DATE is "valid only as the sending area of a MOVE statement" …` | 该寄存器不是 `MOVE` 的发送项 | [把它传送给一个项，再使用该项](#特殊寄存器-current-date) |
 | `not supported: the special register CURRENT-DATE with the directive CURRENT-DATE"MMDDYYYY" … (UDI082 …` | Server Express 2.0 和 2.2 的年份是四位，没有页面说明这 8 个字符 | [使用 `FUNCTION CURRENT-DATE`](#特殊寄存器-current-date) |
 | `not supported: CALL of …, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to … (UDI080 …` | `PROGRAM-ID` 的字比有效长度长，因此被截断；字面量或数据项的内容不截断 | [用截断后的名称调用程序](#比-identifierlen-长的名称) |
@@ -842,6 +845,109 @@ cobaltite run --dialect MF BITS.cbl
 ```
 
 - **如果需要数，** 先把字面量传送给数字项，再使用该项。
+
+## 使用 NATIVE"EBCDIC" 时字符的顺序
+
+**没有 `CHARSET"EBCDIC"` 的 `NATIVE"EBCDIC"` 按 EBCDIC 的顺序比较和排序 ASCII 数据：小写字母、大写字母、数字**（HRCDRHCDIR4I、HRLHLHACHA01）。旧版本的 Cobaltite 拒绝所有使用它的程序。数据仍是 ASCII，索引文件的键仍按 ASCII 的顺序。下面的程序对四个名字排序：
+
+```cobol
+      $SET NATIVE"EBCDIC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           ALPHABET ASCII-ORDER IS STANDARD-1.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT W ASSIGN TO "W".
+       DATA DIVISION.
+       FILE SECTION.
+       SD W.
+       01 NAME PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 DONE PIC X VALUE "N".
+       PROCEDURE DIVISION.
+           SORT W ON ASCENDING KEY NAME
+               INPUT PROCEDURE FILL
+               OUTPUT PROCEDURE SHOW
+           STOP RUN.
+       FILL.
+           MOVE "4711-A" TO NAME RELEASE NAME
+           MOVE "SUZUKI" TO NAME RELEASE NAME
+           MOVE "suzuki" TO NAME RELEASE NAME
+           MOVE "山田" TO NAME RELEASE NAME.
+       SHOW.
+           PERFORM UNTIL DONE = "Y"
+               RETURN W AT END MOVE "Y" TO DONE
+                   NOT AT END DISPLAY NAME
+               END-RETURN
+           END-PERFORM.
+```
+
+```
+cobaltite run --dialect MF NAMES.cbl
+```
+
+**它在 `SORT` 处停止**，因为没有页面给出 `X"7F"` 以上的字节（例如汉字的字节）在这个顺序中的位置。`[`、`]` 和 `^` 也是这样，而 `|` 有三个位置。只有当这样的字节决定顺序时程序才停止：`<` 和 `>`、`THRU`、`SEARCH ALL`、`SORT` 和 `MERGE`，以及函数 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、`ORD` 和 `CHAR`。`=` 从不停止。
+
+有两种办法，**它们的结果不同**：
+
+- **接受这一点。** 没有位置的字节于是放在代码页 37 中的位置，但 `X"B0"`、`X"B1"` 和 `X"C9"` 除外，它们在那里的位置属于其他字符。其余字符保持 EBCDIC 的顺序。没有页面说明这就是 Micro Focus 的顺序，所以会有警告：
+
+```
+cobaltite run --dialect MF --unspecified UDI084=unguaranteed NAMES.cbl
+```
+
+```
+山田
+suzuki
+SUZUKI
+4711-A
+```
+
+- **采用 ASCII 的顺序，** 即在 `KEY NAME` 之后写 `COLLATING SEQUENCE IS ASCII-ORDER`。这不是大型机的顺序：数字在大写字母之前，大写字母在小写字母之前：
+
+```
+4711-A
+SUZUKI
+suzuki
+山田
+```
+
+  要用于整个程序，请在 `SPECIAL-NAMES` 之前写 `OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS ASCII-ORDER.`。
+
+**有多个范围时，先写确定的那个。** 88 级的各个范围和 `EVALUATE` 的各个 `WHEN` 按书写的顺序判断。下面的程序会停止，因为 `"2"` 可能在 `"["` 和 `"5"` 之间：
+
+```cobol
+      $SET NATIVE"EBCDIC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RANGES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X VALUE "2".
+          88 WANTED VALUE "[" THRU "5" "1" THRU "3".
+       PROCEDURE DIVISION.
+           IF WANTED DISPLAY "WANTED" ELSE DISPLAY "OTHER".
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF RANGES.cbl
+```
+
+写成 `VALUE "1" THRU "3" "[" THRU "5"` 时，它显示 `WANTED`。
+
+**以下写法与 `NATIVE"EBCDIC"` 一起使用时尚不支持，** 如果有语句用到，程序在运行之前被拒绝：
+
+| 被拒绝的写法 | 改写为 |
+| --- | --- |
+| `CLASS DIGITS IS "0" THRU "9"`，以及带编号的类 | 写出全部字符：`CLASS DIGITS IS "0123456789"` |
+| 使用 `ALPHABET HOST IS EBCDIC` 或 `ALPHABET HOST IS NATIVE` 的 `COLLATING SEQUENCE` 或 `PROGRAM COLLATING SEQUENCE` | 不写：去掉该短语，因为没有它时就是这个顺序 |
+| 同样的写法，用在有另一个 `PROGRAM COLLATING SEQUENCE` 的程序的 `SORT` 或 `MERGE` 中 | 把 `SORT` 放进一个有 `NATIVE"EBCDIC"` 而没有 `PROGRAM COLLATING SEQUENCE` 的单独程序，再调用它 |
+| 同样的写法，使用由字面量组成的字母表，例如 `ALPHABET OWN IS "Z" "A"` | 不带 `NATIVE"EBCDIC"` 的程序，前提是字母表没有列出的字符可以按 ASCII 的顺序排在后面 |
+| `SYMBOLIC CHARACTERS BIG-A IS 194` | ASCII 中的编号：`SYMBOLIC CHARACTERS BIG-A IS 66 IN ASCII-ORDER` |
+| 使用 `ALPHABET HOST IS NATIVE` 的 `CODE-SET IS HOST` | 不写：去掉该子句，因为它不转换任何内容 |
 
 ## 特殊寄存器 CURRENT-DATE
 

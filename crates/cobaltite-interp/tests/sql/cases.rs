@@ -249,6 +249,24 @@ fn qualified_host_variables_without_a_colon() {
     assert_eq!((out.as_str(), result), ("007/    /cd  /\n", Ok(0)));
 }
 
+/// NATIVE"EBCDIC" is "for comparisons" of COBOL (dju1742953132410_2 of Visual COBOL 12.0): a comparison and ORDER BY in a
+/// statement go to the database as they are without it, and "1" > "A" beside it is true.
+#[test]
+fn native_ebcdic_leaves_the_statement_to_the_database_dju1742953132410_2() {
+    let program = |set: &str| {
+        let procedure = "SQL{SELECT NAME INTO :NAME FROM CUST WHERE NAME > 'A' ORDER BY NAME}. DISPLAY NAME. IF NAME > 'A' DISPLAY 'BEHIND A' ELSE DISPLAY 'BEFORE A'.";
+        let toml = answer("select name ... from cust where ... order by name", "rows = [['1']]");
+        MICRO_FOCUS.with(|m| m.set(true));
+        let (out, result, d) = outcome_for(&toml, &format!("{set}{}", source(procedure)), true);
+        MICRO_FOCUS.with(|m| m.set(false));
+        assert_eq!(result, Ok(0), "{out}");
+        (out, d.statements()[0].text.clone())
+    };
+    let (ascii, ebcdic) = (program(""), program("$SET NATIVE\"EBCDIC\"\n"));
+    assert_eq!((ascii.0.as_str(), ebcdic.0.as_str()), ("1    \nBEFORE A\n", "1    \nBEHIND A\n"));
+    assert!(ascii.1 == ebcdic.1 && ebcdic.1.contains("ORDER BY NAME"), "{}", ebcdic.1);
+}
+
 #[test]
 fn one_row() {
     let get = "SQL{SELECT NAME, PRICE INTO :NAME, :PRICE:I FROM CUST WHERE N = :N}. DISPLAY NAME PRICE I SQLCODE.";

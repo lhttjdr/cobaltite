@@ -261,6 +261,26 @@ fn levels_of_a_point_udt042_hrlhlhpdf60a() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// NATIVE"EBCDIC" with ASCII data: the order of "1" and "[" (UDI084, HRLHLHACHA01) comes up only when the program runs, so
+/// check tells nothing; a CLASS with THRU (HRLHLHPDF205) is refused for each command before it runs.
+#[test]
+fn native_ebcdic_before_the_run_hrlhlhacha01_hrlhlhpdf205() {
+    let set = "      $SET NATIVE\"EBCDIC\"\n";
+    let relation = program(set, "P", TEXTS, "           IF '1' > X AND X > '[' DISPLAY 'YES' END-IF.\n           STOP RUN.\n");
+    let class = "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           CLASS DIGITS IS '0' THRU '9'.\n       DATA DIVISION.\n";
+    let class = program(set, "Q", TEXTS, "           IF X IS DIGITS DISPLAY 'YES' END-IF.\n           STOP RUN.\n").replace("       DATA DIVISION.\n", class);
+    let dir = folder("native-ebcdic", &[("P.cbl", &relation), ("Q.cbl", &class)]);
+    let (all, code) = check(&dir, "run,compile,java", &["P.cbl"]);
+    assert_eq!((code, refusals(&all).len()), (Some(0), 0), "{all}");
+    assert!(all["diagnostics"].as_array().unwrap().iter().all(|d| d["id"] != "UDI084"), "{all}");
+    let (all, code) = check(&dir, "run,compile,java", &["Q.cbl"]);
+    let told = refusals(&all);
+    assert_eq!((code, told.len()), (Some(1), 1), "{all}");
+    assert_eq!(told[0]["refused_by"], json!(["run", "compile", "java"]), "{all}");
+    assert!(told[0]["text"].as_str().unwrap().starts_with("not supported: the class DIGITS with NATIVE\"EBCDIC\", as its THROUGH or number goes by the native order"), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// What only a back end refuses has its name: the directive COMP without a value (HRCDRHCDIR1Z), whose stores run checks
 /// when they happen. It is in the second of two sources, whose name the refusals of both back ends have, `java` too.
 #[test]

@@ -1899,14 +1899,32 @@ With `ODOOSVS` the length of a variable-length group, and the address of what fo
 
 - **The directive:** HRCDRHCDIR4I and `MxJL7DDfTx8o7~MGLkkH7A` (Visual COBOL 12.0): "Specifies the default collating sequence for comparisons"; the keys of indexed files are always in the order of ASCII. `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once, so `NATIVE"EBCDIC"` has to follow it.
 - **Where it applies:** without `PROGRAM COLLATING SEQUENCE` the native sequence is used, for nonnumeric comparisons and for the keys of `SORT` and `MERGE` without `COLLATING SEQUENCE` (HRLHLHPDF204). `ALPHABET ... IS NATIVE` is ASCII or EBCDIC as the directive says (HRLHLHPDF205).
-- **Where it does not:** comparisons of DBCS and national items (HRLHLHDBCS0ZU902, HRLHLHEDBC0T), and indexed files.
+- **Where it does not:** comparisons of DBCS and national items (HRLHLHDBCS0ZU902, HRLHLHEDBC0T), and the keys of indexed files. For these the pages differ: prnals 7.9.3 of Object COBOL 4.1 names "writing data to indexed files" among the areas which a collating sequence affects, and HRCDRHCDIR4I (2.1 to 11.0) says that the keys are always in the order of ASCII. The later manual wins.
 - **The order:** the table of HRLHLHACHA01; from 2.3 Update 2 `EBC-COL-SEQ"1"`, the default, is this fixed order (GUID-AFB39961). So `"1" > "A"` and `"A" > "a"` are true.
 - **A sort of ASCII data:** a post on the Rocket community forum by a "Rocketeer" (`sort-collating-sequence-of-ebcdic-with-dialect-entcobol-charset-ascii-18060`) puts `NATIVE(EBCDIC)` after `CHARSET(ASCII)` and names the order spaces, special characters, small letters, capital letters, digits. That is a rough order only: by HRLHLHACHA01 `~` (`X"A1"`) is between `r` and `s`, `{` (`X"C0"`) before `A`, `}` (`X"D0"`) between `I` and `J`, and `\` (`X"E0"`) between `R` and `S`. The table of 11.0 prints `(` and `)` for `X"C0"` and `X"D0"`; HRLHLHCLANU933 gives the braces.
 - **`HIGH-VALUE` and `LOW-VALUE`** are the highest and the lowest character of the sequence of the program (HRLHLHPDF205), and `ORD` and `CHAR` use that sequence too (HRLHLHPDF712, HRLHLHPDF706). `LOW-VALUE` is `X"00"`, as NUL is first in both columns of HRLHLHACHA01.
 - **Not told:**
   - the place of `[`, `]` and `^`: the table has no character at `X"AD"`, `X"BD"`, `X"BA"`, `X"BB"` and `X"B0"`;
-  - the place of bytes outside ASCII, such as those of Shift_JIS;
-  - which byte `HIGH-VALUE` is in ASCII data.
+  - which of its three places `|` has: `X"4F"`, `X"6A"` and `X"FA"`;
+  - the place of bytes outside ASCII, such as those of Shift_JIS.
+- **`HIGH-VALUE`** is `X"FF"` in ASCII data too: [below](#mf-odoosvs-native-guides).
+- **An example of the vendor** (prnals 7.9.3 of Object COBOL 4.1; in Japanese 8.11.3 of Server Express 4.0 SP2): `X"4F"` in `FIELD-A` "is mapped onto the EBCDIC "O", which is x"D6"", `X"5F"` in `FIELD-B` "onto the EBCDIC character x"6D"", and "With NATIVE(EBCDIC) set, field-a is going to be greater than field-b".
+- **Numbers in a group:** the same section says that "alphanumeric comparisons (including group comparisons) that contain numeric data are likely to produce meaningless results". It does not forbid them and gives no places for their bytes.
+
+<a id="mf-native-ebcdic-web"></a>
+
+### Searched for the places which the table leaves open
+
+No page tells the place of `[`, `]`, `^`, `|` or a byte above `X"7F"` in the order of `NATIVE"EBCDIC"`.
+
+- **Local:** all pages of `reference/micro-focus/` for `NATIVE"EBCDIC"`, `NATIVE(EBCDIC)` and `EBC-COL-SEQ`. Beside the pages above these are lists of directives, `CHARSET` (HRCDRHCDIR1T) and compatibility-guide-7 of HP MPE/iX 5.0, which names the directive as the remedy for comparisons that differ from the mainframe. `prnals` 7.9 has the converter of `CHARSET` "based on PC codepage 437"; that `NATIVE` uses it for these bytes is not said, and `EBC-COL-SEQ"1"`, the default, is a fixed order (`pvj1742953131703_2`, Visual COBOL 12.0).
+- **Examples:** the one of prnals above. The programs of `reference/micro-focus/personal-cobol-1.1` do not have the directive.
+- **Web, with a real browser** (headless Chromium), 15 queries in English, Japanese and Chinese, by the directive, by the effect (order of brackets, umlauts, kanji and half-width katakana, wrong results with `COMP-3`) and with `site:` for docs.rocketsoftware.com, community.rocketsoftware.com and amc.rocketsoftware.co.jp:
+  - Bing and Yahoo! JAPAN answered; Google and DuckDuckGo gave no results to the browser.
+  - `Enterprise_EBCDIC_v2.pdf` and `Enterprise_CrossDev_v3.0.pdf` (white papers on amc.rocketsoftware.co.jp): `NATIVE(EBCDIC)` as "比較で使用するデフォルトの照合順序", with EBCDIC data; no table.
+  - The Mfsort utility (`fhsort.htm` of Net Express, microfocus.com/documentation/reuze/60d): `SORT-EBCDIC`, "Record-sequential ASCII files are sorted in EBCDIC order"; no table.
+  - `simotime.com/cblclt01.htm`: a sample suite for Net Express on the two orders, by the character sets and `ALTSEQ` of the sort; it does not name `NATIVE`.
+  - The community post 18060 (above). In Chinese only general pages on EBCDIC.
 
 <a id="mf-identifierlen-short"></a>
 

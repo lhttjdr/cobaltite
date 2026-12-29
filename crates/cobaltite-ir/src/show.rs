@@ -645,6 +645,8 @@ impl Display for Condition {
             Condition::Numbers(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Texts(a, r, b) => write!(f, "text {a} {r} {b}"),
             Condition::MixedTexts(a, r, b, m) => write!(f, "mixed{} text {a} {r} {b}", if m.defined { "" } else { " undefined" }),
+            Condition::MayBeBetween { low: (subject, low, _), high: None } => write!(f, "text {subject} may be from {low}"),
+            Condition::MayBeBetween { low: (subject, low, _), high: Some((_, high, _)) } => write!(f, "text {subject} may be from {low} to {high}"),
             Condition::Addresses(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Same(a, Some(b)) => write!(f, "{a} same as {b}"),
             Condition::Same(a, None) => write!(f, "{a} null"),

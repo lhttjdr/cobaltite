@@ -617,6 +617,12 @@ fn condition(c: &mut Condition, f: Change) {
             operand(a, f);
             operand(b, f);
         }
+        Condition::MayBeBetween { low, high } => {
+            for (subject, bound, _) in std::iter::once(low).chain(high) {
+                operand(subject, f);
+                operand(bound, f);
+            }
+        }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
         Condition::Like(a, b, _) => {
             operand(a, f);

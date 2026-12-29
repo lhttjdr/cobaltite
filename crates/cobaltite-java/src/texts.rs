@@ -101,15 +101,6 @@ pub(crate) fn quoted(bytes: &[u8]) -> String {
     out.code()
 }
 
-/// A `Cobol.Order` for an order of characters: the position of each of the 256, and the
-/// first one at each position, in pieces of 32.
-pub(crate) fn order_of(order: &cobaltite_runtime::Collation) -> String {
-    let positions: Vec<u8> = (0..=255u8).map(|c| order.position(c)).collect();
-    let characters: Vec<u8> = (0..256).map_while(|p| order.character(p)).collect();
-    let pieces = |bytes: &[u8]| bytes.chunks(32).map(quoted).collect::<Vec<_>>().join(" + ");
-    format!("new Cobol.Order({}, {})", pieces(&positions), pieces(&characters))
-}
-
 /// A condition in Java, and how tightly its operator binds.
 #[derive(Clone, Debug)]
 pub(crate) struct Test {
@@ -160,6 +151,27 @@ pub(crate) fn point_of_count(is_point: bool, least: u64) -> &'static str {
 }
 
 impl Translator<'_> {
+    /// A `Cobol.Order` for an order of characters: the position of each of the 256, and the first one at each position, in pieces of 32;
+    /// for that of NATIVE"EBCDIC" also the lowest and the highest place of each, and what is decided at UDI084.
+    pub(crate) fn order_of(&self, order: &cobaltite_runtime::Collation) -> String {
+        let bytes = 0..=255u8;
+        let positions: Vec<u8> = bytes.clone().map(|c| order.position(c)).collect();
+        let characters: Vec<u8> = (0..256).map_while(|p| order.character(p)).collect();
+        let pieces = |bytes: &[u8]| bytes.chunks(32).map(quoted).collect::<Vec<_>>().join(" + ");
+        let (positions, characters) = (pieces(&positions), pieces(&characters));
+        if !order.is_native() {
+            return format!("new Cobol.Order({positions}, {characters})");
+        }
+        let (lowest, highest): (Vec<u8>, Vec<u8>) = bytes.map(|c| order.range(c)).unzip();
+        let point = self.decided_point("UDI084");
+        format!("new Cobol.Order({positions}, {characters}, {}, {}, new String[] {{{point}}})", pieces(&lowest), pieces(&highest))
+    }
+
+    /// [MF] Whether the program has the order of NATIVE"EBCDIC".
+    pub(crate) fn has_native_order(&self) -> bool {
+        self.ir.collation.as_ref().is_some_and(|c| c.is_native())
+    }
+
     /// Characters; `size` is for figurative constants.
     pub fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
         if let Some(text) = self.sent_text(o, size)? {
@@ -1256,26 +1268,31 @@ impl Translator<'_> {
                     let order = self.national_order(a, b)?;
                     return Ok(Test::relation(order, relation(r), "0"));
                 }
-                let sizes = (self.known_size(a)?, self.known_size(b)?);
-                let depends = |o: &Operand| matches!(o, Operand::Figurative(f) if *f != Figurative::Space);
-                if (depends(a) && sizes.1.is_none()) || (depends(b) && sizes.0.is_none()) {
-                    return self.no("comparing a constant with a text of unknown length");
+                let (a, b) = self.compared_texts(a, b)?;
+                compare_texts(a, relation(r), b, self.collation(), self.has_native_order())
+            }
+            // [MF] A THRU in the order of NATIVE"EBCDIC", by `Cobol.Order.mayBeBetween`.
+            Condition::MayBeBetween { low, high } => {
+                let mut all = Vec::new();
+                for (subject, bound, mixed) in std::iter::once(low).chain(high) {
+                    let (sides, space) = match mixed {
+                        Some(mixed) => (self.mixed_sides(subject, bound)?, quoted(&mixed.space)),
+                        None => {
+                            let (a, b) = self.compared_texts(subject, bound)?;
+                            ([a.code, b.code], "null".to_string())
+                        }
+                    };
+                    all.extend(sides);
+                    all.push(space);
                 }
-                let (a, b) = (self.text(a, sizes.1.unwrap_or(1))?, self.text(b, sizes.0.unwrap_or(1))?);
-                compare_texts(a, relation(r), b, self.collation())
+                let order = self.collation().map(|(order, _)| order.to_string()).expect("only the native order has it");
+                Test::simple(format!("{order}.mayBeBetween({})", all.join(", ")), negated)
             }
             // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J), by `Cobol.compareMixed`, its own implementation of `compare_mixed` of
             // cobaltite-runtime: SPACE is null, the others with all their characters. Lowering lets only SPACE, alphanumeric
             // items, literals and functions be here, and Java refuses items of class DBCS.
             Condition::MixedTexts(a, r, b, mixed) => {
-                let mut sides = Vec::new();
-                for o in [a, b] {
-                    sides.push(match o {
-                        Operand::Figurative(Figurative::Space) => "null".to_string(),
-                        Operand::Figurative(_) | Operand::National(_) | Operand::Number(..) => return self.no("this comparison with DBSPACE\"MIXED\""),
-                        o => self.text(o, 1)?.full,
-                    });
-                }
+                let sides = self.mixed_sides(a, b)?;
                 let order = self.collation().map_or_else(|| "null".to_string(), |(order, _)| order.to_string());
                 let undefined = if mixed.defined { "null".to_string() } else { quoted(cobaltite_runtime::MIXED_SPACES.as_bytes()) };
                 // The relation, by the codes of `relation_holds` of cobaltite-runtime.
@@ -1340,6 +1357,28 @@ impl Translator<'_> {
     pub(crate) fn collation(&self) -> Option<(&str, bool)> {
         let order = self.ir.collation.as_ref()?;
         Some((self.fields.collation.as_deref()?, order.character(255).is_none()))
+    }
+
+    /// The operands of a comparison of characters, a figurative constant as long as the other one.
+    fn compared_texts(&mut self, a: &Operand, b: &Operand) -> Result<(Text, Text)> {
+        let sizes = (self.known_size(a)?, self.known_size(b)?);
+        let depends = |o: &Operand| matches!(o, Operand::Figurative(f) if *f != Figurative::Space);
+        if (depends(a) && sizes.1.is_none()) || (depends(b) && sizes.0.is_none()) {
+            return self.no("comparing a constant with a text of unknown length");
+        }
+        Ok((self.text(a, sizes.1.unwrap_or(1))?, self.text(b, sizes.0.unwrap_or(1))?))
+    }
+
+    /// Those of a comparison with DBSPACE"MIXED": SPACE is null.
+    fn mixed_sides(&mut self, a: &Operand, b: &Operand) -> Result<[String; 2]> {
+        let mut side = |o: &Operand| {
+            Ok(match o {
+                Operand::Figurative(Figurative::Space) => "null".to_string(),
+                Operand::Figurative(_) | Operand::National(_) | Operand::Number(..) => return self.no("this comparison with DBSPACE\"MIXED\""),
+                o => self.text(o, 1)?.full,
+            })
+        };
+        Ok([side(a)?, side(b)?])
     }
 
     fn compare_hexadecimal(&mut self, a: &Expression, r: Relation, b: &Expression) -> Result<Test> {
@@ -1473,15 +1512,16 @@ fn compare_numbers(a: Num, r: Relation, b: Num) -> Test {
 }
 
 /// `order` is the field with the order of PROGRAM COLLATING SEQUENCE, and whether
-/// several characters have the same position in it, so that they are equal.
-fn compare_texts(a: Text, r: Relation, b: Text, order: Option<(&str, bool)>) -> Test {
+/// several characters have the same position in it, so that they are equal. `is_native`: it is that of NATIVE"EBCDIC".
+fn compare_texts(a: Text, r: Relation, b: Text, order: Option<(&str, bool)>, is_native: bool) -> Test {
     if a.is_constant && !b.is_constant {
-        return compare_texts(b, turned(r), a, order);
+        return compare_texts(b, turned(r), a, order, is_native);
     }
     let is_equality = matches!(r, Relation::Equal | Relation::NotEqual);
     match order {
         Some((order, shares)) if shares || !is_equality => {
-            return Test::relation(format!("{order}.compare({}, {})", a.code, b.code), r, "0");
+            let method = if is_native { "inOrder" } else { "compare" };
+            return Test::relation(format!("{order}.{method}({}, {})", a.code, b.code), r, "0");
         }
         _ if !is_equality => return Test::relation(format!("Cobol.compare({}, {})", a.code, b.code), r, "0"),
         _ => {}

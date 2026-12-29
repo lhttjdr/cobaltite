@@ -2455,6 +2455,7 @@ fn constant(c: &Condition) -> Option<bool> {
         Condition::Numbers(a, relation, b) => Some(relation.holds(constant_number(a)?.compare(constant_number(b)?))),
         Condition::Texts(..)
         | Condition::MixedTexts(..)
+        | Condition::MayBeBetween { .. }
         | Condition::Addresses(..)
         | Condition::Same(..)
         | Condition::Class(..)
@@ -2509,6 +2510,7 @@ fn is_without_items(c: &Condition) -> bool {
         }
         Condition::Texts(..)
         | Condition::MixedTexts(..)
+        | Condition::MayBeBetween { .. }
         | Condition::Addresses(..)
         | Condition::Same(..)
         | Condition::Class(..)

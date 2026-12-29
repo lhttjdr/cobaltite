@@ -1385,6 +1385,10 @@ pub enum Condition {
     Texts(Operand, Relation, Operand),
     /// [MF] Compares characters with DBSPACE"MIXED", by `compare_mixed` of cobaltite-runtime (HRCDRHCDIR2J).
     MixedTexts(Operand, Relation, Operand, cobaltite_runtime::Mixed),
+    /// [MF] Of a THRU with the order of NATIVE"EBCDIC": whether the subject can be in it by any place which the pages leave open for a byte,
+    /// by `may_be_between` of cobaltite-runtime. Without `high` only the lower end is looked at. The comparisons with the two ends are
+    /// behind it.
+    MayBeBetween { low: Half, high: Option<Half> },
     Addresses(Address, Relation, Address),
     /// Whether an object reference refers to the same object as another one, or with `None`
     /// to none.
@@ -1430,6 +1434,9 @@ pub enum Condition {
     /// is made, and are `usize::MAX` before. Only with [`Options::coverage`](crate::Options::coverage).
     Observed { decision: usize, index: usize, position: Position, inner: Box<Condition> },
 }
+
+/// Half of [`Condition::MayBeBetween`]: the subject, one end, and what [`Condition::MixedTexts`] has.
+pub type Half = (Operand, Operand, Option<cobaltite_runtime::Mixed>);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relation {

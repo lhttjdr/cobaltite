@@ -42,7 +42,7 @@ impl Translator<'_> {
         // That of the program, or of the statement.
         let order = k.collation.as_deref().map(|order| match (&self.ir.collation, self.collation()) {
             (Some(own), Some((name, _))) if **own == *order => name.to_string(),
-            _ => crate::texts::order_of(order),
+            _ => self.order_of(order),
         });
         let x = self.method.names.clone().add("x");
         let code = match &*k.kind {

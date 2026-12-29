@@ -349,6 +349,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI081` | `unspecified.directives.acusync-boundary` | unknown | MF | refuse |
 | `UDI082` | `unspecified.directives.current-date-long-year` | unknown | MF | refuse |
 | `UDI083` | `unspecified.directives.binlit-numeric-size` | unknown | MF | refuse |
+| `UDI084` | `unspecified.directives.native-ebcdic-place` | unknown | MF | refuse, unguaranteed |
 | `UDL004` | `unspecified.dli.short-concatenated-key` | unknown | DLI | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
@@ -880,6 +881,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI082`：年份为四位时特殊寄存器 `CURRENT-DATE` 的 `MOVE`，这是 Server Express 2.0 和 2.2 的默认（HRCDRHCDIR2C 属于较晚的版本）。
   - `UDI083`：作为数的 `b""` 字面量（GUID-9B910ADC）用在位数有影响的地方，以及超过 64 位的这种字面量。
   - 测试：`directive_cases`（`apps/cobaltite-cli/tests/directive_cases.rs`、MDR-537、MDR-538、MDR-548）、`a_number_whose_size_counts_guid_9b910adc` 和 `current_date_with_long_years_hrcdrhcdir2c`（`crates/cobaltite-interp/tests/micro_focus_binlit.rs`）、`micro_focus_acusync_untold_guid_363c40c7_hrcdrhcdir83`（`crates/cobaltite-semantics/tests/model.rs`）。
+- `UDI084`（MF）：在没有 `CHARSET"EBCDIC"` 的 `NATIVE"EBCDIC"` 的顺序中，`[`、`]`、`^`、`|` 以及 `X"7F"` 以上的字节的位置（HRLHLHACHA01）。默认时和使用 `measured` 时，运行在由这样的字节决定的比较、排序或函数处停止。使用 `unguaranteed`（`code-page-37`）时，这些字节取代码页 37 中的位置，`X"B0"`、`X"B1"` 和 `X"C9"` 除外，并给出警告。处理办法见[指南](using/directives.md#使用-nativeebcdic-时字符的顺序)，查找记录见[证据](../evidence/micro-focus.md#mf-native-ebcdic-web)，设计见 `design/mf-native-ebcdic.md`。
+  - 测试：`directive_cases`（`apps/cobaltite-cli/tests/directive_cases.rs`、MDV-032、MDV-125、MDV-168、MDV-226、MDV-250）、`places_of_native_ebcdic_udi084_hrlhlhacha01`（`apps/cobaltite-cli/tests/policy_of_file.rs`）。
 - `UDI080`（MF）：`PROGRAM-ID` 的字比 `IDENTIFIERLEN` 长时，用其完整名称的 `CALL` 或 `CANCEL` 找到哪个程序（GUID-E0DE015B）。字被截断，而字面量不截断（HRCDRHCDIR99），因此系统会寻找该名称的文件（HRLHLHPDF902）。没有可取的值，所以每个级别都在任何东西执行之前拒绝，不论两个程序在同一个源文件中，还是在同一次运行的不同源文件中；长到能容纳该名称的数据项也被拒绝。处理办法见[指南](using/directives.md#比-identifierlen-长的名称)，查找记录见[证据](../evidence/micro-focus.md#mf-identifierlen-short)。
 - `UAR013`（MF）：PICTURE 为数字的二进制项，其值的位数多于 PICTURE 时，在 `MOVE` 到字符项或与字符比较时取哪些位。`COMP-5`、`COMP-X` 以及 `NOTRUNC` 下的 `COMP` 会出现这种值；默认的 `TRUNC` 下，通过组项填入字节的 `COMP` 也会出现。超过 38 位的 `PIC X(16) COMP-X` 和 `COMP-5` 也是如此。应该怎么做：[使用说明](using/numbers.md)。页面说明了该项能容纳什么（HRLHLHCLANU940、HRLHLHCLANU943），没有说明 `MOVE` 到字符项时如何处理（HRLHLHPDFA02，[证据](../evidence/micro-focus.md#mf-binary-beyond-picture)）。
   - 只有值的位数更多时，才在该语句处拒绝。`unguaranteed` 取与 PICTURE 位数相同的末尾各位，并给出警告。`measured` 拒绝。

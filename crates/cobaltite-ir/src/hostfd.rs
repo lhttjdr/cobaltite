@@ -388,7 +388,7 @@ pub fn condition_files(program: &Program, condition: &Condition) -> Vec<(FileId,
         return Vec::new();
     }
     let places: Vec<&Place> = match condition {
-        Condition::Numbers(..) | Condition::Texts(..) | Condition::MixedTexts(..) | Condition::Class(..) | Condition::Characters(..) | Condition::Like(..) => {
+        Condition::Numbers(..) | Condition::Texts(..) | Condition::MixedTexts(..) | Condition::MayBeBetween { .. } | Condition::Class(..) | Condition::Characters(..) | Condition::Like(..) => {
             crate::undefined::condition_uses(condition)
         }
         Condition::Addresses(a, _, b) => [a, b].into_iter().filter_map(|a| match a {
@@ -397,7 +397,18 @@ pub fn condition_files(program: &Program, condition: &Condition) -> Vec<(FileId,
         }).collect(),
         Condition::Same(a, b) => std::iter::once(a).chain(b).collect(),
         Condition::InstanceOf { object, .. } => object.iter().collect(),
-        _ => Vec::new(),
+        Condition::Not(_) | Condition::And(..) | Condition::Or(..) | Condition::Observed { .. } => Vec::new(),
+        // They look at no item.
+        Condition::Always(_)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::AreaKept
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Omitted(_)
+        | Condition::Called => Vec::new(),
     };
     reached(program, &places).into_iter().map(|(f, p)| (f, p.name.clone())).collect()
 }

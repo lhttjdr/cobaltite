@@ -4,7 +4,7 @@
 
 ## Purpose and limits
 
-What these directives do to a run, where their pages or the manuals they refer to tell it. What stays open keeps its point (`UAR001`, `UDI033`, `UDI014`) or gets a new one: the place of a character in the order of `NATIVE"EBCDIC"`, and `CALL` with the whole name of a program which `IDENTIFIERLEN` cuts (`UDI080`). How a directive is read and where `$SET` may have it is not here.
+What these directives do to a run, where their pages or the manuals they refer to tell it. `NATIVE"EBCDIC"` has [a page of its own](mf-native-ebcdic.md). What stays open keeps its point (`UAR001`, `UDI033`, `UDI014`) or gets a new one: `CALL` with the whole name of a program which `IDENTIFIERLEN` cuts (`UDI080`). How a directive is read and where `$SET` may have it is not here.
 
 ## Parts
 
@@ -12,8 +12,8 @@ What these directives do to a run, where their pages or the manuals they refer t
 | --- | --- | --- |
 | `crates/cobaltite-rules/directives/MF.toml` | the forms: `ODOOSVS` and `DE-EDIT"1"` become settings, and no longer whole points | all commands |
 | `floating_stores.rs` of cobaltite-ir | which stores into `COMP-1` and `COMP-2` are alike in any case | run, compiled programs, Java |
-| `lower.rs`, `operands.rs`, `statements.rs` of cobaltite-ir | the counters of `ODOOSVS`, the order of `NATIVE`, the refusals before a run | run, compiled programs, Java |
-| cobaltite-runtime | de-editing without the picture (`Editing::with_digits_as_they_stand`), the two numbers of a constant (`Floating::stores_alike`), the order of characters, the refusals during a run | run, compiled programs |
+| `lower.rs`, `operands.rs`, `statements.rs` of cobaltite-ir | the counters of `ODOOSVS`, the refusals before a run | run, compiled programs, Java |
+| cobaltite-runtime | de-editing without the picture (`Editing::with_digits_as_they_stand`), the two numbers of a constant (`Floating::stores_alike`), the refusals during a run | run, compiled programs |
 | `Cobol.java` | the same rules | Java |
 | `long_words.rs` and `reserved.rs` of cobaltite-grammars | `IDENTIFIERLEN`: the words of the source are cut | all commands |
 | `calls.rs`, `lower.rs` of cobaltite-ir | what is refused with `IDENTIFIERLEN` | run, compiled programs, Java |
@@ -21,7 +21,6 @@ What these directives do to a run, where their pages or the manuals they refer t
 ## Data and states
 
 - **Counter of `ODOOSVS`:** for each object of `DEPENDING ON` a hidden number beside it, with the states *unknown* (never computed, or changed by something no page counts) and *computed, with this number*. The length of a group, the place of what follows a table, and the length of a record written take the counter, not the object.
-- **Order of `NATIVE"EBCDIC"`:** a table of the places in EBCDIC of the ASCII characters by HRLHLHACHA01 (VC 11.0 ja), with `{` and `}` by HRLHLHCLANU933 (ED 2.1 ja). `[`, `]` and `^` have no place there, as the bytes outside ASCII. The data stay ASCII.
 - **Word of `IDENTIFIERLEN`:** its first part is the program text: 62 or 128 bytes of the encoding of its file; 30 or 31 characters, but bytes in a UTF-8 source. The rest stays among the tokens with the tag `CUT_OFF`, as what the continuation of a line skips, so that a node still has the word as it is written (`whole_word_of` of cobaltite-semantics).
 
 ## Steps
@@ -39,8 +38,7 @@ What these directives do to a run, where their pages or the manuals they refer t
 
 1. `FP-ROUNDING`: whether a receiver is rounded is chosen by the table in the evidence, before the point `UAR001` is asked for floating-point items. A floating-point receiver is then looked at before the run, see [Stores into COMP-1 and COMP-2](#stores-into-comp-1-and-comp-2).
 2. `DE-EDIT"1"`: the bytes of the sending item are looked at when the `MOVE` runs. All digits: they are the number, an unsigned integer, which is moved to any numeric or edited receiver by the normal rules (HRLHLHPDFA02, VC 11.0 ja). Anything else: `UDI033`. A picture which always has a character that is no digit is refused before the run. A receiver that is not numeric or numeric edited gets the characters.
-3. `NATIVE"EBCDIC"`: the order is used where a program has no `PROGRAM COLLATING SEQUENCE`, and for the keys of `SORT` and `MERGE` without `COLLATING SEQUENCE`. `ALPHABET ... IS NATIVE` is this order too, and so are conditions with `THRU`, `SEARCH ALL`, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, `ORD` and `CHAR`. `HIGH-VALUE` is above and `LOW-VALUE` below every character in a comparison.
-4. `IDENTIFIERLEN`: the words are cut in the source after `COPY` and `REPLACE`, which compare whole words. So everything after that has one name: two definitions which are the same follow the rules for a name defined twice, and program names, names of files and tags are the cut ones. Each word which is cut has a warning with both. Not cut: literals, numbers, `PICTURE` strings, comment entries and the text of `NOTE`, the names of `COPY` which is not carried out, and in `EXEC SQL` all but host variables and the paragraphs of `WHENEVER`.
+3. `IDENTIFIERLEN`: the words are cut in the source after `COPY` and `REPLACE`, which compare whole words. So everything after that has one name: two definitions which are the same follow the rules for a name defined twice, and program names, names of files and tags are the cut ones. Each word which is cut has a warning with both. Not cut: literals, numbers, `PICTURE` strings, comment entries and the text of `NOTE`, the names of `COPY` which is not carried out, and in `EXEC SQL` all but host variables and the paragraphs of `WHENEVER`.
 
 ### Stores into COMP-1 and COMP-2
 
@@ -64,8 +62,6 @@ The digits of a value are the most its pictures allow. Rules 2 and 3 are for the
 - **`RETURN` computes as `READ` does:** the program of figure 152 (SC28-6483-2 pp. 375-376) uses the record right after it.
 - **An example of a page runs.** So `UAR001` is not asked for every floating-point receiver, only where the two ways to store can be told apart.
 - **Fewer decimals are not enough for rule 3.** 1.10 stored in a `COMP-1` is 1.10000002384 or 1.09999990463, and a `PIC 9V9` gets 1.1 or 1.0. Only without decimals is every value safe: a value which is no integer is at least one unit of its last decimal away from one, and the error is smaller; an integer is held exactly.
-- **Characters outside ASCII have no place in the order**, as no page tells it, nor have `[`, `]` and `^`. An equality is decided without the order, so only a comparison or a key where such a byte decides is refused.
-- **Keys of indexed files stay in the order of ASCII** (HRCDRHCDIR4I, VC 11.0 ja).
 - **The words are cut, not the lookups:** COBCH1006 has the word treated "as a name consisting of the first nn characters", without an exception for a kind of name. So no place which compares names can be forgotten.
 - **An item in `CALL` is refused by its length**, not by what it has when the program runs: nothing runs before a refusal, and such a program is rare.
 
@@ -81,16 +77,14 @@ The digits of a value are the most its pictures allow. Rules 2 and 3 are for the
 | a length with `ODOOSVS` whose counter is *unknown*, or whose number is below the minimum | at its use | `UDI014` |
 | a length with `ODOOSVS` for a number above the maximum (SC28-6483-2 p. 172) | at its use | none |
 | with `ODOOSVS`: `SORT` with `USING` or `GIVING` and `RETURN INTO` for a record with `DEPENDING ON` (pp. 374, 376), an object which is not in the fixed part of every level 01 of its file (p. 172), `INITIALIZE` of an item with `DEPENDING ON` in it (HRLHLHPDF90B, VC 11.0 ja) | before the run | none: the page forbids it |
-| a character without a place which decides an order with `NATIVE"EBCDIC"`; `CHAR` of a place whose character is not in ASCII | at the comparison, the sort or the function | a new point |
-| `MOVE` of `HIGH-VALUES` with `NATIVE"EBCDIC"` | before the run | the same point |
 | `CALL`, `CANCEL` or `SET ... TO ENTRY` with the whole name of a program whose word `IDENTIFIERLEN` cuts, or with an item long enough for it, also where that program is in another source (`check_classes`) | before the run | `UDI080` |
 | two `EXTERNAL` records of one program which `IDENTIFIERLEN` makes the same (HRLHLHPDF409) | before the run | none: the page forbids it |
 | a word whose last byte that counts is within a character, or of which only digits and hyphens are left | before the run | none |
 
 ## Known limits
 
-- Not done yet: `ODOOSVS`, `NATIVE"EBCDIC"` alone and names longer than `IDENTIFIERLEN` are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
+- Not done yet: `ODOOSVS` and names longer than `IDENTIFIERLEN` are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
 - `MOVE` to and from a floating-point item is not covered by `UAR001`: it stores the nearest number, and gives a fixed-point receiver the cut digits of the exact binary value ([mf-move-floating.md](mf-move-floating.md)). So 8.7 moved to a `COMP-1` and on to a `PIC 9V9` is 8.6.
-- Of this only `IDENTIFIERLEN` is done: `ODOOSVS`, `DE-EDIT"1"`, `NATIVE"EBCDIC"` alone and, by `UAR001`, floating-point items are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
+- Of this only `IDENTIFIERLEN` is done: `ODOOSVS`, `DE-EDIT"1"` and, by `UAR001`, floating-point items are refused as a whole before the run. The rows with the state `defect` are what the pages settle.
 - A paragraph name of digits alone which is longer than `IDENTIFIERLEN` is not cut, as it cannot be told from a number where the words are read.
 - Versions before 2.1 have no `IDENTIFIERLEN`: a name longer than 128 bytes is refused there.

@@ -14,7 +14,7 @@
 
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
-**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。[`INDD` と `OUTDD`](#メインフレーム方言) のファイルの `UDI030`、`UDI078`、`UDI079` も受け入れることができ、このうち後の 2 つはプログラムの実行中に初めて出ます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、結果を述べたページがないか（[メインフレーム方言](#メインフレーム方言)）、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
+**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。[`INDD` と `OUTDD`](#メインフレーム方言) のファイルの `UDI030`、`UDI078`、`UDI079` も受け入れることができ、このうち後の 2 つはプログラムの実行中に初めて出ます。同じく実行中に出る [`UDI084`](#nativeebcdic-での文字の順序) も受け入れることができます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、結果を述べたページがないか（[メインフレーム方言](#メインフレーム方言)）、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
 
 ## メッセージから対処へ
 
@@ -61,6 +61,9 @@
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | `SYNC` のある項目が 3 バイトなど別の大きさである | 項目を 2、4、8 バイトにするか、`SYNC` を外す。`NOMFSYNC` はすべての項目に同じ効果がある |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | `ACUSYNC` では、8 バイトを超える項目の境界も、`MFSYNC` の値がより小さいときの境界も、その境界の上にない項目を再定義するときの場所も、述べるページがない | [`MFSYNC"8"` を書くか、埋め草を項目として書く](#acusync-での-sync) |
 | `not supported: … as a number here, as … (UDI083 …` | `b""` リテラルは既定では数で、何桁あるかを述べるページがない | [`BINLIT"BOOLEAN"` を書くか、先に数字項目に転記する](#2-進リテラルと-binlit) |
+| `not supported: the order of … and … with NATIVE"EBCDIC", as no page gives … one place … (UDI084 …` | EBCDIC の順序に位置のない文字（`[` や漢字など）が比較や整列の結果を決める | [`UDI084` を受け入れるか、ASCII の順序にする](#nativeebcdic-での文字の順序) |
+| `not supported: the order of characters of …, which is …, with NATIVE"EBCDIC": only STANDARD-1, STANDARD-2 and ASCII are done with it so far; …` | `NATIVE"EBCDIC"` とともに、符号系が文字の順序を決めるか、`CODE-SET` で使われる | [メッセージのとおりに直す](#nativeebcdic-での文字の順序) |
+| `not supported: the … with NATIVE"EBCDIC", as its … goes by the native order …` | クラスに `THRU` か番号がある、または記号文字に `IN` がない | [文字を並べて書くか、ASCII での番号を書く](#nativeebcdic-での文字の順序) |
 | `the special register CURRENT-DATE is "valid only as the sending area of a MOVE statement" …` | レジスタが `MOVE` の送り出し側ではない | [項目に転記し、その項目を使う](#特殊レジスタ-current-date) |
 | `not supported: the special register CURRENT-DATE with the directive CURRENT-DATE"MMDDYYYY" … (UDI082 …` | Server Express 2.0 と 2.2 の年は 4 桁で、その 8 文字を述べるページがない | [`FUNCTION CURRENT-DATE` を使う](#特殊レジスタ-current-date) |
 | `not supported: CALL of …, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to … (UDI080 …` | `PROGRAM-ID` の語が有効な長さより長く、切り詰められる。定数や項目の内容は切り詰められない | [切り詰めた名前でプログラムを呼ぶ](#identifierlen-より長い名前) |
@@ -842,6 +845,109 @@ cobaltite run --dialect MF BITS.cbl
 ```
 
 - **数が必要なら、** リテラルを先に数字項目に転記し、その項目を使います。
+
+## NATIVE"EBCDIC" での文字の順序
+
+**`CHARSET"EBCDIC"` のない `NATIVE"EBCDIC"` は、ASCII のデータを EBCDIC の順序で比較し、整列します。小文字、大文字、数字の順です**（HRCDRHCDIR4I、HRLHLHACHA01）。以前のバージョンの Cobaltite は、これを使うプログラムをすべて拒否していました。データは ASCII のままで、索引ファイルのキーも ASCII の順序のままです。次のプログラムは 4 つの名前を整列します。
+
+```cobol
+      $SET NATIVE"EBCDIC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           ALPHABET ASCII-ORDER IS STANDARD-1.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT W ASSIGN TO "W".
+       DATA DIVISION.
+       FILE SECTION.
+       SD W.
+       01 NAME PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 DONE PIC X VALUE "N".
+       PROCEDURE DIVISION.
+           SORT W ON ASCENDING KEY NAME
+               INPUT PROCEDURE FILL
+               OUTPUT PROCEDURE SHOW
+           STOP RUN.
+       FILL.
+           MOVE "4711-A" TO NAME RELEASE NAME
+           MOVE "SUZUKI" TO NAME RELEASE NAME
+           MOVE "suzuki" TO NAME RELEASE NAME
+           MOVE "山田" TO NAME RELEASE NAME.
+       SHOW.
+           PERFORM UNTIL DONE = "Y"
+               RETURN W AT END MOVE "Y" TO DONE
+                   NOT AT END DISPLAY NAME
+               END-RETURN
+           END-PERFORM.
+```
+
+```
+cobaltite run --dialect MF NAMES.cbl
+```
+
+**`SORT` で止まります。** `X"7F"` より上のバイト（漢字のバイトなど）がこの順序のどこにあるかを述べるページがないためです。`[`、`]`、`^` も同じで、`|` には位置が 3 つあります。止まるのは、そのようなバイトが順序を決めるときだけです。`<` と `>`、`THRU`、`SEARCH ALL`、`SORT` と `MERGE`、関数 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、`ORD`、`CHAR` が該当します。`=` で止まることはありません。
+
+対処は 2 つあり、**結果が異なります**。
+
+- **この点を受け入れる。** 位置のないバイトは、コード ページ 37 での位置に置かれます。ただし `X"B0"`、`X"B1"`、`X"C9"` は、そこでの位置がほかの文字のものなので別です。ほかの文字は EBCDIC の順序のままです。これが Micro Focus の順序だと述べるページはないので、警告が出ます。
+
+```
+cobaltite run --dialect MF --unspecified UDI084=unguaranteed NAMES.cbl
+```
+
+```
+山田
+suzuki
+SUZUKI
+4711-A
+```
+
+- **ASCII の順序にする。** `KEY NAME` の後に `COLLATING SEQUENCE IS ASCII-ORDER` を書きます。これはメインフレームの順序ではありません。数字が大文字の前に、大文字が小文字の前に来ます。
+
+```
+4711-A
+SUZUKI
+suzuki
+山田
+```
+
+  プログラム全体に使うには、`SPECIAL-NAMES` の前に `OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS ASCII-ORDER.` を書いてください。
+
+**範囲がいくつかあるときは、確実なものを先に書いてください。** レベル 88 の範囲と `EVALUATE` の `WHEN` は、書かれた順に調べます。次のプログラムは、`"2"` が `"["` と `"5"` の間にあるかもしれないので止まります。
+
+```cobol
+      $SET NATIVE"EBCDIC"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RANGES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X VALUE "2".
+          88 WANTED VALUE "[" THRU "5" "1" THRU "3".
+       PROCEDURE DIVISION.
+           IF WANTED DISPLAY "WANTED" ELSE DISPLAY "OTHER".
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF RANGES.cbl
+```
+
+`VALUE "1" THRU "3" "[" THRU "5"` と書くと `WANTED` を表示します。
+
+**次のものは `NATIVE"EBCDIC"` ではまだ使えません。** 文がそれを使うプログラムは、実行の前に拒否されます。
+
+| 拒否されるもの | 代わりに書くもの |
+| --- | --- |
+| `CLASS DIGITS IS "0" THRU "9"` と、番号のあるクラス | すべての文字：`CLASS DIGITS IS "0123456789"` |
+| `ALPHABET HOST IS EBCDIC` または `ALPHABET HOST IS NATIVE` を使う `COLLATING SEQUENCE` や `PROGRAM COLLATING SEQUENCE` | 何も書かない：句がなければこの順序なので、句を除く |
+| 同じものを、別の `PROGRAM COLLATING SEQUENCE` を持つプログラムの `SORT` や `MERGE` で使う | `NATIVE"EBCDIC"` があり `PROGRAM COLLATING SEQUENCE` のない別のプログラムに `SORT` を置き、それを呼ぶ |
+| 同じものを、`ALPHABET OWN IS "Z" "A"` のようなリテラルの符号系で使う | `NATIVE"EBCDIC"` のないプログラム。符号系に書かれていない文字が ASCII の順序で後に続いてよい場合に限る |
+| `SYMBOLIC CHARACTERS BIG-A IS 194` | ASCII での番号：`SYMBOLIC CHARACTERS BIG-A IS 66 IN ASCII-ORDER` |
+| `ALPHABET HOST IS NATIVE` を使う `CODE-SET IS HOST` | 何も書かない：何も変換しないので、句を除く |
 
 ## 特殊レジスタ CURRENT-DATE
 

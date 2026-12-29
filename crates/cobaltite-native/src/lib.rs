@@ -45,8 +45,8 @@ use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::record_locks::{self, ReadLock};
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
-    class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, zoned_overlap_refused, zoned_source_after_move, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
-    Forty, Kind, Source,
+    class_test, compare_floating, compare_for, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, zoned_overlap_refused, zoned_source_after_move, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
+    Forty, Half, Kind, Source,
 };
 
 pub use calls::CallMeta;
@@ -1163,12 +1163,26 @@ pub unsafe extern "C" fn cbl_order_floating(ctx: *mut Ctx, a: u32, b: u32, liter
 
 // -- characters ---------------------------------------------------------------
 
-/// How two sources compare as characters, in the order of the program: -1, 0 or 1.
+/// How two sources compare as characters, in the order of the program: -1, 0 or 1. `relation` is the code of the relation, see
+/// `relation_holds` in cobaltite-runtime: the order of NATIVE"EBCDIC" is asked for only where it needs one.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u32, ap: *const u8, al: u64, bt: u32, bi: u32, bp: *const u8, bl: u64, name: u32) -> i32 {
+pub unsafe extern "C" fn cbl_compare(
+    ctx: *mut Ctx,
+    program: u32,
+    at: u32,
+    ai: u32,
+    ap: *const u8,
+    al: u64,
+    bt: u32,
+    bi: u32,
+    bp: *const u8,
+    bl: u64,
+    name: u32,
+    relation: u32,
+) -> i32 {
     let ctx = &mut *ctx;
     let (a, b) = (ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)));
-    let result = compare(a, b, ctx.meta.programs[program as usize].collation.as_ref());
+    let result = compare_for(a, b, ctx.meta.programs[program as usize].collation.as_ref(), |o| cobaltite_runtime::relation_holds(relation, o));
     match result {
         Ok(o) => ordering(o),
         // One of the two at most is a number: `name` is that of it.
@@ -1203,6 +1217,63 @@ pub unsafe extern "C" fn cbl_compare_mixed(
     match result {
         Ok(o) => ordering(o),
         Err(fault) => ctx.fault(fault),
+    }
+}
+
+/// [MF] Whether the subject of a THRU can be in it with the order of NATIVE"EBCDIC" (`may_be_between` in cobaltite-runtime). `low` and `high`
+/// are its two halves, each as the operands of [`cbl_compare`] with the name of the number, which one of the two at most is, and the DBCS
+/// space of [`cbl_compare_mixed`], 0 without DBSPACE"MIXED". With `has_high` 0 those of `high` are not read.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_may_be_between(
+    ctx: *mut Ctx,
+    program: u32,
+    low_at: u32,
+    low_ai: u32,
+    low_ap: *const u8,
+    low_al: u64,
+    low_bt: u32,
+    low_bi: u32,
+    low_bp: *const u8,
+    low_bl: u64,
+    low_name: u32,
+    low_space: u32,
+    has_high: u32,
+    high_at: u32,
+    high_ai: u32,
+    high_ap: *const u8,
+    high_al: u64,
+    high_bt: u32,
+    high_bi: u32,
+    high_bp: *const u8,
+    high_bl: u64,
+    high_name: u32,
+    high_space: u32,
+) -> bool {
+    let ctx = &mut *ctx;
+    let space = |space: u32| (space != 0).then(|| (space as u16).to_be_bytes());
+    let low = Half {
+        subject: ctx.source(low_at, low_ai, bytes(low_ap, low_al)),
+        bound: ctx.source(low_bt, low_bi, bytes(low_bp, low_bl)),
+        space: space(low_space),
+    };
+    let high = (has_high != 0).then(|| Half {
+        subject: ctx.source(high_at, high_ai, bytes(high_ap, high_al)),
+        bound: ctx.source(high_bt, high_bi, bytes(high_bp, high_bl)),
+        space: space(high_space),
+    });
+    let (fault, is_high) = match cobaltite_runtime::may_be_between(low, high, ctx.meta.programs[program as usize].collation.as_ref()) {
+        Ok(may) => return may,
+        Err(why) => why,
+    };
+    let is_number = |s: Source<'_>| matches!(s, Source::Item(Kind::Number(_), _));
+    let (half, a, b, name) = match high.filter(|_| is_high) {
+        Some(high) => (high, (high_ap, high_al), (high_bp, high_bl), high_name),
+        None => (low, (low_ap, low_al), (low_bp, low_bl), low_name),
+    };
+    match fault {
+        Fault::NotNumeric if is_number(half.subject) => cbl_not_a_number(ctx, a.0, a.1, name),
+        Fault::NotNumeric if is_number(half.bound) => cbl_not_a_number(ctx, b.0, b.1, name),
+        fault => ctx.fault(fault),
     }
 }
 

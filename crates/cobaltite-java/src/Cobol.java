@@ -1161,15 +1161,20 @@ final class Cobol {
      * space the DBCS space of the system. Where the rules of the page make them equal and compare does not, they
      * are equal if the page defines the comparison; otherwise the order of compare counts where the relation, by the
      * codes of relation_holds of cobaltite-runtime, holds of it as of equal ones, and else it throws undefined, the text
-     * of the refusal.
+     * of the refusal. An order which NATIVE"EBCDIC" leaves open is asked for as by Order.inOrder, but not where they are
+     * equal by the page.
      */
     static int compareMixed(String a, String b, Order order, String space, String undefined, int relation) {
         int compared = compare(a == null ? "" : a, b == null ? "" : b, order);
-        if (compared == 0 || !mixedEqual(a, b, order, space)) {
-            return compared;
-        }
-        if (undefined == null) {
+        boolean isOther = compared == 0 || !mixedEqual(a, b, order, space);
+        if (!isOther && undefined == null) {
             return 0;
+        }
+        if (order != null && holds(relation, -1) != holds(relation, 1)) {
+            order.inOrder(a == null ? "" : a, b == null ? "" : b);
+        }
+        if (isOther) {
+            return compared;
         }
         if (holds(relation, compared) == holds(relation, 0)) {
             return compared;
@@ -1230,10 +1235,22 @@ final class Cobol {
     static final class Order {
         /** The position of each character, from 0, and the first character at each position. */
         private final String positions, characters;
+        /** [MF] Only of NATIVE"EBCDIC", else null: the lowest and the highest place which the pages leave open for each character. */
+        private final String lowest, highest;
+        /** What is decided at UDI084, where such a place is needed: code, "accept" or "refuse", and the text. */
+        private final String[] point;
 
         Order(String positions, String characters) {
+            this(positions, characters, null, null, null);
+        }
+
+        /** [MF] The order of NATIVE"EBCDIC", as Collation::native_ebcdic of cobaltite-runtime has it. */
+        Order(String positions, String characters, String lowest, String highest, String[] point) {
             this.positions = positions;
             this.characters = characters;
+            this.lowest = lowest;
+            this.highest = highest;
+            this.point = point;
         }
 
         int position(char c) {
@@ -1243,6 +1260,123 @@ final class Cobol {
         /** The order of two texts, as if the shorter one had spaces after it. */
         int compare(String a, String b) {
             return Cobol.compare(a, b, this);
+        }
+
+        boolean isNative() {
+            return point != null;
+        }
+
+        /** The lowest and the highest place which a character can have. One which is no byte has its own code, behind all others. */
+        private int[] range(char c) {
+            return lowest == null || c >= lowest.length() ? new int[] {position(c), position(c)} : new int[] {lowest.charAt(c), highest.charAt(c)};
+        }
+
+        private boolean hasPlace(char c) {
+            int[] range = range(c);
+            return range[0] == range[1];
+        }
+
+        /** Whether a is before b wherever the pages let them be. */
+        private boolean isBefore(char a, char b) {
+            return range(a)[1] < range(b)[0];
+        }
+
+        /**
+         * The first characters with different places in two texts, if the pages leave open which of the two is first (NATIVE"EBCDIC"); else
+         * null.
+         */
+        char[] undecided(String a, String b) {
+            for (int i = 0; isNative() && i < Math.max(a.length(), b.length()); i++) {
+                char x = i < a.length() ? a.charAt(i) : ' ', y = i < b.length() ? b.charAt(i) : ' ';
+                if (position(x) != position(y)) {
+                    return isBefore(x, y) || isBefore(y, x) ? null : new char[] {x, y};
+                }
+            }
+            return null;
+        }
+
+        private static final String WAY_OUT = "; an alphabet which is STANDARD-1 as COLLATING SEQUENCE gives the order of ASCII instead";
+
+        /** UDI084 is reached: it is noted, or the program ends with this text. */
+        private void ask(String text) {
+            if (point[1].equals("refuse")) {
+                throw new IllegalStateException(text + " (" + point[2] + ")");
+            }
+            noted(point[2]);
+        }
+
+        /** The order of two characters is needed which is not decided. The text names first the one without a place, or else the smaller. */
+        void ask(char[] pair, boolean isRelation) {
+            char a = pair[0], b = pair[1];
+            boolean isTurned = hasPlace(a) == hasPlace(b) ? a > b : hasPlace(a);
+            String first = byteText(isTurned ? b : a), other = byteText(isTurned ? a : b);
+            ask("not supported: the order of " + first + " and " + other + " with NATIVE\"EBCDIC\", as no page gives " + first + " one place (HRLHLHACHA01)"
+                + WAY_OUT + (isRelation ? "; of several values or THRU with one result, write first the one which is certain" : ""));
+        }
+
+        private static String byteText(char c) {
+            return String.format("X\"%02X\"", (int) c);
+        }
+
+        /** The order of two texts for a relation which needs to know which is first: UDI084 is asked if that is not decided. */
+        int inOrder(String a, String b) {
+            char[] pair = undecided(a, b);
+            if (pair != null) {
+                ask(pair, true);
+            }
+            return compare(a, b);
+        }
+
+        /** ORD: the place of a character, from 1. */
+        int ord(char c) {
+            if (!hasPlace(c)) {
+                ask("not supported: FUNCTION ORD of " + byteText(c) + " with NATIVE\"EBCDIC\", as no page gives it one place (HRLHLHACHA01)" + WAY_OUT);
+            }
+            return position(c) + 1;
+        }
+
+        /** CHAR: the character at this place, from 1. */
+        private char characterAt(int place) {
+            char c = characters.charAt(place - 1);
+            if (!hasPlace(c)) {
+                ask("not supported: FUNCTION CHAR of " + place + " with NATIVE\"EBCDIC\", as no page tells which byte has this place (HRLHLHACHA01)" + WAY_OUT);
+            }
+            return c;
+        }
+
+        /**
+         * Whether the subject of a THRU can be at its lower end or behind it, by any place which the pages leave open: as may_be_between of
+         * cobaltite-runtime. It never asks UDI084. space is the DBCS space with DBSPACE"MIXED", and null is SPACE then; else it is null.
+         */
+        boolean mayBeBetween(String subject, String low, String space) {
+            return open(subject, low, space) != null || known(subject, low, space) >= 0;
+        }
+
+        /** The same for both ends. */
+        boolean mayBeBetween(String subject, String low, String space, String again, String high, String highSpace) {
+            if (!mayBeBetween(subject, low, space)) {
+                return false;
+            }
+            char[] below = open(subject, low, space), above = open(again, high, highSpace);
+            if (above == null && known(again, high, highSpace) > 0) {
+                return false;
+            }
+            if (below == null || above == null) {
+                return true;
+            }
+            // To be within, the lower end has to be before the subject and that before the higher end.
+            boolean areTurned = below[1] == above[1] || isBefore(above[1], below[1]);
+            boolean isSame = below[0] == above[0] || isBefore(below[0], above[0]);
+            return !(areTurned && isSame);
+        }
+
+        /** Half of a THRU: the pair which is not decided. Two which DBSPACE"MIXED" makes equal are left to their comparison. */
+        private char[] open(String a, String b, String space) {
+            return space != null && mixedEqual(a, b, this, space) ? null : undecided(a == null ? "" : a, b == null ? "" : b);
+        }
+
+        private int known(String a, String b, String space) {
+            return space != null && mixedEqual(a, b, this, space) ? 0 : compare(a == null ? "" : a, b == null ? "" : b);
         }
     }
 
@@ -1997,6 +2131,13 @@ final class Cobol {
             int compared = compare(all[i], all[best], order);
             best = maximum ? (compared > 0 ? i : best) : (compared < 0 ? i : best);
         }
+        // [MF] With NATIVE"EBCDIC" the result is certain if it is by every place which the pages leave open.
+        for (int i = 0; order != null && i < all.length; i++) {
+            char[] pair = i == best ? null : order.undecided(all[i], all[best]);
+            if (pair != null) {
+                order.ask(pair, false);
+            }
+        }
         return best + 1;
     }
 
@@ -2017,7 +2158,7 @@ final class Cobol {
 
     /** The same in an order of characters: the first one at this position. */
     static String character(Order order, BigDecimal n) {
-        return String.valueOf(order.characters.charAt(place(n, Math.min(256, order.characters.length())) - 1));
+        return String.valueOf(order.characterAt(place(n, Math.min(256, order.characters.length()))));
     }
 
     /** An argument of CHAR, which is a place from 1 to the last one. */

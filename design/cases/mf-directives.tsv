@@ -26,7 +26,7 @@ MDR-024	DEFAULTBYTE"254" fills an item without VALUE	status 0, shown: 254	HRCDRH
 MDR-025	DEFAULTBYTE after CHARSET"EBCDIC" holds	status 0, shown: 065, Java: not yet, data in EBCDIC	HRCDRHCDIR2L (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-026	CHARSET"EBCDIC" sets DEFAULTBYTE to 0 at once	status 0, shown: 000, Java: not yet, data in EBCDIC	HRCDRHCDIR2L (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-027	CHARSET"ASCII" sets DEFAULTBYTE to 32 at once	status 0, shown: 032	HRCDRHCDIR2L (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
-MDR-028	NATIVE"EBCDIC": digits after letters	status 0, shown: 1 HIGH	HRCDRHCDIR4I (VC 11.0 ja)	no	no	no		defect
+MDR-028	NATIVE"EBCDIC": digits after letters	status 0, shown: 1 HIGH	HRCDRHCDIR4I (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-029	NATIVE"ASCII": letters after digits	status 0, shown: A HIGH	HRCDRHCDIR4I (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-030	CHARSET"EBCDIC" sets NATIVE"EBCDIC" at the end	status 0, shown: 1 HIGH, Java: not yet, data in EBCDIC	HRCDRHCDIR1T (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
 MDR-031	SIGN"ASCII": the sign in the digit	status 0, shown: >1r<	HRCDRHCDIR61 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/directive_cases.rs::directive_cases	ok
