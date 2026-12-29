@@ -760,6 +760,7 @@ impl Translator<'_> {
         // code: it reads the description of the input before its first statement, as main does (T0461).
         if self.world.parents[self.id].is_none() {
             out.push("        Cobol.describe();".into());
+            out.extend(Self::rules_without_main(self.world, self.id));
             // [MF] The file handler configuration file too, unless another program called this one.
             if self.has_files() {
                 out.extend(crate::files::reads_handler_file(self.world, self.id, false).map(|l| format!("        {l}")));
@@ -1280,7 +1281,7 @@ impl Translator<'_> {
         if rule == cobaltite_runtime::InvalidZoned::Error163 {
             out.push("        Cobol.stopsWith163 = true;".into());
         }
-        out.extend(Self::micro_focus_numbers(self.ir));
+        out.extend(Self::rules_of_numbers(self.world, self.id));
         if self.ir.rules.rounds_moved_floats {
             out.push("        Cobol.nearestFloats = true;".into());
         }

@@ -338,6 +338,12 @@ not supported: moving zero with the sign of a negative number to or from a numer
 | 把 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 或 `BINARY-DOUBLE` `MOVE` 到字符项或组项 | 最后 2、4、9 或 18 位，不带符号：`BINARY-LONG` 的 -12 得到 `000000012`，2147483647 得到 `147483647`。到组项时是它的字节 | 在运行之前拒绝，因为接收项必须是数字项或数字编辑项（HRLHLHPDFA02） | 先 `MOVE` 到编辑项，见下文 |
 | 从 4.0 起，把 `PIC X(8)` 的 `COMP-X` 或 `COMP-5` `MOVE` 到字符项，或与字符比较 | 按 18 位运行，更早的版本 `MOVE` 时是 20 位 | 在运行之前拒绝：18 位还是 19 位（[UAR021](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 18 位 | 先 `MOVE` 到 20 位的 `DISPLAY` 项 |
 | 位数为偶数的 `COMP-3`，第一个半字节不为零，例如 `PIC 9(4)` 中的 `X"12345F"` | `run` 得到 12345，Java 停止 | 程序在读取该数字处停止（[UAR020](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 2345 | 改正数据，或把该项多描述一位 |
+| IBM 和 ISO 1985 中的同一情况；RM/COBOL 还包括位数为奇数的 `COMP-6` | `run` 得到 12345，Java 停止；`COMP-6` 不加提示地给出各位数字 | 程序在读取该数字处停止，IBM 和 ISO 1985 在做 `NUMERIC` 测试处也停止（[UAR027](../unspecified-behaviour.md#已登记的点)）；使用 `unguaranteed` 时为 2345 | 改正数据，或把该项多描述一位，[见下文](#不为零的未使用半字节) |
+| GnuCOBOL 中的同一情况，见下面的例子 | `run` 得到 12345，并在 `ADD` 中把该半字节置零；Java 停止 | 2345，与 cobc 3.2 相同。超出图片的 `ADD` 和 `SUBTRACT` 把进位的数字留在该半字节中，`MOVE` 到更长的 `COMP-3` 时会带上它 | 和可能过大时：使用 `ON SIZE ERROR`，或把该项多描述一位 |
+| 同上，GnuCOBOL 中比较两个压缩项 | `run` 按 12345 比较，`COMP-6` 则按图片的各位比较；Java 停止 | 按 2345 比较，与 cobc 3.2 相同。带小数、带 `P`、超过 18 位，或两个位数相同且为奇数的 `COMP-6` 项，程序在比较处停止，因为 cobc 3.2 在这些情况下做法不同 | 与 `DISPLAY` 项比较，[见下文](#使用-gnucobol-时) |
+| 同上，GnuCOBOL 中作 `SORT` 或 `MERGE` 的键 | `COMP-3` 计入该半字节，但超出图片的 `ADD` 之后不计入，`COMP-6` 也不计入；其中是 `A` 到 `F` 时程序停止 | 它作为键的多一位数字计入，`A` 到 `F` 为 10 到 15，与 cobc 3.2 相同：9999 加 1 排在 9999 之后 | 需要其他顺序时，用多一位的键，或 `DISPLAY` 项 |
+| 同上，GnuCOBOL 的 `PICTURE` 以 `P` 结尾，如 `9(4)P`，用于单个数的 `ADD` 或 `SUBTRACT`，和超出 `PICTURE` 且写有 `ON SIZE ERROR` 时也一样 | `run` 计入该半字节、把它置零，或判为溢出错误 | 运行在该语句处停止：`not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`，因为 cobc 3.2 的做法随加数而不同 | 改正数据，使用 `COMPUTE`，或描述该项时不用 `P` |
+| Micro Focus 的 `COMP-6`，位数为奇数，且该半字节不为零 | 不加提示地给出各位数字 | 程序在读取该数字或对其做 `NUMERIC` 测试处停止（[UAR020](../unspecified-behaviour.md#已登记的点)） | 改正数据，[见下文](#不为零的未使用半字节) |
 | 在 `UAR001=unguaranteed` 下用 `COMP-1` 或 `COMP-2` 项作指数，如 `4 ** F` | 指数去掉了小数点：1.5 当作 15 | 运行之前拒绝，因为该项的内容可能不是整数（[UAR004](../unspecified-behaviour.md#已登记的点)）；没有任何级别接受它 | 内容是整数时，先 `MOVE` 到 `PIC 9(4)` 这样的项，再用它作指数：内容为 2 时，`4 ** E` 是 16 |
 
 **第一个接收项必须足够大，否则数位或符号会丢失，而且没有任何提示：**
@@ -366,3 +372,93 @@ not supported: moving zero with the sign of a negative number to or from a numer
            DISPLAY TEXT-X
            GOBACK.
 ```
+
+## 不为零的未使用半字节
+
+**位数为偶数的 `COMP-3` 项，最前面有一个不属于任何一位数字的半字节；位数为奇数的 `COMP-6` 项也有。** 它不为零时，IBM、Micro Focus、RM/COBOL 和 ISO 1985 都没有页面说明该项是哪个数字。程序在读取该数字处停止：`MOVE` 该项、算术运算、比较、`SORT` 的键。`MOVE` 它所在的组或整个记录时继续运行。
+
+下面的程序按 IBM 的规则停止：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC.
+          05 AMOUNT PIC 9(4) COMP-3.
+       01 SHOWN PIC 9(5).
+       PROCEDURE DIVISION.
+           MOVE X"12345F" TO REC
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+消息是：
+
+```text
+not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is 1 and not zero (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464; RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage and COMPUTATIONAL-6 Usage; ANSI X3.23-1985, VI-47)
+```
+
+- **该数字属于这个数：** 把该项多描述一位，存储保持不变。下面的程序显示 `12345`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC.
+          05 AMOUNT PIC 9(5) COMP-3.
+       01 SHOWN PIC 9(5).
+       PROCEDURE DIVISION.
+           MOVE X"12345F" TO REC
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+- **该数字是无用的内容：** 改正数据，或用 `--unspecified UAR027=unguaranteed` 只取图片的各位。第一个程序这时显示 `02345`，并给出警告。
+- **Micro Focus：** 相同，只是用 `UAR020` 代替 `UAR027`。位数为奇数的 `COMP-6` 也会停止，例如 `PIC 9(3) COMP-6` 中的 `X"1234"`，在读取它和对它做 `NUMERIC` 测试的地方都是如此。
+
+### 使用 GnuCOBOL 时
+
+**超出图片的和留在该半字节中：** 该项显示 0000，而更长的项得到 10000（NUM-620）。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(4) COMP-3 VALUE 9999.
+       01 P PIC 9(5) COMP-3.
+       PROCEDURE DIVISION.
+           ADD 1 TO N
+           MOVE N TO P
+           DISPLAY N "/" P
+           GOBACK.
+```
+
+**比较两个不带小数、不超过 18 位的压缩项时忽略该半字节**，因此计数器可以超出图片后再比较（NUM-650、NUM-653 到 NUM-655、NUM-674）。
+
+其中一个在该处有数字，并且符合下列任一条件时，程序停止（NUM-651、NUM-652、NUM-670 到 NUM-673、NUM-675、NUM-676）：
+
+- 其中一个的 `PICTURE` 带小数或 `P`，例如 `N` 与 `PIC 9(5)V99 COMP-3`；
+- 其中一个超过 18 位；
+- 两者都是 `COMP-6`，位数相同且为奇数；
+- 压缩项与某个压缩项的 `FUNCTION ABS`、`MAX`、`MIN`、`MEAN` 或 `MEDIAN` 比较。如果表的各项有这样的半字节，而且使用下标 `ALL`，如 `FUNCTION MAX(T(ALL))`，则无论内容如何都在运行之前拒绝（NUM-678）：请先把结果 `MOVE` 到 `DISPLAY` 项。
+
+消息是：
+
+```text
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6), of which one has a digit in its unused half byte: whether cobc 3.2 counts it depends on the descriptions of both
+```
+
+请先把其中一个 `MOVE` 到 `DISPLAY` 项，再与它比较：cobc 3.2 这时忽略该半字节（NUM-656、NUM-677）。`P * 1` 这样的表达式没有用，因为 cobc 3.2 把它当作 `P`。
+
+**`PICTURE` 以 `P` 结尾时**，例如 `PIC 9(4)P COMP-3`，单个数的 `ADD` 或 `SUBTRACT` 会停止（NUM-645 到 NUM-649）：
+
+```text
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose unused half byte has or gets a digit: cobc 3.2 counts it for some amounts and not for others
+```
+
+请使用 `COMPUTE`，或描述该项时不用 `P`。

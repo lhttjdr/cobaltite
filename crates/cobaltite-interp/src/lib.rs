@@ -296,8 +296,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_commas(programs.iter().map(|p| p.comma_is_point).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
-    // [MF] The sign of a number which is cut to zero, COMP-3 with an unused half byte which is not zero, and the digits of characters.
+    // [MF] The sign of a number which is cut to zero, and the digits of characters.
     cobaltite_runtime::set_micro_focus_numbers(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
+    // A packed item with an unused half byte which is not zero.
+    cobaltite_runtime::set_unused_half(programs.first().map_or(cobaltite_runtime::UnusedHalf::NotTold, |p| p.unused_half));
     cobaltite_runtime::set_cuts_digits(programs.first().is_none_or(|p| p.rules.cuts_digits()));
     cobaltite_runtime::set_nearest_floats(programs.first().is_some_and(|p| p.rules.rounds_moved_floats));
     cobaltite_runtime::set_spaces_zero(false);
@@ -2759,7 +2761,17 @@ impl<'a> Machine<'a> {
             }
             Condition::And(a, b) => self.condition(a)? && self.condition(b)?,
             Condition::Or(a, b) => self.condition(a)? || self.condition(b)?,
-            Condition::Numbers(a, relation, b) => relation.holds(self.order(a, b)?),
+            Condition::Numbers(a, relation, b) => {
+                let order = self.order(a, b)?;
+                if self.programs[self.current.program].unused_half == cobaltite_runtime::UnusedHalf::LeftOut {
+                    for p in cobaltite_ir::unused_half::compared(a, b) {
+                        if let Kind::Number(n) = &*p.kind {
+                            n.refuses_compared(&self.memory[self.range(p)?])?;
+                        }
+                    }
+                }
+                relation.holds(order)
+            }
             Condition::Texts(a, relation, b) => {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
                 let (a, b) = (x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b));

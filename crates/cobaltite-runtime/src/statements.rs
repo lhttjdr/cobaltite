@@ -56,6 +56,11 @@ pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// whether there was a size error is still given, as ON SIZE ERROR would find it, though the target
 /// gets what it gets without the phrase.
 pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
+    if let (Kind::Number(n), true) = (kind, unchecked.adds_single()) {
+        if let Some(fits) = n.add_with_half(bytes, &number, rounded, checked || unchecked.reports(), unchecked.adds_small())? {
+            return Ok(fits);
+        }
+    }
     if keeps_value(kind, checked, unchecked) {
         return put_number(&checked_kind(kind, unchecked), bytes, number, rounded, true);
     }
@@ -161,6 +166,14 @@ impl Unchecked {
     /// decimal digits than specified in the PICTURE" (HRLHLHCLANU939; lrclan of Net Express 3.0 to 4.0). This counts with
     /// ON SIZE ERROR and NOT ON SIZE ERROR, see [`store_result`]; without them the item gets what its bytes hold.
     pub const BY_PICTURE: u16 = 256;
+    /// [GC] ADD, SUBTRACT or the step of PERFORM VARYING with one fixed-point number, not a sum with an item in it: what
+    /// cobc 3.2 does with the unused half byte of a packed target depends on it (measured), see [`Number::add_with_half`].
+    ///
+    /// [`Number::add_with_half`]: crate::Number::add_with_half
+    pub const ADDS_SINGLE: u16 = 512;
+    /// [GC] And that number is an integer literal up to 2147483647, or an item without decimals which has nine digits or four
+    /// bytes at most.
+    pub const ADDS_SMALL: u16 = 1024;
 
     pub const fn new(bits: u16) -> Unchecked {
         Unchecked(bits)
@@ -173,6 +186,16 @@ impl Unchecked {
     /// Whether every target keeps the digits which fit.
     pub const fn is_cut(self) -> bool {
         self.0 & (Unchecked::DECIMAL | Unchecked::OTHER | Unchecked::BINARY | Unchecked::BYTES) == 0
+    }
+
+    /// See [`Unchecked::ADDS_SINGLE`].
+    pub const fn adds_single(self) -> bool {
+        self.0 & Unchecked::ADDS_SINGLE != 0
+    }
+
+    /// See [`Unchecked::ADDS_SMALL`].
+    pub const fn adds_small(self) -> bool {
+        self.0 & Unchecked::ADDS_SMALL != 0
     }
 
     /// Whether a size error is still found for NOT ON SIZE ERROR: see [`Unchecked::REPORTS`].

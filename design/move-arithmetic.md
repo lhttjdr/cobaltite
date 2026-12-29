@@ -31,7 +31,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | Usage | Bytes | What it holds |
 | --- | --- | --- |
 | DISPLAY | one for each 9; the sign in bit 40h of the first or last digit, or a character of its own | the digits of the picture |
-| COMP-3 | half a byte for each digit and the sign: F without a sign, C or D with one; the unused half is zero, else the point UAR020 | the digits of the picture |
+| COMP-3 | half a byte for each digit and the sign: F without a sign, C or D with one; the unused half is zero, else the point UAR020 or UAR027; for GC see below | the digits of the picture |
 | COMP, BINARY, COMP-4 | the fewest which hold the digits, or 2, 4, 8, 16 with IBMCOMP; the high byte first | the digits of the picture; the bytes with NOTRUNC |
 | COMP-X, COMP-5 | the same; COMP-5 in the order of the machine | what the bytes hold |
 | COMP-1, COMP-2 | 4 and 8, IEEE | computing with them is the point UAR001, but for a COMPUTE of one item alone ([mf-move-floating.md](mf-move-floating.md)) |
@@ -132,7 +132,12 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | The same for IBM, with `ROUNDED` or a numeric-edited item | when lowered | UAR026 |
 | A statement whose operands share a byte (Micro Focus, IBM), see Decisions | at the statement, before it changes anything; for a receiver which an earlier one numbers, before that receiver is changed | URR061 |
 | STRING of a part of an item into the item, where the moved characters cover or make its delimiter (Micro Focus) | when the turn of that item comes | URR068 |
-| `COMP-3` whose unused half byte is not zero, read or tested for NUMERIC | at the statement | UAR020 |
+| `COMP-3` or `COMP-6` whose unused half byte is a digit but not zero, read or tested for NUMERIC (not tested: RM) | at the statement | UAR020 for MF, UAR027 for IBM, RM and ISO 1985 |
+| The same for GC, ADD or SUBTRACT of a single number to an item with P at the end of its PICTURE; there also a sum past the picture with ON SIZE ERROR | at the statement, not yet (`Fault::UnusedHalfWithP`, NUM-645 to 649) | cobc 3.2 counts the half byte for some amounts only (measured) |
+| The same for GC, a comparison of two packed items of which one has a digit there, with decimals or P in one of them, over 18 digits, or both COMP-6 with the same odd number of digits; and of a packed item with ABS, MAX, MIN, MEAN or MEDIAN of one | at the statement, not yet (`Fault::UnusedHalfCompared`, `cobaltite_ir::unused_half`, NUM-651, 652, 670 to 673, 675, 676) | cobc 3.2 counts it over 18 digits, between such COMP-6, with decimals and with a copy by such a function, drops `* 1` and `/ 1`, and `+ 0` in some programs only; for COMP-3 and COMP-6 with other scales it does neither (measured) |
+| The same for GC, a packed item compared with one of these functions of a packed table with the subscript ALL whose items have an unused half byte | when lowered (`unused_half::refused`, NUM-678) | cobc 3.2 does not compile the subscript ALL |
+| The same for GC otherwise | nothing is refused: read without the half byte, also in a comparison with an item which is not packed, a literal or an expression (NUM-656, 677), and of two packed integers of up to 18 digits (NUM-650, 653 to 655, 674; all pairs measured); MOVE to a packed item and ADD or SUBTRACT of a single number treat it as cobc 3.2 (`Number::moved_with_half`, `Number::add_with_half`); a key of SORT or MERGE counts it as one more digit (`Number::order_of_keys`, NUM-657 to 663) | measured |
+| An unused half byte of A to F, read | at the statement, not for GC | no valid number |
 | `X(8)` of `COMP-X` or `COMP-5` moved to or compared with characters, from 4.0 on | before the run | UAR021 |
 | Zero with the sign of a negative number, moved to an edited item which shows signs or from one | at the statement | UAR022 |
 | BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE moved to characters or a group | before the run | - |

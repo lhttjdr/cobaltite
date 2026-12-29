@@ -207,6 +207,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR024` | `unspecified.arithmetic.position-with-decimals-rm` | unknown | RM | refuse |
 | `UAR025` | `unspecified.arithmetic.remainder-quotient-with-p-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR026` | `unspecified.arithmetic.remainder-quotient-with-p-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UAR027` | `unspecified.arithmetic.unused-half-byte` | undefined | IBM, RM, ISO | refuse, unguaranteed |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -901,10 +902,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR024`：带小数的数。页面写的是 "The evaluation must result in a positive integer"（Language Reference 12，PDF 第 199 页），没有页面说明其他数会怎样。
   - 测试：`positions_ending_in_half_uar023_sc27_8714_p110` 和 `positions_with_decimals_uar024_rm_p199`（`apps/cobaltite-cli/tests/strings_dialects.rs`）
 - `UAR020` 到 `UAR022`（MF）：没有页面说明位数或符号的数字。`measured` 拒绝，因为 MF 没有允许实测的来源。应该怎么做：[使用说明](using/numbers.md#带负号的零)。查找记录见[证据](../evidence/micro-focus.md#mf-numbers-left-over)。
-  - `UAR020`：位数为偶数的 `COMP-3`，第一个半字节不为零，例如 `PIC 9(4)` 中的 `X"12345F"`。未使用的半字节应为零（HRLHLHCLANU942），所以内容无效，结果未定义（HRLHLHDPF60RU033）。在读取该数字或对其做 `NUMERIC` 测试的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。
+  - `UAR020`：位数为偶数的 `COMP-3` 或位数为奇数的 `COMP-6`，第一个半字节不为零，例如 `PIC 9(4) COMP-3` 中的 `X"12345F"`（[应该怎么做](using/numbers.md#不为零的未使用半字节)）。未使用的半字节应为零（HRLHLHCLANU942），所以内容无效，结果未定义（HRLHLHDPF60RU033）。在读取该数字或对其做 `NUMERIC` 测试的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。
   - `UAR021`：从 4.0 起，`PIC X(8)` 的 `COMP-X` 或 `COMP-5` 在 `MOVE` 到字符项或与字符比较时有 18 位还是 19 位。HRLHLHPDF40Q 对 8 字节同时列出两者。在运行之前拒绝；`unguaranteed` 取 18 位，并给出警告。3.0 及以前的页面写明 18 位，不是未定点。
   - `UAR022`：带负号的零 `MOVE` 到显示符号的数字编辑项，或从这种项 `MOVE` 出来时，是否算作负数（HRLHLHPDF40G、HRLHLHDPF60RS005）。在该语句处拒绝；`unguaranteed` 取不带符号的零，并给出警告。
   - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-372、NUM-373、NUM-375、NUM-379 到 NUM-381）和 `eight_bytes_by_version_hrlhlhpdf40q`。
+- `UAR027`（IBM、RM/COBOL、ISO 1985）：压缩项的第一个半字节不属于任何一位数字，却是零以外的数字，例如 `PIC 9(4) COMP-3` 中的 `X"12345F"`，或 `PIC 9(3) COMP-6` 中的 `X"1234"`。没有页面说明它的值；查找记录见[证据](../evidence/README.md#unused-half-byte-of-packed-items)。在读取该数字的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。[应该怎么做](using/numbers.md#不为零的未使用半字节)。
+  - `NUMERIC`：IBM 和 ISO 1985 中是同一个点。RM/COBOL 的类条件有说明，这样的项是 `NUMERIC`。
+  - 该处的 `A` 到 `F` 不是数字：该项不是 `NUMERIC`，程序在读取该数字处停止，各级别都如此。
+  - GnuCOBOL 没有这个点：该半字节与 cobc 3.2 相同（实测）；该处有数字时，[两个压缩项的比较](dialects/compatibility/execution.md#压缩数字中未使用的半字节)对某些描述尚不支持。
+  - 测试：`arithmetic_cases`，NUM-607 到 NUM-611、NUM-613、NUM-636 到 NUM-639 以及 NUM-664 到 NUM-667。
 - `UAR002` 到 `UAR007`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。

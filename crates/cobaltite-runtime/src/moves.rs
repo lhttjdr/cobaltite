@@ -180,6 +180,12 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             }
         }
     }
+    // [GC] The half byte which no digit of a packed item uses goes along to another one.
+    if let (Source::Item(Kind::Number(from), bytes), Kind::Number(to)) = (source, kind) {
+        if from.moved_with_half(bytes, to, target)? {
+            return Ok(());
+        }
+    }
     // [MF] Zero with the sign of a negative number: "the sign of the sending item is placed in the receiving item"
     // (HRLHLHPDFA02), but no page tells whether it counts as negative in an edited item (UAR022).
     if let Source::Item(Kind::Number(from), bytes) = source {

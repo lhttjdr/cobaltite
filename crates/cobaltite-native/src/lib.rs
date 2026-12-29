@@ -247,8 +247,10 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::set_commas(meta.programs.iter().map(|p| p.comma_is_point).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
-    // [MF] The sign of a number which is cut to zero, COMP-3 with an unused half byte which is not zero, and the digits of characters.
+    // [MF] The sign of a number which is cut to zero, and the digits of characters.
     cobaltite_runtime::set_micro_focus_numbers(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
+    // A packed item with an unused half byte which is not zero.
+    cobaltite_runtime::set_unused_half(meta.programs.first().map_or(cobaltite_runtime::UnusedHalf::NotTold, |p| p.unused_half));
     cobaltite_runtime::set_cuts_digits(meta.programs.first().is_none_or(|p| p.rules.cuts_digits()));
     cobaltite_runtime::set_nearest_floats(meta.programs.first().is_some_and(|p| p.rules.rounds_moved_floats));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
@@ -1232,6 +1234,16 @@ pub unsafe extern "C" fn cbl_class(ctx: *mut Ctx, kind: u32, ptr: *const u8, len
         }
     }
     class_test(ctx.kind(kind), bytes(ptr, len), class)
+}
+
+/// [GC] An item of a comparison in which its unused half byte has to be zero (`Number::refuses_compared`).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_half_compared(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) {
+    let ctx = &mut *ctx;
+    let Kind::Number(n) = ctx.kind(kind) else { return };
+    if let Err(fault) = n.refuses_compared(bytes(ptr, len)) {
+        ctx.fail(&fault.to_string());
+    }
 }
 
 /// The source of a MOVE, which is copied first, as a target can overlap it.

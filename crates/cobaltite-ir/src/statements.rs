@@ -2168,6 +2168,7 @@ impl Lowerer<'_> {
             return error(s, "not supported: an arithmetic expression for a floating-point receiver with ARITHMETIC\"OSVS\", as Appendix D \
                              of IBM VS COBOL for OS/VS (GC26-3857-3, p. 419) counts the decimals of the receivers in dmax, and those have none");
         }
+        let adds = if matches!(update, Update::With(Operator::Add | Operator::Subtract)) { self.adds_to_half(&value) } else { 0 };
         let form = self.shaped_for(&mut value, &receivers, 0, direct, s)?;
         self.host_arithmetic(&value, s)?;
         let mut stores = Vec::new();
@@ -2184,14 +2185,50 @@ impl Lowerer<'_> {
             stores.push(Store { to: t.place, rounded: t.rounded, with });
         }
         let values: Vec<_> = std::iter::once(&value).chain(stores.iter().filter_map(|s| s.with.as_ref())).collect();
-        let unchecked = self.unchecked(s, &values);
+        let unchecked = Unchecked::new(self.unchecked(s, &values).bits() | adds);
         self.reports_with_acos(s)?;
         self.add(Operation::Compute { value, stores, checked: self.is_checked(s), continues, unchecked }, s);
         Ok(())
     }
 
+    /// [GC] What of `value`, which is added or subtracted, decides about the unused half byte of a packed receiver: the bits
+    /// [`Unchecked::ADDS_SINGLE`] and [`Unchecked::ADDS_SMALL`]. Literals count as their sum.
+    fn adds_to_half(&self, value: &Expression) -> u16 {
+        fn sum_of(e: &Expression) -> Option<Decimal> {
+            match e {
+                Expression::Number(d) => Some(*d),
+                Expression::Binary { operator: Operator::Add, left, right, .. } => sum_of(left)?.plus(sum_of(right)?, Form::default()).ok(),
+                _ => None,
+            }
+        }
+        if self.dialect().unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+            return 0;
+        }
+        let is_small = match value {
+            Expression::Item(p) => match &*p.kind {
+                Kind::Number(n) => {
+                    let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. });
+                    n.scale <= 0 && (n.digits <= 9 || is_binary && p.size <= 4)
+                }
+                _ => return 0,
+            },
+            Expression::Function(f) if f.is_float() => return 0,
+            Expression::Function(f) => matches!(f.function, NumberFunction::Length),
+            e => match sum_of(e) {
+                Some(d) => d.scale == 0 && d.value.abs() <= i32::MAX as i128,
+                None => return 0,
+            },
+        };
+        Unchecked::ADDS_SINGLE | if is_small { Unchecked::ADDS_SMALL } else { 0 }
+    }
+
     /// For the program's own assignments, and those without other phrases.
-    pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
+    pub fn assign(&mut self, to: Place, value: Expression, node: &Tree) {
+        self.assign_as(to, value, Unchecked::CUT, node)
+    }
+
+    /// `unchecked`: what is added to the item, for the step of PERFORM VARYING.
+    fn assign_as(&mut self, to: Place, mut value: Expression, unchecked: Unchecked, node: &Tree) {
         // [MF] SET and PERFORM VARYING with RETURN-CODE, whose size is not told, see `check_untold_return_code`.
         if self.program.settings.return_code_untold && self.is_return_code(&to) {
             let number = self.untold_return_code();
@@ -2214,7 +2251,7 @@ impl Lowerer<'_> {
             return;
         }
         let stores = vec![Store { to: target.place, rounded: false, with: None }];
-        self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked: Unchecked::CUT }, node);
+        self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked }, node);
     }
 
     fn on_size_error(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -2553,7 +2590,8 @@ impl Lowerer<'_> {
         };
         let step = |l: &mut Self, v: &Varying| {
             let sum = binary(Operator::Add, Expression::Item(v.item.clone()), v.by.clone());
-            l.assign(v.item.clone(), sum, &v.node);
+            let adds = Unchecked::new(l.adds_to_half(&v.by));
+            l.assign_as(v.item.clone(), sum, adds, &v.node);
             l.debug_loop(&v.set, &v.node)
         };
         for v in all {

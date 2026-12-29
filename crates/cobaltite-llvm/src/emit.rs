@@ -65,6 +65,7 @@ declare i32 @cbl_order_floating(ptr, i32, i32, i1 zeroext)
 declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i32 @cbl_compare_mixed(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32, i32)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
+declare void @cbl_half_compared(ptr, i32, ptr, i64)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_rewrites(ptr, i1)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
@@ -659,6 +660,7 @@ impl<'a> Gen<'a> {
                 converts_file_status: p.converts_file_status,
                 configuration_edition: p.configuration_edition,
                 comma_is_point: p.comma_is_point,
+                unused_half: p.unused_half,
                 ebcdic: p.ebcdic,
                 collation: p.collation.as_deref().cloned(),
                 parent: p.parent.map(|p| p as u32),
@@ -1803,6 +1805,19 @@ impl<'a> Gen<'a> {
 
     // -- conditions ---------------------------------------------------------------
 
+    /// [GC] After the order of two numbers is known: the run ends if the unused half byte of an item of them is not zero, where cobc may
+    /// count it (`cobaltite_ir::unused_half`). Those which are compared in the code have none.
+    fn halves_compared(&mut self, a: &Expression, b: &Expression) {
+        if self.programs[self.program].unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+            return;
+        }
+        for p in cobaltite_ir::unused_half::compared(a, b) {
+            let x = self.place(p);
+            let kind = self.t.kind(&p.kind);
+            self.line(format!("call void @cbl_half_compared(ptr %ctx, i32 {kind}, ptr {}, i64 {})", x.ptr, x.len));
+        }
+    }
+
     fn condition(&mut self, c: &Condition, yes: &str, no: &str) {
         self.before_condition(c);
         let holds = match c {
@@ -1860,6 +1875,7 @@ impl<'a> Gen<'a> {
                         self.call("i32", "cbl_order", &format!("ptr %ctx, i32 {x}, i32 {y}"))
                     }
                 };
+                self.halves_compared(a, b);
                 self.relation(&order, *relation)
             }
             Condition::Texts(a, relation, b) => {

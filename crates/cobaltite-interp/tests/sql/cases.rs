@@ -19209,3 +19209,28 @@ fn result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l() {
         }
     }
 }
+
+/// A host variable PIC 9(4) COMP-3 with X"12345F", whose first half byte no digit uses, by the rules of Micro Focus: the point UAR020 as
+/// where another statement reads it, so the run stops at the INSERT, and with `unguaranteed` the database gets 2345 (HRLHLHCLANU942,
+/// HRLHLHDPF60RU033).
+#[test]
+fn a_packed_host_variable_with_a_digit_in_its_unused_half_byte_uar020_hrlhlhclanu942() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n 05 N PIC 9(4) COMP-3.\nEXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.\n\
+                  MOVE X\"12345F\" TO G. DISPLAY \"IN\". EXEC SQL INSERT INTO T VALUES (:N) END-EXEC. DISPLAY \"AFTER\".\n"
+        .replace("EXEC SQL INCLUDE SQLCA END-EXEC.", SQLCA);
+    let toml = description(&answer("INSERT INTO T VALUES (:N)", "sqlcode = 0"));
+    let of = |argument: &str| {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let model = with_unspecified(argument, || model_with(&source, None));
+        MICRO_FOCUS.with(|m| m.set(false));
+        ran(&[model], true, Some(&toml))
+    };
+    let (out, end, described) = of("UAR020=refuse");
+    assert_eq!(out, "IN\n");
+    assert!(end.as_ref().is_err_and(|text| text.contains("(UAR020 ")), "{end:?}");
+    assert!(described.unwrap().statements().is_empty());
+    let (out, end, described) = of("UAR020=unguaranteed");
+    assert_eq!((out.as_str(), end), ("IN\nAFTER\n", Ok(0)));
+    let values = format!("{:?}", described.unwrap().statements()[0].values);
+    assert!(values.contains("2345") && !values.contains("12345"), "{values}");
+}

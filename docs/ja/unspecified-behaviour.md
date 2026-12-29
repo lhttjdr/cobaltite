@@ -207,6 +207,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR024` | `unspecified.arithmetic.position-with-decimals-rm` | unknown | RM | refuse |
 | `UAR025` | `unspecified.arithmetic.remainder-quotient-with-p-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR026` | `unspecified.arithmetic.remainder-quotient-with-p-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UAR027` | `unspecified.arithmetic.unused-half-byte` | undefined | IBM, RM, ISO | refuse, unguaranteed |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -901,10 +902,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR024`：小数のあるもの。ページには "The evaluation must result in a positive integer" とありますが（Language Reference 12、PDF 199 ページ）、ほかの数がどうなるかを述べるページはありません。
   - テスト：`positions_ending_in_half_uar023_sc27_8714_p110` と `positions_with_decimals_uar024_rm_p199`（`apps/cobaltite-cli/tests/strings_dialects.rs`）
 - `UAR020` ～ `UAR022`（MF）：桁数や符号をどのページも述べていない数。MF では実測してよい情報源がないため、`measured` は拒否します。対処：[使い方](using/numbers.md#負の符号を持つゼロ)。調査の記録は[証拠](../evidence/micro-focus.md#mf-numbers-left-over)にあります。
-  - `UAR020`：桁数が偶数の `COMP-3` で、最初の半バイトがゼロでないもの。たとえば `PIC 9(4)` の `X"12345F"`。使わない半バイトはゼロなので（HRLHLHCLANU942）、内容は無効で、結果は未定義です（HRLHLHDPF60RU033）。その数を読む文、または `NUMERIC` を検査する文で拒否します。`unguaranteed` はその半バイトを除き、警告を出します。
+  - `UAR020`：桁数が偶数の `COMP-3` か桁数が奇数の `COMP-6` で、最初の半バイトがゼロでないもの。たとえば `PIC 9(4) COMP-3` の `X"12345F"`（[対処](using/numbers.md#ゼロでない使わない半バイト)）。使わない半バイトはゼロなので（HRLHLHCLANU942）、内容は無効で、結果は未定義です（HRLHLHDPF60RU033）。その数を読む文、または `NUMERIC` を検査する文で拒否します。`unguaranteed` はその半バイトを除き、警告を出します。
   - `UAR021`：4.0 以降で、`PIC X(8)` の `COMP-X` や `COMP-5` を文字へ `MOVE` するとき、または文字と比較するときに 18 桁か 19 桁か。HRLHLHPDF40Q は 8 バイトに両方を挙げています。実行の前に拒否します。`unguaranteed` は 18 桁とし、警告を出します。3.0 までのページは 18 桁と述べているので、この点には当たりません。
   - `UAR022`：負の符号を持つゼロを、符号を表示する数字編集項目へ `MOVE` するとき、またはそのような項目から `MOVE` するときに、負として扱うか（HRLHLHPDF40G、HRLHLHDPF60RS005）。その文で拒否します。`unguaranteed` は符号のないゼロとし、警告を出します。
   - テスト：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`、NUM-372、NUM-373、NUM-375、NUM-379 ～ NUM-381）と `eight_bytes_by_version_hrlhlhpdf40q`。
+- `UAR027`（IBM、RM/COBOL、ISO 1985）：どの桁も使わない最初の半バイトがゼロ以外の数字であるパック項目。たとえば `PIC 9(4) COMP-3` の `X"12345F"` や `PIC 9(3) COMP-6` の `X"1234"`。その値はどのページも述べていません。調査の記録は[証拠](../evidence/README.md#unused-half-byte-of-packed-items)にあります。その数を読む文で拒否します。`unguaranteed` はその半バイトを除き、警告を出します。[対処](using/numbers.md#ゼロでない使わない半バイト)。
+  - `NUMERIC`：IBM と ISO 1985 では同じ点です。RM/COBOL では字類条件の説明があり、そのような項目は `NUMERIC` です。
+  - そこにある `A` ～ `F` は数字ではありません。項目は `NUMERIC` ではなく、その数を読むところでプログラムが止まります。どの水準でも同じです。
+  - GnuCOBOL にこの点はありません。その半バイトは cobc 3.2 と同じです（実測）。そこに数字があるときの[二つのパック項目の比較](dialects/compatibility/execution.md#パック数字の使わない半バイト)は、一部の記述で未対応です。
+  - テスト：`arithmetic_cases` の NUM-607 ～ NUM-611、NUM-613、NUM-636 ～ NUM-639、NUM-664 ～ NUM-667。
 - `UAR002` ～ `UAR007`（MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
   - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。

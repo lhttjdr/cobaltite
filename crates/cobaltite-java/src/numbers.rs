@@ -1232,6 +1232,10 @@ impl Translator<'_> {
         let value = self.computed_for(e, decimals, keeps_sign);
         self.wraps = false;
         let value = value?;
+        if let Some(code) = self.added_with_half(&value, to, rounded)? {
+            return Ok(code);
+        }
+        let value = self.added_with_p(value, to)?;
         let whole = value.code.clone();
         let code = self.stored(value, to, rounded)?;
         let is_field = !to.item.is_some_and(|i| self.is_accessor(i));

@@ -88,7 +88,7 @@ pub use floating::{as_oracle, compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_mixed, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
 pub use running::{running_again, set_commas, set_running, set_unspecified, RunningAgain};
-pub use number::{beyond_picture_text, is_little, negative_zero_text, set_micro_focus_numbers, set_nearest_floats, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, unused_half_text, with_nearest_floats, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
+pub use number::{beyond_picture_text, is_little, negative_zero_text, set_micro_focus_numbers, set_nearest_floats, set_unused_half, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, unused_half_text, with_nearest_floats, InvalidZoned, UnusedHalf, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;
@@ -206,6 +206,10 @@ pub enum Fault {
     /// A negative number to the power of one which is not an integer, or zero
     /// to the power of zero.
     NoPower,
+    /// [GC] ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose unused half byte has or gets a digit.
+    UnusedHalfWithP,
+    /// [GC] A comparison of two packed numbers of which one has a digit in its unused half byte.
+    UnusedHalfCompared,
     /// A power which has so many digits that it is not computed.
     LargePower,
     /// What should be converted from or to national characters is neither valid
@@ -260,9 +264,9 @@ pub enum Fault {
     /// [MF] The characters are asked for of a binary item whose value has more digits than its picture, of which the pages
     /// tell nothing (UAR013): see [`number::beyond_picture_text`].
     BeyondPicture { value: u128, digits: u32 },
-    /// [MF] A COMP-3 item is read whose first half byte, this one, is used by none of its digits and is not zero, of which the
-    /// pages tell nothing (UAR020): see [`number::unused_half_text`].
-    UnusedHalf(u8),
+    /// A packed item is read whose first half byte, this one, is used by none of its digits and is not zero, of which the
+    /// pages tell nothing (UAR020 for Micro Focus, UAR027 for IBM, RM/COBOL and ISO 1985): see [`number::unused_half_text`].
+    UnusedHalf { half: u8, is_comp_6: bool },
     /// [MF] Zero with the sign of a negative number is moved to or from a numeric-edited item, of which the pages do not tell
     /// whether it counts as negative (UAR022): see [`number::negative_zero_text`].
     NegativeZero,
@@ -304,6 +308,14 @@ EVALUATE or PERFORM UNTIL, of a data item with SPACE or with another data item, 
 pub const UNDEFINED_DIVISION: &str = "not supported: division by zero without ON SIZE ERROR, whose result is undefined with this \
 CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)";
 
+/// What [`Fault::UnusedHalfWithP`] says; the Java translation throws the same text.
+pub const UNUSED_HALF_WITH_P: &str = "not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose \
+unused half byte has or gets a digit: cobc 3.2 counts it for some amounts and not for others";
+
+/// What [`Fault::UnusedHalfCompared`] says; the Java translation throws the same text.
+pub const UNUSED_HALF_COMPARED: &str = "not supported: a comparison of two packed numbers (COMP-3 or COMP-6), of which one has a \
+digit in its unused half byte: whether cobc 3.2 counts it depends on the descriptions of both";
+
 impl fmt::Display for Fault {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
@@ -311,6 +323,8 @@ impl fmt::Display for Fault {
             Fault::DivisionByZero => write!(f, "division by zero"),
             Fault::OutOfRange => write!(f, "a number is too large for COMP-1 or COMP-2"),
             Fault::NoPower => write!(f, "this power has no value"),
+            Fault::UnusedHalfWithP => write!(f, "{UNUSED_HALF_WITH_P}"),
+            Fault::UnusedHalfCompared => write!(f, "{UNUSED_HALF_COMPARED}"),
             Fault::NotCharacters => write!(f, "this cannot be converted from or to national characters, as it is not valid UTF-8 or UTF-16"),
             Fault::DbcsSpace => write!(f, "not supported: spaces in an item with USAGE DISPLAY-1, as its code page is not known"),
             Fault::DbcsHalfSpace => write!(f, "not supported: padding DBCS characters with an odd number of bytes, half a DBCS space"),
@@ -348,7 +362,7 @@ impl fmt::Display for Fault {
             Fault::NotMoved => write!(f, "{}", characters_moved::NOT_MOVED),
             Fault::Unpacked(byte) => write!(f, "{}", number::unpacked_text(*byte)),
             Fault::BeyondPicture { value, digits } => write!(f, "{}", number::beyond_picture_text(*value, *digits)),
-            Fault::UnusedHalf(half) => write!(f, "{}", number::unused_half_text(*half)),
+            Fault::UnusedHalf { half, is_comp_6 } => write!(f, "{}", number::unused_half_text(*half, *is_comp_6)),
             Fault::NegativeZero => write!(f, "{}", number::negative_zero_text()),
             Fault::HighestBit => write!(f, "{HIGHEST_BIT}"),
             Fault::SpacesWithSpzero(how) => write!(

@@ -661,7 +661,7 @@ Net Express、Server Express と 3.0 から 10.0 では、ほかの項目と同�
 | `MOVE` や算術文が負の数を切ってゼロにしたときの符号 | ✔ すべての版で残す | HRLHLHDPF60RS005、`orj1742953047960`（12.0） |
 | そのゼロの、符号付きの数への `MOVE` | ✔ 符号も移る | HRLHLHPDFA02 |
 | そのゼロの、符号を表示する編集項目への `MOVE`、またはその項目からの `MOVE` | ◐ その文で拒否、または符号のないゼロ：[UAR022](../../unspecified-behaviour.md#登録済みの点) | 記述なし |
-| 使わない半バイトがゼロでない `COMP-3` | ◐ その文で拒否、またはその半バイトを除く：[UAR020](../../unspecified-behaviour.md#登録済みの点) | HRLHLHCLANU942、HRLHLHDPF60RU033 |
+| 使わない半バイトがゼロでない `COMP-3` または `COMP-6`（[ほかのコンパイラ](execution.md#パック数字の使わない半バイト)） | ◐ その文で拒否、またはその半バイトを除く：[UAR020](../../unspecified-behaviour.md#登録済みの点) | HRLHLHCLANU942、HRLHLHDPF60RU033 |
 | 文字としての `PIC X(8)` の `COMP-X` と `COMP-5`、3.0 まで | ✔ 18 桁 | HRLHLHPDF40Q |
 | 同じく 4.0 以降 | ◐ 実行の前に拒否、または 18 桁：[UAR021](../../unspecified-behaviour.md#登録済みの点) | HRLHLHPDF40Q は 18 と 19 を挙げる |
 | `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の文字や集団項目への転記 | ✔ ページのとおり拒否 | HRLHLHPDFA02、`ipv1742952255825`（12.0） |

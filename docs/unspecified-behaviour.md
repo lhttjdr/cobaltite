@@ -207,6 +207,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UAR024` | `unspecified.arithmetic.position-with-decimals-rm` | unknown | RM | refuse |
 | `UAR025` | `unspecified.arithmetic.remainder-quotient-with-p-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR026` | `unspecified.arithmetic.remainder-quotient-with-p-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UAR027` | `unspecified.arithmetic.unused-half-byte` | undefined | IBM, RM, ISO | refuse, unguaranteed |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -901,10 +902,15 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UAR024`: one with decimals. "The evaluation must result in a positive integer" (Language Reference 12, PDF p. 199), and no page tells what becomes of another.
   - Tests: `positions_ending_in_half_uar023_sc27_8714_p110` and `positions_with_decimals_uar024_rm_p199` (`apps/cobaltite-cli/tests/strings_dialects.rs`)
 - `UAR020` to `UAR022` (MF): numbers whose digits or sign no page tells. `measured` refuses, as no source may be measured for MF. What to do: [the user guide](using/numbers.md#zero-with-a-minus-sign). The search is in [evidence](evidence/micro-focus.md#mf-numbers-left-over).
-  - `UAR020`: `COMP-3` with an even number of digits whose first half byte is not zero, as `X"12345F"` in a `PIC 9(4)`. The unused half byte is set to zero (HRLHLHCLANU942), so the contents are invalid and the result is undefined (HRLHLHDPF60RU033). Refused at the statement which reads the number or tests it for `NUMERIC`; `unguaranteed` leaves the half byte out, with a warning.
+  - `UAR020`: `COMP-3` with an even number of digits, or `COMP-6` with an odd one, whose first half byte is not zero, as `X"12345F"` in a `PIC 9(4) COMP-3` ([what to do](using/numbers.md#an-unused-half-byte-which-is-not-zero)). The unused half byte is set to zero (HRLHLHCLANU942), so the contents are invalid and the result is undefined (HRLHLHDPF60RU033). Refused at the statement which reads the number or tests it for `NUMERIC`; `unguaranteed` leaves the half byte out, with a warning.
   - `UAR021`: whether characters get 18 or 19 digits of `PIC X(8) COMP-X` or `COMP-5`, in a `MOVE` or a comparison, from 4.0 on. HRLHLHPDF40Q has both for 8 bytes. Refused before anything runs; `unguaranteed` takes 18, with a warning. Not a point up to 3.0, whose page has 18.
   - `UAR022`: whether zero with the sign of a negative number counts as negative in a `MOVE` to a numeric-edited item which shows signs, or from one (HRLHLHPDF40G, HRLHLHDPF60RS005). Refused at the statement; `unguaranteed` takes zero without a sign, with a warning.
   - Tests: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-372, NUM-373, NUM-375, NUM-379 to NUM-381) and `eight_bytes_by_version_hrlhlhpdf40q`.
+- `UAR027` (IBM, RM/COBOL, ISO 1985): a packed item whose first half byte, which no digit uses, is a digit other than zero, as `X"12345F"` in a `PIC 9(4) COMP-3`, or `X"1234"` in a `PIC 9(3) COMP-6`. No page tells its value; the search is in [evidence](evidence/README.md#unused-half-byte-of-packed-items). Refused at the statement which reads the number; `unguaranteed` leaves the half byte out, with a warning. [What to do](using/numbers.md#an-unused-half-byte-which-is-not-zero).
+  - `NUMERIC`: the same point for IBM and ISO 1985. For RM/COBOL the class condition is told, and such an item is `NUMERIC`.
+  - `A` to `F` there is no digit: the item is not `NUMERIC`, and the program stops where it reads the number, at each level.
+  - GnuCOBOL has no point: the half byte is as cobc 3.2 has it (measured), and [a comparison of two packed items](dialects/compatibility/execution.md#the-unused-half-byte-of-packed-numbers) with a digit there is not yet done for some descriptions.
+  - Tests: `arithmetic_cases`, NUM-607 to NUM-611, NUM-613, NUM-636 to NUM-639 and NUM-664 to NUM-667.
 - `UAR002` to `UAR007` (MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).

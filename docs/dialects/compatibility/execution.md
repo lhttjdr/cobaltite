@@ -504,6 +504,30 @@ cobaltite-java):
   `run` (`-000` gives `00p`).
 - It refuses the moves above with the same text.
 
+## The unused half byte of packed numbers
+
+A `COMP-3` item with an even number of digits, and a `COMP-6` item with an odd one, has a half byte at the front which no digit uses. What happens where it is not zero:
+
+| Compiler | Reading the number | `NUMERIC` |
+| --- | --- | --- |
+| Micro Focus | ◐ point [UAR020](../../unspecified-behaviour.md#registered-points): refused, or the half byte is left out | the same point |
+| IBM, ISO 1985 | ◐ point [UAR027](../../unspecified-behaviour.md#registered-points): the same | the same point |
+| RM/COBOL | ◐ point UAR027 | ✔ true (Language Reference 12, Class Condition) |
+| GnuCOBOL | ✔ the half byte is left out (measured with cobc 3.2), but for some comparisons of two packed items and a key of `SORT` or `MERGE`, see below | ✔ true |
+
+With `A` to `F` in it the item is not `NUMERIC`. Reading it ends the run, but for GnuCOBOL.
+
+GnuCOBOL, measured with cobc 3.2:
+
+- `ADD`, `SUBTRACT` and the step of `PERFORM VARYING` count with the half byte where the amount grows. This holds for `COMP-3` of up to 18 digits without decimals, one number which is an integer of up to 9 digits or 4 bytes, no `ROUNDED` and no phrase. Where the amount shrinks, the half byte becomes zero.
+- With `ON SIZE ERROR` or `NOT ON SIZE ERROR` and a single number, a half byte which is not zero is a size error.
+- Not yet: `ADD`, `SUBTRACT` or the step of `PERFORM VARYING` of a single number to an item with `P` at the end of its `PICTURE`, as `PIC 9(4)P`, whose half byte is not zero, or gets a digit of a sum past the picture with one of these phrases. cobc 3.2 counts the half byte for some amounts and not for others. The run stops at the statement.
+- `MOVE` to a packed item with the same description copies the bytes; to one with more integer digits the half byte is moved as a digit.
+- Other statements which store a number set the half byte to zero.
+- In a key of `SORT` or `MERGE` the half byte counts as one more digit, 10 to 15 for `A` to `F`.
+- A comparison leaves it out: with a zoned or binary item, a literal or an expression, and of two packed items without decimals and of up to 18 digits.
+- Not yet: a comparison of two packed items of which one has a digit there, with decimals or `P` in one of them, more than 18 digits, or both `COMP-6` with the same odd number of digits; and of a packed item with `ABS`, `MAX`, `MIN`, `MEAN` or `MEDIAN` of one. `P * 1` and `P + 0` count as `P`. cobc 3.2 counts it for some of these. The run stops at the comparison ([what to do](../../using/numbers.md#with-gnucobol)).
+
 ## Pointers
 
 The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,

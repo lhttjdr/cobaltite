@@ -798,6 +798,14 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   the argument at all, and takes back what the program stored. Such an item of the caller is in an area itself, and
   gives its bytes as they are, as a zoned one does. Test: `packed_without_value` in
   `tests/micro_focus.rs`.
+- **The unused half byte of packed numbers** (`unused_half.rs`): with the rules of GnuCOBOL an `ADD` past the picture leaves a
+  digit there. A number is in a `Cobol.Area` for it only where the program can see the half byte: in a group or another
+  description which is used, in a `MOVE` to a packed item, in a key of `SORT` or in a comparison which it can end. `Cobol.addedPacked` and
+  `Cobol.movedPacked` store it there, `Cobol.keyWithHalf` counts it in the key, and `Cobol.compared` ends the run where two packed
+  items with decimals, or others for which it is not yet done, are compared. What becomes of such a half byte is told by `main`, or by `run` of the first program which Java code starts.
+  Limit: that rule stays for the JVM. After a GnuCOBOL program, one of IBM or Micro Focus started with `run` in the same JVM leaves the half byte out
+  too, without a message: start it with its `main`, or in a JVM of its own.
+  Tests: NUM-594 to NUM-679 in `arithmetic_cases`, `unused_half_byte_without_main_uar020_uar027` in `programs.rs`.
 - **CALL with fewer arguments than parameters** (`missing.rs`): the program runs, and the run ends where it uses a parameter
   without an argument, with the words of the interpreter (HRLHLHPDF620S001, HRLHLHPDF804).
   - The caller sets the field `argumentsGiven` of the program, and `Cobol.given` checks it: before MOVE, SET, DISPLAY,

@@ -12,7 +12,7 @@ use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock};
-use cobaltite_runtime::Kind;
+use cobaltite_runtime::{Kind, UnusedHalf};
 use cobaltite_semantics::{Category, Definition, ItemId};
 
 use crate::data::{is_inside, is_national, is_text, size_of};
@@ -276,6 +276,28 @@ impl<'a> Translator<'a> {
     /// translated: three strings of Java.
     pub fn decided_point(&self, code: &str) -> String {
         decided_by(code, &self.ir.unspecified)
+    }
+
+    /// The statement with which `main` tells the runtime what is decided about the numbers of the run: `micro_focus_numbers`, and
+    /// for the others, if the run has an item with one, what becomes of the unused half byte of packed numbers: the point UAR027, or that
+    /// it is left out, for GnuCOBOL.
+    pub(crate) fn rules_of_numbers(world: &crate::calls::World, id: usize) -> Option<String> {
+        let program = world.all[id].1;
+        let of_others = || {
+            if program.unused_half == UnusedHalf::LeftOut {
+                return "        Cobol.leavesOutUnusedHalf = true;".to_string();
+            }
+            let half = decided_by("UAR027", &program.unspecified);
+            format!("        Cobol.unusedHalfByte(new String[] {{{half}}}, {});", program.unused_half == UnusedHalf::Numeric)
+        };
+        Self::micro_focus_numbers(program).or_else(|| has_unused_half(world).then(of_others))
+    }
+
+    /// The same for a program which is started without the `main` of a translated one, as by Java code: before its first statement, if
+    /// nobody told the runtime what becomes of an unused half byte. Only if the run has an item with one.
+    pub(crate) fn rules_without_main(world: &crate::calls::World, id: usize) -> Option<String> {
+        let rules = Self::rules_of_numbers(world, id).filter(|_| has_unused_half(world))?;
+        Some(format!("        if (!Cobol.knowsUnusedHalf()) {}", rules.trim_start()))
     }
 
     /// [MF] The statement with which `main` tells the runtime the rules of the numbers of Micro Focus
@@ -1316,18 +1338,28 @@ fn decided_by(code: &str, policy: &cobaltite_rules::unspecified::Policy) -> Stri
     format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
 }
 
-/// [MF] What the program decides at the points UAR020 and UAR022, as two arrays of Java.
+/// Whether some program of the run has a packed item with a half byte which no digit uses.
+fn has_unused_half(world: &crate::calls::World) -> bool {
+    world.all.iter().any(|(p, _)| crate::unused_half::has_item(p))
+}
+
+/// What the program decides at the points of its numbers, as two arrays of Java: UAR020 and UAR022 for Micro Focus; UAR027 and null
+/// for the others.
 fn points_of_numbers(program: &cobaltite_ir::Program) -> String {
     let decided = |code| decided_by(code, &program.unspecified);
+    if program.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus {
+        return format!("new String[] {{{}}}, null", decided("UAR027"));
+    }
     format!("new String[] {{{}}}, new String[] {{{}}}", decided("UAR020"), decided("UAR022"))
 }
 
-/// [MF] The statement with which a program takes its own decisions at those points, and the end of the block around the
+/// The statement with which a program takes its own decisions at those points, and the end of the block around the
 /// others, if some program of the run decides otherwise: the policy is that of the source file of the statement.
 pub(crate) fn takes_points_of_numbers(world: &crate::calls::World, id: usize) -> Option<(String, [String; 3])> {
     let is_mf = world.all.iter().any(|(_, l)| l.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus);
-    let own = points_of_numbers(&world.all[id].1);
-    if !is_mf || world.all.iter().all(|(_, l)| points_of_numbers(l) == own) {
+    let has_point = is_mf || world.all.iter().any(|(p, l)| matches!(l.unused_half, UnusedHalf::NotTold | UnusedHalf::Numeric) && crate::unused_half::has_item(p));
+    let own = points_of_numbers(world.all[id].1);
+    if !has_point || world.all.iter().all(|(_, l)| points_of_numbers(l) == own) {
         return None;
     }
     let after = ["        } finally {".into(), "            Cobol.pointsOfNumbersAgain(numbers$);".into(), "        }".into()];

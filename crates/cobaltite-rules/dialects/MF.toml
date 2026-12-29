@@ -54,6 +54,8 @@ json-and-xml-of-micro-focus = true
 string-receivers = "point"
 # HRLHLHPDFA07, HRLHLHPDF80C, HRLHLHPDFC05, HRLHLHPDF209.
 file-forms-of-micro-focus = true
+# HRLHLHCLANU942, HRLHLHDPF60RU033.
+unused-half-byte = "micro-focus"
 
 # "For MF only: It must not be DBCS" (LENGTH, language-reference-48.htm of COBOL 3.2, Issue 14), only there.
 [since."COBOL-3.2"]

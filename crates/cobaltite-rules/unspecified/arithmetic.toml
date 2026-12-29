@@ -183,7 +183,7 @@ searched = "the Language References of RM/COBOL 7.5, 8, 9 and 12 (PDF p. 199), t
 name = "unspecified.arithmetic.unused-half-byte-mf"
 class = "undefined"
 scope = "MF"
-what = "the value of a COMP-3 item with an even number of digits whose first half byte, which no digit uses, is not zero, and whether it is NUMERIC"
+what = "the value of a packed item (COMP-3 with an even number of digits, COMP-6 with an odd one) whose first half byte, which no digit uses, is not zero, and whether it is NUMERIC"
 searched = "COMPUTATIONAL-3 (HRLHLHCLANU942: unused half bytes are set to zero) and Incompatible Data (HRLHLHDPF60RU033: the results are undefined, and an error at run time is possible) of Enterprise Developer 2.1, and the web in English, Japanese and Chinese; docs/evidence/micro-focus.md#mf-numbers-left-over"
 values = ["left-out"]
 
@@ -214,6 +214,18 @@ values = ["not-negative"]
 [UAR022.unguaranteed]
 value = "not-negative"
 why = "it is zero without a sign, as zero is not less than zero in a comparison"
+
+[UAR027]
+name = "unspecified.arithmetic.unused-half-byte"
+class = "undefined"
+scope = "IBM, RM, ISO"
+what = "the value of a packed item (COMP-3 with an even number of digits, COMP-6 with an odd one) whose first half byte, which no digit uses, is not zero, and, but for RM/COBOL, whether it is NUMERIC"
+searched = "NUMCHECK (PDF p. 451) and RULES (p. 464) of the Programming Guide of Enterprise COBOL 6.5, the Migration Guide of 6.4, ILE COBOL 6.1, COBOL for OS/390 & VM 2.2, the usages and the class condition of RM/COBOL 12, ANSI X3.23-1985 (VI-47, VI-70), and the web in English, Japanese and Chinese; docs/evidence/README.md#unused-half-byte-of-packed-items"
+values = ["left-out"]
+
+[UAR027.unguaranteed]
+value = "left-out"
+why = "the digits of the picture are the number, and the half byte which none of them uses is left out"
 
 [retired]
 UAR005 = "proposed by the inventory (T0356) for computing with COMP-1 and COMP-2 of Micro Focus, which is UAR001 (T0413)"

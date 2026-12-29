@@ -354,28 +354,29 @@ fn the_caller_again_after_a_call_uar013_hrlhlhpdfa02() {
     }
 }
 
-/// UAR020, the half byte of COMP-3 which no digit uses, and UAR022, zero with a minus sign to an edited item: in `sub`, and in A.cbl
-/// after `sub` came back, in `run`, compiled and in Java (HRLHLHCLANU942, HRLHLHDPF60RU033, HRLHLHPDF40G, HRLHLHDPF60RS005).
+/// UAR020 and UAR027 (IBM), the half byte of COMP-3 which no digit uses, and UAR022, zero with a minus sign to an edited item: in `sub`, and in A.cbl
+/// after `sub` came back, in `run`, compiled and in Java (HRLHLHCLANU942, HRLHLHDPF60RU033, HRLHLHPDF40G, HRLHLHDPF60RS005; Enterprise
+/// COBOL 6.5 Programming Guide, PDF pp. 451 and 464).
 #[test]
 fn numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005() {
     let half = ("01 G.\n    05 N PIC 9(4) COMP-3.\n01 E PIC 9(5).\n", "MOVE X'12345F' TO G", "MOVE N TO E\n    DISPLAY E", "02345");
     let zero = ("01 N PIC S9(3).\n01 E PIC ---9.\n", "MOVE -0.04 TO N", "MOVE N TO E\n    DISPLAY E", "   0");
-    for (code, (items, before, statement, shown_there)) in [("UAR020", half), ("UAR022", zero)] {
+    for (code, dialect, (items, before, statement, shown_there)) in [("UAR020", "mf", half), ("UAR022", "mf", zero), ("UAR027", "ibm", half)] {
         let program = |name: &str, call: &str, end: &str| {
             format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\n    {before}\n{call}    {statement}\n    {end}.\n")
         };
         let start = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
         let below = program("P", "    DISPLAY 'P'\n", "GOBACK");
         let files = [("A.cbl", start), ("sub/B.cbl", &*below)];
-        decided_below(&code.to_lowercase(), "mf", code, "unguaranteed", true, Compiled::Same, &files);
-        decided_below_in_java(&code.to_lowercase(), "mf", code, "unguaranteed", true, &files);
+        decided_below(&code.to_lowercase(), dialect, code, "unguaranteed", true, Compiled::Same, &files);
+        decided_below_in_java(&code.to_lowercase(), dialect, code, "unguaranteed", true, &files);
 
         let main = program("M", "    CALL 'P'\n", "STOP RUN");
         let called = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    GOBACK.\n";
         let f = Folder::new(&format!("back-{}", code.to_lowercase()), &[("A.cbl", &main), ("sub/B.cbl", called)]);
         let sources = ["A.cbl", "sub/B.cbl"];
         for (first, other) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
-            f.levels("mf", code, first, other);
+            f.levels(dialect, code, first, other);
             let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat()), f.java(&sources, "M")];
             match compile_options() {
                 Ok(options) => {

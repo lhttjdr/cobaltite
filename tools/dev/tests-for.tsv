@@ -169,6 +169,7 @@ crates/cobaltite-ir/src/syntax.rs	@language
 crates/cobaltite-ir/src/checks.rs	@unknown cli:file_cases cli:flow_trace
 crates/cobaltite-ir/src/undefined.rs	@unknown
 crates/cobaltite-ir/src/unknown.rs	@unknown
+crates/cobaltite-ir/src/unused_half.rs	@arithmetic
 crates/cobaltite-java/src/areas.rs	java:pointers java:files_and_calls java:starting_values
 crates/cobaltite-java/src/assigned.rs	@languagejava
 crates/cobaltite-java/src/calls.rs	@calls cli:library_routines_java
@@ -227,6 +228,7 @@ crates/cobaltite-java/src/undefined.rs	java:files_and_calls java:mf_hostfd java:
 crates/cobaltite-java/src/unit.rs	cli:unit_test
 crates/cobaltite-java/src/unknown.rs	java:files_and_calls java:mf_hostfd java:sql
 crates/cobaltite-java/src/Unspecified.java	java:unspecified cli:policy_of_file cli:java_names
+crates/cobaltite-java/src/unused_half.rs	@arithmetic java:sql
 crates/cobaltite-java/src/wrap.rs	java:programs
 crates/cobaltite-kg/	kg grammars
 crates/cobaltite-lint/	@lint

@@ -338,6 +338,12 @@ not supported: moving zero with the sign of a negative number to or from a numer
 | `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の、文字や集団項目への `MOVE` | 符号なしの最後の 2、4、9、18 桁：`BINARY-LONG` の -12 は `000000012`、2147483647 は `147483647` になりました。集団項目へはそのバイト | 受取り側は数字項目か数字編集項目でなければならないので（HRLHLHPDFA02）、実行の前に拒否します | 下のように、先に編集項目へ `MOVE` する |
 | 4.0 以降の、`PIC X(8)` の `COMP-X` や `COMP-5` の文字への `MOVE`、文字との比較 | 18 桁で実行しました。さらに古い版の `MOVE` は 20 桁です | 18 桁か 19 桁かが決まらないので、実行の前に拒否します（[UAR021](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 18 桁です | 先に 20 桁の `DISPLAY` の項目へ `MOVE` する |
 | 桁数が偶数の `COMP-3` で、最初の半バイトがゼロでないもの。たとえば `PIC 9(4)` の `X"12345F"` | `run` では 12345 になり、Java では止まりました | その数を読むところでプログラムが止まります（[UAR020](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 2345 です | データを直すか、項目を 1 桁多く記述する |
+| IBM と ISO 1985 での同じもの。RM/COBOL では桁数が奇数の `COMP-6` も | `run` では 12345 になり、Java では止まりました。`COMP-6` は何も言わずにその桁を返しました | その数を読むところでプログラムが止まり、IBM と ISO 1985 では `NUMERIC` を検査するところでも止まります（[UAR027](../unspecified-behaviour.md#登録済みの点)）。`unguaranteed` では 2345 です | データを直すか、項目を 1 桁多く記述する。[下を参照](#ゼロでない使わない半バイト) |
+| GnuCOBOL での同じもの。下の例を参照 | `run` では 12345 になり、`ADD` でその半バイトをゼロにしました。Java では止まりました | cobc 3.2 と同じ 2345 です。桁数を超える `ADD` と `SUBTRACT` は繰り上がった数字をその半バイトに残し、より長い `COMP-3` への `MOVE` はそれも移します | 和が大きすぎることがあれば `ON SIZE ERROR` を使うか、項目を 1 桁多く記述する |
+| 同じで GnuCOBOL、二つのパック項目の比較 | `run` は 12345 として比較し、`COMP-6` では `PICTURE` の桁で比較しました。Java では止まりました | cobc 3.2 と同じく 2345 として比較します。小数や `P` があるとき、18 桁を超えるとき、桁数が同じ奇数の `COMP-6` どうしのときは、cobc 3.2 の動作が異なるため、比較のところでプログラムが止まります | `DISPLAY` 項目と比較する。[下を参照](#gnucobol-の場合) |
+| 同じで GnuCOBOL、`SORT` や `MERGE` のキー | `COMP-3` では半バイトを数えましたが、桁数を超える `ADD` の後と `COMP-6` では数えませんでした。`A` ～ `F` ではプログラムが止まりました | cobc 3.2 と同じく、キーのもう 1 桁として数えます。`A` ～ `F` は 10 ～ 15 です。9999 に 1 を足したものは 9999 の後になります | 別の順序が必要なら、1 桁多いキーか `DISPLAY` 項目を使う |
+| 同じで GnuCOBOL、`9(4)P` のように `PICTURE` の末尾に `P` がある項目への、一つの数の `ADD` や `SUBTRACT`。`PICTURE` を超える和に `ON SIZE ERROR` がある場合も同じ | `run` は半バイトを数えに入れるか 0 にし、または桁あふれとした | 実行がその文で止まる：`not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`。cobc 3.2 の動作が加える数によって違うため | データを直す、`COMPUTE` を使う、または `P` なしで記述する |
+| Micro Focus の `COMP-6` で、桁数が奇数でその半バイトがゼロでないもの | 何も言わずにその桁を返しました | その数を読むところと `NUMERIC` を検査するところでプログラムが止まります（[UAR020](../unspecified-behaviour.md#登録済みの点)） | データを直す。[下を参照](#ゼロでない使わない半バイト) |
 | `UAR001=unguaranteed` で、`4 ** F` のように `COMP-1` か `COMP-2` の項目を指数にする | 指数から小数点が落ちました：1.5 は 15 になりました | 項目の内容が整数でないかもしれないので、実行の前に拒否します（[UAR004](../unspecified-behaviour.md#登録済みの点)）。どの段階でも受け入れません | 内容が整数なら、先に `PIC 9(4)` のような項目へ `MOVE` し、それを指数にする：内容が 2 なら `4 ** E` は 16 です |
 
 **最初の受取り側は十分な大きさが必要です。足りないと、桁や符号が何の知らせもなく失われます。**
@@ -366,3 +372,93 @@ not supported: moving zero with the sign of a negative number to or from a numer
            DISPLAY TEXT-X
            GOBACK.
 ```
+
+## ゼロでない、使わない半バイト
+
+**桁数が偶数の `COMP-3` 項目には、どの桁も使わない半バイトが先頭にあります。桁数が奇数の `COMP-6` 項目も同じです。** それがゼロでないとき、項目がどの数なのかを述べるページは IBM、Micro Focus、RM/COBOL、ISO 1985 のどれにもありません。プログラムはその数を読むところで止まります：項目の `MOVE`、算術、比較、`SORT` のキーです。それを含む集団やレコードの `MOVE` は先へ進みます。
+
+次のプログラムは IBM の規則で止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC.
+          05 AMOUNT PIC 9(4) COMP-3.
+       01 SHOWN PIC 9(5).
+       PROCEDURE DIVISION.
+           MOVE X"12345F" TO REC
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+メッセージ：
+
+```text
+not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is 1 and not zero (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464; RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage and COMPUTATIONAL-6 Usage; ANSI X3.23-1985, VI-47)
+```
+
+- **その数字が数の一部である：** 項目を 1 桁多く記述します。記憶域は変わりません。次は `12345` を表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC.
+          05 AMOUNT PIC 9(5) COMP-3.
+       01 SHOWN PIC 9(5).
+       PROCEDURE DIVISION.
+           MOVE X"12345F" TO REC
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+- **その数字がごみである：** データを直すか、`--unspecified UAR027=unguaranteed` で `PICTURE` の桁だけを取ります。最初のプログラムは警告を出して `02345` を表示します。
+- **Micro Focus：** `UAR027` の代わりに `UAR020` で、同じです。桁数が奇数の `COMP-6` も止まります。たとえば `PIC 9(3) COMP-6` の `X"1234"` で、読むところと `NUMERIC` を検査するところです。
+
+### GnuCOBOL の場合
+
+**桁数を超えた和がその半バイトに残ります。** この項目は 0000 と表示され、より長い項目は 10000 になります（NUM-620）。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(4) COMP-3 VALUE 9999.
+       01 P PIC 9(5) COMP-3.
+       PROCEDURE DIVISION.
+           ADD 1 TO N
+           MOVE N TO P
+           DISPLAY N "/" P
+           GOBACK.
+```
+
+**小数がなく 18 桁までの二つのパック項目の比較は、その半バイトを除きます。** カウンターは桁数を超えた後でも比較できます（NUM-650、NUM-653 ～ NUM-655、NUM-674）。
+
+一方のそこに数字があり、次のどれかに当たると止まります（NUM-651、NUM-652、NUM-670 ～ NUM-673、NUM-675、NUM-676）。
+
+- 一方の `PICTURE` に小数か `P` がある。たとえば `N` と `PIC 9(5)V99 COMP-3`。
+- 一方が 18 桁を超える。
+- 両方が `COMP-6` で、桁数が同じ奇数である。
+- パック項目を、パック項目の `FUNCTION ABS`、`MAX`、`MIN`、`MEAN`、`MEDIAN` と比較する。`FUNCTION MAX(T(ALL))` のように、そのような半バイトを持つ表の項目に添字 `ALL` を使うと、内容にかかわらず実行の前に拒否します（NUM-678）。結果を先に `DISPLAY` 項目へ `MOVE` してください。
+
+メッセージ：
+
+```text
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6), of which one has a digit in its unused half byte: whether cobc 3.2 counts it depends on the descriptions of both
+```
+
+一方を先に `DISPLAY` 項目へ `MOVE` し、それと比較します。cobc 3.2 はそのとき半バイトを除きます（NUM-656、NUM-677）。`P * 1` のような式では解決しません。cobc 3.2 はそれを `P` として扱うためです。
+
+**`PICTURE` の末尾に `P` があるとき**、たとえば `PIC 9(4)P COMP-3` では、一つの数の `ADD` や `SUBTRACT` が止まります（NUM-645 ～ NUM-649）。
+
+```text
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose unused half byte has or gets a digit: cobc 3.2 counts it for some amounts and not for others
+```
+
+`COMPUTE` を使うか、`P` なしで記述します。

@@ -603,6 +603,9 @@ impl Translator<'_> {
                 return Ok(assigned(&target, &self.stored(value, to, false)?));
             }
         }
+        if let Some(code) = self.moved_with_half(from, to)? {
+            return Ok(code);
+        }
         let is_edited = |p: &Place| matches!(&*p.kind, Kind::Edited(e) if e.is_numeric);
         if let Operand::Item(p) = from {
             if is_edited(p) && (is_edited(to) || matches!(&*to.kind, Kind::Number(_))) {
@@ -1235,10 +1238,18 @@ impl Translator<'_> {
             Condition::Numbers(a, r, b) if has_hexadecimal_floats(&self.ir.rules) && (a.is_float() || b.is_float()) => {
                 self.compare_hexadecimal(a, relation(r), b)?
             }
-            Condition::Numbers(a, r, b) if is_about_the_same(&self.ir.rules, a, b) => self.compare_floating(a, relation(r), b)?,
             Condition::Numbers(a, r, b) => {
-                let (a, b) = (self.number(a)?, self.number(b)?);
-                compare_numbers(a, relation(r), b)
+                let halves = self.compared_halves(a, b)?;
+                let test = if is_about_the_same(&self.ir.rules, a, b) {
+                    self.compare_floating(a, relation(r), b)?
+                } else {
+                    let (a, b) = (self.number(a)?, self.number(b)?);
+                    compare_numbers(a, relation(r), b)
+                };
+                match halves {
+                    Some(halves) => Test::simple(format!("Cobol.compared({}, {halves})", test.code), false),
+                    None => test,
+                }
             }
             Condition::Texts(a, r, b) => {
                 if self.is_national_operand(a) || self.is_national_operand(b) {

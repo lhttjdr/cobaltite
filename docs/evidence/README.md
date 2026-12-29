@@ -2651,3 +2651,29 @@ The COBOL Report Writer Precompiler Programmer's Manual, SC26-4301-03 (`referenc
 - VS COBOL for OS/VS, GC26-3857-3, pp. 274 and 277, has the same for DETAILs with the item. It never adds an item which is no `SOURCE`, and nothing without a DETAIL. The later manual counts.
 - ANSI X3.23-1985 has at most one DETAIL with `GENERATE` of a report (XIII-56, XIII-66).
 - Not found: whether the `USE BEFORE REPORTING` of a DETAIL is performed by `GENERATE` of a report with several DETAILs. Searched: pp. 213 to 216, 227, 230 and 231 of SC26-4301-03, the chapter Report Writer of GC26-3857-3 and module XIII of X3.23-1985. Refused.
+
+<a id="unused-half-byte-of-packed-items"></a>
+
+## IBM, RM/COBOL and ISO 1985: the unused half byte of a packed item
+
+No page tells the value of `PIC 9(4) COMP-3` with `X"12345F"`, whose first half byte belongs to no digit. It is a point of unspecified behaviour. For RM/COBOL the class condition `NUMERIC` is told: such an item is numeric.
+
+| Source | What it says |
+| --- | --- |
+| Enterprise COBOL 6.5 Programming Guide, PDF p. 451, `NUMCHECK(PAC)` | for an even number of digits "the unused bits are checked for ones", as part of "an implicit numeric class test" |
+| The same, PDF p. 464, `RULES(NOEVENPACK)` | items "whose unused bits are not zero can lead to an unexpected program behavior" |
+| Enterprise COBOL 6.4 Migration Guide, PI96135, PI98996, PI97835 | `NUMCHECK(PAC)` checks these bits for zeros |
+| ILE COBOL 6.1 Language Reference, PDF p. 254; COBOL/400 Reference V3R0M5, PDF p. 173 | the unused digit position can lead to unexpected results |
+| COBOL for OS/390 & VM 2.2 Programming Guide, "Avoiding problems with packed-decimal fields" | the representation "always allows for an odd number of digits"; nothing on what an even number does with it |
+| RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage, COMPUTATIONAL-6 Usage | the extra position "is not available for storage of a digit when the data item is used as a receiving field"; nothing on reading it |
+| The same, Class Condition | COMP-3 is numeric "only if each character position, except the rightmost, contains two packed decimal digits", the rightmost a digit and a valid sign; COMP-6 "only if each character position contains two packed decimal digits" |
+| Converting to RM/COBOL-85 (`cnvguide.pdf` of Liant, in the Wayback Machine), COMP-3 Data Items | only the sign |
+| ANSI X3.23-1985, VI-47, USAGE, general rule 9; VI-70, 6.4.7 | each implementor specifies the representation of PACKED-DECIMAL; a reference to incompatible data is undefined, but for the class condition |
+
+- **GnuCOBOL, measured with cobc 3.2:** the half byte is left out when the item is read, but for a key of SORT or MERGE, where it counts as one more digit, and for a comparison of two packed items, where it depends on their descriptions: left out for integers of up to 18 digits (all pairs of COMP-3, with and without a sign, and COMP-6 compared), counted with decimals in one of them, over 18 digits, between COMP-6 of the same odd number of digits and with ABS, MAX, MIN, MEAN or MEDIAN of a packed item. MOVE to another packed item with more integer digits, and ADD and SUBTRACT of an integer which let the amount grow, keep it or count with it, and so a valid `ADD` past the picture sets it.
+- **Examples:** none in these books shows such an item with its result.
+- **Searched on the web** in English, Japanese and Chinese for the half byte, its effect (another result, a comparison which fails) and the option names:
+  - Yahoo! JAPAN answered. Brave answered until it limited the requests. Bing gave pages without any relation. Google and DuckDuckGo asked for a captcha, also from a headless browser, and Mojeek answered 403.
+  - www.ibm.com/docs answered 403 (NUMCHECK, IGZ0279W, computational items); NUMCHECK was read in the PDF named above. IGZ0279W was not read.
+  - Read without a value for it: Stack Overflow 43078191 (the compiler "has to generate code so that it can only contain a zero", an answer by a user, no source), 22812755, 52160061 and 73894328; simotime.com `datapk01.htm`; cobol.gr.jp `base029`; codehero.co on COMP-3; mainframemaster.com on COMP-6; stackmf.com on S0C7.
+- Fujitsu, Hitachi, ACUCOBOL-GT and HPE NonStop have no rules to execute here. NonStop sets the unused half byte to zero; the books of the others name it nowhere.

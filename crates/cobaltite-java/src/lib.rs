@@ -57,6 +57,7 @@ mod texts;
 mod undefined;
 mod unit;
 mod unknown;
+mod unused_half;
 mod wrap;
 
 use std::collections::{BTreeSet, HashMap, HashSet};

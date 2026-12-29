@@ -843,7 +843,7 @@ At Net Express, Server Express and 3.0 to 10.0 `layout` and `run` ask for `--rul
 | The sign of a negative number which `MOVE` or an arithmetic statement cuts to zero | ✔ kept, in all versions | HRLHLHDPF60RS005, `orj1742953047960` (12.0) |
 | `MOVE` of such a zero to a number with a sign | ✔ with the sign | HRLHLHPDFA02 |
 | `MOVE` of such a zero to an edited item which shows signs, or from one | ◐ refused at the statement, or zero without a sign: [UAR022](../../unspecified-behaviour.md#registered-points) | no sentence |
-| `COMP-3` whose unused half byte is not zero | ◐ refused at the statement, or left out: [UAR020](../../unspecified-behaviour.md#registered-points) | HRLHLHCLANU942, HRLHLHDPF60RU033 |
+| `COMP-3` or `COMP-6` whose unused half byte is not zero ([other compilers](execution.md#the-unused-half-byte-of-packed-numbers)) | ◐ refused at the statement, or left out: [UAR020](../../unspecified-behaviour.md#registered-points) | HRLHLHCLANU942, HRLHLHDPF60RU033 |
 | `PIC X(8)` of `COMP-X` and `COMP-5` as characters, up to 3.0 | ✔ 18 digits | HRLHLHPDF40Q |
 | The same from 4.0 on | ◐ refused before the run, or 18 digits: [UAR021](../../unspecified-behaviour.md#registered-points) | HRLHLHPDF40Q has 18 and 19 |
 | `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` and `BINARY-DOUBLE` to characters or a group | ✔ refused, as the page has it | HRLHLHPDFA02, `ipv1742952255825` (12.0) |

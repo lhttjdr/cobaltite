@@ -16,6 +16,7 @@ pub mod hostfd;
 pub mod programs;
 pub mod undefined;
 pub mod unknown;
+pub mod unused_half;
 mod bits;
 mod bitwise;
 mod booleans;
@@ -264,6 +265,9 @@ pub struct Program {
     pub holds_host_variables: bool,
     /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
     pub comma_is_point: bool,
+    /// What becomes of the half byte which no digit of a packed item uses, where it is not zero. That of the first program counts for
+    /// the run.
+    pub unused_half: cobaltite_rules::of_dialect::UnusedHalf,
     /// Its data and literals are EBCDIC (`CHARSET"EBCDIC"` of Micro Focus); see
     /// [`cobaltite_runtime::charset`]. All programs of a run unit have the same.
     pub ebcdic: bool,

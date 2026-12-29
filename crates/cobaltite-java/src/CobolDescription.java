@@ -2427,10 +2427,16 @@ final class CobolDescription {
                     if (bytes.length == 0) {
                         throw new Fault(NOT_NUMERIC);
                     }
+                    // The half byte which no digit uses is left out, or a point: see `Cobol.unusedHalf`.
+                    int first = (bytes[0] & 0xFF) >> 4;
+                    boolean hasUnused = digits % 2 == 0 && bytes.length == digits / 2 + 1 && first != 0;
                     BigInteger big = BigInteger.ZERO;
                     for (int i = 0; i < bytes.length; i++) {
                         int b = bytes[i] & 0xFF;
                         int[] halves = i < bytes.length - 1 ? new int[] {b >> 4, b & 15} : new int[] {b >> 4};
+                        if (i == 0 && hasUnused) {
+                            halves[0] = 0;
+                        }
                         for (int h : halves) {
                             if (h > 9) {
                                 throw new Fault(NOT_NUMERIC);
@@ -2439,8 +2445,11 @@ final class CobolDescription {
                         }
                     }
                     int half = bytes[bytes.length - 1] & 15;
-                    if (half <= 9) {
+                    if (half <= 9 || hasUnused && !Cobol.leavesOutUnusedHalf && (first > 9 || digits == 38)) {
                         throw new Fault(NOT_NUMERIC);
+                    }
+                    if (hasUnused && first <= 9) {
+                        Cobol.unusedHalf(first, false);
                     }
                     value = signed && packedNegative(half) ? big.negate() : big;
                 }
@@ -2450,12 +2459,15 @@ final class CobolDescription {
                         halves[2 * i] = (bytes[i] & 0xFF) >> 4;
                         halves[2 * i + 1] = bytes[i] & 15;
                     }
-                    for (int h : halves) {
-                        if (h > 9) {
+                    int unused = Math.max(halves.length - digits, 0);
+                    for (int i = Cobol.leavesOutUnusedHalf ? unused : 0; i < halves.length; i++) {
+                        if (halves[i] > 9) {
                             throw new Fault(NOT_NUMERIC);
                         }
                     }
-                    int unused = Math.max(halves.length - digits, 0);
+                    if (unused == 1 && halves[0] != 0 && halves[0] <= 9) {
+                        Cobol.unusedHalf(halves[0], true);
+                    }
                     BigInteger big = BigInteger.ZERO;
                     for (int i = unused; i < halves.length; i++) {
                         big = big.multiply(BigInteger.TEN).add(BigInteger.valueOf(halves[i]));
@@ -2517,12 +2529,22 @@ final class CobolDescription {
                     }
                     yield isValid;
                 }
-                case "Packed" -> isNumber(bytes) && packedValid(bytes[n - 1] & 15);
-                case "UnsignedPacked" -> isNumber(bytes);
+                case "Packed" -> hasDigits(bytes, 1) && packedValid(bytes[n - 1] & 15);
+                case "UnsignedPacked" -> hasDigits(bytes, 0);
                 case "Decimal" -> isNumber(bytes)
                         && (!signed || n > 0 && (Integer.valueOf(bytes[n - 1]).equals(decimalSign(true)) || Integer.valueOf(bytes[n - 1]).equals(decimalSign(false))));
                 default -> true;
             };
+        }
+
+        /** Whether each half byte but the last `signs` is a digit, also the one which none of the digits uses. */
+        private static boolean hasDigits(byte[] bytes, int signs) {
+            for (int i = 0; i < 2 * bytes.length - signs; i++) {
+                if (((bytes[i / 2] & 0xFF) >> (i % 2 == 0 ? 4 : 0) & 15) > 9) {
+                    return false;
+                }
+            }
+            return bytes.length > 0;
         }
 
         private boolean isNumber(byte[] bytes) {

@@ -376,6 +376,30 @@ COBOL2002（Hitachi）：
 - 负零移动到带符号的 zoned 数据项，以 Java 自己的文本拒绝：cobc 和 `run` 保留负号（`-000` 得 `00p`）。
 - 上述拒绝的情况以相同的文本拒绝。
 
+## 压缩数字中未使用的半字节
+
+位数为偶数的 `COMP-3` 项和位数为奇数的 `COMP-6` 项，最前面有一个不属于任何一位数字的半字节。它不为零时：
+
+| 编译器 | 读取该数字 | `NUMERIC` |
+| --- | --- | --- |
+| Micro Focus | ◐ 点 [UAR020](../../unspecified-behaviour.md#已登记的点)：拒绝，或忽略该半字节 | 同一个点 |
+| IBM、ISO 1985 | ◐ 点 [UAR027](../../unspecified-behaviour.md#已登记的点)：同上 | 同一个点 |
+| RM/COBOL | ◐ 点 UAR027 | ✔ 为真（Language Reference 12，Class Condition） |
+| GnuCOBOL | ✔ 忽略该半字节（用 cobc 3.2 实测），两个压缩项的某些比较以及 `SORT` 或 `MERGE` 的键除外，见下文 | ✔ 为真 |
+
+其中是 `A` 到 `F` 时，该项不是 `NUMERIC`。读取它会结束运行，GnuCOBOL 除外。
+
+GnuCOBOL 的情况（用 cobc 3.2 实测）：
+
+- 数值的绝对值增大时，`ADD`、`SUBTRACT` 和 `PERFORM VARYING` 的步进把该半字节一起计算。条件是：不带小数、不超过 18 位的 `COMP-3`，只加一个不超过 9 位或 4 字节的整数，没有 `ROUNDED`，也没有短语。绝对值减小时，该半字节变为零。
+- 有 `ON SIZE ERROR` 或 `NOT ON SIZE ERROR` 且只加一个数时，不为零的半字节是溢出错误。
+- 尚不支持：把单个数用 `ADD`、`SUBTRACT` 或 `PERFORM VARYING` 的步进加到 `PICTURE` 以 `P` 结尾的数据项（如 `PIC 9(4)P`），而该半字节不为零，或在使用上述短语时得到超出 `PICTURE` 的和的一位数字。cobc 3.2 对有些加数计入该半字节，对有些则不计。运行在该语句处停止。
+- `MOVE` 到描述相同的压缩项时复制各字节；到整数位数更多的压缩项时，该半字节作为一位数字移动。
+- 其他存入数字的语句把该半字节置零。
+- 在 `SORT` 或 `MERGE` 的键中，该半字节作为多一位数字计入，`A` 到 `F` 为 10 到 15。
+- 比较时忽略它：与区位项、二进制项、字面量或表达式比较，以及比较两个不带小数、不超过 18 位的压缩项。
+- 尚不支持：比较两个压缩项，其中一个在该处有数字，并且其中一个带小数或 `P`、超过 18 位，或两者都是位数相同且为奇数的 `COMP-6`；以及压缩项与某个压缩项的 `ABS`、`MAX`、`MIN`、`MEAN` 或 `MEDIAN` 比较。`P * 1` 和 `P + 0` 视为 `P`。cobc 3.2 在其中一些情况下计入它。运行在比较处停止（[应该怎么做](../../using/numbers.md#使用-gnucobol-时)）。
+
 ## 指针
 
 规则 `run.pointers` 指定程序使用谁的指针：`ibm`，依据 Enterprise COBOL 6.4 的 Language Reference；`gnucobol`，按 cobc 3.2 的做法；或 `micro-focus`，依据 Visual COBOL 8.0 的 Language Reference。其字节顺序与 `COMP-5` 相同（见上文）。

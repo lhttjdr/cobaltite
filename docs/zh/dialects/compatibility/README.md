@@ -661,7 +661,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | `MOVE` 或算术语句把负数截成零时的符号 | ✔ 所有版本都保留 | HRLHLHDPF60RS005、`orj1742953047960`（12.0） |
 | 把这样的零 `MOVE` 到带符号的数字项 | ✔ 带着符号 | HRLHLHPDFA02 |
 | 把这样的零 `MOVE` 到显示符号的编辑项，或从这种项 `MOVE` 出来 | ◐ 在该语句处拒绝，或取不带符号的零：[UAR022](../../unspecified-behaviour.md#已登记的点) | 没有说明 |
-| 未使用的半字节不为零的 `COMP-3` | ◐ 在该语句处拒绝，或忽略该半字节：[UAR020](../../unspecified-behaviour.md#已登记的点) | HRLHLHCLANU942、HRLHLHDPF60RU033 |
+| 未使用的半字节不为零的 `COMP-3` 或 `COMP-6`（[其他编译器](execution.md#压缩数字中未使用的半字节)） | ◐ 在该语句处拒绝，或忽略该半字节：[UAR020](../../unspecified-behaviour.md#已登记的点) | HRLHLHCLANU942、HRLHLHDPF60RU033 |
 | `PIC X(8)` 的 `COMP-X` 和 `COMP-5` 作为字符，3.0 及以前 | ✔ 18 位 | HRLHLHPDF40Q |
 | 同上，从 4.0 起 | ◐ 在运行之前拒绝，或取 18 位：[UAR021](../../unspecified-behaviour.md#已登记的点) | HRLHLHPDF40Q 列出 18 和 19 |
 | 把 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE` 传送到字符项或组项 | ✔ 按页面拒绝 | HRLHLHPDFA02、`ipv1742952255825`（12.0） |
