@@ -2,7 +2,7 @@
 id: T0964
 title: Micro Focus - registered points which vendor examples settle or narrow
 short: MF 示例已说明的未定点
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 6
@@ -12,7 +12,7 @@ branch:
 depends: []
 claims: [crates/cobaltite-rules/unspecified]
 progress: 60
-batch: 295
+batch: 296
 ---
 
 ## Brief
@@ -84,3 +84,4 @@ UOO011 (the new handler replaces the old), UOO029 (identity of intrinsic data co
 
 ## Notes for others (pm, 2026-12-29 05:39)
 Second round of T0950: all rows in ~/.cobaltite/patches/examples/micro-focus.tsv (column 7 = expected result); list of the 12.0 pages in visual-cobol-12.0-pages.lst beside it. Pages cited by a test must be mirrored to reference/ first. First UFI007 (an overlong line continues in the next READ, HRLHLHCPRO01U912), UFI002, UCB001, UXJ002, then the 17 class-library points.
+- 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.

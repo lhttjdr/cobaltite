@@ -6,7 +6,7 @@ state: review
 worktree: ../koopa-rs-t0876-keyed-side-file
 branch: t0876-keyed-side-file
 commits: [9cad2b306]
-batch: 295
+batch: 296
 priority: high
 owner: runtime-engineer
 depends: [T0877]

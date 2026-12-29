@@ -138,7 +138,7 @@ crates/cobaltite-ir/src/hostfd.rs	interp:mf_hostfd java:mf_hostfd
 crates/cobaltite-ir/src/lib.rs	@language @languagejava @compiled
 crates/cobaltite-ir/src/library.rs	@library
 crates/cobaltite-ir/src/line_endings.rs	cli:line_endings
-crates/cobaltite-ir/src/lower.rs	@language @languagejava @tables
+crates/cobaltite-ir/src/lower.rs	@language @languagejava @tables interp:pcw
 crates/cobaltite-ir/src/markup.rs	@markup
 crates/cobaltite-ir/src/national.rs	@national
 crates/cobaltite-ir/src/nested.rs	@calls

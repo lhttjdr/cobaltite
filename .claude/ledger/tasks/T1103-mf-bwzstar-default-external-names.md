@@ -12,7 +12,7 @@ branch:
 depends: [T1061]
 claims: [crates/cobaltite-rules/directives/MF.toml (BWZSTAR), crates/cobaltite-rules/src/options, crates/cobaltite-semantics/src/build.rs (EXTERNAL)]
 progress: 70
-batch: 295
+batch: 296
 ---
 
 ## Brief

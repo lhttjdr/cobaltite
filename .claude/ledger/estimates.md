@@ -912,3 +912,11 @@ Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median fac
 - In the last 24 hours 268 tasks were added and 73 closed (before the 71 were closed): every finding became a task, no limit on tasks in work, batches of over 100. Changed: README "Convergence" (at most 40 in work, classes A/B/C, two review rounds, 25 to 40 tasks in a batch), six tasks for the roots, `burn.py` in every report.
 - Machines with 12 runs at once were slower for all: at most 5 now; one changed case takes 8 s instead of a whole table (374 to 558 s).
 - A finished task is closed when its batch is pushed, by a script which checks its commits.
+
+### Batch 295 (pushed 2026-12-29 15:58, c4fe90c5e; 32 tasks closed, 90.5 h estimated; 10 dropped ones filed)
+
+- First reviews passed: 34 of 99 (batch 291: 3 of 24).
+- The full test (3 machines, 31 minutes) found one defect which no task had seen: a refused program with a CALL of a file routine never ended (T1022 with the order of the lowering). Its author had run the tests of the area, not those of the class library. Changed: `tests-for.tsv` names pcw for `cobaltite-ir/src/lower.rs`.
+- The rest was red for lists: 50 lines of known differences and one expectation of an Oracle sample.
+- The first rerun of what was red was green without having run: the manuals were not on the machine (two tests skip) and three_ways took a sample of 351 of 34628 programs. Seen by the seconds. It cost 15 minutes. Changed: `pool-run.sh` brings the manuals and warns, skill `ec2` says how to read a green result.
+- Actual minutes are missing in most of these tasks, so no factor is computed from them.

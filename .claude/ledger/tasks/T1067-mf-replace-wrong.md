@@ -12,7 +12,7 @@ branch: t1067-replace
 depends: [T0895, T0996]
 claims: [crates/cobaltite-cobol (replacing)]
 progress: 95
-batch: 295
+batch: 296
 updated: 2026-12-29
 ---
 

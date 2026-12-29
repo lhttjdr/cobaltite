@@ -796,3 +796,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-29 11:28 pm: cost of the day looked at (28.6 USD): full tests about 3 of about 38 machine hours, the rest is builds and tests of single tasks (about 990 calls); 59 % of first reviews in 292-295 returned, so many ran twice. From 295 on: review by reading before any machine; one joined tree per area is compiled and tested, not each task.
 - 2026-12-29 12:09 pm: the user allows up to 45 USD today, to be used sparingly; own line: about 37 USD. One machine i-0d52693e7ee1cfb95 (12:08): batch 294's last correction, then T1115.
 - 2026-12-29 12:34: i-0d52693e7ee1cfb95 (Spot) taken back by AWS after 87 minutes, during batch 294's last run; a new one started at once.
+- 2026-12-29 15:58 pm: batch 295 pushed (c4fe90c5e): full test on 3 machines 14:52-15:23, rerun on one 15:24-15:55. All machines are down. 37.5 USD of the day; nothing more today, batch 296 is tested on 2026-12-30 with 30 USD.

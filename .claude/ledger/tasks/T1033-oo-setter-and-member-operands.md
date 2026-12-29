@@ -12,7 +12,7 @@ branch: t1033-setter-members
 depends: [T0965]
 claims: [crates/cobaltite-grammars/kg]
 progress: 70
-batch: 295
+batch: 296
 ---
 
 ## Brief

@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 8
@@ -12,7 +12,7 @@ branch:
 depends: [T0913]
 claims: [function calls in crates/cobaltite-ir, interp, java, llvm]
 progress: 0
-batch: 295
+batch: 296
 ---
 
 ## Brief
@@ -106,3 +106,4 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 ### Point 5, a direct source (2026-12-29 09:31)
 
 The feature table of the Compatibility Guide (compatibility-guide-97, HP MPE/iX 5.0, since LEVEL II COBOL): "Conditional expressions evaluated left-to-right", "Conditional exps: evaluation ends when value found". The answer above, that no page has it as one sentence, is replaced by this.
+- 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.

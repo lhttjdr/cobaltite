@@ -12,7 +12,7 @@ branch: t1066-conditional
 depends: [T0895, T0996]
 claims: [crates/cobaltite-cobol (conditional compilation, constants)]
 progress: 100
-batch: 295
+batch: 296
 updated: 2026-12-29
 ---
 

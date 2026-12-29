@@ -2,7 +2,7 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 4
@@ -12,7 +12,7 @@ branch:
 depends: [T0993]
 claims: [comparisons, SORT, functions of cobaltite-ir, runtime, java]
 progress: 25
-batch: 295
+batch: 296
 ---
 
 ## Brief
@@ -51,3 +51,4 @@ New rows MDV-164 to 173 in `~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv
 
 - Evidence `#mf-odoosvs-native-guides` (8a6fee193, t0997-mf-research); rows in ~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv.
 - Changed: MDV-122 and 172: HIGH-VALUES is X"FF" (article 33342 of the vendor; HRLHLHCLANU014F004), no longer the new point. The author of t0993's evidence drops "which byte HIGH-VALUE is".
+- 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.

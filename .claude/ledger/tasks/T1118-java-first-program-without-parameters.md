@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 4
@@ -12,7 +12,7 @@ branch: t1118-address-295
 depends: []
 claims: []
 progress: 0
-batch: 295
+batch: 296
 ---
 
 ## Brief
@@ -57,3 +57,4 @@ Notes:
 1. The cited pages do not say NULL: HRLHLHPDF620S001 says a surplus parameter must not be referenced, HRLHLHPDF60L is the OMITTED condition. Better: HRLHLHPDF804 (OMITTED is "equivalent to passing a null address"); for IBM, Programming Guide 6.4 p. 567 (address compared with NULL). Both speak of a CALL; for the first program of a run NULL stays our reading, so say so in the row. C2 M0 R6 G0 U6 = 24.
 2. ADDRESS OF a later item or part of a missing parameter (E(2), T(2:1)) stops with "there is no address of ...", but the guide says simply NULL. The message has a test only for a LINKAGE record without an address (messages_in_source_encoding.rs:88), not for a missing parameter. One sentence and one case. C4 M0 R6 G0 U6 = 30.
 3. CALLS-748 and 749 do not run compiled ("not looked at", "read"); run them with the area's tables in the batch.
+- 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.
