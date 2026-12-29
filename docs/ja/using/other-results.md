@@ -29,6 +29,7 @@
 | Java で、[入力の記述](input/README.md)がパラメーターのすべてを示していない場合：`GO TO … DEPENDING ON` の数や `CALL` の名前が[示されていない部分にある](#記述が示していない数と名前) | `GO TO` は次の文に進み、`CALL` は読める名前のないメッセージで止まった | `run` と同じく、そこで実行が止まる | 記述でその項目に値を与え、翻訳し直す |
 | Java：[クラスの名前が、変換後のコードが使う Java のクラスと同じになるプログラム](#java-のクラスの名前)、たとえば `SHORT`、`INTEGER`、`LOCAL-DATE` | javac がクラスを拒否 | クラスに番号が付く。`Short2` や `LocalDate2` | 番号の付いたクラスを起動する |
 | Java：`FILE STATUS` も `USE` 手続きもない[ファイルの文の失敗](files.md)で、ファイル名が項目にあり（`ASSIGN TO DYNAMIC`）、ファイルを一度も開いていないか、その後で項目が変わった場合 | メッセージに名前がない（`reading F () failed with the status 47`）か、最後の `OPEN` のときの名前 | そのとき項目にある名前。`reading F (f.dat) failed with the status 47`。`run` と同じ | 何もしなくてよい。変換し直すとメッセージが変わる |
+| Java：[項目の一部の `INITIALIZE`](#項目の一部の-initialize)（`INITIALIZE A(3:2)` など） | 変換が拒否された | その部分が空白になる（`run` と同じ）。数字項目の一部はまだ対応していない | 変換し直す |
 
 ## 30 桁を超える途中の結果
 
@@ -470,6 +471,30 @@ N is used, but what is in it is not known, as it comes from the parameter P, of 
 N = 2
 P-NAME = "SUBPROG"
 ```
+
+## 項目の一部の INITIALIZE
+
+**Java は、部分参照の付いた項目の `INITIALIZE` を変換します。`run` やコンパイルしたプログラムと同じく、その部分は空白になります。** 以前は `not supported in Java: INITIALIZE CODE-1(3:2)` で変換が拒否されました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLEARS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-1 PIC X(6) VALUE "ABCDEF".
+       PROCEDURE DIVISION.
+           INITIALIZE CODE-1(3:2)
+           DISPLAY CODE-1
+           STOP RUN.
+```
+
+次のように表示します。
+
+```text
+AB  EF
+```
+
+Java は、数字項目（`PIC 9(6)` など）の一部にはまだ対応していません。変換は `not supported in Java: setting some of the digits of CODE-1` で拒否されます。
 
 ## Java のクラスの名前
 

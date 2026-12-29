@@ -25,9 +25,10 @@
 | RM/COBOL：`CALL` 的 `GIVING` 之后的项 | 别处都不使用它时为 `DAT001` | 没有提示：程序得到该项及其值 |
 | Micro Focus：`CALL 'SUB' USING A RETURNING A`，SUB 的程序头中没有 `RETURNING`，并且使用了它的形参 | 部分版本没有提示，其他版本为 `DAT002` | A 在 `CALL` 之前没有值时为 `DAT002` |
 
+- Micro Focus：程序、方法、节或用户函数得到某一项时，它旁边的项：提示仍在，后面有[附加说明](#提示中的附加说明传给程序的存储)。
 - 这种 `CALL` 的 `RETURNING` 之后的项，要到程序结束时才得到值（HRLHLHPDF804）。
 - 存储过程的实参（如 `CALL P(:A)` 中的 `:A`）可以被读也可以被写，没有提示。
-- 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；HRLHLHPDF801；HRLHLHCLANU045F001；Enterprise Developer 11.0 的 GUID-DC9A6B61 和 GUID-C5989ABA；RM/COBOL Language Reference 12 的 p. 283。
+- 依据：Pro\*COBOL Programmer's Guide 10.2 的 6-3 至 6-9、6-16 和 9-22；HRLHLHDPF602；HRLHLHPDF801；HRLHLHEXAM04；HRLHLHCLANU045F001；Enterprise Developer 11.0 的 GUID-DC9A6B61 和 GUID-C5989ABA；RM/COBOL Language Reference 12 的 p. 283。
 
 ## 新的提示：同一项在 CALL 中出现两次
 
@@ -223,3 +224,49 @@
 | `cur` | `CUR is given a value, but it is never used` | 没有提示 |
 
 `accept answer` 不是从屏幕输入，所以光标不会移到 `cur` 所指的位置。如果要用屏幕，写成 `accept answer at 0101`，提示就会消失；否则删去 `cur` 及其子句。带有屏幕名、`AT`、`FROM CRT`、`WITH`、`MODE IS BLOCK` 或 `EXCEPTION` 短语的 `ACCEPT` 从屏幕输入；程序中有 `CONSOLE IS CRT` 时也是如此。
+
+## 提示中的附加说明：传给程序的存储
+
+**对于 Micro Focus，`DAT001`、`DAT002` 和 `DAT003` 的末尾可能有 `, unless it is reached through A, which T gets`。** 程序可以使用它得到的数据项旁边的字节，如 `p(1:n)`（HRLHLHEXAM04）。`check` 不追踪具体是哪些字节，所以说明该提示可能不成立。
+
+```cobol
+       identification division.
+       program-id. gives.
+       data division.
+       working-storage section.
+       01 rec.
+          05 first-byte  pic x.
+          05 rest        pic x(7).
+       01 n  pic 9(4) comp-5 value 8.
+       procedure division.
+       main-paragraph.
+           move "a" to first-byte
+           move "bcdefgh" to rest
+           call "shows" using first-byte n
+           stop run.
+       end program gives.
+       identification division.
+       program-id. shows.
+       data division.
+       linkage section.
+       01 p  pic x.
+       01 n  pic 9(4) comp-5.
+       procedure division using p n.
+       main-paragraph.
+           display p(1:n)
+           goback.
+       end program shows.
+```
+
+| 项 | `cobaltite check --dialect MF` | 旧版 |
+| --- | --- | --- |
+| `rest` | `REST is given a value, but it is never used, unless it is reached through FIRST-BYTE, which SHOWS gets` | `REST is given a value, but it is never used` |
+
+`shows` 也显示 `rest`，所以该值被使用了，可以忽略这条提示。若不想有提示，请传递整个记录：`call "shows" using rec n`。
+
+- **只有文件中有内容可能越出数据项时，才有附加说明：** 对连接节数据项的部分引用（如 `p(1:n)`）、对不在这些文件中、包含在别的程序中而该 `CALL` 不能指名、或名字未知的程序的 `CALL`、`INVOKE`，或用户函数。如果 `shows` 中写的是 `display p n`，提示就没有附加说明。所以请把应用的所有文件一起交给 `check`。
+- **谁得到该项：** `T`，即程序、节或函数；`T or U`；`the called program`（被调用的程序）；`the method "go"`（方法）；`the invoked method`（被调用的方法）。对于 `ADDRESS OF A`，附加说明是 `, unless it is reached through the address of A`；只作比较的地址（如 `IF ADDRESS OF A = P`）没有附加说明。在 `INVOKE A AS C "go"` 中，方法得到 A。
+- **多于两条途径时，** 写出前两条，再加 `, or in another way`。
+- **按值或按内容传递的实参** 是副本，不带来附加说明。
+- **`DAT010`**（没有语句提到的数据项）也没有附加说明：无论程序到达哪里，它都成立。
+- 代码、位置和严重级别不变，所以源程序中的抑制注释仍然有效。比较整段文本的脚本需要考虑这段附加说明。

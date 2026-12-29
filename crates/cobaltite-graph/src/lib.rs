@@ -568,6 +568,10 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     if let Some(plain) = plain_id(prog, source) {
         summary["plain"] = json!(format!("program:{plain}"));
     }
+    if let Some(around) = p.parent.and_then(|_| prog.strip_suffix(own)?.strip_suffix('/')) {
+        let (common, seen_inside) = (cobaltite_semantics::calls::is_common(p), cobaltite_semantics::calls::is_seen_inside(model, p));
+        summary["within"] = json!({"program": format!("program:{around}"), "common": common, "seen_inside": seen_inside});
+    }
     if is_cut {
         summary["cut"] = json!(true);
     }

@@ -115,7 +115,7 @@ no other unit's links change.
 
 Of a unit entry, `read` is what the key depends on besides the source (the folders, files and
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
-`interface`), `linkage_memory` lists the vertices which have `linkage-memory` by a call of another unit, and `not_found` lists the statements which name a called program the project does not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
+`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, and `not_found` lists the statements which name a called program the project does not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
 base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
 A base manifest of another `format` than that of this cobaltite, or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.

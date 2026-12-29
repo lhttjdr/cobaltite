@@ -135,6 +135,7 @@ The fields of a CD are items already. Their uses are `implicit`, and those of a 
 - PERFORM reads the argument and sets the parameter; at the return it reads the item of RETURNING in the header, and sets that of its own RETURNING.
 - BY REFERENCE: the parameter is another name of the argument, so the use is `u`, as for CALL. PERFORM gives the parameter its value, and a write in the section reaches the reads of the argument after the PERFORM as a write of the PERFORM. BY CONTENT: a copy, so the item is only read.
 - Where the modes of the two differ, that of the section counts (GUID-B798A606, example 6).
+- What a program can reach beside an argument BY REFERENCE is told as `linkage-memory`: [mf-linkage-parts.md](mf-linkage-parts.md#check-lint-and-graph) (DFL-800 to 805).
 
 ### Pro\*COBOL: contexts, ORACA, descriptors (DFL-658 to 661, 674 to 680, 696 to 700, 705 to 709, 785, 787)
 

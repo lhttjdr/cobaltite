@@ -1423,4 +1423,10 @@ fn parts_beyond_an_item_of_linkage_hrlhlhexam04_hrcdrhcdir6q() {
     f.tells(&command, starting("FIRST-BYTE goes up to byte 8").trim());
     f.write("PARTS.cbl", &changed(&program, "FIRST-BYTE(1:N)", "FIRST-BYTE(1:7)"));
     f.shows(&command, "ATANAKA");
+    // The item of RETURNING in the header (HRLHLHDPF602).
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. GETS."), starting("cobaltite run --dialect MF GETS.cbl"));
+    f.write("GETS.cbl", &program);
+    f.shows(&command, starting("BSUZUKI").trim());
+    f.write("GETS.cbl", &format!("{checked}{program}"));
+    f.tells(&command, "RESULT(1:7) is not within its 1 characters");
 }

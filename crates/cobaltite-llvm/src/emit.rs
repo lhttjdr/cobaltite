@@ -321,7 +321,7 @@ pub(crate) struct Gen<'a> {
     calls_literal: bool,
     /// Where the item after RETURNING of an INVOKE is, and how many bytes it has, for the next [`Gen::call_found_to`]: found
     /// before the object of the method became the current one.
-    returning_at: Option<(String, String)>,
+    returning_at: Option<(String, String, Option<String>)>,
     /// [MF] Whether a program checks the object which RETURNING gave a reference: `@returned_at` then has where it is.
     checks_returned: bool,
     /// For each EXTERNAL record of each program, which of those of all programs it is: the
@@ -3930,12 +3930,13 @@ impl<'a> Gen<'a> {
         let is_class = |name: &str| programs.iter().any(|p| matches!(&p.unit, Unit::Class { name: n, .. } if n == name));
         // Where the item after RETURNING is, and how many bytes it has: found once, before the INVOKE is executed the first time, as the
         // methods which run before it is executed again can change its subscripts (`Frame::invoke_held` of the interpreter).
-        let (given, given_len, shape, given_name) = match &invoke.returning {
+        let (given, given_len, given_all, shape, given_name) = match &invoke.returning {
             Returning::Item(to) => {
                 let a = self.place(to);
-                (a.ptr, a.len, cobaltite_runtime::objects::shape_of(&to.kind), self.text(&to.name))
+                let all = self.storage_from(to, &a);
+                (a.ptr, a.len, all, cobaltite_runtime::objects::shape_of(&to.kind), self.text(&to.name))
             }
-            _ => ("null".to_string(), "0".to_string(), 0, 0),
+            _ => ("null".to_string(), "0".to_string(), None, 0, 0),
         };
         // Where the INVOKE is executed again after the PROCEDURE DIVISION of a class, and after each method which the runtime asks.
         let again = self.label();
@@ -4140,7 +4141,7 @@ impl<'a> Gen<'a> {
                 self.fail(&text);
                 continue;
             }
-            self.returning_at = Some((given.clone(), given_len.clone()));
+            self.returning_at = Some((given.clone(), given_len.clone(), given_all.clone()));
             self.call_found_to(id, is_program, is_program, CallArguments::Left, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         for (&k, label) in classes.iter().zip(&initializing) {
@@ -4153,7 +4154,7 @@ impl<'a> Gen<'a> {
                 true => CallArguments::Addressed(arguments, &addressed),
                 false => CallArguments::Arguments(&[]),
             };
-            self.returning_at = Some((given.clone(), given_len.clone()));
+            self.returning_at = Some((given.clone(), given_len.clone(), given_all.clone()));
             self.call_found_to(*id, false, false, passed, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         // The runtime did it all.
@@ -4234,7 +4235,7 @@ impl<'a> Gen<'a> {
             }
             if let (None, Ok(Some(size))) = (to.known_size(), cobaltite_ir::given_size(by_value, callee)) {
                 let len = match &returning_at {
-                    Some((_, len)) => len.clone(),
+                    Some((_, len, _)) => len.clone(),
                     None => held.as_ref().expect("it is a part")[to.subscripts.len() + 1].clone(),
                 };
                 self.wants_length(&len, size, false, &cobaltite_ir::not_of_size(by_value, callee, to, cobaltite_native::NUMBER_MARK));
@@ -4352,9 +4353,16 @@ impl<'a> Gen<'a> {
             Some((n, to)) => {
                 // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
                 // (HRLHLHPDF620S007).
-                let ptr = match (returning_at, held.take()) {
-                    (Some((ptr, _)), _) => ptr,
-                    (None, held) => self.place_held(&Place { cut: None, ..to.clone() }, held.unwrap_or_default()).ptr,
+                let size = known.unwrap_or_else(|| cobaltite_ir::returned_size(to)).to_string();
+                // [MF] A part of the item of the header can go beyond it, to the end of the storage there, as in the interpreter's
+                // `place_returning`.
+                let (ptr, len) = match (returning_at, held.take()) {
+                    (Some((ptr, _, all)), _) => (ptr, all.unwrap_or(size)),
+                    (None, held) => {
+                        let address = self.place_held(&Place { cut: None, ..to.clone() }, held.unwrap_or_default());
+                        let all = self.storage_from(to, &address);
+                        (address.ptr, all.unwrap_or(size))
+                    }
                 };
                 // What the program gives back is known, as it checks it before.
                 self.knows(&ptr, &to.size.to_string());
@@ -4362,7 +4370,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {n}"));
                 self.line(format!("store ptr {ptr}, ptr {ps}"));
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
-                self.line(format!("store i64 {}, ptr {ls}", known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
+                self.line(format!("store i64 {len}, ptr {ls}"));
                 settled = Some((to, ptr));
                 let count = if callee.entry_parameters.is_empty() { n + 1 } else { arguments.len().max(n + 1) };
                 (count.to_string(), Some(&Returning::Nothing))
@@ -4749,6 +4757,16 @@ impl<'a> Gen<'a> {
         self.line(format!("{p} = phi ptr {}", ptrs.join(", ")));
         self.line(format!("{l} = phi i64 {}", lens.join(", ")));
         (p, l)
+    }
+
+    /// How many bytes there are from the item `to` after RETURNING on, which is at `address`, to the end of its record, or of the storage
+    /// at an address. `None` if the item alone counts.
+    fn storage_from(&mut self, to: &Place, address: &Address) -> Option<String> {
+        let caller = if let Area::Outer(up) = to.area { self.outer(up) } else { self.program };
+        let end = cobaltite_ir::end_of_returned(&self.programs[caller], to).map(|n| n.to_string()).or_else(|| address.known.clone())?;
+        let v = self.value();
+        self.line(format!("{v} = sub i64 {end}, {}", address.offset));
+        Some(v)
     }
 
     fn argument_range(&mut self, a: &cobaltite_ir::Argument) -> (String, String) {

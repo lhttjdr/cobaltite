@@ -18,6 +18,15 @@ const types: Record<string, string> = {
 };
 const type = (name: string): string => types[name] ?? name;
 const lost: Record<string, string> = { "its sign": "符号", decimals: "小数部", "leading digits": "上位の桁" };
+/** What a remark does not know: "A, which T gets, or the address of B, or in another way". */
+const ways = (text: string): string => {
+  const who = (w: string) => w.replace(/^the called program$/, "呼ばれるプログラム").replace(/^the invoked method$/, "呼び出されるメソッド").replace(/^the method (".*")$/, "メソッド $1").replace(/ or others$/, " またはほか")
+    .replace(/, /g, "、").replace(/ or /g, " または ");
+  return text.split(/, or /).map((way) => way === "in another way" ? "ほかの方法"
+    : way.replace(/^the address of (.+)$/, "$1 のアドレス").replace(/^(.+?), which (.+) gets$/, (_, n, w) => `${who(w)} が受け取る ${n}`)).join("、または ")
+    // No space between two characters of this language, as between a name in Latin letters and one of them.
+    .replace(/(?<=[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}]) (?=[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}])/gu, "");
+};
 
 export const ja: Messages = {
   languageName: "日本語",
@@ -431,6 +440,7 @@ export const ja: Messages = {
     [/^(.+) is a reserved word of (.+)\.$/, (w, d) => `${w} は ${d} の予約語です`],
     [/^this statement is never executed$/, () => "この文は実行されません"],
     [/^(section|paragraph) (.+) is never executed$/, (k, n) => `${k === "section" ? "節" : "段落"} ${n} は実行されません`],
+    [/^(.+), unless it is reached through (.+)$/, (remark, how) => `${remark}(次を通して届く場合を除く: ${ways(how)})`],
     [/^(.+) is given a value, but it is never used$/, (n) => `${n} に値が設定されますが、使用されていません`],
     [/^(.+) is used by (.+), but never given a value$/, (n, p) => `${p.replace(/ or /g, " または ")} が ${n} を使用しますが、値が設定されることはありません`],
     [/^(.+) is used by (.+), but it is not given a value before that$/, (n, p) => `${p.replace(/ or /g, " または ")} が ${n} を使用しますが、それより前に値が設定されていません`],

@@ -293,9 +293,46 @@ FIRST-BYTE goes up to byte 8, but the program was called with something of 7 byt
 - **値のない `SSRANGE`** は、3.0 から `"2"` と同じく終わりを検査します。それより前は `"1"` と同じで、開始位置と長さが正かどうかだけを検査します。
 - **リテラル**、たとえば `FIRST-BYTE(1:7)` は警告（`DAT014`）です（旧結果：エラー）。エラーになるのは `SSRANGE"2"` か `"3"` のときだけです。
 - **ほかの節の項目と、手続きの節のパラメーター**（`P SECTION (REFERENCE H AS TD)`）では、項目の終わりで実行が終わります。ほかの方言も同じです。
+- **見出しの `RETURNING` の項目**は、`CALL` の `RETURNING` の後の項目そのものです（HRLHLHDPF602）。そのため、その部分参照は後者のあるレコードの中まで届きます。旧結果：`RESULT(1:7) is not within its 1 characters` で実行が終わります。新結果（`run`、コンパイルしたプログラム、Java とも同じ）：プログラムがレコードを埋めます。ここでも `SSRANGE"2"` で旧結果になります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GETS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER.
+          05 CODE-1 PIC X VALUE "A".
+          05 NAME-1 PIC X(6) VALUE "TANAKA".
+       01 N PIC 9(4) COMP-5 VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "FILLS" USING N RETURNING CODE-1
+           DISPLAY CUSTOMER
+           STOP RUN.
+       END PROGRAM GETS.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FILLS.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC 9(4) COMP-5.
+       01 RESULT PIC X.
+       PROCEDURE DIVISION USING N RETURNING RESULT.
+           MOVE "BSUZUKI" TO RESULT(1:N)
+           EXIT PROGRAM.
+       END PROGRAM FILLS.
+```
+
+```
+cobaltite run --dialect MF GETS.cbl
+```
+
+```
+BSUZUKI
+```
+
 - **`CALL … USING BY CONTENT L(1:N)`**：`N` がデータ項目のとき、コピーは最大でもその項目のバイト数で、項目を越える部分では実行が終わります。定数なら、コピーはその部分と同じ長さです。
 - **`cobaltite java`：** 呼ばれるプログラムは、呼び出し側と一緒に変換してください。単独では項目と同じ長さのコピーを受け取り、部分参照はそこで止まります。まだ対応していません。このような部分を引数として渡し、その後ろにあるバイト数が受け取る側のパラメーターより少ないときは、`CALL` で実行が終わります。
-- **`cobaltite analyze`** は、そのような文、その `CALL`、引数の後ろの項目の `unknown` に `linkage-memory` を書きます。
+- **`cobaltite analyze`** は、そのような文、記憶域を渡す文（`CALL` など）、その記憶域のほかの項目の `unknown` に `linkage-memory` を書きます。`check` と `lint` は、[これらの項目への指摘](unused-values.md#指摘に付く語句プログラムに渡した記憶域)に、どこから届くことがあるかを加えます。
 
 ## 複数のフォルダがある COBDIR
 

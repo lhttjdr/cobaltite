@@ -1164,6 +1164,15 @@ fn initialize_replacing_by_item_after_a_variable_table() {
     assert!(errors.iter().any(|e| e.contains("whose place or length depends on an OCCURS DEPENDING ON")), "{errors:?}");
 }
 
+/// INITIALIZE of a part of a national item of IBM: spaces of two bytes, only for its characters ("INITIALIZE statement", p. 352 of the
+/// Language Reference of Enterprise COBOL 6.4).
+#[test]
+fn initialize_of_a_part_of_a_national_item() {
+    let program = source("NP", "01 A PIC N(4) USAGE NATIONAL VALUE N'ABCD'.", "INITIALIZE A(2:2). IF A = N'A  D' DISPLAY 'SPACES'.");
+    assert_eq!(interpreted_by(&[program.clone()], Dialect::Ibm).lines().collect::<Vec<_>>(), ["SPACES"]);
+    check_groups_by("initialize-national-part", &[vec![program]], &[], Dialect::Ibm);
+}
+
 /// FASTINIT of Micro Focus copies the FILLER items of the first element of a table in G to the
 /// others; G has nothing else to set, so the next is the MOVE for X(1:2). That is not an item after
 /// BY: Java refuses it as a statement it does not have, not with the message for an item after BY.

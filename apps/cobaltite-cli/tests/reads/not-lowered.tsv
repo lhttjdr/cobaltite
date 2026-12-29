@@ -32,7 +32,6 @@ mf/dfl122	1 characters cannot be replaced by 4
 mf/dfl136	not supported: TRANSFORM X FROM Y TO Z
 mf/dfl138	not supported: A after GIVING as the status of the run, as i
 mf/dfl215	not supported: TRY MOVE 1 TO A CATCH EX MOVE 2 TO A END-TRY
-mf/dfl274	not supported: SK = K1 K2
 mf/dfl275	SK is not in all records of S1
 mf/dfl278	not supported: reading a file with LINAGE
 mf/dfl286	not supported: COPY "dfl286.cpy" REPLACING ==:V:== BY ==X==.
@@ -42,8 +41,6 @@ mf/dfl295	not supported: the records of F1 are longer than those of S1
 mf/dfl296	not supported: the records of F1 are longer than those of S1
 mf/dfl297	NOFILE is not defined
 mf/dfl298	RA is ambiguous: it has 2 definitions
-mf/dfl299	not supported: SK = K1 K2
-mf/dfl326	not supported: DELETE FILE F1
 mf/dfl327	not supported: the records of F1 are longer than those of S1
 mf/dfl328	not supported: the records of F1 are longer than those of S1
 mf/dfl329	not supported: the records of F1 are longer than those of S1
@@ -143,5 +140,6 @@ mf/dfl783	this compiler does not have the communication module of COBOL 85
 mf/dfl784	this compiler does not have the communication module of COBOL 85
 mf/dfl788	this compiler does not have the communication module of COBOL 85
 mf/dfl789	this compiler does not have the communication module of COBOL 85
+mf/dfl835	not supported: F is not a program
 rm/dfl600	it is not known how RM executes this: there is no rule for r
 rm/dfl601	it is not known how RM executes this: there is no rule for r

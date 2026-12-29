@@ -6,6 +6,7 @@
 # flow S>...    all edges of the control flow out of S, with their case
 # rw S=...      all READS and WRITES of S
 # unknown ...   what the statements of the program tell as not known
+# among S=...  what the statement S tells as not known, with other reasons
 # told X=...    what the item X, or the program X, tells as not known
 # code S=...    what the CALL S does with RETURN-CODE: set, may-set, unknown; `code P=hands-on`: the program P hands one on
 # A line with `defect` is what the manual says and the graph does not have yet. One that holds fails the test: it is `ok` then.
@@ -846,8 +847,8 @@ ok	DFL486	told DFL486=
 ok	DFL487	told DFL487=next-call
 ok	DFL488	told DFL488/OBJECT/show()=next-call
 ok	DFL489	unknown M1.1:alias
-ok	DFL490	unknown 1:not-found,alias
-ok	DFL491	unknown 1:not-found
+ok	DFL490	unknown 1:not-found,alias,linkage-memory
+ok	DFL491	unknown 1:not-found,linkage-memory
 ok	DFL492	unknown 1:alias
 ok	DFL493	unknown 2:not-found,alias
 ok	DFL494	reach show().1:OBJECT/N<set().1
@@ -969,7 +970,7 @@ ok	DFL553	uses SHOW().1=r:CLASS-OBJECT/SHOW()/K w:T r:CLASS-OBJECT/SHOW()/I
 ok	DFL553	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K r:T r:CLASS-OBJECT/SHOW()/I
 ok	DFL554	unknown SHOW().1:alias SHOW().2:alias
 ok	DFL555	unknown go().1:alias
-ok	DFL556	unknown M1.2:alias M1.3:alias M1.5:alias M1.6:alias
+ok	DFL556	unknown M1.2:alias M1.3:alias M1.4:linkage-memory M1.5:alias,linkage-memory M1.6:alias
 ok	DFL557	unknown M1.2:alias M1.4:alias M1.5:alias M1.6:alias
 ok	DFL558	uses show().1=w:OBJECT/show()/K
 ok	DFL558	uses show().2=w:OBJECT/show()/K
@@ -1604,11 +1605,11 @@ ok	DFL793	uses 1=r:X r:N
 ok	DFL793	uses 2=r:K w:R
 ok	DFL794	unknown M1.2:linkage-memory S1.1:linkage-memory
 ok	DFL794	told D=linkage-memory
-ok	DFL794	told A=
+ok	DFL794	told A=linkage-memory
 ok	DFL794	told B=
 ok	DFL794	told R=
 ok	DFL794	reach M1.3:D<M1.1
-ok	DFL795	unknown M1.2:linkage-memory S1.1:linkage-memory T1.1:linkage-memory
+ok	DFL795	unknown M1.2:linkage-memory T1.1:linkage-memory
 ok	DFL795	told B=linkage-memory
 ok	DFL795	told D=linkage-memory
 ok	DFL795	told A=
@@ -1619,8 +1620,110 @@ ok	DFL797	unknown M1.2:linkage-memory S1.1:linkage-memory
 ok	DFL797	told B=linkage-memory
 ok	DFL798	unknown
 ok	DFL798	told B=
-ok	DFL799	unknown S1.1:linkage-memory
-ok	DFL799	told A=
-ok	DFL799	told B=
+ok	DFL799	unknown M1.2:linkage-memory S1.1:linkage-memory
+ok	DFL799	told A=linkage-memory
+ok	DFL799	told B=linkage-memory
 ok	DFL799	told D=
 ok	DFL820	reach 3:X<2
+ok	DFL800	unknown M1.2:linkage-memory T1.1:linkage-memory
+ok	DFL800	told A=linkage-memory
+ok	DFL800	told D=linkage-memory
+ok	DFL800	told B=
+ok	DFL800	told R=
+ok	DFL801	unknown M1.2:linkage-memory T1.1:linkage-memory
+ok	DFL801	told A=linkage-memory
+ok	DFL801	told D=linkage-memory
+ok	DFL801	told B=
+ok	DFL801	told R=
+ok	DFL802	unknown M1.2:linkage-memory T1.1:linkage-memory
+ok	DFL802	told A=linkage-memory
+ok	DFL802	told D=linkage-memory
+ok	DFL802	told B=
+ok	DFL802	told R=
+ok	DFL803	unknown T1.1:linkage-memory
+ok	DFL803	told D=
+ok	DFL803	told A=
+ok	DFL803	told B=
+ok	DFL803	told R=
+ok	DFL804	unknown M1.3:linkage-memory T1.1:linkage-memory
+ok	DFL804	told A=linkage-memory
+ok	DFL804	told D=linkage-memory
+ok	DFL804	told Z=
+ok	DFL804	told B=
+ok	DFL805	unknown M1.2:linkage-memory S1.1:linkage-memory T1.1:linkage-memory
+ok	DFL805	told H.V=linkage-memory
+ok	DFL805	told H.Q=
+ok	DFL805	told A=linkage-memory
+ok	DFL805	told D=linkage-memory
+ok	DFL805	told B.V=
+ok	DFL805	told B.Q=
+ok	DFL806	unknown M1.2:linkage-memory go(X,9(4):COMP-5).1:linkage-memory
+ok	DFL806	told A=linkage-memory
+ok	DFL806	told D=linkage-memory
+ok	DFL806	told B=
+ok	DFL806	told R=
+ok	DFL807	unknown M1.2:linkage-memory M1.3:linkage-memory
+ok	DFL807	told A=linkage-memory
+ok	DFL807	told D=linkage-memory
+ok	DFL807	told B=
+ok	DFL807	told R=
+ok	DFL808	unknown
+ok	DFL808	told D=
+ok	DFL808	told A=
+ok	DFL808	told B=
+ok	DFL808	told R=
+ok	DFL809	unknown
+ok	DFL809	told D=
+ok	DFL809	told A=
+ok	DFL809	told B=
+ok	DFL809	told R=
+ok	DFL810	unknown M1.2:linkage-memory T1.1:linkage-memory
+ok	DFL810	told B=linkage-memory
+ok	DFL810	told D=linkage-memory
+ok	DFL810	told Z=linkage-memory
+ok	DFL810	told A=
+ok	DFL810	told Y=
+ok	DFL810	told R=
+ok	DFL810	told R2=
+ok	DFL811	unknown M1.1:linkage-memory T1.1:linkage-memory
+ok	DFL811	told B=linkage-memory
+ok	DFL811	told Z=linkage-memory
+ok	DFL811	told A=
+ok	DFL811	told Y=
+ok	DFL811	told F1=
+ok	DFL811	told F2=
+ok	DFL814	unknown M1.2:linkage-memory
+ok	DFL814	told QD=linkage-memory
+ok	DFL814	told QA=
+ok	DFL814	told Q=
+ok	DFL815	unknown M1.2:linkage-memory
+ok	DFL815	told QD=linkage-memory
+ok	DFL815	told QA=
+ok	DFL815	told Q=
+ok	DFL817	among M1.2=linkage-memory
+ok	DFL817	told QD=linkage-memory
+ok	DFL817	told QA=
+ok	DFL819	unknown M1.1:linkage-memory T1.1:linkage-memory
+ok	DFL819	told B=linkage-memory
+ok	DFL819	told Z=linkage-memory
+ok	DFL819	told A=
+ok	DFL819	told Y=
+ok	DFL830	among M1.2=linkage-memory
+ok	DFL830	told QD=linkage-memory
+ok	DFL830	told QA=
+ok	DFL831	among M1.2=linkage-memory
+ok	DFL831	told QD=linkage-memory
+ok	DFL831	told QA=
+ok	DFL832	among M1.1=linkage-memory
+ok	DFL832	told QD=linkage-memory
+ok	DFL832	told QA=
+ok	DFL833	among M1.1=linkage-memory
+ok	DFL833	told QD=linkage-memory
+ok	DFL833	told QA=
+ok	DFL834	among M1.2=linkage-memory
+ok	DFL834	told QD=linkage-memory
+ok	DFL834	told QA=
+ok	DFL835	among M1.2=linkage-memory
+ok	DFL835	told D=linkage-memory
+ok	DFL835	told A=
+ok	DFL835	told R=

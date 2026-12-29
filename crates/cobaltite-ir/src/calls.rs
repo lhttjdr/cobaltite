@@ -272,6 +272,16 @@ pub fn returned_size(to: &Place) -> usize {
     to.known_size().unwrap_or(to.size)
 }
 
+/// Where the record ends which the item after RETURNING or GIVING is in, from the start of its area on: the program which is called can go
+/// that far, as for [`Argument::end`]. `caller` has the area. `None` for parameters and what has an address, which know it themselves.
+pub fn end_of_returned(caller: &Program, to: &Place) -> Option<usize> {
+    match to.area {
+        Area::Own | Area::Outer(_) => caller.records.iter().find(|r| r.contains(&to.address)).map(|r| r.end),
+        Area::External(n) => Some(caller.externals[n].size),
+        _ => None,
+    }
+}
+
 /// Whether the subscripts of the item after RETURNING or GIVING of a CALL count as they are before the program is called, whatever that does
 /// to them, and where its reference modification starts: for Micro Focus. "Unless otherwise specified by the rules for a statement, any
 /// subscripting and reference modification are evaluated only once as the first operation of the execution of that statement" (ANSI

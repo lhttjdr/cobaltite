@@ -1645,7 +1645,7 @@ end program T.
 end program S.
 --- out
 abcdefghij
-=== lkp-085 the item of RETURNING, which has the storage of that of the caller (HRLHLHDPF602)
+=== lkp-085 the item of RETURNING, which has the storage of that of the caller (HRLHLHDPF602 HRLHLHPDF307)
 --- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -1699,7 +1699,8 @@ end program S.
 --- out
 abcdefghij
 === lkp-087 OMITTED as the argument (HRLHLHDPF602)
---- status stops dialect MF compiled yes java yes
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with OMITTED or NULL, which pass a null address
 identification division.
 program-id. M.
 data division.
@@ -2009,7 +2010,8 @@ end program T.
 cdef
 abcdefghij
 === lkp-098 BY CONTENT with a length which only the run knows, behind the item: the copy has the size of the item: not yet (HRLHLHDPF602)
---- status stops dialect MF compiled yes java yes
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with L, which is shorter than K
 identification division.
 program-id. M.
 data division.
@@ -2584,3 +2586,466 @@ end program T.
 before
 a
 zbcdefghij
+=== lkp-083 parameters of ENTRY (HRLHLHEXAM04 HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 n pic 9(4) comp-5 value 8.
+procedure division.
+call "S" call "E" using x n
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(4) comp-5.
+procedure division.
+goback.
+entry "E" using l n.
+display l(1:n) goback.
+end program S.
+--- out
+abcdefgh
+=== lkp-186 the item of RETURNING, one byte behind the storage of that of the caller (HRLHLHDPF602 HRLHLHPDF307)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 11 to n call "S" using n returning a display r goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move all "w" to l(1:n) goback.
+end program S.
+--- out
+called
+--- told
+L goes up to byte 11, but the program was called with something of 10 bytes
+=== lkp-187 the item of RETURNING of an INVOKE (HRLHLHDPF602 HRLHLHPDF307 HRLHLHPDF90D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+Thing is class "thing".
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n invoke Thing "go" using n returning a display r goback.
+end program M.
+*>file thing.cbl
+class-id. Thing inherits from Base.
+object section.
+class-control.
+Thing is class "thing"
+Base is class "base".
+class-object.
+method-id. "go".
+data division.
+linkage section.
+01 n pic 9(18) comp-5.
+01 l pic x.
+procedure division using n returning l.
+display "called" move "wxyz" to l(1:n) exit method.
+end method "go".
+end class-object.
+end class Thing.
+--- out
+called
+wxyzefghij
+=== lkp-188 the same one byte behind the storage (HRLHLHDPF602 HRLHLHPDF307 HRLHLHPDF90D)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+Thing is class "thing".
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n invoke Thing "go" using n returning b display r goback.
+end program M.
+*>file thing.cbl
+class-id. Thing inherits from Base.
+object section.
+class-control.
+Thing is class "thing"
+Base is class "base".
+class-object.
+method-id. "go".
+data division.
+linkage section.
+01 n pic 9(18) comp-5.
+01 l pic x.
+procedure division using n returning l.
+display "called" move all "w" to l(1:n) exit method.
+end method "go".
+end class-object.
+end class Thing.
+--- out
+called
+--- told
+L goes up to byte 10, but the program was called with something of 9 bytes
+=== lkp-189 the item of RETURNING is a parameter of the caller, which got more than it describes (HRLHLHDPF602 HRLHLHPDF307)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "U" using b n display r goback.
+end program M.
+identification division.
+program-id. U.
+data division.
+linkage section.
+01 q pic x.
+01 n pic 9(18) comp-5.
+procedure division using q n.
+call "S" using n returning q goback.
+end program U.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move "wxyz" to l(1:n) goback.
+end program S.
+--- out
+called
+awxyzfghij
+=== lkp-190 the same one byte behind what the caller got (HRLHLHDPF602 HRLHLHPDF307)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 10 to n call "U" using b n display r goback.
+end program M.
+identification division.
+program-id. U.
+data division.
+linkage section.
+01 q pic x.
+01 n pic 9(18) comp-5.
+procedure division using q n.
+call "S" using n returning q goback.
+end program U.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move all "w" to l(1:n) goback.
+end program S.
+--- out
+called
+--- told
+L goes up to byte 10, but the program was called with something of 9 bytes
+=== lkp-191 the item of RETURNING is in a parameter of the caller, which got less than its record (HRLHLHDPF602 HRLHLHPDF307)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with R, which is shorter than the parameter
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 11 to n call "U" using r n display r goback.
+end program M.
+identification division.
+program-id. U.
+data division.
+linkage section.
+01 q.
+03 q1 pic x.
+03 q2 pic x(20).
+01 n pic 9(18) comp-5.
+procedure division using q n.
+call "S" using n returning q1 goback.
+end program U.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move all "w" to l(1:n) goback.
+end program S.
+--- out
+called
+--- told
+L goes up to byte 11, but the program was called with something of 10 bytes
+=== lkp-192 the item of RETURNING is at an address (HRLHLHDPF602 HRLHLHPDF307)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+linkage section.
+01 q pic x.
+procedure division.
+set address of q to address of b move 4 to n call "S" using n returning q display r goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move "wxyz" to l(1:n) goback.
+end program S.
+--- out
+called
+awxyzfghij
+=== lkp-193 the item of RETURNING is in an EXTERNAL record (HRLHLHDPF602 HRLHLHPDF307)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r external.
+03 a pic x.
+03 b pic x.
+03 d pic x(8).
+procedure division.
+move "abcdefghij" to r move 4 to n call "S" using n returning b display r goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move "wxyz" to l(1:n) goback.
+end program S.
+--- out
+called
+awxyzfghij
+=== lkp-194 the same one byte behind the record (HRLHLHDPF602 HRLHLHPDF307)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r external.
+03 a pic x.
+03 b pic x.
+03 d pic x(8).
+procedure division.
+move "abcdefghij" to r move 10 to n call "S" using n returning b display r goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move all "w" to l(1:n) goback.
+end program S.
+--- out
+called
+--- told
+L goes up to byte 10, but the program was called with something of 9 bytes
+=== lkp-195 the item of RETURNING is a GLOBAL one of the program around the caller (HRLHLHDPF602 HRLHLHPDF307)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(3) value "zzz".
+01 r global.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+01 n global pic 9(18) comp-5.
+procedure division.
+move 4 to n call "I" display r goback.
+identification division.
+program-id. I.
+procedure division.
+call "S" using n returning b goback.
+end program I.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move "wxyz" to l(1:n) goback.
+end program S.
+--- out
+called
+awxyzfghij
+=== lkp-196 the item of RETURNING is an element of a table (HRLHLHDPF602 HRLHLHPDF307)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r value "abcdefghij".
+03 e pic x occurs 10.
+01 i pic 9 value 3.
+procedure division.
+move 4 to n call "S" using n returning e(i) display r goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move "wxyz" to l(1:n) goback.
+end program S.
+--- out
+called
+abwxyzghij
+=== lkp-197 the same one byte behind the record (HRLHLHDPF602 HRLHLHPDF307)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r value "abcdefghij".
+03 e pic x occurs 10.
+01 i pic 9 value 3.
+procedure division.
+move 9 to n call "S" using n returning e(i) display r goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move all "w" to l(1:n) goback.
+end program S.
+--- out
+called
+--- told
+L goes up to byte 9, but the program was called with something of 8 bytes
+=== lkp-198 the item after RETURNING is a part of a record (HRLHLHDPF602 HRLHLHPDF307)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 r.
+03 a pic x value "a".
+03 b pic x value "b".
+03 d pic x(8) value "cdefghij".
+procedure division.
+move 4 to n call "S" using n returning r(2:3) display r goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x(3).
+01 n pic 9(18) comp-5.
+procedure division using n returning l.
+display "called" move "wxyz" to l(1:n) goback.
+end program S.
+--- out
+called
+awxyzfghij
+=== lkp-100 a part as an argument, after which there is less than the parameter has: Java stops at the CALL (HRLHLHCLANU045F005 HRLHLHDPF602)
+--- status stops dialect MF compiled yes java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(4) comp-5 value 3.
+01 w pic x(4) value "abcd".
+procedure division.
+call "S" using w n goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 n pic 9(4) comp-5.
+procedure division using l n.
+display "in" call "T" using l(2:n) goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 k pic x(20).
+procedure division using k.
+display "called" display k goback.
+end program T.
+--- out
+in
+called
+--- told
+K goes up to byte 20, but the program was called with something of 3 bytes

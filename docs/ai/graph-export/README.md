@@ -1003,8 +1003,9 @@ What the analysis cannot know is said so, never guessed.
     routine of the Micro Focus library which Cobaltite does not have, of SQLLIB ("unpredictable", Pro*COBOL Programmer's Guide 10.2,
     A-2), of OpenTP1, DL/I or IBM MQ, and an EXEC SQL in a program for IBM. Both the value before the statement and one of the statement
     reach a read ([Data flow](#data-flow));
-  - `linkage-memory`: a part of an item of the LINKAGE SECTION can go beyond the item (Micro Focus, `L(1:N)`). It is at the statement, at
-    the `CALL` which passes the argument, and at the items behind the argument in its level 01;
+  - `linkage-memory` (Micro Focus): the statement can use bytes which no name of its program tells. It is at
+    - a statement with a part of an item of the LINKAGE SECTION which can go beyond the item, as `L(1:N)`;
+    - a statement which gives away the storage of an item, and each other item of that storage, before it and behind it, but not one which shares a byte with it. Storage is given away by an argument by reference of `CALL`, `INVOKE`, `PERFORM` of a section or a user function, by the item after `RETURNING`, by the `COMMAREA` of LINK and XCTL, by `INVOKE A AS C` (A), and by `ADDRESS OF` an item, unless the address is only compared, or the item gets or loses its address (`SET ADDRESS OF L TO P`, GETMAIN, FREEMAIN). This only if something in the project can leave an item: such a part, a `CALL` of a program which is not in the project, which is in another program where this `CALL` cannot name it, or whose name is not known, an `INVOKE`, or a user function. Which items are reached is not told, only that they can be;
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page;
   - `subscript`: Micro Focus with `NOBOUND` and `NOBOUNDOPT`, and a subscript which is not a literal: it can lead outside its table, to
     another item of the record. `check` and `lint` tell nothing of the values of the items of such a record. With other settings each subscript is
@@ -1038,7 +1039,8 @@ What the analysis cannot know is said so, never guessed.
 
 | In the source | Graph of format 24 | Graph of format 25 |
 | --- | --- | --- |
-| `L(1:N)` of a LINKAGE item which can go beyond it (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement, of the `CALL` and of the items behind the argument |
+| `L(1:N)` of a LINKAGE item which can go beyond it (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement |
+| an item given to a `CALL`, a method, a section by reference or a user function, or its `ADDRESS OF`, with other items in its storage, if something in the project can leave an item (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement and of the other items |
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.
 

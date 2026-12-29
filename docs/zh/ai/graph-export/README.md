@@ -614,7 +614,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `inherited-data`：类带 WITH DATA，而得不到那份数据（例如另一个类的源程序不在项目里），语句中的名字可能就在那份数据里：该语句没有这个名字的 `USES` 和 `REACHES`；
   - `member`：`TYPE C::` 或 `C::`（Micro Focus）之后的类成员名，而找不到这样的 STATIC 项、常量、方法或属性：它可能是别处某个类的项，该语句没有它的 `USES`；
   - `return-code`：执行后不知道 RETURN-CODE 是什么的语句，没有点名它的程序中也有：对以下各项的 CALL，以及 IBM 程序中的 EXEC SQL。CALL 的对象是 Cobaltite 没有的 Micro Focus 库例程、SQLLIB 的函数（“unpredictable”，Pro*COBOL Programmer's Guide 10.2，A-2）、OpenTP1、DL/I 或 IBM MQ。语句之前的值和语句给的值都到达后面的读（[数据流](#数据流)）；
-  - `linkage-memory`：连接节数据项的部分引用可能超出该项（Micro Focus，`L(1:N)`）。它出现在该语句、传递实参的 `CALL`，以及实参所在的 01 级中位于实参之后的数据项上；
+  - `linkage-memory`（Micro Focus）：语句可能使用本程序中没有名字的字节。它出现在：
+    - 对连接节数据项作部分引用、且可能超出该项的语句，如 `L(1:N)`；
+    - 交出数据项存储的语句，以及该存储中的每个其他数据项（无论在它之前还是之后，但与它有共同字节的除外）。交出存储的有：`CALL`、`INVOKE`、对节的 `PERFORM` 和用户函数的按引用实参，`RETURNING` 之后的项，LINK 和 XCTL 的 `COMMAREA`，`INVOKE A AS C` 的 A，以及数据项的 `ADDRESS OF`（只作比较的地址，以及该项获得或失去地址的情况除外，如 `SET ADDRESS OF L TO P`、GETMAIN、FREEMAIN）。只有项目中有内容可能越出数据项时才标出：上述部分引用、对项目中没有、包含在别的程序中而该 `CALL` 不能指名、或名字未知的程序的 `CALL`、`INVOKE`，或用户函数。图不说明实际到达哪些数据项，只说明可能到达；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符；
   - `subscript`：Micro Focus 指定 `NOBOUND` 和 `NOBOUNDOPT`，且下标不是字面量：它可能指到表外，即记录中的另一个项。对这种记录中各项的值，`check` 和 `lint` 不作提示。其他设置下，认为每个下标都在自己的范围内；嵌套在另一个表中的表也是如此，虽然 `BOUND` 在那里只看整个表。
   本应生成的边不输出；`mq-arguments` 和 `subscript` 例外：前者的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`，后者保留带下标的项自己的边。
@@ -635,7 +637,8 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 | 源程序中 | 格式 24 的图 | 格式 25 的图 |
 | --- | --- | --- |
-| 可能超出连接节数据项的 `L(1:N)`（Micro Focus） | 不说明 | 该语句、`CALL` 和实参之后的数据项的 `unknown` 中有 `linkage-memory` |
+| 可能超出连接节数据项的 `L(1:N)`（Micro Focus） | 不说明 | 该语句的 `unknown` 中有 `linkage-memory` |
+| 数据项传给 `CALL`、方法、按引用的节或用户函数，或取其 `ADDRESS OF`，它的存储中还有其他数据项，并且项目中有内容可能越出数据项（Micro Focus） | 不说明 | 该语句和其他数据项的 `unknown` 中有 `linkage-memory` |
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 

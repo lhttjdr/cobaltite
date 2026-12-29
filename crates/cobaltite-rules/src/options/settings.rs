@@ -1906,6 +1906,12 @@ impl Settings {
         is_micro_focus(&self.rules) && !self.checks_part_ends
     }
 
+    /// [MF] Whether what a statement gives away, as an argument by reference, can be used beside the item which is named: the examples of
+    /// Micro Focus do so (HRLHLHEXAM04). SSRANGE of this source does not count, as it checks only the parts in its own text.
+    pub fn gives_storage_around_items(&self) -> bool {
+        is_micro_focus(&self.rules)
+    }
+
     /// [MF] Whether INITIALIZE sets data pointers, program pointers and object references.
     /// - INITPTR and NOINITPTR tell it, whatever the level is (GUID-71314EC2). By the same page INITPTR is "on by default for MF15
     ///   and ISO2002, off by default for the mainframe dialects", as INITIALIZE leaves such items out "except ... when dialect

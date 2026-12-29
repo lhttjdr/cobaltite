@@ -701,6 +701,13 @@ impl<'a> Translator<'a> {
                 self.set_object(&element, from.as_ref(), class.as_deref())?;
                 continue;
             }
+            // Spaces for a part, whatever it is a part of.
+            if let Operation::Move { to, .. } = o {
+                if matches!(to.as_slice(), [t] if t.part.is_some()) {
+                    self.operation(o, s)?;
+                    continue;
+                }
+            }
             let Operation::Fill { to, pieces } = o else { return unsupported(s) };
             if replaces {
                 let Some(item) = to.item.filter(|_| to.part.is_none() && to.cut.is_none()) else { return unsupported(s) };

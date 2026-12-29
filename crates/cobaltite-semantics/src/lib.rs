@@ -39,6 +39,7 @@ pub mod dli;
 mod embedded;
 pub mod flow;
 mod functions;
+pub mod given;
 mod index_items;
 mod initialize;
 pub mod inherited;
@@ -343,6 +344,10 @@ pub struct Program {
     pub entries: Vec<calls::Entry>,
     /// Remarks which depend on the programs it calls, see [`calls::link`].
     pub pending: Vec<calls::Pending>,
+    /// [MF] The storage which its statements give away, in the order of the text (HRLHLHEXAM04, design/mf-linkage-parts.md).
+    pub gives_away: Vec<given::Given>,
+    /// [MF] A part in it can go beyond an item of LINKAGE, or it invokes a method, which can do so. What its CALLs do is not in it.
+    pub can_leave: bool,
     /// [MF] What its CALL statements take from the call prototype of the name they call, by the address of the
     /// `callStatement` (`Rc::as_ptr`): see [`prototypes`].
     pub prototyped: HashMap<usize, prototypes::Prototyped>,

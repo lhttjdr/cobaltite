@@ -1578,38 +1578,96 @@ fn incremental_folders_of_copydir_nge1742953117033() {
     }
 }
 
-/// [MF] A program in another file which goes beyond its parameter now (HRLHLHEXAM04): the caller is not parsed again, and its CALL
-/// and the items behind the argument get `linkage-memory` from the links.
-#[test]
-fn incremental_part_beyond_a_parameter_hrlhlhexam04() {
-    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-beyond-{}", std::process::id()));
+/// `unknown` of each vertex of a run without `--base`, by its unit and id.
+fn unknown_of_vertices(lines: &[serde_json::Value]) -> std::collections::BTreeMap<String, (String, serde_json::Value)> {
+    let of = |v: &serde_json::Value| (v["id"].as_str().unwrap().to_string(), (v["properties"]["unit"].to_string(), v["properties"]["unknown"].clone()));
+    lines.iter().filter(|v| v["type"] == "node").map(of).collect()
+}
+
+/// The vertices with `linkage-memory`.
+fn with_linkage_memory(vertices: &std::collections::BTreeMap<String, (String, serde_json::Value)>) -> Vec<&str> {
+    let has = |unknown: &serde_json::Value| unknown.as_array().is_some_and(|u| u.iter().any(|r| r == "linkage-memory"));
+    vertices.iter().filter(|(_, (_, unknown))| has(unknown)).map(|(id, _)| id.as_str()).collect()
+}
+
+/// A run with `--base`: the vertices of the base with its changes, which are those of a run without `--base` (`whole`), and its manifest.
+fn upper_run(root: &Path, base: &Path, whole: &Path, name: &str) -> (std::collections::BTreeMap<String, (String, serde_json::Value)>, serde_json::Value) {
+    let upper = outside(root, name);
+    analyze_with(root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let mut vertices = unknown_of_vertices(&json_lines(&base.join("graph.ndjson")));
+    for d in json_lines(&upper.join("delete.jsonl")) {
+        match d["unit"].as_str() {
+            Some(_) => vertices.retain(|_, (unit, _)| *unit != d["unit"].to_string()),
+            None => {
+                vertices.remove(d["id"].as_str().unwrap());
+            }
+        }
+    }
+    vertices.extend(unknown_of_vertices(&json_lines(&upper.join("upsert.jsonl"))));
+    analyze(root, whole);
+    assert_eq!(vertices, unknown_of_vertices(&json_lines(&whole.join("graph.ndjson"))), "{name}");
+    let manifest = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(upper);
+    (vertices, manifest)
+}
+
+/// A project of Micro Focus: a CALL which gives away the item B of a record, a SET which takes the address of E of another one, and the
+/// program SU, which the CALL names. Nothing in it can leave an item of LINKAGE, with `part` as "".
+fn project_of_given_storage(name: &str, part: &str) -> PathBuf {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
-    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 B PIC X.\n01 N PIC 9 VALUE 2.\n\
-        PROCEDURE DIVISION.\nMOVE 'ab' TO R.\nCALL 'SU' USING A N.\nDISPLAY B.\nSTOP RUN.\n";
-    let sub = |part: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SU.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\n01 N PIC 9.\nPROCEDURE DIVISION USING L N.\nDISPLAY L{part} N.\nGOBACK.\n");
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 B PIC X.\n05 D PIC X.\n01 N PIC 9 VALUE 2.\n\
+        PROCEDURE DIVISION.\nMOVE 'abc' TO R.\nCALL 'SU' USING B N.\nDISPLAY D.\nSTOP RUN.\n";
     std::fs::write(root.join("src/ma.cbl"), main).unwrap();
-    std::fs::write(root.join("src/su.cbl"), sub("")).unwrap();
-    let told = |lines: &[serde_json::Value]| -> Vec<String> {
-        let has = |v: &&serde_json::Value| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "linkage-memory"));
-        let mut ids: Vec<String> = lines.iter().filter(has).map(|v| v["id"].as_str().unwrap().to_string()).collect();
-        ids.sort();
-        ids
-    };
-    let base = outside(&root, "base");
+    let address = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n05 E PIC X.\n05 F PIC X.\n01 P POINTER.\n\
+        PROCEDURE DIVISION.\nSET P TO ADDRESS OF E.\nDISPLAY F.\nSTOP RUN.\n";
+    std::fs::write(root.join("src/mb.cbl"), address).unwrap();
+    std::fs::write(root.join("src/su.cbl"), called_with(part)).unwrap();
+    root
+}
+
+fn called_with(part: &str) -> String {
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SU.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\n01 N PIC 9.\nPROCEDURE DIVISION USING L N.\nDISPLAY L{part} N.\nGOBACK.\n")
+}
+
+/// [MF] A part which leaves an item of LINKAGE comes into one source, and is taken out again (HRLHLHEXAM04): the statements of the others
+/// which give storage away, and the other items there, get `linkage-memory` and lose it, and their units are not parsed again. DFL-812.
+#[test]
+fn incremental_part_which_leaves_an_item_hrlhlhexam04() {
+    let root = project_of_given_storage("part-comes", "");
+    let (base, whole, last) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "last"));
     analyze(&root, &base);
-    assert_eq!(told(&json_lines(&base.join("graph.ndjson"))), Vec::<String>::new());
-    std::fs::write(root.join("src/su.cbl"), sub("(1:N)")).unwrap();
-    let upper = outside(&root, "upper");
-    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
-    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
-    assert_eq!(changed_units(&changes, "changed"), vec!["src/ma.cbl", "src/su.cbl"]);
-    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(with_linkage_memory(&unknown_of_vertices(&json_lines(&base.join("graph.ndjson")))), [""; 0]);
+    std::fs::write(root.join("src/su.cbl"), called_with("(1:N)")).unwrap();
+    let (vertices, manifest) = upper_run(&root, &base, &whole, "comes");
+    let of_callers = ["data:MA/R.A", "data:MA/R.D", "data:MB/G.F", "statement:MA//#2", "statement:MB//#1"];
+    assert_eq!(with_linkage_memory(&vertices), [&of_callers[..], &["statement:SU//#1"]].concat());
     assert_eq!(manifest["analyzed"], serde_json::json!(["src/su.cbl"]));
-    assert_eq!(manifest["units"]["src/ma.cbl"]["linkage_memory"], serde_json::json!(["data:MA/R.B", "statement:MA//#2"]));
-    assert_eq!(told(&json_lines(&upper.join("upsert.jsonl"))), ["data:MA/R.B", "statement:MA//#2", "statement:SU//#1"]);
-    for folder in [&root, &base, &upper] {
+    assert_eq!(manifest["units"]["src/ma.cbl"]["linkage_memory"], serde_json::json!(["data:MA/R.A", "data:MA/R.D", "statement:MA//#2"]));
+    std::fs::write(root.join("src/su.cbl"), called_with("")).unwrap();
+    let (vertices, manifest) = upper_run(&root, &whole, &last, "goes");
+    assert_eq!(with_linkage_memory(&vertices), [""; 0]);
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/su.cbl"]));
+    for folder in [&root, &base, &whole, &last] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// [MF] The source of the called program is removed (ours: a program which is not in the project can leave its parameter): the CALL gets
+/// `not-found` and `linkage-memory`, and the other items of the storage the second, though no source has a part. DFL-813.
+#[test]
+fn incremental_removed_program_which_got_an_item() {
+    let root = project_of_given_storage("callee-goes", "");
+    let (base, whole) = (outside(&root, "base"), outside(&root, "whole"));
+    analyze(&root, &base);
+    std::fs::remove_file(root.join("src/su.cbl")).unwrap();
+    let (vertices, manifest) = upper_run(&root, &base, &whole, "without");
+    assert_eq!(vertices["statement:MA//#2"].1, serde_json::json!(["not-found", "linkage-memory"]));
+    assert_eq!(with_linkage_memory(&vertices), ["data:MA/R.A", "data:MA/R.D", "data:MB/G.F", "statement:MA//#2", "statement:MB//#1"]);
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    for folder in [&root, &base, &whole] {
         let _ = std::fs::remove_dir_all(folder);
     }
 }

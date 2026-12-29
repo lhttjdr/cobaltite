@@ -1646,8 +1646,7 @@ num
 not
 eval
 === STF-123 Reference modification in FUNCTION LENGTH and INITIALIZE (HRLHLHCLANU045F005 HRLHLHPDF70O)
---- run right compiled right java refused
---- not yet not supported in Java: initialize a(2:2)
+--- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
 01 i pic 9 value 2.
 01 j pic 9 value 3.
@@ -4312,3 +4311,13 @@ before
 A(1:4294967297) is not within its 6 characters
 --- told java
 4294967297 cannot be a position, a length or a number of lines
+=== STF-423 INITIALIZE of a part of a numeric item: the part is alphanumeric (HRLHLHCLANU045F005 HRLHLHPDF90B)
+--- run right compiled right java refused
+--- not yet not supported in Java: setting some of the digits of A
+01 g.
+03 a pic 9(6) value 123456.
+procedure division.
+initialize a(2:2)
+display g "."
+--- out
+1  456.

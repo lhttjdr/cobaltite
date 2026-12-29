@@ -27,6 +27,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java with a [description of the input](input/README.md) which does not tell all of a parameter: [`GO TO … DEPENDING ON` a number, or `CALL` of a name](#numbers-and-names-which-the-description-does-not-tell) in that part | `GO TO` went on with the next statement; `CALL` stopped with a message without a readable name | The run stops there, as with `run` | Give the item a value in the description, and translate again |
 | Java: [a program whose class would have the name of one of Java](#names-of-classes-of-java) which the translation uses, such as `SHORT`, `INTEGER` or `LOCAL-DATE` | javac refused the classes | The class has a number, `Short2` or `LocalDate2` | Start the class with the number |
 | Java: [a file statement which fails](files.md) without `FILE STATUS` and `USE` procedure, where the file name is in an item (`ASSIGN TO DYNAMIC`) and the file was never opened, or the item has changed since | The message had no name, `reading F () failed with the status 47`, or that of the last `OPEN` | It has the name which is in the item, `reading F (f.dat) failed with the status 47`, as with `run` | Nothing. The message changes when you translate again |
+| Java: [`INITIALIZE` of a part of an item](#initialize-of-a-part), such as `INITIALIZE A(3:2)` | The translation was refused | The part gets spaces, as with `run`; not yet for a part of a numeric item | Translate again |
 
 ## More than 30 digits on the way
 
@@ -468,6 +469,30 @@ Give such items a value under `[parameters.values]`:
 N = 2
 P-NAME = "SUBPROG"
 ```
+
+## INITIALIZE of a part
+
+**Java translates `INITIALIZE` of an item with reference modification, which `run` and compiled programs have too: the part gets spaces.** The translation was refused with `not supported in Java: INITIALIZE CODE-1(3:2)`.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLEARS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-1 PIC X(6) VALUE "ABCDEF".
+       PROCEDURE DIVISION.
+           INITIALIZE CODE-1(3:2)
+           DISPLAY CODE-1
+           STOP RUN.
+```
+
+It shows:
+
+```text
+AB  EF
+```
+
+Not yet in Java: a part of a numeric item, such as `PIC 9(6)`; the translation is refused with `not supported in Java: setting some of the digits of CODE-1`.
 
 ## Names of classes of Java
 

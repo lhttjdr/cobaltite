@@ -40,8 +40,8 @@ impl Program {
         name_goes_beyond(self, owner, u.item, &u.node)
     }
 
-    /// Whether a program which this one calls can use what stands behind an argument: only Micro Focus has it.
-    pub fn is_micro_focus(&self) -> bool {
-        cobaltite_rules::options::is_micro_focus(&self.settings.rules)
+    /// Whether what this program gives away can be used beside the item which is named: only Micro Focus has it.
+    pub fn gives_storage_around_items(&self) -> bool {
+        self.settings.gives_storage_around_items()
     }
 }

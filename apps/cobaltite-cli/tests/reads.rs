@@ -21,7 +21,7 @@ const VARIABLE: &str = "COBALTITE_READS";
 
 /// The folders of `tests/graph/cases`. In the others each program is about EXEC SQL, whose host variables cobaltite-ir does not
 /// tell before a run.
-const CASES: [&str; 4] = ["gc", "ibm", "mf", "rm"];
+const CASES: [&str; 5] = ["gc", "ibm", "mf", "mf-inside", "rm"];
 
 /// The programs which are not lowered, with a part of the message.
 const NOT_LOWERED: &str = include_str!("reads/not-lowered.tsv");

@@ -218,6 +218,8 @@ fn program(
         addressed: Vec::new(),
         entries: Vec::new(),
         pending: Vec::new(),
+        gives_away: Vec::new(),
+        can_leave: false,
         prototyped: HashMap::new(),
         has_first_prototype: false,
         return_code: Default::default(),

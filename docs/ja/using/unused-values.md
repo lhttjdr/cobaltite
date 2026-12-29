@@ -25,9 +25,10 @@
 | RM/COBOL：`CALL` の `GIVING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：プログラムが項目をその値とともに受け取る |
 | Micro Focus：`CALL 'SUB' USING A RETURNING A` で、SUB の見出しに `RETURNING` がなく、SUB がパラメーターを使う場合 | 指摘のない版と、`DAT002` の版がある | `CALL` の前に A に値がなければ `DAT002` |
 
+- Micro Focus：プログラム、メソッド、節、利用者関数が受け取る項目の隣の項目：指摘は残り、後に[語句](#指摘に付く語句プログラムに渡した記憶域)が付きます。
 - このような `CALL` の `RETURNING` の後の項目が値を得るのは、プログラムの終了時です（HRLHLHPDF804）。
 - ストアドプロシージャの引数（`CALL P(:A)` の `:A` など）は読まれることも書かれることもあるので、指摘はありません。
-- 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9、6-16、9-22、HRLHLHDPF602、HRLHLHPDF801、HRLHLHCLANU045F001、Enterprise Developer 11.0 の GUID-DC9A6B61 と GUID-C5989ABA、RM/COBOL Language Reference 12 の p. 283。
+- 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9、6-16、9-22、HRLHLHDPF602、HRLHLHPDF801、HRLHLHEXAM04、HRLHLHCLANU045F001、Enterprise Developer 11.0 の GUID-DC9A6B61 と GUID-C5989ABA、RM/COBOL Language Reference 12 の p. 283。
 
 ## 新しい指摘：CALL に同じ項目が 2 回ある場合
 
@@ -223,3 +224,49 @@
 | `cur` | `CUR is given a value, but it is never used` | 指摘なし |
 
 `accept answer` は画面からの入力ではないので、カーソルは `cur` の位置に移りません。画面を使うつもりなら `accept answer at 0101` と書けば、指摘は消えます。そうでなければ `cur` とその句を取り除きます。画面名、`AT`、`FROM CRT`、`WITH`、`MODE IS BLOCK`、`EXCEPTION` 句のどれかがある `ACCEPT` は画面からの入力です。プログラムに `CONSOLE IS CRT` がある場合も同じです。
+
+## 指摘に付く語句：プログラムに渡した記憶域
+
+**Micro Focus では、`DAT001`、`DAT002`、`DAT003` の終わりに `, unless it is reached through A, which T gets` が付くことがあります。** プログラムは、`p(1:n)` のように、受け取った項目の隣のバイトを使えます（HRLHLHEXAM04）。`check` はどのバイトかを追わないので、指摘が当たらないことがあると伝えます。
+
+```cobol
+       identification division.
+       program-id. gives.
+       data division.
+       working-storage section.
+       01 rec.
+          05 first-byte  pic x.
+          05 rest        pic x(7).
+       01 n  pic 9(4) comp-5 value 8.
+       procedure division.
+       main-paragraph.
+           move "a" to first-byte
+           move "bcdefgh" to rest
+           call "shows" using first-byte n
+           stop run.
+       end program gives.
+       identification division.
+       program-id. shows.
+       data division.
+       linkage section.
+       01 p  pic x.
+       01 n  pic 9(4) comp-5.
+       procedure division using p n.
+       main-paragraph.
+           display p(1:n)
+           goback.
+       end program shows.
+```
+
+| 項目 | `cobaltite check --dialect MF` | 古い版 |
+| --- | --- | --- |
+| `rest` | `REST is given a value, but it is never used, unless it is reached through FIRST-BYTE, which SHOWS gets` | `REST is given a value, but it is never used` |
+
+`shows` は `rest` も表示するので、値は使われており、この指摘は無視できます。指摘をなくすには、レコード全体を渡します：`call "shows" using rec n`。
+
+- **語句が付くのは、項目を越えることのあるものがファイルの中にある場合だけです：** 連絡節の項目の `p(1:n)` のような部分参照、ファイルの中にないプログラム、別のプログラムに含まれていてその `CALL` からは指定できないプログラム、名前の分からないプログラムの `CALL`、`INVOKE`、利用者関数です。`shows` が `display p n` なら、指摘に語句は付きません。アプリケーションのファイルをすべて一緒に `check` に渡してください。
+- **項目を受け取るもの：** `T`（プログラム、節、関数）、`T or U`、`the called program`（呼ばれるプログラム）、`the method "go"`（メソッド）、`the invoked method`（呼び出されるメソッド）。`ADDRESS OF A` では、語句は `, unless it is reached through the address of A` です。`IF ADDRESS OF A = P` のように比較するだけのアドレスには語句は付きません。`INVOKE A AS C "go"` では、メソッドが A を受け取ります。
+- **道が 3 つ以上あれば、** 最初の 2 つと `, or in another way` です。
+- **値渡しと内容渡しの引数** は写しなので、語句は付きません。
+- **`DAT010`**（どの文も名指さない項目）にも付きません。プログラムがどこに届いても正しいからです。
+- コード、位置、重大度は変わらないので、ソースの抑制コメントはそのまま有効です。文面全体を比べるスクリプトは、この語句を考えに入れてください。

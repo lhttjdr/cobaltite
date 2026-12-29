@@ -48,7 +48,7 @@
 | コード | 名前 | 既定 | 出典 | 内容 | 根拠 |
 |---|---|---|---|---|---|
 | `FLW001` | `lint.flow.never-executed` | warning | check | どの経路からも到達しない段落、節、文（`EXIT` だけの段落は除く） | `check` の制御フロー解析 |
-| `DAT001` | `lint.data.never-used` | warning | check | 項目に与えた後、使われない値 | `check` のデータフロー |
+| `DAT001` | `lint.data.never-used` | warning | check | 項目に与えた後、使われない値。Micro Focus：プログラムが、受け取った項目から[隣のこの項目に届く](unused-values.md#指摘に付く語句プログラムに渡した記憶域)ことがあれば、後に `, unless it is reached through A, which T gets` が付く。`DAT002` と `DAT003` も同じ | `check` のデータフロー |
 | `DAT002` | `lint.data.used-before-set` | warning | check | どの文も値を与える前に使われ、`VALUE` もない項目。1 つの CALL が同じ項目を複数の位置で渡し、呼ばれるプログラムがそのどれかに値を与える場合は報告しない（プログラム内の順序は調べない）。見出しに `RETURNING` のないプログラムが `RETURNING` の後の項目に値を与えるのは終了時なので、これは数えない（`CALL 'SUB' USING A RETURNING A`）。`XML PARSE` の処理手続きでは、あるイベントが残した値は次のイベントで有効である。そこにある `DISPLAY A. MOVE 1 TO A.` は報告しない（Enterprise COBOL 6.4 Language Reference SC27-8713-03、491、493 ページ） | `check` のデータフロー |
 | `DAT003` | `lint.data.never-set` | warning | check | 使われるが、何も値を与えない項目 | `check` のデータフロー |
 | `DAT004` | `lint.data.impossible-value` | warning | check | 条件名の値で、その項目が取りえないもの | `check` |

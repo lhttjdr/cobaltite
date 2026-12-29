@@ -25,9 +25,10 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | RM/COBOL: the item after `GIVING` of `CALL` | `DAT001` if nothing else used it | nothing: the program gets the item, with its value |
 | Micro Focus: `CALL 'SUB' USING A RETURNING A`, if SUB has no `RETURNING` in its header and uses its parameter | nothing in some versions, `DAT002` in others | `DAT002` if A has no value before the `CALL` |
 
+- Micro Focus: an item beside one which a program, a method, a section or a user function gets: the remark stays, with [words behind it](#words-in-a-remark-storage-which-is-passed-to-a-program).
 - The value after `RETURNING` of such a `CALL` comes when the program is done, not before (HRLHLHPDF804).
 - An argument of a stored procedure, as `:A` in `CALL P(:A)`, can be read and written: it has no remark.
-- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHPDF801; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283.
+- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHPDF801; HRLHLHEXAM04; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283.
 
 ## New remarks: a CALL with the same item twice
 
@@ -223,3 +224,49 @@ Older versions: `RESULT is given a value, but it is never used`. `cobaltite chec
 | `cur` | `CUR is given a value, but it is never used` | nothing |
 
 `accept answer` is not from the screen, so the cursor does not go to the place in `cur`. Write `accept answer at 0101` if the screen is meant, and the remark is gone; else take `cur` and its clause out. An `ACCEPT` is from the screen with a screen-name, with `AT`, `FROM CRT`, `WITH`, `MODE IS BLOCK` or an `EXCEPTION` phrase, or with `CONSOLE IS CRT` in the program.
+
+## Words in a remark: storage which is passed to a program
+
+**For Micro Focus, `DAT001`, `DAT002` and `DAT003` can end with `, unless it is reached through A, which T gets`.** A program can use the bytes beside an item which it gets, as with `p(1:n)` (HRLHLHEXAM04). `check` does not follow which bytes, so it tells that the remark can be wrong.
+
+```cobol
+       identification division.
+       program-id. gives.
+       data division.
+       working-storage section.
+       01 rec.
+          05 first-byte  pic x.
+          05 rest        pic x(7).
+       01 n  pic 9(4) comp-5 value 8.
+       procedure division.
+       main-paragraph.
+           move "a" to first-byte
+           move "bcdefgh" to rest
+           call "shows" using first-byte n
+           stop run.
+       end program gives.
+       identification division.
+       program-id. shows.
+       data division.
+       linkage section.
+       01 p  pic x.
+       01 n  pic 9(4) comp-5.
+       procedure division using p n.
+       main-paragraph.
+           display p(1:n)
+           goback.
+       end program shows.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `rest` | `REST is given a value, but it is never used, unless it is reached through FIRST-BYTE, which SHOWS gets` | `REST is given a value, but it is never used` |
+
+`shows` displays `rest` too, so the value is used, and the remark can be ignored. To have no remark, pass the whole record: `call "shows" using rec n`.
+
+- **The words are there only if something in the files can leave an item:** a part as `p(1:n)` of an item of the LINKAGE SECTION, a `CALL` of a program which is not among the files, which is in another program where this `CALL` cannot name it, or whose name is not known, an `INVOKE`, or a user function. With `display p n` in `shows` the remark has no words. So give `check` all files of the application together.
+- **What gets the item:** `T`, a program, section or function; `T or U`; `the called program`; `the method "go"`; `the invoked method`. For `ADDRESS OF A` the words are `, unless it is reached through the address of A`; an address which is only compared, as in `IF ADDRESS OF A = P`, brings none. With `INVOKE A AS C "go"` the method gets A.
+- **More than two ways:** the first two, and `, or in another way`.
+- **An argument by value or by content** is a copy, and brings no words.
+- **`DAT010`,** an item which no statement names, has none either: it is right whatever the program reaches.
+- Code, place and severity stay, so a suppression in the source still holds. A script which compares the whole text has to take the words into account.

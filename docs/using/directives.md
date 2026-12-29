@@ -291,9 +291,46 @@ FIRST-BYTE goes up to byte 8, but the program was called with something of 7 byt
 - **`SSRANGE` without a value** checks the end from 3.0 on, as `"2"`. Before, it is as `"1"`, which checks only that start and length are positive.
 - **Literals** such as `FIRST-BYTE(1:7)` are a warning (`DAT014`; old result: an error), and an error only with `SSRANGE"2"` or `"3"`.
 - **Items of other sections, and the parameters of a section** (`P SECTION (REFERENCE H AS TD)`), end the run at the end of the item; so do other dialects.
+- **The item of `RETURNING` in the header** is the item after `RETURNING` of the `CALL` (HRLHLHDPF602), so a part of it goes on in the record of that. Old result: the run ends with `RESULT(1:7) is not within its 1 characters`. New result, with `run`, compiled and in Java: the program fills the record. `SSRANGE"2"` gives the old result here too.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GETS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER.
+          05 CODE-1 PIC X VALUE "A".
+          05 NAME-1 PIC X(6) VALUE "TANAKA".
+       01 N PIC 9(4) COMP-5 VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "FILLS" USING N RETURNING CODE-1
+           DISPLAY CUSTOMER
+           STOP RUN.
+       END PROGRAM GETS.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FILLS.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC 9(4) COMP-5.
+       01 RESULT PIC X.
+       PROCEDURE DIVISION USING N RETURNING RESULT.
+           MOVE "BSUZUKI" TO RESULT(1:N)
+           EXIT PROGRAM.
+       END PROGRAM FILLS.
+```
+
+```
+cobaltite run --dialect MF GETS.cbl
+```
+
+```
+BSUZUKI
+```
+
 - **`CALL … USING BY CONTENT L(1:N)`** copies at most the bytes of the item where `N` is an item: a part which goes beyond it ends the run. With literals the copy is as long as the part.
 - **`cobaltite java`:** translate the called program together with its callers. Alone, it gets a copy as long as the item, and the part stops there: not yet. Where such a part is an argument and less is behind it than the parameter has, the run ends at the `CALL`.
-- **`cobaltite analyze`** marks such a statement, its `CALL` and the items behind the argument with `linkage-memory` in `unknown`.
+- **`cobaltite analyze`** marks such a statement, the statement which gives the storage away, as the `CALL`, and the other items of that storage with `linkage-memory` in `unknown`. `check` and `lint` add to their [remarks on these items](unused-values.md#words-in-a-remark-storage-which-is-passed-to-a-program) how they can be reached.
 
 ## COBDIR with several folders
 

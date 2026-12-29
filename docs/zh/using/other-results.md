@@ -29,6 +29,7 @@
 | Java，且[输入描述](input/README.md)没有说明参数的全部内容：`GO TO … DEPENDING ON` 的数字或 `CALL` 的名称[在没有说明的部分中](#描述没有说明的数字和名称) | `GO TO` 继续执行下一条语句；`CALL` 停止，消息中没有可读的程序名 | 运行在该处停止，与 `run` 相同 | 在描述中给该数据项一个值，并重新翻译 |
 | Java：[类名会与翻译所用的 Java 类同名的程序](#java-的类名)，例如 `SHORT`、`INTEGER` 或 `LOCAL-DATE` | javac 拒绝这些类 | 类名带数字，如 `Short2` 或 `LocalDate2` | 启动带数字的类 |
 | Java：没有 `FILE STATUS` 和 `USE` 过程的[文件语句失败](files.md)，文件名在数据项中（`ASSIGN TO DYNAMIC`），而文件从未打开，或该项后来改变了 | 消息中没有文件名，`reading F () failed with the status 47`，或是上次 `OPEN` 时的文件名 | 消息中是该项当时的文件名，`reading F (f.dat) failed with the status 47`，与 `run` 相同 | 无需处理。重新翻译后消息才会改变 |
+| Java：[对数据项的一部分执行 `INITIALIZE`](#对数据项的一部分执行-initialize)，如 `INITIALIZE A(3:2)` | 翻译被拒绝 | 该部分变成空格，与 `run` 相同；数值项的一部分尚不支持 | 重新翻译 |
 
 ## 中间结果超过 30 位
 
@@ -470,6 +471,30 @@ N is used, but what is in it is not known, as it comes from the parameter P, of 
 N = 2
 P-NAME = "SUBPROG"
 ```
+
+## 对数据项的一部分执行 INITIALIZE
+
+**Java 可以翻译带引用修改的数据项的 `INITIALIZE`，与 `run` 和编译后的程序相同：该部分变成空格。** 以前翻译被拒绝，消息是 `not supported in Java: INITIALIZE CODE-1(3:2)`。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLEARS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-1 PIC X(6) VALUE "ABCDEF".
+       PROCEDURE DIVISION.
+           INITIALIZE CODE-1(3:2)
+           DISPLAY CODE-1
+           STOP RUN.
+```
+
+显示：
+
+```text
+AB  EF
+```
+
+Java 尚不支持数值项（如 `PIC 9(6)`）的一部分：翻译被拒绝，消息是 `not supported in Java: setting some of the digits of CODE-1`。
 
 ## Java 的类名
 

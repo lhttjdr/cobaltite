@@ -635,8 +635,8 @@ fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
 fn unused_values_as_the_guide_tells() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n"));
-    // The examples of DAT002 and of CURSOR IS have tests of their own.
-    let pages = pages.map(|p| p.split("\n## ").filter(|s| !s.contains("program-id. pays.") && !s.contains("program-id. asks.")).collect::<Vec<_>>().join("\n## "));
+    // The examples of DAT002, of CURSOR IS and of storage which is passed have tests of their own.
+    let pages = pages.map(|p| p.split("\n## ").filter(|s| ["pays", "asks", "gives"].iter().all(|n| !s.contains(&format!("program-id. {n}.")))).collect::<Vec<_>>().join("\n## "));
     let programs = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>());
     assert!(programs[0].len() == 6 && programs.iter().all(|p| *p == programs[0]));
     let work = std::env::temp_dir().join(format!("cobaltite-unused-values-{}", std::process::id()));
@@ -690,6 +690,51 @@ fn item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804() {
             let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
             let found: Vec<&str> = text.lines().filter(|l| ["[DAT001]", "[DAT002]", "[DAT003]"].iter().any(|c| l.contains(c))).collect();
             assert!(found.len() == expected.len() && expected.iter().zip(&found).all(|(e, l)| l.contains("[DAT002]") && l.contains(e)), "{command}: {text}");
+        }
+    }
+    std::fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/unused-values.md`: a program can reach the item beside the one which it gets, so the remark has the words which each
+/// language tells, and none if nothing in the files can leave an item or the whole record is passed (HRLHLHEXAM04). An item which no
+/// statement names has its remark DAT010 without the words (LKP-122 of design/cases/mf-linkage-parts.tsv).
+#[test]
+fn storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let sections = ["", "zh/", "ja/"].map(|l| {
+        let page = std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n");
+        page.split("\n## ").find(|s| s.contains("program-id. gives.")).unwrap().to_string()
+    });
+    let programs = sections.each_ref().map(|s| s.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0);
+    assert!(programs.iter().all(|p| *p == programs[0]));
+    let old = "REST is given a value, but it is never used";
+    let new = format!("{old}, unless it is reached through FIRST-BYTE, which SHOWS gets");
+    let (whole, within) = ("call \"shows\" using rec n", "display p n");
+    let row = format!("| `rest` | `{new}` | `{old}` |");
+    assert!(sections.iter().all(|s| ["`cobaltite check --dialect MF`", &row, &format!("`{whole}`"), &format!("`{within}`")].iter().all(|t| s.contains(t))));
+    let changed = |from: &str, to: &str| {
+        assert!(programs[0].contains(from), "{from}");
+        programs[0].replace(from, to)
+    };
+    let not_named = changed("       01 n  pic 9(4) comp-5 value 8.", "          05 spare       pic x.\n       01 n  pic 9(4) comp-5 value 8.");
+    let work = std::env::temp_dir().join(format!("cobaltite-storage-beside-{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
+    let file = work.join("gives.cbl");
+    let of: [(String, Option<&str>); 4] = [
+        (programs[0].to_string(), Some(&new)),
+        (changed("call \"shows\" using first-byte n", whole), None),
+        (changed("display p(1:n)", within), Some(old)),
+        (not_named, Some(&new)),
+    ];
+    for (i, (program, expected)) in of.iter().enumerate() {
+        std::fs::write(&file, program).unwrap();
+        for command in ["check", "lint"] {
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", "MF"]).arg(&file).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            let found: Vec<&str> = text.lines().filter(|l| ["[DAT001]", "[DAT002]", "[DAT003]"].iter().any(|c| l.contains(c))).collect();
+            assert!(found.len() == expected.iter().len() && expected.iter().zip(&found).all(|(e, l)| l.ends_with(&format!("{e} [DAT001]"))), "{command} {i}: {text}");
+            let is_told = text.lines().any(|l| l.ends_with("data item SPARE is never referenced [DAT010]"));
+            assert_eq!(is_told, command == "lint" && i == 3, "{command} {i}: {text}");
         }
     }
     std::fs::remove_dir_all(&work).unwrap();

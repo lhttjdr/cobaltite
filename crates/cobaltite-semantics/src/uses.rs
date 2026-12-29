@@ -14,6 +14,7 @@ use cobaltite_core::trees::Tree;
 
 use crate::calls::{ArgumentId, Depends, Effect, Pending};
 use crate::flow::{Flow, StepId, StepKind};
+use crate::given::Way;
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
@@ -66,9 +67,10 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         model.programs[program].index_uses.push(u);
     }
     let first: Vec<Option<bool>> = (0..model.programs.len()).map(|id| crate::prototypes::header_is_first(model, id)).collect();
+    let mut parcels = Vec::new();
     for id in 0..model.programs.len() {
         let names = calls::names_in_items(model, id, options);
-        let (takes, changes) = calls::parcels(model, id);
+        parcels.push(calls::parcels(model, id));
         let p = &mut model.programs[id];
         let mut unknown = Vec::new();
         for (c, to) in p.calls.iter_mut().zip(names) {
@@ -92,8 +94,17 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         for (node, text) in unknown {
             p.issue(Certainty::Remark, crate::remarks::UNKNOWN_PROGRAM, &node, text);
         }
+    }
+    // A program in another one can give away a GLOBAL item of that, so this is known of all of them first.
+    let given = crate::given::find(model);
+    for (p, (gives_away, can_leave)) in model.programs.iter_mut().zip(given) {
+        (p.gives_away, p.can_leave) = (gives_away, can_leave);
+    }
+    let ways = crate::given::ways(model);
+    for (id, (takes, changes)) in parcels.into_iter().enumerate() {
+        let p = &mut model.programs[id];
         let headers = calls::headers(p);
-        let judge = Judge::new(p, id, all_complete, options);
+        let judge = Judge::new(p, id, all_complete, options, &ways[id]);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
         let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, first[id], &of)).collect();
         for e in entries.iter_mut().filter(|e| e.by_cics) {
@@ -637,28 +648,15 @@ impl<'a> Finder<'a> {
         node.children().into_iter().filter(|c| c.is_node()).find_map(|c| self.first_reference(&c))
     }
 
-    /// Whether a name is an argument of a function of the user, which gets it by
-    /// reference, and can change it.
+    /// Whether a name is an argument of a function of the user, which gets it by reference, and can change it, or of a section which is
+    /// used as one.
     fn is_argument(&self, node: &Rc<Tree>) -> bool {
-        let mut at = node.clone();
-        while let Some(parent) = at.parent() {
-            match parent.name().unwrap_or_default() {
-                "dataName" | "qualifiedDataName" | "identifier_format2" | "identifier" | "directSubscript" => at = parent,
-                // `F(A)` looks like an item in a table.
-                "subscript" => {
-                    let function = parent.parent().and_then(|q| q.child_named("dataName"));
-                    let outcome = function.and_then(|f| self.references.get(&Rc::as_ptr(&f)).copied());
-                    return matches!(outcome, Some(Outcome::Resolved(Target { program, definition: Definition::Other(i) }))
-                        if self.model.programs[*program].others[*i].kind == "function");
-                }
-                "argument" => {
-                    let function = parent.parent().and_then(|f| f.child_named("functionName"));
-                    return function.is_some_and(|f| !functions::is_intrinsic(&name_of(&f)));
-                }
-                _ => return false,
-            }
+        match name_of_function(node) {
+            Some((name, true)) => !functions::is_intrinsic(&name_of(&name)),
+            // `F(A)` looks like an item in a table.
+            Some((name, false)) => matches!(self.references.get(&Rc::as_ptr(&name)), Some(Outcome::Resolved(t)) if is_function(self.model, t)),
+            None => false,
         }
-        false
     }
 
     /// If a statement does something to a file: what comes with that.
@@ -1124,7 +1122,7 @@ pub(crate) const VALUES: [&str; 10] = [
 
 /// [MF] For a name before the last `::` of a `managedExpression`, not in the subscripts or arguments of
 /// one: the last name, as E for T in `T(1)::E(2)` (HRLHLHCLANU045F001).
-fn member_after(name: &Rc<Tree>) -> Option<Rc<Tree>> {
+pub(crate) fn member_after(name: &Rc<Tree>) -> Option<Rc<Tree>> {
     let mut at = name.parent()?;
     while !at.is_node_named("managedExpression") {
         if ["statement", "subscript", "referenceModifier", "index", "managedArguments"].iter().any(|n| at.is_node_named(n)) {
@@ -1341,7 +1339,7 @@ fn decided(node: &Rc<Tree>) -> Option<Access> {
 }
 
 /// The word which tells how INVOKE takes the operand `node`: the last of these before it.
-fn invoke_phrase(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<&'static str> {
+pub(crate) fn invoke_phrase(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<&'static str> {
     const WORDS: [&str; 6] = ["GIVING", "RETURNING", "VALUE", "CONTENT", "REFERENCE", "USING"];
     if keyword_after(statement, node).as_deref() == Some("AS") {
         return None;
@@ -1360,6 +1358,26 @@ fn is_length_function(function: &Rc<Tree>) -> bool {
 /// Whether the length of an item is that of its value: it or an item in it has DYNAMIC LENGTH.
 fn has_dynamic_length(p: &Program, item: ItemId) -> bool {
     p.items[item].node.has_child("dynamicLengthClause") || p.items[item].children.iter().any(|&c| has_dynamic_length(p, c))
+}
+
+/// The name before the parentheses in which a name is a whole argument, not one in an expression, and whether it is certainly that of a
+/// function: if not, it can be a table with a subscript.
+pub(crate) fn name_of_function(node: &Rc<Tree>) -> Option<(Rc<Tree>, bool)> {
+    let mut at = node.clone();
+    while let Some(parent) = at.parent() {
+        match parent.name().unwrap_or_default() {
+            "dataName" | "qualifiedDataName" | "identifier_format2" | "identifier" | "directSubscript" => at = parent,
+            "subscript" => return Some((parent.parent()?.child_named("dataName")?, false)),
+            "argument" => return Some((parent.parent()?.child_named("functionName")?, true)),
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// Whether a name is that of a function of the user.
+pub(crate) fn is_function(model: &Model, t: &Target) -> bool {
+    matches!(t.definition, Definition::Other(i) if model.programs[t.program].others[i].kind == "function")
 }
 
 /// Whether a name comes after LENGTH OF, or is the argument of FUNCTION LENGTH or BYTE-LENGTH.
@@ -1421,12 +1439,12 @@ fn follows_address(statement: &Rc<Tree>, node: &Rc<Tree>) -> bool {
     false
 }
 
-/// The keyword right after a node of a statement, if one is.
-fn keyword_after(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<String> {
+/// The keyword right after a node of a statement, if one is. Spaces, line numbers and comments between them do not count.
+pub(crate) fn keyword_after(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<String> {
     let children = statement.children();
     let at = children.iter().position(|c| Rc::ptr_eq(c, node))?;
-    let next = children.get(at + 1)?;
-    next.token().filter(|t| counts(t)).map(|t| t.text().to_uppercase())
+    let next = children[at + 1..].iter().find(|c| c.token().is_none_or(|t| counts(t)))?;
+    next.token().map(|t| t.text().to_uppercase())
 }
 
 // -- what is wrong with them -------------------------------------------------
@@ -1444,6 +1462,8 @@ struct Judge<'a> {
     id: ProgramId,
     all_complete: bool,
     options: &'a Options,
+    /// How something else can reach the storage of its items.
+    ways: &'a [Way],
     /// For each item, the first one of the records which share its storage.
     roots: Vec<ItemId>,
     items: HashMap<ItemId, Vec<ItemId>>,
@@ -1492,7 +1512,7 @@ struct Order {
 }
 
 impl<'a> Judge<'a> {
-    fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: &'a Options) -> Judge<'a> {
+    fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: &'a Options, ways: &'a [Way]) -> Judge<'a> {
         let roots: Vec<ItemId> = (0..p.items.len()).map(|i| first_there(p, p.record_of(i))).collect();
         let (mut items, mut uses, mut returns) = (HashMap::new(), HashMap::new(), HashMap::new());
         let (mut by_item, mut by_step) = (HashMap::new(), HashMap::new());
@@ -1512,7 +1532,7 @@ impl<'a> Judge<'a> {
         let leaves = p.flow.steps.iter().enumerate().filter(|(_, s)| gives_back(&s.kind)).map(|(i, _)| i).collect();
         let later = [OnceCell::new(), OnceCell::new()];
         let unsure = p.uses.iter().filter(|u| leaves_its_table(p, u)).map(|u| roots[u.item]).collect();
-        Judge { p, id, all_complete, options, roots, items, uses, by_item, by_step, returns, leaves, unsure, later }
+        Judge { p, id, all_complete, options, ways, roots, items, uses, by_item, by_step, returns, leaves, unsure, later }
     }
 
     /// The uses of an item in this program which say what they do with it, at a step.
@@ -1607,7 +1627,6 @@ impl<'a> Judge<'a> {
             let passed = &f.passed;
             // What is said first holds, if it does.
             let groups: Vec<ItemId> = self.groups_of(item).collect();
-            let before_it = self.arguments_before(item);
             let mut say = |u: &Use, what: &str, is_unused: bool, unread: Vec<ArgumentId>, unwritten: Vec<ArgumentId>| {
                 let needed = u.argument.filter(|_| u.program == self.id && !is_unused);
                 let text = match needed {
@@ -1623,8 +1642,9 @@ impl<'a> Judge<'a> {
                     BEFORE => crate::remarks::USED_BEFORE_SET,
                     _ => crate::remarks::NEVER_SET,
                 };
-                let is_certain = unread.is_empty() && unwritten.is_empty() && before_it.is_empty() && needed.is_none();
-                if is_certain && !pending_items.contains(&item) {
+                let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
+                let unless = self.ways_beside(item);
+                if is_certain && unless.is_empty() && !pending_items.contains(&item) {
                     out.push((u.node.clone(), rule, text));
                 } else {
                     pending_items.insert(item);
@@ -1637,7 +1657,7 @@ impl<'a> Judge<'a> {
                         is_unused,
                         if_none_reads: unread,
                         if_none_writes: unwritten,
-                        if_none_behind: before_it.clone(),
+                        unless,
                         if_needed: needed,
                         if_set: u.argument.filter(|_| is_unused),
                     });
@@ -1713,7 +1733,6 @@ impl<'a> Judge<'a> {
             reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
             writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
             takes: self.taken(&uses, entry),
-            behind: self.behind(&uses, by_value),
             ..Default::default()
         };
         if by_value {
@@ -1863,18 +1882,6 @@ impl<'a> Judge<'a> {
         seen
     }
 
-    /// See [`Effect::behind`]: `uses` are those of the parameter. A copy has nothing of the caller behind it.
-    fn behind(&self, uses: &[&Use], by_value: bool) -> Depends {
-        let p = self.p;
-        if by_value || !p.settings.lets_parts_leave_linkage() {
-            return Depends::default();
-        }
-        Depends {
-            always: uses.iter().any(|u| crate::parts::name_goes_beyond(p, p, u.item, &u.node)),
-            on: uses.iter().filter(|u| u.program == self.id).filter_map(|u| u.argument).collect(),
-        }
-    }
-
     /// How many bytes of the item a statement certainly uses. Often that
     /// depends on the value, or on the other items, so `None`.
     fn bytes_used(&self, u: &Use) -> Option<u64> {
@@ -1944,22 +1951,10 @@ impl<'a> Judge<'a> {
         items.iter().any(|&i| (self.p.items[i].value.is_some() || self.is_constant(i)) && self.overlap(i, item))
     }
 
-    /// [MF] The arguments of this program which stand before the item in its level 01, so that a program which is called with
-    /// one of them can use the item by a part which goes beyond its parameter: see [`Effect::behind`].
-    fn arguments_before(&self, item: ItemId) -> Vec<ArgumentId> {
-        let (p, record) = (self.p, self.p.record_of(item));
-        if !cobaltite_rules::options::is_micro_focus(&p.settings.rules) {
-            return Vec::new();
-        }
-        let span = |i: ItemId| p.items[i].layout.map(|l| (l.offset, l.offset + l.total()));
-        let is_before = |of: ItemId| match (span(of), span(item)) {
-            (Some((start, _)), Some((_, end))) => start < end,
-            _ => true,
-        };
-        let uses = self.uses.get(&self.roots[item]).into_iter().flatten().map(|&i| &p.uses[i]);
-        // One which has the item in it passes it.
-        let others = uses.filter(|u| u.program == self.id && p.record_of(u.item) == record && u.item != item && !self.contains(u.item, item));
-        others.filter(|u| is_before(u.item)).filter_map(|u| u.argument).collect()
+    /// [MF] The ways to the storage of an item which do not name the item, one with it in it, or one in it.
+    fn ways_beside(&self, item: ItemId) -> Vec<Way> {
+        let is_beside = |w: &&Way| self.roots[w.item] == self.roots[item] && !crate::given::share_byte(self.p, w.item, item);
+        self.ways.iter().filter(is_beside).cloned().collect()
     }
 
     fn is_constant(&self, item: ItemId) -> bool {
@@ -2331,8 +2326,9 @@ mod tests {
         let (mut cyclic, mut passes, mut kinds) = (false, false, HashSet::new());
         for source in sources() {
             let m = model(&source);
+            let ways = crate::given::ways(&m);
             for (id, p) in m.programs.iter().enumerate() {
-                let judge = Judge::new(p, id, true, &options);
+                let judge = Judge::new(p, id, true, &options, &ways[id]);
                 let n = p.flow.steps.len();
                 let all: Vec<StepId> = (0..n).collect();
                 let mut sets: Vec<Vec<StepId>> = (0..n).map(|s| vec![s]).collect();
@@ -2361,8 +2357,9 @@ mod tests {
         let mut parameters = 0;
         for source in sources() {
             let m = model(&source);
+            let ways = crate::given::ways(&m);
             for (id, p) in m.programs.iter().enumerate() {
-                let judge = Judge::new(p, id, true, &options);
+                let judge = Judge::new(p, id, true, &options, &ways[id]);
                 let ((out, pending), (old_out, old_pending)) = (judge.remarks(), judge.remarks_by_walks());
                 let said = |out: &[(Rc<Tree>, &'static str, String)]| {
                     out.iter().map(|(n, rule, text)| (Rc::as_ptr(n), *rule, text.clone())).collect::<Vec<_>>()
@@ -2427,7 +2424,6 @@ mod tests {
                     self.sharing(item).into_iter().partition(|u| u.argument.is_some() && u.program == self.id);
                 // What is said first holds, if it does.
                 let groups: Vec<ItemId> = self.groups_of(item).collect();
-                let before_it = self.arguments_before(item);
                 let mut say = |u: &Use, what: &str, is_unused: bool, unread: Vec<ArgumentId>, unwritten: Vec<ArgumentId>| {
                     let needed = u.argument.filter(|_| u.program == self.id && !is_unused);
                     let text = match needed {
@@ -2443,8 +2439,9 @@ mod tests {
                         BEFORE => crate::remarks::USED_BEFORE_SET,
                         _ => crate::remarks::NEVER_SET,
                     };
-                    let is_certain = unread.is_empty() && unwritten.is_empty() && before_it.is_empty() && needed.is_none();
-                    if is_certain && !pending.iter().any(|r: &Pending| r.item == item) {
+                    let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
+                    let unless = self.ways_beside(item);
+                    if is_certain && unless.is_empty() && !pending.iter().any(|r: &Pending| r.item == item) {
                         out.push((u.node.clone(), rule, text));
                     } else {
                         pending.push(Pending {
@@ -2456,7 +2453,7 @@ mod tests {
                             is_unused,
                             if_none_reads: unread,
                             if_none_writes: unwritten,
-                            if_none_behind: before_it.clone(),
+                            unless,
                             if_needed: needed,
                             if_set: u.argument.filter(|_| is_unused),
                         });
@@ -2544,7 +2541,6 @@ mod tests {
                 reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
                 writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
                 takes: self.taken(&uses, entry),
-                behind: self.behind(&uses, by_value),
                 ..Default::default()
             };
             if by_value {

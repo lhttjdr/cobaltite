@@ -1,0 +1,6 @@
+[project]
+name="mf-inside"
+sources=["src"]
+[source]
+format="free"
+dialect="mf"

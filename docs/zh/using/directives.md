@@ -293,9 +293,46 @@ FIRST-BYTE goes up to byte 8, but the program was called with something of 7 byt
 - **不带值的 `SSRANGE`** 从 3.0 起检查末尾，与 `"2"` 相同。更早时与 `"1"` 相同，只检查起始位置和长度是否为正。
 - **字面量**，如 `FIRST-BYTE(1:7)`，是警告（`DAT014`；旧结果：错误），只有使用 `SSRANGE"2"` 或 `"3"` 时才是错误。
 - **其他节的数据项，以及过程节的参数**（`P SECTION (REFERENCE H AS TD)`），在数据项末尾结束运行；其他方言也是如此。
+- **首部中 `RETURNING` 的数据项**就是 `CALL` 中 `RETURNING` 之后的数据项（HRLHLHDPF602），所以对它的部分引用可以延伸到后者所在的记录。旧结果：运行以 `RESULT(1:7) is not within its 1 characters` 结束。新结果（`run`、编译后的程序和 Java 都一样）：程序填满该记录。这里用 `SSRANGE"2"` 也得到旧结果。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GETS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER.
+          05 CODE-1 PIC X VALUE "A".
+          05 NAME-1 PIC X(6) VALUE "TANAKA".
+       01 N PIC 9(4) COMP-5 VALUE 7.
+       PROCEDURE DIVISION.
+           CALL "FILLS" USING N RETURNING CODE-1
+           DISPLAY CUSTOMER
+           STOP RUN.
+       END PROGRAM GETS.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FILLS.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC 9(4) COMP-5.
+       01 RESULT PIC X.
+       PROCEDURE DIVISION USING N RETURNING RESULT.
+           MOVE "BSUZUKI" TO RESULT(1:N)
+           EXIT PROGRAM.
+       END PROGRAM FILLS.
+```
+
+```
+cobaltite run --dialect MF GETS.cbl
+```
+
+```
+BSUZUKI
+```
+
 - **`CALL … USING BY CONTENT L(1:N)`**：`N` 是数据项时，副本最多只有该项的字节，超出该项的部分会让运行结束。用字面量时，副本与该部分一样长。
 - **`cobaltite java`：** 请把被调程序和调用方一起翻译。单独翻译时，它得到与数据项一样长的副本，引用在那里停止：尚未支持。这样的部分作为参数传递、而其后的字节少于被调用方的参数时，运行在 `CALL` 处结束。
-- **`cobaltite analyze`** 在这样的语句、它的 `CALL` 和实参之后的数据项的 `unknown` 中写出 `linkage-memory`。
+- **`cobaltite analyze`** 在这样的语句、交出存储的语句（如 `CALL`）和该存储的其他数据项的 `unknown` 中写出 `linkage-memory`。`check` 和 `lint` 在[关于这些数据项的提示](unused-values.md#提示中的附加说明传给程序的存储)后说明可能经由哪里到达它们。
 
 ## 含有多个文件夹的 COBDIR
 

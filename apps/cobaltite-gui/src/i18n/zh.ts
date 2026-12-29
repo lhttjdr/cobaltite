@@ -18,6 +18,15 @@ const types: Record<string, string> = {
 };
 const type = (name: string): string => types[name] ?? name;
 const lost: Record<string, string> = { "its sign": "正负号", decimals: "小数部分", "leading digits": "高位数字" };
+/** What a remark does not know: "A, which T gets, or the address of B, or in another way". */
+const ways = (text: string): string => {
+  const who = (w: string) => w.replace(/^the called program$/, "被调用的程序").replace(/^the invoked method$/, "被调用的方法").replace(/^the method (".*")$/, "方法 $1").replace(/ or others$/, " 或其他")
+    .replace(/, /g, "、").replace(/ or /g, " 或 ");
+  return text.split(/, or /).map((way) => way === "in another way" ? "其他途径"
+    : way.replace(/^the address of (.+)$/, "$1 的地址").replace(/^(.+?), which (.+) gets$/, (_, n, w) => `${who(w)} 得到的 ${n}`)).join("，或 ")
+    // No space between two characters of this language, as between a name in Latin letters and one of them.
+    .replace(/(?<=[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}]) (?=[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}])/gu, "");
+};
 
 export const zh: Messages = {
   languageName: "简体中文",
@@ -431,6 +440,7 @@ export const zh: Messages = {
     [/^(.+) is a reserved word of (.+)\.$/, (w, d) => `${w} 是 ${d} 的保留字`],
     [/^this statement is never executed$/, () => "这条语句永远不会执行"],
     [/^(section|paragraph) (.+) is never executed$/, (k, n) => `${k === "section" ? "节" : "段落"} ${n} 永远不会执行`],
+    [/^(.+), unless it is reached through (.+)$/, (remark, how) => `${remark}，除非经由以下途径访问：${ways(how)}`],
     [/^(.+) is given a value, but it is never used$/, (n) => `${n} 被赋值，但从未使用`],
     [/^(.+) is used by (.+), but never given a value$/, (n, p) => `${p.replace(/ or /g, " 或 ")} 使用了 ${n}，但它从未被赋值`],
     [/^(.+) is used by (.+), but it is not given a value before that$/, (n, p) => `${p.replace(/ or /g, " 或 ")} 使用了 ${n}，但在此之前它没有被赋值`],

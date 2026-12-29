@@ -9,7 +9,7 @@
 //! - A statement which performs procedures itself, as SORT, XML PARSE and PERFORM of a section with parameters, sets some items
 //!   before them and others after: the second place is a [`StepKind::Round`] of it.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::data::Access;
@@ -347,6 +347,15 @@ fn place_after(flow: &mut Flow, from: StepId, step: StepId) -> Option<StepId> {
     Some(round)
 }
 
+/// The names in statements which are those of sections with parameters, with the section.
+pub(crate) fn parameterized(p: &Program, id: ProgramId) -> HashMap<*const Tree, usize> {
+    let of = |r: &Reference| match r.outcome {
+        Outcome::Resolved(Target { program, definition: Definition::Procedure(i) }) if program == id && p.procedures[i].node.has_child("sectionParameters") => Some((Rc::as_ptr(&r.node), i)),
+        _ => None,
+    };
+    p.references.iter().filter_map(of).collect()
+}
+
 /// PERFORM of a section with parameters, and such a section as a function (GUID-5F718DAC, GUID-7241BE36, GUID-B798A606 of Micro
 /// Focus): the call sets the parameters, and after it takes the item of RETURNING.
 fn sections(model: &mut Model, id: ProgramId) {
@@ -354,10 +363,7 @@ fn sections(model: &mut Model, id: ProgramId) {
     if !p.procedures.iter().any(|x| x.node.has_child("sectionParameters")) {
         return;
     }
-    let targets: HashMap<*const Tree, usize> = p.references.iter().filter_map(|r| match r.outcome {
-        Outcome::Resolved(Target { program, definition: Definition::Procedure(i) }) if program == id && p.procedures[i].node.has_child("sectionParameters") => Some((Rc::as_ptr(&r.node), i)),
-        _ => None,
-    }).collect();
+    let targets = parameterized(p, id);
     let mut new: Vec<Use> = Vec::new();
     // By the statement: the place after all it performs.
     let mut lasts: HashMap<StepId, StepId> = HashMap::new();
@@ -383,12 +389,12 @@ fn sections(model: &mut Model, id: ProgramId) {
             }
         }
     }
-    let of_reference: HashSet<*const Tree> = by_reference(&model.programs[id], &targets);
+    let of_reference = by_reference(&model.programs[id], &targets);
     for p in &mut model.programs {
         for u in p.uses.iter_mut().filter(|u| u.program == id && !u.implicit) {
             let argument = u.node.ancestor("sectionArgument");
             if let Some(argument) = &argument {
-                (u.access, u.in_out) = if of_reference.contains(&Rc::as_ptr(argument)) && is_sole(argument, &u.node) { (Access::Any, true) } else { (Access::Read, false) };
+                (u.access, u.in_out) = if of_reference.contains_key(&Rc::as_ptr(argument)) && is_sole(argument, &u.node) { (Access::Any, true) } else { (Access::Read, false) };
             } else if u.node.ancestor("sectionArguments").is_some() && !["subscript", "referenceModifier"].iter().any(|n| u.node.ancestor(n).is_some()) {
                 u.access = Access::Write;
             }
@@ -446,9 +452,9 @@ fn returned(p: &Program, section: usize) -> Option<ItemId> {
 }
 
 /// The arguments which the section can change: where the modes of the two differ, that of the section counts (GUID-B798A606,
-/// example 6), but BY CONTENT gives it a copy (GUID-7241BE36).
-fn by_reference(p: &Program, targets: &HashMap<*const Tree, usize>) -> HashSet<*const Tree> {
-    let mut out = HashSet::new();
+/// example 6), but BY CONTENT gives it a copy (GUID-7241BE36). Each with that section.
+pub(crate) fn by_reference(p: &Program, targets: &HashMap<*const Tree, usize>) -> HashMap<*const Tree, usize> {
+    let mut out = HashMap::new();
     for s in &p.flow.steps {
         let StepKind::Statement(t) = &s.kind else { continue };
         let Some(perform) = t.child_named("performStatement") else { continue };
@@ -458,7 +464,7 @@ fn by_reference(p: &Program, targets: &HashMap<*const Tree, usize>) -> HashSet<*
             _ => None,
         });
         let arguments = perform.child_named("sectionArguments").map(|a| a.children_named("sectionArgument")).unwrap_or_default();
-        out.extend(arguments.iter().zip(modes).filter(|(a, is_reference)| *is_reference && !says_word(a, "CONTENT")).map(|(a, _)| Rc::as_ptr(a)));
+        out.extend(arguments.iter().zip(modes).filter(|(a, is_reference)| *is_reference && !says_word(a, "CONTENT")).map(|(a, _)| (Rc::as_ptr(a), section)));
     }
     out
 }

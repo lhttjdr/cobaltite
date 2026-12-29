@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::calls::{Parameter, Passing};
+use cobaltite_semantics::calls::Passing;
+use cobaltite_semantics::given;
 use cobaltite_semantics::{Definition, Outcome, Program, Section};
 use serde_json::{json, Map, Value};
 
@@ -66,7 +67,7 @@ fn item_in(node: &Rc<Tree>, refs: &HashMap<*const Tree, (usize, usize)>, data_id
 }
 
 /// [MF] The statements which use a part of an item of LINKAGE that goes beyond the item, or can (HRLHLHEXAM04): which bytes
-/// these are, no name of the program tells. `linkage-memory`, as for the CALL in the caller ([`links`]).
+/// these are, no name of the program tells. `linkage-memory`, as for what gives storage away ([`links`]).
 pub(crate) fn beyond_linkage(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
     let p = &programs[q];
     let mut out = HashMap::new();
@@ -80,32 +81,43 @@ pub(crate) fn beyond_linkage(programs: &[Program], q: usize) -> HashMap<*const T
     out
 }
 
-/// The reason in `unknown` of what a program does with bytes behind an item of LINKAGE.
+/// The reason in `unknown` of what is done with bytes behind an item of LINKAGE, or may be done with those beside an item whose
+/// storage is given away.
 pub const LINKAGE_MEMORY: &str = "linkage-memory";
 
-/// [MF] What an item passed by reference has behind it, for [`links`]: `item`, its id; `storage`, that of the first item
-/// of its storage; `end`, where it ends there; `linkage`, whether the program got that storage itself. The items of that storage go to
-/// `records`, by that id, each with its end. `None` where nothing stands behind it.
-fn behind(p: &Program, item: usize, ids: &[String], records: &mut Map<String, Value>) -> Option<Value> {
-    if !p.is_micro_focus() {
-        return None;
+/// [MF] What the program gives away (HRLHLHEXAM04, design/mf-linkage-parts.md), for [`links`], into its summary: `gives`, each statement
+/// with the item, and the routine of the library which is proved to stay in it, if one is; `given`, by the item its `storage` and what
+/// `shares` a byte with it; `storages`, the items of each. Only where something else is in the storage.
+fn gives(programs: &[Program], index: usize, statement_ids: &HashMap<*const Tree, String>, data_ids: &[Vec<String>], all: &mut Value) {
+    let (mut gives, mut given, mut storages) = (BTreeSet::new(), Map::new(), Map::new());
+    // Those with nothing beside them.
+    let mut whole = BTreeSet::new();
+    for g in &programs[index].gives_away {
+        let Some(statement) = statement_of(&g.place).and_then(|s| statement_ids.get(&Rc::as_ptr(&s))) else { continue };
+        let (p, ids) = (&programs[g.owner], &data_ids[g.owner]);
+        let id = &ids[g.item];
+        if whole.contains(id) {
+            continue;
+        }
+        if !given.contains_key(id) {
+            let beside = given::beside(p, g.item);
+            if beside.is_empty() {
+                whole.insert(id.clone());
+                continue;
+            }
+            let root = crate::data::storage_root(p, g.item);
+            let of_storage: Vec<usize> = (0..p.items.len()).filter(|&i| crate::data::storage_root(p, i) == root).collect();
+            let shares: Vec<&String> = of_storage.iter().filter(|i| beside.binary_search(i).is_err()).map(|&i| &ids[i]).collect();
+            given.insert(id.clone(), json!({"storage": ids[root], "shares": shares}));
+            storages.entry(ids[root].clone()).or_insert_with(|| of_storage.iter().map(|&i| json!(ids[i])).collect());
+        }
+        gives.insert((statement.clone(), id.clone(), g.kept_by.clone()));
     }
-    let root = crate::data::storage_root(p, item);
-    let is_linkage = matches!(p.items[root].section, Section::Linkage);
-    let end = p.items[item].layout.map(|l| l.offset + l.size);
-    let last = |i: usize| p.items[i].layout.map(|l| l.offset + l.total());
-    let others: Vec<usize> = (0..p.items.len()).filter(|&i| crate::data::storage_root(p, i) == root).collect();
-    // The groups which have it in them.
-    let groups: Vec<usize> = std::iter::successors(Some(item), |&at| p.items[at].parent).collect();
-    let is_behind = |i: usize| !groups.contains(&i) && end.zip(last(i)).is_none_or(|(end, last)| last > end);
-    let has = others.iter().any(|&i| is_behind(i));
-    if !has && !is_linkage {
-        return None;
+    if !gives.is_empty() {
+        all["gives"] = gives.into_iter().map(|(statement, item, kept_by)| json!([statement, item, kept_by])).collect();
+        all["given"] = Value::Object(given);
+        all["storages"] = Value::Object(storages);
     }
-    if has {
-        records.entry(ids[root].clone()).or_insert_with(|| others.iter().map(|&i| json!([ids[i], last(i)])).collect());
-    }
-    Some(json!({"item": ids[item], "storage": ids[root], "end": end, "linkage": is_linkage}))
 }
 
 fn passing(p: Passing) -> &'static str {
@@ -145,12 +157,6 @@ pub(crate) fn summary(
         in_section(true).or_else(|| in_section(false)).map(|i| (i, !matches!(p.items[i].section, Section::Linkage)))
     };
     let parameter = |name: &str| parameter_item(name).map(|(i, is_copy)| (data_ids[index][i].clone(), is_copy));
-    // [MF] The storage of a parameter which is no copy, and whether the program itself goes beyond the parameter.
-    let storage = |x: &Parameter| {
-        let own = parameter_item(&x.name).filter(|(_, is_copy)| !is_copy && !x.by_value && p.is_micro_focus());
-        own.map_or(Value::Null, |(i, _)| json!({"storage": data_ids[index][crate::data::storage_root(p, i)], "beyond": x.effect.behind.always}))
-    };
-    let mut records = Map::new();
     let mut seen = std::collections::HashSet::new();
     let entries: Vec<Value> = p
         .entries
@@ -165,16 +171,10 @@ pub(crate) fn summary(
             if !copied.is_empty() {
                 entry["copied"] = json!(copied);
             }
-            if let Some(all) = e.parameters.as_ref().filter(|all| p.is_micro_focus() && !all.is_empty()) {
-                entry["storages"] = all.iter().map(storage).collect();
-            }
             // The item of RETURNING is no copy.
             let returned = e.returned.as_ref().and_then(|x| parameter(&x.name)).filter(|x| !x.1);
             if let (Some((id, _)), Some(first)) = (returned, e.returning_is_first) {
                 entry["returning"] = json!({"data": id, "first": first});
-                if let Some(x) = e.returned.as_ref().filter(|_| p.is_micro_focus()) {
-                    entry["returning"]["storage"] = storage(x);
-                }
             }
             entry
         })
@@ -201,13 +201,7 @@ pub(crate) fn summary(
                 .map(|a| {
                     let data = if a.is_omitted { None } else { item_in(&a.place, &refs, data_ids) };
                     let how = if c.by_cics { "commarea" } else { passing(a.passing) };
-                    let mut argument = json!({"data": data, "passing": how});
-                    if let Some((q, i)) = item_at(&a.place, &refs).filter(|_| !a.is_omitted && matches!(how, "reference" | "commarea")) {
-                        if let Some(b) = behind(&programs[q], i, &data_ids[q], &mut records) {
-                            argument["behind"] = b;
-                        }
-                    }
-                    argument
+                    json!({"data": data, "passing": how})
                 })
                 .collect::<Vec<_>>()
         });
@@ -230,9 +224,9 @@ pub(crate) fn summary(
         }
         if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
             call["returning"] = json!({"data": id, "first": first});
-            if let Some(b) = c.returned.as_ref().and_then(|n| item_at(n, &refs)).and_then(|(q, i)| behind(&programs[q], i, &data_ids[q], &mut records)) {
-                call["returning"]["behind"] = b;
-            }
+        }
+        if given::is_kept(p.library(), c) {
+            call["kept"] = json!(true);
         }
         calls.push(call);
     }
@@ -268,8 +262,12 @@ pub(crate) fn summary(
         }
     }
     let mut all = json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files, "tables": tables, "containers": containers, "transactions": transactions});
-    if !records.is_empty() {
-        all["records"] = Value::Object(records);
+    if p.gives_storage_around_items() {
+        all["micro_focus"] = json!(true);
+        if p.can_leave {
+            all["can_leave"] = json!(true);
+        }
+        gives(programs, index, statement_ids, data_ids, &mut all);
     }
     all
 }
@@ -279,43 +277,56 @@ pub struct Links {
     pub lines: Vec<String>,
     /// The statements whose CALL names a program which no unit has.
     pub not_found: Vec<String>,
-    /// [MF] The vertices with [`LINKAGE_MEMORY`]: each CALL which passes an item to a program that goes beyond its parameter,
-    /// itself or by passing it on, and the items which stand behind that argument.
+    /// [MF] The vertices with [`LINKAGE_MEMORY`] because something in the project can leave an item of LINKAGE: each statement which
+    /// gives away an item with others in its storage, and those others.
     pub linkage_memory: Vec<String>,
 }
 
-/// See [`Links::linkage_memory`]. `pairs`: for each argument passed to a program of the project the statement, what is behind the
-/// argument ([`behind`]), the storage of the parameter and the records of the caller.
-fn linkage_memory(pairs: &[(&str, &Value, &Value, &Value)]) -> Vec<String> {
-    let text = |v: &Value| v.as_str().map(str::to_string);
-    let mut beyond: BTreeSet<String> = pairs.iter().filter(|x| x.2["beyond"] == json!(true)).filter_map(|x| text(&x.2["storage"])).collect();
-    let mut goes = Vec::new();
-    // One which passes its own parameter on lets the other program go beyond that.
-    loop {
-        let before = beyond.len();
-        goes.clear();
-        for x in pairs.iter().filter(|x| x.2["storage"].as_str().is_some_and(|s| beyond.contains(s))) {
-            goes.push(x);
-        }
-        beyond.extend(goes.iter().filter(|x| x.1["linkage"] == json!(true)).filter_map(|x| text(&x.1["storage"])));
-        if beyond.len() == before {
-            break;
-        }
+/// The programs of the project which are in another one, by their ids, from `within` of their summaries: that one, whether they have
+/// COMMON, and whether they are found by themselves and by what is in them.
+struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>);
+
+impl<'a> Scopes<'a> {
+    fn new(summaries: &'a [Value]) -> Self {
+        let of = |s: &'a Value| Some((s["program"].as_str()?, (s["within"]["program"].as_str()?, s["within"]["common"] == json!(true), s["within"]["seen_inside"] == json!(true))));
+        Scopes(summaries.iter().filter_map(of).collect())
     }
-    let mut out = BTreeSet::new();
-    for (statement, behind, _, records) in goes {
-        out.insert(statement.to_string());
-        let (item, end) = (behind["item"].as_str().unwrap_or_default(), behind["end"].as_u64());
-        for other in records[behind["storage"].as_str().unwrap_or_default()].as_array().into_iter().flatten() {
-            let (Some(id), last) = (other[0].as_str(), other[1].as_u64()) else { continue };
-            // A group which has the argument in it is told by the edges of the argument.
-            let is_group_of_it = item == id || item.strip_prefix(id).is_some_and(|rest| rest.starts_with('.'));
-            if !is_group_of_it && end.zip(last).is_none_or(|(end, last)| last > end) {
-                out.insert(id.to_string());
+
+    /// Whether a CALL in the program `from` can name the program `to`: one which is in another is named only by that, and with COMMON
+    /// also by what is in that, directly or not. What is in `to`, and `to` itself, names it only if it is recursive (HRLHLHCLANU008). CICS
+    /// knows none of them. As `Linker::find` of `cobaltite_semantics::calls`.
+    fn can_name(&self, from: &str, to: &str, by_cics: bool) -> bool {
+        let Some(&(around, is_common, is_seen_inside)) = self.0.get(to) else { return true };
+        if by_cics {
+            return false;
+        }
+        let mut of_from = std::iter::successors(Some(from), |at| self.0.get(at).map(|x| x.0));
+        let is_inside = std::iter::successors(Some(from), |at| self.0.get(at).map(|x| x.0)).any(|at| at == to);
+        of_from.any(|at| at == around) && (from == around || (is_common || from == to) && (is_seen_inside || !is_inside))
+    }
+}
+
+/// See [`Links::linkage_memory`]. `is_there`: whether a CALL in a program, by its id, gets to a program of the project by a name.
+fn linkage_memory(summaries: &[Value], is_there: &dyn Fn(&str, &str) -> bool) -> Vec<String> {
+    let mut out: BTreeSet<&str> = BTreeSet::new();
+    for s in summaries {
+        let program = s["program"].as_str().unwrap_or_default();
+        let mut items: BTreeSet<&str> = BTreeSet::new();
+        for g in s["gives"].as_array().into_iter().flatten() {
+            let (Some(statement), Some(item)) = (g[0].as_str(), g[1].as_str()) else { continue };
+            if g[2].as_str().is_some_and(|routine| !is_there(program, routine)) {
+                continue;
             }
+            out.insert(statement);
+            items.insert(item);
+        }
+        for given in items.into_iter().map(|item| &s["given"][item]) {
+            let shares: BTreeSet<&str> = given["shares"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let of_storage = s["storages"][given["storage"].as_str().unwrap_or_default()].as_array();
+            out.extend(of_storage.into_iter().flatten().filter_map(Value::as_str).filter(|i| !shares.contains(i)));
         }
     }
-    out.into_iter().collect()
+    out.into_iter().map(str::to_string).collect()
 }
 
 /// The shared vertices: the files that programs assign to, each once, in the unit `shared`.
@@ -434,13 +445,17 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     let mut routines: BTreeMap<String, &'static str> = BTreeMap::new();
     let mut library_routines: BTreeMap<String, Value> = BTreeMap::new();
     let mut not_found = BTreeSet::new();
-    let mut passed: Vec<(&str, &Value, &Value, &Value)> = Vec::new();
+    // [MF] A program can leave an item of LINKAGE, or one which is not in the project gets storage and can do so.
+    let mut can_leave = summaries.iter().any(|s| s["can_leave"] == json!(true));
+    let scopes = Scopes::new(summaries);
     let mut passes: BTreeMap<(String, String), Vec<Map<String, Value>>> = BTreeMap::new();
     let mut calls = BTreeSet::new();
     let mut ambiguous: BTreeSet<(String, String)> = BTreeSet::new();
     for s in summaries {
         for c in s["calls"].as_array().into_iter().flatten() {
             let statement = c["statement"].as_str().unwrap_or_default();
+            let goes_out = s["micro_focus"] == json!(true) && c["kept"] != json!(true);
+            can_leave |= goes_out && c["to"].as_array().is_none_or(Vec::is_empty);
             for name in c["to"].as_array().into_iter().flatten().filter_map(Value::as_str) {
                 let via_s = c["via"].as_str().unwrap_or_default();
                 let of_library = &c["library"][name];
@@ -450,6 +465,9 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                     .filter(|_| !is_own)
                     .map(|all| all.iter().filter(|t| if via_s == "call" { !t.2 } else { t.2 }).map(|t| (t.0.clone(), t.1)).collect())
                     .unwrap_or_default();
+                // A program which is in another one, and which this one cannot name, is not the one which gets the storage.
+                let caller = s["program"].as_str().unwrap_or_default();
+                can_leave |= goes_out && !targets.iter().any(|t| scopes.can_name(caller, &t.0, via_s != "call"));
                 if targets.is_empty() {
                     // A routine of the run-time system, such as MFU_ASSERT_FAIL_Z: no program of the
                     // project, and not missing either.
@@ -489,14 +507,8 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                         passes.entry((from.to_string(), to.to_string())).or_default().push(props.clone());
                         props.insert("back".into(), json!(true));
                         passes.entry((to.to_string(), from.to_string())).or_default().push(props);
-                        if !given["behind"].is_null() {
-                            passed.push((statement, &given["behind"], &wanted["storage"], &s["records"]));
-                        }
                     }
                     let (Some(args), Some(params)) = (c["arguments"].as_array(), entry["using"].as_array()) else { continue };
-                    for (a, storage) in args.iter().zip(entry["storages"].as_array().into_iter().flatten()).filter(|(a, _)| !a["behind"].is_null()) {
-                        passed.push((statement, &a["behind"], storage, &s["records"]));
-                    }
                     for (n, (a, p)) in args.iter().zip(params).enumerate() {
                         let (Some(from), Some(to)) = (a["data"].as_str(), p.as_str()) else { continue };
                         let how = a["passing"].as_str().unwrap_or_default();
@@ -593,5 +605,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             g.edge("RUNS", ("Transaction", &format!("transaction:{t}")), ("Program", end), props);
         }
     }
-    Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), linkage_memory: linkage_memory(&passed) }
+    let is_there = |from: &str, name: &str| by_name.get(name).is_some_and(|all| all.iter().any(|t| !t.2 && scopes.can_name(from, &t.0, false)));
+    let linkage_memory = if can_leave { linkage_memory(summaries, &is_there) } else { Vec::new() };
+    Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), linkage_memory }
 }

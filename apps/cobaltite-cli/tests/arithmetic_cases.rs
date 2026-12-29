@@ -1099,7 +1099,9 @@ fn the_guide_on_other_results() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
     let runtimes = Runtimes::default();
     // The dialect, the program and what it shows; the last text is in its messages once, and only the last two programs stop.
-    let all: [(&str, &str, &str, &str, Option<&str>); 16] = [
+    let at = english.iter().position(|b| b.contains("PROGRAM-ID. CLEARS.")).unwrap();
+    let (clears, cleared) = (&english[at], &english[at + 1]);
+    let all: [(&str, &str, &str, &str, Option<&str>); 19] = [
         ("IBM", "RATE", digits, products, Some(warning)),
         ("GC", "TOOSHORT", short, statuses, None),
         ("GC", "SETTING", setting, set, None),
@@ -1116,6 +1118,9 @@ fn the_guide_on_other_results() {
         ("MF", "HUNDREDS", hundreds, "001 534\n", None),
         ("IBM", "REST", area, part, Some(stop)),
         ("IBM", "SHORTREC", behind, suppressed, Some(used)),
+        ("MF", "CLEARS", clears, cleared, None),
+        ("GC", "CLEARS", clears, cleared, None),
+        ("IBM", "CLEARS", clears, cleared, None),
     ];
     for (dialect, name, source, expected, warned) in all {
         let _ = fs::remove_dir_all(work.join("ways"));
@@ -1135,6 +1140,14 @@ fn the_guide_on_other_results() {
             assert!(o.status.success() != ["REST", "SHORTREC"].contains(&name) && String::from_utf8_lossy(&o.stdout) == *expected && is_warned, "{name} {dialect}: {}", shown(&o));
         }
     }
+    // INITIALIZE of a part of a numeric item: not yet in Java, with the message of the pages.
+    let refused = "not supported in Java: setting some of the digits of CODE-1";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{refused}`"))));
+    let numeric = clears.replace("PIC X(6) VALUE \"ABCDEF\"", "PIC 9(6) VALUE 123456");
+    assert_ne!(numeric, *clears);
+    fs::write(work.join("clears.cbl"), numeric).unwrap();
+    let java = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", "MF", "-o", "refused", "clears.cbl"]).current_dir(&work).output().unwrap();
+    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains(refused), "{}", shown(&java));
     // The statuses of the short record in the other dialects: refused, or accepted (Language Reference of Enterprise COBOL 6.4, p. 471).
     let source: String = short.lines().map(|l| format!("{}\n", l.trim_start())).collect();
     fs::write(work.join("ways/m.cbl"), source.replace("PROGRAM-ID. TOOSHORT.", "PROGRAM-ID. M.")).unwrap();

@@ -13,6 +13,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::libraries::{self, Library};
 
 use crate::flow::{StepId, StepKind};
+use crate::given::{self, Way};
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
@@ -201,9 +202,6 @@ pub struct Effect {
     /// The same for the arguments it, or a part of it, is passed on as; with
     /// where in the parameter they start.
     pub extent_on: Vec<(ArgumentId, u64)>,
-    /// [MF] It can use and change what stands behind the parameter, by reference modification which goes beyond its end
-    /// (HRLHLHEXAM04): what the caller has behind the argument in its level 01.
-    pub behind: Depends,
     /// That it reads and writes is only what is possible: what it does is not
     /// known.
     pub is_guess: bool,
@@ -215,8 +213,6 @@ pub struct Done {
     /// They may use the value which it has at the call, if only to change it.
     pub reads: bool,
     pub writes: bool,
-    /// See [`Effect::behind`].
-    pub behind: bool,
 }
 
 /// For the arguments of a call, and for [`Call::returned`]. `None` if it is not known.
@@ -284,8 +280,8 @@ pub struct Pending<P = Rc<Tree>> {
     pub(crate) is_unused: bool,
     pub(crate) if_none_reads: Vec<ArgumentId>,
     pub(crate) if_none_writes: Vec<ArgumentId>,
-    /// [MF] The arguments behind which the item stands: see [`Effect::behind`].
-    pub(crate) if_none_behind: Vec<ArgumentId>,
+    /// [MF] What else can reach the storage of the item, which the text tells if a program can leave an item of LINKAGE.
+    pub(crate) unless: Vec<Way>,
     pub(crate) if_needed: Option<ArgumentId>,
     /// The item after RETURNING which gets the value: the program gives it one, and needs none.
     pub(crate) if_set: Option<ArgumentId>,
@@ -304,6 +300,10 @@ pub struct Unit<P = Rc<Tree>> {
     /// Nothing is missing or was not understood, so it does nothing else with
     /// its parameters.
     pub is_complete: bool,
+    /// Whether a program which it calls gets the storage around an argument.
+    pub gives_storage_around_items: bool,
+    /// See [`Program::can_leave`].
+    pub can_leave: bool,
     /// Empty for what cannot be called.
     pub entries: Vec<Entry>,
     pub calls: Vec<Call<P>>,
@@ -358,7 +358,7 @@ impl Unit {
             is_unused: r.is_unused,
             if_none_reads: r.if_none_reads.clone(),
             if_none_writes: r.if_none_writes.clone(),
-            if_none_behind: r.if_none_behind.clone(),
+            unless: r.unless.clone(),
             if_needed: r.if_needed,
             if_set: r.if_set,
         };
@@ -368,6 +368,8 @@ impl Unit {
             is_common: self.is_common,
             is_seen_inside: self.is_seen_inside,
             is_complete: self.is_complete,
+            gives_storage_around_items: self.gives_storage_around_items,
+            can_leave: self.can_leave,
             entries: self.entries.clone(),
             calls: self.calls.iter().map(call).collect(),
             addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), tells_library: a.tells_library }).collect(),
@@ -1782,14 +1784,14 @@ fn is_said(p: &Program, word: &str) -> bool {
 }
 
 /// Whether a program in another has COMMON.
-pub(crate) fn is_common(p: &Program) -> bool {
+pub fn is_common(p: &Program) -> bool {
     is_said(p, "COMMON")
 }
 
 /// Whether a program in another finds itself by its name, and those in it do if it is COMMON: if it is recursive, by
 /// RECURSIVE or, for Micro Focus, by a LOCAL-STORAGE SECTION, in it or in a program around it (HRLHLHCLANU008, HRLHLHPDFX02).
 /// For GnuCOBOL always (measured with cobc 3.2).
-pub(crate) fn is_seen_inside(model: &Model, p: &Program) -> bool {
+pub fn is_seen_inside(model: &Model, p: &Program) -> bool {
     let rules = &p.settings.rules;
     let is_micro_focus = rules.run.recursion == Some(cobaltite_rules::Recursion::MicroFocus);
     let has_storage = |p: &Program| p.node.child_named("programDefinition").is_some_and(|d| d.child_named("dataDivision").is_some_and(|d| first_below(&d, "localStorageSection").is_some()));
@@ -1807,6 +1809,8 @@ pub fn summarize(model: &Model) -> Vec<Unit> {
             is_common: is_common(p),
             is_seen_inside: is_seen_inside(model, p),
             is_complete: p.flow.complete && p.gaps.is_empty(),
+            gives_storage_around_items: p.gives_storage_around_items(),
+            can_leave: p.can_leave,
             entries: p.entries.clone(),
             calls: p.calls.clone(),
             addressed: p.addressed.clone(),
@@ -1878,8 +1882,6 @@ struct Does {
     takes: bool,
     /// See [`Effect::extent`].
     extent: u64,
-    /// See [`Effect::behind`].
-    behind: bool,
     /// See [`Effect::is_guess`].
     is_guess: bool,
 }
@@ -1900,7 +1902,8 @@ pub fn link<P: Clone>(files: &[Vec<Unit<P>>]) -> Vec<Vec<Finding<P>>> {
 /// As [`link`], and gives what is needed for [`passed`].
 pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Settled) {
     let l = Linker::new(files);
-    let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u)).collect()).collect();
+    let can_leave = l.can_leave();
+    let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u, can_leave)).collect()).collect();
     let one = |(&(by_cics, name), ids): (&(bool, &str), &Vec<EntryId>)| {
         if let [id] = ids[..] { Some(((by_cics, name.to_string()), l.settled(id))) } else { None }
     };
@@ -1986,7 +1989,7 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
         let arguments = files[0][u].calls[c].arguments.iter().flatten().enumerate();
         let done = |a: usize| {
             let d = l.effect(0, u, (c, a));
-            (!d.is_guess).then_some(Done { reads: d.takes, writes: d.writes, behind: d.behind })
+            (!d.is_guess).then_some(Done { reads: d.takes, writes: d.writes })
         };
         Passed { arguments: arguments.map(|(a, _)| done(a)).collect(), returned: done(RETURNED) }
     };
@@ -2000,7 +2003,7 @@ pub fn of_executed_routine(model: &Model, program: ProgramId, (c, a): ArgumentId
     libraries::executed(p.library(), p.calls.get(c)?.to.first()?)?;
     let files = [summarize(model)];
     let l = Linker::names(&files);
-    l.of_routine(0, program, &files[0][program].calls[c], a).map(|d| Done { reads: d.reads, writes: d.writes, behind: d.behind })
+    l.of_routine(0, program, &files[0][program].calls[c], a).map(|d| Done { reads: d.reads, writes: d.writes })
 }
 
 /// [MF] Whether it is known what a CALL and the program which it calls do with their items after RETURNING, if there are any. Not
@@ -2049,7 +2052,6 @@ impl<'a, P: Clone> Linker<'a, P> {
                 takes: so(does.takes),
                 extent: does.extent,
                 extent_on: Vec::new(),
-                behind: so(does.behind),
                 is_guess: does.is_guess,
             };
         }
@@ -2060,6 +2062,8 @@ impl<'a, P: Clone> Linker<'a, P> {
             is_common: unit.is_common,
             is_seen_inside: unit.is_seen_inside,
             is_complete: unit.is_complete,
+            gives_storage_around_items: unit.gives_storage_around_items,
+            can_leave: unit.can_leave,
             entries: vec![entry],
             calls: Vec::new(),
             addressed: Vec::new(),
@@ -2111,10 +2115,10 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// What is done with an argument by the programs it is passed to.
     fn effect(&self, f: usize, u: usize, (c, a): ArgumentId) -> Does {
-        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, takes: true, extent: 0, behind: false, is_guess: true };
+        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, takes: true, extent: 0, is_guess: true };
         let call = &self.files[f][u].calls[c];
         let Some(targets) = self.targets(f, u, call) else { return self.of_routine(f, u, call, a).unwrap_or(UNKNOWN) };
-        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, takes: false, extent: u64::MAX, behind: false, is_guess: false };
+        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, takes: false, extent: u64::MAX, is_guess: false };
         for t in targets {
             let entry = self.entry(t);
             let of = |a: usize| match &entry.parameters {
@@ -2126,7 +2130,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                     Some(x) if x.by_value => UNKNOWN,
                     _ => self.does.get(&(t, a)).copied().unwrap_or_default(),
                 },
-                _ => Does { behind: self.does.get(&(t, a)).is_some_and(|d| d.behind), ..UNKNOWN },
+                _ => UNKNOWN,
             };
             let mut does = of(a);
             // The parameters of one storage are one: the value which it needs can be that which it gives another of them.
@@ -2141,7 +2145,6 @@ impl<'a, P: Clone> Linker<'a, P> {
                 is_needed: out.is_needed & does.is_needed,
                 takes: out.takes | does.takes,
                 extent: out.extent.min(does.extent),
-                behind: out.behind | does.behind,
                 is_guess: out.is_guess | does.is_guess,
             };
         }
@@ -2171,7 +2174,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         let writes = matches!(usage, libraries::Usage::Changed | libraries::Usage::Written);
         // CBL_LOCATE_FILE reads the path-flag only with user-mode 2 (HRCLRHCALL2T).
         let needs = reads && e.parameters[a].name != "path-flag";
-        Some(Does { reads, writes, needs, is_needed: needs, takes: reads, extent: e.parameters[a].bytes.unwrap_or(0), behind: false, is_guess: false })
+        Some(Does { reads, writes, needs, is_needed: needs, takes: reads, extent: e.parameters[a].bytes.unwrap_or(0), is_guess: false })
     }
 
     /// What each program does with its parameters, also through others.
@@ -2197,7 +2200,6 @@ impl<'a, P: Clone> Linker<'a, P> {
                                 is_needed: is(&p.effect.needs, |d| d.is_needed),
                                 takes: is(&p.effect.takes, |d| d.takes),
                                 extent: passed_on.chain([p.effect.extent]).max().unwrap_or(0),
-                                behind: is(&p.effect.behind, |d| d.behind),
                                 is_guess: p.effect.is_guess || unknown(&p.effect.reads) || unknown(&p.effect.writes),
                             };
                             next.insert(((f, u, e), i), does);
@@ -2212,7 +2214,25 @@ impl<'a, P: Clone> Linker<'a, P> {
         }
     }
 
-    fn findings(&self, f: usize, u: usize) -> Vec<Finding<P>> {
+    /// Whether a program with a name is in the files, also if it is not known which of several it is, and a CALL gets to it.
+    fn is_there(&self, f: usize, u: usize, by_cics: bool, name: &str) -> bool {
+        let is_routine = !by_cics && libraries::is_before_programs(self.files[f][u].library, name);
+        !is_routine && (self.find(f, u, by_cics, name).is_some() || self.public.contains_key(&(by_cics, name)))
+    }
+
+    /// [MF] Whether something in the files can leave an item of LINKAGE, or gives storage to what is not in them and can do so
+    /// (HRLHLHEXAM04). It is not looked for which of them a program reaches.
+    fn can_leave(&self) -> bool {
+        let goes_out = |f: usize, u: usize, c: &Call<P>| {
+            let is_out = c.to.is_empty() || c.to.iter().any(|name| !self.is_there(f, u, c.by_cics, name));
+            !c.is_transaction && is_out && !given::is_kept(self.files[f][u].library, c)
+        };
+        let of = |f: usize, u: usize, unit: &Unit<P>| unit.can_leave || unit.gives_storage_around_items && unit.calls.iter().any(|c| goes_out(f, u, c));
+        self.files.iter().enumerate().any(|(f, units)| units.iter().enumerate().any(|(u, unit)| of(f, u, unit)))
+    }
+
+    /// `can_leave`: see [`Linker::can_leave`].
+    fn findings(&self, f: usize, u: usize, can_leave: bool) -> Vec<Finding<P>> {
         let unit = &self.files[f][u];
         let mut out: Vec<Finding<P>> = unit.addressed.iter().filter(|a| a.tells_library).flat_map(|a| self.lacking(f, u, &a.names, &a.text, "SET ... TO ENTRY", &a.place)).collect();
         for call in &unit.calls {
@@ -2235,7 +2255,6 @@ impl<'a, P: Clone> Linker<'a, P> {
         for r in &unit.pending {
             let holds = r.if_none_reads.iter().all(|&a| !self.effect(f, u, a).reads)
                 && r.if_none_writes.iter().all(|&a| !self.effect(f, u, a).writes)
-                && r.if_none_behind.iter().all(|&a| !self.effect(f, u, a).behind)
                 && r.if_needed.is_none_or(|a| self.effect(f, u, a).is_needed)
                 && r.if_set.is_none_or(|a| self.effect(f, u, a).writes && r.if_none_reads.iter().all(|&a| !self.effect(f, u, a).needs));
             if !holds || done.contains(&r.item) || (r.is_unused && r.groups.iter().any(|g| unused.contains(g))) {
@@ -2245,7 +2264,10 @@ impl<'a, P: Clone> Linker<'a, P> {
             if r.is_unused {
                 unused.insert(r.item);
             }
-            out.push(Finding { id: r.rule, place: r.place.clone(), certainty: Certainty::Remark, text: r.text.clone() });
+            // A routine which stays in its argument reaches nothing beside it, but a program of the files with its name can.
+            let reaches = |w: &&Way| w.kept_by.as_ref().is_none_or(|name| self.is_there(f, u, false, name));
+            let unless = if can_leave { given::unless(r.unless.iter().filter(reaches)) } else { String::new() };
+            out.push(Finding { id: r.rule, place: r.place.clone(), certainty: Certainty::Remark, text: format!("{}{unless}", r.text) });
         }
         out
     }

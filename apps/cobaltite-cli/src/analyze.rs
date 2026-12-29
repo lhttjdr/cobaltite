@@ -116,15 +116,20 @@ fn sha256_of(path: &Path) -> Value {
     std::fs::read(path).map_or(Value::Null, |b| json!(index_cache::hex(&Sha256::digest(&b))))
 }
 
-/// A reason in the list `unknown` of a vertex, as a line of JSON with the keys as they are.
+/// A reason in the list `unknown` of a vertex, as a line of JSON with the keys as they are: `linkage-memory` as the last one, as
+/// it is with the reasons which the unit itself gives, any other as the first.
 fn add_unknown(line: &str, reason: &str) -> String {
     let quoted = format!("\"{reason}\"");
     let line = line.trim_end_matches('\r');
     if let Some(at) = line.find("\"unknown\":[") {
         let start = at + "\"unknown\":[".len();
         let list = line[start..].split(']').next().unwrap_or_default();
+        let end = start + list.len();
         if list.split(',').any(|r| r == quoted) {
             return line.to_string();
+        }
+        if reason == cobaltite_graph::LINKAGE_MEMORY && !list.is_empty() {
+            return format!("{},{quoted}{}", &line[..end], &line[end..]);
         }
         return format!("{}{quoted},{}", &line[..start], &line[start..]);
     }
@@ -1492,9 +1497,9 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     let shared_lines = cobaltite_graph::shared(&summaries);
     let cobaltite_graph::Links { lines: links, not_found, linkage_memory } = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
-    let behind = ids_by_unit(&linkage_memory, &states);
+    let of_linkage = ids_by_unit(&linkage_memory, &states);
     for s in &mut states {
-        s.linkage_memory = behind.get(&s.unit).cloned().unwrap_or_default();
+        s.linkage_memory = of_linkage.get(&s.unit).cloned().unwrap_or_default();
     }
     let links = match &want {
         None => {
@@ -1937,16 +1942,15 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let cobaltite_graph::Links { lines: links, not_found, linkage_memory } = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
     let nf_map = ids_by_unit(&not_found, &states);
-    let behind = ids_by_unit(&linkage_memory, &states);
-    // A reused unit whose links changed (a callee was removed or added, or goes beyond its parameter now) has other
-    // not-found statements or other vertices with `linkage-memory`. Its unit file holds its lines before the links, so it is
-    // not parsed again: the
-    // file is copied from the base, and its new not-found statements are put in as it is read.
+    let of_linkage = ids_by_unit(&linkage_memory, &states);
+    // A reused unit whose links changed (a callee was removed or added, or something in the project can leave an item of LINKAGE
+    // now, or not any more) has other not-found statements or other vertices with `linkage-memory`. Its unit file holds its lines
+    // before the links, so it is not parsed again: the file is copied from the base, and what is new is put in as it is read.
     let mut relinked: BTreeSet<String> = BTreeSet::new();
     for s in &mut states {
         let cur = nf_map.get(&s.unit).cloned().unwrap_or_default();
-        let cur_behind = behind.get(&s.unit).cloned().unwrap_or_default();
-        if !s.analyzed && (cur != s.not_found || cur_behind != s.linkage_memory) {
+        let cur_linkage = of_linkage.get(&s.unit).cloned().unwrap_or_default();
+        if !s.analyzed && (cur != s.not_found || cur_linkage != s.linkage_memory) {
             let old = &base_units[&s.unit];
             let src = base_dir.join(old["file"].as_str().unwrap_or_default());
             copy_file(&src, &out.join(&s.file)).map_err(|e| format!("{}: {e}", src.display()))?;
@@ -1954,7 +1958,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             relinked.insert(s.unit.clone());
         }
         s.not_found = cur;
-        s.linkage_memory = cur_behind;
+        s.linkage_memory = cur_linkage;
     }
 
     let current: BTreeMap<String, usize> = states.iter().enumerate().map(|(i, s)| (s.unit.clone(), i)).collect();

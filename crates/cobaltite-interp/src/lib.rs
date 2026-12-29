@@ -1313,7 +1313,12 @@ impl<'a> Machine<'a> {
             // (HRLHLHPDF620S007).
             Some(Returning::Item(to)) => {
                 let start = self.memory.during(RETURNING, || self.range_at(&Place { cut: None, ..to.clone() }, held))?.start;
-                Some(start..start + held_length(to, held).unwrap_or_else(|| cobaltite_ir::returned_size(to)))
+                let end = start + held_length(to, held).unwrap_or_else(|| cobaltite_ir::returned_size(to));
+                // [MF] A part of the item of the header can go beyond it, to the end of the storage there (HRLHLHEXAM04).
+                let caller = if let Area::Outer(up) = to.area { self.outer(up) } else { self.current.program };
+                let (base, known) = self.area_at(to.area, to.address)?;
+                let all = cobaltite_ir::end_of_returned(&self.programs[caller], to).map(|n| base + n).or(known);
+                Some(start..all.unwrap_or(end))
             }
             _ => None,
         };
@@ -1663,7 +1668,9 @@ impl<'a> Machine<'a> {
         // The item which `place_returning` found, and not the program's own data, which it takes if nothing in COBOL called it.
         let settled = program.returning_storage.filter(|_| matches!(self.current.returning, Some(Returning::Nothing))).and_then(|own| {
             let at = self.current.parameters.get(program.parameters.len())?.clone()?;
-            (at.start != self.current.local + own).then_some(at)
+            // The item alone, and not all which a part of it could reach.
+            let size = program.returning.as_ref().map_or(at.len(), |from| from.size);
+            (at.start != self.current.local + own).then_some(at.start..at.end.min(at.start + size))
         });
         self.returned_at = settled.or_else(|| self.current.first_returned.take());
         let left = std::mem::replace(&mut self.current, caller);

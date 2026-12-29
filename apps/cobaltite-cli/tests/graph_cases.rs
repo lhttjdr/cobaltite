@@ -199,6 +199,11 @@ fn difference(f: &Found, expectation: &str) -> Option<String> {
     if kind == "unknown" {
         return (f.unknown.join(" ") != rest).then(|| format!("{:?}", f.unknown));
     }
+    if kind == "among" {
+        let (of, reason) = rest.split_once('=').unwrap();
+        let reasons = f.unknown.iter().find_map(|u| u.strip_prefix(&format!("{of}:")));
+        return (!reasons.is_some_and(|r| r.split(',').any(|r| r == reason))).then(|| format!("{:?}", f.unknown));
+    }
     let (sets, by) = match kind {
         "uses" => (&f.uses, '='),
         "reach" => (&f.reach, '<'),
@@ -256,7 +261,7 @@ fn check(folder: &str, taken: &[String]) -> Vec<String> {
     wrong
 }
 
-const FOLDERS: [&str; 8] = ["mf", "ibm", "ora", "oes", "db2", "gc", "rm", "fj"];
+const FOLDERS: [&str; 9] = ["mf", "mf-inside", "ibm", "ora", "oes", "db2", "gc", "rm", "fj"];
 
 #[test]
 fn cases_of_the_table() {
@@ -308,6 +313,147 @@ fn rows_and_lines_agree() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The vertices with `linkage-memory` in the graph of a program MA, with the rules of the folder `mf`.
+fn with_linkage_memory(name: &str, data: &str, procedure: &str) -> Vec<String> {
+    linkage_memory_of(name, "mf", &[&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\n{data}PROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n")])
+}
+
+/// The same for the sources of a project with the settings of `folder`.
+fn linkage_memory_of(name: &str, folder: &str, sources: &[&str]) -> Vec<String> {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join(folder).join("cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    for (i, source) in sources.iter().enumerate() {
+        std::fs::write(root.join(format!("src/s{i}.cbl")), source).unwrap();
+    }
+    let graph = graph_of(&root, name);
+    let _ = std::fs::remove_dir_all(&root);
+    let has = |v: &&serde_json::Value| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "linkage-memory"));
+    let mut ids: Vec<String> = graph.iter().filter(has).map(|v| v["id"].as_str().unwrap().to_string()).collect();
+    ids.sort();
+    ids
+}
+
+/// An item of LINKAGE which gets an address gives none away (LKP-157), though the program T, which is not in the project, can leave an item:
+/// its CALL is told where it gives an item away. Between items which redefine each other the bytes of all occurrences decide (LKP-158).
+#[test]
+fn storage_which_is_given_away_hrlhlhexam04() {
+    let linkage = "WORKING-STORAGE SECTION.\n01 P POINTER.\n01 R.\n05 A PIC X.\n05 D PIC X.\nLINKAGE SECTION.\n01 L.\n05 LA PIC X.\n01 L2 REDEFINES L.\n05 LB PIC X.\n05 LC PIC X.\n";
+    let (set, call) = ("SET ADDRESS OF L TO P.", "CALL \"T\" USING A.");
+    assert_eq!(with_linkage_memory("address-got", linkage, &format!("{set} {call}")), ["data:MA/R.D", "statement:MA//#2"]);
+    let taken = "SET P TO ADDRESS OF L.";
+    assert_eq!(with_linkage_memory("address-taken", linkage, &format!("{taken} {call}")), ["data:MA/L2.LC", "data:MA/R.D", "statement:MA//#1", "statement:MA//#2"]);
+    let tables = "WORKING-STORAGE SECTION.\n01 R.\n05 T OCCURS 3.\n10 E PIC X.\n10 F PIC X.\n01 R2 REDEFINES R.\n05 Y PIC XX.\n05 Z PIC X.\n05 V PIC X.\n";
+    assert_eq!(with_linkage_memory("table-given", tables, "CALL \"T\" USING E(2)."), ["data:MA/R.T.F", "data:MA/R2.V", "statement:MA//#1"]);
+}
+
+/// LKP-166 (18.2.2 of opfwin, Server Express 2.0; HRLHLHPDF90D): INVOKE A AS C gives the method the data, INVOKE G AS OBJECT not G.
+#[test]
+fn data_of_invoke_as_server_express_2_0_opfwin_18_2_2_hrlhlhpdf90d() {
+    let data = "01 R.\n05 A PIC X.\n05 D PIC X.\n01 Q.\n05 O OBJECT REFERENCE.\n05 QD PIC X.\n01 S.\n05 G PIC X(4).\n05 GD PIC X.\n01 V PIC X.\n";
+    let invokes = "INVOKE A AS C \"setValue\" USING V.\nINVOKE O AS OBJECT \"go\".\nINVOKE G AS OBJECT \"go\".\n";
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nCLASS-CONTROL. C IS CLASS \"c\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\n{invokes}STOP RUN.\n");
+    assert_eq!(linkage_memory_of("invoke-as", "mf", &[&source]), ["data:MA/R.D", "statement:MA//#1"]);
+}
+
+/// LKP-183 (18.2.2 of opfwin, Server Express 2.0): the item and AS on two lines, with a line number and a comment line between them.
+#[test]
+fn invoke_as_on_two_lines_server_express_2_0_opfwin_18_2_2() {
+    let head = "$SET SOURCEFORMAT\"FIXED\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MA.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       CLASS-CONTROL. C IS CLASS \"c\".\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 R.\n          05 A PIC X.\n          05 D PIC X.\n       01 V PIC X.\n       PROCEDURE DIVISION.\n           INVOKE A\n";
+    for between in ["001500", "      * the class of A\n      ", "001500* the class of A\n001600"] {
+        let source = format!("{head}{between}       AS C \"setValue\" USING V.\n           STOP RUN.\n");
+        assert_eq!(linkage_memory_of("invoke-as-lines", "mf", &[&source]), ["data:MA/R.D", "statement:MA//#1"], "{between}");
+    }
+}
+
+/// LKP-168 and 177 (HRLHLHPDF60E; CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 245 and 294): an address which is only
+/// compared, ended by FREEMAIN or set by GETMAIN is not given away.
+#[test]
+fn address_which_is_compared_or_ended_hrlhlhpdf60e_sc34_7402_00_page_245() {
+    let data = "WORKING-STORAGE SECTION.\n01 P POINTER.\n01 R.\n05 A PIC X.\n05 D PIC X.\n01 T1.\n05 TE PIC X OCCURS 3 INDEXED BY IX.\nLINKAGE SECTION.\n01 L.\n05 LA PIC X.\n01 L2 REDEFINES L.\n05 LB PIC X.\n05 LC PIC X.\n";
+    let statements = [
+        "IF ADDRESS OF L = P CONTINUE END-IF.",
+        "PERFORM UNTIL ADDRESS OF L = NULL CONTINUE END-PERFORM.",
+        "EVALUATE ADDRESS OF L WHEN P CONTINUE END-EVALUATE.",
+        "EVALUATE P WHEN ADDRESS OF L CONTINUE END-EVALUATE.",
+        "SEARCH TE WHEN ADDRESS OF L = P CONTINUE END-SEARCH.",
+        "EXEC CICS FREEMAIN DATAPOINTER(ADDRESS OF L) END-EXEC.",
+        "EXEC CICS GETMAIN SET(ADDRESS OF L) FLENGTH(8) END-EXEC.",
+    ];
+    for (i, statement) in statements.iter().enumerate() {
+        assert_eq!(with_linkage_memory(&format!("address-compared-{i}"), data, &format!("CALL \"T\" USING A. {statement}")), ["data:MA/R.D", "statement:MA//#1"], "{statement}");
+    }
+}
+
+/// LKP-170: a function in EXEC SQL is one of the database, and no reason; a reference to a user function is one.
+#[test]
+fn functions_of_sql_are_no_user_functions() {
+    let main = |more: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY. FUNCTION F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 D PIC X.\n01 H PIC X.\n01 Z PIC X.\nPROCEDURE DIVISION.\nEXEC SQL SELECT NVL(:A,'1') INTO :H FROM T1 END-EXEC.\nCALL \"S\" USING A.\n{more}STOP RUN.\n")
+    };
+    let s = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\nDISPLAY L.\nGOBACK.\n";
+    assert!(linkage_memory_of("sql-function", "ora", &[&main(""), s]).is_empty());
+    assert_eq!(linkage_memory_of("user-function", "ora", &[&main("DISPLAY F(Z).\n"), s]), ["data:MA/R.D", "statement:MA//#2"]);
+}
+
+/// LKP-172 (HRLHLHCLANU008): a program in another one is in the project only for a CALL which can name it.
+#[test]
+fn contained_program_of_another_file_hrlhlhclanu008() {
+    let outer = |data: &str, call: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\n{call}\nSTOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\nDISPLAY L.\nGOBACK.\nEND PROGRAM INN.\nEND PROGRAM OUTER.\n")
+    };
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 D PIC X.\nPROCEDURE DIVISION.\nCALL \"INN\" USING A.\nSTOP RUN.\n";
+    assert_eq!(linkage_memory_of("contained-elsewhere", "mf", &[main, &outer("01 B PIC X.\n", "CALL \"INN\" USING B.")]), ["data:MA/R.D", "statement:MA//#1"]);
+    assert!(linkage_memory_of("contained-here", "mf", &[&outer("01 Q.\n05 QA PIC X.\n05 QD PIC X.\n", "CALL \"INN\" USING QA.")]).is_empty());
+}
+
+/// LKP-179 (HRLHLHCLANU045F004, HRLHLHPDF60E): an address in an argument in a condition is passed on.
+#[test]
+fn address_in_an_argument_of_a_condition_hrlhlhclanu045f004() {
+    let f = "IDENTIFICATION DIVISION.\nFUNCTION-ID. F.\nDATA DIVISION.\nLINKAGE SECTION.\n01 K POINTER.\n01 V PIC 9.\nPROCEDURE DIVISION USING K RETURNING V.\nMOVE 1 TO V.\nGOBACK.\nEND FUNCTION F.\n";
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY. FUNCTION F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q.\n05 QA PIC X.\n05 QD PIC X.\nPROCEDURE DIVISION.\nIF F(ADDRESS OF QA) = 1 CONTINUE END-IF.\nSTOP RUN.\nEND PROGRAM MA.\n";
+    assert_eq!(linkage_memory_of("address-in-argument", "mf", &[&format!("{f}{main}")]), ["data:MA/Q.QD", "statement:MA//#1"]);
+}
+
+/// LKP-174 and 176 (HRLHLHCLANU008): the scope of a contained program for what a CALL gives away, as lint has it, and none for CICS.
+#[test]
+fn scope_of_contained_programs_hrlhlhclanu008() {
+    let head = |name: &str, data: &str, using: &str, body: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\n{data}PROCEDURE DIVISION{using}.\n{body}\nGOBACK.\n");
+    let record = "01 IQ.\n05 IA PIC X.\n05 ID1 PIC X.\n";
+    let storage = format!("WORKING-STORAGE SECTION.\n{record}");
+    let local = "LOCAL-STORAGE SECTION.\n01 LS PIC X.\n";
+    let call = "CALL \"INN\" USING IA.";
+    let inn = |clause: &str, own: &str, body: &str, inner: &str| head(&format!("INN IS {clause} PROGRAM"), &format!("{own}LINKAGE SECTION.\n01 L PIC X.\n"), " USING L", body) + inner + "END PROGRAM INN.\n";
+    let outer = |inner: &str| head("OUTER", "WORKING-STORAGE SECTION.\n01 B PIC X.\n", "", "CALL \"INN\" USING B.") + inner + "END PROGRAM OUTER.\n";
+    let deep = head("DEEP", &storage, "", call) + "END PROGRAM DEEP.\n";
+    let common = inn("COMMON", "", "DISPLAY L.", "");
+    let of = |name: &str, source: String| linkage_memory_of(name, "mf", &[&source]);
+    assert!(of("common-beside", outer(&(common.clone() + &head("SIB", &storage, "", call) + "END PROGRAM SIB.\n"))).is_empty());
+    assert!(of("common-below", outer(&(common + &head("SIB", "", "", "CONTINUE.") + &deep + "END PROGRAM SIB.\n"))).is_empty());
+    assert_eq!(of("common-inside", outer(&inn("COMMON", "", "DISPLAY L.", &deep))), ["data:OUTER/INN/DEEP/IQ.ID1", "statement:OUTER/INN/DEEP//#1"]);
+    assert!(of("common-recursive", outer(&inn("COMMON RECURSIVE", local, "DISPLAY L.", &deep))).is_empty());
+    let own = format!("LOCAL-STORAGE SECTION.\n{record}");
+    assert!(of("recursive", outer(&inn("RECURSIVE", &own, "IF L = \"z\" CALL \"INN\" USING IA END-CALL END-IF.", ""))).is_empty());
+    let area = head("INN", "LINKAGE SECTION.\n01 DFHCOMMAREA PIC X.\n", "", "DISPLAY DFHCOMMAREA.") + "END PROGRAM INN.\n";
+    for verb in ["LINK", "XCTL"] {
+        let linking = head("OUTER", "WORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 D PIC X.\n", "", &format!("EXEC CICS {verb} PROGRAM(\"INN\") COMMAREA(A) END-EXEC."));
+        assert_eq!(of("link-inside", format!("{linking}{area}END PROGRAM OUTER.\n")), ["data:OUTER/R.D", "statement:OUTER//#1"], "{verb}");
+        assert!(linkage_memory_of("link-outside", "mf", &[&format!("{linking}END PROGRAM OUTER.\n"), &area]).is_empty(), "{verb}");
+    }
+}
+
+/// LKP-181 (HRLHLHCLANU045F009, HRLHLHPDF402): a method in an expression gets the item and is a reason; the parentheses of CUSTOM-ATTRIBUTE in
+/// a data entry are neither.
+#[test]
+fn method_in_an_expression_hrlhlhclanu045f009_hrlhlhpdf402() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nCLASS-CONTROL. Thing IS CLASS \"thing\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q.\n05 QA PIC X.\n05 QD PIC X.\n01 W PIC X.\nPROCEDURE DIVISION.\nMOVE Thing::\"go\"(QA) TO W.\nSTOP RUN.\n";
+    assert_eq!(linkage_memory_of("method-in-expression", "mf", &[main]), ["data:MA/Q.QD", "statement:MA//#1"]);
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 D PIC X.\n01 W PIC X CUSTOM-ATTRIBUTE IS X(\"k\").\nPROCEDURE DIVISION.\nCALL \"S\" USING A.\nSTOP RUN.\n";
+    let s = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\nDISPLAY L.\nGOBACK.\n";
+    assert!(linkage_memory_of("attribute", "mf", &[main, s]).is_empty());
 }
 
 /// Fujitsu (NetCOBOL V11.1 Language Reference, 2.3.12 and p. 265) and Hitachi (3021-3-602-50, 17.1) too: a CALL without RETURNING sets
