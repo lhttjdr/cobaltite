@@ -362,14 +362,19 @@ fn what_java_does_not_translate_yet_hrlhlhpdf620s001_hrlhlhpdf60l() {
         refused(dialect, call, "in\nex\nafter\n", "not supported in Java: passing on T, a formal parameter which can be omitted here");
     }
     for dialect in EACH {
-        let set = "SET ADDRESS OF T TO ADDRESS OF W MOVE 'q' TO T DISPLAY W STRING T 'r' DELIMITED BY SPACE INTO A DISPLAY A UNSTRING B DELIMITED BY ',' INTO T DISPLAY W";
-        refused(dialect, without_files("SETS", set), "in\nq yz\nqr-\nx yz\nafter\n", "not supported in Java: ADDRESS OF T");
-        let null = without_files("SETNULL", "SET ADDRESS OF T TO NULL DISPLAY T");
-        assert!(interpreted_failure(&[null.clone()], dialect).contains("T is used, but it has no address"));
-        refused(dialect, null, "in\nFAILED", "not supported in Java: ADDRESS OF T");
         let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. HOLDSI.\nPROCEDURE DIVISION.\nIF ADDRESS OF T = NULL DISPLAY 'null' END-IF GOBACK.\nEND PROGRAM HOLDSI.\n";
         let outer = without_files("HOLDS", "CALL 'HOLDSI'").replacen("01 T PIC XX.", "01 T GLOBAL PIC XX.", 1);
         refused(dialect, format!("{outer}\n{inner}END PROGRAM HOLDS.\n"), "in\nnull\nafter\n", "not supported in Java: the address of T, a record of the LINKAGE SECTION of a program around this one");
+    }
+}
+
+/// CALLS-870: a parameter of the first program gets the address of an item, and loses it.
+#[test]
+fn address_given_to_a_parameter_hrlhlhpdf620s001() {
+    for dialect in EACH {
+        let set = "SET ADDRESS OF T TO ADDRESS OF W MOVE 'q' TO T DISPLAY W STRING T 'r' DELIMITED BY SPACE INTO A DISPLAY A UNSTRING B DELIMITED BY ',' INTO T DISPLAY W";
+        runs("first-address", &[without_files("SETS", set)], dialect, "in\nq yz\nqr-\nx yz\nafter\n", Ends::Well);
+        runs("first-no-address", &[without_files("SETNULL", "SET ADDRESS OF T TO NULL DISPLAY T")], dialect, "in\n", Ends::With("is used, but it has no address"));
     }
 }
 
