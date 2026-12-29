@@ -11,8 +11,8 @@ depends: [T0870, T0911]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
-progress: 82
-actual_min: 185
+progress: 90
+actual_min: 204
 ---
 
 ## Brief
@@ -73,6 +73,7 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 09:23 → 2026-12-29 10:52 procobol-engineer
 - 2026-12-29 10:54 → 2026-12-29 11:09 procobol-engineer
 - 2026-12-29 11:11 → 2026-12-29 11:34 procobol-engineer
+- 2026-12-29 11:35 → 2026-12-29 11:54 procobol-engineer
 
 ## Log
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
@@ -85,24 +86,26 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 11:09 The four points of review-t0912.txt and the table of changed results written; 11 to 14 carried over to 251feb905 with them as one commit, 610d76537 on branch t0912-b295 (worktree ../koopa-rs-t0912-b295). NOT compiled with cargo and not run: only rustfmt parse, javac and the case table (249 rows, 0 faults). Also found: a COMP-1 near the middle of two of its numbers is in doubt too (oci-9.txt:67-68), in USQ132. To run: workspace check; rules; interp and java `sql`; cli `guide_sqlerrd`; oracle with_the_database, in_java_with_the_database, refused_with_the_database, a_cursor_for_update, a_scrollable_cursor, a_longer_value. Next: ~/.cobaltite/patches/batch295/t0912/next-step3-a.patch (UNSAFE_NULL, SQL-02112), its test in compile.rs, the zh and ja sentences, C13 to C16, ORA-01406 of 8.0.
 - 2026-12-29 11:34 Review 4 written, NOT committed: the machine ended before the last run. Short decimals do differ from the nearest double (1.9, .35, .57, .7, 1.13; fetch, block and CALL agree), but the client's arithmetic is found and gives every measured number (oci-16.txt, 10194 of 10194 in Rust and in Java). So nothing is refused, USQ132 is withdrawn, and 39/40 digits go into IEEE COMP-1 and COMP-2 too. On main a fetched 1.9 moved to S9(5)V99 gives 1.89, now 1.90. Work tree koopa-rs-t0912-b295 (staged, on 610d76537), patch ~/.cobaltite/patches/batch295/t0912/t0912-floating-on-610d76537.patch
 - 2026-12-29 11:34 EBCDIC note of review 4: EXEC SQL with CHARSET"EBCDIC" is refused before the run in Rust ("not supported: EXEC SQL with CHARSET") and in Java, so no program reaches these blanks. Nothing changed
+- 2026-12-29 11:40 Joined SQL tree made without cargo (koopa-rs-join-sql5-295); review 5 passes T0912, its two corrections are in it and in step 3
+- 2026-12-29 11:54 Step 3 written in Rust and Java with cases, programs, docs and the probe m17.py; not compiled with cargo. blocked: no machine
 
-### To run: one common run (Oracle machine, about 40 min)
-The measurement of USQ132 is done (oci-16.txt); nothing is to be measured first. M = the machine, W = /home/demo/Workspaces/koopa-rs-t0912-b295, P = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh. Stop after a step which fails.
-1. `$P $M $W 'cargo check --locked --workspace --tests 2>&1 | tail -40'`: no warning, no error
-2. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-runtime -p cobaltite-rules 2>&1 | grep -E "test result|FAILED|panicked|^error|overflow|signal"'`
-3. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql 2>&1 | tail -60; cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified 2>&1 | tail -60'`: 381 and 415 + 2 expected
-4. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_sqlerrd 2>&1 | tail -40'`
-5. Green: commit (message: "Pro*COBOL: a fetched COMP-1 and COMP-2 have the binary number of the client of Oracle (T0912)"), then `$P $M $W 'tools/dev/precheck.sh 251feb905'`
-6. `$P $M $W 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh with_the_database'`, then the same with `cursor_for_update` and `a_longer_value_of_the_database`. New here and never run: tests/oracle/hostfloat-digits (its SQLERRD(3) lines are my reading of 7-6, its bytes are measured); hostmf and the refused programs long-comp1, long-comp2, long-second changed
-7. `$P $M $W 'bash tools/odbc-test.sh'` (installs unixODBC and PostgreSQL)
-8. Then the same steps 1 to 6 for step 3 in /home/demo/Workspaces/koopa-rs-t0912-step3 (staged, never compiled; it contains the patch of review 4), with `-p cobaltite-ir` in step 2 and `-p cobaltite-cli --test compile null_with_unsafe_null` in step 4
+### To run: ONE run on the joined SQL tree, then step 3
+M = the machine, P = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh, W = /home/demo/Workspaces/koopa-rs-join-sql5-295: branch join-sql5-295 at f954b0efc, all else staged, nothing compiled. It has T1024, T1036, T1040, T0912, 1c0b92299, f954b0efc with the follow-up of T1091 (which removes the doubled `let ok`), 007c8e91f (T1088), 2da77fd2a (T1095), 1700184de and the correction of review 4 and 5. Whole patch: ~/.cobaltite/patches/batch295/join-sql5/B-all-on-f954b0efc.patch. It replaces the run of t0912-b295. T0971 after its review: its patch conflicts only in crates/cobaltite-rules/tests/unspecified_sql.rs. Stop after a step which fails.
+1. `$P $M $W 'cargo check --locked --workspace --tests 2>&1 | tail -40'`: no warning
+2. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-runtime -p cobaltite-rules -p cobaltite-ir 2>&1 | grep -E "test result|FAILED|panicked|^error|overflow|signal"'`
+3. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql 2>&1 | tail -60; cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified 2>&1 | tail -60'`
+4. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_sqlerrd 2>&1 | tail -40'`, and the tests of graph which the commits touch
+5. Green: commit, then `$P $M $W 'tools/dev/precheck.sh <base of the batch>'`
+6. `$P $M $W 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh'` once, all of the suite (131 programs, 61 refused). Never run: hostfloat-digits (its SQLERRD(3) lines are my reading of 7-6)
+7. `$P $M $W 'bash tools/odbc-test.sh'` once
+8. While Oracle is up: design/probes/procobol-sqlca/m17.py of the step 3 tree (see below), output to oci-17.txt
+9. Step 3, W = /home/demo/Workspaces/koopa-rs-t0912-step3 (at 610d76537, staged, never compiled; patch ~/.cobaltite/patches/batch295/t0912/step3-with-floating-on-610d76537.patch): put it on the joined commit with ~/.cobaltite/patches/batch295/t0912/step3-alone-after-floating.patch (`git apply --3way --index`; checked, no conflict), then steps 1 to 6 with `-p cobaltite-description --lib texts_into_numbers`, `-p cobaltite-java --test texts_into_numbers` and `-p cobaltite-cli --test compile null_with_unsafe_null` (136 programs, 65 refused)
 
-### Step 3, what is left and in which order (no code yet)
-- C16 first, then C13 to C15: today a DATE for a number is refused, as its cell is a text. If texts of digits were converted first, a DATE with NLS_DATE_FORMAT YYYYMMDD would be stored as a number without a word, where Oracle has ORA-00932. So the cell needs the type of its column.
-  1. Type of the column: `column_define` (sql/oracle.rs), Java CobolDatabase; a new `Cell` for "no conversion to a number" (DATE, TIMESTAMP, INTERVAL, RAW, ROWID, CLOB), `Put` with -932 and its text (oci-10.txt). Rows: each type, by query, host table row 2, FETCH; the item unchanged.
-  2. CHAR and VARCHAR2 into Number and IEEE Floating in `put_row`, before `as_characters`: blanks around, sign, digits with a point, exponent; then as a NUMBER (cut, rounded, ORA-01455, 01457, 01426). Measured: '1234', '-1.5', ' 12 ', '+5', '1E3', '.5', '65543', '1.999'.
-  3. No number: ORA-03400 from 23 with the column name and position in its text, ORA-01722 before; which side decides the release (client or database) is to measure. NLS_NUMERIC_CHARACTERS with a comma ('1,5') is to measure too.
-- ORA-01406 of release 8.0 for a text cut in a host table.
+### Step 3: written, not compiled
+- UNSAFE_NULL and SQL-02112 (C05 to C07); texts, dates and other types into numbers (C13 to C16): PHV-015, 142, 143 and 250 to 257. The type of the column decides (`Database::columns`, `number_of_column`; Java `Cell.of`, `numberOfColumn`). An unknown type or form is refused. Java does each line of texts-into-numbers.tsv (run locally with javac and java).
+- m17.py measures what is refused or inferred now: other forms ('5.', '1E+3'), the names in the text of ORA-03400, NVARCHAR2 and BINARY_DOUBLE, a decimal comma (from 4-31, not measured), an error in row 2 of an array (SQLERRD(3) 1 in hosttextnum is my reading of 7-6). Inferred from no page, to look at first: NULL in a DATE column, and no row, for a number (Cobaltite: -1 and 1403), and the items of the same row before the error (Cobaltite: they have their values).
+- From an Oracle before 23 the errors are refused, as is known only that 19 and 21 have ORA-01722 and no ORA-03400. The web is not searched for it (docs/evidence/sql.md#procobol-text-into-number says so).
+- Left: ORA-01406 of release 8.0 for a text cut in a host table.
 
 ## Result
 

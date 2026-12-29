@@ -91,3 +91,5 @@ I found no compile error in the Rust and Java parts I read (borrows in `check_us
 - **For your decision:** run accepts a STRING table for a TABLE OF CHAR parameter without a word, though Table 6-1 makes it VARCHAR2 and Oracle gives ORA-06550. A warning would be more honest.
 
 **Proposed line for cases.md:** "A second try after an error: what if the second one is *refused*, or fails for another reason? The program must still get the first error; and how is it known that nothing of the first ran (cut messages)?"
+
+- 2026-12-29 11:53 Review 4 corrected: 6917640d8. Test `an_element_of_32767_bytes_which_a_block_gives_t0908` (alone and with a second place, COMMIT inside; run and Java); message, PLB-071, design and guide say "since its last COMMIT". Found with it: at the only place of the table in the block the driver bound it with 32766 bytes, and Java would have given another error; such a table is a local one now. Not compiled.

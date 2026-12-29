@@ -394,3 +394,12 @@ batch	task	first review	cause of each return
 295	T0907	pass	one red test to correct
 295	T0908	return	refusal of a given element without a test at its place; message false after COMMIT
 295	T0937	return	second try hides the first error; false message in Java; JA16SJIS route
+295	T1045	return	a receiver paired with itself: ADD 1 TO I TE(I) with I = 0 stops for IBM
+295	T1082	pass	answered
+295	T1068	return	the underscore rule of REPLACE also changes GC, IBM and RM and no page or test says so; check refuses an odd hexadecimal literal after the join
+295	T1073	pass	answered
+295	T1096	pass	answered
+295	T0990	pass	answered; web search for two points is T1110
+295	T1104	return	REMAINDER 2 with P is not settled by the page, two dialect values untested
+295	T1062	return	function names refused by a list joined from all dialects; refusal tested for items only
+295	T0928	return	one refusal cause untested, a false message for WHEN NUMERIC of a function, WHEN DBCS refused and not told

@@ -39,6 +39,10 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
   - Guides (en, zh, ja) with tests: `signs_of_a_word_…`, `lengths_…` (guide_replace.rs), `if_and_end_in_two_texts_…` and `booleans_…` (guide_directives.rs).
   - No row yet for `#1st`: a name since batch 294, not in this base; add it after the join.
 - 2026-12-29 11:46 Measured with cobc and read, tree not touched: see Notes for others, `_` and `:TAG:`.
+- 2026-12-29 11:50 Decision of the PM: the colon is a text-word of its own, `:TAG:` is three, in this tree, in all dialects; to start after the second reading. Prepared, tree not touched: 36 rows with programs, `/tmp/claude-1000/s/124976812947/scratchpad/t1068/rows3.py <tree>` appends them (MF, IBM, GnuCOBOL; COPY and REPLACE; ids are given when it runs). cobc 3.2.0 gives the expected result for the program of each.
+  - Code to change: `at_dummy_operand` and `building_dummy_operand` in cobaltite-parser `replacing.rs` go; a hyphen after a digit (`:N1-T:`) is then held by `word_goes_on` alone.
+  - `refused_operand` is called for MF only. `LEADING ==:TAG:==` has to stop in the others too (IBM: "partial-word-1 consists of one text word", 6.5 pdf pp. 733, 743; cobc: syntax error), so its rule on the count needs a call and a page for each dialect.
+  - Tests which must stay green: `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`, `micro_focus_replaces_parts_of_words_between_separators` (parser issues.rs), DIFFERENCES_COPIED (interp, Java programs.rs), `a_tag_between_colons_is_one_text_word_hrlhlhglos01` (guide_replace.rs: its name is wrong then).
 
 ## Time
 
@@ -47,6 +51,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 11:32 to 11:32 (paper only: programs for MIF-037)
 - 2026-12-29 11:35 to 11:43
 - 2026-12-29 11:44 to 11:46
+- 2026-12-29 11:47 to 11:50 (rows for the colon)
 
 ## Result
 
@@ -194,3 +199,43 @@ The corrected rows count: last review of tasks/T0895-*.md (points 1 to 7, 13 to 
 **Not checked:** zh and ja texts in full; Java; all tests, golden full, precheck. The ids MIF-039 to 041 and CPR-045, 046 need a check against T1068 at the join, as its author says.
 
 **Proposed line for cases.md:** "Words with `_`, `#` or a digit first, in every rule that counts, splits or matches words: they are several tokens here."
+
+## Review 2 (RETURN)
+
+T1068 RETURN (two small points), T1073 PASS, T1096 PASS. I read /home/demo/Workspaces/koopa-rs-t1068-invalid-forms (uncommitted, on c0e4fd871). Nothing of this tree was compiled or run. I ran only cobc 3.2 and the old `cobaltite` binary of 00:53 from the main checkout. `:TAG:` was left out, as you said.
+
+**T1068: RETURN**
+
+1. **The `_` rule also changes programs of IBM, GC and RM, and nobody is told** (new; crates/cobaltite-cobol/src/sources/replacing.rs `is_sign_of_name`, and its use in crates/cobaltite-parser/src/preprocessing/replacing.rs).
+   - Program: `01 W_A PIC X VALUE "a". 01 V_A PIC X VALUE "v".`, then `REPLACE ==W== BY ==V==. DISPLAY W_A.`
+   - The old binary shows `v` with `--dialect GC`, `IBM`, `RM` and `MF`. By the new code it is `a` in all four.
+   - `A_W` shows the same in GC and IBM. By reading, so does `TRAILING ==W==` or `==A==` when it meets only a part of such a name.
+   - The new result is right for GC. `cobc -E` leaves `W_A`, `_W`, `W_`, `A_W_B` and `W-_W` alone for `==W== BY ==V==`, also with `-std=ibm`, `mf`, `acu` and `rm`. It replaces `LEADING ==WS_==`, `TRAILING ==_W==` and `==W_A==`. The author's "not measured with cobc" can go.
+   - `#` stays Micro Focus only, which also fits: cobc makes `V#A` of `W#A`.
+   - Missing in the docs: docs/using/replace.md:55 is a page "(Micro Focus)" and cites only MF pages. docs/dialects/compatibility/execution.md:240, for all dialects, speaks only of the hyphen. Add old and new there in en, zh and ja, with an IBM page for `_` in a word. I did not find that page in a short search.
+   - Missing in the tests: none of the 274 cases in source_cases.json has a GC or IBM option, and the new tests use MF only. Add one test each for GC and IBM.
+
+2. **After the join, `check` will refuse a valid literal** (crates/cobaltite-semantics/src/resolve.rs, `hexadecimal_literal`).
+   - It reports any odd number of digits as a sure error.
+   - f01c9be8a, which is in 145452925 but not in this base, lets MF have an odd number (`odd-hexadecimal-digits`, HRLHLHCLANU014F001 of ED 2.1).
+   - `DISPLAY X"123"` would then run, while `check` calls it "not a hexadecimal literal". ACU also takes an odd number there.
+   - Use `hexadecimal_bytes` with `OddDigits::of` when joining, and add a `check` row for an odd literal.
+
+**The five points of review 1, all answered in the code**
+- 1: `WS_`, `_X`, `WS_A` count as one text-word (CPR-058, 059, 061; RPL-028, 030).
+- 2: `W` no longer matches in `W_A` (CPR-060, RPL-029), apart from the gap above.
+- 3: an indented `*>` is exempt, and the limit is 250 before 3.0 and 256 from 3.0 or without a release (SRF-052 to 058).
+- 4 (T1073): `pid` leaves `#pid` alone (CPR-057, 063, 064; RPL-031). The joined word `#qid` parses, as `cobolWord` takes a single WORD token.
+- 5 (T1096): `name` takes `_` and `-`. The example of the page is MIF-043, `CONSTANT(N(3))` is MIF-042, and the refusal is MIF-044.
+
+The paper points are answered too: 322 characters, `$IF` and `$END` in two texts, `>>WHEN` and AS PARAMETER with BINLIT.
+
+**Compile errors:** none found by reading. I checked the changed signatures and their callers, the borrows in `settings` and `refused_operand`, and the imports.
+
+**Notes, not holding up**
+- `joined_tags` (parser replacing.rs:618): with `LEADING ==W==` on `WS_A`, the rest `S` has no tags, so the new word keeps SEPARATOR. I found no wrong result from it, only a wrong category in crates/cobaltite-backend/src/convert.rs.
+- crates/cobaltite-backend/src/parser.rs did not get the check for a COPY or REPLACE left in the text, which `CobolParser` has.
+- The rows marked ok/yes are expectations until the tree has run.
+- The `#1st` row for T1073 is still to be added after the join.
+
+T1062: not reviewed, as you gave it to another agent.

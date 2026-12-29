@@ -2,16 +2,16 @@
 id: T1023
 title: Micro Focus library: files and folders
 short: MF 库例程：文件与目录
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1023-library-files
+branch: t1023-library-files
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
-progress: 20
+progress: 70
 batch: 295
 ---
 
@@ -21,9 +21,15 @@ CBL_CHECK_FILE_EXIST, CBL_COPY_FILE, CBL_DELETE_FILE, CBL_RENAME_FILE, CBL_CREAT
 
 ## Log
 
+- 2026-12-29 11:29 runtime-engineer: worktree from cc1a57c89 with the patch of T1022 in the index, so `git diff` shows T1023 alone; code only, no machine.
+
 ## Time
 
+- 2026-12-29 11:29 → 12:00 runtime-engineer (code, tests, docs; nothing built)
+
 ## Result
+
+Written in full (run, compiled, Java, 153 cases, 12 tests of their own, one of two runs, docs in three languages, design); uncommitted, never compiled. Points UCA057 to UCA065. The folder of the process never changes: a state of the run is put before relative paths (design/mf-library-files.md). A copy: ~/.cobaltite/patches/batch295/t1023-untested.patch, on top of that of T1022.
 
 ## Notes for others
 

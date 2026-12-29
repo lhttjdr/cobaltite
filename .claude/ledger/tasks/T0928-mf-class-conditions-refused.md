@@ -2,7 +2,7 @@
 id: T0928
 title: Micro Focus - NUMERIC of binary and packed items, class conditions in WHEN, SET TO FALSE, 88 of BLANK WHEN ZERO; EXIT SECTION and GO TO without a name in Java
 short: MF 被拒绝的条件写法
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0928-mf-conditions
@@ -44,3 +44,35 @@ At the merge: the Java marks `no` of the MPT programs of T0929 in directive_case
 ## Added by the PM
 
 "Review 1" of T0899, points 7, 8, 13, 14: rows which only Java refuses are defects; COBCH0379 and COBCH0658; programs which run today and would stop with defect 12 are named in the guide.
+
+## Review 1 (RETURN)
+
+**T0928: RETURN, short (points 1 to 3). I found no wrong result.** Read on t0928.patch; the author says it was never compiled or run. I saw no compile error in the parts I read (see the end).
+
+**The two new refusals are right by the page (HRLHLHPDF60H, ED 2.1 en)**
+- NUMERIC of an alphabetic item: "cannot be used". COBCH0658 has the same subject; its severity is not published.
+  - Only elementary `PIC A` items are refused. Groups, RENAMES, alphanumeric-edited items and parts such as `N(1:2)` still run. For groups with signs the page has two sentences, one against and one for; they still run, as today.
+- Class-name of a numeric item: "must not be used". Groups, edited items and parts of a numeric item are not refused by it.
+- National items were refused for Micro Focus before, and still are.
+- The guide tells both changes (en, zh, ja) with old result, new result and remedy.
+
+**IBM and GC keep what they have.** Both refusals and the new WHEN form are for Micro Focus only (`Surroundings::MicroFocus`, `%only(MF)`). Main's older binary runs `PIC A NUMERIC` (F) and a class-name of `PIC 99` (T) for IBM and GC; cobc 3.2 gives the same with default, mf and ibm.
+
+**To correct**
+1. **A refusal without a test.** `crates/cobaltite-java/src/lib.rs` refuses PERFORM-TYPE other than "MF" with DECLARATIVES, ENTRY and parameterized sections. `perform_type_hrcdrhcdir53` tests only the first two, but MPT-024 claims all three. Add the third.
+2. **A false message.** `EVALUATE FUNCTION TRIM(X) WHEN NUMERIC`: by reading, it gets "the subject of this WHEN is no identifier, and cannot have a class condition (HRLHLHPDF60H)". That page allows a function-identifier if the function is alphanumeric or national. Say "not supported" there, as `IF FUNCTION TRIM(X) NUMERIC` does today, and add a row.
+3. **Valid forms still refused and not told.** `WHEN DBCS`, `WHEN KANJI` and `WHEN JAPANESE` without IS: the `%at` list of `abbreviatedClassCondition` (Cobol.kg) has only NUMERIC and the ALPHABETIC words, so these are taken for names. With IS they parse. Add them with the version limits of `classType`, or list them beside `WHEN NUMERIC OR = SPACES` in the README of compatibility.
+
+**Notes (do not hold it up)**
+- SET TO FALSE is opened for every dialect but GC, while the comment names only MF and IBM. RM runs too and will now execute it. Its Language References (7.5 to 12) have "TO FALSE"; I only counted the hits. Cite one and add an RM row. For ISO1985 say whether the phrase is valid.
+- cobc 3.2 (default, mf, ibm) measured for GC: `SET YES TO FALSE` gives N, `WHEN NUMERIC` gives T, `COMP-5 NUMERIC` gives T, also with 20000 in `PIC S9(4)`. Cobaltite refuses SET TO FALSE and NUMERIC of a binary item for GC, before and after the patch, and the new WHEN rule is for MF only: a follow-up task. This is no evidence for UDT068.
+- UDT068 is rightly a point: the page names COMP, COMP-X and COMP-5 and has no sentence on values beyond the PICTURE. Its record says that the web was not searched with a browser; the rule asks for that before a point is final.
+- UDT068 at `unguaranteed` is tested in the interpreter only. Add one Java run at that level, as its three rows in Unspecified.java were written by hand.
+- The Java text for PERFORM-TYPE is made by `.replace` on the template in `procedures.rs`. The patterns match today, but one that stops matching is passed over silently. An assertion would catch it.
+
+**Not checked**
+- Not run: the workspace check; control_cases, java, interp, semantics and rules tests; three_ways in full (it decides not_yet.tsv); golden full (Cobol.kg changed); precheck.
+- Not read: the text of the zh and ja pages (only that they have as many added lines as the English ones), and the last part of the diff of java/tests/micro_focus.rs.
+- The author's own note on T0929, T0941 and T0942 stands: they touch the same Java files and the marks of the MPT programs.
+
+**Proposed line for cases.md:** "A refusal with a list of causes (DECLARATIVES, ENTRY, sections): one test for each cause in the list, not for the message."

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1022-library-byte-files
 branch: t1022-library-byte-files
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
-progress: 20
+progress: 75
 batch: 295
 ---
 
@@ -25,9 +25,11 @@ CBL_CREATE_FILE, CBL_OPEN_FILE, CBL_READ_FILE, CBL_WRITE_FILE, CBL_CLOSE_FILE, C
 
 ## Time
 
-- 2026-12-29 10:58 → (open) runtime-engineer
+- 2026-12-29 10:58 → 11:20 runtime-engineer (code, tests, docs; nothing built)
 
 ## Result
+
+Written in full, uncommitted in the worktree; never compiled. Points UCA051 to UCA056. A copy: ~/.cobaltite/patches/batch295/t1022-untested.patch. Left: a machine, `Unspecified.java` made anew, the tests, commit, precheck.
 
 ## Notes for others
 

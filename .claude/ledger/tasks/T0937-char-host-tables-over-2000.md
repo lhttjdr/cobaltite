@@ -88,3 +88,5 @@ I found no compile error in the Rust and Java parts I read (borrows in `check_us
 - **For your decision:** run accepts a STRING table for a TABLE OF CHAR parameter without a word, though Table 6-1 makes it VARCHAR2 and Oracle gives ORA-06550. A warning would be more honest.
 
 **Proposed line for cases.md:** "A second try after an error: what if the second one is *refused*, or fails for another reason? The program must still get the first error; and how is it known that nothing of the first ran (cut messages)?"
+
+- 2026-12-29 11:53 Review 4 corrected by the PM's decision: 43121110d. No second try; ORA-06550 of the database in run and Java; Java refuses a table as a whole only with NLS_LANG and the database in JA16SJIS (PLB-073, 074, guide en/zh/ja, test). Guide: a parameter TABLE OF CHAR ran, now ORA-06550; make it VARCHAR2 or the host table CHARF. Not compiled.

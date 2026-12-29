@@ -233,7 +233,7 @@ Proposed line for cases.md: "A rule for a host variable in a PL/SQL block: does 
 
 ## Commands for the Oracle run (T0907, T1051, T1053, T0908, T0937, in one go)
 
-One tree has all: /home/demo/Workspaces/koopa-rs-t0908-binds at 58f190ae9 (branch t0908-t0937-binds). `M` is a machine with both databases. In this order, one at a time; stop at a compile error of 1.
+One tree has all: /home/demo/Workspaces/koopa-rs-t0908-binds at 43121110d (branch t0908-t0937-binds). `M` is a machine with both databases. In this order, one at a time; stop at a compile error of 1.
 
 ```
 # 1. compile, warnings, the tests without a database, Unspecified.java and the diagram pages
@@ -253,7 +253,19 @@ One tree has all: /home/demo/Workspaces/koopa-rs-t0908-binds at 58f190ae9 (branc
 
 - 1: if only the Java unspecified test is red, `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified` writes the rows of UPL005; copy crates/cobaltite-java/src/Unspecified.java back.
 - 2: `a_host_variable_in_using_in_out_upl005` prints Oracle and the interpreter for each block. What differs in the nested form or in `:1(2)` is refused or given as measured then; PID-054, PID-055 and docs/evidence/plsql.md get the result.
-- 3: `host_tables_of_string_varchar_and_charz_in_a_block_6_11` shows what the JDBC driver does with a parameter TABLE OF CHAR (case `char` in Java); it may run there, and the refusal goes then.
+- 3: `host_tables_of_string_varchar_and_charz_in_a_block_6_11` shows a STRING or VARCHAR table for a parameter TABLE OF CHAR: ORA-06550 with PLS-00306 expected in run and Java. If the JDBC driver gets it through, Java differs from Oracle's own client: tell it, no refusal by us.
+- 7, a measurement, in a tree of its own (nothing of it is merged): a CHARF element which a block gives its full length (ORA-06502 at 2000, 2001, 3000, 8001; ok at 8000, 32767), and a STRING table for TABLE OF CHAR, both sets, each NLS_LANG. A task follows from the result: if the elements' state (NULL, short) or RPAD decides it, it is of Oracle and is refused or told; if the bind size decides, `table_size` is corrected.
+
+```
+git -C /home/demo/Workspaces/koopa-rs worktree add --detach ../koopa-rs-measure-charf 43121110d
+python3 - <<'P'
+f='/home/demo/Workspaces/koopa-rs-measure-charf/crates/cobaltite-description/src/sql/oracle.rs'
+s=open(f).read(); a='    /// Oracle, and the interpreter beside it with a connection of its own'
+assert s.count(a)==1; m=open('/home/demo/.cobaltite/patches/batch295/t0937-t0908/measure-charf-and-string.rs').read()
+open(f,'w').write(s.replace(a,m+'\n'+a))
+P
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-measure-charf 'until [ -e /run/oracle-ready ]; do sleep 2; done; export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=plsql RUST_TEST_NOCAPTURE=1 bash tools/oracle-test.sh measure_charf_given_and_string_to_char 2>&1 | grep -a "#C\|test result\|error"' > /home/demo/.cobaltite/patches/batch295/t0937-t0908/measured-charf.tsv
+```
 
 ## Review 4 (PASS)
 
@@ -294,3 +306,5 @@ I found no compile error in the Rust and Java parts I read (borrows in `check_us
 - **For your decision:** run accepts a STRING table for a TABLE OF CHAR parameter without a word, though Table 6-1 makes it VARCHAR2 and Oracle gives ORA-06550. A warning would be more honest.
 
 **Proposed line for cases.md:** "A second try after an error: what if the second one is *refused*, or fails for another reason? The program must still get the first error; and how is it known that nothing of the first ran (cut messages)?"
+
+- 2026-12-29 11:53 Review 4 corrected: c1460f8cc (`''''new''''` in `nested`), on top of T0937 in koopa-rs-t0908-binds. Not compiled.

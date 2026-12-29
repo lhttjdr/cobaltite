@@ -2,7 +2,7 @@
 id: T1082
 title: GnuCOBOL: UNSTRING into an item that overlaps the sender (NUM-445)
 short: GC：UNSTRING 源与目标重叠结果错
-state: blocked
+state: review
 priority: medium
 size: S
 estimate_h: 1.5
@@ -113,3 +113,41 @@ I read everything and compiled nothing. I ran only cobc 3.2, main's old binary a
 - Not run here: the new Oracle program hostfloat-digits, the changed long-comp1, long-comp2 and long-second, and the Java `sql` tests.
 
 Proposed line for `cases.md`: "An operand which is read again in a loop: also as a function, whose argument the loop changes."
+
+## Review 3 (PASS)
+
+**T1045 RETURN (one point, in patch 2). T1082 PASS. FILES-107: 9/129 holds, for WRITE. FILES-853: upper case holds for Micro Focus, and there is a better page.**
+By reading. The new code was not run. I ran the main checkout's old binary and cobc 3.2.
+
+**(1) Review 2: all points answered**
+- T1045: the limit on receivers numbered by a subscript is replaced by the check itself, and the guide says so in en, zh and ja. The web search for URR068 is recorded. The `return false` after `ctx.fail` is gone. The headline now names the cases that stop in the middle of a statement.
+- T1082: a delimiter that is no item keeps its text (crates/cobaltite-interp/src/strings.rs, `delimiters_at`), with row NUM-515. cobc 3.2 gives the row's `[b/cbd /e   ]`.
+
+**(2) Patch 2: must be corrected**
+- **Valid IBM programs stop.** crates/cobaltite-ir/src/shared.rs, `Operation::Compute` in `pairs`: `s.with` of ADD TO, SUBTRACT and MULTIPLY BY contains the receiver itself (statements.rs:1789, `t.as_expression`). It is then paired with itself as a sender "found at the start". Micro Focus leaves that pair out (`is_one_entry`); IBM does not.
+  - Fails: `--dialect IBM`, `01 I PIC 9 VALUE 0.`, `02 TE PIC 99 OCCURS 3`, `ADD 1 TO I TE(I)`. The old binary shows `1/020203`. By the new code TE(0) is looked up before the statement, so it stops with "a subscript of TE is 0, and has to be from 1 to 3". This is the usual "count, then fill" form with a counter that starts at 0. All three ways look the place up at the start.
+  - By this task's own rule each receiver is found when its turn comes (pp. 326 and 366). cobc with `-debug` also refuses this program, but that is evidence for GC only.
+- **Java refuses more than before, from the same pair.** `compute_hexadecimal` and `compute_hexadecimal_checked` (crates/cobaltite-java/src/hexadecimal.rs:374 and 402) never call `shares_late`, so `all_shares_asked` refuses.
+  - Fails: IBM, `TE COMP-2 OCCURS 3`, I = 1, `ADD 1 TO I TE(I)`. The old binary translates it, and `run` shows the right result.
+- **Fix:** do not pair a receiver with itself. The two are always the same place, so nothing is lost. Add rows for I = 0 and for COMP-2, both IBM, three ways.
+- **A refusal without a test:** `late_is_not_yet` (crates/cobaltite-java/src/sent.rs:456) has no test, neither for several operations nor for "not asked". After the fix, call `shares_late` in the two hexadecimal loops too. Then test each place that can still be reached, and make an unreachable one an internal error.
+
+**Otherwise sound**
+- I found no other valid common form that now stops. `MOVE T(I) TO J T(J)` is allowed: one data description entry for Micro Focus, the same start for IBM.
+- Order and moment of the check are the same in run, compiled and Java for MOVE, for ADD and COMPUTE without hexadecimal floating point, and for DIVIDE REMAINDER.
+- cobc 3.2 (`-std=mf`, measured for GC only) gives the `unguaranteed` values of NUM-484, 488, 490, 518, 520 and 522, and the output of 516.
+- Compile errors: none found by reading.
+- Note: in crates/cobaltite-interp/src/lib.rs the comment "Evaluates the value, and sets the targets in turn." now stands above `shares`. Remove it there.
+
+**(3) T0922**
+- **FILES-107, WRITE of record 0: 9/129, not 24.**
+  - RT129 "Attempt to access record zero of relative file (Recoverable)": the RELATIVE KEY has to be greater than zero (`emrunt`, Server Express 2.0; `system-reference-2-58`, the 3.2 books). It still exists as COBRT129 in Enterprise Developer 8.0 (title of HRERRHRERR2O in `toc.json`).
+  - 24 is only for writing beyond the boundaries, or for a number too long for the key (HRLHLPDF613U906, `fhscod`).
+  - Keep the row to WRITE. For READ, REWRITE and DELETE of record 0, 23 ("that record does not exist") fits as well, so they need rows of their own.
+  - I found no page `BKMAMASCODS004` under `reference/`. Correct the id before the START row rests on it.
+- **FILES-853, name from the SELECT: upper case. Yes, for Micro Focus.**
+  - The HP book is a reprint of the Micro Focus COBOL System Reference (Issue 2, April 1994, COBOL 3.2; `reference/README.md:171`).
+  - "Later editions are silent" is not right: `object-cobol-4.1/fhname.htm` has the same sentence, "the logical (internal) filename is folded to upper case by the Compiler". Cite both. I found it in no `fhname` page after 4.1. HRLHLHPDF209 (ED 2.1) only says that the name is "the same as file-name-1", which does not contradict it.
+  - The sentence is about `ASSIGN TO [DISK]` without a literal and without FILE-ID. Using it for UFI016 (PRINTER) is an inference, so UFI016 stays a point, with this as its evidence.
+
+**Proposed line for cases.md:** "A check that finds an operand earlier than the statement does: the subscript is still 0 or out of range then (`ADD 1 TO I T(I)` with I = 0)."
