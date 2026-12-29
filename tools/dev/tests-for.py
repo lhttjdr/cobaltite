@@ -418,9 +418,28 @@ class Needed:
                 return self.of_file(path, name, ids)
         if name.endswith(".cbl") and self.is_compared(path):
             self.ways[f"{path}#"] = path
+        if folder.endswith("/tests/oracle-statements") and self.statement(folder, stem.removesuffix("-after"), path):
+            return None
         if self.of_file(path, name, [stem]) or stem != name and self.of_file(path, stem, [stem]):
             return None
         return self.unknown.append(path)
+
+    def statement(self, folder, name, why):
+        """A program of design/cases/procobol-statements.tsv, which the tests find by its row; whether there is one."""
+        if f"{folder}/{name}.cbl" not in self.tree.files:
+            return False
+        if f"{folder}/{name}.why" in self.tree.files:
+            of = {"every_row_has_its_program_and_expectation": (), "programs_which_are_refused": [name]}
+        else:
+            of = {"every_row_has_its_program_and_expectation": (), "check_flow_and_uses_take_the_programs_which_run": [name], "statements_of_pro_cobol": [name]}
+        found = 0
+        for root in self.tree.roots:
+            if root.endswith(("/procobol_statements.rs", "/oracle.rs")):
+                for test in self.tree.tests(root):
+                    if test.name in of:
+                        self.test(root, test, why, of[test.name])
+                        found += 1
+        return found == len(of)
 
     def of_file(self, path, name, ids):
         """The tests which name a file, and those which read the folder it is in; whether there is one."""
