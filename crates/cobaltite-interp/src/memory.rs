@@ -203,6 +203,8 @@ struct Level {
     /// Its [`Node`], once it wrote something.
     node: u32,
     found: Vec<Found>,
+    /// The places which a CALL and the like passes by reference, and its item of RETURNING.
+    passed: Vec<Key>,
 }
 
 #[derive(Default)]
@@ -330,10 +332,11 @@ impl Recorder {
         while self.levels.len() <= depth {
             self.activations += 1;
             let entered = self.levels.last().map_or(NONE, |l| l.site);
-            self.levels.push(Level { activation: self.activations, program, site, execution: self.executions, by: site, report: NONE, report_run: 0, own_run: 0, entered, node: NONE, found: Vec::new() });
+            self.levels.push(Level { activation: self.activations, program, site, execution: self.executions, by: site, report: NONE, report_run: 0, own_run: 0, entered, node: NONE, found: Vec::new(), passed: Vec::new() });
         }
         let level = &mut self.levels[depth];
         level.found.clear();
+        level.passed.clear();
         // The operations of one statement come one after another.
         if level.site != site {
             (level.site, level.execution, level.node) = (site, self.executions, NONE);
@@ -368,19 +371,24 @@ impl Recorder {
     }
 
     fn named(&self, level: usize, at: &Range<usize>) -> Option<Named> {
-        let found = self.levels[level].found.iter().rev().find(|f| f.at.start <= at.start && at.end <= f.at.end)?;
+        let l = &self.levels[level];
+        let mut found = l.found.iter().rev().filter(|f| f.at.start <= at.start && at.end <= f.at.end).peekable();
+        let last = *found.peek()?;
+        // What is done below a CALL is done to what it passes, though it can name the same bytes by a subscript too.
+        let is_below = level + 1 < self.levels.len();
+        let found = found.find(|f| is_below && l.passed.contains(&f.place)).unwrap_or(last);
         Some(Named { program: found.program, item: found.item, name: found.name.clone(), area: found.area, at: at.start - found.base..at.end - found.base })
     }
 
     /// The bytes as the program of a level can name them: as the statement of this level has them, or (`true`) as
-    /// a statement below it which uses data of this program (GLOBAL).
+    /// a statement below it which uses data of this program (GLOBAL): the innermost one, as that further down can have only a parameter.
     fn named_from(&self, level: usize, at: &Range<usize>) -> Option<(Named, bool)> {
         let top = self.levels.len() - 1;
         if let Some(named) = self.named(level, at) {
             return Some((named, false));
         }
-        let is_of_this = |n: &Named| n.program == self.levels[level].program && self.levels[top].program != n.program;
-        self.named(top, at).filter(is_of_this).map(|n| (n, true))
+        let is_of_this = |below: usize, n: &Named| n.program == self.levels[level].program && self.levels[below].program != n.program;
+        (level + 1..=top).rev().find_map(|below| self.named(below, at).filter(|n| is_of_this(below, n))).map(|n| (n, true))
     }
 
     /// Of each program but the uppermost one, what it does while the bytes are used: [`Used::path`] of the statement of a level is
@@ -534,6 +542,17 @@ impl Memory {
         if let Some(r) = &self.recorder {
             let [defined, known] = lists().map(|l| l.into_iter().map(key).collect());
             r.borrow_mut().listed = Some(Listed { depth, of: variant(what), defined, known });
+        }
+    }
+
+    /// What the end of a block which calls passes.
+    #[inline]
+    pub(crate) fn passes(&self, depth: usize, end: &cobaltite_ir::End) {
+        if let (Some(r), Some(called)) = (&self.recorder, cobaltite_ir::undefined::called(end)) {
+            if let Some(level) = r.borrow_mut().levels.get_mut(depth) {
+                let by_reference = called.arguments.iter().filter(|(_, is_reference)| *is_reference).map(|(place, _)| *place);
+                level.passed = by_reference.chain(called.returning).map(key).collect();
+            }
         }
     }
 

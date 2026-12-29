@@ -367,6 +367,8 @@ fn of_condition<'a>(c: &'a Condition, out: &mut Vec<&'a Place>) {
 struct Names<'a> {
     /// The ids of the items in the graph.
     ids: Vec<Vec<String>>,
+    /// The ids of those which are the area of a CD, not a record behind one.
+    cds: Vec<Vec<String>>,
     index_names: Vec<Vec<&'a str>>,
     /// The words of the source of the program, with those around it and in it: which special registers they name. The graph has an
     /// item for no other one.
@@ -387,7 +389,7 @@ fn models_of_graphs(all: &Lowered) -> Vec<(PathBuf, Model)> {
 
 /// Writes the lines of the graph of each source.
 fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Result<Names<'a>> {
-    let mut names = Names { ids: Vec::new(), index_names: Vec::new(), words: Vec::new() };
+    let mut names = Names { ids: Vec::new(), cds: Vec::new(), index_names: Vec::new(), words: Vec::new() };
     for (source, model) in models {
         let Some(first) = model.programs.first() else { continue };
         let root = source.parent().unwrap_or(Path::new(""));
@@ -403,12 +405,14 @@ fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Resul
         let order = cobaltite_ir::activations::lowered_order(model);
         let before = names.ids.len();
         names.ids.resize_with(before + order.len(), Vec::new);
+        names.cds.resize_with(before + order.len(), Vec::new);
         names.index_names.resize_with(before + order.len(), Vec::new);
         names.words.resize_with(before + order.len(), BTreeSet::new);
         for (id, p) in model.programs.iter().enumerate() {
             let own: Vec<String> = items.by_ref().take(p.items.len()).collect();
             assert_eq!(own.len(), p.items.len(), "the graph has each item");
             if let Some(at) = order.iter().position(|&i| i == id).map(|at| before + at) {
+                names.cds[at] = (0..p.others.len()).filter_map(|o| p.communication_area(o)).map(|i| own[i].clone()).collect();
                 names.ids[at] = own;
                 names.index_names[at] = p.indexes.iter().map(|i| i.name.as_str()).collect();
                 let outermost = std::iter::successors(Some(id), |&q| model.programs[q].parent).last().unwrap_or(id);
@@ -429,7 +433,7 @@ fn is_name(word: &str) -> bool {
 /// `reports`: of each program, for a run.
 fn programs(all: &Lowered, names: &Names, reports: &[Vec<Value>]) -> Vec<Value> {
     let of = |(i, p): (usize, &Program)| {
-        json!({ "id": all.ids[i], "items": items(&p.data, &names.ids[i]), "index_names": names.index_names[i], "words": names.words[i], "reports": reports.get(i) })
+        json!({ "id": all.ids[i], "items": items(&p.data, &names.ids[i]), "cds": names.cds[i], "index_names": names.index_names[i], "words": names.words[i], "reports": reports.get(i) })
     };
     all.programs.iter().enumerate().map(of).collect()
 }

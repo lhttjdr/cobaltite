@@ -442,8 +442,7 @@ struct Shown<'a> {
     by: usize,
     of: &'a Bytes,
     writes: bool,
-    /// The statement below the CALL which is the innermost one that names the item itself: one above it can name it only to find another
-    /// item, as a subscript.
+    /// The statement below the CALL which counts for the item: see [`Compared::counts`].
     named_by: Option<usize>,
     /// Such a one names it by its own EXTERNAL description.
     is_external_below: bool,
@@ -533,7 +532,8 @@ impl Compared<'_> {
     /// For a statement which uses the area of a CD: the fields which it reads and those which it sets, as far as the bytes have them and
     /// they have a name, or a record after the CD describes the area again. The error key and the name of each destination.
     fn fields_of_cd(&self, s: &Statement, b: &Bytes) -> Option<[Vec<Field>; 2]> {
-        let id = b.item.as_deref().filter(|id| self.g.sections.get(*id).is_some_and(|x| x == "communication"))?;
+        // Not a record behind the CD, which can be as long: `SEND O FROM BREC` uses that as any item.
+        let id = b.item.as_deref().filter(|id| list(&self.run["programs"][b.program]["cds"]).iter().any(|cd| cd == id))?;
         let (program, area, from, to) = self.extents.get(id)?;
         let kind = match to - from {
             87 => "input",
@@ -596,6 +596,12 @@ impl Compared<'_> {
     /// Whether the statement passes some of the bytes itself, by reference or as its item of RETURNING.
     fn is_passed(&self, site: usize, b: &Bytes) -> bool {
         self.passes.get(&site).into_iter().flatten().any(|p| p.program == b.program && p.area == b.area && p.from < b.to && b.from < p.to)
+    }
+
+    /// The statement of a way below a CALL which has the `USES` of the item: of those which name the item itself, by the name of each, the
+    /// innermost which passes it on, or which is the last and so uses it. Another one names it only to find something, as a subscript.
+    fn counts<'p>(&self, b: &Bytes, way: impl DoubleEndedIterator<Item = (usize, bool)> + ExactSizeIterator + 'p) -> Option<usize> {
+        way.rev().enumerate().find(|&(i, (by, is_named))| is_named && (i == 0 || self.is_passed(by, b))).map(|(_, (by, _))| by)
     }
 
     /// The rules `inside`, `external`, `report`, `control` and `xctl`, for a use which the statement of the graph lacks.
@@ -774,8 +780,8 @@ pub fn compare(file: &Path) -> Outcome {
         let edge = if either { "use" } else if writes { "write" } else { "read" };
         let example = format!("{} at {at}", b.name);
         let path = steps(&u["path"]);
-        let named = path.iter().rev().find(|p| c.is_same_item(&b, p.item.as_deref(), &p.name));
-        let shown = Shown { site: site(&u["site"]), by: number(&u["by"], site(&u["site"])), of: &b, writes, named_by: named.map(|p| p.by), is_external_below: path.iter().any(|p| p.program != b.program && p.area.starts_with("External")) };
+        let named_by = |path: &[Step], b: &Bytes| c.counts(b, path.iter().map(|p| (p.by, c.is_same_item(b, p.item.as_deref(), &p.name))));
+        let shown = Shown { site: site(&u["site"]), by: number(&u["by"], site(&u["site"])), of: &b, writes, named_by: named_by(&path, &b), is_external_below: path.iter().any(|p| p.program != b.program && p.area.starts_with("External")) };
         let excuse = || c.excuse(&sites, &shown).map(|e| match e {
             Excuse::By(rule, _) | Excuse::Always(rule) => rule,
         });
@@ -843,10 +849,10 @@ pub fn compare(file: &Path) -> Outcome {
             *counts.right.entry("fields").or_default() += 1;
             continue;
         }
-        let read_below = steps(&r["reader_path"]).iter().rev().find(|p| c.is_same_item(&b, p.item.as_deref(), &p.name)).map(|p| p.by);
+        let read_below = c.counts(&b, steps(&r["reader_path"]).iter().map(|p| (p.by, c.is_same_item(&b, p.item.as_deref(), &p.name))));
         let is_it = |w: &Bytes| c.is_same_item(&b, w.item.as_deref(), &w.name);
         let path: Vec<usize> = r["writer_path"].as_array().into_iter().flatten().filter_map(|n| n.as_u64()).map(|n| n as usize).collect();
-        let written_below = path.into_iter().rev().find(|by| written_by.get(by).is_some_and(|all| all.iter().any(is_it)));
+        let written_below = c.counts(&b, path.into_iter().map(|by| (by, written_by.get(&by).is_some_and(|all| all.iter().any(is_it)))));
         let (reads, writes) = (side(reader_site, &r["by_reader"], false, read_below), side(writer_site, &r["by_writer"], true, written_below));
         let (at, from) = (&sites[reader_site].1, &sites[writer_site].1);
         if sites[reader_site].0.is_none() && reads.is_none() || sites[writer_site].0.is_none() && writes.is_none() {

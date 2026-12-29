@@ -1181,6 +1181,60 @@ fn only_the_area_of_the_cd_is_asked_for_by_its_fields() {
     r.done();
 }
 
+/// FLT-065 and 066. A record behind a CD has the bytes of its area, and is an item as any other where a statement names it.
+#[test]
+fn a_record_behind_a_cd_is_not_the_cd() {
+    let r = Record::of("cd-records", CONTROLS, "cd-records");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    // The date is no field which SEND uses of a CD for I-O, and the first bytes are none which ACCEPT sets in one for INPUT.
+    assert_eq!(r.without_edge("BREC", 24, 25), ["reaches - SEND MOVE communication BREC from 24:12 to 25:12"]);
+    let lost = r.without_edge(".IHEAD", 27, 28);
+    assert!(lost.len() == 1 && lost[0].starts_with("reaches - DISPLAY ACCEPT communication ") && lost[0].ends_with(" from 27:12 to 28:12"), "{lost:?}");
+    assert_eq!(r.without_uses(25, "/BREC"), ["read - SEND - communication BREC at 25:12"]);
+    r.done();
+}
+
+/// FLT-067 to 069. MIDR passes G, and the CALL in XR has G as its parameter and as a subscript: the CALL in MIDR counts, and that in XR
+/// passes the parameter (HRLHLHPDF40A, HRLHLHPDF804).
+#[test]
+fn a_call_with_the_item_as_a_subscript_does_not_count() {
+    let r = Record::of("passed-then-subscript", CONTROLS, "passed-then-subscript");
+    assert_eq!(r.wrong(|_| true), NOTHING);
+    for (from, to, pair) in [(7, 14, "CALL MOVE working-storage G from 7:12 to 8:12"), (14, 9, "DISPLAY CALL working-storage G from 8:12 to 9:12")] {
+        let lost = r.without_edge("/G", from, to);
+        assert!(lost.iter().any(|w| w.starts_with("reaches ") && w.ends_with(pair)), "{pair}: {lost:?}");
+    }
+    let lost = r.without_uses(25, "/L");
+    assert!(lost.contains(&"write - CALL - below:linkage L at 25:12".to_string()), "{lost:?}");
+    // The CALL itself reads the subscript by its own name.
+    let run = r.run();
+    assert!(uses_at(&run, 25, "G").iter().any(|u| u["writes"] == false && u["below"] == false));
+    // The same if the way has the CALL in XR with the name of the subscript: it does not pass G, so that in MIDR counts.
+    let (inner, g) = (r.site(25), uses_at(&run, 25, "G")[0]["of"].clone());
+    let by_subscript = |edge: bool| {
+        let lost = r.edge("/G", &r.statement(14), &r.statement(9));
+        let (inner, g) = (inner, g.clone());
+        r.wrong(move |l| {
+            let stays = edge || !lost(l);
+            if l["type"] == "run" {
+                for kind in ["uses", "reaches"] {
+                    for x in l[kind].as_array_mut().unwrap() {
+                        for path in ["path", "reader_path"] {
+                            for b in x[path].as_array_mut().into_iter().flatten().filter(|b| b["by"] == inner) {
+                                (b["program"], b["item"], b["name"], b["area"]) = (g["program"].clone(), g["item"].clone(), g["name"].clone(), g["area"].clone());
+                            }
+                        }
+                    }
+                }
+            }
+            stays
+        })
+    };
+    assert_eq!(by_subscript(true), NOTHING);
+    assert!(by_subscript(false).iter().any(|w| w.ends_with("DISPLAY CALL working-storage G from 8:12 to 9:12")));
+    r.done();
+}
+
 /// FLT-062. `use-global` counts at the file statement whose procedure is in a program around its own, and where each way is ended too.
 #[test]
 fn use_global_is_of_a_program_around() {

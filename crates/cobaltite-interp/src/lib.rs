@@ -1867,6 +1867,7 @@ impl<'a> Machine<'a> {
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
         // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
         self.check_hostfd_end(end)?;
+        self.memory.passes(self.callers.len(), end);
         self.memory.listed(self.callers.len(), end, || {
             let program = &self.programs[self.current.program];
             [undefined::end_uses(program, end), cobaltite_ir::unknown::end_places(end, program)]
