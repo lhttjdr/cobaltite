@@ -16,6 +16,7 @@ What an entry of the Data Division of a Micro Focus program makes: which storage
 | `crates/cobaltite-semantics/src/picture.rs` | A picture as its category, digits, scale and size | all |
 | `crates/cobaltite-semantics/src/storage.rs`, `layout.rs` | The bytes of a usage by the rules of the dialect; offsets, slack bytes, redefinitions | all, and `layout` and the graph |
 | `crates/cobaltite-semantics/src/constant_expressions.rs` | Values of level 78 | all |
+| `crates/cobaltite-semantics/src/number_clauses.rs` | Which entries can have BLANK WHEN ZERO, and which pictures S | all |
 | `crates/cobaltite-semantics/src/types.rs` | Which VALUE fits which item | check, and the refusals of the three ways |
 | `crates/cobaltite-ir/src/lower.rs` | An item as the kind which the operations work with; first values; what is not executed | run, compiled, Java |
 | `crates/cobaltite-java/src/data.rs` | The items as fields and views | Java |
@@ -57,51 +58,84 @@ Working-Storage gets its first values once and keeps them between calls. Local-S
 
 ## BLANK WHEN ZERO
 
-One function of semantics decides which entries can have the clause, for every dialect: `blank_when_zero_of_no_number` in `crates/cobaltite-semantics/src/build.rs`, beside `blank_when_zero_with_star`. Its issues are `Certainty::Sure` with the ID `check.data.blank-when-zero`, so `check` and `lint` tell them at the clause, and `run`, `compile` and `java` refuse the program before anything runs (`lower.rs` turns each sure issue into an error). The IR, the runtime and Java have no rule of their own.
+One file of semantics decides which entries can have the clause, and which pictures can have S, for every dialect: `crates/cobaltite-semantics/src/number_clauses.rs`, `check(p: &mut Program, tree: &Rc<Tree>)`. `check` and `lint` tell its issues at the clause or at the picture; a sure one stops `run`, `compile`, `java` and `test` before anything is computed. The IR, the runtime and Java have no rule of their own.
 
-It is called at the end of the building of a program, after `record_areas`, once all entries are there: those of the data division, of the Object-Storage Section, of a call prototype without headers and of the types in a procedure division header.
+`analyze_by` calls it for each program directly after `layout::compute`. Then all entries are there (those of the data division, of the Object-Storage Section, of a call prototype without headers, of the types in a procedure division header), and an item without PICTURE has the picture which its VALUE gives it.
 
-**First the entries which are items** (`Program::items`), each which is written (`copy_of` is none) and has a `blankWhenZeroClause` of its own as a child of its node. The first that holds is told:
+### Where the lowering stops
 
-| Order | What holds | Words (`X` is the name, or `FILLER`; ` (page)` as below) |
-| --- | --- | --- |
-| 1 | A sure issue is at this clause already (NOBWZSTAR, a clause beside `USAGE type-name`) | nothing more |
-| 2 | Class NCHAR: `Usage::Other` of `NCHAR` or `JAPANESE`, or `Usage::Display1` with the directive NCHAR | nothing here: `national.rs` refuses it with its own page (HRLHLHEDBC0O) |
-| 3 | It has items in it, those of its type and the parts of `VARYING` included | `X cannot have BLANK WHEN ZERO, as it has items in it, and the clause is only for elementary items (page)` |
-| 4 | Its picture is known and of another category than `Numeric` and `NumericEdited` | `X cannot have BLANK WHEN ZERO, as its picture X(3) is neither numeric nor numeric-edited (page)` |
-| 5 | Its USAGE is known and neither `Display` nor `National` | `X cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY (page)` |
-| 6 | Its picture is `Numeric` and `signed`: it has S | `X cannot have BLANK WHEN ZERO, as its picture S99 has the sign S: a picture with - or + instead shows the sign (page)` |
+The first values are computed in the lowering (`cleared_value`, `initial_value_of`, `describe_screens`), so a refusal which is only collected comes too late. `lower_as` of `crates/cobaltite-ir/src/lower.rs`, which `run`, `compile`, `java` and `test` all go through, ends once, for all of them:
 
-- **The USAGE of a group is known there.** `DataItem::usage` has it from the making of the entry (`own_usage`, that of GROUP-USAGE, the inherited one, in this order), through any number of groups; what the settings change is in it too: `COMP"DISPLAY"` is `Display`, so the clause is allowed, and a numeric-edited item in a COMP group of Micro Focus is `Display` (HRLHLHPDF40Q).
-- **Order 5 for a USAGE which is no variant of its own** (`Usage::Other`): known if `rules.storage.usage` has its first word, if it has its number of bytes (`given_bytes`), if it is a pointer (`is_pointer`) or a pseudotype (`sql_pseudo`). Any other one is unknown: nothing is told, and the refusal is that of the layout ("the rules of … do not tell the size of USAGE …").
-- **NATIONAL is let through** in every dialect: only IBM executes such items, and its page allows them; the others refuse the item itself. S with NATIONAL is order 6.
+- **Where:** behind the end for `NAMES_NUMBER_SIGN`, before the loop over the programs, so before the storage and the first values of any program.
+- **When:** any program of the model, a prototype or a contained one too, has a `Certainty::Sure` issue whose ID begins with `check.data.` or `check.types.`.
+- **What is told:** for every program of the model what `prototypes::errors` collects: the refused places, what is not understood, the gaps and all sure issues, each once. Refusals which only the lowering finds are told after the data description is corrected.
+- No function which computes a value gets a guard of its own.
+
+### The order
+
+**First the items** (`Program::items`) which are written (`copy_of` is none). An item whose length the layout could not tell (`check.layout.length` at its entry) is left to that message, for the picture and for the clause: `PIC SZZ9 COMP`, `PIC X(3) COMP`, a USAGE which is not known, no PICTURE. For any other the first that holds is told, and nothing after it:
+
+| Order | What holds | ID, place | Words (`X` is the name, or `FILLER`; the page follows in brackets) |
+| --- | --- | --- | --- |
+| 0 | Its own picture begins with S and is of another category than `Numeric`; with or without the clause | `check.data.picture`, at the picture | `the picture SZZ9 of X has S, which is only for a picture of 9, V and P: write - or + for the sign of an edited number, such as -ZZ9, or leave S out` |
+| 1 | `check.data.bwz-star` is at this clause already (NOBWZSTAR) | none | nothing more |
+| 2 | Class NCHAR: `Usage::Other` of `NCHAR` or `JAPANESE`, or `Usage::Display1` with the directive NCHAR | none | nothing here: `national.rs` refuses it with its own page (HRLHLHEDBC0O) |
+| 3 | It has items in it, those of its type and the parts of `VARYING` included | `check.data.blank-when-zero`, at the clause | `X cannot have BLANK WHEN ZERO, as it has items in it, and the clause is only for elementary items: write it at each number in the group` |
+| 4 | Its picture, written or given by its VALUE, is of another category than `Numeric` and `NumericEdited` | the same | `X cannot have BLANK WHEN ZERO, as its picture X(3) is neither numeric nor numeric-edited: leave the clause out, or write the picture of a number, such as ZZ9`; for a picture by VALUE `as the picture X(3), which its VALUE gives it, is neither …` |
+| 5 | Its USAGE is neither `Display` nor `National`, or it is `National` and the page does not allow that | the same | with a picture, COMP-1 or COMP-2: `X cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO`; any other USAGE, as INDEX or POINTER: `… is not DISPLAY: leave the clause out` |
+| 6 | Its picture is `Numeric` and `signed`: it has S | the same | `X cannot have BLANK WHEN ZERO, as its picture S99 has the sign S: write a picture which shows the sign, such as -99 or +99` |
+
+- **Order 0, a comma behind the picture.** `PIC S99, COMP` has a separator comma, which the parser puts into the picture string. A last `,` which another clause of the entry follows is left out before the picture is asked, for orders 0, 4 and 6. The item itself is still read with the comma, see Known limits.
+- **The USAGE of a group is known.** `DataItem::usage` has it from the making of the entry (`own_usage`, that of GROUP-USAGE, the inherited one, in this order), through any number of groups; what the settings change is in it too: `COMP"DISPLAY"` is `Display`, so the clause is allowed, and a numeric-edited item in a COMP group of Micro Focus is `Display` (HRLHLHPDF40Q).
+- **NATIONAL** is order 5 only for ILE and TANDEM. Among the dialects which run, only IBM executes such items, and its page allows them; the others refuse the item itself. S with NATIONAL is order 6.
 - **Micro Focus and S**: the page of the clause does not name S. Message 0212 (`emsynt` of Server Express 4.0 SP2) has S taken away, and the picture of a numeric-edited item, which the clause makes of a numeric one, has no S among its symbols (HRLHLHPDF40G). The message names P and V too; `9V99` is numeric, which HRLHLHPDF404 allows, so both are taken.
 - **Order 6 only for `Numeric`.** `Picture::signed` of an edited picture is also set by `+`, `-`, `CR` and `DB`, which are allowed.
-- An item without a picture and without items in it, whose USAGE is `Display`, is told by the layout ("no PICTURE").
-- **Each clause is told once.** A type, or the item of SAME AS, is told where its clause is written, also if nothing uses it; the items which get it have no clause of their own, and the copies of what is in it have `copy_of`. An item of the Linkage Section, of a contained program and of a call prototype is an item as any other. Micro Focus refuses a clause beside `USAGE type-name` already: order 1.
-- With a gap in the program (`Program::gaps`) the issues are `Unsure`, as those of `pictures_of_groups`: the lost text can be a clause or a level.
+- **ISO:1985 and S is a registered point**, `UDT072`: the standard of 1985 "did not specify whether" it was valid (ISO/IEC FCD 1989:2001, p. 829, item 34), and no other source settles it. Words: `not supported: BLANK WHEN ZERO of X, whose picture S99 has the sign S: write a picture which shows the sign, such as -99 or +99`, and the text of the registry behind it (`refusal.with`). The point has no value, so it is refused at every level.
+- **Each clause is told once.** A type, or the item of SAME AS, is told where its clause is written, also if nothing uses it; the items which get it have no clause of their own, and the copies of what is in it have `copy_of`. A clause beside `TYPE T` counts with the picture and the items of T. `check.types.refused`, which tells that no clause can be given beside a type, goes, sure or unsure, when one of the orders 3 to 6 is told as sure at the same clause, and stays when none holds. The new issue may not give way to the old one: that of ISO:1985 rests on an assumed rule, so `Program::doubt` makes it unsure afterwards, and nothing would stop the run.
+- An item of the Linkage Section, of a contained program and of a call prototype is an item as any other.
+- An IBM item with S or COMP, the clause and a numeric VALUE has two messages for two faults: the VALUE of a numeric-edited item has to be a nonnumeric literal, also when S is gone.
 
-**Then the entries of the Report and Screen Sections**, which are no items: each `blankWhenZeroClause` below the data division whose entry, the next node above with a name ending in `DescriptionEntry`, is a `reportGroupDescriptionEntry` or a `screenDescriptionEntry`. The picture is that of the entry, read by `Picture::parse` as the lowering does; orders 1, 4 and 6 count, with the same words, and the name is the `dataName` or `screenName` of the entry. A picture which cannot be read is told where it is read today. The USAGE needs no look: the grammar, or the lowering, takes only DISPLAY there.
+**Then the entries of the Report and Screen Sections**, which are no items: each `reportGroupDescriptionEntry` and `screenDescriptionEntry` below the data division of the program. The name is its `dataName` or `screenName`. The picture is read by `Picture::parse` as the lowering does; one which cannot be read is told where it is read today. An entry is a group if the next entry of the same section has a higher level number. The first that holds:
 
-The page is that of the dialect, from `Rules::page_of_blank_when_zero(is_for_sign)` beside `page_of_one_value`:
-
-| Dialect | Orders 3 to 5 | Order 6 |
+| Order | What holds | Told |
 | --- | --- | --- |
-| Micro Focus | `HRLHLHPDF404, HRLHLHPDF40Q` | `HRLHLHPDF404; message 0212` |
-| IBM | `SC27-8713-03, p. 195` | the same |
-| GnuCOBOL | `cobc 3.2, measured` | the same |
-| `ISO:1985` | `X3.23-1985, VI-22` | `ISO/IEC FCD 1989:2001, 13.16.8.2; X3.23-1985 does not tell what S gives` |
-| ISO, later ones | `ISO/IEC FCD 1989:2001, 13.16.8.2` | the same |
-| RM/COBOL | `RM/COBOL Language Reference 12, p. 117` | the same, and `; not yet: the compile option S, with which the sign is a trailing +` |
-| ACUCOBOL-GT | `BKRFRFDATAS048` | the same |
-| Fujitsu | `B1WD-3304-05, p. 155` | the same |
-| Hitachi, and without a dialect | none: the words without the brackets | the same |
+| 0 | As above | as above |
+| 1 | As above | nothing more |
+| 3 | It is a group; not in the Screen Section of Micro Focus | as above |
+| 3 | It is a group in the Screen Section of Micro Focus, where the clause counts for the items in it which can have it (HRLHLHPDF501) | `not yet: BLANK WHEN ZERO of the screen group X, which counts for the items in it: write it at each number in the group (HRLHLHPDF501)` |
+| 4, 6 | As above | as above |
+| 7 | A screen entry without PICTURE, with FROM or USING | `not supported: BLANK WHEN ZERO of X, which has no PICTURE: write the picture of the number, such as PIC ZZ9` |
+
+- The USAGE needs no look: the grammar, or the lowering, takes only DISPLAY there.
+- Order 7 is not told for Micro Focus, which refuses such an entry without the clause too ("an item of the screen with FROM, TO or USING needs a PICTURE"). A report entry with SOURCE or SUM and no PICTURE is refused in every dialect ("needs a PICTURE").
+- **An entry without a picture and without a number runs**: a literal of VALUE, BELL, a line without items. There is no zero to blank, so the result is the same by every reading, and cobc 3.2 takes them. That is why the picture by VALUE of order 4 counts only for items.
+- The sign of a Micro Focus screen item without SEPARATE is told once: the lowering, which refuses that sign too, is not reached.
+
+### Pages and certainty
+
+The page comes from `Rules::page_of_blank_when_zero(which)` beside `page_of_one_value`, `which` being `Clause`, `Sign` or `EditedSign`. With a page the issue is `Sure`; without one it is `Unsure`, and the words have no brackets. With a gap in the program (`Program::gaps`) all are `Unsure`, as those of `pictures_of_groups`: the lost text can be a clause or a level. The words "not yet" and "not supported" of a refusal without a rule (orders 3 of Micro Focus screens and 7) are `Sure`.
+
+| Dialect | Orders 3 to 5: `Clause` | Order 6: `Sign` | Order 0: `EditedSign` |
+| --- | --- | --- | --- |
+| Micro Focus | `HRLHLHPDF404, HRLHLHPDF40Q` | `HRLHLHPDF404; message 0212` | `HRLHLHPDF40G` |
+| IBM | `SC27-8713-03, p. 195` | the same | `SC27-8713-03, p. 218` |
+| GnuCOBOL | `cobc 3.2, measured` | the same | the same |
+| `ISO:1985` | `X3.23-1985, VI-22` | the point `UDT072` | `X3.23-1985, VI-30` |
+| ISO, later ones | `ISO/IEC FCD 1989:2001, 13.16.8.2` | the same | `ISO/IEC FCD 1989:2001, 13.16.38` |
+| RM/COBOL | `RM/COBOL Language Reference 12, p. 117` | the same, and `; not yet: the compile option S, with which the sign is a trailing +` | `RM/COBOL Language Reference 12, p. 125` |
+| ILE | `SC09-2539-11, p. 164`; NATIONAL is told too | the same | `SC09-2539-11, p. 188` |
+| ACUCOBOL-GT | `BKRFRFDATAS048` | the same | `BKRFRFDATAS041` |
+| Fujitsu | `B1WD-3304-05, p. 155` | the same | `B1WD-3304-05, p. 167` |
+| TANDEM | `HPE NonStop COBOL Manual, p. 229`; NATIONAL is told too | none, unsure: the page does not name S | `HPE NonStop COBOL Manual, p. 206` |
+| Hitachi, and without a dialect | none, unsure: the book with the rule is not in `reference/` | none, unsure | none, unsure |
 
 ## Refusals
 
 | What | Where |
 | --- | --- |
-| BLANK WHEN ZERO of a group, of a picture which is no number or has S, and of a USAGE which is not DISPLAY, in every dialect | `crates/cobaltite-semantics/src/build.rs`: [the rule](#blank-when-zero), `check.data.blank-when-zero` |
+| BLANK WHEN ZERO of a group, of a picture which is no number or has S, and of a USAGE which is not DISPLAY, in items, reports and screens, in every dialect; of a screen group of Micro Focus and of a screen item without PICTURE: not yet | `crates/cobaltite-semantics/src/number_clauses.rs`: [the rule](#blank-when-zero), `check.data.blank-when-zero`; `UDT072` for S with ISO:1985 |
+| S in a picture with other symbols than 9, V and P | the same file, order 0, `check.data.picture` |
+| Any sure issue of a data description or of a type | `lower_as` of `crates/cobaltite-ir/src/lower.rs`: the lowering ends [before a first value is computed](#where-the-lowering-stops) |
 | USAGE NATIONAL and literals `N""` and `NX""` with Micro Focus | `crates/cobaltite-ir/src/national.rs`: the manuals do not tell how the items are shown and compared |
 | START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it in the same record, or in one which it redefines, does not depend on that and has a value |
 | A group with a table DEPENDING ON within another table, as a whole, with NOODOSLIDE | where a statement uses the group: it needs ODOSLIDE (GUID-C0AA0079) |
@@ -112,7 +146,8 @@ The page is that of the dialect, from `Rules::page_of_blank_when_zero(is_for_sig
 - Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - Not yet: the compile option S of RM/COBOL, with which S beside BLANK WHEN ZERO is a trailing `+` (RM/COBOL Language Reference 12, p. 117). It is refused.
-- BLANK WHEN ZERO of an entry of the Report or Screen Section without a PICTURE does nothing. For a group of the Screen Section of Micro Focus it should count for the items in it (HRLHLHPDF501).
+- Not yet: BLANK WHEN ZERO of a group of the Screen Section of Micro Focus, which counts for the items in it (HRLHLHPDF501), and of a screen item with FROM or USING and without a PICTURE. They are refused.
+- A comma behind a picture, as in `PIC S99, COMP`, is a separator (HRLHLHCLANU904), but is read as a symbol of the picture: the item becomes numeric-edited and one byte longer, or is refused.
 - An older level of the dialect takes what later editions added to level 78, to USAGE and with CONSTANT; the rows with `MF:VC-2.1` say which.
 - The rows of state `defect` in the table: valid entries which are refused, and entries which the pages forbid and which are executed.
 - PROPERTY, CUSTOM-ATTRIBUTE, VOLATILE, the class forms of USAGE and the entries of classes are on the list of open forms.
