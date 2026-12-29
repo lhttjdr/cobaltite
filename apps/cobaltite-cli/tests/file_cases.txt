@@ -21991,3 +21991,54 @@ goback.
 --- out
 a
 --- told reading F (f.dat) failed with the status 47
+=== FILES-1038 start-size-parameter: START WITH SIZE of a parameter which the first program was not given (HRLHLHPDFC05 HRLHLHPDF620S001)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 d pic x(4).
+linkage section.
+01 n pic 9.
+procedure division using n.
+open output f move "aa1111" to r write r move "ba3333" to r write r close f open input f
+display "before"
+move "bz" to k start f key = k with size n
+display "after"
+goback.
+--- out
+before
+--- told N is used, but the program was called without it
+=== FILES-1039 delete-file-status-parameter: DELETE FILE whose FILE STATUS is a parameter which the first program was not given (HRLHLHPDF80C HRLHLHPDF620S001)
+--- status stops dialect MF run yes compiled yes java yes
+--- in f.dat aaaa
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization sequential file status is n.
+data division.
+file section.
+fd f.
+01 r.
+03 d pic x(4).
+linkage section.
+01 n pic xx.
+procedure division using n.
+display "before"
+delete file f
+display "after"
+goback.
+--- out
+before
+--- told N is used, but the program was called without it

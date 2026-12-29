@@ -19555,3 +19555,152 @@ end program T.
 null
 WXYZ
 WXYZ
+=== calls-1380 MOVE with a subscript of a parameter whose storage got another address, MF (HRLHLHPDFC03 HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "99999".
+01 y pic x value "y".
+procedure division.
+call "S" using x y display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(5) value "13542".
+01 i pic 9 value 2.
+01 g.
+ 05 g1 pic x.
+linkage section.
+01 a pic x(5).
+01 b redefines a.
+ 05 bc pic 9 occurs 5.
+01 c pic x.
+procedure division using b c.
+set address of a to address of w move bc(i) to i g display i g goback.
+end program S.
+--- out
+33
+99999
+=== calls-1381 The first program without its parameter: the address of the item which it redefines is null, MF (HRLHLHPDF40K HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 q pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+procedure division using b.
+set q to address of a if q = null display "null" end-if display b goback.
+end program M.
+--- out
+null
+--- told
+B is used, but it has no address
+=== calls-1382 A part of a parameter whose storage got the address of the end of a record (HRLHLHPDFC03 HRLHLHEXAM04)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "x".
+01 n pic 99 value 5.
+procedure division.
+call "S" using x n goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w.
+ 05 w1 pic xxx value "abc".
+ 05 w2 pic x(5) value "vwxyz".
+linkage section.
+01 a pic x.
+01 b redefines a pic x.
+01 n pic 99.
+procedure division using b n.
+set address of a to address of w2 display b(1:n) move 6 to n display b(1:n) goback.
+end program S.
+--- out
+vwxyz
+--- told
+B goes up to byte 6, but there are only 5 bytes from the address of its record on
+=== calls-1383 ADD to a packed parameter whose storage got another address, the half byte zero and not, IBM (Enterprise COBOL 6.4 Language Reference, p. 264)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "xyz".
+01 y pic x value "y".
+procedure division.
+call "S" using x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w1 pic x(3) value x"02345F".
+01 w2 pic x(3) value x"12345F".
+linkage section.
+01 a pic x(3).
+01 b redefines a pic 9(4) comp-3.
+01 c pic x.
+procedure division using b c.
+set address of a to address of w1 add 1 to b display b set address of a to address of w2 add 1 to b display b goback.
+end program S.
+--- out
+2346
+--- told
+(UAR027 
+=== calls-1384 RETURN-CODE 263 of a program called through ENTRY with USING, then STOP RUN of the caller (HRLHLHPDFC06 HRLHLHPDF902 POSIX exit() Microsoft ExitProcess())
+--- status 7 windows 263 dialect MF compiled yes java no
+--- not yet not supported in Java yet: ENTRY E with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "x".
+procedure division.
+call "S" call "E" using x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic x.
+procedure division.
+goback.
+entry "E" using x.
+move 263 to return-code goback.
+end program S.
+--- out
+
+=== calls-1385 The same without USING (HRLHLHPDFC06 HRLHLHPDF902 POSIX exit() Microsoft ExitProcess())
+--- status 7 windows 263 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "x".
+procedure division.
+call "S" call "E" stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic x.
+procedure division.
+goback.
+entry "E".
+move 263 to return-code goback.
+end program S.
+--- out
+

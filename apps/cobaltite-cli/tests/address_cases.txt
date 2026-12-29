@@ -3997,3 +3997,50 @@ end program T.
 null
 WXYZ
 WXYZ
+=== calls-1380-ibm MOVE with a subscript of a parameter whose storage got another address, IBM (Enterprise COBOL 6.4 Language Reference, pp. 264 401)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "99999".
+01 y pic x value "y".
+procedure division.
+call "S" using x y display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(5) value "13542".
+01 i pic 9 value 2.
+01 g.
+ 05 g1 pic x.
+linkage section.
+01 a pic x(5).
+01 b redefines a.
+ 05 bc pic 9 occurs 5.
+01 c pic x.
+procedure division using b c.
+set address of a to address of w move bc(i) to i g display i g goback.
+end program S.
+--- out
+33
+99999
+=== calls-1381-ibm The first program without its parameter: the address of the item which it redefines is null, IBM (Enterprise COBOL 6.4 Language Reference, pp. 261 264)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 q pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+procedure division using b.
+set q to address of a if q = null display "null" end-if display b goback.
+end program M.
+--- out
+null
+--- told
+B is used, but it has no address

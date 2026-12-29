@@ -10222,3 +10222,227 @@ move 0 to return-code stop run.
 start
 --- told
 E goes up to byte 3, but there are only 2 bytes
+=== mlm-166 ADDRESS OF an item which the parameter redefines gets new memory (HRCLRHCALL1B HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+display x "."
+move 0 to return-code stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+call "CBL_ALLOC_MEM" using address of a by value 4 0
+move "new" to a
+display b "."
+exit program.
+end program S.
+--- out
+new .
+abcd.
+=== mlm-166-before the parameter is shown before anything is moved there (HRCLRHCALL1B HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+display x "."
+move 0 to return-code stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+display "in"
+call "CBL_ALLOC_MEM" using address of a by value 4 0
+display b
+exit program.
+end program S.
+--- out
+in
+--- told
+(UCA072 
+=== mlm-167 ADDRESS OF a parameter which another one redefines (HRCLRHCALL1B HRLHLHPDFC03)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x x y
+display x "."
+move 0 to return-code stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c pic x(4).
+procedure division using a b c.
+display "in"
+call "CBL_ALLOC_MEM" using address of a by value 4 0
+display b "."
+exit program.
+end program S.
+--- out
+--- told
+not supported yet: BY REFERENCE ADDRESS OF A, as A and B are parameters with one storage: the called program sets one address, and each of them has its own
+--- java
+not supported yet: BY REFERENCE ADDRESS OF A, as A and B are parameters with one storage: the called program sets one address, and each of them has its own
+=== mlm-167-accepted ADDRESS OF a parameter which another one redefines (HRCLRHCALL1B HRLHLHPDFC03)
+--- status stops dialect MF compiled no java refused accept UCA078
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x x y
+display x "."
+move 0 to return-code stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c pic x(4).
+procedure division using a b c.
+display "in"
+call "CBL_ALLOC_MEM" using address of a by value 4 0
+display b "."
+exit program.
+end program S.
+--- out
+--- told
+not supported yet: BY REFERENCE ADDRESS OF A, as A and B are parameters with one storage: the called program sets one address, and each of them has its own
+--- java
+not supported yet: BY REFERENCE ADDRESS OF A, as A and B are parameters with one storage: the called program sets one address, and each of them has its own
+=== mlm-168 a packed number of which one byte is filled, in a loop (HRCLRHCALL1B)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 i pic 9.
+linkage section.
+01 t.
+ 05 cp pic 9(4) comp-3 occurs 2.
+01 t2 redefines t pic x(6).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 6 0
+set address of t to p
+move x"02345F" to t2(1:3)
+move x"12" to t2(4:1)
+perform varying i from 1 by 1 until i > 2
+add 1 to cp(i)
+display cp(i)
+end-perform
+move 0 to return-code stop run.
+end program M.
+--- out
+2346
+--- told
+(UCA072 
+=== mlm-168-half the same, all filled, with a digit in the half byte (HRCLRHCALL1B HRLHLHCLANU942)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 i pic 9.
+linkage section.
+01 t.
+ 05 cp pic 9(4) comp-3 occurs 2.
+01 t2 redefines t pic x(6).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 6 0
+set address of t to p
+move x"02345F" to t2(1:3)
+move x"12345F" to t2(4:3)
+perform varying i from 1 by 1 until i > 2
+add 1 to cp(i)
+display cp(i)
+end-perform
+move 0 to return-code stop run.
+end program M.
+--- out
+2346
+--- told
+(UAR020 
+=== phv-412 FOR with a parameter which the first program was not given, not reached (7-12 HRLHLHPDF620S001)
+--- status 0 dialect MF compiled yes java yes format FIXED sql oracle preprocess yes
+       identification division.
+       program-id. M.
+       data division.
+       working-storage section.
+       01 k pic 9 value 0.
+       01 tk pic s9(4) comp occurs 3 value 1.
+       exec sql include sqlca end-exec.
+       linkage section.
+       01 n pic s9(4) comp.
+       procedure division using n.
+       display "start"
+       if k = 1
+       exec sql for :n insert into t values (:tk) end-exec
+       end-if
+       display "end"
+       stop run.
+--- input
+format = 1
+other-sql = { sqlcode = 0, row-count = 0 }
+--- out
+start
+end
+=== phv-412-reached the same reached: nothing is sent (7-12 HRLHLHPDF620S001)
+--- status stops dialect MF compiled yes java yes format FIXED sql oracle preprocess yes
+       identification division.
+       program-id. M.
+       data division.
+       working-storage section.
+       01 k pic 9 value 1.
+       01 tk pic s9(4) comp occurs 3 value 1.
+       exec sql include sqlca end-exec.
+       linkage section.
+       01 n pic s9(4) comp.
+       procedure division using n.
+       display "start"
+       if k = 1
+       exec sql for :n insert into t values (:tk) end-exec
+       end-if
+       display "end"
+       stop run.
+--- input
+format = 1
+other-sql = { sqlcode = 0, row-count = 0 }
+--- out
+start
+--- told
+N is used, but the program was called without it

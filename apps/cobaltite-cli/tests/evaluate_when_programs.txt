@@ -3310,3 +3310,225 @@ a
 ab
 abc
 abcd
+=== WHN-300 MF
+--- java not supported yet: the user function F in Java
+function-id. F.
+data division.
+linkage section.
+01 p pic 9.
+01 r pic 99.
+procedure division using p returning r.
+display "in"
+move 7 to r.
+end function F.
+identification division.
+program-id. M.
+environment division.
+configuration section.
+repository.
+function F.
+data division.
+working-storage section.
+01 x pic 9 value 1.
+01 a pic 9 value 0.
+01 e pic z9.
+procedure division.
+move F(x) to a e
+display a "." e "."
+stop run.
+end program M.
+--- out
+in
+7. 7.
+=== WHN-302a MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(4).
+01 m1 pic 9 value 0.
+procedure division.
+call "S" using b1 m1 r
+display rec "." m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 d.
+   02 filler pic x(4).
+procedure division using l m d.
+display "before"
+move l(1:4) to m d
+goback.
+end program S.
+--- told
+a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE
+--- out
+before
+=== WHN-302b MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(4).
+01 m1 pic 9 value 0.
+procedure division.
+call "S" using b1 m1 r
+display rec "." m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 d.
+   02 filler pic x(4).
+procedure division using l m d.
+display "before"
+move l(1:4) to m d
+goback.
+end program S.
+--- out
+before
+2222267890.4
+=== WHN-307a IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec pic x(6) value "1234zz".
+01 m1 pic 9(4) value 0.
+procedure division.
+call "S" using rec m1
+display rec "." m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 b redefines a.
+   02 filler pic x.
+   02 b1.
+      03 filler pic x(5).
+01 m pic 9(4).
+procedure division using a m.
+display "before"
+move a to m b1
+goback.
+end program S.
+--- told
+(URR061 
+--- out
+before
+=== WHN-307b IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec pic x(6) value "1234zz".
+01 m1 pic 9(4) value 0.
+procedure division.
+call "S" using rec m1
+display rec "." m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 b redefines a.
+   02 filler pic x.
+   02 b1.
+      03 filler pic x(3).
+01 m pic 9(4).
+procedure division using a m.
+display "before"
+move a to m b1
+goback.
+end program S.
+--- out
+before
+1111zz.1234
+=== WHN-307c MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec pic x(6) value "1234zz".
+01 m1 pic 9(4) value 0.
+procedure division.
+call "S" using rec m1
+display rec "." m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 b redefines a.
+   02 filler pic x.
+   02 b1.
+      03 filler pic x(5).
+01 m pic 9(4).
+procedure division using a m.
+display "before"
+move a to m b1
+goback.
+end program S.
+--- told
+a MOVE from A to an item which starts within it, without BYTE-MODE-MOVE
+--- out
+before
+=== WHN-307d ISO:1985 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec pic x(6) value "1234zz".
+01 m1 pic 9(4) value 0.
+procedure division.
+call "S" using rec m1
+display rec "." m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 b redefines a.
+   02 filler pic x.
+   02 b1.
+      03 filler pic x(5).
+01 m pic 9(4).
+procedure division using a m.
+display "before"
+move a to m b1
+goback.
+end program S.
+--- out
+before
+11234 .1234
