@@ -158,8 +158,9 @@ It is **a constant** by the first that holds:
 | --- | --- |
 | The sender is a constant by A1, A2 or B1, and a receiver is neither a constant by A1 or B1 nor of a group type with CONSTANT. The first such receiver is named | `the address of K cannot be given to L, as K is described with CONSTANT and could be changed through L (COBCH1966): move K to another item and take the address of that`; by B1 `… to L, as its type T is described with CONSTANT and it could be changed through L (COBCH1966): …` |
 | A receiver is a constant by A1 or B1, whatever is behind TO | the point `UDT073` |
+| A command of EXEC CICS gives ADDRESS OF the item another address, as `GETMAIN SET(ADDRESS OF L)` or `ADDRESS CWA(ADDRESS OF L)`: `Use::new_address` is `Some`, with either value, and the item is a constant by A1 or B1. It has no `setStatement` in its path | the point `UDT073`, with the same words (DAT-629) |
 
-- **`UDT073`**: whether ADDRESS OF a CONSTANT record of the Linkage Section can be a receiver. The bytes of the record stay as they are, and the page forbids "an operand that the statement could modify" without telling whether this is one. Place: `not supported: the address of L is set, and L is described with CONSTANT (bfc1742953038379): leave CONSTANT out of L`.
+- **`UDT073`**: whether ADDRESS OF a CONSTANT record of the Linkage Section can be a receiver, in SET or in a command of EXEC CICS. The bytes of the record stay as they are, and the page forbids "an operand that the statement could modify" without telling whether this is one. Place: `not supported: the address of L is set, and L is described with CONSTANT (bfc1742953038379): leave CONSTANT out of L`.
 - Where each receiver is a constant too, COBCH1966 is not told: nothing could be changed "indirectly" (`iqj1742953274468`). `UDT073` is asked there as well (DAT-573, DAT-611).
 - A receiver or sender of a group type (C) is not asked here: `UDT075` is asked where the item is changed.
 - `SET pointer TO ADDRESS OF K` has no `addressOf` in second place and runs. So does `SET ADDRESS OF L TO ADDRESS OF V` for a group with a constant by type in it (DAT-609): COBCH1966 names the address of the constant itself.
@@ -171,7 +172,7 @@ It is **a constant** by the first that holds:
 | Place | Decision, and why |
 | --- | --- |
 | RETURNING or GIVING of CALL and INVOKE: `u.implicit` is false and `uses::access(&u.node)` is `Write` with the name resolved to one item | refused: the item gets the value |
-| `PROCEDURE DIVISION … RETURNING K`: `u.step` is none and the `dataName` is in the `returning` of the `header` | refused: K stands for what the program gives back, and no statement could give K that value (DAT-625). One of Working-Storage is refused already, `P is not in the LINKAGE SECTION` |
+| `PROCEDURE DIVISION … RETURNING K` with K of the Linkage Section | runs: no page tells that the header gives K a value (DAT-625). One of Working-Storage is refused already, `P is not in the LINKAGE SECTION` |
 | `PROCEDURE DIVISION USING K` with K of the Working-Storage Section: `u.step` is none, the `dataName` is in the `using` of the `header`, `section` is `WorkingStorage` | refused: the contents of the argument are "moved to data-name-1 prior to executing the first statement" (`rxe1765796229471`), DAT-628 |
 | The same with K of the Linkage Section | runs: K is a description of the argument (DAT-577) |
 | CALL USING, BY REFERENCE or without a word | runs: valid by `bfc1742953038379` |
@@ -185,7 +186,7 @@ It is **a constant** by the first that holds:
 | ALLOCATE K; ACCEPT … FROM WINDOW; SET without TO, UP or DOWN | runs |
 | ADDRESS OF K outside of SET ADDRESS OF | runs |
 | EXEC SQL: an argument of a procedure or of CALL without a direction, or with IN OUT; a cursor variable; a LOB which is IN OUT; USING of a prepared statement which can give a value; FREE; a descriptor, and REF in it; WHENEVER … DO CALL; a block of PL/SQL whose structure is not known | runs: only the database, or a later statement, knows |
-| EXEC CICS: COMMAREA and other options for which `cics_access` has `Any`; `ADDRESS OF K`, also in SET | runs: only the program or command which gets them knows |
+| EXEC CICS: COMMAREA and other options for which `cics_access` has `Any`; `ADDRESS OF K` where it is only named, so that `Use::new_address` is none | runs: only the program or command which gets them knows |
 | EXEC DLI: an option without a rule | runs |
 
 - **In a block of PL/SQL** the target of `:=` and of INTO, and an argument or bind with OUT, are `Write` in `embedded::block_access` already. So the first rule refuses them, and no place in this table is needed (DAT-627).
@@ -279,10 +280,9 @@ Each ran without a word and is refused now. For the three points `--unspecified 
 | --- | --- | --- | --- |
 | A statement which gives a CONSTANT item a value, or CALL … RETURNING it | The item was changed | Leave CONSTANT out, or change a copy | DAT-560, DAT-569, DAT-618 |
 | A statement which changes an item whose elementary TYPEDEF has CONSTANT, a group with such an item in it, or a redefinition of it | The item was changed | Leave CONSTANT out of the type, or change the items beside it | DAT-606, DAT-607 |
-| `PROCEDURE DIVISION RETURNING` a CONSTANT item | The caller got what was in it | Return another item, and move the constant to it | DAT-626 |
 | `PROCEDURE DIVISION USING` a CONSTANT item of the Working-Storage Section | The item got the value of the argument | Describe the parameter in the Linkage Section | DAT-577 |
 | A change of an item whose group TYPEDEF has CONSTANT (`UDT075`) | The item was changed | Leave CONSTANT out of the type, or set the point | DAT-617, DAT-616 |
-| `SET ADDRESS OF` a CONSTANT item (`UDT073`) | The item got the address | Leave CONSTANT out of the item, or set the point | DAT-613, DAT-611, DAT-612 |
+| `SET ADDRESS OF` a CONSTANT item, or EXEC CICS with `SET(ADDRESS OF …)` or another option which sets its address (`UDT073`) | The item got the address | Leave CONSTANT out of the item, or set the point | DAT-613, DAT-611, DAT-612 |
 | REDEFINES at level 01 or 77 of the Linkage Section with another record between (`UDT074`) | The redefinition lay on its object | Put it right behind the object, or set the point | DAT-615, DAT-614 |
 | SET ADDRESS OF an item TO ADDRESS OF a CONSTANT | The item had the storage of the constant | Take the address of a copy | DAT-572, DAT-606 |
 | CONSTANT where the page does not allow it | An item as without the clause | Leave the clause out, or give the VALUE | DAT-498, DAT-500, DAT-504, DAT-603, DAT-619 to 621 |
@@ -313,7 +313,7 @@ Programs of the tests which have such forms by accident and are put right with t
 | What | Where |
 | --- | --- |
 | CONSTANT, REDEFINES and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
-| `SET ADDRESS OF` a CONSTANT item; REDEFINES at level 01 or 77 of the Linkage Section with a record between; a change of an item whose group type has CONSTANT | `forbidden.rs`, the points `UDT073`, `UDT074` and `UDT075` |
+| `SET ADDRESS OF` a CONSTANT item, and EXEC CICS which sets its address; REDEFINES at level 01 or 77 of the Linkage Section with a record between; a change of an item whose group type has CONSTANT | `forbidden.rs`, the points `UDT073`, `UDT074` and `UDT075` |
 | USAGE NATIONAL and literals `N""` and `NX""` with Micro Focus | `crates/cobaltite-ir/src/national.rs`: the manuals do not tell how the items are shown and compared |
 | START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it in the same record, or in one which it redefines, does not depend on that and has a value |
 | A group with a table DEPENDING ON within another table, as a whole, with NOODOSLIDE | where a statement uses the group: it needs ODOSLIDE (GUID-C0AA0079) |
@@ -323,6 +323,7 @@ Programs of the tests which have such forms by accident and are put right with t
 
 - Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
 - A CONSTANT which is changed through a pointer (`SET P TO ADDRESS OF K`, DAT-576), or in one of [the places which run](#places-where-uses-does-not-tell-what-happens), is changed without a word: no page names the pointer, and the other places do not tell whether the item is changed.
+- `PROCEDURE DIVISION RETURNING K` with a CONSTANT K of the Linkage Section runs: no page tells that the header gives K a value, and no statement can.
 - A CONSTANT by its type which is changed through a part, `V(1:n)`, through an element of a table around it, or through the address of a group with it, is changed without a word.
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - An older level of the dialect takes what later editions added to level 78, to USAGE and with CONSTANT; the rows with `MF:VC-2.1` say which.

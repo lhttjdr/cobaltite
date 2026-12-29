@@ -2294,8 +2294,8 @@ END PROGRAM M.
 --- out
 --- told
 K is used before it has been described (HRLHLHCLANU014F005): write its value here, or put its level 78 entry in a WORKING-STORAGE SECTION before the FILE SECTION
-=== DAT-625 PROCEDURE DIVISION RETURNING a CONSTANT is refused (bfc1742953038379 (VC 12.0 en); rxe1765796229471 (VC 12.0 en))
---- status stops run wrong compiled not-run java wrong check wrong graph n/a
+=== DAT-625 PROCEDURE DIVISION RETURNING a CONSTANT of the Linkage Section (ours: no page tells that the header gives the item a value; bfc1742953038379 (VC 12.0 en); rxe1765796229471 (VC 12.0 en))
+--- status 0 run yes compiled not-run java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -2316,9 +2316,8 @@ CONTINUE
 GOBACK.
 END PROGRAM S.
 --- out
---- told
-P cannot be given a value, as it is described with CONSTANT
-=== DAT-626 PROCEDURE DIVISION RETURNING another item, which gets the value of the CONSTANT (ours: the remedy of DAT-625)
+RAN
+=== DAT-626 PROCEDURE DIVISION RETURNING an item which gets the value of a CONSTANT (bfc1742953038379 (VC 12.0 en); rxe1765796229471 (VC 12.0 en))
 --- status 0 run yes compiled not-run java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2383,3 +2382,20 @@ END PROGRAM S.
 --- out
 --- told
 P cannot be given a value, as it is described with CONSTANT
+=== DAT-629 EXEC CICS GETMAIN SET(ADDRESS OF a CONSTANT) is refused at the default (ours: UDT073, no page tells whether ADDRESS OF a CONSTANT can be a receiver; bfc1742953038379 (VC 12.0 en))
+--- status stops run no compiled not-run java no check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC S9(8) COMP VALUE 3.
+LINKAGE SECTION.
+01 L CONSTANT PIC X(3).
+PROCEDURE DIVISION.
+EXEC CICS GETMAIN SET(ADDRESS OF L) FLENGTH(N) END-EXEC
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of L is set, and L is described with CONSTANT
