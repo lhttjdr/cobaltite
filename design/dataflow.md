@@ -147,9 +147,9 @@ The fields of a CD are items already. Their uses are `implicit`, and those of a 
 - The page names these three as examples ("such as"). For ROLLBACK, OPEN and CLOSE it settles nothing: they are taken as statements which may save it, so that no edge is missing, and tell `oraca-text` (DFL-708).
 - A descriptor of ANSI dynamic SQL is no item and has no vertex. SET DESCRIPTOR reads the items and copies their values, GET DESCRIPTOR sets items. With REF it has the address: the statements which use the descriptor use the items then, where its name is a literal; else `address` is told.
 - That a value goes from SET DESCRIPTOR to EXECUTE, and from FETCH to GET DESCRIPTOR, is not shown.
-- The SQLDA of Method 4 is a group of the program: DESCRIBE is `u`, OPEN and FETCH read it. The buffers are behind its addresses: `address`. That of Db2 and OpenESQL: [below](#what-a-statement-does-with-a-place-that-has-a-value-before-dfl-836-to-887).
+- The SQLDA of Method 4 is a group of the program: DESCRIBE is `u`, OPEN and FETCH read it. The buffers are behind its addresses: `address`. That of Db2 and OpenESQL: [below](#what-a-statement-does-with-a-place-that-has-a-value-before-dfl-836-to-892).
 
-### What a statement does with a place that has a value before (DFL-836 to 887)
+### What a statement does with a place that has a value before (DFL-836 to 892)
 
 Four kinds of statements read an item which they also change, or can. `check`, `lint`, the graph and `cobaltite uses` ask one place for each.
 

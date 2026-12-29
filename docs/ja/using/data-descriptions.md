@@ -4,7 +4,7 @@
 
 Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 78 の定数のために拒否され、古い版の Cobaltite では動いたとき、何を直し、何を設定するか。
 
-関連：[規則とそのページ](../dialects/compatibility/README.md) · [どのマニュアルでも決まらない点](../unspecified-behaviour.md#登録済みの点) · [数が 2 つある VALUE](value.md) · [文書の目次](../README.md#文書の目次)
+関連：[規則とそのページ](../dialects/compatibility/README.md#micro-focus-の-perform略記した条件set-to-true) · [どのマニュアルでも決まらない点](../unspecified-behaviour.md#登録済みの点) · [数が 2 つある VALUE](value.md) · [文書の目次](../README.md#文書の目次)
 
 **これらの書き方は、Micro Focus のマニュアルがどの版でも禁じています。** `run`、`compile`、`java` はプログラムを拒否し、何も実行しません。`check` と `lint` も同じことを報告します。ほかの方言は以前のままです。
 

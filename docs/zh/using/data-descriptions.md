@@ -4,7 +4,7 @@
 
 Micro Focus 程序因为 `CONSTANT`、`REDEFINES` 或级别 78 的常量被拒绝，而用旧版 Cobaltite 能运行时，应该修改或设置什么。
 
-相关：[规则及其页面](../dialects/compatibility/README.md) · [没有手册能决定的点](../unspecified-behaviour.md#已登记的点) · [有两个数的 VALUE](value.md) · [文档目录](../README.md#文档目录)
+相关：[规则及其页面](../dialects/compatibility/README.md#micro-focus-的-perform缩写条件和-set-to-true) · [没有手册能决定的点](../unspecified-behaviour.md#已登记的点) · [有两个数的 VALUE](value.md) · [文档目录](../README.md#文档目录)
 
 **Micro Focus 的手册在所有版本中都禁止这些写法。** `run`、`compile` 和 `java` 拒绝程序，不执行任何东西；`check` 和 `lint` 报告同样的内容。其他方言不变。
 

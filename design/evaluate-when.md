@@ -414,13 +414,13 @@ No program is newly refused before the run. `Changed-results:` lines go into the
 | USE FOR DEBUGGING, with `--debugging`, for an item whose subscript the INITIALIZE changes, by a later item or in its own group too (MF, ISO 1985) | the section got the occurrence of the new subscript | that of the reference | 263, 265, 266 |
 | Java: REPLACING by a literal of an item in a table | javac refused the class, or the translation was refused | as `run` | 206, 244 to 246 |
 
-**The guide.** With the code, in en, zh and ja:
+**The guide**, in en, zh and ja:
 
-- `docs/using/move-subscripts.md` gets a part "`INITIALIZE`" with the rule, a line for each group of the table above, the program below, and what to write. The test of the guide runs the program and the ways out (WHN-249, 258).
-- `docs/using/other-results.md` gets one line for the subscripts and one for Java.
+- `docs/using/move-subscripts.md` has a part "`INITIALIZE`" with the rule, a line for each group of the table above, the program below, and what to write. The test of the guide runs the program and the ways out (WHN-249, 258).
+- `docs/using/other-results.md` has one line for the subscripts and one for Java.
 - `docs/dialects/compatibility/execution.md`, row `MOVE`, `INITIALIZE`, `SET`: subscripts once for MF, IBM, ISO 1985 and RM/COBOL, not yet as cobc 3.2 for GnuCOBOL.
 - `docs/translation/java.md`, "INITIALIZE with REPLACING": the subscripts of the item named go to each item.
-- `docs/evidence/README.md` (en) gets a part on INITIALIZE behind [that on CORRESPONDING](../docs/evidence/README.md#subscripts-by-the-general-rule), with the pages above, what was searched, and what cobc does.
+- `docs/evidence/README.md` (en) has [a part on INITIALIZE](../docs/evidence/README.md#subscripts-of-initialize) beside [that on CORRESPONDING](../docs/evidence/README.md#subscripts-by-the-general-rule), with the pages above, what was searched, and what cobc does.
 
 ```cobol
        IDENTIFICATION DIVISION.

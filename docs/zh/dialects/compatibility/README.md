@@ -742,11 +742,11 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
   - 尚未支持：RM/COBOL 的编译选项 S；Micro Focus 屏幕节中含有数字项的组项上的该子句（HRLHLHPDF501）；GnuCOBOL 中显示数字而没有 `PICTURE` 的屏幕项上的该子句。
 - Micro Focus 的 `CONSTANT`、`REDEFINES` 和级别 78，凡页面禁止之处，所有版本都在运行之前拒绝，`check` 也会报告。应该怎么做：[用户指南](../../using/data-descriptions.md)。
   - `CONSTANT` 用于 `WORKING-STORAGE` 和 `LINKAGE SECTION` 中级别 01 的项，不能与 `COMP-1`、`COMP-2`、`PIC 1`、指针、`REDEFINES`、`EXTERNAL-FORM`、索引名或 `THREAD-LOCAL` 同用，并且要有 `VALUE`（GUID-7F6B6B3B）。任何语句都不能把它作为可能改变的操作数（bfc1742953038379）；基本 `TYPEDEF` 带有该子句时，使用该类型的项也是这样的常量（HRLHLHPDF40Q）。
-  - `REDEFINES` 与其对象之间没有自带存储的描述项（HRLHLHPDF40K）。
-  - 级别 78 中的 `LENGTH OF` 和 `SIZE OF` 所取的组项已由后面的项结束，所取的项在前面描述过（HRLHLHPDF40R）。常量先描述后使用（HRLHLHCLANU014F005）。
+  - `REDEFINES` 与其对象之间不能有自带存储的描述项（HRLHLHPDF40K）。
+  - 级别 78 中的 `LENGTH OF` 和 `SIZE OF` 只能取已由后面的项结束的组项，以及在前面描述过的项（HRLHLHPDF40R）。常量必须先描述后使用（HRLHLHCLANU014F005）。
   - 没有页面能够决定，因此默认拒绝：[UDT073、UDT074、UDT075 和 UDT077](../../unspecified-behaviour.md#已登记的点)。
   - 尚未拒绝：带 `REENTRANT"2"` 的 `CONSTANT`。尚未实现而拒绝：对含有类型带 `CONSTANT` 的项的组使用 `INITIALIZE`，该项保持其值（HRLHLHPDF90B）；使用名为 `CONSTANT` 的项的语句。
-  - 没有页面能够决定或位置未知，因此改变时没有消息：通过指针改变的常量，或由以 `BY REFERENCE` 得到它的程序改变的常量；以及类型带 `CONSTANT` 的项，当它位于 `READ` 填充的记录中，或通过文件的另一条记录、通过一部分 `V(1:n)`、通过表中的重定义、通过其组的地址改变时。
+  - 没有页面能够决定或位置未知，因此改变时没有消息：通过指针改变的常量，或由以 `BY REFERENCE` 得到它的程序或方法改变的常量；以及类型带 `CONSTANT` 的项，当它位于 `READ` 填充的记录中，或通过文件的另一条记录、通过一部分 `V(1:n)`、通过表中的重定义、通过其组的地址改变时。
 - `SET` 条件名 `TO TRUE` 按 `VALUE` 的规则放置字面量，`TO FALSE` 则放置 `FALSE` 短语的字面量（HRLHLHPDFC03、HRLHLHPDF40R）：在 `JUSTIFIED` 项中从左边开始，在编辑项中不编辑，数字字面量除外。IBM 和 RM/COBOL 也是如此；GnuCOBOL 传送它。
   - 单词 `ZERO` 的 `VALUE` 在编辑项中得到零，`SET` 也一样：`PIC ZZ9` 中是 `000`，而 0 得到 `  0`。这是我们对 HRLHLHPDF40R 和 HRLHLHPDFA02 的解读（[证据](../../../evidence/micro-focus.md#mf-value-zero-edited)）。
   - 没有 `FALSE` 短语的 `TO FALSE` 被拒绝（HRLHLHPDFC03）。
