@@ -19,10 +19,21 @@ pub(super) enum Mark {
         name: String,
         /// Where the word COPY is.
         place: String,
-        /// Whether this statement or one around it has REPLACING.
-        replacing: bool,
+        phrases: Phrases,
     },
     End,
+}
+
+/// What this COPY statement and those around it have.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Phrases {
+    /// REPLACING.
+    pub replacing: bool,
+    /// A phrase of it for the level-number and the name of the entry in the copybook.
+    pub takes_entry: bool,
+    /// PREFIXING, SUFFIXING, JOINING or DISJOINING: the names which are read are then not those of the copybook, and REPLACING cannot
+    /// stand beside these phrases (HRLHLHCOMP02).
+    pub other_names: bool,
 }
 
 /// The part of the program, as far as COPY in an entry of data differs.
@@ -212,7 +223,7 @@ impl OldCopy {
 
     /// The text of a member begins: if it is in an entry, the first two words of the member go. Whether they went.
     fn member(&mut self, mark: &Mark) -> bool {
-        let Mark::Start { name: member, place, replacing } = mark else { return false };
+        let Mark::Start { name: member, place, phrases } = mark else { return false };
         let Some(level) = self.entry.level().filter(|_| self.entry.section != Section::Other) else { return false };
 
         // The start of the member.
@@ -237,7 +248,7 @@ impl OldCopy {
         }
         let is_entry = start.level().is_some() && start.name(&self.dialect).is_some();
 
-        if let Some((why, write, is_point)) = self.refusal(&level, *replacing, &start, copied, i) {
+        if let Some((why, write, is_point)) = self.refusal(&level, *phrases, &start, copied, i) {
             let place = format!("not supported: COPY {member} with OLDCOPY, at {place}: {why}; {write}");
             self.refused.push(match is_point {
                 false => place,
@@ -256,14 +267,20 @@ impl OldCopy {
     /// Why the COPY in an entry of this level is refused, what to write, and whether it is a point no page settles (R1 to R11
     /// of design/mf-oldcopy.md). `start`: the start of the member, up to the place `next`; `copied`: the statement in it by
     /// which another text was copied.
-    fn refusal(&mut self, level: &str, replacing: bool, start: &Sentence, copied: Option<String>, next: usize) -> Option<(String, String, bool)> {
+    fn refusal(&mut self, level: &str, phrases: Phrases, start: &Sentence, copied: Option<String>, next: usize) -> Option<(String, String, bool)> {
         let (entry, dialect) = (&self.entry, self.dialect);
-        let of_member = start.level().zip(start.name(&dialect));
-        // What takes the entry of the member away without OLDCOPY.
-        let without = match &of_member {
-            None => TURNED_OFF.to_string(),
-            Some(_) if replacing => format!("{TURNED_OFF}, and take the level-number and the data-name of the copybook away with REPLACING"),
-            Some((level, name)) => format!("{TURNED_OFF}, and REPLACING =={level} {name}== BY == == in the COPY"),
+        let name_of_member = start.name(&dialect);
+        // What takes the start of the entry of the member away without OLDCOPY: nothing, if the member goes on with the entry.
+        let what = match &name_of_member {
+            Some(_) => "the level-number and the data-name",
+            None if start.has(1, "FILLER") => "the level-number and FILLER",
+            None => "the level-number",
+        };
+        let without = match (start.level(), &name_of_member) {
+            (None, _) => TURNED_OFF.to_string(),
+            _ if phrases.other_names => format!("{TURNED_OFF}, and take {what} out of the copybook"),
+            (Some(level), Some(name)) if !phrases.replacing => format!("{TURNED_OFF}, and REPLACING =={level} {name}== BY == == in the COPY"),
+            _ => format!("{TURNED_OFF}, and take {what} of the copybook away with REPLACING"),
         };
         let number = |level: &str| level.trim_start_matches('0').to_string();
         let is_record = |level: &str| matches!(number(level).as_str(), "1" | "77");
@@ -298,12 +315,12 @@ impl OldCopy {
             return point(format!("the copybook begins with {statement}, not with an entry"), "name the copybook which it copies in the COPY of the entry".into());
         }
         let Some(first) = start.level() else {
-            let after = if replacing { "after REPLACING " } else { "" };
+            let after = if phrases.replacing { "after REPLACING " } else { "" };
             let why = match start.run(0) {
                 word if word.is_empty() => format!("{after}the copybook has no data description entry"),
                 word => format!("{after}the copybook begins with {word}, not with a data description entry"),
             };
-            let phrase = if replacing { "leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; " } else { "" };
+            let phrase = if phrases.takes_entry { "leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; " } else { "" };
             return point(why, format!("{phrase}let the copybook begin with the entry, or, if it goes on with the entry before COPY, {TURNED_OFF}"));
         };
         if !is_record(&first) {
@@ -315,9 +332,8 @@ impl OldCopy {
         if number(level) != number(&first) && self.has_items_below(start, next) {
             return point(format!("the entry has level {level}, that of the copybook {first} and items below it"), "give both level 01".into());
         }
-        if of_member.is_none() {
-            let what = if start.has(1, "FILLER") { "the level-number and FILLER" } else { "the level-number" };
-            return point("the first entry of the copybook has no data-name".into(), format!("{TURNED_OFF}, and take {what} of the copybook away with REPLACING"));
+        if name_of_member.is_none() {
+            return point("the first entry of the copybook has no data-name".into(), without);
         }
         None
     }

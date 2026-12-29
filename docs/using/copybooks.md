@@ -269,7 +269,7 @@ directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
 
 ## COPY of the standard of 1968: OLDCOPY
 
-**With `OLDCOPY`, the first entry of the copybook takes the place of `01 name COPY member` or `77 name COPY member`, and keeps the name before `COPY`.** Programs of OS/VS COBOL (`LANGLVL(1)`) are written so. Everywhere else `COPY` is as without the directive.
+**With `OLDCOPY`, the first entry of the copybook takes the place of `01 name COPY member` or `77 name COPY member`, and keeps the name before `COPY`.** Programs of OS/VS COBOL (`LANGLVL(1)`) are written so. Outside data description entries `COPY` is as without the directive.
 
 ```cobol
       $SET OLDCOPY
@@ -319,7 +319,7 @@ It shows `SCREW00035`. `PRODUCT-CODE` has the items of `PROD-CD`, and `PROD-CD` 
 | `the entry has level 77, that of the copybook 01 and items below it` | `77 X COPY M.` | `01 OLD.` `05 F PIC X(5).` | `01 X COPY M.` |
 | `the first entry of the copybook has no data-name` | `01 X COPY M.` | `01 FILLER PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M REPLACING ==01 FILLER== BY == ==.` `$SET OLDCOPY` |
 
-The last column takes the place of the entry; each part is a line of its own.
+The last column takes the place of the entry; each part is a line of its own. A `COPY` with `PREFIXING`, `SUFFIXING` or `JOINING` cannot have `REPLACING` too: take the level-number and the name out of the copybook then, as the message says.
 
 ## A complete project
 

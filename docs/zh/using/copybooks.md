@@ -271,7 +271,7 @@ directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
 
 ## 1968 年标准的 COPY：OLDCOPY
 
-**使用 `OLDCOPY` 时，副本的第一个描述项替换 `01 name COPY member` 或 `77 name COPY member`，名字仍是 `COPY` 前面的那个。** OS/VS COBOL（`LANGLVL(1)`）的程序就是这样写的。在其他位置，`COPY` 与没有该指令时相同。
+**使用 `OLDCOPY` 时，副本的第一个描述项替换 `01 name COPY member` 或 `77 name COPY member`，名字仍是 `COPY` 前面的那个。** OS/VS COBOL（`LANGLVL(1)`）的程序就是这样写的。在数据描述项之外，`COPY` 与没有该指令时相同。
 
 ```cobol
       $SET OLDCOPY
@@ -321,7 +321,7 @@ cobaltite run --dialect MF --preprocess PRODUCT.cbl
 | `the entry has level 77, that of the copybook 01 and items below it` | `77 X COPY M.` | `01 OLD.` `05 F PIC X(5).` | `01 X COPY M.` |
 | `the first entry of the copybook has no data-name` | `01 X COPY M.` | `01 FILLER PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M REPLACING ==01 FILLER== BY == ==.` `$SET OLDCOPY` |
 
-最后一列替换该描述项，其中每一部分各占一行。
+最后一列替换该描述项，其中每一部分各占一行。带 `PREFIXING`、`SUFFIXING` 或 `JOINING` 的 `COPY` 不能同时有 `REPLACING`：这时请按消息所说，把层号和名字从副本中去掉。
 
 ## 完整的项目示例
 

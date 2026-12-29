@@ -271,7 +271,7 @@ directives = ['FOLDCOPYNAME"LOWER"', 'COPYEXT"cpy,CPY,inc"']
 
 ## 1968 年の規格の COPY：OLDCOPY
 
-**`OLDCOPY` があると、コピーブックの最初の記述項が `01 name COPY member` または `77 name COPY member` に置き換わり、名前は `COPY` の前のものになります。** OS/VS COBOL（`LANGLVL(1)`）のプログラムはこのように書かれています。ほかの場所の `COPY` は、この指令がないときと同じです。
+**`OLDCOPY` があると、`01 name COPY member` または `77 name COPY member` の記述項全体を、コピーブックの最初の記述項で置き換えます。名前は `COPY` の前のもののままです。** OS/VS COBOL（`LANGLVL(1)`）のプログラムはこのように書かれています。データ記述項の外の `COPY` は、この指令がないときと同じです。
 
 ```cobol
       $SET OLDCOPY
@@ -321,7 +321,7 @@ cobaltite run --dialect MF --preprocess PRODUCT.cbl
 | `the entry has level 77, that of the copybook 01 and items below it` | `77 X COPY M.` | `01 OLD.` `05 F PIC X(5).` | `01 X COPY M.` |
 | `the first entry of the copybook has no data-name` | `01 X COPY M.` | `01 FILLER PIC X(5).` | `$SET NOOLDCOPY` `01 X COPY M REPLACING ==01 FILLER== BY == ==.` `$SET OLDCOPY` |
 
-最後の列が記述項に置き換わります。それぞれの部分を 1 行に書きます。
+記述項の代わりに、最後の列のものを書きます。それぞれの部分を 1 行に書きます。`PREFIXING`、`SUFFIXING`、`JOINING` のある `COPY` には `REPLACING` を併記できません。そのときはメッセージのとおり、レベル番号と名前をコピーブックから取り除いてください。
 
 ## プロジェクトの完全な例
 

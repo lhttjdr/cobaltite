@@ -11195,6 +11195,436 @@
   "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and the data-name of the copybook away with REPLACING (UDI031 "
  },
  {
+  "id": "OLC-100a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G.",
+    "           05 X COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "           05 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": no page tells whether it replaces an entry of level 05 or goes on with it; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and FILLER of the copybook away with REPLACING (UDI031 "
+ },
+ {
+  "id": "OLC-100b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 X REDEFINES Y COPY M.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "       01 PIC X(4).",
+    ""
+   ]
+  },
+  "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number of the copybook away with REPLACING (UDI031 "
+ },
+ {
+  "id": "OLC-100c",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X GLOBAL COPY FIL.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIL.cpy": [
+    "       01 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the entry before it has more than its level-number and its data-name; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and FILLER of the copybook away with REPLACING (UDI031 "
+ },
+ {
+  "id": "OLC-100d",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G.",
+    "      $SET NOOLDCOPY",
+    "           05 X COPY M REPLACING ==05 FILLER== BY == ==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "           05 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-100e",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 X GLOBAL COPY FIL REPLACING",
+    "           ==01 FILLER== BY == ==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIL.cpy": [
+    "       01 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-100f",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 G.",
+    "           05 X COPY M PREFIXING ZZ.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "           05 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": no page tells whether it replaces an entry of level 05 or goes on with it; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and FILLER out of the copybook (UDI031 "
+ },
+ {
+  "id": "OLC-101a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY PICM REPLACING ==X(5)== BY ==X(6)==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": after REPLACING the copybook begins with PIC, not with a data description entry; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-101b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           COPY O REPLACING ==X(5)== BY ==X(6)==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "O.cpy": [
+    "       01 X COPY PICM.",
+    ""
+   ]
+  },
+  "told": ": after REPLACING the copybook begins with PIC, not with a data description entry; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-101c",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           COPY O REPLACING ==01 OLD== BY == ==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "O.cpy": [
+    "       01 X COPY ELEM.",
+    ""
+   ]
+  },
+  "told": ": after REPLACING the copybook begins with PIC, not with a data description entry; leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-101d",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 X COPY PICM REPLACING ==X(5)== BY ==X(6)==.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "PICM.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "OLC-099a",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 X REDEFINES Y COPY RED2 PREFIXING ZZ.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED2.cpy": [
+    "       01 OLD.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and the data-name out of the copybook (UDI031 "
+ },
+ {
+  "id": "OLC-099b",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "       01 X REDEFINES Y",
+    "           COPY RED2 JOINING B AS PREFIX.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "RED2.cpy": [
+    "       01 OLD.",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and the data-name out of the copybook (UDI031 "
+ },
+ {
+  "id": "OLC-099c",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "           COPY O SUFFIXING ZZ.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "RED2.cpy": [
+    "       01 OLD.",
+    "           05 R PIC X(4).",
+    ""
+   ],
+   "O.cpy": [
+    "       01 X REDEFINES Y COPY RED2.",
+    ""
+   ]
+  },
+  "told": ": the entry before it has REDEFINES, and no page tells whether that stays when the entry is replaced; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and the data-name out of the copybook (UDI031 "
+ },
+ {
+  "id": "OLC-099d",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY FIL PREFIXING ZZ.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "FIL.cpy": [
+    "       01 FILLER PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": the first entry of the copybook has no data-name; write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and FILLER out of the copybook (UDI031 "
+ },
+ {
+  "id": "OLC-099e",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 Y PIC X(4) VALUE \"abcd\".",
+    "      $SET NOOLDCOPY",
+    "       01 X REDEFINES Y COPY M PREFIXING ZZ.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY ZZR.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "           .",
+    "           05 R PIC X(4).",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "OLC-099f",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $SET NOOLDCOPY",
+    "       01 X COPY M PREFIXING ZZ.",
+    "      $SET OLDCOPY",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "           PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
   "id": "OLC-096",
   "page": "searched: docs/evidence/micro-focus.md#mf-oldcopy",
   "state": "holds",

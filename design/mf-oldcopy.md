@@ -35,7 +35,7 @@
 
 ## Data and states
 
-**The marks** are `Data::Custom`, as `ReplacementData` is: `Start { name, place, replacing }` with the member as written, the place of the word `COPY`, and whether this statement or one around it has `REPLACING` (`copied_with_replacing`); and `End`. The stages up to `Replacing` hand such data on.
+**The marks** are `Data::Custom`, as `ReplacementData` is: `Start { name, place, phrases }` with the member as written, the place of the word `COPY`, and what this statement and those around it have; and `End`. The `phrases` are `replacing` (`REPLACING`), `takes_entry` (a phrase of it whose text to replace begins with a level-number and is in the copybook, as `==01 OLD==`) and `other_names` (`PREFIXING`, `SUFFIXING`, `JOINING`, `DISJOINING`). The stages up to `Replacing` hand such data on.
 
 **`OldCopy`** is a `Source` with an `inner()`, as `find_source` of the parser looks for the stages behind it. It has the entry being read, the texts of its refusals, and a queue of what it read ahead. What it reads ahead stays in this queue and is never given back to its source.
 
@@ -107,17 +107,24 @@ All in `old_copy.rs`. Text: `not supported: COPY <member as written> with OLDCOP
 | R10 | 01 on one side, 77 on the other, and the first word behind the first entry, in the copybook or behind `COPY` in the program, is a level from 02 to 49 | `the entry has level <level before COPY>, that of the copybook <level> and items below it` |
 | R11 | no name behind the level | `the first entry of the copybook has no data-name` |
 
-`<what to write>`, where the words in brackets are left out if the start of the member is not a level and a name:
+`<what to write>`, where `[…]` takes the start of the member's entry away:
+
+| Member begins with | `[…]` | with `replacing` | with `other_names` |
+| --- | --- | --- | --- |
+| no level-number | nothing | nothing | nothing |
+| a level-number and a name | `, and REPLACING ==<level> <name>== BY == == in the COPY` | `, and take the level-number and the data-name of the copybook away with REPLACING` | `, and take the level-number and the data-name out of the copybook` |
+| a level-number and `FILLER`, or alone | `, and take the level-number and FILLER of the copybook away with REPLACING`; alone, `the level-number` | the same | `, and take the level-number and FILLER out of the copybook`; alone, `the level-number` |
+
+With `other_names` the names read are not those of the copybook, and `REPLACING` cannot stand beside these phrases (HRLHLHCOMP02).
 
 | For | Text |
 | --- | --- |
-| R1 to R3, R5, R6 | `write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it[, and REPLACING ==<level> <name>== BY == == in the COPY]`. With `replacing` the brackets have instead `, and take the level-number and the data-name of the copybook away with REPLACING` |
+| R1 to R3, R5, R6, R11 | `write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it[…]` |
 | R4 | `give the entry a data-name, or, if the copybook goes on with the entry, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it` |
 | R7 | `name the copybook which it copies in the COPY of the entry` |
-| R8 | `let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it`. With `replacing`, before it: `leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; ` |
+| R8 | `let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it`. With `takes_entry`, before it: `leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; ` |
 | R9 | `write 01 <name before COPY> with a period before COPY, if the entries of the copybook are below it` |
 | R10 | `give both level 01` |
-| R11 | `write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it, and take the level-number and FILLER of the copybook away with REPLACING`; without `FILLER`, `the level-number` alone |
 
 For R1 to R6 the start of the member is read (step 5) before the message is made, and only the first refusal is told.
 
