@@ -110,8 +110,9 @@ pub fn known(statement: &Tree, operations: &[&Operation], operation: usize, whic
   - The looks at the place come first: start and length, is it given, the end of the storage (WHN-183). Then the size of the copy, and then the looks at the bytes. Where the part starts is asked of the part: the whole item can be longer than what a parameter was given (WHN-294).
   - The part in the copy starts at 1 and does not leave it, so `can_leave_item` is not set there.
   - A Java variable has no fixed size, but Java stops there too, with the same words.
-- **The first operation reads the sender where it is**: nothing is changed yet.
+- **The first operation reads the sender where it is**: nothing is changed yet. The zoned sender of GnuCOBOL below is the exception.
 - **GnuCOBOL holds no plain sender**: it reads it again for each receiver (WHN-130, 145). It holds one with a subscript or with reference modification.
+- **A zoned sender of GnuCOBOL with a subscript goes to several receivers from a copy, the first one included**, also where no receiver can change it (`run.zoned-moves = "by-characters"`; `is_sent_from_copy` in `held.rs`). cobc 3.2 makes a sign which is not valid valid in the copy, for the receivers after that one, and not in the item; and a receiver which overlaps the item gets what was sent (WHN-280 to 285, measured with `-std=default`, `ibm` and `mf`). With one receiver, and for a plain sender, the item itself is corrected and the overlap refused.
 - **The check of shared storage (URR061) keeps the original place.** The lowerer remembers of which item a hidden one is the copy; `Operation::Shares` compares that place, with the held subscript, and not the copy. A receiver whose subscript an earlier operation of the same MOVE changes is looked at when its turn comes, as within one operation.
 - In a recursive program a hidden item belongs to the call.
 - In Java a hidden item is a local variable: a number for a number, and for bytes one variable for each way they are read.
@@ -287,7 +288,6 @@ A program without a dependent operand keeps its operations as they are. The list
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
 - No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask.
 - `MOVE F(I) TO T(I)`, where F can change I, is refused: WHN-168 has the words of MUF-279, whose test is that of both.
-- GnuCOBOL, `run.zoned-moves = "by-characters"`: cobc 3.2 always sends a zoned item with a subscript or a part to several receivers from a copy. It makes a sign which is not valid valid in the copy, and not in the item, and a receiver which overlaps the item gets the held characters (measured with `-std=default`, `ibm` and `mf`). So it is here where a copy is made, as for a receiver of LINKAGE (WHN-280, 281). Without a copy, and by the first operation, the item itself is corrected, and the overlap is refused, which cobc does with one receiver only.
 - A copy of a part which is longer than its item in the run, for the argument of a function: WHN-185 and 188.
 - CORRESPONDING with a function in a subscript which gives another value each time, as RANDOM: it is held only if a pair can change its argument, and so evaluated for each pair.
 - An argument of a user function is not `Sent`: arguments are found from left to right, and one BY REFERENCE is the storage itself. It gets a `Role` and a `Which` of its own with user functions.

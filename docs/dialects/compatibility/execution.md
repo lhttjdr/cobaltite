@@ -477,6 +477,8 @@ The rules found from these:
   sign of its own. The targets after it in the same `MOVE` get the changed source.
 - Alphanumeric and alphanumeric edited targets get the digits as read above, with a space where the sign is kept, and
   the source is made valid as for a zoned target. A group target gets the bytes as they are.
+- A source with a subscript goes to more than one item from a copy (`MOVE ZS(I) TO I A4`): the sign is made valid in the copy, for the
+  items after that one, and not in the source; an item which shares bytes with the source gets what was sent.
 - Binary and floating-point targets get the number which `run.invalid-zoned` reads.
 
 Refused with the reason, as cobc 3.2 moves the characters by rules which are not followed yet:
@@ -485,12 +487,9 @@ Refused with the reason, as cobc 3.2 moves the characters by rules which are not
 - To packed items: the last digit depends on `-std` (`'12:'` gives 0120 with `default` and 012: with `ibm`).
 - To national and DBCS items: cobc 3.2 says that its `USAGE NATIONAL` is unfinished and moves the characters of one
   byte.
-- To an item which shares bytes with the source (by `REDEFINES`), except of the same description: cobc gives zeros
+- To an item which shares bytes with the source (by `REDEFINES`), except of the same description or from a copy as above: cobc gives zeros
   or bytes of the source, also with digits (`123` in `PIC S999` to a `PIC 9999` over it gives `0000`, `-123` to a
   `PIC 999` gives `00p`).
-- A sign which is not valid in a source with subscripts, reference modification or `OCCURS DEPENDING ON`, moved to
-  more than one item: an earlier target can change where the source is, and cobc then does not make the sign valid
-  where it was (`MOVE ZS(I) TO I A4`).
 - From or to an item with `P` in its picture, which was not measured.
 
 For GnuCOBOL a `MOVE` of characters to a number makes the number which cobc 3.2 makes: digits with one sign before them and one decimal point, and spaces, tabs, line ends and commas anywhere. What to do about other text is in [the guide](../../using/characters-to-numbers.md).

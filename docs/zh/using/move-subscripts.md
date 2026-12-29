@@ -144,7 +144,7 @@
 - `MOVE C(I) TO I G`，其中 `I` 和表 `C` 在同一条记录中。
 - `MOVE A TO A G`，其中 `A` 是数字项，`G` 是组：`G` 原样得到 `A` 的字符，包括符号。
 - `MOVE CORRESPONDING` 的第一对使组的下标过大：这不再有影响。
-- GnuCOBOL：`MOVE P(I) TO LG V`，其中 `P` 是 `USAGE DISPLAY` 数字的表，`LG` 是 `LINKAGE` 数据项，`V` 与 `P(I)` 共用字节：`V` 得到以前的数字，与 cobc 3.2 相同。在这样的 `MOVE` 中，`P(I)` 的无效符号保持不变，而旧版会改正它。
+- GnuCOBOL：`MOVE P(I) TO N V`，其中 `P` 是 `USAGE DISPLAY` 数字的表，`V` 与 `P(I)` 共用字节：`V` 得到以前的数字，与 cobc 3.2 相同。
 - `STRING` 和 `UNSTRING` 的下标中有可能带小数的函数（如 `NUMVAL`），而语句改变了它的参数。
 
 对 `MF`，如果 `MOVE` 先改变自己的发送项，再把其字符送入一个从发送项第一个字节之后、在其内部开始的组，则仍然拒绝：`moving A to itself or to what is in the same record, and then its characters to R, which can start within it`。请把 `A` 送入单独的数据项，再发送它。

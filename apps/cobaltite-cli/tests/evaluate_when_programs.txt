@@ -2644,6 +2644,207 @@ goback.
 end program S.
 --- out
 112356 123 123
+=== WHN-282 GC
+--- java a numeric item of USAGE DISPLAY whose characters are not all digits
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic s9(4).
+procedure division.
+call "S" using w
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 n pic s9(4) sign leading separate.
+01 g.
+   02 filler pic x(3).
+linkage section.
+01 ln pic s9(4).
+procedure division using ln.
+move p(i) to ln g
+display t " " g
+goback.
+end program S.
+--- out
+12A456 120
+=== WHN-283a GC
+--- java a numeric item of USAGE DISPLAY whose characters are not all digits
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move p(i) to g n
+display t " " g " " n
+--- out
+12A456 12A +0120
+=== WHN-283b GC
+01 i pic 9 value 1.
+01 t value "123456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move p(i) to g v
+display t " " g
+--- out
+112356 123
+=== WHN-283c GC
+01 i pic 9 value 1.
+01 t value "123456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move p(i) to v n
+display t " " n
+--- out
+112356 +0123
+=== WHN-284a GC
+--- java a numeric item of USAGE DISPLAY whose characters are not all digits
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move p(i) to n x
+display t " " n " " x "."
+--- out
+12A456 +0120 120 .
+=== WHN-284b GC
+--- java a numeric item of USAGE DISPLAY whose characters are not all digits
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move p(i) to x n g
+display t " " x n g
+--- out
+12A456 120 +0120120
+=== WHN-284c GC
+--- java a numeric item of USAGE DISPLAY whose characters are not all digits
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move p(i) to i g
+display t " " i g
+--- out
+12A456 0120
+=== WHN-285a GC
+--- java a numeric item of USAGE DISPLAY whose characters are not all digits
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move p(i) to n
+display t " " n
+--- out
+120456 +0120
+=== WHN-285b GC
+--- java a numeric item of USAGE DISPLAY whose characters are not all digits
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move q to n g
+display t " " n " " g
+--- out
+120456 +0120 120
+=== WHN-285c GC
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 tq redefines t.
+   02 q pic s9(3).
+01 n pic s9(4) sign leading separate.
+01 x pic x(4).
+01 g.
+   02 filler pic x(3).
+procedure division.
+move p(i) to g
+display t " " g
+--- out
+12A456 12A
 === WHN-290a IBM
 identification division.
 program-id. M.

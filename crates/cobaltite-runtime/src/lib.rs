@@ -288,12 +288,9 @@ It is 2 ** 127 or more, with 39 digits, while a PICTURE has at most 38 for Micro
 pub const ZONED_OVERLAP: &str = "not supported: a MOVE of a numeric item of USAGE DISPLAY by its characters to an item which \
 shares bytes with it: cobc 3.2 gives zeros or bytes of the source then (run.zoned-moves, docs/dialects/compatibility/README.md)";
 
-/// [GC] run.zoned-moves: a sign which is not valid made valid in the source of a MOVE with more than one target, from a
-/// place with subscripts, reference modification or OCCURS DEPENDING ON, which an earlier target can change: cobc 3.2
-/// then does not make it valid where the source was (measured 2026-12-23 with MOVE ZS(I) TO I A4).
-pub const ZONED_MOVED_SOURCE: &str = "not supported: a MOVE of a numeric item of USAGE DISPLAY whose sign is not valid, to \
-more than one item, from a place with subscripts, reference modification or OCCURS DEPENDING ON: cobc 3.2 does not make the \
-sign valid where the source was then (run.zoned-moves, docs/dialects/compatibility/README.md)";
+/// [GC] run.zoned-moves: no program gets this. A source with a subscript goes to several targets from a copy (`is_sent_from_copy` of
+/// cobaltite-ir), and nothing can follow a table with OCCURS DEPENDING ON, so the place where a sign is made valid is always known.
+pub const ZONED_MOVED_SOURCE: &str = "internal error: a sign to be made valid in the source of a MOVE whose place an earlier target can change";
 
 /// What [`Fault::ZonedMove`] says for a target of the kind `what`; the Java translation throws the same text.
 pub fn zoned_move_text(what: &str) -> String {

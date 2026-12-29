@@ -2457,7 +2457,8 @@ fn zoned_moves() {
 
 /// run.zoned-moves = "by-characters": to alphanumeric and alphanumeric edited items cobc 3.2 moves the digits as it
 /// reads them, keeps a space where the sign is, and makes a sign which is not valid valid in the source; to a group it
-/// moves the bytes as they are. A source with subscripts is made valid where it was when the MOVE started. The expected
+/// moves the bytes as they are. A source with subscripts is made valid where it was when the MOVE started, with
+/// several targets only in a copy. The expected
 /// lines are those of cobc 3.2 (measured 2026-12-23, the same with -std=default, mf, ibm, cobol85 and acu).
 #[test]
 fn zoned_moves_to_characters() {
@@ -2476,9 +2477,10 @@ fn zoned_moves_to_characters() {
                      MOVE '1A}' TO XS. MOVE S3 TO X5. DISPLAY X5 ' ' XS.\n\
                      MOVE '12:' TO XS. MOVE S3 TO G. DISPLAY G ' ' XS.\n\
                      MOVE '12:' TO XS. MOVE SPACES TO X5. MOVE S3 TO X5(2:3). DISPLAY '[' X5 '] ' XS.\n\
-                     MOVE '12:45:78:' TO TB. MOVE 2 TO I. MOVE ZS(I) TO A4. DISPLAY TB ' ' T1.";
+                     MOVE '12:45:78:' TO TB. MOVE 2 TO I. MOVE ZS(I) TO A4. DISPLAY TB ' ' T1.\n\
+                     MOVE '12:45:78:' TO TB. MOVE 2 TO I. MOVE ZS(I) TO I A4. DISPLAY TB ' ' I ' ' T1.";
     let gnucobol = "120   120\n1 20  120\n1 2   12 \n1 A2  1A2\n1 29  12y\n1/A2\n /1 \n1 :   +1: \n1A0   1A0\n12:   12:\n[ 120 ] 120\n\
-                    12:45078: 0450\n";
+                    12:45078: 0450\n12:45:78: 0 0450\n";
     assert_eq!(outcome(&source(&data, procedure), Dialect::GnuCobol, b""), gnucobol);
 }
 
@@ -2486,9 +2488,7 @@ fn zoned_moves_to_characters() {
 /// digits by rules which are not followed (measured 2026-12-23: to ZZZ9 ' 1 ' gives '  1 ', to $$$9 '  1$'; to
 /// COMP-3 '12:' gives 0120 with -std=default and 012: with -std=ibm). These are refused (USAGE NATIONAL, unfinished in
 /// cobc 3.2, is refused where it is declared); with digits, and to binary items, the number is moved. Also refused: a target which shares bytes with the
-/// source, where cobc 3.2 gives zeros or bytes of the source (S999 to a 9999 over it gives 0000, also with digits), and
-/// a source whose sign is not valid with subscripts and more than one target, which cobc 3.2 then does not make
-/// valid where it was (MOVE ZS(I) TO I A4).
+/// source, where cobc 3.2 gives zeros or bytes of the source (S999 to a 9999 over it gives 0000, also with digits).
 #[test]
 fn zoned_moves_refused() {
     let data = format!(
@@ -2500,7 +2500,6 @@ fn zoned_moves_refused() {
         ("MOVE '12A' TO X3. MOVE U3 TO Z4.", cobaltite_runtime::zoned_move_text("a numeric edited item")),
         ("MOVE '1?2' TO X3. MOVE U3 TO P4.", cobaltite_runtime::zoned_move_text("a packed item")),
         ("MOVE '123 ' TO OV. MOVE OS TO OW.", cobaltite_runtime::ZONED_OVERLAP.to_string()),
-        ("MOVE '12:45:78:' TO TB. MOVE 2 TO I. MOVE ZS(I) TO I A4.", cobaltite_runtime::ZONED_MOVED_SOURCE.to_string()),
     ];
     for (statements, refusal) in refused {
         let text = outcome(&source(&data, &format!("DISPLAY 'BEFORE'. {statements} DISPLAY 'AFTER'.")), Dialect::GnuCobol, b"");

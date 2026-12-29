@@ -453,6 +453,23 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// [GC] `run.zoned-moves = "by-characters"`: whether cobc 3.2 always sends a copy, so that a sign which is not valid is made valid there and
+    /// not in the item, and a receiver in the same storage gets what was sent: a zoned item with a subscript, to several receivers (measured with
+    /// `-std=default`, `ibm` and `mf`: WHN-280 to 285). With one receiver it sends the item itself, and a plain one always.
+    pub(crate) fn is_sent_from_copy(&self, p: &Place, receivers: usize) -> bool {
+        receivers > 1 && self.rules.zoned_moves == cobaltite_rules::ZonedMoves::ByCharacters && crate::conditions::is_zoned(p) && self.is_sent_once(p)
+    }
+
+    /// Copies what is sent, for all the receivers: from here on [`Self::sent_now`] has it.
+    pub(crate) fn copy_sender(&mut self, p: &Place, changed: &[Place], s: &Tree) -> Result<()> {
+        let mut held = p.clone();
+        self.hold(&mut held, changed, s)?;
+        let held = self.bytes_held(held, SENDER_HELD, s);
+        self.sender = Some(Sender { item: p.clone(), held });
+        self.check_after_held();
+        Ok(())
+    }
+
     /// The place from which the item `p`, or another view of it, is sent to the receivers after the first one.
     pub(crate) fn sent_now(&self, p: Place) -> Place {
         match &self.sender {

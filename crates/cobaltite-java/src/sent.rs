@@ -104,9 +104,11 @@ impl<'a> Translator<'a> {
             return self.move_kept(from, to);
         }
         let is_taken = self.is_taken(from, to)?;
+        // The first operation of a MOVE which sends a copy: that shares nothing with an item (`held.rs`).
+        let is_copy = self.kept.is_some() && self.sends_copies_of_zoned();
         if is_taken {
             for t in to {
-                if let Some(guard) = self.zoned_move_guard(from, t, false)? {
+                if let Some(guard) = self.zoned_move_guard(from, t, is_copy)? {
                     self.method.line(guard);
                 }
             }
@@ -116,7 +118,7 @@ impl<'a> Translator<'a> {
             Operand::Item(p) if is_taken && self.moves_forward() && within.iter().any(|w| *w != Within::No) => Some(self.place_now(p)?),
             _ => None,
         };
-        let zoned = self.zoned_area(from, to)?;
+        let zoned = if is_copy { None } else { self.zoned_area(from, to)? };
         self.sent = Some(Sent { from, is_taken, first: self.method.lines.len(), text: None, number: None, packed: None, float: None, place, distance: None, over: None });
         let sender = self.sender(from, &within)?;
         for (i, t) in to.iter().enumerate() {
@@ -126,7 +128,7 @@ impl<'a> Translator<'a> {
                 sent.distance = distance.clone();
             }
             if !is_taken {
-                if let Some(guard) = self.zoned_move_guard(from, t, false)? {
+                if let Some(guard) = self.zoned_move_guard(from, t, is_copy)? {
                     self.method.line(guard);
                 }
             }
@@ -190,6 +192,11 @@ impl<'a> Translator<'a> {
             self.method.lines.insert(kept.first, line);
             kept.first += 1;
         }
+    }
+
+    /// [GC] Whether zoned items are moved by their characters: then the copy which was made is what the first operation sends too.
+    fn sends_copies_of_zoned(&self) -> bool {
+        self.world.run[self.id].zoned_moves == cobaltite_runtime::ZonedMoves::ByCharacters
     }
 
     /// Whether an item but the last can change what is moved, which then is taken before.

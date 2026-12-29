@@ -1424,7 +1424,14 @@ impl Lowerer<'_> {
             }
         }
         // The sending item is found once, before the first of them (`when.rs`).
-        let first = usize::from(moves.len() > 1);
+        let first = match &from {
+            Operand::Item(p) if self.sender.is_none() && self.is_sent_from_copy(p, moves.iter().map(|m| m.1.len()).sum()) => {
+                let all: Vec<Place> = moves.iter().flat_map(|m| m.1.iter().cloned()).collect();
+                self.copy_sender(p, &all[..all.len() - 1], s)?;
+                0
+            }
+            _ => usize::from(moves.len() > 1),
+        };
         if let (Operand::Item(p), true) = (&from, moves.len() > 1) {
             let is_text = |o: &Operand| matches!(o, Operand::Item(q) if matches!(&*q.kind, Kind::Text | Kind::RightText));
             let mut changed: Vec<Place> = Vec::new();
@@ -1440,7 +1447,7 @@ impl Lowerer<'_> {
                 self.hold_sender(&from, &changed, s)?;
             }
         }
-        // The first one takes it where it is.
+        // The first one takes it where it is, if it is not always copied.
         for (from, _) in moves.iter_mut().skip(first) {
             if let Operand::Item(p) = from {
                 *p = self.sent_now(p.clone());
