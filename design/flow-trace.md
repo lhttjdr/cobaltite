@@ -47,12 +47,35 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 - **A file which cannot be written** is a message; the run is as without it, and the comparison misses the record.
 - **The COBOL 85 suite** records only where it runs neither compiled programs nor Java: next to Java, `run` is executed as users do it. The record does not count for how much a program may write.
 
-- **Told** is `analysed: false`, `sql-text`, `mq-arguments` and `subscript` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. `any` is not told: it has no flow, and the graph does not say so there.
+- **Told** is `analysed: false`, `sql-text`, `mq-arguments` and `subscript` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. For what lies at the addresses of an SQLDA, which the run names `SQLVAR(n)`, it is `address` of the statement too, and only for these names. For a pair `no-path` of a LINKAGE item it is `abend-program` at a HANDLE ABEND RESET of the program of both statements. `any` is not told: it has no flow, and the graph does not say so there.
+- **A statement is found by its program and its place**: two sources of one name in different folders have the same `file`.
 - **Known defects** are lines of `known.tsv`: the edge, what the graph has instead, the verbs, the kind of item, and the programs where it may be (`*` for all). A finding which no line covers fails. A line fails when the program it names no longer shows it, so the list gets shorter with each correction. A line with `reads` at its end is for the lowered program only.
 - **A special register** has an item in the graph only where the source names it ([docs/ai/graph-export](../docs/ai/graph-export/README.md)). One which no word of the outermost program names is counted as `register which no program names`, and one which a CALL uses only in another outermost program as `register of the program called`. The words are those of the text, not of the analysis: a register which the analysis lost is a finding.
 - **What the graph has instead** of a `REACHES`: `no-path`, its control flow has no way from the writer to the reader; `ended`, each way goes through a statement which it has as writing the item; `later-call`; `-`, the way is open.
 - **No cost for a run**: without the recorder each access asks once whether there is one.
 - **A run which is too long** is cut after 20 million records, and the test then fails instead of comparing a part.
+
+## What is right although the edge is missing
+
+The run and the graph name some things in another way. Each rule below says where the graph has them instead, and looks there: if it is not there either, it is a finding. None of them is a line of `known.tsv`, as such a line would cover a new defect too. They are asked after "told", in this order, and `Counts` has how often each was needed (`right`, printed with the totals). A rule which nothing needed fails a whole run of its test: `length` in `reads.rs`, all others in `flow_trace.rs`; `nist.rs` only prints them.
+
+| Rule | What the run shows | It is right if | Page or reason |
+| --- | --- | --- | --- |
+| `index-name` | An index-name, by its name | It is compared like an item: the `DataItem` with `usage` `index-name` of the same program and name covers it, for `USES`, `REACHES` and for what ends a write | HRLHLHPDF40F |
+| `later-call` | `REACHES` which is `later`, of an item of LINKAGE in the area of a parameter | always. The pair of the two CALLs in the caller is in the record too, and is compared | the graph has it there |
+| `inside` | `USES` at a CALL or INVOKE of an item of its program, or of one around it, which it does not pass (`global:`, `below:`) | a statement of another program, which used bytes of it itself in the same direction, has that `USES` | GLOBAL: HRLHLHPDF40A |
+| `inside`, pairs | `REACHES` to or from such a CALL | there is an edge from the writer, or one of those statements for it, to the reader, or one of those for it. No edge is a finding, unless one of them is told | the same |
+| `external` | `below:` of an item which has `external` in `unknown` | always | the graph tells it at the item |
+| `xctl` | A write of an item of WORKING-STORAGE by EXEC CICS XCTL which has `read` | always: the program gets a copy. Not LINK, and not an item of LINKAGE | SC34-7401-00, p. 308 |
+| `address` | `ADDRESS OF X`, also `below:` | the statement tells `address`, or it has a `USES` of X, or its text has `::` or AT and it has a `USES` of a pointer; for `below:` also if this is so for a statement of another program which used the same address | the graph has no item for an address |
+| `length` | A read in the lowered program (not in a run) | the statement has `length` for it, and LENGTH in its text | HRLHLHPDF70O |
+| `report` | `USES` at an entry of the REPORT SECTION, where the graph has no statement | a GENERATE, TERMINATE or INITIATE of the program of the entry, or of one contained in it, has that `USES` | HRLHLHRWRI10, HRLHLHRWRI11 |
+| `control` | A write there of an item in CONTROL of a report of the program | always: the run puts the prior value there for a footing, and takes it back | HRLHLHRWRI11 |
+| `fields` | `REACHES` between two statements for a CD, where the run has the whole area | the fields which the writer sets and those which the reader reads have no byte in common. Two different items below the same entry of a table have none, whatever their extents. With a common field it is a finding | the table of fields in [dataflow.md](dataflow.md#special-registers-and-cd-areas-dfl-640-to-657-667-to-673-681-to-693-701-to-704-778-to-784-786-788) |
+
+- `inside` never applies to a register, an address or a number of occurrences.
+- The record has for each program `controls`, the ids of the items in CONTROL, from `report_groups::controls`. The rule reads no source text. GENERATE takes the controls from the same function.
+- Each rule has a control which shows that it can fail: the same record without the edge or the word (FLT-022 to 033).
 
 ## Known limits
 
@@ -69,31 +92,19 @@ What the recorder has no item for, printed as `skipped`:
 Some lines of `known.tsv` cover more than their cause, so that a new defect of the same kind would not be seen:
 
 - `depending-on` for MOVE in `registers-rm`: each lost read of a MOVE there.
-- `reports`: any item in the programs which it names.
 - `debugging`: in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.
 
-The causes of `known.tsv`, each not yet right in the graph:
+The causes of `known.tsv`: not yet right in the graph, or where "Nothing" is said a difference of the run:
 
 | Cause | What the graph lacks |
 | --- | --- |
-| `handlers` | That the program of HANDLE ABEND PROGRAM is entered again after HANDLE ABEND RESET, with the COMMAREA as it left it |
-| `index-names` | Index-names |
-| `sqlda` | The items to which an SQLDA points |
-| `lob-locators` | That a LOB statement reads the locator in the item which it fills |
 | `cics-below` | What a program below a CALL uses without getting it: the EIB, which is one for the task, and the RETURN-CODE of the first program at EXEC CICS RETURN |
-| `communication` | Nothing: the whole area of a CD goes to the message control system, and the graph has the fields which the page of the statement names |
 | `returning` | The item after RETURNING of the PROCEDURE DIVISION as given back by GOBACK and at the end of the program |
 | `initialize` | That INITIALIZE of a table with FASTINIT gives all occurrences the FILLER of the first (HRLHLHPDF90B) |
-| `function-length` | Nothing: the argument of FUNCTION LENGTH is lowered as read, and only its length counts |
-| `later-call` | What one call of a program leaves for the next: in its parameters. The program that calls it has these edges, from CALL to CALL |
-| `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding); also GLOBAL and EXTERNAL items which the CALL has as a subscript after GIVING: the graph has only that read |
-| `reports` | The run has what a group reads at the entry of the group, and the graph at GENERATE and TERMINATE |
+| `reports` | Nothing: the lowered program has the SOURCE of a DETAIL at a GENERATE of the report, which presents none (HRLHLHRWRI10) |
+| `search-all` | Nothing: the lowered SEARCH ALL reads the index, whose setting is ignored (HRLHLHPDFC01) |
 | `depending-on`, `after-a-table` | The number of occurrences as read for where the items behind a table are, for the length of XML-TEXT and the like, and by COUNT OF (RM/COBOL); that EXEC SQL and READ read it, which it has as written only; that what is behind the table moves |
 | `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |
 | `debugging` | What USE FOR DEBUGGING reads, DEBUG-ITEM as written where a procedure starts, and the way into its procedures (docs/ai/graph-export tells it) |
 | `screens`, `accept-old-contents` | The items of a screen, the old contents which ACCEPT shows |
-| `exec-sql` | Descriptors which are `any` |
-| `link-commarea` | The COMMAREA as written by LINK |
-| `address-of` | Addresses of LINKAGE items |
-| `invoke` | The item whose intrinsic method changes it |
 | `signs-in-the-source` | That MOVE makes a wrong sign of its source valid (GnuCOBOL) |

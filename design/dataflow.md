@@ -146,7 +146,51 @@ The fields of a CD are items already. Their uses are `implicit`, and those of a 
 - The page names these three as examples ("such as"). For ROLLBACK, OPEN and CLOSE it settles nothing: they are taken as statements which may save it, so that no edge is missing, and tell `oraca-text` (DFL-708).
 - A descriptor of ANSI dynamic SQL is no item and has no vertex. SET DESCRIPTOR reads the items and copies their values, GET DESCRIPTOR sets items. With REF it has the address: the statements which use the descriptor use the items then, where its name is a literal; else `address` is told.
 - That a value goes from SET DESCRIPTOR to EXECUTE, and from FETCH to GET DESCRIPTOR, is not shown.
-- The SQLDA of Method 4 is a group of the program: DESCRIBE is `u`, OPEN and FETCH read it. The buffers are behind its addresses: `address`.
+- The SQLDA of Method 4 is a group of the program: DESCRIBE is `u`, OPEN and FETCH read it. The buffers are behind its addresses: `address`. That of Db2 and OpenESQL: [below](#what-a-statement-does-with-a-place-that-has-a-value-before-dfl-836-to-879).
+
+### What a statement does with a place that has a value before (DFL-836 to 879)
+
+Four kinds of statements read an item which they also change, or can. `check`, `lint`, the graph and `cobaltite uses` ask one place for each.
+
+| Statement | Item | Access | Asked in |
+| --- | --- | --- | --- |
+| `INVOKE A AS C "m"` (Micro Focus) | A, an item which is no object reference | `Any` with `in_out`, in the graph `update` | `uses.rs`: `Finder::is_sent_to` |
+| the same with an object reference | A | `Read` | the same |
+| DESCRIBE and PREPARE ... INTO an SQLDA | the SQLDA | `Any` for `check`; `Update` in the graph | `embedded.rs`: `sql`; `areas.rs`: `names_of_descriptors` |
+| OPEN, FETCH and EXECUTE with an SQLDA | the SQLDA | `Any` for `check`; `Read` in the graph, with `address` | the same |
+| SELECT, FETCH, VALUES, RETURNING INTO a locator or SQL-ROWID (Pro\*COBOL) | the locator | `Update` | `uses.rs`: `Finder::embedded` |
+
+**INVOKE ... AS.** The method has the item as its instance data: "setValue" sets it (clintr0k; 18.2.2 of opfwin, Server Express 2.0).
+
+- The method is not looked up, as for an argument of INVOKE. So a method which only reads, as "size", counts as one that can change the item: an edge more in the graph, and one DAT003 less (DFL-837, 867).
+- `keyword_after` goes on over the children which do not count (spaces, comments) to the next word. A node which is no token ends it with `None`. `decided` then has `Any` for the item before AS.
+- `Finder::is_sent_to(node, target)`: the path of the node starts with `invokeStatement`, the second node has AS behind it, no `subscript`, `referenceModifier`, `addressOf` or `pointedAt` is between that and the name, and the name is not one before `::`. For an item with `Usage::ObjectReference` the finder adds `Read`, else `Any` with `in_out`. It is asked before `is_passed`.
+- The object reference: in `INVOKE OB AS KC "m"` of NetCOBOL AS names the class of the object (Language Reference V12.2, 11.3.3.3; DFL-844). Micro Focus has AS OBJECT inside of the identifier, so it does not come here (DFL-843).
+- `invoke_phrase` stays `None` for this item: it is no operand of USING, GIVING or RETURNING, and others rely on that.
+- What follows without a further change: `texts.rs` takes the item as set by something it does not know, so the programs which `CALL A` names are not known (`call-target`, CAL001; DFL-845, 873). `cobaltite uses` has the item under "set or used".
+
+**SQLDA.** DESCRIBE and PREPARE INTO fill it and keep SQLN, which the program has set; the other three read it (SC27-8859-02, pp. 1981, 1985, 2165). `Update` does not end the earlier writes, so SQLN keeps its writer (DFL-846).
+
+- A name without a colon is the same item (p. 1948; DFL-849). `embedded.rs` takes the bare word of `descriptorName` in Pro\*COBOL everywhere, and for the others where an SQLDA stands: in `prepareInto`, `describeInto`, `parameterList` and `fetchUsingDescriptor`, and there only without `SQL`, `GLOBAL` or `LOCAL` before the name. In ALLOCATE, DEALLOCATE, GET and SET DESCRIPTOR and in DESCRIBE ... USING DESCRIPTOR it is the name of a descriptor (DFL-878). `names` is asked by the resolver too, so an SQLDA which is not described is told as with a colon (DFL-877).
+- `names_of_descriptors` runs for each model with EXEC SQL. In Pro\*COBOL an SQLDA is a group, and an elementary item has the name of a descriptor. For the others each item at these four places is an SQLDA, an elementary one too (DFL-852).
+- `address` is told for OPEN, FETCH and EXECUTE. For Db2 and OpenESQL it is not told for DESCRIBE and PREPARE: the program sets SQLDATA after them (p. 1985), so they use nothing there. Pro\*COBOL tells it for DESCRIBE too, whose SQLDA has the addresses of the buffers for names (DFL-680).
+
+**Locators and SQL-ROWID.** ALLOCATE puts the locator there, and INTO needs it (13-5, E-7; for SQL-ROWID 4-25, 4-26): `run` refuses INTO without it.
+
+- The rule: a host variable of an EXEC SQL statement with `Write`, whose item has `SqlPseudo::Rowid`, `Blob`, `Clob`, `Nclob` or `Bfile`, gets `Update`. Not in ALLOCATE and not in a LOB statement, whose own table says it.
+- `SqlPseudo::Cursor` and `Context` stay `Write`: no page of the guide has them as a target of INTO. An indicator and a character item for a ROWID stay `Write` (DFL-854, 855).
+- INTO a group writes the group. For each locator in it, at any depth, there is an `Update` more, which is `implicit` (DFL-856).
+- `Update` and not `Any`, so that a remark on the group stays (DFL-879). `check` has no remark for an item of a pseudotype itself.
+- The edges READS and WRITES of the statement have the locator under `from` too, and not only under `into`; an implicit one is under neither.
+
+**HANDLE ABEND RESET.** In the program which HANDLE ABEND PROGRAM names, RESET makes the exit active again, and the next abend enters the same program with the COMMAREA as it left it (SC34-7401-00, p. 372). The graph has no edge for that. `abend-program` tells it at the RESET.
+
+- It is told if control can come from an entry of the program to the RESET without a HANDLE ABEND with LABEL or PROGRAM on that way. After such a one the exit is that of the program itself: a LABEL has its edges (DFL-417, 419), and PROGRAM tells `abend-program` where it stands (DFL-864).
+- `resets_of_outside(flow)` in `handles.rs` gives these steps and `cics::unknowns` tells them. It is a walk over the steps of the unchanged flow: from the entries along `next`; from `Perform` to the start of its first procedure; from `End(p)` along `next` and to what follows each `Perform` whose last procedure is p. It does not go on from a HANDLE ABEND with LABEL or PROGRAM. The words of a command are those of `command`.
+- With a PUSH HANDLE or POP HANDLE anywhere in the program, each RESET which is reached is told: which exit comes back is not followed (DFL-863).
+- The run and the edges stay as they are.
+
+**What `check` and `lint` say otherwise**: DFL-866 to 879. False remarks which go: DAT003 for the item of INVOKE ... AS and what shares its storage, also through a CALL; CAL002 for a program which the item no longer names; DAT001 for SQLN and DAT003 for the fields of an SQLDA without a colon. New ones: DAT002 instead of DAT003 where the item is used before; CAL001; "DA is not defined" for an SQLDA without a colon. No program runs otherwise, compiled or in Java: the lowering does not ask for these accesses, and what `run` refuses it refuses with the same words.
 
 ### Reports (DFL-075, 747 to 758)
 
@@ -185,5 +229,6 @@ Not yet, with the rows (`defect`) which show each:
 - An item STATIC of a class of another file, `TYPE C::N`, is told as `member` (DFL-568), and so is one which a class inherits, by the name of that class (DFL-575).
 - A sum counter of a report is no item, so what it takes from its addends and where it is shown is not in the graph. USE BEFORE REPORTING is told as `use-reporting`.
 - An item behind a table with DEPENDING ON, whose place the count tells with ODOSLIDE.
+- FREE of a locator or SQL-ROWID is `any`: no edge ends there. DESCRIBE TABLE and PROCEDURE, and CALL ... USING DESCRIPTOR are not in the grammar.
 - Options of CICS which are not in the reference: those of SET and some of INQUIRE stay `any`.
 - A paragraph performed from two places gives what is written before the second PERFORM to what follows the first: one edge too much (DFL-068).
