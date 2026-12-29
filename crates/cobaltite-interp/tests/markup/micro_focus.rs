@@ -193,3 +193,79 @@ fn names_upper_case_without_preservecase_hrcdrhcdirc9() {
     let with_as = fixed("NOPRESERVECASE", "01 Fred PIC 9 VALUE 7 PROPERTY AS 'Fred'.", "    DISPLAY Fred");
     assert_eq!(shown(lowered_as(&with_as, SourceFormat::FIXED)), "7\n");
 }
+
+/// A # before a data name is not part of the name in JSON and XML: "a data name of #pid is matched to a JSON name of pid"
+/// (AseJ0ppO6JrB4gBS5rE5FA), "the character is omitted from the processed result" (JSON GENERATE,
+/// c5hUvFM3~REdTprn24lLIg; XML GENERATE, Su1UnFQnEH6nn8hS27gU_Q), of Visual COBOL 11.0. NAME OF gives the name as it is.
+#[test]
+fn names_with_a_number_sign_ase_j0ppo6jrb4gbs5re5fa() {
+    let data = "01 #Msg.\n   05 #Pid PIC 9(4) VALUE 12.\n   05 G.\n      10 #row PIC 9 OCCURS 2 VALUE 3.\n   05 b PIC X VALUE 'k'.\n01 D PIC X(200).";
+    let generate = |verb: &str, phrases: &str| format!("{verb} GENERATE D FROM #Msg {phrases}\nDISPLAY FUNCTION TRIM(D)");
+    check(data, &generate("JSON", ""), "{\"Msg\":{\"Pid\":12,\"G\":{\"row\":[3,3]},\"b\":\"k\"}}\n");
+    check(data, &generate("XML", ""), "<Msg><Pid>12</Pid><G><row>3</row><row>3</row></G><b>k</b></Msg>\n");
+    check(data, &generate("XML", "WITH ATTRIBUTES"), "<Msg Pid=\"12\" b=\"k\"><G><row>3</row><row>3</row></G></Msg>\n");
+    check(data, &generate("JSON", "NAME OF #Pid IS '#Pid' SUPPRESS G"), "{\"Msg\":{\"#Pid\":12,\"b\":\"k\"}}\n");
+    check("01 #n PIC 9 VALUE 7.\n01 D PIC X(99).", "JSON GENERATE D FROM #n\nDISPLAY FUNCTION TRIM(D)", "{\"n\":7}\n");
+
+    let parse = |json: &str, phrases: &str| {
+        format!(
+            "MOVE '{json}' TO D\nJSON PARSE D INTO #Msg {phrases}\nMOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\n\
+             DISPLAY I \" \" J \" \" #Pid \" \" #row(1) #row(2) b"
+        )
+    };
+    let data = format!("{data}\n01 I PIC 9(5).\n01 J PIC 9(5).");
+    check(&data, &parse("{\"msg\":{\"PID\":1289,\"G\":{\"row\":[1,2]},\"b\":\"x\"}}", ""), "00000 00000 1289 12x\n");
+    check(&data, &parse("{\"msg\":{\"#Pid\":1289,\"G\":{\"row\":[1,2]},\"b\":\"x\"}}", "NAME OF #Pid IS '#Pid'"), "00000 00000 1289 12x\n");
+    // The name with the # is another one: #Pid stays as it is.
+    let other = shown(lowered(&data, &parse("{\"msg\":{\"#pid\":1289,\"G\":{\"row\":[1,2]},\"b\":\"x\"}}", "")));
+    assert!(other.contains(" 0012 12x"), "{other}");
+}
+
+/// What the omitted # leaves: only the first one goes, a name like another one of the group or starting with xml is refused
+/// as without the #, and so is a name which XML cannot have ("literal-6 must be a valid XML local name",
+/// Su1UnFQnEH6nn8hS27gU_Q of Visual COBOL 11.0).
+#[test]
+fn names_left_without_the_number_sign_su1unfqneh6nn8hs27gu_q() {
+    let data = |items: &str| format!("01 G.\n{items}01 D PIC X(99).");
+    let two = data("   05 ##a PIC 9 VALUE 1.\n");
+    check(&two, "JSON GENERATE D FROM G\nDISPLAY FUNCTION TRIM(D)", "{\"G\":{\"#a\":1}}\n");
+    refused(&two, "XML GENERATE D FROM G", "not supported: ##A in XML, as #a is not a valid name there");
+    check(&two, "XML GENERATE D FROM G NAME OF ##a IS 'a'\nDISPLAY FUNCTION TRIM(D)", "<G><a>1</a></G>\n");
+    let same = data("   05 pid PIC 9 VALUE 1.\n   05 #pid PIC 9 VALUE 2.\n");
+    for verb in ["JSON GENERATE D FROM G", "JSON PARSE D INTO G", "XML GENERATE D FROM G"] {
+        refused(&same, verb, "not supported: two items of G with the name pid");
+    }
+    check(&same, "JSON GENERATE D FROM G NAME OF #pid IS 'pid2'\nDISPLAY FUNCTION TRIM(D)", "{\"G\":{\"pid\":1,\"pid2\":2}}\n");
+    let xml = data("   05 #xml-a PIC 9 VALUE 1.\n");
+    refused(&xml, "XML GENERATE D FROM G", "not supported: the name xml-a in XML of Micro Focus");
+    check(&xml, "JSON GENERATE D FROM G\nDISPLAY FUNCTION TRIM(D)", "{\"G\":{\"xml-a\":1}}\n");
+    // Upper case with NOPRESERVECASE (HRCDRHCDIRC9), and still without the #.
+    let upper = fixed("NOPRESERVECASE", "01 #Grp.\n   05 #Ac PIC 9 VALUE 1.\n01 D PIC X(80).", "    XML GENERATE D FROM #Grp\n    DISPLAY FUNCTION TRIM(D)");
+    assert_eq!(shown(lowered_as(&upper, SourceFormat::FIXED)), "<GRP><AC>1</AC></GRP>\n");
+}
+
+/// The guide on these names, `docs/using/json-names.md`: its program in each language, the lines to keep the #, and the
+/// messages it quotes, which are those of the tests before this one (AseJ0ppO6JrB4gBS5rE5FA of Visual COBOL 11.0).
+#[test]
+fn guide_on_names_with_a_number_sign_ase_j0ppo6jrb4gbs5re5fa() {
+    let pages = [
+        include_str!("../../../../docs/using/json-names.md"),
+        include_str!("../../../../docs/zh/using/json-names.md"),
+        include_str!("../../../../docs/ja/using/json-names.md"),
+    ]
+    .map(|p| p.replace("\r\n", "\n"));
+    let blocks = |page: &str| -> Vec<String> { page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect() };
+    let [program, remedy] = &blocks(&pages[0])[..] else { panic!("two examples") };
+    assert!(pages.iter().all(|p| blocks(p) == [program.clone(), remedy.clone()]));
+    let (json, xml) = ("{\"msg\":{\"pid\":12}}", "<msg><pid>12</pid></msg>");
+    assert_eq!(shown(lowered_as(program, SourceFormat::FIXED)), format!("{json}\n{xml}\n1289\n"));
+    assert!(pages.iter().all(|p| p.contains(&format!("`{json}`")) && p.contains(&format!("`{xml}`"))));
+    // The remedy instead of the statements: written with the #, and read again from what was written.
+    let (head, _) = program.split_once("           JSON GENERATE").unwrap();
+    let (generate, parse) = remedy.split_once("           JSON PARSE").unwrap();
+    let kept = format!("{head}{generate}           DISPLAY FUNCTION TRIM(TEXT-OF)\n           MOVE 0 TO #pid\n           JSON PARSE{parse}           DISPLAY #pid\n           STOP RUN.\n");
+    assert_eq!(shown(lowered_as(&kept, SourceFormat::FIXED)), "{\"msg\":{\"#pid\":12}}\n0012\n");
+    for message in ["`not supported: two items of … with the name pid`", "`not supported: ##A in XML, as #a is not a valid name there`"] {
+        assert!(pages.iter().all(|p| p.contains(message)), "{message}");
+    }
+}

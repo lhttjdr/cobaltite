@@ -910,6 +910,7 @@ impl<'a> Lowerer<'a> {
 
     /// `None` if it has nothing which counts. `names` gets those of all items.
     fn element(&self, root: &Root, id: ItemId, phrases: &Phrases, subscripts: &[Expression], names: &mut Vec<String>) -> Result<Option<Element>> {
+        let is_micro_focus = self.is_micro_focus();
         let owner = root.owner;
         let item = &owner.program.items[id];
         let is_gnucobol = self.rules.markup_is_gnucobol;
@@ -937,7 +938,7 @@ impl<'a> Lowerer<'a> {
                 if item.name.is_none() {
                     let place = "a group without a name, as it is not known what it is here";
                     // GnuCOBOL passes over such groups (`is_ignored`).
-                    return match (is_gnucobol, self.is_micro_focus()) {
+                    return match (is_gnucobol, is_micro_focus) {
                         (true, _) => error(node, format!("not supported: {place}")),
                         (false, true) => unsettled(node, decide("UXJ018", self), place),
                         (false, false) => unsettled(node, decide("UXJ012", self), place),
@@ -951,10 +952,16 @@ impl<'a> Lowerer<'a> {
         }
         let place = self.place_of_element(root, id, subscripts)?;
         let written = item.name_node.as_ref().map_or_else(String::new, |n| text_of(n));
+        // [MF] "If the data name is prefixed with a # character, the character is omitted from the processed result", and
+        // JSON PARSE matches #pid to pid (c5hUvFM3~REdTprn24lLIg, Su1UnFQnEH6nn8hS27gU_Q, AseJ0ppO6JrB4gBS5rE5FA).
+        let written = match written.strip_prefix('#') {
+            Some(rest) if is_micro_focus => rest.to_string(),
+            _ => written,
+        };
         let named = phrases.names.iter().find(|n| n.0 == id).map(|n| n.1.clone());
         let is_exact = named.is_some();
         let starts_badly = written.starts_with(|c: char| c.is_ascii_digit()) || !is_gnucobol && is_xml_like(&written);
-        if root.verb == Verb::XmlGenerate && named.is_none() && is_xml_like(&written) && self.is_micro_focus() {
+        if root.verb == Verb::XmlGenerate && named.is_none() && is_xml_like(&written) && is_micro_focus {
             // It only tells that a name which starts with a digit gets an underscore (HRLHLHPDFC0G).
             return unsettled(node, decide("UXJ013", self), format!("the name {written} in XML of Micro Focus, as its manuals do not tell what is done with names which start with xml"));
         }
@@ -971,6 +978,10 @@ impl<'a> Lowerer<'a> {
         };
         if !name.is_ascii() && !is_exact {
             return error(node, format!("not supported: the name {name}, which has characters other than ASCII"));
+        }
+        if root.verb == Verb::XmlGenerate && is_micro_focus && name.starts_with('#') {
+            // ##a, without the first one. A name in XML has to be valid (literal-6 in Su1UnFQnEH6nn8hS27gU_Q).
+            return error(node, format!("not supported: {} in XML, as {name} is not a valid name there", root.name(id)));
         }
         // cobc makes attributes only of the items directly in the record.
         let is_near = !is_gnucobol || item.parent == Some(root.id);

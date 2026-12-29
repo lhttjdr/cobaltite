@@ -458,6 +458,7 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
 - `JSON-CODE` には 102、103、107、108 がなく、`JSON-STATUS` 4 もありません。そこでプログラムの実行時に次を拒否します：JSON の値の後のテキスト、一つのオブジェクトに二度ある名前、配列である JSON テキスト。数字でない項目への JSON の数（IBM は整数として転記します）と、名前がテキストにない項目の `SUPPRESS`（唯一の例では名前があります）も拒否します。
 - `JSON GENERATE` はプログラムの実行時に次を拒否します：出現のない表（文のページは `[]` と書き、その付録 B は表を省くか `null` とします）、何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
 - `WITH DETAIL` は IBM と同じく拒否します：実行時のメッセージを書くためです。
+- データ名の先頭の `#` は JSON の名前に含まれません（Visual COBOL 11.0 の AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg）。除かれるのは一つだけで、`XML GENERATE` でも同じです（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` で指定した名前では残ります。それより古い版は触れておらず、ここでは同じ規則です。[プログラムへの影響](../../using/json-names.md)。
 
 ### Micro Focus の XML
 
