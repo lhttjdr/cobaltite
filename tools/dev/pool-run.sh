@@ -207,6 +207,11 @@ settings='source ~/.cargo/env; export PATH=$HOME/pool/bin:$PATH POOL_NAME=${POOL
   trap '\''sccache --stop-server 2>/dev/null | grep -E "^(Compile requests|Cache hits|Cache misses|Non-cacheable calls) +[0-9]" | tr -s " \n" " " | sed "s/^/pool-run: sccache: /; s/\$/\n/" >&2'\'' EXIT
   cargo clippy --version >/dev/null 2>&1 || rustup -q component add clippy
   export LD_LIBRARY_PATH=$HOME/oracle/instantclient
+  # What tests read besides the worktree: without it they skip and are green.
+  export COBALTITE_PCW=$HOME/ref/personal-cobol-1.1 COBALTITE_PROCOBOL_GUIDE=$HOME/ref/pro-cobol-12.1-programmers-guide-ja
+  export JACOCO_LIB=$HOME/ref/jacoco KOOPA_JAVA=$HOME/koopa COBALTITE_COBC=$HOME/standard-85/cobc/usr/bin/cobc
+  for f in "$COBALTITE_PCW" "$COBALTITE_PROCOBOL_GUIDE" "$JACOCO_LIB" "$KOOPA_JAVA" "$COBALTITE_COBC"; do
+    [ -e "$f" ] || echo "pool-run: warning: $f is not on this machine; the tests that read it skip" >&2; done
 '
 
 case $step in
@@ -256,6 +261,13 @@ box() { local step; step=$(printf '%q ' "$@"); there "bash -c $(printf %q "$box"
 if ! there -n 'test -x ~/.cargo/bin/sccache'; then
   sccache=$(find "$HOME/.local/share/mise/installs/sccache/latest/" -type f -name sccache | head -1)
   there "cat > ~/.cargo/bin/sccache.$$ && chmod +x ~/.cargo/bin/sccache.$$ && mv ~/.cargo/bin/sccache.$$ ~/.cargo/bin/sccache" < "$sccache"
+fi
+
+# Manuals and JaCoCo that tests read, as pool-merge.sh sends them.
+if ! there -n 'test -s ~/ref/personal-cobol-1.1/base.cbl && test -s ~/ref/pro-cobol-12.1-programmers-guide-ja/pco02prc.htm && test -d ~/ref/jacoco'; then
+  tar -C "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/reference" -czf - --transform 's,^\(micro-focus\|oracle\)/,,' \
+    micro-focus/personal-cobol-1.1 oracle/pro-cobol-12.1-programmers-guide-ja -C "$keys" jacoco |
+    there 'mkdir -p ~/ref && tar -xzf - -C ~/ref'
 fi
 
 [ "$mode" != seed ] || { git archive --format=tar "$commit" -- . ':(exclude)reference' | gzip -1 | box seed "$name" "$commit"; exit; }

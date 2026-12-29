@@ -22,6 +22,7 @@ All builds, checks and tests run on pool machines, not on the development machin
 - Several tasks share a machine. Run only the tests your change touches (`.claude/rules/testing.md`), always with `--locked --no-fail-fast`.
 - A machine that does not answer ("timed out during banner exchange") has run out of memory: tell the PM. Before a wide run look at `uptime` and `free -g`; with less than 15 GB available use `-j 8`.
 - Fetch what you need (logs, regenerated files, `Cargo.lock`) before the machine ends: after about 7 minutes without cargo or an SSH connection, at 3 hours, or when Spot takes it. Then the disk is gone.
+- A green test may have run nothing: `three_ways`, golden and NIST take a sample unless `COBALTITE_GOLDEN=full` is set, and a test whose manual, program or database is missing prints `Skipped`/`skipped` and passes. For a result which decides a merge use `-- --nocapture`, grep for `kipped` and compare the number of programs and the seconds with those of the full test. `pool-run.sh` brings the manuals tests read and warns when one is missing.
 - What a command prints goes into a file in your scratch folder; read the counts and failures from it.
 
 ## Oracle, MQ, ODBC
