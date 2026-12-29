@@ -2190,17 +2190,16 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
 
 <a id="subscripts-by-the-general-rule"></a>
 
-## When the subscripts of ADD and SUBTRACT CORRESPONDING, of SEARCH VARYING and of INITIALIZE are evaluated
+## When the subscripts of ADD and SUBTRACT CORRESPONDING and of SEARCH VARYING are evaluated
 
-`ADD CORRESPONDING A TO H(I)`, where the first pair changes I, and `SEARCH T VARYING N(N(1))`: once, by the general rule of ANSI X3.23-1985, IV-18. `INITIALIZE G(I)`, where I is in G: no page decides.
+`ADD CORRESPONDING A TO H(I)`, where the first pair changes I, and `SEARCH T VARYING N(N(1))`: once, by the general rule of ANSI X3.23-1985, IV-18.
 
 - The general rule, and that Micro Focus does not repeat it: [the item after RETURNING](#subscript-of-returning).
 - ADD and SUBTRACT CORRESPONDING have no exception from it:
   - Micro Focus: HRLHLHPDF802, HRLHLHPDFC08 and HRLHLHPDF60U (ED 2.1 en). "Separately for each corresponding pair of data items" is said only of the composite of operands.
   - Enterprise COBOL 6.4 Language Reference, p. 295, and the pages of ADD and SUBTRACT.
 - SEARCH VARYING has none: HRLHLHPDFC01 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 437; ANSI X3.23-1985, VI-124 and VI-125. They say when the item is incremented, and nothing of its subscript.
-- INITIALIZE: HRLHLHPDF90B (ED 2.1 en), Enterprise COBOL 6.4 Language Reference, p. 352, and ANSI X3.23-1985, VI-93, have a series of implicit MOVE statements for the items in identifier-1. Taken as MOVE statements of their own, each finds the subscript again; by the general rule it is found once. The ISO drafts CD 2009 and FCD 2010, 14.9.19, rule 3, have a separate INITIALIZE for each identifier-1, which settles the order of several, and not this.
-- GnuCOBOL, cobc 3.2.0, measured: ADD and SUBTRACT CORRESPONDING, SEARCH VARYING and INITIALIZE with REPLACING find the subscript again each time.
+- GnuCOBOL, cobc 3.2.0, measured: ADD and SUBTRACT CORRESPONDING and SEARCH VARYING find the subscript again each time.
 
 <a id="part-after-returning"></a>
 
