@@ -104,6 +104,15 @@ pub struct RunRecords {
     members: Cell<usize>,
 }
 
+impl Drop for RunRecords {
+    fn drop(&mut self) {
+        // What [`Turn`] and [`Member`] did not give back, as after an error. Not only by closing the file, as in [`crate::run_lock`]: a process which another
+        // thread starts has the open file too until its program is there. On Windows no other process has it, and closing is enough.
+        #[cfg(unix)]
+        let _ = unlock(&self.file, 0, 0);
+    }
+}
+
 /// While this is there the run has the gate.
 #[derive(Debug)]
 pub struct Turn(Rc<RunRecords>);
@@ -897,6 +906,26 @@ mod tests {
         assert!(!two.runs.others(Area::Open).unwrap());
         drop(two);
         assert!(!path.exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// A process which another thread starts has the open file of this run until its program is there, and with it the locks. What this run did not give back
+    /// one by one is free all the same when it has closed the file.
+    #[test]
+    #[cfg(unix)]
+    fn free_while_a_process_which_starts_has_the_file() {
+        let folder = folder("started");
+        let path = folder.join("records");
+        let other = run(&path, &[Area::Open]);
+        let (runs, turn) = RunRecords::join(&path).unwrap();
+        assert!(runs.fill(Area::Differs).unwrap());
+        // The same open file, as such a process has it.
+        let theirs = runs.file.try_clone().unwrap();
+        drop(turn);
+        assert!(other.runs.others(Area::Differs).unwrap());
+        drop(runs);
+        assert!(!other.runs.others(Area::Differs).unwrap());
+        drop((theirs, other));
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
