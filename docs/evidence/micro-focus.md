@@ -1086,6 +1086,8 @@ The default of `DBCS` is unclear in 2.1 to 4.0, at levels 8 to 10, on Windows at
 
 No page tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of `ARITHMETIC"MF"`, nor how a result is stored back into one. This is the registered point `UAR001` ([unspecified-behaviour.md](../unspecified-behaviour.md)): refused by default; `unguaranteed` takes the register the page gives, with the exact binary value of the item, and rounds a floating-point receiver to the nearest number.
 
+One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there. No page shows more than one operand.
+
 - **What the pages tell:**
   - HRLHLPDF603S005 (Intermediate Results, ED 2.1; the same text in HRLHLPDF603 of ED 2.3 Update 2): with `ARITHMETIC"MF"` each intermediate result is in "an internal floating-point register of 40 decimal digits"; "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree". Among the limits of the OSVS and VSC2 options it says that if an expression "contains any floating-point operands or any operation which causes it to be evaluated in floating point", all truncation of intermediate results ceases.
   - HRLHLHCLANU941 (ED 2.1): COMP-1 and COMP-2 are the Single and Double Format of IEEE 754 where the system has them, "accurate to 7 decimal digits" and "to 16".
@@ -1869,17 +1871,22 @@ These places were searched for the four sections above.
 
 ## Micro Focus: MOVE of COMP-1 and COMP-2 to fixed-point items
 
-A `MOVE` cuts the decimals which the receiver does not have; it does not round. Which decimal value is cut is not told: the exact binary value of the item, or its accurate digits, 7 for COMP-1 and 15 or 16 for COMP-2. The result is settled only where all give the same.
+A `MOVE` cuts the decimals which the receiver does not have; it does not round. What is cut is the exact binary value of the item, not its 7, 15 or 16 accurate digits: 8.7 to `PIC 9V9` gives 8.6.
 
-| Item | Exact binary value | To `PIC 9V9` from the exact value | To `PIC 9V9` from the accurate digits |
-| --- | --- | --- | --- |
-| COMP-1 or COMP-2 with 12.5 to `PIC 99V9` | 12.5 | 12.5 | 12.5 |
-| COMP-1 with 8.7 | 8.69999980926513671875 | 8.6 | 8.7 |
-| COMP-2 with 8.7 | 8.699999999999999289… | 8.6 | 8.7 from 15 digits, 8.6 from 16 |
-| COMP-1 or COMP-2 with 8.68 | near 8.68 | 8.6 | 8.6 |
+| Item | Exact binary value | To `PIC 9V9` |
+| --- | --- | --- |
+| COMP-1 with 8.7 | 8.69999980926513671875 | 8.6 |
+| COMP-2 with 8.7 | 8.699999999999999289… | 8.6 |
+| COMP-1 or COMP-2 with 8.68 | near 8.68 | 8.6 |
+| COMP-1 or COMP-2 with 2.5 | 2.5 | 2.5 |
 
-The two right-hand columns are worked out from the rules below; no page shows them.
+The results are worked out from the rules below; no page shows a `MOVE` with its result.
 
+- **The exact value:** "Avoiding Data Inaccuracies" in "Writing Programs", `prwrit.htm` 1.2 of Object COBOL 4.1 and Server Express 2.0, in Japanese in Server Express 4.0 SP2 (`classic/prwrit.htm`):
+  - "You might get unexpected results from arithmetical operations involving floating point calculations, as COBOL does not round numbers by default." After `accept ws02`, a `COMPUTE` and `display ws01`, with WS02 a COMP-2: "If you enter a value of 2.3 when requested by the program, the value displayed will be 2.29. If you want values to be rounded you must specify the ROUNDED clause."
+  - 2.3 is 2.29999999999999982… in a COMP-2. Its 15 or 16 digits are 2.3, which would give 2.30. So the run-time system does not take the accurate digits first.
+  - The English pages have `compute ws02 = ws01`, with the names the wrong way round; the Japanese page has `compute ws01 = ws02`. The picture of WS01 is not shown.
+  - The example is a `COMPUTE`. For `MOVE` it is taken together with the rule that a `MOVE` cuts low-order digits, next.
 - **Cut, not rounded:**
   - Standard Alignment Rules, HRLHLHCLANU036 (Enterprise Developer 2.1; the same up to 11.0): a numeric receiver is "aligned by decimal point and is moved to the receiving character positions with zero fill or truncation on either end as required"; a numeric-edited one "aligned by decimal point with zero fill or truncation at either end as required".
   - The same words are in Visual COBOL 12.0 (`yvw1742953020775`, `ipv1742952255825`) and in every version from HP MPE/iX 5.0 on.
@@ -1887,7 +1894,7 @@ The two right-hand columns are worked out from the rules below; no page shows th
   - `TRUNC`, HRLHLHCLANU940: the directive "has no effect on the truncation of low-order digits in non-integer data. This always conforms with the behavior specified in ANSI COBOL".
   - [`FP-ROUNDING`](#mf-fp-rounding) speaks of calculations only, and the page of `MOVE` does not name it among its directives.
 - **The digits:**
-  - HRLHLHCLANU941 (all versions): "COMP-1 items are accurate to 7 decimal digits and COMP-2 items to 16 decimal digits"; "Any operations using floating-point items should take the limits of accuracy into account, and should disregard decimal places beyond the limits of accuracy". It does not say whether the program or the run-time system disregards them.
+  - HRLHLHCLANU941 (all versions): "COMP-1 items are accurate to 7 decimal digits and COMP-2 items to 16 decimal digits"; "Any operations using floating-point items should take the limits of accuracy into account, and should disregard decimal places beyond the limits of accuracy". The example above shows that the run-time system does not.
   - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2; a value which is not exact is "slightly above or slightly below the true value".
 - **DISPLAY** (HRLHLHPDF80D, all versions): COMP-1 as if with the picture `-.9(8)E-99`, COMP-2 `-.9(18)E-99` (`-.9(17)E-99` in HP MPE/iX 5.0). Whether the last digit is cut or rounded is not told; it matters for a COMP-2 with 8.7, whose digits go on after the 18th.
 - **Rounding which is told for other uses**, not for `MOVE`:
@@ -1903,10 +1910,10 @@ Other dialects:
 - **IBM rounds.** Enterprise COBOL 6.4 Programming Guide, "Conversions and precision" (p. 51 to 52; the same in SC26-9049-05, p. 39 to 40): when a floating-point item "is moved to a fixed-point data item, rounding occurs in the low-order position of the target data item". A fixed-point item of more than 9 digits gets only 9 significant digits from COMP-1, and one of more than 18 only 18 from COMP-2. This is no evidence for Micro Focus.
 - **GnuCOBOL cuts the binary value**, measured with cobc 3.2.0 and `-std=default`, `mf` and `ibm`: 8.7 in COMP-1 and in COMP-2 gives 8.6 in `PIC 9V9` and in `PIC 9.9`. This is evidence for the GnuCOBOL dialects only.
 
-Searched without an example that shows a `MOVE` from a floating-point item and its result:
+Searched without a page that shows a `MOVE` from a floating-point item and its result:
 
 - **Local:** every HTML page of `reference/micro-focus/` which names floating point, COMP-1 or COMP-2; the PDF language references of Net Express 3.0, 4.0 and 5.0 (Japanese) and LEVEL II COBOL; the sample programs; the change lists of COBOL 3.2 to Object COBOL 4.1.10; the release notes of COBOL Server 4.0 and Enterprise Developer 7.0. Oracle's `sample9` moves a COMP-2 to an edited item but shows no result.
-- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: the Rocket and Micro Focus community and knowledge base, release notes, comp.lang.cobol. simotime.com (`cblfpa01`) prints COMP-1 values after arithmetic and does not name the compiler; they are values of IBM's hexadecimal format.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: the Rocket and Micro Focus community and knowledge base, release notes, comp.lang.cobol. The community wiki article 30947 and the discussion 356572 are empty after the move to OpenText; the consortium article tec004 is general and has no `MOVE`. simotime.com (`cblfpa01`) prints COMP-1 values after arithmetic and does not name the compiler; they are values of IBM's hexadecimal format.
 
 <a id="mf-exhibit"></a>
 
