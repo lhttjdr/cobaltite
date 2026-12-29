@@ -1,3 +1,39 @@
+=== lkp-001 the program of the page as it is (HRLHLHEXAM04)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. calling.
+working-storage section.
+01 call-size   pic x(4) comp-5 value 64.
+linkage section.
+01 call-area   pic x.
+procedure division.
+    call "sub2" using call-size
+             returning address of call-area
+    if address of call-area not = null
+        display "Contents of new area: " call-area(1:call-size)
+    end-if
+    stop run.
+end program calling.
+program-id. sub2.
+working-storage section.
+01 sub-pointer usage pointer.
+linkage section.
+01 link-size   pic x(4) comp-5.
+01 link-area   pic x.
+procedure division using link-size.
+    call "CBL_ALLOC_MEM" using sub-pointer
+                               by value link-size
+                                        0 size is 4
+    if return-code = 0
+        set address of link-area to sub-pointer
+        move "Hello!" to link-area(1:link-size)
+    else
+        set sub-pointer to null
+    end-if
+    exit program returning sub-pointer.
+end program sub2.
+--- out
+Contents of new area: Hello!                                                          
 === lkp-002 the whole record of the caller from its first byte on (HRLHLHEXAM04)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -434,6 +470,24 @@ linkage section.
 01 l pic x.
 procedure division.
 allocate 64 characters returning p set address of l to p move 64 to n move all "xy" to l(1:n) display l(1:n) add 1 to n display l(1:n)
+goback.
+end program M.
+--- out
+xyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxyxy
+--- told
+L goes up to byte 65, but there are only 64 bytes from the address of its record on
+=== mlm-051 memory of CBL_ALLOC_MEM, all of it and one byte more (HRLHLHEXAM04 HRCLRHCALL1B)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(18) comp-5.
+01 p pointer.
+linkage section.
+01 l pic x.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 64 size 4 0 size 4 set address of l to p move 64 to n move all "xy" to l(1:n) display l(1:n) add 1 to n display l(1:n)
 goback.
 end program M.
 --- out

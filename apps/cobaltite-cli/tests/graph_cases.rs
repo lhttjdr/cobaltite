@@ -344,6 +344,10 @@ fn storage_which_is_given_away_hrlhlhexam04() {
     let linkage = "WORKING-STORAGE SECTION.\n01 P POINTER.\n01 R.\n05 A PIC X.\n05 D PIC X.\nLINKAGE SECTION.\n01 L.\n05 LA PIC X.\n01 L2 REDEFINES L.\n05 LB PIC X.\n05 LC PIC X.\n";
     let (set, call) = ("SET ADDRESS OF L TO P.", "CALL \"T\" USING A.");
     assert_eq!(with_linkage_memory("address-got", linkage, &format!("{set} {call}")), ["data:MA/R.D", "statement:MA//#2"]);
+    // LKP-162 (HRCLRHCALL1B, HRCLRHCALL27): a routine gives L an address, or ends it.
+    let sized = linkage.replace("01 P POINTER.\n", "01 P POINTER.\n01 S PIC X(4) COMP-5.\n01 F PIC X(4) COMP-5.\n01 ST PIC X(4) COMP-5.\n");
+    let routines = "CALL \"CBL_ALLOC_MEM\" USING ADDRESS OF L BY VALUE S F RETURNING ST. CALL \"CBL_FREE_MEM\" USING BY VALUE ADDRESS OF L.";
+    assert_eq!(with_linkage_memory("address-of-memory", &sized, &format!("{routines} {call}")), ["data:MA/R.D", "statement:MA//#3"]);
     let taken = "SET P TO ADDRESS OF L.";
     assert_eq!(with_linkage_memory("address-taken", linkage, &format!("{taken} {call}")), ["data:MA/L2.LC", "data:MA/R.D", "statement:MA//#1", "statement:MA//#2"]);
     let tables = "WORKING-STORAGE SECTION.\n01 R.\n05 T OCCURS 3.\n10 E PIC X.\n10 F PIC X.\n01 R2 REDEFINES R.\n05 Y PIC XX.\n05 Z PIC X.\n05 V PIC X.\n";

@@ -569,7 +569,6 @@ fn on_new_memory(name: &str, statements: &str) -> String {
 /// CALLS-1235 and 1236: bytes of new memory which nothing was put into (UCA072, HRCLRHCALL1B), by the variable of a loop, and at a place
 /// which control does not come to.
 #[test]
-#[ignore = "waits for CBL_ALLOC_MEM, which this tree does not have"]
 fn looks_at_new_memory() {
     let source = on_new_memory("NEWMEM", "MOVE 'a' TO E(1) MOVE 'b' TO E(2)\nPERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 IF E(I) = 'b' DISPLAY 'hit' END-IF DISPLAY E(I) END-PERFORM");
     let group = vec![source.clone()];

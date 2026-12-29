@@ -1245,7 +1245,6 @@ display j k
 --- out
 35
 === WHN-168 MF
---- waits calls of user functions
 function-id. F.
 data division.
 linkage section.
@@ -1583,7 +1582,6 @@ end program S.
 a MOVE from P, of which a copy is sent, to an item which starts within it
 --- out
 === WHN-181 MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1617,7 +1615,6 @@ end program S.
 not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
 --- out
 === WHN-182a MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1650,7 +1647,6 @@ end program S.
 --- out
 22   .
 === WHN-182b MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1683,7 +1679,6 @@ end program S.
 --- out
 42234
 === WHN-183 MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1717,7 +1712,6 @@ end program S.
 L goes up to byte 11
 --- out
 === WHN-184a MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1752,7 +1746,6 @@ end program S.
 --- out
 22342234
 === WHN-184b MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1786,7 +1779,6 @@ end program S.
 --- out
 42234
 === WHN-185 MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1824,7 +1816,6 @@ end program S.
 not supported yet: Q(1:2) is longer than the copy of 1 characters which this statement needs of it
 --- out
 === WHN-186a MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1857,7 +1848,6 @@ end program S.
 not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
 --- out
 === WHN-186b MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1892,7 +1882,6 @@ end program S.
 --- out
 12231
 === WHN-187a MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1926,7 +1915,6 @@ end program S.
 not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
 --- out
 === WHN-187b MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1963,7 +1951,6 @@ end program S.
 --- out
 42234
 === WHN-188a MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.
@@ -1995,7 +1982,6 @@ end program S.
 not supported yet: Q(1:2) is longer than the copy of 1 characters which this statement needs of it
 --- out
 === WHN-188b MF
---- waits parts which can go behind the end of their item in LINKAGE
 identification division.
 program-id. M.
 data division.

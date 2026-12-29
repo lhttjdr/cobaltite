@@ -927,7 +927,6 @@ fn beyond_a_parameter() {
 
 /// The bytes of an argument whose contents are not known keep the marks in the function (design/unknown-contents.md).
 #[test]
-#[ignore = "waits for the point of the contents of new memory, UCA072, which another branch registers"]
 fn unknown_bytes_of_an_argument() {
     let source = |shows: &str| {
         with(
