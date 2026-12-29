@@ -384,3 +384,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 03:06	T1166	pass	code	a47098ffa51aa5121	round 2: PASS at 89497fb48, no new finding; design after the code PASS (ab05594eaff884c8f)	
 2026-12-30 03:06	T1017	submit	code	aa06fdb4a1cbc3f03	small: national group in characters of two bytes; DAT014 sentence (since-0255.patch)	
 2026-12-30 03:06	T1118	submit	code	ab43c5320f79d2476	small: area for the marks before the store, ea45da2f1, CALLS-1370	
+2026-12-30 03:06	T1118	pass	code	a717ebf9fa5ba5399	PASS at ea45da2f1; CALLS-1235/1236 wait for T1009 in the join	
+2026-12-30 03:06	T1017	pass	code	a84bc5504af56a694	PASS, review 9; since-0255.patch	
+2026-12-30 03:07	T0886	submit	code	afde0684d071ea0c8	small: RETURN-CODE of a MF class shared again in the graph and told as unknown (DFL-821), since-join.patch	
+2026-12-30 03:08	T0886	pass	code	a9309021332d35963	since-join.patch PASS	
+2026-12-30 03:08	T0886	submit	unit	afde0684d071ea0c8	small: s4.log: flow_trace 12, graph 86, graph_cases 14; seen again in the join	

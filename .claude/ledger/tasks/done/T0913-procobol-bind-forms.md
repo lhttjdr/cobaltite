@@ -3,7 +3,7 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: ready-to-merge
+state: merged
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
@@ -14,6 +14,7 @@ size: M
 estimate_h: 5
 actual_min: 128
 progress: 100
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -352,3 +353,4 @@ Counts: 125 + 18 results, 3869 + 214 passed, 6 + 4 failed. Both commands togethe
 No failure is an environment fault.
 
 - 2026-12-30 02:02 PM: design review of the changed rows (PHV-401, 408, 409 and the 17 rows): PASS by acb5f587ae670a44f (docs/ai/graph-export README 522-526, dataflow.md step 6: storage, not names). `FOR :CTL.N` is a defect of main, corrected on branch procobol-for-qualified for the second push.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

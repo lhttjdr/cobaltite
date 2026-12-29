@@ -2,7 +2,7 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 7
@@ -13,7 +13,8 @@ branch: t1001-ebcdic
 depends: [T0993]
 claims: [comparisons, SORT, functions of cobaltite-ir, runtime, java]
 progress: 100
-batch: 298
+batch: 297
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -98,3 +99,4 @@ T1001 design, round 2 (141135cf9): **RETURN**. Points 1, 2, 4, 5 and 6 are answe
 4. **To guess for `MayBeBetween`:** (a) how `cbl_may_be_between` is told that `high` is absent, and gets the DBCS space of each half; (b) an invalid number is now met first in the leaf, so say that it names the item as `Texts` does (`not_valid` in the interpreter, `name` in `cbl_compare`); (c) `condition` in Java's `data.rs` ends in `_ => {}`, so a forgotten leaf gives no compiler error and the checks for missing arguments and unbounded tables vanish: add a row with a LINKAGE parameter that was not passed.
 Checked and right: steps 1 to 5 and the table of "A range"; constant folding (`constant` and `is_without_items` list every leaf, so the compiler asks for the new one); check, lint and graph need nothing. `leaves` = false is right. Every way out in the alphabet table, the class, the symbolic character and STANDARD-1 has a row that runs it (206, 245 to 249, 251, 252). Rows 131, 166, 230, 238 to 241, 243, 244 and 250 recalculated.
 Outside the task: none.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

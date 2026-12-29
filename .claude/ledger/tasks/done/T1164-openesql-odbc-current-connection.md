@@ -2,7 +2,7 @@
 id: T1164
 title: OpenESQL through ODBC: the session follows the current connection
 short: ODBC：COMMIT 误关别的连接的游标
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 2
@@ -12,7 +12,8 @@ branch: odbc298
 depends: [T0913]
 claims: []
 progress: 100
-batch: 298
+batch: 297
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -32,3 +33,4 @@ By reading: connections_after is skipped through ODBC, so COMMIT at connection B
 
 ## Notes for others
 - OES-056 is a new row id: register it in row-ids.md.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

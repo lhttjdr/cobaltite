@@ -3,7 +3,7 @@ id: T0922
 title: Micro Focus - OPEN REVERSED, DELETE FILE, START WITH SIZE, split keys, SUPPRESS, LINE ADVANCING FILE, ASSIGN TO DISK
 short: MF 被拒绝的文件写法
 batch: 297
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0922-refused-forms
@@ -15,7 +15,7 @@ estimate_h: 7
 progress: 100
 commits: [602b5b3c8]
 actual_min: 267
-updated: 2026-12-29 20:28
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -281,3 +281,4 @@ Counts: 125 + 18 results, 3869 + 214 passed, 6 + 4 failed. Both commands togethe
 - T1138: FILES-1025, FLT-022 and CALLS-257 need a green Windows run; their Linux parts passed.
 - Skipped: `a_read_only_file_system…` (needs COBALTITE_TEST_SUDO=1); no row names it. No JA16SJIS database in the Oracle suite.
 No failure is an environment fault.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

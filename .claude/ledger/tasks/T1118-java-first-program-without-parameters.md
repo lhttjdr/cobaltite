@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -76,6 +76,7 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - 2026-12-30 02:43 → 2026-12-30 02:49 java-engineer (code review 2)
 - 2026-12-30 02:50 → 2026-12-30 03:01 java-engineer (review round 3)
 - 2026-12-30 03:02 → 2026-12-30 03:05 java-engineer (review round 4)
+- 2026-12-30 03:07 → (open) java-engineer (coverage of loop heads)
 
 ## Cases
 

@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 259
+actual_min: 269
 progress: 100
-updated: 2026-12-30 02:22
+updated: 2026-12-30 03:07
 ---
 
 ## Brief
@@ -84,8 +84,10 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-30 01:46 → 02:00 runtime-engineer (14 min, code review 2, form of 11 rows, results of run, commit message)
 - 2026-12-30 02:02 → 02:09 runtime-engineer (7 min, unit gate: tests of UCA066 and UCA067)
 - 2026-12-30 02:11 → 02:22 runtime-engineer (11 min, questions for the dialect made rules)
+- 2026-12-30 02:57 → 03:07 runtime-engineer (10 min, two reds of the join)
 
 ## Log
+- 2026-12-30 03:07 runtime-engineer: flow_trace was of T0886 (7a0f8e395): the RETURN-CODE of a class of Micro Focus was no longer shared by its methods in the graph, nor told as `register`. Corrected with DFL-821, docs in three languages: `code/since-join.patch`, on c570f07ff. coverage jacoco is of T1118 (03bbb9a65): `at_part` gives the head of a PERFORM loop in Java the place of UNTIL or VARYING, and coverage looks for the place of the statement. Logs s1 to s6.
 - 2026-12-30 02:22 runtime-engineer: rules `repeated-parameters`, `most-parameters` and `call-program` in dialects/*.toml take the place of the questions in taking.rs and calls.rs. dialect_questions is red only for lines of 78df6b241 (T1017): graph/src/calls.rs, semantics/src/parts.rs and uses.rs. TABLE-504 and 508 are green on 7a0f8e395 (T0886 without T1017), so they are not of T0886; options_do_what_they_did differs only in checks_part_ends (T1017). Logs t12, t13, table-j.
 - 2026-12-30 02:09 runtime-engineer: unit gate: the tests ask `cobaltite_interp::reached()` after the run, and `warnings` of cli unspecified.rs takes a warning without a place. entries 13/13, micro_focus_prototypes 43/43, cli unspecified 22/22 (t10, t11.log). CALLS-929: every user-defined function is refused as "F is not a program", so the words "or a function" in taking.rs were never reached and are gone; row and test follow. Fujitsu: no program is executed, the test says so.
 - 2026-12-30 02:00 runtime-engineer: review 2 carried out: guide (en, zh, ja) and design/calls.md on STICKY-LINKAGE, four cases of CALLS-1271 (null, passed-b, two-null, two-passed-b), warning of UCA078 asserted for compile and java, "a record is used" only for java. CALLS-846, 850, 888 cited HRLHLHPDF60RU031, which is no page: it is HRLHLHDPF60RU031 (overlapping operands). design_cases: left are LKP-079 (corrected in the patch of T1017) and PHV-405. results_of_run: 80 programs differ from results.tsv, the same on b2e5eb195 with the four fixes; 22 of them come from the join of T0886 (7a0f8e395 against its parent). Logs t7, t8, res-*.log.

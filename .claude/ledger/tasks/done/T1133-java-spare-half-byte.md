@@ -2,7 +2,7 @@
 id: T1133
 title: Java: a COMP-3 item with an even number of digits has a spare half byte, which run reads as one more digit and Java stops at
 short: Java：COMP-3 偶数位的多余半字节
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 8
@@ -13,6 +13,7 @@ depends: []
 claims: []
 progress: 100
 batch: 297
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -285,3 +286,4 @@ T1133 code review of 2c9875486 + 451cc81da: **RETURN** (guide and rows only; I f
 4. **Review points 2 to 5 met:** `decide("UAR020"…)` and `decide("UAR027"…)` are literals the scan finds; SHOWN is `PIC X(5)`; PHV-405 names one test. Point 1 is met as you decided: NUM-629 is `right` and NUM-691 `wrong` in run, compiled and Java, row state `defect`, both design pages say it, the fix is T1168.
 5. **`Changed-results:`** covers the three T1133 programs of the test review, and the named function and case ids exist.
 Next round: only points 1 and 2.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

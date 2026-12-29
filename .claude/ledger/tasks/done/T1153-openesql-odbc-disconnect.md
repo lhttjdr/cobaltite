@@ -2,7 +2,7 @@
 id: T1153
 title: OpenESQL through ODBC: DISCONNECT is refused though the vendor's examples end with it
 short: ODBC：DISCONNECT 被拒
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -12,7 +12,8 @@ branch: odbc298
 depends: [T0913]
 claims: []
 progress: 100
-batch: 298
+batch: 297
+updated: 2026-12-30 03:13
 ---
 
 ## Brief
@@ -77,3 +78,4 @@ Read only, nothing run. Compared: both commits, the design and case tables, the 
 
 **Your questions:** ODD-021 to 024 are right: NULL comes only from the indicator, and SET AUTOCOMMIT is refused through ODBC, so ODD-023 cannot be reached. ODD-009, 012, 022: the refusal returns before the first `disconnect`, and the message "connections A, B" shows both were still there when asked. A direct test needs a stub of the `Odbc` trait (35 methods); I do not ask for it.
 **No other finding:** ALL, CURRENT, DEFAULT and names; WITH HOLD; -19701/-19702; USQ055, 058, 130 at the default and another level; compatibility rows. After a driver error the handle stays listed and `Drop` frees it.
+- 2026-12-30 03:13 pm: pushed with the first part of batch 297 (6a6b5bda6).

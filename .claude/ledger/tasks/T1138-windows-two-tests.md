@@ -140,3 +140,4 @@ The comment was wrong, from reading and not from a run: `mapped_by` looks for `d
 T1138 test patch 3, by reading: **PASS**. The false comment is gone, the folder is `names-platforms-<pid>` in CARGO_TARGET_TMPDIR, and nothing else changed; it applies to 5288068c7.
 The types are right (`Path::join` gives the same `PathBuf`), and by the code `tmp` is mapped only by `dd_tmp` or `DD_tmp`, so the folder is safe there.
 Open for loop 3: nothing is compiled or run yet. FILES-1025, FLT-022 and CALLS-257 need a green Windows run; the task file still has the wrong sentence about TMP, to be removed.
+- 2026-12-30 03:13 pm: in main (6a6b5bda6); closes when the Windows run 52583231010 is green for FILES-1025, FLT-022, CALLS-257 and integration case 33.
