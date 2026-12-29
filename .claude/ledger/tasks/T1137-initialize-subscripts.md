@@ -37,6 +37,7 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 - 2026-12-30 05:48 engineer: reviews answered, 18cb70ea2 on the merge of cd678f834 (61eeecde7). Debugging section by HRLHLHDEBU0A and XV-8; also for `INITIALIZE C(K) K` and a group with its subscript in it, wrong on main too. Rows 263 to 269 (264 and 268: memory of CBL_ALLOC_MEM, case 43 of it/B298.md). GnuCOBOL measured: `~/.cobaltite/scratch-moved/T1137/code/cobc/results.txt`. precheck against cd678f834: all ok.
 - 2026-12-30 06:14 engineer: 47770e949, the two points of the design review. No WHN id was left: 266 took the form of 267 (group), 263 that with two subscripts, and WHN-267 is now the defect row (ALL REFERENCES OF an item of which nothing is set). evaluate_when 14/14, design_cases 5/5, docs_contents 3/3.
 - 2026-12-30 06:18 engineer: 0400cf0ff, unit test review: WHN-269 (third statement) in all three ways, WHN-248 with lint and executed; columns of all rows 200 to 269 compared with what their tests run: no other gap. Log: round5.log.
+- 2026-12-30 07:24 engineer: on batch298: f679a708f (D right behind T in five programs), ebc859184 (three_ways reads evaluate_when_programs.txt, floating_moves.txt and ISO:1985), 3f31eb017 (what is gone from the list, by test; file_cases.txt, which ebc859184 had lost). Logs: `~/.cobaltite/scratch-moved/T1137/b298/`.
 
 ## Time
 

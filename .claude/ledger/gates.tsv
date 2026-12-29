@@ -516,3 +516,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 07:09	T1170	return	code	a6ff34113a0f5e2c6	BLANK SCREEN of an inner group clears what is shown; remedy of USC052 refused in turn; defects of GnuCOBOL without a row (entered late)	
 2026-12-30 07:05	T1170	submit	design	a795d6ec0a97f972c	small: staged state, read ahead	
 2026-12-30 07:10	T1170	return	design	ab57f13bca72b1082	BLANK SCREEN not first; CONTROL clears per item; two remedies give two screens; rows of options; told; search	
+2026-12-30 07:09	T0997	return	code	a940153f5b3091374	Java's own copies of the name rule (contained, items, routines, repeated); check silent where the run stops	
