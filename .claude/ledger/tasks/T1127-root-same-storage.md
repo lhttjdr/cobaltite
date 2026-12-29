@@ -2,13 +2,13 @@
 id: T1127
 title: Root 6: the question whether two items share storage is answered in one place (ir shared.rs of T1045)
 short: 根源：重叠判断分散在 8 处
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1127-shared-storage
+branch: t1127-shared-storage
 depends: [T1045]
 claims: []
 progress: 0

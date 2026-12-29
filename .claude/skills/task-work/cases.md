@@ -4,6 +4,10 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- When something is looked at before a statement: does control come to it at all, and is the sender's look before the receiver's?
+- A point of the policy: does each program it refuses really give different results by the readings? Where all readings agree, it runs.
+- A CALL with a length: are only the bytes it names checked, or the whole item?
+- Library routines: which get a length, which give out an address of their argument?
 - A refusal taken as 'the page says so': does the page say it, or is it ours? Then it is a point of the policy.
 - A row that says java yes for a dialect: does Java translate that dialect with its own settings (RM/COBOL: no, embedded-sign)?
 - Storage given away: can each way (CALL, PERFORM, INVOKE, ADDRESS OF) follow each other, and can a parameter get a new address?
@@ -338,6 +342,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A test for Windows: does its helper set platform = unix? Then the default there is not tested.
 - A check that a commit can switch off: try each exemption (marker, hand-written line, the tool's own advice) as a branch would use it.
 - A check that compares with a recorded list: who may change the list, what is missing from the run, and what varies are told, never passed over.
 - a mark which allows a way to refuse (no, not yet) must carry the words of the refusal and compare them, else a crash passes.

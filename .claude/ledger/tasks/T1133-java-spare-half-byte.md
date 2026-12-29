@@ -2,7 +2,7 @@
 id: T1133
 title: Java: a COMP-3 item with an even number of digits has a spare half byte, which run reads as one more digit and Java stops at
 short: Java：COMP-3 偶数位的多余半字节
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 8
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1133-java-usings
 branch: t1133-java-usings
 depends: []
 claims: []
-progress: 85
+progress: 88
 batch: 297
 ---
 
@@ -34,6 +34,8 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 22:13 java-engineer: GC comparisons narrowed as the PM decided; new t1133.patch, tomorrow.sh. NOT compiled, no Rust test run. All 54 x 54 pairs of packed integers of up to 18 digits measured with cobc 3.2 (47628 comparisons, also -O2, -debug, -std=ibm, mf): only COMP-6 with the same odd digits counts the half byte (gc/cmp3/).
 - 2026-12-29 22:17 java-engineer: after review 2: MAX(T(ALL)) refused before the run (NUM-678; 679 runs); the GC rule which stays for the JVM is a limit in design/policy-at-run-time.md and docs/translation/java.md, as `run` cannot tell a new run from a CALL. New t1133.patch, tomorrow.sh, commit-message.txt. NOT compiled.
 - 2026-12-29 23:10 java-engineer: design after review 3, against refs/join297/3: ~/.cobaltite/patches/batch297/t1133/round3/design.patch (NUM-680 to 687, PRT-035 to 041, move-arithmetic.md, policy-at-run-time.md, execution.md, guide and java.md in 3 languages). Code apart, not compiled in Rust: code.patch in the same folder (goes after design.patch). PRT-041 is without a CALL: every CALL of RM/COBOL is refused (URR042). The rows PRT-036 to 038 and 041 name tests which are in code.patch, so design.patch alone would make `design_cases` red: commit both together.
+- 2026-12-29 23:23 java-engineer: round 4, patches against refs/join297/3: ~/.cobaltite/patches/batch297/t1133/round4/design.patch, then code.patch (they replace round3; not compiled in Rust, commit both together). RM: Java `no` in NUM-610, 636, 637; the same programs with ASCII signs by tests/rm_ascii_signs.toml are NUM-688 to 690; PRT-036 to 038 and 041 use such rules. check, lint and graph: two tests in check_for.rs, a statement for each group in both design pages. Sources of the GC rows as `measured: <file>`.
+- 2026-12-29 23:23 java-engineer: each program NUM-594 to 690 was tried with `run` and `java` of cobaltite.296. All are translated to Java but NUM-610, 636, 637 (RM signs) and 663 (SORT of a table), which the rows have as `no`. The old binary shows the expected result in run and Java only for NUM-605, 609, 615, 621, 641, 643, 653, 666, 667, 669, 679, 686, 689, 690. For all others it shows that the program is accepted, not the new result, as the rule is new (296 has no UAR027). So it is with PRT-035 to 038 and 041 too.
 
 ## Time
 
@@ -45,10 +47,11 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 22:03 → 22:13 java-engineer
 - 2026-12-29 22:16 → 22:17 java-engineer
 - 2026-12-29 23:04 → 23:10 java-engineer
+- 2026-12-29 23:14 → 23:23 java-engineer
 
 ## Cases
 
-NUM-594 to 687 without 612, PHV-268 (which is NUM-612), PRT-035 to 041.
+NUM-594 to 690 without 612, PHV-268 (which is NUM-612), PRT-035 to 041.
 
 Rows: `design/cases/move-arithmetic.tsv` NUM-594 to 616 of the worktree.
 
@@ -200,3 +203,33 @@ I edited nothing in the repository, the worktrees or the patches, and removed my
 ## Cause of the returns (pm, 2026-12-29 23:14)
 
 The rows were written from the source text; what the dialects can do at all in Java was not looked at, and no machine showed it. The binary of batch 296 is enough for that: each new program is tried with `run` and `java` of it before the row says yes. Decided: `check --for run` (and compile, java) tells the refusal of ALL; plain `check` stays silent. PRT-039 and 040 stay known defects (found.md).
+
+## Review 5 (PASS)
+
+T1133, 5th review (round 4), by reading, with trials on cobaltite.296. Both patches apply on refs/join297/3, design first. Nothing was compiled.
+
+**(1) Design and rows: PASS. (2) code.patch: PASS.** I found nothing that has to change before loop 3.
+
+**Product code:** the parts for `unused_half.rs` and `Cobol.java` are the same as in round 3, apart from index lines. The rest of code.patch is tests and the rule file.
+
+**My points of round 4**
+1. **RM/COBOL in Java: met.**
+   - NUM-610, 636 and 637 now say Java `no`, with the words of its refusal. The words fit what `not_yet` compares.
+   - NUM-688 to 690 with `--rules rm_ascii_signs.toml`: 296 runs them, and translates them to Java, which runs. 689 and 690 give the expected result both ways; `compile` takes the option (tried once). 688 stops at UAR027 only with the new code; 296 shows 12345 with `run` and stops in Java with the old message.
+   - The project of PRT-041 with the rule file is run and translated by 296.
+   - PRT-036 to 038 translate CLASSRM under `with_rules`.
+   - `three_ways/selection.rs` leaves a dialect with `+` to its own test, so the new form breaks nothing there.
+2. **Check, lint and graph: met.** The statement is in both design pages, with two tests in `check_for.rs`. With 296:
+   - `check` and `lint` say nothing and exit 0 in gc, ibm, mf and rm, and for both programs with ALL.
+   - `--for run,compile,java` tells only Java's refusal of RM.
+   - The graphs are the same, as the tests expect.
+   - That `--for` tells the refusal of ALL, once for each command and at line 9, I could only read (`conditions.rs:1296`); 296 does not have that refusal.
+3. **Sources: met.** I compared all 627 cases with their rows by a script: title, ways, and the source of every measured or non-MF case. No difference, no id taken twice.
+4. **java.md and numbers.md: met,** the same in en, zh and ja.
+
+**For loop 3**
+- `Unspecified.java` gets UAR027 there, in the same commit.
+- Look first at `a_refused_comparison_with_all_gnucobol`, `numeric_of_rm_with_another_level_uar027`, `each_main_tells_its_rule_of_the_unused_half_byte` and NUM-680 to 690: these depend on code that no machine has run yet.
+- PRT-039 and PRT-040 stay known defects for found.md (scores C M R G U: 6 0 1 0 4 each).
+
+I edited nothing in the repository, the worktrees or the patches, and removed my scratch copy.

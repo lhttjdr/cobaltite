@@ -2,7 +2,7 @@
 id: T1138
 title: Windows: two tests of batch 296 red
 short: Windows 两个测试失败
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1
@@ -11,11 +11,11 @@ worktree: /home/demo/Workspaces/koopa-rs-t1138
 branch: t1138-windows-tests
 depends: []
 claims: []
-progress: 35
-actual_min: 5
+progress: 60
+actual_min: 8
 started: 2026-12-29 23:10
-updated: 2026-12-29 23:15
-commits: [37d2a1d7e]
+updated: 2026-12-29 23:23
+commits: [37d2a1d7e, 5288068c7]
 batch: 297
 ---
 
@@ -28,8 +28,8 @@ GitHub run 52517368785, Windows, 2 failures. (1) apps/cobaltite-cli/tests/call_c
 | Row | Input | Expected | Source | Test (loop 2) |
 | --- | --- | --- | --- | --- |
 | CALLS-257 (changed) | MF: STOP RUN with RETURN-CODE 263 | 7 on Linux and macOS, 263 on Windows; run, compiled, Java | HRLHLHPDFC06 (VC 11.0 ja); POSIX exit(); Microsoft ExitProcess (UINT), GetExitCodeProcess (DWORD) | call_cases, with `--- status 7 windows 263` |
-| FLT-022 (new) | names-iso-2022-jp-separator-mf in flow_trace | UNIX: refused, nothing recorded; Windows: a record, which is Empty; Missing or comparable fails | ours, as the rows beside it | the_graph_has_what_the_runs_show |
-| FILES-1025 (new, `no-test` until loop 2) | MF on Windows: OPEN OUTPUT of 渥.dat in ISO-2022-JP | BEFORE, OPENED, status 0, the file 渥.dat; Java refuses the encoding, not yet | BKFHFHNAMEU002 (ED 11.0 ja); Microsoft, Naming Files | new, `#[cfg(windows)]`, in run_time_names_in_source_encoding.rs; and `windows:OPENED` in the .shows for compiled |
+| FLT-022 (new) | names-iso-2022-jp-separator-mf in flow_trace | UNIX: refused, nothing recorded; Windows: a record, which is Empty; Missing or comparable fails | ours, as the rows beside it | the_graph_has_what_the_runs_show; it proves only that there is a record |
+| FILES-1025 (new, `no-test` until loop 2) | MF on Windows: OPEN OUTPUT of 渥.dat in ISO-2022-JP | BEFORE, OPENED, status 0, the file 渥.dat; Java refuses it when it translates, with the words in the row, by the rules for UNIX and Windows | BKFHFHNAMEU002 (ED 11.0 ja); Microsoft, Naming Files | new, `#[cfg(windows)]`, in run_time_names_in_source_encoding.rs; and `windows:OPENED` in the .shows for compiled; `assign_file_names_in_iso_2022_jp_refused_bkfhfhnameu002` of cobaltite-java with `on(Platform::Windows)` too |
 
 check, lint and graph: none of the three looks at the exit status or at the bytes of a file name; nothing changes there. Other ends of a run (GIVING, called program, -1, 256, 300, GC) have their rows with a Windows number: CALLS-006, 307 to 310, 326, 330.
 
@@ -42,16 +42,21 @@ Loop 2, tests only, no product code:
 ## Log
 
 - 2026-12-29 23:15 runtime-engineer: loop 1 done by reading, nothing compiled or run. Progress 35 % = design of three loops.
+- 2026-12-29 23:18 runtime-engineer: the three points of review 1 corrected in 5288068c7. The tests of loop 2 are written, not compiled and not committed: ~/.cobaltite/patches/batch297/t1138/t1138-loop2-tests.patch, on 5288068c7. Progress 50 %.
+- 2026-12-29 23:21 runtime-engineer: patch of loop 2 written again, t1138-loop2-tests-2.patch beside the first, on 5288068c7; not compiled, not committed; rustfmt reads the five Rust files. Progress 60 %.
 
 ## Time
 
 - 2026-12-29 23:10 → 2026-12-29 23:15 runtime-engineer (5 min, loop 1)
+- 2026-12-29 23:17 → 2026-12-29 23:18 runtime-engineer (1 min, after review 1)
+- 2026-12-29 23:20 → 2026-12-29 23:21 runtime-engineer (1 min, loop 2, after review 2)
+- 2026-12-29 23:22 → 2026-12-29 23:23 runtime-engineer (1 min, loop 2, after review 3)
 
 ## Result
 
 Both are faults of the tests; no defect of the program found, no user is affected.
 - calls-257: the program does what docs/using/status.md says (whole number on Windows). The case was the only one of its kind without `windows <n>`.
-- flow_trace: the program runs on Windows, but no statement uses a data item, so the record is Empty. In run 52384149347 (batch 292) it was "a record": c1bf33102 made a record without comparable accesses Empty at about the time 33458de46 took the program out of REFUSED for Windows. compile.rs, which runs the same program both ways, passed on Windows in run 52517368785, but its .shows asserts only BEFORE there: hence FILES-1025.
+- flow_trace: no statement of the program uses a data item, so the record is Empty. That it opens the file on Windows is known from the code only (UFI015 is asked under `cfg!(unix)`), until FILES-1025 has run there. In run 52384149347 (batch 292) it was "a record": c1bf33102 made a record without comparable accesses Empty at about the time 33458de46 took the program out of REFUSED for Windows. compile.rs, which runs the same program both ways, passed on Windows in run 52517368785, but its .shows asserts only BEFORE there: hence FILES-1025.
 
 ### What depends on Linux, strings_cases to written_files and three_ways
 
@@ -89,3 +94,49 @@ Cause 2, proved: the log says `Empty`, not `Missing`, and no statement of the pr
 Do the changes still catch defects? Yes. 263 is compared exactly in all three ways; `table_and_cases` would catch a missing Windows number (it does not compare status yet, loop 2). A missing or comparable record still fails. `windows:OPENED`, the comparison of run's and the compiled program's files, and the new disk test catch a wrong refusal or a wrong name.
 For loop 2: CALLS-257 and FLT-022 already say `ok` while their tests are red on Windows, so this commit must not be merged without the test changes. The new tests need a Windows run; Linux cannot prove them.
 Not checked: the author's table of Linux-only tests, and the account of c1bf33102 and 33458de46 beyond their dates.
+
+### Answers to review 1, 2026-12-29 23:18
+
+1. The page was opened: the source of FILES-1025 and design/files.md have its list of reserved characters, and say that they are characters.
+2. The words of Java's refusal are in the row; its test is in the patch for both platforms and runs on Linux.
+3. flow-trace.md and FLT-022 claim only the record, and point to FILES-1025 for the file.
+37d2a1d7e and 5288068c7 are not to be merged without the patch: CALLS-257 and FLT-022 say `ok`, and their tests are red on Windows without it.
+
+## Review 2 (RETURN)
+
+T1138, by reading, nothing compiled or run. The patch applies to 5288068c7.
+**(1) Design: PASS.** All three points are corrected. The reserved characters are listed as characters, not bytes. Java's refusal has its words and both platforms. FLT-022 claims only that a record exists and points to FILES-1025.
+**(2) Tests: RETURN**, for one point (FILES-1025); the rest is right.
+- run_time_names_in_source_encoding.rs, `..._on_windows_bkfhfhnameu002`: the row says "MF on Windows", but the test's `shown` goes through `lowered_with`, which sets `rules.platform = Platform::Unix`. So on a Windows machine it maps the name by the rules for UNIX (`mapping_of_micro_focus`, ir/files.rs:715, gives `windows: Some(false)`). Nothing checks the name on disk with `platform = windows`, or with none, the default of the command line.
+- compile.rs does not close this. It runs without a platform, but asserts only `exit Some(0)` and `OPENED`, and that run and compiled wrote the same files. `names_on_disk` returns early outside UNIX, so a wrong name written by both would pass.
+- Correction: run the Windows test with `Some(Windows)`, `None` and `Some(Unix)`, with the same assertions each time. For the compiled program, also let a Windows name be checked in compile.rs. By reading I expect the program to pass; this is a gap in the test, not a defect found.
+Right as they are:
+- calls-257: status 263 is compared on Windows, and `table_and_cases` now compares both numbers on every system. The seven older rows and cases agree.
+- FLT-022: `has_nothing` applies only under `cfg!(windows)`; Missing or comparable still fails. The `windows:` prefix is skipped on UNIX and the `unix:` lines still hold there.
+- Java: both platforms, longer message, `data.txt` still translated. Nothing is weaker on Linux, and there is no product code in the patch.
+For loop 3: the `#[cfg(windows)]` test is not even compiled on Linux, so FILES-1025 can be `ok` only after a Windows run.
+
+### Answers to review 2, 2026-12-29 23:21
+
+- The Windows test runs by the rules for Windows, without a platform and by those for UNIX, with the same assertions.
+- compile.rs: a line of `<name>.disk` with `windows:` is the name in characters, checked on Windows; names-iso-2022-jp-separator-mf.disk has 渥.dat. It is checked in the folder of run, and the files of the compiled program have to be the same.
+
+## Review 3 (RETURN)
+
+T1138 test patch 2, by reading; it applies to 5288068c7, nothing compiled or run. **RETURN**, for one false comment. The code of the tests is right, and my earlier point is met.
+- **To correct:** run_time_names_in_source_encoding.rs, "by the rules for Windows its element `tmp` is mapped by the variable TMP" (also in the task file). `mapped_by` (runtime files.rs:4832-4834) looks for `dd_tmp`, then `DD_tmp`. It looks for the bare name only with ASSIGN EXTERNAL or `$`, as BKFHFHNAMEU002 says. A literal is not external (`assigned_name`, ir/files.rs:1055), so TMP does not count here. Remove the comment and use a folder in CARGO_TARGET_TMPDIR, or give a true reason for the one beside it. If a run did show TMP mapping it, that is a product defect: report it.
+- **Three platforms:** `lowered_on` sets the platform for real, and the UNIX tests still get `Some(Unix)`. With `None`, the `\` and `/` mappings give the same path when no `dd_` variable matches, so it is not refused.
+- **Types of the `cfg(windows)` part:** I found no error. `&[&source]` coerces to `&[&str]`, `Vec<OsString>` compares with `[&str; 1]`, `Vec<u8>` with `b"abc"`, and `&Vec<Program>` coerces to the slice.
+- **`.disk`:** `windows:` lines are compared as UTF-8 on Windows and skipped on UNIX; the hexadecimal lines are still checked on UNIX. Run's name is checked, and the compiled program's through the equal file lists. Nothing is weaker on Linux, and there is no product code.
+- **State of FILES-1025:** `ok` is acceptable. design/README.md:38 has the mark ` (windows)` for this, `design_cases` requires it, and FBR-049 does the same. `no-test` would be wrong, as such a row has no `yes` and no test. But `ok` in the table is no proof of a run: loop 3 passes only after a Windows run shows both this test and compile.rs green. Until then the report says "not run on Windows".
+After that correction I only need to see the changed lines.
+
+### Answer to review 3, 2026-12-29 23:23
+
+The comment was wrong, from reading and not from a run: `mapped_by` looks for `dd_tmp` and `DD_tmp`, and for the bare name only with ASSIGN EXTERNAL or `$`. It is gone, here too, and the folder is in CARGO_TARGET_TMPDIR. Patch: t1138-loop2-tests-3.patch; nothing else changed since -2.
+
+## Review 4 (PASS)
+
+T1138 test patch 3, by reading: **PASS**. The false comment is gone, the folder is `names-platforms-<pid>` in CARGO_TARGET_TMPDIR, and nothing else changed; it applies to 5288068c7.
+The types are right (`Path::join` gives the same `PathBuf`), and by the code `tmp` is mapped only by `dd_tmp` or `DD_tmp`, so the folder is safe there.
+Open for loop 3: nothing is compiled or run yet. FILES-1025, FLT-022 and CALLS-257 need a green Windows run; the task file still has the wrong sentence about TMP, to be removed.

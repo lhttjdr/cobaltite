@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 108
+actual_min: 113
 progress: 80
-updated: 2026-12-29 23:13
+updated: 2026-12-29 23:22
 ---
 
 ## Brief
@@ -71,6 +71,8 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 21:16 → 21:36 runtime-engineer (20 min, corrections of review 1, onto main; nothing compiled)
 - 2026-12-29 21:39 → 21:42 runtime-engineer (3 min, the two points of review 2; nothing compiled)
 - 2026-12-29 23:07 → 23:13 runtime-engineer (6 min, design and table after review 3, no code)
+- 2026-12-29 23:17 → 23:22 runtime-engineer (5 min, design and table after review 4, no code)
+- 2026-12-29 23:24 → (open) runtime-engineer
 
 ## Log
 
@@ -137,6 +139,13 @@ design/cases/calls.tsv; new rows there.
   - Found on the way: `USING A B`, B REDEFINES A, with SET ADDRESS OF A runs today and moves A alone, for MF and IBM (CALLS-1140, 1141; read, not run): to be refused. SET ADDRESS OF B is refused though p. 443 allows it (CALLS-1145, left as a defect).
   - Measured: cobc 3.2 refuses a record of an FD after USING with -std=default, ibm, ibm-strict, mf, cobol2014. Batch 296: the review programs g2 to g6 show in run what the rows expect; a pointer from a mere read of ADDRESS OF A is NULL there. The graph of 296 has the edges of DFL-810.
   - For loop 2 also: the guide (en, zh, ja) has to tell CALLS-1125, 1140 and 1141 as programs which ran before.
+
+- 2026-12-29 23:22 runtime-engineer: loop 1 after review 4, no code, no cargo test. Patch round5/design.patch (base refs/join297/3), not committed. Rows up to CALLS-1164; the graph row is DFL-820.
+  - UCA078, one point for IBM and MF, for the address of an item beside parameters of one storage. Rows 946, 1061, 1139 to 1143, 1154 to 1162, 1164. I put MF `USING B` alone (946, 1143) into it as well, since its refusal rested on pages which do not say it. 1144 has no parameter and is not of it.
+  - `unguaranteed`: each its own argument, then all together after a SET. `BY REFERENCE ADDRESS OF` and the options of CICS stay refused there with several parameters (1161).
+  - Points 1 and 4 to 7 of review 4: 1145 only a row; 6.4 pp. 225, 443 first; the three Java places and rows 1150, 1151; 1148 limited and 1149 for `--for`; 1152, 1153, exact message in 1133.
+  - Run with 296: with `USING A B` SET, ALLOCATE and BY REFERENCE ADDRESS OF A move both; ADDRESS OF A = ADDRESS OF B also with two arguments (wrong there); `INVOKE ... BY REFERENCE` is refused.
+  - For loop 2: registry entry, inventory, unspecified-behaviour docs, guide and compatibility (en, zh, ja), tests at both levels.
 
 ## Result
 
@@ -254,3 +263,40 @@ The FD cells (CALLS-1146, 1147) and the EIB sentence are settled. I did not re-m
 Two causes: the PM added SET ADDRESS OF B (CALLS-1145) to a design that was finished (now T1140), and new refusals rest on pages that do not say them. Decided:
 - Two parameters that lie on one another by REDEFINES (`USING A B`), and the address of one is set or read: no page tells it for MF, and the IBM books contradict each other (one register, 3.2 LR p. 11; two arguments, 6.4 p. 261). ONE point of the policy for all of these (rows 1139 to 1144), refused by default, tested at the default and at `unguaranteed`; the guide names the programs that run today and stop.
 - One redefining parameter alone: as designed; lead with 6.4 (pp. 225, 443), the 2002 book as support.
+
+## Review 5 (RETURN)
+
+T0886 round 5, design and rows only (round5/design.patch). By reading; programs tried with `cobaltite.296`, which lacks the new code. Programs are in /tmp/claude-1000/s/124976812947/scratchpad/t886r/.
+
+**Verdict: RETURN**, for points 1 to 4. My seven points of round 4 are met (SET ADDRESS OF B by moving it to T1140).
+
+**Your questions**
+- **MF `USING B` alone in UCA078: no.** See 1.
+- **BY REFERENCE ADDRESS OF A and the CICS options refused at `unguaranteed` (1161): acceptable.** It is loud, named as "not yet" with its reason, and the affected programs are named. Its message is not settled, see 3.
+- **Are the programs that stop named?** Yes for the groups I could think of, except the one in 2 (LENGTH).
+- **Does the refusal ask what is certain?** Programs which use no address still run (CALLS-1163). Two kinds of certain programs would still stop, see 2.
+
+**To change**
+1. **CALLS-946, 1143, 1160: Micro Focus settles this as IBM does** (missed before: I let 946 pass in earlier rounds).
+   - The design takes the IBM case as settled by two facts: REDEFINES describes one storage area (p. 225), and ADDRESS OF is the address of the item (p. 443). Micro Focus says both. HRLHLHPDF40K: "allows the same computer storage area to be described by different data description entries". HRLHLHPDFC03: after SET, "the area of storage referenced by identifier-1 is located at the address".
+   - CALLS-1144 already uses these two pages to say, for MF, that B is where A is. HRLHLHPDF307 begins with "Except as described in the topic The SET Statement", so it does not forbid A after a SET.
+   - So MF with one redefining parameter should run as IBM does, and UCA078 is only for two or more parameters. Otherwise the design must name the page that makes MF differ. The evidence paragraph ("Neither tells whether the parameter goes with it") needs HRLHLHPDF40K. For MF, decide also A used as data where its address is only read (the MF twin of CALLS-1125).
+
+2. **UCA078 also refuses programs whose result is certain, and which run in 296:**
+   - q4.cbl, IBM and MF: `USING A B C`, `SET ADDRESS OF A TO ADDRESS OF C`, `DISPLAY A`, B never named after the header. It shows `1234`, whichever reading holds. For a SET, count the point only if another record of that storage, or its address, is used too.
+   - q2.cbl, IBM: `FUNCTION LENGTH(ADDRESS OF A)` shows `04`. It needs no address, so it should not count.
+   - Add a row for each, or say in the design why they are refused and name them as affected.
+
+3. **CALLS-1161 against the table.** The table and the first "affected" bullet give the point UCA078 for BY REFERENCE ADDRESS OF A and EXEC CICS; row 1161 says "refused at each level: not yet". At the default a message with UCA078 would send the user to `unguaranteed`, where the program is refused again. Give these forms their own text at both levels, put the exact text in the row, and correct the table and the advice "Accept the point".
+
+4. **Rows missing**
+   - The commonest valid look-alike: `USING A C`, B REDEFINES A is no parameter, `SET ADDRESS OF A`, A and B shown. q6.cbl shows `12341234` for IBM and MF in 296. The same for CICS with `ADDRESS OF DFHCOMMAREA` read and an item which redefines it. The table of uses has no column for it either.
+   - A contained program which uses the address of a GLOBAL A of the outer one: `addressed` counts uses in any program, while the text says "a program sets or reads".
+
+**Nit:** CALLS-1163 has `read` for Java though Java refuses the header; CALLS-935 has `no` there.
+
+**Checked, no fault found:** the table of places (all three Java lookups added); the IBM conflict for two parameters (3.2 p. 11 against 6.4 p. 261) as reason for a point; the values at `unguaranteed` in 1155 to 1159; UCA067 and UCA078 asked each for itself (1162); "Java refuses the header", also for `USING B C` (crates/cobaltite-java/src/repeated.rs:29); 1148 and 1149. UCA078 is free: T1009 has 069 to 077.
+
+## Cause of the third return (pm, 2026-12-29 23:24)
+
+The PM's own decision ("one point for all of these") was too wide. Now: UCA078 counts only where the readings of the pages give different results: two or more parameters of one storage AND another record of that storage, or its address, is used too. One redefining parameter runs for Micro Focus as for IBM (HRLHLHPDF40K, HRLHLHPDFC03). LENGTH OF or FUNCTION LENGTH of an address does not count.

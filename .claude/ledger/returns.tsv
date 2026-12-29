@@ -536,3 +536,12 @@ batch	task	first review	cause of each return
 297	T0886	return	design round 4: SET ADDRESS OF an item with REDEFINES not designed; new refusals without a page or point; Java lookup shared_parameter_area not in the table; check --for
 297	T1138	return	design: source of the reserved characters wrong; refusal in Java on Windows without a test; a claim which the log does not prove
 297	T0913	pass	design and code passed in round 4; waits for the pool and Oracle
+297	T1138	return	design passed; tests: the Windows test sets platform Unix, so the default on Windows is not looked at
+297	T1017	return	design round 6, one point: a library routine which gets a length in an item, or gives out an address (SQLADR), gives the storage away
+297	T1009	return	round 3: a buffer filled in part and written with its byte-count is refused in all three ways; address limit in Java for LOCAL-STORAGE; MLM-093 source wrong
+297	T1138	return	round 2 of the tests: one false comment (TMP maps the folder)
+297	T1138	pass	tests passed in round 3; waits for the pool and a Windows run
+297	T0886	return	design round 5: UCA078 too wide (one redefining parameter is settled for MF; programs whose result is certain refused); own text for forms refused at each level; two common look-alikes without a row
+297	T1017	return	design round 7, one line: routines which use bytes behind a short item without a length argument (MQI, DL/I, OpenTP1), or without an answer in the table
+297	T1133	pass	design and code passed in round 5; waits for the pool
+297	T1126	return	part (a), section 6 only: known cannot say whether control comes to the operand; a user function changes items; order of looks sender before receiver

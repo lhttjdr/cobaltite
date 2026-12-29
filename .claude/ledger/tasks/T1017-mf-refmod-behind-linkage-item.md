@@ -2,17 +2,17 @@
 id: T1017
 title: Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused
 short: MF：LINKAGE 项之后的部分引用被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
 worktree: ../koopa-rs-t1017-on-296
 branch: t1017-arguments-of-sections
-depends: []
+depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 85
-actual_min: 77
+actual_min: 80
 batch: 297
 ---
 
@@ -47,6 +47,8 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 
 - 2026-12-29 23:17 runtime-engineer: design and tables of the simple rule, no code: ~/.cobaltite/patches/batch297/t1017/design-simple-rule.patch on refs/join297/3 (b2e5eb195), staged on t1017-arguments-of-sections; it replaces design-on-join3.patch, which stays for T1139. LKP-114 to 136, DFL-800 to 813; changed: LKP-039, DFL-490, 491, 556, 794, 795, 797, 799. DFL-798 needs a project of its own, as others of the folder `mf` have a CALL which is not found. The code takes out the walk which is there (`Effect::behind`, `if_none_behind`, `records` and `linkage_memory` of the graph). precheck.py text and notes: clean.
 
+- 2026-12-29 23:23 runtime-engineer: library routines in the design (review 6), no code; the same file design-simple-rule.patch, renewed. Lint and graph ask the table of T1009, so T1009 comes first: they need "a length tells how many bytes, also behind the item" with the argument that has it, and "address given out". LKP-137 to 149, DFL-814 to 819. Classification of the routines as input for T1009: ~/.cobaltite/patches/batch297/t1017/routines-for-t1009.tsv. Seen with cobaltite.296: DAT001 for CBL_TOUPPER (item, literal 2) and SQLADR, DAT003 for CBL_OR, whose run gives QD a value. precheck.py text and notes: clean.
+
 ## Time
 - 2026-12-29 08:27 → 08:55 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 09:39 → 09:52 grammar-engineer (docs, tests, patch, 13 min, no machine)
@@ -55,6 +57,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 22:49 → 22:51 runtime-engineer (second review, onto refs/join297/2, no machine, 2 min)
 - 2026-12-29 23:05 → 23:11 runtime-engineer (design after review 4, no code, 6 min)
 - 2026-12-29 23:14 → 23:17 runtime-engineer (design of the simple rule, no code, 3 min)
+- 2026-12-29 23:20 → 23:23 runtime-engineer (library routines in the design, no code, 3 min)
 
 ## Result
 
@@ -175,3 +178,54 @@ Proposed line for cases.md: "Storage given away: can each way (CALL, PERFORM, IN
 The task is about executing references beyond an item; an exact analysis of given-away storage grew inside it. Split: the exact walk is T1139. Here only a careful simple rule for lint and graph, that never tells something false and needs no walk:
 - Storage is given away by reference (CALL, PERFORM, INVOKE) or its address is taken, and any source of the analysis has a part that goes beyond an item of LINKAGE, or a receiver is not among the files: every remark DAT001 to 003 on another item of the same storage says that it may be reached so ("unless …"), and the graph gives `linkage-memory` at that statement.
 - Nothing is dropped without a word; nothing is followed.
+
+## Review 6 (RETURN)
+
+T1017, simple rule (design-simple-rule.patch): **RETURN**, for one point. Read only; small programs tried with cobaltite.296.
+
+**To change: library routines (rule 4 "A `CALL` of a library routine whose effect is known … gives nothing away"; LKP-131).** Something false is still told without the words, for programs that run today:
+- `01 Q. 03 QA PIC X. 03 QD PIC X.`, `MOVE "v" TO QD CALL "CBL_TOUPPER" USING QA BY VALUE N`, N = 2. The run changes QD too (`DISPLAY Q` shows `UV`). With `DISPLAY QA` behind it, lint says "QD is given a value, but it is never used", though the routine reads it.
+- `CALL "CBL_AND" USING S QA BY VALUE N DISPLAY QD`, N = 2: lint says "QD is used, but it is never given a value" (DAT003). By the routine's length it gets one; I did not see that in a run, as mine showed nothing I could use.
+- `SQLADR` of Pro\*COBOL gives out the address of its first argument (by reading), so it does what `ADDRESS OF` does.
+
+Needed:
+- A routine which gets a length for the item, or gives out its address, gives the storage away. It also counts under "When the sources can leave an item", as no source needs a part there. The words fit as they are: `…, which CBL_TOUPPER gets`.
+- Routines with neither give nothing away. A literal length within the item can also stay without words, so LKP-131 with `BY VALUE 1` holds.
+- Rows: length in an item, literal length beyond the item, DAT003 with `CBL_AND`, `SQLADR`, and one for the graph.
+
+**Your questions, apart from that point**
+- **My five points:** met for this rule. LKP-125 to 127 (ADDRESS OF), LKP-128 (two ways through sections), LKP-129, LKP-130, DFL-810 and DFL-811 (same storage, GLOBAL), LKP-121, LKP-123, LKP-124 and LKP-133 (words), DFL-812 and DFL-813 (incremental).
+- **INVOKE (LKP-134):** nothing false is left, as each INVOKE counts as a receiver that is not known.
+- **Items left out because they share a byte with the one given away:** I looked for a false remark on a group that holds the argument, with six small CALL programs and one with ADDRESS OF. I found none.
+- **Words:** right and clear for DAT001, DAT002 and DAT003, and they name the item and the receiver.
+- **Incremental:** the design turns the marks on and off, also in reused units. Both sides come from the source alone and are joined at the end.
+- **True remarks:** none is lost. Remarks which the present code drops come back with the words.
+- **Too many words:** a whole level 01 without REDEFINES gets none, so ordinary calls with whole records stay as they are.
+
+Small, to take along: "or are of one FD" should also name SAME RECORD AREA, whose files share the storage (build.rs:381).
+For T1139: nothing new.
+
+## Review 7 (RETURN)
+
+T1017, renewed design-simple-rule.patch: **RETURN**, for one rule of the new section "Library routines". Read only; small programs tried with cobaltite.296.
+
+**To change: the third line of its table, "neither: a fixed number of bytes … → not given away".** It is true only for routines whose run refuses an item that is too short. For others something false is still told:
+- **MQI structures, DL/I and OpenTP1:** the run takes an argument up to the end of its record (`argument_range`; mq.rs:56, dli.rs:90, and opentp1.rs, which uses the `Args` of mq.rs). So a fixed structure or a segment goes on behind a shorter item. routines-for-t1009.tsv says `yes` for MQI and DL/I. By the design's third line the same argument is not given away.
+- **`not looked at` (CBLDC\*, TP\*, TX\*):** the design has no line for a routine that is in the table with an argument without an answer.
+
+Today lint says DAT003, without more, of the item behind the `MQGET` buffer, and of the item behind the third argument of `CBLDCRPC`.
+
+Needed:
+- Third line: "neither, and the run refuses an item that is shorter than what the routine uses".
+- New line: "the routine can use bytes behind the item without a length argument, or the table has no answer for the argument → given away". It then also counts under "When the sources can leave an item".
+- Rows: `MQGET` with BufferLength in an item, a structure of the MQI in a shorter item, `CBLTDLI` with a short I/O area, `CBLDCRPC`. There is none for these four now.
+
+**Is "not in the table = a program not among the sources" enough for OpenTP1?** Yes for a source of Micro Focus, as long as none of its programs is in the table: each CALL then gives its arguments away and turns the rule on. It is not enough once the table has them half filled, hence the new line.
+In other dialects the rule is off (LKP-136), so nothing changes there and such a remark stays without words. That is older than this task: C 4, M 1, R 4, G 2, U 4 = 29.5 (by reading; M and G estimated).
+
+**Spot check of routines-for-t1009.tsv against the code: no wrong line found**
+- Text and logic routines: `checked_sizes` compares the length with the storage (`room`), not with the item. `yes` is right.
+- `CBL_READ_FILE`, `CBL_WRITE_FILE`: a byte-count over the buffer is refused. I also ran the read with UCA055 at `unguaranteed`: still refused, so LKP-146 holds.
+- `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR`, `MFU_ASSERT_FAIL`, `SQLGLM`, `SQLGLS`: they stay in the item. `SQLADR`: gives out the address.
+
+**The rest of what changed is right:** LKP-137 to 145, 147 to 149, DFL-814 to 819, `SAME RECORD AREA`, and the words of DAT003, which now match the message of lint. A user's program with the name of a routine (LKP-148) is told correctly.

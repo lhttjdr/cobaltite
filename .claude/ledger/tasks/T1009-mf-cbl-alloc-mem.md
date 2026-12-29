@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -45,6 +45,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 22:15 → 2026-12-29 22:26 runtime-engineer (11 min, step 1, no machine)
 - 2026-12-29 22:32 → 2026-12-29 22:58 runtime-engineer (26 min, step 2 without a machine)
 - 2026-12-29 23:03 → 2026-12-29 23:16 runtime-engineer (13 min, corrections of review 2, no machine)
+- 2026-12-29 23:21 → (open) runtime-engineer
 
 ## Result
 
@@ -294,3 +295,36 @@ T1009 code, first review by reading only (uncommitted on 507ad680f; nothing comp
 
 **No fault found in:** a block in use is never given again; FREE and `dealloc` by origin; CANCEL, contained and INITIAL programs in all three ways; ON EXCEPTION; RETURNING; refusals of a literal CALL before output; UCA069 to 077 at the default, and at `unguaranteed` where the point has it (076 has none).
 **Next:** correct 1 to 4 with a case each, compile, then send commit and counts. **For cases.md:** "A new kind of unknown bytes: does each CALL which only writes an argument accept them?"
+
+## Review 3 (RETURN)
+
+T1009, second review, by reading only (worktree on 507ad680f; I compared code.patch only in its first lines). I compiled and ran nothing.
+
+**(1) Design and rows: RETURN**
+1. **MLM-093: the result can stay, but the reason and the source are wrong.** HRLHLHPDF804 (ED 2.1 en) says only that `ADDRESS OF` passes a pointer item set from the record, and that a WORKING-STORAGE item or one below 01/77 is passed as a copy. It does not say what the address is after a status that is not 0. The row ("it has the address from before") and design "Known limits" ("as it keeps its address when the status is not 0") contradict UCA073 and MLM-033, which say no page tells it. Write `ours:`: the old links stay because the graph may not drop a possible one, and `address` is told as unknown.
+2. **Design "Known limits", "In Java the whole buffer ... has to be known, not only the bytes which it writes", is wrong.** Run and compiled do the same (see (2) 1). A row is missing: a 64-byte record with 4 bytes filled, then `CBL_WRITE_FILE` with byte-count 4. MLM-099 only has too few bytes filled, or all of them.
+3. **MLM-075 claims more than its test.** `run_time_configuration` sets only `default_cancel_mode=0` and has no CANCEL of a program with memory. The row says 0, 1 and 2 and "free it", with run `yes`. Add the case or narrow the row.
+4. **"Holds for all storage which has an address" is not true of Java** (see (2) 2).
+
+In order: MLM-103 to 107 (104 is honestly `read` for compiled and Java); the order of freed addresses, the same in design, execution.md, Rust and Java; "only writes need not be known"; names in literals. No row says "not looked at". Doubt: MLM-010 and 080 are refused before the run but have check `n/a`; say whether check tells them.
+
+**(2) Code: RETURN**
+1. **High, missed before. A valid program is refused in all three ways.** `interp/src/lib.rs:1191-1196`, `llvm/src/emit/library.rs:29` (`check_known_given`) and Java `check_given` check the whole item of each argument that is read. Allocate 64 bytes, `MOVE "abcd" TO a(1:4)`, `CBL_WRITE_FILE` with byte-count 4 and buffer `a`: it stops with UCA072, though all four bytes to write are known. HRCLRHCALL57: byte-count is "the number of bytes to write". Filling the start of a large buffer is usual. The routines with a length (CBL_TOUPPER, CBL_AND and the like) go through the same check. Check only the bytes that byte-count or length names, with a case for each way.
+2. **Medium. Defect 4 is corrected for `malloc` only.** Java sets `Addresses.limit` only in ALLOCATE, CBL_ALLOC_MEM and before an INVOKE (`java/src/objects.rs:502`). Run and compiled set it from the start. With 4-byte pointers and none of these three, a loop that calls a program which takes `ADDRESS OF` its LOCAL-STORAGE, or CANCELs one which takes that of its storage, goes on in run and compiled. In Java it ends after 4 GiB with "there are no more addresses" (about 4100 calls with 1 MiB). Set the limit where Java first gives an address too, or state the limit in design and guide.
+
+**Your four defects and your own finds**
+- Defect 1 (arguments only written): corrected in run and compiled. Answers of `[[calls]]` still have all arguments checked. mlm-008, 100 and 105 cover it.
+- Defect 2 (`MOVE` of the name): corrected for MOVE, STRING, UNSTRING, REPLACE, INITIALIZE and ALLOCATE. SET of a condition-name becomes a MOVE, as far as I read it. `can_arise` is asked once.
+- Defect 3 (second copy in Java): corrected; `Area.fill` makes none, and the -Xmx512m run tests it.
+- Defect 4: `malloc` corrected, mlm-107 covers it; the rest is point 2.
+- Second failed CALL in Java: right (`unknownWhy(...) == null` before `leaves`), mlm-105-twice.
+- Limit before each INVOKE: right, as `startAgain` resets it; a method name in an item is covered too.
+
+**Rows without a test:** 024, 044, 060, 062, 076, 099, 100, 103 and 104 now have cases that fit them; 091 to 093 are in the graph test. Only 002 and 051 have none, with the reason (T1017) in the task file. 075 is above.
+**Guide:** en, zh and ja agree, and all three now say when a freed address can be valid again.
+**Next:** correct both, compile, run the table, then send the commit with counts. **For cases.md:** "A CALL with a length: are only the bytes it names checked, or the whole item?"
+
+## Cause of the returns (pm, 2026-12-29 23:21)
+
+What each library routine does with its arguments is known in pieces (written only, in one list; lengths nowhere). T1017 meets the same gap in lint. Decided: ONE table in the code, per routine and argument: read, written, whose length is in which argument, address given out. T1009 builds it and uses it for the check of known bytes in run, compiled and Java (from one source); T1017 uses it for lint and graph and comes after T1009 in the join.
+The Java limit: set where Java first gives any address, not at single statements.

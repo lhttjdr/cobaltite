@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1126-evaluate-when
 branch: t1126-evaluate-when
 depends: [T1122, T1046]
 claims: []
-progress: 30
+progress: 35
 batch: 297
-commits: [420d9d549, db5729cb4]
+commits: [420d9d549, db5729cb4, 10a4f15c2]
 started: 2026-12-29
 updated: 2026-12-29
-actual_min: 44
+actual_min: 58
 ---
 
 ## Brief
@@ -29,11 +29,12 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 22:40 runtime-engineer: step 1 written, 420d9d549: design/evaluate-when.md, design/cases/evaluate-when.tsv (WHN-, 69 rows: 26 defect, 43 no-test). Tried with cobaltite.296 `run` in MF, IBM, GC, the main defects in ISO:1985 and RM too, Java for most, cobc 3.2 for GC. Compiled programs only read: here each ends with "the program cannot be started", or does not link (`cbl_move_to_ibm`), as the runtime library beside cobaltite.296 does not match it.
 - 2026-12-29 22:46 runtime-engineer: review 1 read; slice 1 begun (code before the order of loops).
 - 2026-12-29 23:05 runtime-engineer: stopped the code on the new order. Design and table corrected for points 1 to 11, db5729cb4 (107 rows: 41 defect, 61 no-test, 5 unsettled). precheck.py text main: exit 0; own format check of the table: 0 faults; cargo test design_cases not run. Code of slice 1 as it was, never compiled: ~/.cobaltite/patches/batch297/t1126/slice1-code.patch (on 420d9d549 or db5729cb4), also uncommitted in the worktree; programs of the rows: cases.txt there.
+- 2026-12-29 23:22 runtime-engineer: design of part (a), 10a4f15c2: mechanism, MOVE, TRUNC"ACU", looks of Java (79 rows: 36 defect, 41 no-test, 2 unsettled). precheck.py text main: exit 0; own format check: 0 faults; cargo tests design_cases and manual_pages not run. No code changed. Saved for later in ~/.cobaltite/patches/batch297/t1126/part-b/: part-b.tsv (59 rows), initialize-for-T1137.tsv (8 rows), design-whole.md (the page with all statements), evidence.patch.
 
 ## Time
 - 2026-12-29 22:15 → 2026-12-29 22:40 runtime-engineer, 25 min (step 1)
 - 2026-12-29 22:46 → 2026-12-29 23:05 runtime-engineer, 19 min (slice 1 begun, design corrected)
-- 2026-12-29 23:08 → (open) runtime-engineer
+- 2026-12-29 23:08 → 2026-12-29 23:22 runtime-engineer, 14 min (design part (a))
 
 ## Result
 
@@ -60,6 +61,16 @@ For the reviewer, as no page says it outright:
 Points of review 1, where they are answered in design/evaluate-when.md: 1 → 3 "What is held", rows 018, 019, 091; 2 → 3 and 5 step 6, rows 124, 125; 3 → 6, 8, rows 060, 062, 064, 065, 122; 4 → 4, docs/evidence/README.md#subscripts-by-the-general-rule; 5 → 3, rows 092 to 098; 6 → 4, rows 107, 108; 7 → 4, rows 109 to 121; 8 → 6, rows 090, 091; 9 → 9; 10 → 1, 7; 11 → 5, row 123.
 
 What the saved code does not yet follow in the design: a statement without an answer is passed over and not an internal error; the check compares when an operation is added, not at the end of the statement. Not written yet: guide (en, zh, ja), compatibility tables, test file of NUM-529 and NUM-580.
+
+### Part (a), 10a4f15c2: review 2, where it is answered (design/evaluate-when.md)
+
+- 1, 2 (INITIALIZE): taken out, for T1137. 3: section 3 "What is held", section 5 step 6, rows 138 to 142 (139 is a defect of today): also functions with decimals are held, so no valid program meets the internal error; STRING, UNSTRING, INSPECT lose their refusal for them. 4: sections 3 and 4, rows 130 to 133, 145, 146. 5: gone; the other statements answer `Unasked`, row 167. 6: section 7, rows 163 to 166.
+- 091: X is PIC 9; with PIC X it is row 126. 114: same storage twice is rows 135 to 137, and 135 is a defect of all dialects (G = 5, right is 3).
+- 100: only a receiver which starts behind the first byte of the sender, in MF and IBM. My first row (R starts where A does) was wrong to refuse: rows 127, 128. ISO 1985 and GC run both (143). IBM `MOVE S TO S N S(2:3)` runs today and stays (144): receivers of characters are not split for it.
+- 101: no refusal, the function is computed once.
+- Looks of Java (T1118): section 6, `known`, rows 150 to 162. Seen today: Java stops too early (150, 151, 153), goes on where run stops (152), and shows another result (155, 158); run is wrong too in 155, 156, 158. Rows 150 to 162 and 126 to 146 were tried with cobaltite.296 where they say today's result; compiled programs only read.
+
+The saved code does not follow this design yet: function results and arguments, row 100, `known`, `None` as an internal error, the check at the end of the statement.
 
 ## Notes for others
 
@@ -126,3 +137,34 @@ Too much for one design: every statement, four dialects, 107 rows. Decided:
 - INITIALIZE leaves this task: T1137, with its own search. Here its rows go; what runs today stays as it is.
 - The design is passed in two parts: (a) the mechanism, MOVE and TRUNC"ACU" (slice 1), then (b) the other statements. Only (a) comes back now.
 - `when.rs` is the one answer to "is this place known before the statement?", also for the looks of Java (T1118). T1126 builds it first; T1118 comes after it.
+
+## Review 3 (RETURN)
+
+T1126 part (a), 10a4f15c2: **RETURN**, for section 6 only (points 1 to 3). MOVE, what is held, refusals and section 7 pass. I read the commit and ran small programs with `run` (296), cobc 3.2 and one Java program; compiled programs were not tried.
+
+**Must change: `known` is not enough for T1118 and T0966**
+1. **It cannot say "only if control comes to the operand".** The section says the five looks ask `known` and "none of them decides that itself". T1118 needs more:
+   - `STRING "abcdef" TE(K) INTO A` (A of 3 characters, K = 0): nothing changes TE(K), so the table says `Before`, and Java stops. `run` goes on after the overflow (tried: `abc`). T1118 has this as CALLS-1106, also for AND/OR and UNSTRING; CALLS-1100 and 1110 have it for a divisor of 0.
+   - `ADD 1 TO I C(I)`, I = 0: `Unasked` gives `Before`. `run` goes on (tried); Java from 296 stops. CALLS-1111 wants it to go on, so "as now" would undo T1118.
+
+   Say that `known` gives the earliest moment, and that whether control gets there stays with [calls.md] of T1118, which may only make a look later. Or add an answer such as "where the operand is evaluated". For `Unasked`, either compute the turn from the finished operations (that is when `run` looks), or leave those statements to T1118's rule. Name the CALLS rows which must stay true.
+2. **A user function changes items without being an operation or a receiver.** In `MOVE F(I) TO T(I)`, F changes I. The table looks only at what "an earlier operation or receiver" changes, so T(I) is `Before` and is looked at with the old I.
+   - T0966 needs it after the function: MUF-132 expects T(2), with HRLHLHPDFA02 as its page. So "not settled here: MUF-132" in section 10 is not right for a sent function.
+   - The same gap is in steps 2 and 6: `operands(operation)` needs what an evaluated function can change (its BY REFERENCE arguments, EXTERNAL and shared items; unknown = everything).
+   - Say how `known` names the moment "after the sender is evaluated, before the first receiver". `Filled` is defined by hidden items only. One row is enough here; the rest can be T0966's.
+3. **Order between `Before` and `Filled`.** `MOVE SE(I) TO I G SN(5)`, both SE(I) and SN(5) beyond the bytes given: `run` stops for SE(I), the sender, first. By the table SE(I) is `Filled` and SN(5) `Before`, so Java names SN. CALLS-1112 has this order for a sender that is not held. Rule needed: a receiver's look never comes before the sender's. One row.
+
+**Your questions**
+- **My points 3 to 7:** answered for part (a). Point 3: WHN-138 to 142, functions are held. Point 4: WHN-130 to 132, 145, 146; the results agree with `run` and, for GC, cobc. Point 5: no `not looked at` left. Point 6: section 7. INITIALIZE is out.
+- **WHN-091 and 126:** right, PIC 9 and PIC X are told apart. **WHN-100:** right for MF and IBM. For ISO 1985 and GC, WHN-143 is right: cobc gives `11234 `. **WHN-114 and 135:** right. For 135, cobc gives G = 3 and `run` 5. **WHN-101:** computing the function once is what HRLHLHPDFA02 says.
+- **WHN-127 and 128:** consistent with the single MOVE today (IBM, ISO 1985 and GC run it, MF stops with URR061).
+- **Section 7:** right. `cobaltite-graph`, `-semantics` and `-lint` do not depend on `cobaltite-ir`, so hidden items cannot show there. WHN-163 to 166 test it.
+- **Section 9:** I found no further program that runs today and would stop. `MOVE C(I) TO I G D(2)` looked like one, but it already stops with URR061. The changed results are named by class, which is enough.
+- **`Unasked` and a MOVE inside another statement:** no wrong result comes from it. By reading, every implied MOVE (READ/RETURN INTO, FROM, SOURCE of a report, arguments of a section, INITIALIZE) calls `move_to` with one receiver, so no later operation finds the sender again. A written MOVE inside ON SIZE ERROR or AT END gets its own note. The refusal that falls away needs several operations, so these callers never met it. Put this in the design in one sentence, with a unit test or a check that an implied MOVE has one receiver, as nothing guards it.
+
+**Small, same round**
+- Add a row for an integer function in a subscript without LINKAGE: `MOVE C(FUNCTION MOD(I 3)) TO I G`, T = "13542", I = 2. cobc gives 33; `run` stops today with "a subscript of C is 0" in all four dialects. It belongs in "runs now" of section 9.
+
+## Decision on section 6 (pm, 2026-12-29 23:25)
+
+`known` gives the EARLIEST moment an operand's place is known (Before, Filled, Turn, and after the sender is evaluated). Whether control comes there at all stays with the rule of T1118 in design/calls.md, which may only make a look later, never earlier. Statements that answer `Unasked` keep T1118's rule. The rows CALLS-1100, 1106, 1110 to 1112 stay true. A user function counts as something that changes what it can reach (unknown = everything). Everything else of part (a) passed: do not touch it.

@@ -41,3 +41,23 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:18	T0913	submit	code	a01d6238451c6b543	round4-code-on-join297-3.patch	
 2026-12-29 23:18	T0913	pass	code	ab4a86f7e6d170ddd	round 4, by reading	
 2026-12-29 23:18	T1017	submit	design	a0b3be8e0af3100eb	patches/batch297/t1017/design-simple-rule.patch on refs/join297/3	
+2026-12-29 23:18	T1138	submit	design	a54ac9ccca3ed5251	5288068c7	
+2026-12-29 23:19	T1138	pass	design	a12c2493da6b5aa05	5288068c7	
+2026-12-29 23:19	T1138	submit	code	a54ac9ccca3ed5251	t1138-loop2-tests.patch	
+2026-12-29 23:19	T1138	return	code	a12c2493da6b5aa05	Windows test maps the name by the rules of UNIX; name on disk not looked at for the compiled program	
+2026-12-29 23:20	T1017	return	design	a9d3ad5529121b558	library routines with a length in an item, SQLADR; SAME RECORD AREA	
+2026-12-29 23:21	T1009	return	design	a12fa72fa16d51a21	MLM-093 source, whole buffer known, MLM-075 wider than its test, one claim not true of Java	
+2026-12-29 23:21	T1138	submit	code	a54ac9ccca3ed5251	t1138-loop2-tests-2.patch	
+2026-12-29 23:22	T1126	submit	design	a607cd9c0f37f8700	part (a), 10a4f15c2: mechanism, MOVE, TRUNC ACU, when.rs	
+2026-12-29 23:22	T1138	return	code	a12c2493da6b5aa05	a comment says that TMP maps the folder: not so by mapped_by; the rest is right	
+2026-12-29 23:22	T0886	submit	design	a70b0296274df26c6	patches/batch297/t0886/round5/design.patch	
+2026-12-29 23:23	T1138	submit	code	a54ac9ccca3ed5251	t1138-loop2-tests-3.patch	
+2026-12-29 23:23	T1133	submit	design	a5998962d6c1dd601	patches/batch297/t1133/round4/design.patch	
+2026-12-29 23:23	T1138	pass	code	a12c2493da6b5aa05	t1138-loop2-tests-3.patch	
+2026-12-29 23:23	T1017	submit	design	a0b3be8e0af3100eb	design-simple-rule.patch with library routines	
+2026-12-29 23:24	T0886	return	design	aa2e9b8b674cbe87b	UCA078 too wide, 1161 against the table, two rows missing	
+2026-12-29 23:25	T1017	return	design	a9d3ad5529121b558	third line of the table of library routines	
+2026-12-29 23:25	T1133	pass	design	a8202402fd36e5db0	round 5	
+2026-12-29 23:25	T1133	submit	code	a5998962d6c1dd601	round4/code.patch	
+2026-12-29 23:25	T1133	pass	code	a8202402fd36e5db0	round 5, by reading	
+2026-12-29 23:25	T1126	return	design	af29aa955037cd918	section 6 (known) only; MOVE, held, refusals, section 7 pass	
