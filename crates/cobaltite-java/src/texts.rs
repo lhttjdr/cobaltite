@@ -133,6 +133,9 @@ pub(crate) const POINT_BEYOND_PICTURE: &str = "POINT_OF_DIGITS_BEYOND_PICTURE";
 impl Translator<'_> {
     /// Characters; `size` is for figurative constants.
     pub fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
+        if let Some(text) = self.sent_text(o, size)? {
+            return Ok(text);
+        }
         Ok(match o {
             Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Text::constant(t),
             Operand::Text(t) => Text::constant(t),
@@ -183,7 +186,7 @@ impl Translator<'_> {
     }
 
     /// The same for the start and length of a part of such a group.
-    fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
+    pub(crate) fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
         let (start, length, size) = self.part(part, self.whole_size(p))?;
         Ok(match (&part.length, literal(&part.start).and_then(|n| usize::try_from(n - 1).ok())) {
             (Some(_), _) => (start, length, size),
@@ -307,7 +310,7 @@ impl Translator<'_> {
 
     /// The same where the length can be 0 at run time, for the uses which then take no
     /// characters: `part_of` and `replaced`.
-    fn bounds(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
+    pub(crate) fn bounds(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
         let start = self.integer(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {
@@ -325,14 +328,14 @@ impl Translator<'_> {
 
     /// MOVE of a numeric-edited item to a number, or to another such item: the number
     /// which it shows, as the interpreter finds it from the symbols of its picture.
-    fn de_edited(&mut self, from: &Place, to: &Place) -> Result<String> {
+    fn de_edited(&mut self, sent: &Operand, from: &Place, to: &Place) -> Result<String> {
         let Kind::Edited(e) = &*from.kind else { unreachable!("an edited item") };
         let picture = from.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref());
         let Some((digits, scale)) = picture.map(|p| (p.digits, p.scale)) else { return self.no(format!("the PICTURE of {}", from.name)) };
         if floating_of(to).is_some() {
             return self.no(format!("MOVE of the edited {} to a number in floating point", from.name));
         }
-        let text = self.text_of(from)?.full;
+        let text = self.text(sent, 1)?.full;
         let code = format!("Cobol.deEdit({text}, {}, {scale})", quoted(e.symbol_codes().as_bytes()));
         // With P at its end the number which it shows is its digits times 10^-scale, which
         // `Cobol.deEdit` gives as a `BigDecimal` with that (negative) scale, as `Editing::number_by_symbols` of
@@ -370,11 +373,7 @@ impl Translator<'_> {
             )
         };
         let throw = |text: &str| format!("throw new IllegalStateException({});", quoted(text.as_bytes()));
-        let takes_characters = matches!(&*to.kind, Kind::Text | Kind::RightText) || matches!(&*to.kind, Kind::Edited(e) if !e.is_numeric);
-        let by_value = match &*to.kind {
-            Kind::Number(t) => !(by_characters(&n) && by_characters(t)),
-            _ => !(by_characters(&n) && takes_characters),
-        };
+        let by_value = !moves_by_characters(&p.kind, &to.kind);
         // cobc 3.2 gives zeros or bytes of the source where the target shares bytes with it (ZONED_OVERLAP), also with
         // digits: where both places are known, and where they can be the same storage, which Java does not tell apart.
         let known = |q: &Place| q.subscripts.is_empty() && q.slides.is_none() && q.cut.is_none() && q.part.is_none();
@@ -396,7 +395,7 @@ impl Translator<'_> {
         let separate = matches!(place, SignPlace::Leading | SignPlace::Trailing);
         // To items of characters the interpreter moves the characters, keeps a space where the sign is, and makes a sign
         // which is not valid valid in the source; Java's characters of a number have digits for them.
-        if takes_characters {
+        if matches!(&*to.kind, Kind::Text | Kind::RightText) || matches!(&*to.kind, Kind::Edited(e) if !e.is_numeric) {
             if by_value {
                 return Ok(None);
             }
@@ -447,10 +446,13 @@ impl Translator<'_> {
 
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        if let Some(held) = self.sent_float(from, to)? {
+            return self.moved(&held, to);
+        }
         let is_edited = |p: &Place| matches!(&*p.kind, Kind::Edited(e) if e.is_numeric);
         if let Operand::Item(p) = from {
             if is_edited(p) && (is_edited(to) || matches!(&*to.kind, Kind::Number(_))) {
-                return self.de_edited(p, to);
+                return self.de_edited(from, p, to);
             }
         }
         if let Some(cut) = &to.cut {
@@ -488,7 +490,14 @@ impl Translator<'_> {
         let target = self.path(to)?;
         if floating_of(to).is_some() {
             let value = match from {
-                Operand::Item(p) if Format::of(p).is_some() => Expression::Item(p.clone()),
+                Operand::Item(p) if Format::of(p).is_some() => match self.sent_number(from)? {
+                    Some(n) => {
+                        let form = cobaltite_runtime::Form { integer: 0, decimals: n.scale };
+                        self.value = Some(n);
+                        Expression::Value(form)
+                    }
+                    None => Expression::Item(p.clone()),
+                },
                 Operand::Number(n, _) => Expression::Number(*n),
                 Operand::Figurative(Figurative::Zero) => Expression::Number(Decimal::ZERO),
                 _ => return self.no(format!("this MOVE to {}", to.name)),
@@ -563,7 +572,7 @@ impl Translator<'_> {
                 Figurative::LowValue => format!("Cobol.nationalPad({}.repeat({}), {size}, {right})", quoted(&[0, 0]), size / 2),
                 _ => return self.no(format!("MOVE of this figurative constant to the national item {}", to.name)),
             },
-            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {size}, {right})", self.text_of(p)?.full),
+            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {size}, {right})", self.text(from, size)?.full),
             _ => {
                 let text = self.text(from, size)?;
                 format!("Cobol.nationalOf({}, {size}, {right})", text.full)
@@ -748,6 +757,10 @@ impl Translator<'_> {
 
     /// What is moved to a number.
     pub(crate) fn numeric(&mut self, from: &Operand) -> Result<Num> {
+        let is_number = matches!(from, Operand::Item(p) if Format::of(p).is_some());
+        if let Some(n) = if is_number { self.sent_number(from)? } else { None } {
+            return Ok(n);
+        }
         match from {
             Operand::Number(n, _) => Ok(Num::literal(*n)),
             Operand::Figurative(Figurative::Zero) => Ok(Num::literal(Decimal::ZERO)),
@@ -1211,4 +1224,16 @@ fn compare_texts(a: Text, r: Relation, b: Text, order: Option<(&str, bool)>) -> 
 /// cobaltite-runtime; the run units of GnuCOBOL are ASCII).
 fn by_characters(n: &Number) -> bool {
     matches!(n.repr, Repr::Zoned(_)) && n.signs == cobaltite_runtime::Signs::Ascii && (0..=n.digits as i32).contains(&n.scale)
+}
+
+/// [GC] Whether a MOVE goes by the characters where the rule of the run unit is `by-characters` (`zoned_moves_by_characters` of
+/// cobaltite-runtime, which asks the rule of the unit that runs: none does in the translator).
+pub(crate) fn moves_by_characters(from: &Kind, to: &Kind) -> bool {
+    matches!(from, Kind::Number(n) if by_characters(n))
+        && match to {
+            Kind::Number(t) => by_characters(t),
+            Kind::Text | Kind::RightText => true,
+            Kind::Edited(e) => !e.is_numeric,
+            _ => false,
+        }
 }

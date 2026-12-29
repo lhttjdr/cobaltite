@@ -1078,6 +1078,8 @@ For Micro Focus these are also:
 - `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer.
 - Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address
   is used, as in the interpreter.
+- `MOVE` and `STRING` between records which share storage by a pointer do what `cobaltite run` does; for Micro Focus a
+  `MOVE` to an item which starts within the sender depends on `BYTE-MODE-MOVE` (HRCDRHCDIR8G).
 - Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know
   which storage it is in, the address of a program in another one, and `SET ADDRESS OF` a `GLOBAL` item of the
   `LINKAGE SECTION` of a program around this one (HRLHLHPDF40A).

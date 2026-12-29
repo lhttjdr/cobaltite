@@ -21,6 +21,9 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | 同一数据项或其所在的组同时在 `USING` 和 `GIVING` 之后 | 形参的值 | 程序返回的值 |
 | `RETURN-CODE` 作为实参 | 形参的值 | 程序结束时的 `RETURN-CODE` |
 | 只由 `EXEC SQL`（如 `SELECT INTO`、`FETCH`）设置的形参 | `CALL` 之前的值 | 该语句给出的值 |
+| 向多个数据项的 `MOVE`、`STRING` 或带 `TALLYING` 的 `INSPECT`，指针（`SET ADDRESS OF`）使目标位于该语句所用的内容之中 | 语句前面的步骤留下的内容，或 `MOVE SPACES` 之前的字符 | `cobaltite run` 的结果 |
+| 对 Micro Focus，向指针使其从发送项内部（不是开头）开始的数据项 `MOVE`（[示例](#move-within-the-sender)） | 全部字符保持原样 | 有 `BYTE-MODE-MOVE` 时逐个传送字符；没有时运行以 `cobaltite run` 的消息结束 |
+| `USAGE DISPLAY` 的数字通过其地址得到其他字符 | 由这些字符得出的数 | 这些字符 |
 | 被调用的程序中的 `STOP RUN`，或 `GOBACK`、`EXIT PROGRAM` 的 `GIVING` | 退出码可能是 0 或调用者的值 | `cobaltite run` 的退出码 |
 
 最后一行关系到检查退出码的脚本：以前以 0 结束的运行现在可能以别的数结束。
@@ -149,3 +152,42 @@ line 2
 ```
 
 索引名的副本用 `SET CODE-NOW TO IX` 生成。
+
+<a id="move-within-the-sender"></a>
+## 向发送项内部的数据项 MOVE
+
+对 Micro Focus，向从发送项内部（不是开头）开始的数据项 `MOVE` 时，结果取决于指令 `BYTE-MODE-MOVE`（HRCDRHCDIR8G）。如果是指针使数据项位于那里，早先版本生成的 Java 看不出来。现在它与 `cobaltite run` 相同。这里 `B` 位于 `LINE-1` 的第三个字符处：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHIFT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 LINE-1.
+          05 HEAD PIC X(2) VALUE "ab".
+          05 TAIL PIC X(6) VALUE "cdefgh".
+       01 COPY-1 PIC X(8).
+       LINKAGE SECTION.
+       01 B PIC X(6).
+       PROCEDURE DIVISION.
+           SET ADDRESS OF B TO ADDRESS OF TAIL
+           MOVE LINE-1 TO B
+           DISPLAY LINE-1
+           STOP RUN.
+```
+
+没有该指令时，运行在这个 `MOVE` 处结束：
+
+`not supported: a MOVE from LINE-1 to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system`
+
+请决定程序应该做什么：
+
+| 写法 | 之后的 `LINE-1` |
+| --- | --- |
+| 在程序之前写 `$SET BYTE-MODE-MOVE` | `abababab`：逐个传送字符 |
+| 如下所示，经过另一个数据项 `MOVE` | `ababcdef`：全部字符保持原样 |
+
+```
+           MOVE LINE-1 TO COPY-1
+           MOVE COPY-1 TO B
+```

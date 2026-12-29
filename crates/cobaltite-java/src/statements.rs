@@ -11,7 +11,7 @@ use cobaltite_runtime::{Decimal, Floating, Kind};
 use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
-use crate::data::{description_of, expression, operand};
+use crate::data::{description_of, expression};
 use crate::functions::has_function_to_call_once;
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
@@ -333,8 +333,6 @@ impl<'a> Translator<'a> {
     pub(crate) fn operation(&mut self, o: &'a Operation, s: &Rc<Tree>) -> Result<()> {
         match o {
             Operation::Move { from, to } => {
-                let mut sources = Vec::new();
-                operand(from, &mut sources);
                 let taken = self.take_not_known_for(from, to)?;
                 // [MF] HOST-NUMMOVE (HRCDRHCDIR8U): the guard of `check_moved` of the IR, written with the MOVE.
                 if s.is_node_named("moveStatement") {
@@ -342,19 +340,7 @@ impl<'a> Translator<'a> {
                         self.method.line(guard);
                     }
                 }
-                for (i, t) in to.iter().enumerate() {
-                    // COBOL takes what is moved only once.
-                    let is_itself = matches!(from, Operand::Item(p) if t.item == p.item && self.path(p)? == self.path(t)?);
-                    if i + 1 < to.len() && !is_itself && sources.iter().any(|s| self.can_overlap(s, t)) {
-                        return self.no(format!("MOVE to several items, if setting {} can change what is moved", t.name));
-                    }
-                    self.check_byte_move(from, t)?;
-                    if let Some(guard) = self.zoned_move_guard(from, t)? {
-                        self.method.line(guard);
-                    }
-                    let code = self.moved(from, t)?;
-                    self.method.line(code + ";");
-                }
+                self.move_to_all(from, to)?;
                 if let Some(taken) = taken {
                     self.give_not_known(&taken, to)?;
                 }
@@ -539,12 +525,7 @@ impl<'a> Translator<'a> {
             if let (true, Operation::Move { from, to }) = (replaces, o) {
                 if let [t] = to.as_slice() {
                     if let Some(element) = self.element_of(t)? {
-                        self.check_byte_move(from, t)?;
-                        if let Some(guard) = self.zoned_move_guard(from, &element)? {
-                            self.method.line(guard);
-                        }
-                        let code = self.moved(from, &element)?;
-                        self.method.line(code + ";");
+                        self.move_to_all(from, std::slice::from_ref(&element))?;
                         continue;
                     }
                 }
@@ -607,23 +588,6 @@ impl<'a> Translator<'a> {
         }
         if !copies.is_empty() {
             return unsupported(s);
-        }
-        Ok(())
-    }
-
-    /// [MF] A MOVE which BYTE-MODE-MOVE moves otherwise than Java: from text to text which
-    /// starts within it, after its start.
-    fn check_byte_move(&self, from: &Operand, t: &Place) -> Result<()> {
-        let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) else { return Ok(()) };
-        let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
-        // Where both are known, only a target which starts within the source, after its start.
-        let is_known = |q: &Place| q.subscripts.is_empty() && q.part.is_none() && q.slides.is_none() && q.cut.is_none();
-        let starts_within = match is_known(p) && is_known(t) && p.area == t.area {
-            true => p.address < t.address && t.address < p.address + p.size,
-            false => self.can_overlap(p, t),
-        };
-        if is_characters(&p.kind) && is_characters(&t.kind) && starts_within {
-            return self.no(format!("MOVE from {} to {}, which can overlap, as Micro Focus moves what overlaps as BYTE-MODE-MOVE tells", p.name, t.name));
         }
         Ok(())
     }
@@ -1400,7 +1364,7 @@ impl<'a> Translator<'a> {
         let scale = self.quotient_scale(quotient)?;
         let mut sources = Vec::new();
         [a, b].into_iter().for_each(|e| expression(e, &mut sources));
-        let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient) || self.world.can_overlap_by_pointer(self.id, s, quotient));
+        let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_touch(s, quotient));
         let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
         let stored = self.ir.rules.remainder_of_stored_quotient;

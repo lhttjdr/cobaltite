@@ -81,7 +81,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | Characters that are no number | at the statement, error 163 | - |
 | A binary item with a numeric picture and more digits than it, moved to or compared with characters | at the statement | UAR013 |
 
-Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCDIC", a MOVE to several items which can change its own subscript, overlapping items, changing some digits of a number, a currency string. Compiled programs refuse SPZERO, and Java does too.
+Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCDIC", changing some digits of a number, a currency string. Compiled programs refuse SPZERO, and Java does too.
 
 ## Known limits
 

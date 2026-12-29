@@ -1162,8 +1162,20 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   with the number of occurrences.
 - **`USAGE NCHAR` and `JAPANESE`** of Micro Focus are fields of their bytes, as alphanumeric ones. The IR refuses
   all which uses one of them by itself, so only the groups with them use them (`is_text` in `data.rs`).
-- **MOVE to several items** takes what is moved again for each of them. It is refused
-  if setting one of them can change that.
+- **MOVE to several items** takes what is moved again for each of them. Where one of them can change that, it is taken
+  once, into a local variable before the first (`sent.rs`):
+  - a subscript, a reference modification or a function of the sender is evaluated once ("MOVE statement", p. 429 of the
+    Language Reference of Enterprise COBOL 6.4; HRLHLHPDFA02);
+  - no page tells what the later items get where the sender shares its storage with an item, by its name or by a pointer:
+    Java does as the interpreter;
+  - by the rules of GnuCOBOL an item without a subscript or reference modification is read again, as measured with cobc 3.2.
+- **MOVE of Micro Focus to an item which can start within what is moved** asks for the distance when the program runs
+  (HRCDRHCDIR8G). Without `BYTE-MODE-MOVE` it ends the run (`Cobol.notWithin`); with it the characters are moved one after
+  the other (`Cobol.movedOver`), also by `READ INTO`: those which are there then, also after another item of the same `MOVE`
+  ([example](../using/java-calls.md#move-within-the-sender)).
+- **MOVE of a zoned number of GnuCOBOL** to an item which shares bytes with it ends the run, as in the interpreter
+  (`run.zoned-moves`). Where only a pointer tells that, it is asked when the program runs (`Cobol.shareBytes`).
+- **Numbers which a pointer can reach** keep their characters, as other descriptions can set them (`is_at_address`).
 - **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
   item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. A group with
   `OCCURS` or `REDEFINES` in it is in bytes for this (`find_areas`): the IR has the bytes of all occurrences, and
@@ -1188,8 +1200,10 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 
 - **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
   before only clears the target, or the counter of `INSPECT TALLYING`, the
-  statement sets it itself (`take_clearing`). What also takes something from its
-  target after the first item is refused.
+  statement sets it itself (`take_clearing`). Where a later item, a delimiter or the
+  pointer can be in the target, `Cobol.Stringing` puts one item there after the other, as the
+  interpreter (`string_by_items`); no page tells what is right there. It is refused where a subscript, a
+  length or an argument of a function is in the target by its name.
 - **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. **INSPECT** uses
   `String.replace`, `Cobol.count` and the like where no phrase takes something
   away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.

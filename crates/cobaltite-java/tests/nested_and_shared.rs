@@ -154,9 +154,15 @@ fn shared() {
 #[test]
 fn what_is_taken_only_once() {
     let several = |statement: &str| translated_together(&[source("M", "01 T PIC 9 OCCURS 3 TIMES VALUE 1.\n01 I PIC 9 VALUE 2.\n01 B PIC 9.", statement)], Default::default());
-    let errors = several("MOVE T(I) TO I B.").map(|_| ()).unwrap_err();
-    assert!(errors[0].contains("setting I can change what is moved"), "{errors:?}");
-    assert!(several("MOVE T(1) TO T(2) T(3). MOVE I TO I B.").is_ok());
+    // The subscript is that of before (p. 429 of the Language Reference of Enterprise COBOL 6.4), in a variable.
+    let code = &several("MOVE T(I) TO I B.").unwrap()[0].source;
+    assert!(code.contains("int sent = "), "{code}");
+    // Nothing is taken before where no item changes it.
+    let code = &several("MOVE T(1) TO T(2) T(3). MOVE I TO I B.").unwrap()[0].source;
+    assert!(!code.contains(" sent = "), "{code}");
+    let float = [source("M", "01 T COMP-2 OCCURS 3 TIMES.\n01 I PIC 9 VALUE 2.\n01 B COMP-2.", "MOVE T(I) TO I B.")];
+    let code = &translated_together(&float, Default::default()).unwrap()[0].source;
+    assert!(code.contains("var sent = "), "{code}");
 }
 
 /// INITIALIZE with an item after BY, in a program inside, of a GLOBAL table of the program around it: each
