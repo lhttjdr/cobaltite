@@ -8,6 +8,10 @@
 //! A check before a statement is right only if the statement always gets to the parameter. Where it need not (as in the phrase INTO of
 //! a READ, which is not done at the end of the file) or where Java does not look (as in the programs in it), the CALL is refused:
 //! [`Translator::cannot_miss`].
+//!
+//! The first program of the run is called by nobody: it gets what the description of the input gives (`CobolSql.parameters`), and without
+//! one nothing. `main` sets the field, and the programs in the first one look at it too. As no CALL can be refused, a statement which
+//! need not get to a parameter that is not there ends the run as not supported (`Cobol.mayBeGiven`).
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -35,12 +39,22 @@ pub(crate) struct Missing {
     fewest: Vec<Option<usize>>,
     /// The numbers of the parameters of those which are used where no check can be.
     unchecked: Vec<HashSet<usize>>,
+    /// Of the first program and those in it: the operations to which control need not get when their statement is executed.
+    later: HashSet<*const Operation>,
 }
 
 impl Missing {
     pub fn of(world: &World) -> Missing {
         let count = world.all.len();
-        let mut out = Missing { fewest: vec![None; count], unchecked: vec![HashSet::new(); count] };
+        let mut out = Missing { fewest: vec![None; count], unchecked: vec![HashSet::new(); count], later: HashSet::new() };
+        if count > 0 && world.starts(0) && !world.all[0].1.parameters.is_empty() {
+            out.fewest[0] = Some(0);
+            for (_, lowered) in (0..count).filter(|id| world.is_in(*id, 0)).map(|id| world.all[id]) {
+                let first = first_blocks(lowered);
+                let blocks = lowered.blocks.iter().enumerate();
+                out.later.extend(blocks.flat_map(|(i, b)| b.operations.iter().map(move |o| (i, o))).filter(|(i, (_, p))| first[&key(p)] != *i).map(|(_, (o, _))| std::ptr::from_ref(o)));
+            }
+        }
         for (caller, (_, lowered)) in world.all.iter().enumerate() {
             for b in &lowered.blocks {
                 let End::Call { program, arguments, .. } = &b.end else { continue };
@@ -61,6 +75,16 @@ impl Missing {
     }
 }
 
+/// The first block of each statement: control need not get to the others.
+fn first_blocks(lowered: &ir::Program) -> HashMap<crate::At, usize> {
+    let mut first = HashMap::new();
+    for (i, b) in lowered.blocks.iter().enumerate() {
+        b.operations.iter().for_each(|(_, p)| _ = first.entry(key(p)).or_insert(i));
+        first.entry(key(&b.end_position)).or_insert(i);
+    }
+    first
+}
+
 /// The parameters of a program which are used where the check of [`Translator::given_before`] or of a condition is not.
 fn unchecked(world: &World, id: usize) -> HashSet<usize> {
     let (program, lowered): (&Program, &ir::Program) = world.all[id];
@@ -70,12 +94,7 @@ fn unchecked(world: &World, id: usize) -> HashSet<usize> {
     let own = |n: usize| format!("{:?}", Area::Parameter(n));
 
     let statements: HashSet<_> = all_named(&program.node, &STATEMENTS).iter().map(|s| key(&position(s))).collect();
-    // The first block of each statement: control need not get to the others.
-    let mut first = HashMap::new();
-    for (i, b) in lowered.blocks.iter().enumerate() {
-        b.operations.iter().for_each(|(_, p)| _ = first.entry(key(p)).or_insert(i));
-        first.entry(key(&b.end_position)).or_insert(i);
-    }
+    let first = first_blocks(lowered);
     let mut in_blocks: Vec<&Place> = Vec::new();
     for (i, b) in lowered.blocks.iter().enumerate() {
         let is_checked = |at: crate::At| statements.contains(&at) && first[&at] == i;
@@ -150,7 +169,7 @@ fn can_only_fail_in_size(e: &Expression) -> bool {
 }
 
 impl Translator<'_> {
-    /// Whether some CALL gives this program fewer arguments than it has parameters.
+    /// Whether some CALL gives this program fewer arguments than it has parameters, or the description of the input can.
     pub(crate) fn can_miss(&self) -> bool {
         self.world.missing.fewest[self.id].is_some()
     }
@@ -177,16 +196,30 @@ impl Translator<'_> {
         Some(format!("with {count} of the {needed} items which it uses, as {why}"))
     }
 
-    /// The checks that the parameters of these places have an argument, in their order.
-    fn given_places(&self, places: &[&Place]) -> Vec<String> {
-        let (Some(field), Some(fewest)) = (&self.arguments_given, self.world.missing.fewest[self.id]) else { return Vec::new() };
+    /// Whether the number of arguments is looked at: that of this program, or of the first one, which this one is in.
+    fn looks_at_arguments(&self) -> bool {
+        self.arguments_given.is_some() || self.world.missing.fewest[0].is_some() && self.world.is_in(self.id, 0)
+    }
+
+    /// The checks that the parameters of these places have an argument, in their order: `given` or `mayBeGiven` of `Cobol`.
+    fn given_places(&self, places: &[&Place], check: &str) -> Vec<String> {
         let mut out = Vec::new();
         for p in places {
-            let Area::Parameter(n) = p.area else { continue };
-            if n < fewest || n >= self.ir.parameters.len() {
+            let (owner, n) = match p.area {
+                Area::Parameter(n) => (self.id, n),
+                Area::OuterParameter(_, n) if self.world.owner(self.id, p.area) == 0 && self.world.starts(0) => (0, n),
+                _ => continue,
+            };
+            let names = &self.world.all[owner].1.parameters;
+            if n >= names.len() || self.world.missing.fewest[owner].is_none_or(|fewest| n < fewest) {
                 continue;
             }
-            let check = format!("Cobol.given({field}, {}, {})", n + 1, quoted_text(&self.ir.parameters[n]));
+            let field = match owner == self.id {
+                true => self.arguments_given.clone(),
+                false => self.interfaces[owner].arguments_given.as_ref().map(|f| format!("{}.this.{f}", self.world.classes[owner])),
+            };
+            let Some(field) = field else { continue };
+            let check = format!("Cobol.{check}({field}, {}, {})", n + 1, quoted_text(&names[n]));
             if !out.contains(&check) {
                 out.push(check);
             }
@@ -196,19 +229,20 @@ impl Translator<'_> {
 
     /// Before a statement: what its operations use has an argument, else the run ends.
     pub(crate) fn given_before(&mut self, s: &Rc<Tree>) {
-        if self.arguments_given.is_none() {
+        if !self.looks_at_arguments() {
             return;
         }
-        let mut places: Vec<&Place> = Vec::new();
+        let (mut places, mut later): (Vec<&Place>, Vec<&Place>) = (Vec::new(), Vec::new());
         for o in self.operations(s) {
-            crate::data::operation_places(o, &mut places);
+            let is_later = self.world.missing.later.contains(&std::ptr::from_ref(o));
+            crate::data::operation_places(o, if is_later { &mut later } else { &mut places });
         }
         for e in self.ends.get(&key(&position(s))).into_iter().flatten() {
             if !matches!(e, End::Branch { .. }) {
                 crate::data::end_places(e, &mut places);
             }
         }
-        for check in self.given_places(&places) {
+        for check in self.given_places(&places, "given").into_iter().chain(self.given_places(&later, "mayBeGiven")) {
             self.method.line(format!("{check};"));
         }
     }
@@ -216,12 +250,12 @@ impl Translator<'_> {
     /// The same for one comparison or test of a condition, as something which is true.
     pub(crate) fn given_condition(&self, c: &Condition) -> Option<String> {
         // The method of a condition name (`relative`) is in the class of its group; who calls it has the check.
-        if self.arguments_given.is_none() || self.relative || matches!(c, Condition::And(..) | Condition::Or(..) | Condition::Not(_) | Condition::Observed { .. }) {
+        if !self.looks_at_arguments() || self.relative || matches!(c, Condition::And(..) | Condition::Or(..) | Condition::Not(_) | Condition::Observed { .. }) {
             return None;
         }
         let mut places = Vec::new();
         crate::data::condition(c, &mut places);
-        let checks = self.given_places(&places);
+        let checks = self.given_places(&places, "given");
         (!checks.is_empty()).then(|| checks.join(" && "))
     }
 

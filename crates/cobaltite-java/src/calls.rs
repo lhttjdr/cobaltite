@@ -116,7 +116,7 @@ pub(crate) struct Interface<'a> {
     /// What is after RETURNING in the header.
     pub returning: Option<Parameter>,
     /// The field which gets the number of arguments, see `missing.rs`.
-    arguments_given: Option<String>,
+    pub arguments_given: Option<String>,
 }
 
 impl<'a> World<'a> {

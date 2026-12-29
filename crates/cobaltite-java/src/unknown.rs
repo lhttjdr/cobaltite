@@ -271,9 +271,9 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
-    /// Whether the program can be called with fewer bytes of a parameter than it has, or without one: the first
-    /// program, whose parameters the description of the input gives (`parm`, a record which a REDEFINES passes,
-    /// parameters left out at the end).
+    /// Whether the program can be called with fewer bytes of a parameter than it has: the first program, whose
+    /// parameters the description of the input gives (`parm`, a record which a REDEFINES passes). One without a
+    /// parameter: `missing.rs`.
     pub fn checks_reach(&self) -> bool {
         self.id == 0 && !self.ir.parameters.is_empty()
     }

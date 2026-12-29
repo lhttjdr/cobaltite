@@ -44,7 +44,6 @@ java out	crates/cobaltite-interp/tests/national.rs::comparisons#84a510c9	a compa
 java status+out+errors	apps/cobaltite-cli/tests/compile/calls.cbl#b2d60bbe	a numeric item as argument for a parameter with characters: Java stops, as what comes back is no number
 java status+out+errors	crates/cobaltite-interp/tests/national.rs::reference_modification#f9249a2f	a part of a national item which goes beyond its end: Java does not see it
 java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#0fe002ab	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
-java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#89c8f8d1	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
 java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005#74a21437	an argument of variable length: Java stops, as the item in it is no number
 java not made	crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#76ea2bf9	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#1920ee3d	an index-name in a table of a type which is used twice: the Java does not compile
@@ -111,139 +110,6 @@ java out	crates/cobaltite-interp/tests/national.rs::classes#c9db33af	the class o
 java out	generated::IBM class-letters national Element	the class of a national item
 java out	generated::IBM class-letters national ElementByItem	the class of a national item
 java out	generated::IBM class-letters national External	the class of a national item
-java status+out+errors	apps/cobaltite-cli/tests/calls.rs::calls_between_files#cef79bc8	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	apps/cobaltite-cli/tests/graph.rs::duplicate_program_ids_get_the_unit#60aa1641	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	apps/cobaltite-cli/tests/graph.rs::item_after_returning_hrlhlhdpf602_hhmxchmixl19#f699e5e9	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	apps/cobaltite-cli/tests/input.rs::running_with_a_description#c318ffbe	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-backend/tests/project.rs::calls_between_files#6e814a3f	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-backend/tests/project.rs::calls_between_files#e14294c8	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-backend/tests/project.rs::data_goes_to_programs_in_other_files#6f593e99	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/described.rs::calls_with_values_and_returning#6e746d81	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/described.rs::numbers_keep_their_digits_t0653#3f15a9e7	the first program was called without its parameters: Java goes on with empty ones
-java errors	crates/cobaltite-interp/tests/described.rs::parameters#612d0ead	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/described.rs::parameters#859770ed	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/described.rs::parameters#f36d8d14	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/described.rs::parameters_of_another_program#74889611	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/described.rs::rest_of_a_parameter_leaves_references_null_hrlhlhpdf40q_hrlhlhpdf620s008#f0db1142	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs::description_texts_parameters_in_the_encoding_of_the_source_guid_12d27cd2#595f7b7b	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs::description_texts_parm_in_the_encoding_of_the_source_guid_12d27cd2#4dc1dd3a	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs::description_texts_parm_length_counts_bytes_of_the_encoding_guid_12d27cd2#46d49753	the first program was called without its parameters: Java goes on with empty ones
-java errors	crates/cobaltite-interp/tests/micro_focus.rs::command_line_linkage#1756c3fa	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::a_literal_of_a_program_prototype_is_uca037_hrlhlhpdf804_hrlhlhpdfx02#6a1499cc	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::several_prototypes_of_a_name_are_uca032_hrlhlhpdf101#6000e430	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-interp/tests/objects.rs::micro_focus_callbacks#ce76d9bd	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#0a6f7a11	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#11c7fa12	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#12fbde7e	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#741511de	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#86973528	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/messages_in_source_encoding.rs::messages_of_unknown_parameters_show_japanese_data_names#dc645ce1	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l#eafdcba0	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/objects.rs::callbacks_as_in_the_interpreter#a4fe5529	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#55eb525e	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#5846daca	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#8a89c7b0	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#ad873452	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#bbc8639f	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#ce770368	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#e75d26f0	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/random.rs::nested#f7aea7f6	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_as_the_interpreter_fills_them#45672d3d	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_as_the_interpreter_fills_them#5c5c66db	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_as_the_interpreter_fills_them#ceb9dba2	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_justified_right#524127bc	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_justified_right#f46caf25	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_shorter_than_their_area#4e8f6c2f	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_shorter_than_their_area#73ec4c9d	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_shorter_than_their_area#754a3720	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_shorter_than_their_area#ca89c4ad	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_with_japanese_names#ba22d84b	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parameters_with_japanese_names#f5199674	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#0a0e1c6f	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#0d9c3bb3	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#325cb246	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#4a86c496	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#4c0e657e	the first program was called without its parameters: Java goes on with empty ones
-java errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#52bea2b4	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#9cf008b2	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#a60acb3e	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::description_parm_shorter_than_the_parameter#ce6ded27	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_in_iso_8859_1_guid_12d27cd2#a4ac6d71	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_in_other_encodings_are_refused_in_java#3ebcdada	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2#358e55c4	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2#ad3ea9fa	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2#3032a094	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2#402edd8f	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2#7bf887a4	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2#47064087	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2#7219a4b3	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#5ffd8f10	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#7c30bdd8	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#7d9e9df7	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#b2bf976e	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#c5d257d7	the first program was called without its parameters: Java goes on with empty ones
-java errors	crates/cobaltite-java/tests/sql.rs::json_of_parameters_which_are_not_known#fa01e841	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-lint/tests/scope.rs::main_no_stop_run#57b843c7	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#11dd4550	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#1c70dd39	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#243332b4	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#25606d06	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#324bc185	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#46ae9dd9	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#4c4d4a73	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#55061f8e	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#5ba0dc19	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#5f87116c	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#658703a4	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#840c583f	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#991739a4	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#b629268d	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#c01ad37c	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#e1ae7bf7	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#f23ef000	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#ff01e094	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#ff9de1a1	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#10065200	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#23fe0a6e	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#24cdf843	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#24ef3a8f	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#4160335a	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#417a3034	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#4945186f	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#4e14a92a	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#66b5fcd1	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#7aba3be7	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#ddd7e6db	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::arguments_which_do_not_fit#e9e62aa5	the first program was called without its parameters: Java goes on with empty ones
-java errors	crates/cobaltite-semantics/tests/calls.rs::candidates_of_an_item#86c0ebba	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::commareas_which_are_missing#af075496	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#25d2c13a	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#36684f2d	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#8dc97d7d	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#b4a13d16	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#c5ae7bd7	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#cfa0db70	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#e26baef0	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals#ec7745f6	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers#03863b71	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers#0acacc4b	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers#68612355	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::passed_on#5d1b8d2c	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::passed_on#9fdb899a	the first program was called without its parameters: Java goes on with empty ones
-java errors	crates/cobaltite-semantics/tests/calls.rs::the_programs_an_item_names#d0bca116	the first program was called without its parameters: Java goes on with empty ones
-java errors	crates/cobaltite-semantics/tests/calls.rs::the_programs_an_item_names#f504d308	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::unsettled_items_after_returning_hhmxchmixl19_hrlhlhpdf804#f8eaca08	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_arguments#078bf004	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_arguments#0a652ea5	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_arguments#0faa6ba0	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_arguments#a2e9be20	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804#0cec3e53	the first program was called without its parameters: Java goes on with empty ones
-java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804#4a61c99a	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	apps/cobaltite-cli/tests/graph/cases/ibm/src/dfl399.cbl#542eede2	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl371.cbl#6f3e6a92	the first program was called without its parameters: Java goes on with empty ones
-java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl372.cbl#e062184e	the first program was called without its parameters: Java goes on with empty ones
-java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#7aa365ca	the first value of an index-name with INIT-BY-TYPE
-java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#e5098721	the first value of an index-name with INIT-BY-TYPE
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#72069a8f	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#76d03cee	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#fa325558	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
@@ -316,7 +182,6 @@ java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl213.cbl#32dd861b	a me
 java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl026.cbl#a208344e	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl027.cbl#fe03d3e1	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#1a9a4c64	a message has another position: Java names the statement, not the file or operand in it
-java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#4a7427ad	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#628ed45e	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#9c5c7350	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#23a46770	a message has another position: Java names the statement, not the file or operand in it
@@ -432,11 +297,11 @@ compiled	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql
 java	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#4695636d	sometimes: the program shows the time
 java not made	apps/cobaltite-cli/tests/policy_of_file.rs::omitted_parameter_passed_on_uca001#ddfd8042	a section of the DECLARATIVES in a class which other classes call: Java warns of "this" in its field, which only the option -Werror makes an error
 run no end	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#660e5b8d	the program calls itself without an end
-java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#2e6b11ee	RETURN-CODE is used beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#9b915f6b	RETURN-CODE is used beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#f925d141	one object reference for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#d3365d38	one object reference for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#95f99f02	an object reference which is changed beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
-java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#8fc5efb4	RETURN-CODE for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#e1d3321e	RETURN-CODE for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::returning_never_set_for_the_class_library_hrlhlhdpf602#6de9e472	a method which gives an item back to the class library and never sets it: Java refuses it when the library calls it
 java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#c6cb33f5	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f18913ee	a message has another position: Java names the CALL, not the GOBACK GIVING
@@ -445,3 +310,7 @@ java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_givin
 java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#de194b76	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f5e6c71e	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	apps/cobaltite-cli/tests/compile/returning-part-type-mf.cbl#cbbc2624	a message has another position: Java names the CALL, not the GOBACK GIVING
+java status+out+errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#7f245ef6	USE FOR DEBUGGING, whose uses of a RELATIVE KEY run does not follow: Java leaves it out, and the key is known: not a defect
+java out	apps/cobaltite-cli/tests/graph_warnings.rs::error_in_a_program_marks_it_as_cut#91bffaa9	the first program is called by another one, so that its class has no main in Java, and the run starts with the only class which has: not a defect
+java status+errors	crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602#03e209bc	the check that an item has a number, which Java leaves out here
+java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::first_program_without_a_parameter_it_need_not_use_hrlhlhpdfb01#*	a parameter of the first program in a statement which need not use it: Java refuses it when it comes to the statement: docs/using/java-calls.md

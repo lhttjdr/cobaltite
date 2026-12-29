@@ -24,6 +24,7 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | 複数の項目への `MOVE`、`STRING`、または `TALLYING` の付いた `INSPECT` で、ポインター（`SET ADDRESS OF`）により受け取り側が文の使うものの中にある | 文の前の段階が残したもの、または `MOVE SPACES` の前の文字 | `cobaltite run` の結果 |
 | Micro Focus で、ポインターにより送り出し側の途中から始まる項目への `MOVE`（[例](#move-within-the-sender)） | すべての文字が元のまま | `BYTE-MODE-MOVE` があれば文字を一つずつ転記する。なければ `cobaltite run` のメッセージで実行が終わる |
 | 自分のアドレスを通じて別の文字が入る `USAGE DISPLAY` の数値 | その文字から作った数 | その文字 |
+| 最初のプログラムの見出しに `USING` があり、[入力の記述のパラメータ](input/README.md)なしで実行する | 空のパラメータで続き、終了コードは 0 | パラメータを使う所で実行が終わる：`… is used, but the program was called without it`、終了コードは 3。使うとは限らない文（`PERFORM VARYING` の `BY` の後の項目など）では `not supported in Java: …, without which the program was called` で終わる |
 | 呼ばれたプログラムの `STOP RUN`、または `GOBACK` や `EXIT PROGRAM` の `GIVING` | 終了コードが 0 か呼び出し側の値になることがある | `cobaltite run` の終了コード |
 
 最後の行は、終了コードを調べるスクリプトに関係します。0 で終わっていた実行が、別の数で終わることがあります。

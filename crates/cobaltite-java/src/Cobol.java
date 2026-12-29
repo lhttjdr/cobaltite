@@ -4085,21 +4085,12 @@ final class Cobol {
         root.calledWith = bytes < root.size ? bytes : -1;
     }
 
-    /** The program is called without the parameter `name`, whose area is `area`. */
-    static void calledWithout(Area area, String name) {
-        area.rootArea().calledWithout = name;
-    }
-
     /**
      * Before a statement which uses `area`, the bytes of the place `name` of a parameter: ends the run if the program
-     * was called without them, as the interpreter does where it finds the place (`range_at`: `beyond_parameter`, and
-     * `area_of`: `missing_parameter`).
+     * was called with fewer, as the interpreter does where it finds the place (`range_at`: `beyond_parameter`).
      */
     static void reach(Area area, String name) {
         Area root = area.rootArea();
-        if (root.calledWithout != null) {
-            throw new IllegalStateException(root.calledWithout + " is used, but the program was called without it");
-        }
         int last = area.offset() + area.size;
         if (root.calledWith >= 0 && last > root.calledWith) {
             throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + root.calledWith + " bytes");
@@ -4107,7 +4098,7 @@ final class Cobol {
     }
 
     /**
-     * The parameter `name`, the one with this number, is used: ends the run if the CALL had fewer arguments
+     * The parameter `name`, the one with this number, is used: ends the run if the program was called with fewer arguments
      * (`missing_parameter` of cobaltite-runtime). True, for conditions.
      */
     static boolean given(int arguments, int number, String name) {
@@ -4115,6 +4106,13 @@ final class Cobol {
             throw new IllegalStateException(name + " is used, but the program was called without it");
         }
         return true;
+    }
+
+    /** The same in a statement which need not use the parameter, as the phrase INTO of a READ, which is not done at the end of the file. */
+    static void mayBeGiven(int arguments, int number, String name) {
+        if (arguments < number) {
+            throw new IllegalStateException("not supported in Java: " + name + ", without which the program was called, in a statement which need not use it");
+        }
     }
 
     /** `cobaltite_runtime::unknown::text`. */
@@ -4556,10 +4554,9 @@ final class Cobol {
         private int pieceSize;
         /**
          * Of the area of a parameter of the first program, which the description of the input fills: how many of its
-         * bytes the program is called with (-1: all), and the name of the parameter if it is called without it.
+         * bytes the program is called with (-1: all).
          */
         private int calledWith = -1;
-        private String calledWithout;
 
         /**
          * SET ADDRESS OF: from now on it is where the address is, which is found again when it is

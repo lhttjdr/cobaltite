@@ -2083,11 +2083,12 @@ final class CobolSql {
      * characters of `Cobol.unknownChar`. The texts go in as the bytes of their characters in the
      * encoding of the source, `encoding`: the decoder of `Cobol.nameOf` ("" for one it has not)
      * and the name under which it was given, see {@link #textBytes}. `items` are those of the
-     * program, which the description names.
+     * program, which the description names. Gives how many of the parameters the program is called with: without a
+     * description none (`Cobol.given`).
      */
-    static void parameters(String program, String[] encoding, Parameter[] parameters, Item... items) {
+    static int parameters(String program, String[] encoding, Parameter[] parameters, Item... items) {
         if (!CobolDescription.given()) {
-            return;
+            return 0;
         }
         CobolDescription.Description description = CobolDescription.description();
         if (description.parm != null) {
@@ -2111,7 +2112,7 @@ final class CobolSql {
             // The interpreter calls the program with these bytes only, and a place which goes beyond them ends the run
             // where it is used, read or written (`beyond_parameter`): `Cobol.reach` checks it before each statement.
             Cobol.calledWith(area, all.length);
-            return;
+            return 1;
         }
         List<CobolDescription.Parameter> given = description.parameters;
         if (given.size() > parameters.length) {
@@ -2127,21 +2128,22 @@ final class CobolSql {
         }
         // To find the statements of SQL, a parameter which the description does not have is there, as long as its
         // record, but what is in it is not known. Else the program is called without it, and using it ends the run
-        // (`missing_parameter`, which `Cobol.reach` tells).
+        // (`missing_parameter`, which `Cobol.given` tells).
         boolean recording = System.getProperty("cobaltite.sql.record") != null;
-        for (int i = given.size(); i < parameters.length; i++) {
+        int count = given.size();
+        for (int i = given.size(); recording && i < parameters.length; i++) {
             Parameter p = parameters[i];
             Item record = record(items, i);
             // The interpreter stops at the first one without a record: those after it are not there either.
-            recording &= record != null;
-            if (!recording) {
-                Cobol.calledWithout(p.area, p.name);
-                continue;
+            if (record == null) {
+                break;
             }
             String why = "the parameter " + p.name + ", which the description of the input does not have";
             fillUnknown(p.area, 0, Math.min(record.size, Cobol.sizeOf(p.area)), why);
             Cobol.calledWith(p.area, record.size);
+            count++;
         }
+        return count;
     }
 
     /** `given::parameter_record`: the record of parameter `number`, or null. */

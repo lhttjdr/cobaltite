@@ -139,10 +139,12 @@ interpreter decides what is right, and the tests compare with it.
     interpreter;
   - the program is called with what the description gives, and only with that: with `parm` the 2 bytes of
     the length and the bytes of the text, with `parameters` the bytes of each record (a longer REDEFINES after it
-    goes beyond them), and without the parameters left out at the end. Before each statement `Cobol.reach` checks
-    each place of a parameter which it uses, read or written, as `range_at` of the interpreter does, with its
-    words: `C goes up to byte 102, but the program was called with something of 6 bytes`, `Q is used, but the
-    program was called without it`. Tests: `description_parm_shorter_than_the_parameter` and
+    goes beyond them), and without the parameters left out at the end; without a description, without any. Before
+    each statement `Cobol.reach` checks each place of a parameter which it uses, read or written, as `range_at` of
+    the interpreter does, with its words: `C goes up to byte 102, but the program was called with something of 6
+    bytes`. For a parameter which is not there `Cobol.given` does, as after a [CALL with fewer arguments](#programs-and-calls):
+    `Q is used, but the program was called without it`. Tests: `first_program_without_*` of
+    `crates/cobaltite-java/tests/micro_focus.rs`, `description_parm_shorter_than_the_parameter` and
     `description_parameters_shorter_than_their_area` of `crates/cobaltite-java/tests/sql.rs`;
   - a byte not known is a character of the private use area (`\uE000` on), one for each reason, so that
     MOVE, STRING, UNSTRING and INSPECT carry it as they carry any character;
@@ -779,7 +781,9 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - The caller sets the field `argumentsGiven` of the program, and `Cobol.given` checks it: before MOVE, SET, DISPLAY,
     INITIALIZE, ACCEPT, INSPECT, the arithmetic statements, GO TO DEPENDING and the `switch` of an EVALUATE, and in a condition at
     each comparison, so that AND and OR leave out what the interpreter leaves out.
-  - Only programs which some CALL gives fewer arguments have the field.
+  - Only programs which some CALL gives fewer arguments have the field, and the first program if it has parameters: there `main`
+    sets it to the number which the description of the input gives. As that program has no CALL to refuse, `Cobol.mayBeGiven` ends the run
+    as not supported in a statement which need not get to the parameter.
   - The CALL is refused if the program uses the parameter elsewhere, where control need not get to it: in other
     statements (as an argument of a CALL, in STRING, UNSTRING, READ INTO, PERFORM TIMES or EXEC SQL), in a division, a power, a
     function or a computation with ON SIZE ERROR, in the description of a file, or in a program in it.

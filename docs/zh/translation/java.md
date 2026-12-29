@@ -65,7 +65,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 名字是程序中的字符，消息中也是如此；
     - 其他区域的名字，或正在填充的参数之后的参数中的名字，以解释器的措辞拒绝。
     测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parameters_*`，与解释器对照；
-  - 程序只以描述给出的内容被调用：有 `parm` 时是长度的 2 个字节和文本的字节，有 `parameters` 时是每个记录的字节（其后更长的 REDEFINES 会超出这些字节），末尾省略的参数则不传。每条语句之前，`Cobol.reach` 像解释器的 `range_at` 一样检查该语句读或写的参数中的每个位置，措辞也相同：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parm_shorter_than_the_parameter` 和 `description_parameters_shorter_than_their_area`；
+  - 程序只以描述给出的内容被调用：有 `parm` 时是长度的 2 个字节和文本的字节，有 `parameters` 时是每个记录的字节（其后更长的 REDEFINES 会超出这些字节），末尾省略的参数则不传；没有描述时一个也不传。每条语句之前，`Cobol.reach` 像解释器的 `range_at` 一样检查该语句读或写的参数中的每个位置，措辞也相同：`C goes up to byte 102, but the program was called with something of 6 bytes`。对不存在的参数由 `Cobol.given` 检查，与实参少于形参的 CALL 相同：`Q is used, but the program was called without it`。测试：`crates/cobaltite-java/tests/micro_focus.rs` 的 `first_program_without_*`，以及 `crates/cobaltite-java/tests/sql.rs` 的 `description_parm_shorter_than_the_parameter` 和 `description_parameters_shorter_than_their_area`；
   - 未知字节是私用区的字符（从 `\uE000` 起），每种原因一个，所以 MOVE、STRING、UNSTRING 和 INSPECT 像搬运其他字符一样搬运它；
   - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
   - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；
@@ -321,7 +321,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **含压缩十进制数的参数**出于同样的原因也是 `Cobol.Area`：传给 `CALL` 的无 `VALUE` 数据项的字节由 `run.data-without-value` 决定，Micro Focus 下是空格（`DEFAULTBYTE"32"`，HRCDRHCDIR2L），不是压缩十进制数。只有当程序在每条路径上、在可能读它们或结束之前都把数存入它们的全部时（`assigned.rs` 中的 `sets_parameter_first`），它们才保持为字段：这时 `CALL` 根本不把实参的字节交给它们，只取回程序存入的值。调用方的这种数据项本身也在区域中，像区位数一样原样交出它的字节。测试：`tests/micro_focus.rs` 中的 `packed_without_value`。
 - **实参少于形参的 CALL**（`missing.rs`）：程序运行，在使用没有实参的形参处结束运行，消息与解释器相同（HRLHLHPDF620S001、HRLHLHPDF804）。
   - 调用方设置程序的字段 `argumentsGiven`，由 `Cobol.given` 检查：在 MOVE、SET、DISPLAY、INITIALIZE、ACCEPT、INSPECT、算术语句、GO TO DEPENDING 和 EVALUATE 的 `switch` 之前；在条件中则在每个比较处，因此 AND 和 OR 略过的部分与解释器相同。
-  - 只有被某个 CALL 以较少实参调用的程序才有该字段。
+  - 只有被某个 CALL 以较少实参调用的程序才有该字段，此外还有带形参的第一个程序：`main` 把它设为输入描述给出的个数。该程序没有可以拒绝的 CALL，因此在未必用到该形参的语句中，`Cobol.mayBeGiven` 以不支持结束运行。
   - 如果程序在控制未必到达的其他地方使用该形参，就拒绝该 CALL：其他语句（作为 CALL 的实参，或在 STRING、UNSTRING、READ INTO、PERFORM TIMES、EXEC SQL 中），除法、乘方、函数或带 ON SIZE ERROR 的计算，文件的描述，或其中的程序。
   - 如果使用了会调用程序的类库类（如 Callback），也拒绝该 CALL；以少于方法所用的实参 INVOKE 方法，同样拒绝。
   - 测试：`crates/cobaltite-java/tests/micro_focus.rs` 的 `fewer_arguments_*`。

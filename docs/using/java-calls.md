@@ -24,6 +24,7 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | `MOVE` of an item to several, `STRING`, or `INSPECT` with `TALLYING`, where a pointer (`SET ADDRESS OF`) puts the target into what the statement uses | what an earlier step of the statement left there, or characters which were there before a `MOVE SPACES` | the result of `cobaltite run` |
 | for Micro Focus, `MOVE` to an item which a pointer puts within the sender, after its start ([example](#move-within-the-sender)) | all characters as they were | with `BYTE-MODE-MOVE` one character after the other; without it the run ends with the message of `cobaltite run` |
 | a number of `USAGE DISPLAY` which gets other characters through its address | a number made of them | the characters |
+| `USING` in the header of the first program, run without [parameters in the description of the input](input/README.md) | goes on with an empty parameter, exit status 0 | the run ends where a parameter is used: `… is used, but the program was called without it`, exit status 3. It ends with `not supported in Java: …, without which the program was called` in a statement which need not get to it, as the item after `BY` of `PERFORM VARYING` |
 | `STOP RUN` in a called program, or `GIVING` of `GOBACK` or `EXIT PROGRAM` | the exit status can be 0 or that of the caller | the exit status of `cobaltite run` |
 
 The last row matters to scripts which look at the exit status: a run which ended with 0 can end with another number now.
