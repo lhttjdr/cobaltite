@@ -2,7 +2,7 @@
 id: T1169
 title: MF: a program with CLASS-CONTROL before IDENTIFICATION DIVISION is not executed and nothing tells it
 short: CLASS-CONTROL 在最前：什么都不执行也不报
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1.5
@@ -65,6 +65,7 @@ The rows as they are now stand in design/cases/program-structure.tsv; this was t
 | STR-223 | format of all these | formats the text, as today: it asks for no program | |
 
 ## Time
+- 2026-12-30 08:49 → (open) grammar-engineer
 - 2026-12-30 07:47 → 2026-12-30 08:47 grammar-engineer (60 min)
 - 2026-12-30 07:07 → 2026-12-30 07:46 grammar-engineer (40 min)
 - 2026-12-30 04:15 → 2026-12-30 07:01 grammar-engineer (167 min)
