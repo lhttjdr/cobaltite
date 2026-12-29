@@ -597,3 +597,22 @@ fn an_include_which_is_a_comment_guid_bd48a3b0() {
         }
     }
 }
+
+/// CPL-037: COPY as a word of a statement of SQL, CICS or DL/I which the grammar does not know is no COPY statement. Ours: only what is
+/// so is told.
+#[test]
+fn the_word_copy_in_an_exec_block() {
+    let folder = Folder::new("exec");
+    let block = |text: &str| program("", &format!("{text}\nGOBACK."));
+    for (dialect, statement) in [("MF", "EXEC SQL COPY T1 FROM T2 END-EXEC."), ("IBM", "EXEC CICS FROB COPY T2 END-EXEC."), ("IBM", "EXEC DLI FROB COPY T2 END-EXEC.")] {
+        for command in ["check", "lint"] {
+            fs::write(folder.0.join("a.cbl"), block(statement)).unwrap();
+            let (_, out, errors) = folder.runs(&[command, "--dialect", dialect, "a.cbl"]);
+            assert!(!(out.clone() + &errors).contains("not read"), "{command} {statement}: {out}{errors}");
+            // A COPY statement behind it is told, with its own line.
+            fs::write(folder.0.join("a.cbl"), block(&format!("{statement}\nCOPY NOTHERE."))).unwrap();
+            let (_, out, errors) = folder.runs(&[command, "--dialect", dialect, "a.cbl"]);
+            assert!(errors.contains("COPY NOTHERE. in line 6 was not read"), "{command} {statement}: {out}{errors}");
+        }
+    }
+}
